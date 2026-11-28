@@ -975,8 +975,9 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
         for x in bad:
             print(f"    !! nhịp hình: {x}", flush=True)
         layout_chosen = layout_v2_choices(row, segs)
-        if bad and (row.get("pacing") == "strict" or any(x.startswith("120s đầu:") for x in bad)):
-            return False, "nhịp hình chưa đạt: " + "; ".join(bad)
+        blocking = pacing_blockers(row, bad)
+        if blocking:
+            return False, "nhịp hình chưa đạt: " + "; ".join(blocking)
     elif row.get("layout_policy") == "v2":
         layout_chosen = layout_v2_choices(row, None)
     if layout_chosen is not None:
@@ -1485,7 +1486,7 @@ def pacing(row: dict, segs: list[dict]) -> tuple[dict, list[str]]:
 # CỔNG MỞ ĐẦU 40S (OPENING GATE - TASK 026 THEO BÁO CÁO 025)
 # O1: câu 1 có hình (không thẻ chương/thẻ chữ ở giây 0) [ERROR]
 # O2: 0–40 s không chữ-trên-nền-trống > 1,5 s [ERROR]
-# O3: ≥ 8 hình khác nhau trong 0–40 s [ERROR]
+# O3: ≥ 6 hình khác nhau trong 0–40 s [ERROR]
 # O4: từ khoá chính của title được nói trước giây 15 [WARN]
 # O5: cấm ảnh ref nhân vật (/refs/, REF_) làm hình [ERROR]
 # O6: cảnh báo lời meta ("video này", "chương N", "đăng ký") trong 0–40 s [WARN]
@@ -1495,7 +1496,7 @@ def pacing(row: dict, segs: list[dict]) -> tuple[dict, list[str]]:
 
 OPENING_GATE_S = 40.0
 OPENING_GATE_MAX_NAKED = 1.5
-OPENING_GATE_MIN_IMAGES = 8
+OPENING_GATE_MIN_IMAGES = 6  # PO 28/11: cảnh dài có hiệu ứng được phép, không cắt vụn -> 6 hình/40 s (~6,7 s/cảnh)
 OPENING_GATE_MAX_SOLID_S = 0.3
 OPENING_GATE_SOLID_STD_THRESH = 20.0
 
@@ -1520,6 +1521,19 @@ _NUM_WORD_VARIANTS = {
     "25": ["25", "hai mươi lăm", "hai lăm"],
     "4": ["4", "bốn"],
 }
+
+
+# Mọi lỗi nhịp hình CHẶN render khi bắt đầu bằng một trong các tiền tố này (một nơi duy nhất cho
+# render_one và render_chapters). Trước 28/11 lỗi cổng mở đầu O1–O5 chỉ được in mà không chặn.
+PACING_BLOCK_PREFIXES = ("120s đầu:", "visual_mix:", "O1:", "O2:", "O3:", "O5:")
+
+
+def pacing_blockers(row: dict, bad: list[str]) -> list[str]:
+    """Phần của `bad` chặn render. `pacing: "strict"` chặn tất cả; còn lại (cảnh > 25 s, > 25% một loại,
+    chữ khoá > 15%) chỉ cảnh báo."""
+    if row.get("pacing") == "strict":
+        return list(bad)
+    return [x for x in bad if str(x).startswith(PACING_BLOCK_PREFIXES)]
 
 
 def _opening_gate_on(row: dict) -> bool:
@@ -1804,7 +1818,7 @@ def opening_gate(row: dict, segs: list[dict] | None = None, video_path: Path | s
     """Cổng mở đầu 40s (Task 026, theo báo cáo 025):
     O1: câu 1 có hình (không thẻ chương/thẻ chữ ở giây 0) [ERROR]
     O2: 0–40 s không chữ-trên-nền-trống > 1,5 s [ERROR]
-    O3: ≥ 8 hình khác nhau trong 0–40 s [ERROR]
+    O3: ≥ OPENING_GATE_MIN_IMAGES (6) hình khác nhau trong 0–40 s [ERROR]
     O4: từ khoá chính của title được nói trước giây 15 [WARN]
     O5: cấm ảnh ref nhân vật (/refs/, REF_) làm hình [ERROR]
     O6: cảnh báo lời meta (\"video này\", \"chương N\", \"đăng ký\") trong 0–40 s [WARN]
@@ -1860,7 +1874,7 @@ def opening_gate(row: dict, segs: list[dict] | None = None, video_path: Path | s
     if naked_run > OPENING_GATE_MAX_NAKED + 1e-6:
         errs.append(f"O2: 0–40s có chữ trên nền trống {naked_run:.1f}s liên tục từ câu {naked_sid} (> {OPENING_GATE_MAX_NAKED:.1f}s)")
 
-    # O3: ≥ 8 hình khác nhau trong 0–40 s
+    # O3: ≥ OPENING_GATE_MIN_IMAGES hình khác nhau trong 0–40 s
     unique_images = set()
     opening_shots = (_shot_plan(row, segs)[0] if any(
         isinstance(m, dict) and m.get("cuts") for m in media.values()) else [])
@@ -2259,8 +2273,9 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         print(f"    !! nhịp hình: {x}", flush=True)
     for x in rep.get("sàn") or []:
         print(f"    !! sàn (cảnh báo, không chặn): {x}", flush=True)
-    if bad and (row.get("pacing") == "strict" or any(x.startswith(("120s đầu:", "visual_mix:")) for x in bad)):
-        return False, "nhịp hình chưa đạt: " + "; ".join(bad)
+    blocking = pacing_blockers(row, bad)
+    if blocking:
+        return False, "nhịp hình chưa đạt: " + "; ".join(blocking)
     silence = [int(x) for x in row.get("silence") or []]
     credits, parts = [], []
     changed = False

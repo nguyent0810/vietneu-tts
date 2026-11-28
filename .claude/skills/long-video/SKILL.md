@@ -195,8 +195,14 @@ thể về cùng một ảnh → bridge chặn trùng.
 - `HF_QA=1` chạy `hyperframes check` trước render (WCAG, bố cục) → `<id>.qa.json`; tốn thêm
   ~2 phút. Sửa nhỏ thì chạy lại riêng mốc lỗi: sửa `chunks_cache/qa/<id>/index.html`, rồi
   `npx hyperframes@0.8.75 check . --json --at <t1>,<t2>` trong thư mục đó (Node 22).
-- Rút khung giữa từng cảnh (ffmpeg -ss), dựng lưới, NHÌN: chữ đọc được trên ảnh, ảnh đúng
-  nghĩa, sơ đồ đúng dữ liệu, không khung trống. Sửa → render lại (TTS được cache).
+- **Cổng QA sau render (bắt buộc, 28/11)**: `.venv/bin/python tools/long/qa_gate.py <id>` quét khung trống cả video
+  (≥ 1 s khung đặc → LỖI), lint plan (`visual_vun`, `visual_rong` → LỖI) và dựng tờ khung 15 s
+  `out/<id>.qa_sheet.jpg`. Lead MỞ tờ khung, NHÌN: chữ đọc được, ảnh đúng nghĩa, sơ đồ đúng dữ liệu, không ảnh lặp liền kề,
+  không thẻ nửa câu. Đạt thì `qa_gate.py <id> --approve`. Kết quả ở `out/<id>.qa_gate.json` kèm băm mp4: render lại
+  thì phải quét và duyệt lại. Sửa → render lại (TTS được cache).
+- Lỗi nhịp hình CHẶN render nếu bắt đầu bằng `120s đầu:`, `visual_mix:`, `O1:`, `O2:`, `O3:`, `O5:`
+  (`hf_batch_render.PACING_BLOCK_PREFIXES`); còn lại chỉ cảnh báo trừ khi plan ghi `"pacing": "strict"`.
+  O3 = ≥ 6 hình khác nhau trong 40 s đầu.
 - Gửi người dùng bản nén 720p + thumbnail khi là thiết kế mới; chờ duyệt (`hold`).
 
 ## 7. Thumbnail & Đóng gói
@@ -217,6 +223,8 @@ cộng dồn), mục lục chương có mốc, ghi nguồn ảnh + nhạc đúng
 thêm playlist (công khai, idempotent). Mỗi kênh một API project, quota riêng; hết quota
 search thì chờ reset 14:00 VN, không đăng mù. Kiểm lại bằng video ID (privacy, publishAt).
 `upload_long` gọi `seo_check.check_row` (ticket 69) trước mỗi lần đăng: ERROR thì dừng (bỏ qua bằng `--seo-ok`).
+`upload_long` DỪNG khi (28/11): chưa có cổng QA duyệt đúng bản mp4 (`tools/long/qa_gate.py`, bỏ qua bằng
+`--qa-skip "<lý do>"` chỉ khi PO cho); plan có ảnh/clip kho AI mà chưa khai `ai_faces`.
 Plan khai `"seo": {"keyword": "..."}` + tag đầu trùng keyword; keyword nằm trong 4 từ đầu tiêu đề, 150 ký tự đầu
 mô tả và 3 câu đầu lời đọc. Tiêu đề > 60 ký tự, < 8 tag, > 5 hashtag chỉ cảnh báo.
 

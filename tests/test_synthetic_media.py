@@ -159,7 +159,7 @@ def test_plan_to_actual_upload_body(fake_youtube, monkeypatch, tmp_path, module,
     monkeypatch.setattr(module, "OUT", out)
     monkeypatch.setattr(module, "LEDGER", here / "uploaded.json")
     # Exercise the real upload branch without invoking any CLI confirmation command.
-    args = SimpleNamespace(confirm=True, day=None, only=None, playlist=False, seo_ok=True, show=False)
+    args = SimpleNamespace(confirm=True, day=None, only=None, playlist=False, seo_ok=True, show=False, qa_skip=None)
     monkeypatch.setattr(argparse.ArgumentParser, "parse_args", lambda *a, **k: args)
     import hf_coverage
     monkeypatch.setattr(hf_coverage, "occupied_slots", lambda *a: set())
@@ -168,6 +168,8 @@ def test_plan_to_actual_upload_body(fake_youtube, monkeypatch, tmp_path, module,
     if module is upload_long:
         import seo_check
         monkeypatch.setattr(seo_check, "check_row", lambda *a: [])
+        from tools.long import qa_gate
+        monkeypatch.setattr(qa_gate, "upload_block_reason", lambda *a: None)  # bản mp4 coi như đã duyệt QA
         monkeypatch.setattr(module, "chapters", lambda *a: ["0:00 Mở đầu"])
         monkeypatch.setattr(module, "credits", lambda *a, **k: "")
         monkeypatch.setattr(module, "music_line", lambda *a: "Nhạc thử")
