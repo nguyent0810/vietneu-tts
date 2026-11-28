@@ -8,7 +8,7 @@ Pali/kệ: `.venv/bin/python hf_sutta.py <uid> "<cụm>"`, Jātaka `ja<N>` (ch�
 ## 2. Gợi ý kể
 Có thể chọn cảnh, nhịp, lời người kể, câu nối đời nay để giữ mạch. Bớt câu xin phép/rào nguồn lặp; giữ nhãn đúng workflow. Bản cũ “tối đa một phỏng đoán/truyện” và mặc định cho thêm gió/đêm vào truyện kinh đã bỏ; lý do [X10/X18](../../../../docs/script/conflicts-075b.md). Không biến các gợi ý này thành lint.
 
-## 3. Mẫu một truyện (6-9 phút, ngân sách theo bảng giọng)
+## 3. Mẫu một truyện (6-9 phút, thời lượng dự kiến theo bảng giọng)
 1. **Móc ở khủng hoảng** (3-5 câu): một cảnh cụ thể ngay trước lựa chọn; câu hỏi chưa trả. Không nêu bài học.
 2. **Chuyện hiện tại** (3-6 câu): ai, ở đâu, vì sao Đức Phật kể -- nối với một câu hỏi đời thường ("Bạn đã bao giờ...").
 3. **Bối cảnh quá khứ** (4-8 câu): "Thuở xưa, khi vua Phạm Dự trị vì ở Ba La Nại..." — chọn chi tiết có nghĩa theo hồ sơ.

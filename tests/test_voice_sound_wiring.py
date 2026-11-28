@@ -248,8 +248,8 @@ def test_real_builder_main_preserves_legacy_row_and_wires_new_row(monkeypatch, t
     assert json.dumps(r_old["sound"], ensure_ascii=False, indent=1) == legacy_sound_bytes
 
     assert V.uses_new_cache(r_new["tts"])
-    assert r_new["tts"]["temperature"] == 0.7
-    assert r_new["tts"]["donor"] == "Thanh Bình"
+    assert r_new["tts"]["temperature"] == 0.8   # #449 (PO 16/11): giọng kể Thục Đoan, bản PO đã nghe
+    assert "donor" not in r_new["tts"]          # #449: FS bỏ donor Thanh Bình (trộn giọng nam vào giọng nữ)
     assert r_new["tts"]["text_mode"] == "speech"
     assert r_new["sound"]["preset_long"] == "C"
 

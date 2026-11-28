@@ -139,6 +139,10 @@ def is_binary(blob: bytes) -> bool:
     return b"\x00" in blob[:BINARY_SNIFF_BYTES]
 
 
+# Phần dữ liệu chạy tới dấu đóng thuộc tính (base64 URL-safe có cả "_" "-").
+DATA_URI = re.compile(r"data:(?:image|font)/[\w.+-]+;base64,[^\"'>\s)]+")
+
+
 def scan_blob(rel: str, blob: bytes) -> tuple[list[str], bool]:
     """Trả về (findings, đã_coi_là_nhị_phân)."""
     findings: list[str] = []
@@ -156,6 +160,9 @@ def scan_blob(rel: str, blob: bytes) -> tuple[list[str], bool]:
 
     text = blob.decode("utf-8", errors="replace")
     for lineno, line in enumerate(text.splitlines(), start=1):
+        # Ảnh/phông nhúng base64 (`data:image/webp;base64,...`) là dữ liệu nhị phân, chuỗi ngẫu nhiên dài
+        # trong đó khớp nhầm hình dạng token (28/11: _game_bud_loiday*.html). Chỉ bỏ media ảnh/phông.
+        line = DATA_URI.sub("data:media;base64,<bỏ>", line)
         for name, pattern in TEXT_RULES:
             for match in pattern.finditer(line):
                 # Xét placeholder trên ĐOẠN KHỚP, không trên cả dòng: nếu xét cả

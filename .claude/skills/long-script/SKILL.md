@@ -1,6 +1,6 @@
 ---
 name: long-script
-description: "Viết kịch bản lời đọc Long BUD (Phật giáo) và FS (Phong Thuỷ / tử vi) bằng TTS VieNeu. Bản trụ ~30 phút: plan.md cho người dùng duyệt trước khi viết lời; cold open ≤ 60 giây (cảnh căng, thì hiện tại, dừng ở đỉnh); chạm người xem ≤ 30 giây; lộ trình ≤ 75 giây, đổi 1 trong 6 hình thức; 12-14 chương khoảng 2 phút, kết bằng câu móc; cung A→B và mô-típ ≥ 3; phần thưởng ở 50%, cảnh mạnh ở 75%; kết bằng câu hỏi. Khuôn nhân vật (format nhan_vat, 22/10): một người thật, ≥ 30 phút, 12–16 chương, câu hỏi hẹn chương. Rồi beat sheet, luật TTS, long_script_lint.py, soát sự thật, build_X.py. Đêm nghe 90 phút là ngoại lệ (--kind night). Dùng khi viết hoặc sửa kịch bản Long. Không dùng cho Short."
+description: "Viết hoặc sửa kịch bản lời đọc Long BUD (Phật giáo) và FS (Phong Thuỷ / tử vi) cho TTS VieNeu: khuôn v3 (agy chính, Gemini dự phòng), giọng kể cho tai, plan.md, luật dòng TTS, long_script_lint.py, soát sự thật, khuôn nhân vật, Đêm nghe (--kind night). Không dùng cho Short."
 ---
 
 # Kịch bản video dài BUD / FS
@@ -12,16 +12,16 @@ Mỗi luật có nguồn: `references/sources.md` hoặc `references/evidence.md
 `output/cl_staging/long/phan_tich_long_2026-10-21.md`.
 
 
-> **27/11/2026 (PO):** lời Long viết bằng Gemini theo khuôn v3 `docs/prompts/long-v3/` (ít luật, xoay cách triển khai, có kịch tính; Long vừa thay Long ngắn, Long dài nhiều hồi). Biên tập nhẹ tay, chỉ sửa thông tin cần chính xác. Độ dài theo chất liệu. Các mục dưới về ngân sách tiếng, khung 12–14 chương là tham khảo cũ, không bắt buộc.
+> **27/11/2026 (PO):** lời Long viết theo khuôn v3 `docs/prompts/long-v3/` bằng agy (`agy -p "<prompt>" --disable-slash-commands --sandbox --print-timeout 1200s < /dev/null`), Gemini web chỉ dự phòng khi agy hết hạn mức (ít luật, xoay cách triển khai, có kịch tính; Long vừa thay Long ngắn, Long dài nhiều hồi). Biên tập nhẹ tay, chỉ sửa thông tin cần chính xác. Độ dài theo chất liệu. Các mục dưới về ngân sách tiếng (nay là thời lượng dự kiến), khung 12–14 chương là tham khảo cũ, không bắt buộc.
 
 ## 0. Chuẩn lời đọc và hồ sơ
 
-Đọc [lõi audio-script §1–10](../../../docs/script/audio-script.md); ngân sách theo [giọng đo](../../../docs/script/voice-rates.md). Chọn [Long chuẩn](../../../docs/script/profiles/long-standard.md) hoặc [nhân vật](../../../docs/script/profiles/long-nhan-vat.md)/[đêm nghe](../../../docs/script/profiles/night.md), cộng [BUD](../../../docs/script/profiles/bud.md)/[FS](../../../docs/script/profiles/fs.md); tra cứu/tuyển tập/Q&A có delta riêng trong mục hồ sơ. Các heuristic nghề kể là CB/gợi ý, không bắt đệm câu hay sửa chữ để chiều regex.
+Đọc [lõi audio-script §1–10](../../../docs/script/audio-script.md); thời lượng dự kiến theo [giọng đo](../../../docs/script/voice-rates.md). Chọn [Long chuẩn](../../../docs/script/profiles/long-standard.md) hoặc [nhân vật](../../../docs/script/profiles/long-nhan-vat.md)/[đêm nghe](../../../docs/script/profiles/night.md), cộng [BUD](../../../docs/script/profiles/bud.md)/[FS](../../../docs/script/profiles/fs.md); tra cứu/tuyển tập/Q&A có delta riêng trong mục hồ sơ. Các heuristic nghề kể là CB/gợi ý, không bắt đệm câu hay sửa chữ để chiều regex.
 
-Mở bằng hình (PO15/11) giữ ở long-video §4: 10 giây đầu clip/pano/ảnh camera, không chữ khoá/thẻ chữ. Câu trọn đi theo ý; 120 giây đầu hình động ≤8s/tĩnh ≤4s (PO17/11), không ép thời lượng câu. Cổng hình không đổi.
+Mở bằng hình (PO15/11) giữ ở long-video §4: 10 giây đầu clip/pano/ảnh camera, không chữ khoá/thẻ chữ. Câu trọn đi theo ý; nhịp hình 120 giây đầu theo bảng **Cổng** ở `long-video` §6, không ép thời lượng câu. Cổng hình không đổi.
 
 ## 1. Quy trình — làm theo thứ tự, mỗi bước có cổng
-1. **Brief** (5 dòng, ghi vào docstring đầu `build_X.py`): format (a/b/c/d/e ở §2) + thời lượng + ngân sách tiếng;
+1. **Brief** (5 dòng, ghi vào docstring đầu `build_X.py`): format (a/b/c/d/e ở §2) + thời lượng dự kiến (không ép số tiếng);
    câu chiến lược **"Video này nói với [ai] rằng [thông điệp]"**; neo tìm kiếm (`hf_trends.py`, `briefs/<kênh>.md`,
    `hf_novelty.py check`); câu khán giả gõ tìm (dùng làm tiêu đề chương); motif. Đóng gói tiêu đề & kiểm lời hứa: xem skill `long-packaging`. *Cổng*: nói được thông điệp trong 1 câu.
 2. **Gói nghiên cứu** (phương pháp skill `research`: nguồn gốc, mỗi khẳng định một nguồn). Liệt kê sự kiện kèm nhãn
@@ -38,7 +38,7 @@ Mở bằng hình (PO15/11) giữ ở long-video §4: 10 giây đầu clip/pano/
    bước ngoặt / trả / bài học / cầu nối), kỹ thuật có tên, cảm xúc, vòng mở/trả, chi tiết giác quan, câu kết là câu móc.
    Dòng nhịp: `cảnh-HỎI-trả-chương-chuyện-ĐỈNH-lặng-cầu nối…`. *Cổng*: xoá hết dòng bằng chứng mà thông điệp vẫn đứng;
    xoá dòng thông điệp mà video vẫn "chạy" nghĩa là nó chỉ là bản liệt kê (story-spine §2).
-5. **Viết văn xuôi tự do, đọc thử rồi mới viết tiếp.** Người viết nháp mặc định (PO 19/11/2026, PR #500): **Gemini web Neon · thinking High** qua `creator_v2/.venv/bin/python creator_v2/scripts/gemini_chat.py ask <prompt.md> --out prose.md` (login một lần; viết tiếp các chương bằng `--chat <url>` in ra ở lần đầu). Prompt theo `references/gemini-prompt.md`. Không dùng Auto (bỏ ý bắt buộc), không gửi qua Browsentic, không dùng tool Flow "Viết lời đọc" cho FS/BUD. Lead biên tập cuối mọi bản nháp (câu ngầm, cắt sáo ngữ và tính từ dồn, mô-típ, soát từng con số): chất lượng ra ở khâu này. Gemini hết lượt thì giao Sonnet, dán `references/writer-brief.md` đã điền: cách kể, ba lớp nguồn / diễn giải / hư cấu, bàn giao `source_notes_<id>.md`, phiếu tám mục của lõi §7. Luật dòng theo `references/line-rules.md` (độ dài, số, nhịp, chữ khoá, thoại, giác quan, ngôi thứ hai,
+5. **Viết văn xuôi tự do, đọc thử rồi mới viết tiếp.** Người viết nháp mặc định (PO 27/11): **agy** theo khuôn v3 (lệnh ở khung 27/11 đầu file). Dự phòng khi agy hết hạn mức: **Gemini web Neon · thinking High** (PR #500) qua `creator_v2/.venv/bin/python creator_v2/scripts/gemini_chat.py ask <prompt.md> --out prose.md` (login một lần; viết tiếp các chương bằng `--chat <url>` in ra ở lần đầu), prompt theo `references/gemini-prompt.md`. Không dùng Auto (bỏ ý bắt buộc), không gửi qua Browsentic, không dùng tool Flow "Viết lời đọc" cho FS/BUD. Lead biên tập cuối mọi bản nháp (câu ngầm, cắt sáo ngữ và tính từ dồn, mô-típ, soát từng con số): chất lượng ra ở khâu này. Cả agy và Gemini hết lượt thì giao Sonnet, dán `references/writer-brief.md` đã điền: cách kể, ba lớp nguồn / diễn giải / hư cấu, bàn giao `source_notes_<id>.md`, phiếu tám mục của lõi §7. Luật dòng theo `references/line-rules.md` (độ dài, số, nhịp, chữ khoá, thoại, giác quan, ngôi thứ hai,
    bẫy TTS). Viết trước CH00–01 trong `prose.md`, tiêu đề `## …`; chạy `.venv/bin/python tools/prose_to_script.py prose.md script.txt` → dựng plan qua `tools/long_plan_build.py --script` → Lead đọc thử `.venv/bin/python tools/tts_sample.py <plan.json> --only <id> --chapters 0 1` → viết tiếp. TTS nguyên câu, không tách vế; Long BUD/FS/VSD không giới hạn độ dài câu, máy không cảnh báo, không chặn (PO 17/11); câu dài thì nghe thử bằng tai. Bỏ quota câu ngắn khỏi lint/retention, chỉ còn gợi ý nhịp. Cổng hình giữ nguyên; bridge chưa có đổi ảnh ở mốc từ giữa dòng (xem lõi §5).
    Truyện: `references/story.md` (mẫu kể trung thành nguồn, nhãn truyền thuyết).
 6. **Tự soát bằng lint** — 0 LỖI, mỗi CẢNH BÁO sửa hoặc ghi lý do trong docstring:

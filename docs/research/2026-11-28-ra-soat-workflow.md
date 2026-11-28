@@ -15,7 +15,9 @@ PO 28/11: "nhiều bug trong quá trình render — rà soát toàn bộ, dùng 
 | B7 | review_gate.sh: prompt 1,6 MB qua tham số → "argument list too long" (exit 127) | scripts/agents/review_gate.sh:34 | Cổng review bắt buộc bị bỏ qua |
 | B8 | hf_shorts_report.py KeyError 'id' với file lịch khuôn `plan_*` | hf_shorts_report.py:38 | Không chạy được báo cáo Short FS |
 | B9 | Script sản xuất thật nằm ngoài git (grokbot/*.sh, scratchpad /tmp) | d25_pipeline.sh:6 trỏ /private/tmp | Mất khi hết phiên; không test, không review |
-| B10 | Luật nhịp trong skill lệch code (skill: tĩnh ≤4/động ≤8; code: tĩnh >8 chặn, động >15 cảnh báo); "runner chặn cảnh >25 s" sai (chỉ cảnh báo); luật độ dài câu đã bỏ 17/11 còn trong sources.md | long-video:90,111,117; long-script:21; writer-brief:16; motion-library:58; sources.md:13 | Thợ/Lead viết lời và vá plan theo luật cũ |
+| B10 | Luật nhịp trong skill lệch code (skill: tĩnh ≤4/động ≤8; code: tĩnh >8 chặn, động >15 cảnh báo); "runner chặn cảnh >25 s" sai (chỉ cảnh báo); luật độ dài câu đã bỏ 17/11 còn trong sources.md | long-video:90,111,117; long-script:21; writer-brief:16; motion-library:58; sources.md:13 | Thợ/Lead viết lời và vá plan theo luật cũ. **Đã sửa (task 166):** bảng Cổng duy nhất ở long-video §6, chỗ khác trỏ về |
+| B11 | Test chỉ chạy khi có dữ liệu thật trên máy (CI luôn bỏ qua) đã lỗi thời từ #449: temperature 0.7 → 0.8, FS bỏ donor | tests/test_voice_sound_wiring.py:251 | Suite đỏ trên máy sản xuất, che lỗi mới. **Đã sửa (task 166):** kỳ vọng 0.8, không donor |
+| B12 | secret_scan khớp nhầm ảnh base64 nhúng trong HTML là token | scripts/secret_scan.py | Suite đỏ trên máy sản xuất. **Đã sửa (task 166):** bỏ phần base64 của data URI ảnh/phông trước khi so, có test |
 
 ## Grilling — Lead tự trả lời (PO duyệt trước toàn bộ)
 
@@ -36,9 +38,9 @@ PO 28/11: "nhiều bug trong quá trình render — rà soát toàn bộ, dùng 
 - Q12 Short? → cùng nguyên tắc: upload_fs/upload_bud thêm kiểm mp4 có `qa.json` khi bật; làm sau Long (lô Short tháng 12 chưa render).
 - Q13 Worktree cũ? → gỡ những worktree đã merge (kiểm `git log origin/<nhánh>` trước, không `--force`); giữ wt_flow_ui3.
 
-## PR dự kiến (tuần tự)
-1. #557 — B6, B7, B8 (đang làm).
-2. Cổng chặn thật — B1, B2, B3 (bỏ auto_publish), B4 + test.
-3. Đưa script sản xuất vào repo — B5, B9.
-4. Dọn skill — B10 + bảng cổng duy nhất.
-5. Short — cổng QA khi đăng, gộp upload_fs/upload_bud nếu an toàn.
+## PR (tuần tự, xếp chồng)
+1. #558 (issue #557) — B6, B7, B8.
+2. #560 (issue #559) — B1, B2, B4 + ai_faces chặn. B3 (auto_publish.sh) bỏ hẳn, không port.
+3. #562 (issue #561) — B5, B9: tools/long/{media_plan.py, muse_images.py, flow_clips.sh, render_long.sh}.
+4. Dọn skill — B10 (bảng Cổng duy nhất ở long-video §6), B11, B12.
+5. Short — cổng QA khi đăng, gộp upload_fs/upload_bud nếu an toàn (sau khi lô Short tháng 12 có spec).

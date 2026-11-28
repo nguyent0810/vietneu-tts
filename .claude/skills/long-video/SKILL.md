@@ -5,8 +5,8 @@ description: "Sản xuất video dài (16:9; bản chuẩn 8–10 phút, bản t
 
 # Video dài BUD / FS
 
-Mọi thứ nằm ở `output/cl_staging/long/` (gitignored): `plan_long_w40.json`, `out/`,
-`thumbs/`, `tools/publish/upload_long.py`, `uploaded.json`. Kho hiệu ứng: skill `motion-library`.
+Dữ liệu nằm ở `output/cl_staging/long/` (gitignored): `plan_*.json`, `out/`, `thumbs/`, `uploaded.json`.
+Code trong repo: `hf_batch_render.py`, `tools/long/`, `tools/publish/upload_long.py`. Kho hiệu ứng: skill `motion-library`.
 
 ## 0. Bản trụ 30+ phút (từ 01/10/2026) — đọc trước
 > Mới hơn mục này (thắng khi lệch): Long ≥ 30 phút theo **khuôn nhân vật** "X Ngoài Đời Thật", 12–16 chương ~2 phút,
@@ -27,7 +27,7 @@ Mọi thứ nằm ở `output/cl_staging/long/` (gitignored): `plan_long_w40.jso
 - Tư liệu: Commons PD/CC0 (`hf_commons.search` rồi **lấy tên file đầy đủ từ kết quả, không tự điền
   phần đuôi bị cắt**; kiểm bằng `hf_commons.fetch` trước render), soát bằng tờ ảnh xem trước. Ảnh stock:
   loại tôn giáo khác, rượu, người phương Tây trong cảnh gia đình Việt, vật sai (táo ≠ mận hồng).
-- 36 phút render ~60 phút (1,7× thời lượng); đừng chạy TTS song song với render nếu cần nhanh.
+- Thời gian render theo log lô D25 (28/11, 19 video dài 8–29 phút; dòng `[1/1]` trong `research/d25/*/render_final.log`): 235–1766 s (~4–29 phút) trên Mac này. Đó là lần render cuối, chương đã cache từ lần trước có thể làm số nhỏ đi; dự trù ~30 phút/video. TTS chạy trước, cache theo câu.
 
 ## 0b. Skin studio_long (15/10/2026)
 `"style": "studio_long", "theme": "saffron"|"tet-poster"|"son-mai"|"archive"|"blueprint"` -> màu/chữ/nhịp từ theme Shorts Studio,
@@ -87,7 +87,7 @@ Timing ưu tiên `segments[].words` (`w/t/d` hoặc `word/start/end`, giây tuy�
 `hf_align` từ audio như karaoke. Thiếu timing/audio: **ƯỚC theo tiếng đọc**, có tính số
 đọc thành nhiều tiếng; không nội suy theo độ dài ký tự. Runner và bridge dùng cùng mốc;
 tách chương trừ cùng offset cho segment và từng từ. Phụ đề vẫn nguyên câu.
-Cổng 120 giây giữ ngưỡng tĩnh ≤4s / động ≤8s, đo từng shot. Kiểm bằng timing TTS thật.
+Cổng nhịp đo từng shot bằng timing TTS thật; ngưỡng ở bảng **Cổng**, `long-video` §6.
 Preview kỹ thuật: `hyperframes_bridge.render(..., opts={"prepare_only": True})` chỉ sinh
 HTML/variables, không gọi renderer; dùng ảnh local đã duyệt và so khung trước/sau cut.
 
@@ -108,13 +108,13 @@ thumbnail, playlists[{title, description?}], hold?, layout_policy?` — cú phá
   ```
   Long mới còn 0 cảnh style: lúc render in `CẢNH BÁO style` kèm câu nên đặt, rồi vẫn render. Xem gợi ý, không ghi đĩa: `.venv/bin/python hf_style_suggest.py <plan.json> --dry-run`.
   CL/MIM/CK dựng bằng casewide: cùng sáu `type`, script chỉ được nhét vào HTML chương nào có cảnh ấy. `steps[].at` là số câu 1-based trong `lines` của chương. Một cảnh casewide vẫn 2,5–9 giây.
-- Cảnh giữ hình > 25 giây bị runner chặn (pacing) trừ khi plan ghi lý do: `"slow_hold": {"<câu đầu cảnh>": "đọc nguyên văn bia"}`
-  (ticket 65, 24/10/2026). Runner in thêm p50/p90 giây/cảnh và nhịp phút đầu/phút cuối (mục tiêu 2–4 giây, cảnh báo).
+- Cảnh giữ hình > 25 giây: runner CẢNH BÁO (chặn khi `"pacing": "strict"`); ghi lý do để tắt: `"slow_hold": {"<câu đầu cảnh>": "đọc nguyên văn bia"}`
+  (ticket 65). Runner in p50/p90 giây/cảnh và nhịp phút đầu/phút cuối để tham chiếu.
 - **Gắn ảnh từng câu (từ 16/11): `tools/long/media_map.py`** thay cho script gắn ảnh riêng từng tập. Bước 1 `prompt` xuất danh mục ảnh + kịch bản đánh dấu `[ẢNH]` -> giao agent (Sonnet) chọn ảnh theo NGHĨA từng câu, ghi `pick_<id>.json` {"dòng": "ảnh"}. Bước 2 `apply` ghi `media` + làm sạch `visuals` theo 7 luật cổng render (dòng 1 cine object; mọi câu 135 giây đầu có ảnh; 40 giây đầu ≥ 8 hình; không trùng ảnh+khung cắt trong chương; câu trong sơ đồ không ảnh, câu sau sơ đồ có ảnh; 120 giây đầu không `quote`/`word`; ảnh `layout: full` + cine). Gắn theo từ khoá (regex) cho ra ảnh lệch nghĩa ở truyện dài (pilot A Xà Thế 15/11), chỉ dùng làm dự phòng `--kw`.
 - Ảnh local chỉ được nằm trong `output/cl_staging/long/research/ai_media/` hoặc `output/cl_staging/grokbot/`. Ảnh ở chỗ khác, ví dụ `plans_*/<id>/assets/img/`, thì bước dựng chương báo lỗi "media local phải là file trong…". Vì vậy ticket ảnh Long phải ghi thẳng ảnh vào `output/cl_staging/long/research/ai_media/<id>/` (Lead 12/11).
 - **Overlay ảnh (PO 16/11, ticket 072):** ảnh full không tự phủ chữ khoá, kể cả câu có `**cụm đánh dấu**`; cụm này chỉ tô màu trong phụ đề. Muốn nhấn ý, thêm cảnh beat text/kinetic riêng bằng visual có sẵn trong `motion-library`. Plan ghi `media[n].tag` mới hiện nhãn lower-third (tên + tuổi/chức danh), tối đa khoảng 2,5 giây; bỏ trống thì không có nhãn. `split`/`split_r` chỉ hiện cụm đánh dấu thật; câu không có cụm tự về `full` + camera. Ảnh `full` không có `cine`/`pan` tự nhận chuyển động xác định theo id ảnh; ảnh ngang ≥ 2:1 dùng `pan`, camera tự gán không lặp ở ảnh kế.
 - **10 giây đầu (PO 15/11):** dòng 1 dùng clip `.mp4` (Flow/stock), `pan` (pano), `cine` hoặc `layout: "depth"`; không chữ khoá, không thẻ chữ. Lint `mo_*` cảnh báo.
-- PO 17/11: trong 120 giây đầu, ảnh/clip có chuyển động ≤ 8 giây, cảnh tĩnh ≤ 4 giây; mục tiêu 3–8 giây/ảnh, đổi ảnh ở ý mới (`pace_gate_issues`). Viết câu trọn theo nhịp ý, xem `long-script/references/writer-brief.md` §120 GIÂY ĐẦU, không ép độ dài câu theo nhịp hình.
+- Nhịp hình 120 giây đầu: bảng **Cổng** ở `long-video` §6. Đổi ảnh ở ý mới; cảnh dài giữ một ảnh có chuyển động (pan/panorama/parallax/push), viết câu trọn theo nhịp ý.
 - Ảnh/clip AI đã tải về: `{"kind": "local", "path": "output/cl_staging/long/research/ai_media/..."}`. Ảnh
   dọc (chân dung) bridge tự đặt vào khung 16:9 (chân dung giữa, nền mờ hai bên). Một ảnh không dùng hai lần trong
   cùng chương (bridge chặn trùng byte): lần hai thêm `"crop": [fx, fy]` (khung cắt cận 72%, chân dung để fy = 0).
@@ -215,9 +215,23 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   `out/<id>.qa_sheet.jpg`. Lead MỞ tờ khung, NHÌN: chữ đọc được, ảnh đúng nghĩa, sơ đồ đúng dữ liệu, không ảnh lặp liền kề,
   không thẻ nửa câu. Đạt thì `qa_gate.py <id> --approve`. Kết quả ở `out/<id>.qa_gate.json` kèm băm mp4: render lại
   thì phải quét và duyệt lại. Sửa → render lại (TTS được cache).
-- Lỗi nhịp hình CHẶN render nếu bắt đầu bằng `120s đầu:`, `visual_mix:`, `O1:`, `O2:`, `O3:`, `O5:`
-  (`hf_batch_render.PACING_BLOCK_PREFIXES`); còn lại chỉ cảnh báo trừ khi plan ghi `"pacing": "strict"`.
-  O3 = ≥ 6 hình khác nhau trong 40 s đầu.
+- **Cổng** (nguồn duy nhất; số lấy từ hằng số `hf_batch_render.py`, đổi ở code thì sửa bảng này):
+
+  | Cổng | Ngưỡng | Mức |
+  |---|---|---|
+  | Ảnh/chữ tĩnh trơn (không cine/hiệu ứng), 120 s đầu | > 8 s (`PACE_MAX_STATIC`) | CHẶN |
+  | Cảnh có chuyển động (clip, pan, cine, parallax, panorama), 120 s đầu | > 15 s (`PACE_WARN_MOVING`) | cảnh báo |
+  | Bảng cần đọc (`ledger`, `list`, `compare`, `timeline`, `map`, `stat`) | miễn trần | — |
+  | Chữ trên nền trống liên tục, 120 s đầu / 40 s đầu (O2) | > 1,5 s | CHẶN |
+  | O1 câu 1 có hình; O3 ≥ 6 hình khác nhau trong 40 s đầu; O5 cấm ảnh ref | — | CHẶN |
+  | O4 từ khoá title trước giây 15; O6 lời meta; O7 lộ trình trong 40 s đầu | — | cảnh báo |
+  | `cuts` tạo đoạn < 3 s; ảnh gần giống liền kề (`anh_lap_ke`); thẻ rác (`visual_vun`) | — | cảnh báo lint; `visual_vun` CHẶN ở `qa_gate`/đăng |
+  | Chữ khoá trong 120 s đầu (kể cả `kinetic`) | > 15% | CHẶN |
+  | Lỗi ERROR của `visual_mix` (Long `layout_policy: v2` mới) | — | CHẶN |
+  | Cảnh giữ > 25 s (trừ `slow_hold`); một loại cảnh > 25%; chữ khoá cả video > 15% khi không `kinetic` | — | cảnh báo (`"pacing": "strict"` thì chặn) |
+  | Khung đặc ≥ 1 s trong mp4 (`tools/long/qa_gate.py`) | std < 6 | CHẶN đăng |
+
+  Tiền tố chặn: `hf_batch_render.PACING_BLOCK_PREFIXES`. Plan tắt cổng mở đầu bằng `"opening_gate": "off"` (ghi lý do).
 - Gửi người dùng bản nén 720p + thumbnail khi là thiết kế mới; chờ duyệt (`hold`).
 
 ## 7. Thumbnail & Đóng gói

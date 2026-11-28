@@ -55,7 +55,7 @@ Các shot có phần tử media riêng, camera dừng tại biên shot, không c
 thuộc tính. Chỉ shot cuối được giữ qua dòng sau. Layout v2 gán từng shot, layout/cine ghi
 tay giữ nguyên; kiểm trùng byte và crop giống ảnh thường. `pan.stops` của shot chỉ trỏ
 chính dòng gốc, không kéo pan xuyên shot kế. `hf_media_sheet.py plan` hiện cả các cut.
-Cổng hình 120s đầu đo từng shot với cùng ngưỡng ≤4s tĩnh / ≤8s động.
+Cổng hình 120s đầu đo từng shot; ngưỡng ở bảng **Cổng**, `long-video` §6.
 
 **Luật overlay ảnh (PO 16/11, ticket 072):** `full` không tự đè chữ khoá, dù câu có cụm `**đánh dấu**`; cụm chỉ được tô màu trong phụ đề. `split`/`split_r` và thẻ `kc-*` chỉ lấy cụm đánh dấu thật, không lấy 4 chữ đầu. Nếu không có cụm, `split`/`split_r` về `full` + camera; với ảnh khác cũng dùng visual chữ riêng (`word`, `quote`, `stat`…) để làm beat text. Nhãn nhận diện chỉ theo `tag` tường minh trong media, ví dụ `"tag": "Tê-mi-ya · 16 tuổi"`; nhãn lower-third gọn hiện khoảng 2,5 giây rồi mờ, không tự sinh nhãn loại ảnh hay nguồn. Ảnh `layout: "full"` không có `cine`/`pan` tự nhận camera theo id ảnh; không lặp kiểu camera tự gán ở ảnh full kế tiếp. Ảnh rộng ≥ 2:1 dùng `pan`. Camera/pan ghi tay được giữ.
 
