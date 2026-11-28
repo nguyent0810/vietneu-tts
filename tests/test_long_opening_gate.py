@@ -2,7 +2,7 @@
 Luật O1–O8 theo báo cáo 025:
 - O1: câu 1 có hình (không thẻ chương/thẻ chữ ở giây 0) [ERROR]
 - O2: 0–40 s không chữ-trên-nền-trống > 1,5 s [ERROR]
-- O3: ≥ 8 hình khác nhau trong 0–40 s [ERROR]
+- O3: ≥ 6 hình khác nhau trong 0–40 s [ERROR]
 - O4: từ khoá chính của title được nói trước giây 15 [WARN]
 - O5: cấm ảnh ref nhân vật (/refs/, REF_) làm hình [ERROR]
 - O6: cảnh báo lời meta (\"video này\", \"chương N\", \"đăng ký\") trong 0–40 s [WARN]
@@ -83,13 +83,21 @@ def test_opening_gate_o3_min_8_distinct_images_in_first_40s():
     }
     row_fail = {"id": "test_o3_f", "title": "Lịch Sử", "script": script, "media": media_4}
     errs, _ = HBR.opening_gate(row_fail, segs)
-    assert any("O3: 0–40s chỉ có 4 hình khác nhau (yêu cầu ≥ 8" in e for e in errs)
+    assert any("O3: 0–40s chỉ có 4 hình khác nhau (yêu cầu ≥ 6" in e for e in errs)
 
     # 8 ảnh khác nhau trong 40s đầu -> ĐẠT O3
     media_8 = {str(i): {"path": f"img_{i}.jpg"} for i in range(1, 9)}
     row_pass = {"id": "test_o3_p", "title": "Lịch Sử", "script": script, "media": media_8}
     errs_p, _ = HBR.opening_gate(row_pass, segs)
     assert not any("O3:" in e for e in errs_p)
+
+    # Biên PO 28/11: 5 hình -> LỖI, 6 hình -> ĐẠT
+    media_5 = {str(i): {"path": f"img_{i}.jpg"} for i in range(1, 6)}
+    errs_5, _ = HBR.opening_gate({"id": "o3_5", "title": "Lịch Sử", "script": script, "media": media_5}, segs)
+    assert any("O3:" in e for e in errs_5)
+    media_6 = {str(i): {"path": f"img_{i}.jpg"} for i in range(1, 7)}
+    errs_6, _ = HBR.opening_gate({"id": "o3_6", "title": "Lịch Sử", "script": script, "media": media_6}, segs)
+    assert not any("O3:" in e for e in errs_6)
 
 
 def test_opening_gate_o4_title_keywords_in_first_15s():

@@ -149,7 +149,7 @@ AI_MEDIA_DIRS = ("output/cl_staging/long/research/ai_media/", "output/cl_staging
 
 
 def ai_media_missing_flag(row: dict) -> bool:
-    """Plan dùng ảnh/clip local từ kho AI (kể cả trong `cuts`) mà chưa khai `ai_faces` -> nhắc, không chặn."""
+    """Plan dùng ảnh/clip local từ kho AI (kể cả trong `cuts`) mà chưa khai `ai_faces` -> upload_long dừng (28/11)."""
     if "ai_faces" in row:
         return False
     blob = json.dumps(row.get("media") or {}, ensure_ascii=False)
@@ -234,6 +234,8 @@ def main() -> int:
     ap.add_argument("--only", default=None, help="Chỉ xử lý mục có id bắt đầu bằng chuỗi này")
     ap.add_argument("--playlist", action="store_true", help="Tự thêm video vào playlist theo series (mặc định tắt)")
     ap.add_argument("--seo-ok", action="store_true", help="Đăng dù seo_check báo ERROR (ticket 69)")
+    ap.add_argument("--qa-skip", default=None, metavar="LÝ_DO",
+                    help="Đăng khi chưa qua cổng QA (tools/long/qa_gate.py) -- chỉ khi PO cho, ghi lý do")
     args = ap.parse_args()
     rows = []
     for f in sorted(glob.glob(str(HERE / "plan_*.json"))):
@@ -265,7 +267,16 @@ def main() -> int:
             raise SystemExit(f"Tiêu đề {r['id']} dài {len(r['title'])} ký tự (> 100) hoặc có < > -- rút gọn")
         desc = description(r)
         if ai_media_missing_flag(r):
-            print(f"       nhắc: {r['id']} có ảnh/clip từ kho AI mà chưa khai \"ai_faces\" -- ảnh có mặt người/nhân vật thì đặt true, không thì false")
+            # 28/11: 1960/1958 lên kênh thiếu nhãn nội dung AI vì đây chỉ là lời nhắc -> nay chặn.
+            print(f"  (dừng) {r['id']} có ảnh/clip từ kho AI mà chưa khai \"ai_faces\" -- ảnh có mặt người/nhân vật thì đặt true, không thì false"); continue
+        # 28/11: cổng QA sau render (khung trống, visual rác, Lead đã xem tờ khung) phải duyệt đúng bản mp4 này.
+        sys.path.insert(0, str(ROOT))
+        from tools.long.qa_gate import upload_block_reason  # noqa: PLC0415
+        qa_reason = upload_block_reason(r["id"], mp4)
+        if qa_reason and not args.qa_skip:
+            print(f"  (dừng) {r['id']} -- {qa_reason}"); continue
+        if qa_reason:
+            print(f"       BỎ QUA cổng QA cho {r['id']}: {args.qa_skip} ({qa_reason})")
         # Ticket 69: soát SEO trước khi đăng (keyword đầu tiêu đề/mô tả/lời 30 giây đầu, chương, hashtag, tag, thumbnail).
         sys.path.insert(0, str(ROOT))
         import seo_check  # noqa: PLC0415
