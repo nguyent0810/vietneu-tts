@@ -353,6 +353,52 @@ def media_plan_warnings(row: dict, times: list[tuple[float, float]], rate: float
     return out
 
 
+# Cảnh style #258 được phép làm thẻ chương; mọi visual khác đè tiêu đề chương là rác.
+STYLE_CARD_TYPES = {"woodcut", "papercut", "oneline", "blueprint", "film16", "pencil"}
+
+
+def visual_junk_warnings(row: dict) -> list[tuple[str, str]]:
+    """PO 28/11: thẻ dựng từ nửa câu, timeline một chấm, visual đè tiêu đề chương."""
+    script = [str(x) for x in (row.get("script") or [])]
+    visuals = row.get("visuals") or {}
+    found: list[str] = []
+    if not isinstance(visuals, dict):
+        return []
+
+    def prefix_of(label: str, line: str) -> bool:
+        a = re.sub(r"\*\*", "", str(label)).strip().strip(" ,.;:!?…").split()
+        b = re.sub(r"\*\*", "", line).strip().strip(" ,.;:!?…").split()
+        return bool(a) and len(b) > len(a) and b[:len(a)] == a
+
+    from library.tools.plan_enrich import _CONTRAST_SPLIT
+    for sid, spec in sorted(visuals.items(), key=lambda kv: int(kv[0]) if str(kv[0]).isdigit() else 10**9):
+        if not isinstance(spec, dict) or not str(sid).isdigit():
+            continue
+        n = int(sid)
+        line = (script[n - 1] if 0 < n <= len(script) else "").strip()
+        typ = spec.get("type")
+        heading = line.startswith("**") and line.endswith("**") and line.count("**") == 2
+        if heading and typ not in STYLE_CARD_TYPES:
+            found.append(f"câu {n}: {typ} đè tiêu đề chương")
+            continue
+        marked = set(re.findall(r"\*\*(.+?)\*\*", line))
+        if typ == "timeline" and len({str(i.get("yr")) for i in spec.get("items") or [] if isinstance(i, dict)}) < 3:
+            found.append(f"câu {n}: timeline dưới 3 mốc")
+        elif typ in ("word", "kinetic_punch", "keyword_spotlight") and spec.get("text") \
+                and spec["text"] not in marked and prefix_of(spec["text"], line):
+            found.append(f"câu {n}: {typ} là nửa câu \"{spec['text']}\"")
+        elif typ == "stat" and prefix_of(spec.get("label", ""), line):
+            found.append(f"câu {n}: stat nhãn nửa câu")
+        elif typ in ("timeline", "list") and spec.get("title") and prefix_of(spec["title"], line):
+            found.append(f"câu {n}: {typ} tiêu đề nửa câu")
+        elif typ == "compare":
+            parts = _CONTRAST_SPLIT.split(line, maxsplit=1)
+            if len(parts) == 2 and (prefix_of((spec.get("left") or {}).get("title", ""), parts[0])
+                                    or prefix_of((spec.get("right") or {}).get("title", ""), parts[1])):
+                found.append(f"câu {n}: compare vế nửa câu")
+    return [("visual_vun", msg) for msg in found]
+
+
 # ---------------------------------------------------------------- các phép đo
 
 
@@ -962,6 +1008,8 @@ def lint(row: dict, plan_path: Path | None = None, kind: str = "standard", rate:
         issues.append((level, code, msg))
 
     for code, msg in media_plan_warnings(row, times, rate):
+        add(WARN, code, msg)
+    for code, msg in visual_junk_warnings(row):
         add(WARN, code, msg)
 
     from library.tools.visual_schema import visual_empty, visual_ready

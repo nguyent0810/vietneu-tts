@@ -111,28 +111,33 @@ def _lesson(text: str) -> bool:
 
 
 def _visual_payload(typ: str, text: str, line: int) -> dict | None:
-    """Build only visual data that can be read from this sentence itself."""
+    """Build only visual data that can be read WHOLE from this sentence itself (PO 28/11: no half-sentence cards,
+    no one-dot timelines)."""
     from library.tools.visual_schema import visual_ready
-    from library.tools.plan_enrich import _list_items, _short, _YEAR_RE, _CONTRAST_SPLIT, _CONTRAST_WORD
+    from library.tools.plan_enrich import (_list_items, _whole, _CONTRAST_WORD, MIN_YEARS_ITEMS,
+                                           distinct_years, stat_spec, timeline_spec, compare_spec, marked_word)
     nums = quantities(text)
-    if typ == 'stat' and nums:
-        return {'type': typ, 'value': int(nums[0]) if nums[0].is_integer() else nums[0], 'label': _short(text), 'at': line}
+    if typ == 'stat':
+        return stat_spec(text, nums[0], line) if nums else None
     if typ == 'timeline':
-        years = _YEAR_RE.findall(text)
-        if years:
-            return {'type': typ, 'title': _short(text), 'items': [{'yr': y, 'label': y, 'at': line} for y in years[:4]]}
+        return timeline_spec(text, line)
     if typ == 'years':
-        years = _YEAR_RE.findall(text)
-        if years:
+        years = distinct_years(text)
+        if len(years) >= MIN_YEARS_ITEMS:
             return {'type': typ, 'items': [{'yr': y, 'sub': '', 'note': '', 'at': line} for y in years[:4]]}
+        return None
     if typ == 'list':
         items = _list_items(text)
         if items:
-            return {'type': typ, 'title': _short(text), 'items': [{'at': line, 'text': item} for item in items[:6]]}
+            spec = {'type': typ, 'items': [{'at': line, 'text': item} for item in items[:6]]}
+            title = _whole(text)
+            if title: spec['title'] = title
+            return spec
+        return None
     if typ == 'compare':
-        parts = _CONTRAST_SPLIT.split(text, maxsplit=1)
-        if len(parts) == 2 and all(x.strip() for x in parts) and (two_measurable_sides(text) or _CONTRAST_WORD.search(text)):
-            return {'type': typ, 'left': {'title': _short(parts[0])}, 'right': {'title': _short(parts[1])}}
+        if two_measurable_sides(text) or _CONTRAST_WORD.search(text):
+            return compare_spec(text)
+        return None
     if typ == 'map':
         found = places_in(text)
         if found:
@@ -142,21 +147,18 @@ def _visual_payload(typ: str, text: str, line: int) -> dict | None:
                 if country not in countries: countries.append(country)
                 pins.append({'name': name, 'lon': float(lon), 'lat': float(lat), 'at': line})
             return {'type': typ, 'countries': countries, 'pins': pins}
+        return None
     if typ == 'compass':
         dirs = [{**d, 'at': line} for d in extract_dirs(text)]
-        if dirs: return {'type': typ, 'dirs': dirs}
+        return {'type': typ, 'dirs': dirs} if dirs else None
     if typ in ('word', 'keyword_spotlight', 'kinetic_punch', 'decode_reveal'):
-        marked = re.findall(r'\*\*(.+?)\*\*', text)
-        if marked: return {'type': typ, 'text': marked[0]}
-        if typ in ('word', 'kinetic_punch'):
-            return {'type': typ, 'text': _short(text, 5)} if text.strip() else None
+        word = marked_word(text)
+        return {'type': typ, 'text': word} if word else None
     if typ in ('quote', 'quote_reveal'):
         return {'type': typ}
     if typ == 'illus':
         scene = next((scene for scene, keys in (('lotus', ('sen','hoa sen','đầm')), ('moon', ('trăng',)), ('house', ('nhà','cung','đền','chùa')), ('road', ('đường','ngựa')), ('sunrise', ('bình minh','mặt trời'))) if any(k in text.lower() for k in keys)), None)
-        if scene: return {'type': typ, 'scene': scene}
-    if typ == 'stat' and nums:
-        return {'type': typ, 'value': nums[0]}
+        return {'type': typ, 'scene': scene} if scene else None
     candidate = {'type': typ}
     ok, _ = visual_ready(candidate)
     return candidate if ok else None
@@ -502,6 +504,8 @@ def choose(row: dict, profile: dict, catalog: dict) -> tuple[dict,dict]:
             typ=visual_starts[idx]
             if typ in ca: recent.append(typ); recent=recent[-k:] if k else []
         if idx in occupied: continue
+        # Tiêu đề chương đã là thẻ chương; đè visual lên là rác (PO 28/11).
+        if _is_heading(line): continue
         text=_line_text(line)
         tags=classify(text,str(row.get('series','fs')),str(row.get('source','')))
         candidate_log=[]; choices=[]

@@ -81,7 +81,7 @@ class ScenePickerTests(unittest.TestCase):
     def test_selected_scene_has_payload_from_sentence(self):
         prof=self.profile({'so_don':[{'type':'stat','requires':['mot_so_lieu']}]})
         out,_=sp.choose({'id':'x','series':'fs','script':['Có 42 người.'],'visuals':{},'media':{}},prof,CAT)
-        self.assertEqual({'type':'stat','value':42,'label':'Có 42 người.','at':1},out['1'])
+        self.assertEqual({'type':'stat','value':42,'label':'Có 42 người','at':1},out['1'])
     def test_review_79r_false_meanings(self):
         c228='Huế dạy ta rằng, phong thủy giỏi nhất không phải là tìm được đất đẹp. Mà là biết **sống cùng** đất ấy, cả lúc nắng đẹp lẫn mùa nước lên.'
         c58='Con trưởng của ông là thái tử **Phù Tô**, người được coi là sẽ nối ngôi. Nhưng Phù Tô đang ở biên cương phía bắc.'
