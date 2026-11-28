@@ -5,12 +5,12 @@ description: Dựng short dọc 9:16 có lời đọc tiếng Việt cho BẤT K
 
 # Shorts Studio (HFS)
 
-Một short = **một file spec JSON** $\rightarrow$ `studio.py` dựng job HyperFrames (một composition, một timeline GSAP paused), render, trộn âm thanh, chạy QA.
+Đường `studio.py` (thiết bị/theme/kênh mới): một short = **một file spec JSON** $\rightarrow$ `studio.py` dựng job HyperFrames (một composition, một timeline GSAP paused), render, trộn âm thanh, chạy QA. Lô sản xuất FS/BUD đi đường `builders/short/` + `shortbuild/` (mục dưới).
 Engine: `hyperframes_short/studio/` (core.js, base.css, devices/*.js, themes/*.json). Builder: `studio.py` (gốc repo).
 
 ### Builder sản xuất trong repo
 
-Builder short mới đặt trong `builders/short/` và dùng package `shortbuild/` cho CSS/theme, footer, ghi plan + packaging sidecar, render và guard. Giữ builder legacy trong `output/` nguyên trạng; không thêm credit ảnh hay tên công cụ lên HTML.
+Hai đường dựng, chọn theo việc: (1) short sản xuất FS/BUD theo lô (tra cứu, bảng năm, ai_cards…) → builder trong `builders/short/` + package `shortbuild/` (CSS/theme, footer, plan + packaging sidecar, render, guard `validate`); (2) short thử thiết bị/theme mới hoặc kênh mới → spec JSON + `studio.py`. Giữ builder legacy trong `output/` nguyên trạng; không thêm credit ảnh hay tên công cụ lên HTML.
 
 ---
 

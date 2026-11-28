@@ -265,3 +265,16 @@ class TestRealGitRepo:
         result = self._run(repo)
         assert result.returncode == 1
         assert "credential_file_tracked" in result.stdout
+
+
+def test_embedded_image_base64_is_not_a_secret() -> None:
+    """28/11: ảnh webp base64 trong HTML khớp nhầm hình dạng token -> bỏ phần data URI ảnh/phông."""
+    payload = "prefix_abc-" + "A" * 30 + "ghp_" + "b" * 36 + "/+" * 40
+    blob = f'<img src="data:image/webp;base64,{payload}">'.encode()
+    findings, _ = scanner.scan_blob("x.html", blob)
+    assert findings == []
+    url_safe = ("data:font/woff2;base64," + "x-_" * 10 + "ghp_" + "c" * 36).encode()
+    assert scanner.scan_blob("y.css", b"src: url(" + url_safe + b");")[0] == []
+    # token dán ngoài data URI ảnh vẫn bị bắt
+    findings, _ = scanner.scan_blob("x.txt", ("token = ghp_" + "b" * 36).encode())
+    assert findings
