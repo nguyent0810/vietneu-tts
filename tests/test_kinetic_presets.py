@@ -44,7 +44,7 @@ class KineticPresetTests(unittest.TestCase):
             self.assertNotEqual(row["motion_label"], by_type[host]["motion_label"])
 
     def test_locked_preset_is_not_selected_until_qa_dat(self):
-        text = "Đây là khái niệm chơi chữ dựa vào âm đọc."
+        text = "Đây là khái niệm **chơi chữ** dựa vào âm đọc."
         self.assertIn("khai_niem", {x["tag"] for x in sp.classify(text)})
         prof = {"window_k": 4, "forbidden_types": [], "tags": {
             "khai_niem": [{"type": "kinetic_punch", "requires": []}]}}

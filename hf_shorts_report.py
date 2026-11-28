@@ -35,7 +35,13 @@ def _secs(iso: str) -> int:
 def collect(ch: str, start: str, end: str) -> list[dict]:
     cred = str(ROOT / CHANNELS[ch])
     ledger = json.loads((ROOT / f"output/cl_staging/{ch}/uploaded.json").read_text(encoding="utf-8"))
-    rows = {r["id"]: r for f in glob.glob(str(ROOT / f"output/cl_staging/{ch}/plan_*.json")) for r in json.load(open(f))}
+    rows = {}
+    for f in glob.glob(str(ROOT / f"output/cl_staging/{ch}/plan_*.json")):
+        data = json.load(open(f, encoding="utf-8"))
+        # Có file plan_* là lịch khuôn (dòng không có id) hoặc một object: bỏ qua, không làm hỏng báo cáo.
+        for r in data if isinstance(data, list) else [data]:
+            if isinstance(r, dict) and r.get("id"):
+                rows[r["id"]] = r
     rid_of = {v: k for k, v in ledger.items()}
     rep = _query(cred, {"ids": "channel==MINE", "startDate": start, "endDate": end, "dimensions": "video",
                         "metrics": METRICS, "sort": "-views", "maxResults": 200})

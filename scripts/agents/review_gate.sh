@@ -15,13 +15,16 @@ name="$(basename "$ticket" .md)"
 mkdir -p "$(dirname "$out")"
 prompt="$out.prompt.txt"
 {
-  echo "KHÔNG gọi bất kỳ công cụ/lệnh/đọc file nào. Chỉ đọc nội dung dán dưới đây và trả lời bằng văn bản."
+  echo "CHỈ ĐỌC: không sửa file, không chạy lệnh. Review nội dung dán dưới đây và trả lời bằng văn bản."
   echo "Bạn là reviewer. Review thay đổi cho ticket dưới đây. Tìm lỗi THẬT (sai yêu cầu ticket, hồi quy, tất định,"
   echo "off-by-one, test thiếu). Mỗi lỗi ghi file:dòng + cách sửa. Kết luận một dòng: APPROVE hoặc REQUEST_CHANGES."
   echo; echo "## TICKET"; cat "$ticket"
   echo; echo "## DIFF (đã theo dõi, so với HEAD)"; echo '```diff'; git -C "$wt" diff HEAD; echo '```'
+  # File mới chưa theo dõi: bỏ log, ghi chú thợ (TICKET_/FIX_/REPORT_) và file nhị phân; mỗi file tối đa 60 KB.
   git -C "$wt" ls-files --others --exclude-standard | while IFS= read -r f; do
-    echo; echo "## FILE MỚI $f"; echo '```'; cat "$wt/$f"; echo '```'
+    case "$f" in *.log|*.mp3|*.mp4|*.wav|*.png|*.jpg|*.jpeg|*.webp|TICKET_*|FIX_*|REPORT_*) continue;; esac
+    grep -Iq . "$wt/$f" 2>/dev/null || continue
+    echo; echo "## FILE MỚI $f"; echo '```'; head -c 61440 "$wt/$f"; echo '```'
   done
   for f in "$@"; do echo; echo "## FILE $f"; echo '```'; cat "$f"; echo '```'; done
 } > "$prompt"
@@ -31,7 +34,14 @@ now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
 # 12/11 PO: tạm bỏ máy C khỏi hàng agent. agy_c.sh vẫn giữ để bật lại khi PO cho.
 host=local; started="$(now)"; ledger start "$name" agy_local --role reviewer
-agy -p "$(cat "$prompt")" --model "$model" > "$out" 2> "$out.err" < /dev/null; rc=$?
+# Prompt lớn vượt giới hạn tham số dòng lệnh (28/11: 1,6 MB -> "argument list too long", exit 127).
+# Khi > 200 KB thì đưa đường dẫn file cho agy đọc (vẫn chỉ đọc, sandbox).
+if [ "$(wc -c < "$prompt")" -gt 204800 ]; then
+  agy -p "Đọc toàn bộ file $prompt (chỉ đọc, không sửa file nào, không chạy lệnh khác) rồi làm đúng yêu cầu ghi ở đầu file đó." \
+    --model "$model" --sandbox > "$out" 2> "$out.err" < /dev/null; rc=$?
+else
+  agy -p "$(cat "$prompt")" --model "$model" > "$out" 2> "$out.err" < /dev/null; rc=$?
+fi
 # agy có lúc thoát 0 mà không trả chữ nào (12/11): coi như hỏng.
 [ $rc -eq 0 ] && ! grep -q '[^[:space:]]' "$out" && { echo "review_gate: agy trả kết quả rỗng" >> "$out.err"; rc=4; }
 ledger end "$name" agy_local --role reviewer --started-at "$started" --report "$out" --exit-code $rc

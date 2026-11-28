@@ -136,6 +136,71 @@ def _short(text: str, n: int = 8) -> str:
     return " ".join(str(text).split()[:n])
 
 
+# PO 28/11: thẻ dựng từ nửa câu ("Cho tới khi người bố", timeline một chấm) là rác hình.
+# Chữ trên thẻ phải là trọn cụm; timeline cần ít nhất 3 mốc năm khác nhau.
+MIN_TIMELINE_YEARS = 3
+MIN_YEARS_ITEMS = 2
+WHOLE_WORDS = 8
+STAT_WORDS = 10
+
+
+def _whole(text: str, n: int = WHOLE_WORDS) -> str | None:
+    """Trọn cụm (bỏ ** và dấu câu cuối) nếu ≤ n chữ; dài hơn thì None, không cắt cụt."""
+    clean = re.sub(r"\*\*", "", str(text or "")).strip().strip(" ,.;:!?…")
+    words = clean.split()
+    return clean if 0 < len(words) <= n else None
+
+
+def distinct_years(text: str) -> list[str]:
+    return list(dict.fromkeys(_YEAR_RE.findall(text or "")))
+
+
+def stat_spec(text: str, value: float, line: int) -> dict[str, Any] | None:
+    """Thẻ số chỉ khi cả câu ngắn (nhãn trọn câu) và là số đáng nêu: phần trăm hoặc ≥ 10."""
+    label = _whole(text, STAT_WORDS)
+    pct = "%" in (text or "")
+    if label is None or (not pct and value < 10):
+        return None
+    spec: dict[str, Any] = {"type": "stat", "value": int(value) if value == int(value) else value,
+                            "label": label, "at": line}
+    if pct:
+        spec["suffix"] = "%"
+    return spec
+
+
+def timeline_spec(text: str, line: int) -> dict[str, Any] | None:
+    years = distinct_years(text)
+    if len(years) < MIN_TIMELINE_YEARS:
+        return None
+    spec: dict[str, Any] = {"type": "timeline", "items": [{"yr": y, "label": y, "at": line} for y in years[:4]]}
+    title = _whole(text)
+    if title:
+        spec["title"] = title
+    return spec
+
+
+def compare_spec(text: str) -> dict[str, Any] | None:
+    parts = _CONTRAST_SPLIT.split(text or "", maxsplit=1)
+    if len(parts) != 2:
+        return None
+    left, right = _whole(parts[0]), _whole(parts[1])
+    if not left or not right:
+        return None
+    return {"type": "compare", "left": {"title": left}, "right": {"title": right}}
+
+
+def marked_word(text: str) -> str | None:
+    """Chữ khoá ** giữa câu, hoặc trọn câu ≤ 5 chữ; tiêu đề chương không tính."""
+    s = str(text or "").strip()
+    if s.startswith("**") and s.endswith("**") and s.count("**") == 2:
+        return None
+    marked = re.findall(r"\*\*(.+?)\*\*", s)
+    if marked:
+        return marked[0]
+    # Câu đỉnh ngắn trọn câu ("Bà khóc.") được làm thẻ chữ; câu dài thì không cắt cụt.
+    return _whole(s, 5)
+
+
 def _list_items(text: str) -> list[str]:
     raw = text or ""
     m = re.search(
@@ -158,25 +223,22 @@ def _illus_scene(text: str, seed: str, line: int) -> str:
 
 
 def _replace_ask(text: str, line: int, seed: str, forbidden: set[str], ok: set[str]) -> dict[str, Any] | None:
-    """Đổi thẻ ask dư sang loại kho đã có, chỉ khi rút được dữ liệu từ chính câu."""
+    """Đổi thẻ ask dư sang loại kho đã có, chỉ khi rút được dữ liệu TRỌN từ chính câu (không nửa câu)."""
     nums = scene_picker.quantities(text)
     if nums and _allowed("stat", forbidden, ok):
-        value = nums[0]
-        spec: dict[str, Any] = {"type": "stat", "value": int(value) if value == int(value) else value,
-                                "label": _short(text), "at": line}
-        if "%" in (text or ""):
-            spec["suffix"] = "%"
-        return spec
+        spec = stat_spec(text, nums[0], line)
+        if spec:
+            return spec
     tags = {t["tag"] for t in scene_picker.classify(text)}
     if "trich_dan" in tags and _allowed("quote", forbidden, ok):
         return {"type": "quote"}
     items = _list_items(text)
     if items and _allowed("list", forbidden, ok):
         return {"type": "list", "items": [{"text": it, "at": line} for it in items[:6]]}
-    years = _YEAR_RE.findall(text or "")
-    if years and _allowed("timeline", forbidden, ok):
-        return {"type": "timeline", "title": _short(text),
-                "items": [{"yr": y, "label": y, "at": line} for y in years[:4]]}
+    if _allowed("timeline", forbidden, ok):
+        spec = timeline_spec(text, line)
+        if spec:
+            return spec
     if _allowed("map", forbidden, ok):
         found = scene_picker.places_in(text)
         if found:
@@ -188,25 +250,22 @@ def _replace_ask(text: str, line: int, seed: str, forbidden: set[str], ok: set[s
                     countries.append(country)
                 pins.append({"name": name, "lon": float(lon), "lat": float(lat), "at": line})
             return {"type": "map", "countries": countries, "pins": pins}
-    parts = _CONTRAST_SPLIT.split(text or "", maxsplit=1)
-    if (len(parts) == 2 and all(p.strip() for p in parts)
-            and (scene_picker.two_measurable_sides(text) or _CONTRAST_WORD.search(text or ""))
+    if ((scene_picker.two_measurable_sides(text) or _CONTRAST_WORD.search(text or ""))
             and _allowed("compare", forbidden, ok)):
-        return {"type": "compare",
-                "left": {"title": _short(parts[0].strip(" ,.;:"))},
-                "right": {"title": _short(parts[1].strip(" ,.;:"))}}
-    if "khai_niem" in tags and _allowed("word", forbidden, ok):
-        marked = re.findall(r"\*\*(.+?)\*\*", text or "")
-        return {"type": "word", "text": marked[0] if marked else _short(text, 5)}
+        spec = compare_spec(text)
+        if spec:
+            return spec
+    word = marked_word(text)
+    if word and "khai_niem" in tags and _allowed("word", forbidden, ok):
+        return {"type": "word", "text": word}
     if _allowed("illus", forbidden, ok):
         # A deterministic stock illustration is useful only when the sentence
         # names a motif; a random scene would invent visual meaning.
         scene = next((scene for scene, keys in _ILLUS_KEYS if any(k in (text or "").lower() for k in keys)), None)
         if scene:
             return {"type": "illus", "scene": scene}
-    if _allowed("word", forbidden, ok):
-        marked = re.findall(r"\*\*(.+?)\*\*", text or "")
-        return {"type": "word", "text": marked[0] if marked else _short(text, 5)}
+    if word and _allowed("word", forbidden, ok):
+        return {"type": "word", "text": word}
     return None
 
 
