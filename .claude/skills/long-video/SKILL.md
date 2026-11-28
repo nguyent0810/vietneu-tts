@@ -177,6 +177,21 @@ nước ngoài khi câu nói về người Việt, chữ/logo/năm sai ("2024", 
 cho tuổi Sửu (dùng trâu nước), cây "sala" là cây đầu lân (không phải Shorea). Hai query có
 thể về cùng một ảnh → bridge chặn trùng.
 
+## 5b. Dây chuyền ảnh → render → QA (28/11, thay script vá ngoài git)
+Id `L_<key>`: ảnh ở `research/ai_media/<key>/`, prompt `output/cl_staging/grokbot/<key>/prompt.md`
+(`## ai_NN.png — câu N` + `- Prompt (EN): ...`), clip `grokbot/<key>/clips.md`. Làm TỪNG BÀI, tuần tự:
+1. `.venv/bin/python tools/long/media_plan.py check <id>` — lỗi phần hình chặn render (visual rác, câu trống,
+   thiếu file, ảnh trùng hệt cùng chương).
+2. Sửa: `relink` (media trỏ sai thư mục) → `clean` (bỏ visual rác) → `clips` (gắn clip đã có) → `fill`
+   (câu trống chỉ nhận ẢNH VẼ RIÊNG cho câu đó; không mượn ảnh câu khác). Thêm `--write` để ghi (giữ `.bak<giờ>`).
+3. Thiếu ảnh: `media_plan.py todo <id>` → `MUSE_THREAD_FILE=<thread> .venv/bin/python tools/long/muse_images.py
+   output/cl_staging/grokbot/grok_fill/todo_<key>.txt` (mỗi thread Muse một tiến trình). Clip:
+   `IDS="<id>" tools/long/flow_clips.sh`.
+4. `tools/long/render_long.sh <id>`: kiểm đĩa → `check` → render → lỗi là DỪNG (chỉ lỗi thoáng qua mới render lại
+   1 lần, KHÔNG vá plan giữa các lần) → `qa_gate.py`.
+5. Lead mở `out/<id>.qa_sheet.jpg`, duyệt `qa_gate.py <id> --approve`, rồi mới `upload_long.py --only <id> --confirm`.
+Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá cắt cảnh, mượn ảnh, đăng không QA).
+
 ## 6. Render + soát
 
 - Trước render, xem bảng `visual_mix`: `video_share` = giây clip + pano + parallax / tổng giây; in riêng số clip, pano và parallax.
