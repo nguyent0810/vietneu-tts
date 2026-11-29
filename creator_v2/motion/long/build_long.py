@@ -21,14 +21,17 @@ import math
 import os
 import shutil
 import re
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.parse
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -1043,15 +1046,192 @@ def html_for(styles: bool = False) -> str:
     return h
 
 
-def run(cmd, extra_env=None, **kw):
-    env = os.environ.copy()
+# hyperframes 0.8.75 huỷ render ("render_cancelled_parent_exited") khi BẤT KỲ tiến trình tổ tiên nào thoát (shell, phiên agent).
+# Biến này tắt cơ chế đó; đổi lại bên gọi phải tự dọn cây tiến trình con (xem _run_watched).
+HF_DETACHED = {"HYPERFRAMES_RENDER_DETACHED": "1"}
+DISK_FULL_RE = re.compile(r"ENOSPC|no space left|not enough space on the disk|disk full", re.I)
+
+
+def hf_env(extra_env=None):
+    """Môi trường cho mọi lệnh `hyperframes render` của Long (thumb, still, gallery... dùng chung)."""
+    return {**os.environ, **HF_DETACHED, **(extra_env or {})}
+
+
+def run(cmd, extra_env=None, watch=None, log=None, **kw):
+    """watch=<file đầu ra tạm>: chạy có nhịp tim, ghi log, canh treo và tự dọn cây tiến trình (render chương)."""
+    env = hf_env(extra_env)
     env["PATH"] = FF + os.pathsep + env["PATH"]
-    env.update(extra_env or {})
-    return subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
+    if watch is None:
+        return subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
+    return _run_watched(cmd, env, Path(watch), log, **kw)
+
+
+def _env_num(name, default):
+    try:
+        return float(os.environ.get(name, default))
+    except ValueError:
+        return float(default)
+
+
+def _kill_tree(proc):
+    """Dừng tiến trình con VÀ con cháu của nó (npx -> node -> Chrome/ffmpeg); không để render mồ côi giữ máy."""
+    if proc.poll() is not None:
+        return
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
+    except OSError:
+        pass
+    try:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait(timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def _render_bytes(watch: Path, since: float) -> int:
+    """Số byte render đã ghi: file -o, thư mục transaction cạnh nó, và thư mục làm việc %TEMP%/hf-render-* tạo sau `since`
+    (trên Windows hyperframes ghi video-only.mp4 ở đó; file -o chỉ xuất hiện lúc cuối)."""
+    def tree(root):
+        total = 0
+        for base, _, files in os.walk(root):
+            for f in files:
+                try:
+                    total += os.path.getsize(os.path.join(base, f))
+                except OSError:
+                    pass
+        return total
+
+    total = 0
+    try:
+        total += watch.stat().st_size
+    except OSError:
+        pass
+    try:
+        for d in watch.parent.glob(f".{watch.stem}.*"):
+            total += tree(d)
+        for d in Path(tempfile.gettempdir()).glob("hf-render-*"):
+            if d.stat().st_ctime >= since - 5:
+                total += tree(d)
+    except OSError:
+        pass
+    return total
+
+
+def _run_watched(cmd, env, watch, log=None, **kw):
+    """Như run() nhưng: in nhịp tim mỗi ~60 s, ghi output của tiến trình con vào `log`, và nếu không có output lẫn
+    không ghi thêm byte nào trong LONG_RENDER_STALL_MIN phút (mặc định 30; 0 = tắt) thì dừng cả cây, báo `render_stalled`.
+    Mọi ngoại lệ (kể cả Ctrl+C) đều dừng cây tiến trình con trước khi ném tiếp."""
+    stall_s = _env_num("LONG_RENDER_STALL_MIN", 30) * 60
+    beat_s = max(0.01, _env_num("LONG_RENDER_HEARTBEAT_S", 60))
+    # Nhóm tiến trình riêng: Ctrl+C không tự giết lẻ npx để lại node/Chrome; _kill_tree dọn cả cây.
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    t0 = time.time()
+    logf = open(log, "w", encoding="utf-8", errors="replace") if log else None
+    out, last, lock = {"stdout": [], "stderr": []}, [t0], threading.Lock()
+
+    def pump(stream, key):
+        for line in stream:
+            with lock:
+                out[key].append(line)
+                last[0] = time.time()
+                if logf and not logf.closed:
+                    logf.write(line)
+                    logf.flush()
+
+    threads = []
+    try:
+        proc = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                encoding="utf-8", errors="replace", **group, **kw)
+        try:
+            threads = [threading.Thread(target=pump, args=(getattr(proc, k), k), daemon=True) for k in out]
+            for th in threads:
+                th.start()
+            seen, next_beat = None, t0 + beat_s
+            while True:
+                try:
+                    proc.wait(timeout=min(1.0, beat_s))
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                now = time.time()
+                if now < next_beat:
+                    continue
+                next_beat = now + beat_s
+                size = _render_bytes(watch, t0)
+                if size != seen:
+                    seen, last[0] = size, now
+                quiet = now - last[0]
+                print(f"  ... render {(now - t0) / 60:.1f} phút, đã ghi {size / 1e6:.1f} MB, im lặng {quiet:.0f}s", flush=True)
+                if stall_s and quiet >= stall_s:
+                    raise SystemExit(f"render_stalled: không có output và không ghi thêm byte nào trong {quiet / 60:.0f} phút "
+                                     f"(đã chạy {(now - t0) / 60:.0f} phút); đã dừng cả cây tiến trình"
+                                     + (f"; log: {log}" if log else ""))
+        except BaseException:
+            _kill_tree(proc)
+            raise
+        finally:
+            for th in threads:
+                th.join(timeout=5)
+    finally:
+        if logf:
+            with lock:
+                logf.close()
+    return SimpleNamespace(returncode=proc.returncode, stdout="".join(out["stdout"]), stderr="".join(out["stderr"]))
+
+
+def check_only(only, chs):
+    """Tên chương gõ sai (`ch3`, `CH03`) từng bị bỏ qua im lặng với mã thoát 0; giờ dừng và liệt kê tên hợp lệ."""
+    valid = [name for name, _ in chs]
+    unknown = [x for x in only or [] if x not in valid]
+    if unknown:
+        raise SystemExit(f"chương không có trong spec (hoặc thiếu chNN.json): {', '.join(unknown)}; hợp lệ: {', '.join(valid) or '(không có)'}")
+    if not valid:
+        raise SystemExit("không có chương nào để làm: spec.chapters rỗng hoặc thiếu mọi chNN.json")
+
+
+def only_arg(cmd, rest):
+    """Danh sách chương từ dòng lệnh (None = tất cả). `takes N`: số N là số bản đọc, không phải tên chương."""
+    return [x for x in rest if not x.startswith("--") and not (cmd == "takes" and x.isdigit())] or None
+
+
+def _refuse_disk_full(label, od, need_bytes=0):
+    """Ổ đầy làm render hỏng sau nhiều phút với thông báo chung chung; kiểm trước, báo `disk_full` riêng.
+    Sàn LONG_MIN_FREE_GB (mặc định 3; 0 = tắt) + need_bytes, trên ổ chứa output (đi qua junction) và ổ %TEMP%."""
+    floor = _env_num("LONG_MIN_FREE_GB", 3) * 1e9
+    if floor <= 0:
+        return
+    for p in (Path(od).resolve(), Path(tempfile.gettempdir())):
+        try:
+            free = shutil.disk_usage(p).free
+        except OSError as e:
+            print(f"  ! không đo được dung lượng trống của {p}: {e}", flush=True)
+            continue
+        if free < floor + need_bytes:
+            raise SystemExit(f"disk_full: {label}: {p} còn {free / 1e9:.1f} GB, cần >= {(floor + need_bytes) / 1e9:.1f} GB; dọn ổ rồi chạy lại")
+
+
+def _disk_full_tag(*texts) -> str:
+    return "disk_full: " if any(DISK_FULL_RE.search(t or "") for t in texts) else ""
+
+
+def _refuse_frozen(video, name):
+    """#284: hyperframes thoát 0 dù video đứng hình. Kiểm NGAY trên file tạm để key không bao giờ đi kèm video chưa soát."""
+    import frozen_check
+    try:
+        frozen = frozen_check.check(video, FFMPEG, probe_dur(video))
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        raise SystemExit(f"{name}: không kiểm được video đứng hình: {e}") from e
+    if frozen:
+        raise SystemExit(f"{name}: video đứng hình; cần sửa và render lại")
 
 
 def do_tts(topic, only=None):
     spec, chs, od = load(topic)
+    check_only(only, chs)
     if not is_legacy_topic(topic):
         review_dir = ROOT / "data" / "long" / topic / "story_review"
         missing = [name for name, _ in chs if not (review_dir / f"{name}.md").is_file()]
@@ -1601,6 +1781,7 @@ def do_render(topic, only=None, draft=False, force=False, allow_opening=False):
     _refuse_unreviewed_sheets(topic)  # áp dụng cả --draft: tờ soát phải đi trước mọi pixel render
     _refuse_html_lint(topic, only)   # không render 70 phút một bản html đã biết là hỏng
     spec, chs, od = load(topic)
+    check_only(only, chs)
     if not is_legacy_topic(topic):
         _refuse_opening(topic, spec, allow_opening)
     if not draft:
@@ -1617,6 +1798,7 @@ def do_render(topic, only=None, draft=False, force=False, allow_opening=False):
             if not force and out.exists() and kf.exists() and kf.read_text() == key and _chapter_duration_ok(out, data):
                 print(f"{name}: không đổi, bỏ qua", flush=True)
                 continue
+            _refuse_disk_full(name, od)
             LO.sweep_temps(out)
             LO.sweep_temps(out.parent / "draft_av.mp4")
             LO.sweep_temps(kf)
@@ -1627,11 +1809,13 @@ def do_render(topic, only=None, draft=False, force=False, allow_opening=False):
                 cmd = ["npx.cmd", "-y", "-p", LONG_NODE, "-p", LONG_HYPERFRAMES, "hyperframes", "render", ".", "-c",
                        f"compositions/long/{topic}_{name}.html", "-o", str(temp), "--fps", "30", "--quiet"]
                 cmd += ["-q", "draft"] if draft else ["--crf", "20"]
-                r = run(cmd, cwd=HF, extra_env={"HF_CAPTURE_PARALLEL_STREAM": "true"} if spec.get("stream", True) else None)
+                r = run(cmd, cwd=HF, extra_env={"HF_CAPTURE_PARALLEL_STREAM": "true"} if spec.get("stream", True) else None,
+                        watch=temp, log=od / name / "render.log")
                 if r.returncode != 0 or not temp.is_file() or temp.stat().st_size == 0:
-                    raise SystemExit(f"{name}: render hỏng\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}")
+                    raise SystemExit(f"{name}: {_disk_full_tag(r.stdout, r.stderr)}render hỏng\n{r.stdout[-3000:]}\n{r.stderr[-3000:]}")
                 if not _chapter_duration_ok(temp, data):
                     raise SystemExit(f"{name}: thời lượng video render không hợp lệ hoặc không khớp composition")
+                _refuse_frozen(temp, name)                      # trước khi công bố: key luôn đi kèm video đã soát đứng hình
                 LO.publish(temp, out, name)                     # video trước,
                 LO.atomic_write_text(kf, key, name)             # key SAU khi video đã công bố
             finally:
@@ -1792,6 +1976,8 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
         problem = chapter_problems(topic, n, od)
         if problem:
             raise SystemExit(problem + " trước final")
+    # final tạm nằm cạnh final cũ và to cỡ tổng các chương; mixpad.wav nhỏ hơn nhiều, nằm trong sàn chung.
+    _refuse_disk_full("final", od, sum((od / n / "silent.mp4").stat().st_size for n, _ in chs))
     lst = od / "concat.txt"
     lst.write_text("".join(f"file '{(od / n / 'silent.mp4').as_posix()}'\n" for n, _ in chs), encoding="utf-8")
     if spec.get("ambience"):
@@ -1812,7 +1998,7 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
         else:
             r = run([FFMPEG, "-v", "error", "-y", "-i", str(od / n / "mix.wav"), "-af", af, "-t", f"{vd:.6f}", str(od / n / "mixpad.wav")])
         if r.returncode != 0:
-            raise SystemExit(r.stderr[-1500:])
+            raise SystemExit(_disk_full_tag(r.stderr) + r.stderr[-1500:])
     # Kỹ thuật (cạnh nối/clip) hỏng thì mọi kênh đều chặn; buzz giọng giữ ngưỡng CL
     # vì chúng được hiệu chuẩn cho bộ lọc giọng CL, MIM/CK chỉ nhận cảnh báo cùng số đo.
     import audio_lint as AL
@@ -1843,7 +2029,7 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
                  "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
                  "-shortest", "-movflags", "+faststart", str(tfinal)])
         if r.returncode != 0 or not tfinal.is_file() or tfinal.stat().st_size == 0:
-            raise SystemExit("ghép final lỗi\n" + (r.stderr or "")[-2000:])
+            raise SystemExit(_disk_full_tag(r.stderr) + "ghép final lỗi\n" + (r.stderr or "")[-2000:])
         _check_first_frames(topic, tfinal)
         try:
             ferr, fm = AL.check_final(tfinal, FFMPEG)   # true peak ≤ −1 dBTP sau AAC; đo trên file tạm, final cũ không bị đụng
@@ -1871,7 +2057,9 @@ if __name__ == "__main__":
     from factory.console import utf8_console  # noqa: E402
     utf8_console()  # console Windows cp1252 không in được tiếng Việt (retro 2 mục 7)
     topic, cmd, *rest = sys.argv[1:]
-    only = [x for x in rest if not x.startswith("--")] or None
+    only = only_arg(cmd, rest)
+    if cmd in ("tts", "takes", "html", "render"):   # tên chương sai -> dừng, không còn lặng lẽ làm 0 chương (mã thoát 0)
+        check_only(only, load(topic)[1])
     if cmd in ("tts", "takes"):     # cổng toàn vẹn trước MỌI lần gọi TTS (retro 2 mục 16)
         spec, chs, _ = load(topic)
         integrity_gate(chs, allow_repeat="--allow-repeat-line" in rest, spec=spec)
@@ -1895,7 +2083,7 @@ if __name__ == "__main__":
         cmd_render(topic, only, rest)
     elif cmd == "takes":
         nums = [x for x in rest if x.isdigit()]
-        do_takes(topic, int(nums[0]) if nums else 3, [x for x in (only or []) if not x.isdigit()] or None)
+        do_takes(topic, int(nums[0]) if nums else 3, only)
     elif cmd == "pick":
         do_pick(topic)
     elif cmd == "final":

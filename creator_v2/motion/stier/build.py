@@ -941,6 +941,8 @@ HTML = """<!doctype html>
 def run(cmd, **kw):
     env = os.environ.copy()
     env["PATH"] = FF + os.pathsep + env["PATH"]
+    # hyperframes 0.8.75 huỷ render khi bất kỳ tiến trình tổ tiên nào thoát (render_cancelled_parent_exited); tắt cơ chế đó.
+    env["HYPERFRAMES_RENDER_DETACHED"] = "1"
     return subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
 
 

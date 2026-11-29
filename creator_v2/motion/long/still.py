@@ -25,7 +25,7 @@ def render(src: Path, out: Path) -> Path:
     try:
         r = subprocess.run(["npx.cmd", "-y", "-p", "node@22", "-p", "hyperframes@0.8.75", "hyperframes", "render", ".", "-c",
                             f"compositions/long/{comp.name}", "-o", str(mp4), "--fps", "30", "--quiet", "--crf", "8"],
-                           cwd=BL.HF, capture_output=True, text=True, encoding="utf-8", errors="replace")
+                           cwd=BL.HF, env=BL.hf_env(), capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode != 0 or not mp4.exists():
             raise SystemExit(f"{src.name}: render hỏng\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
         out.parent.mkdir(parents=True, exist_ok=True)
