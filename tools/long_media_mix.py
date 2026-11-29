@@ -381,8 +381,33 @@ def _scenes(row, spans):
     return visual_mix_scenes(row, [{"start": a, "end": b} for a, b in spans])
 
 
-def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=None, first_frames=()):
-    """Offline stock selection; never fetch, render, or change protected shots."""
+STOCK_ROLES = {"PLACE", "SYMBOL", "BREATH"}
+_ROLE_DEFAULT_QUERY = {"PLACE": "vietnam alley night lights", "BREATH": "rain drops leaves", "SYMBOL": None}
+
+
+def beat_query(text, beat, bible, channel):
+    """PR4: query Pexels theo VAI + đạo cụ/bible EN (tools/long/prompt_builder.PROP_EN), không quét prompt theo câu."""
+    from tools.long.prompt_builder import PROP_EN
+    low = str(text).replace("**", "").lower()
+    props = [p for p in (bible or {}).get("props", []) if p in PROP_EN and re.search(rf"(?<!\w){re.escape(p)}(?!\w)", low)]
+    query = f"{PROP_EN[props[0]]} close up" if props else None
+    if not query:
+        world = str((bible or {}).get("world_en") or (bible or {}).get("world") or "").lower()
+        wp = [p for p in (bible or {}).get("props", []) if p in PROP_EN and re.search(rf"(?<!\w){re.escape(p)}(?!\w)", world)]
+        query = concept_query(text, channel) or (f"{PROP_EN[wp[0]]} close up" if wp and beat.get("role") != "SYMBOL" else None)
+    query = query or _ROLE_DEFAULT_QUERY.get(beat.get("role"))
+    if not query:
+        return None
+    if str(channel).lower() == "bud" and "no people" not in query:
+        query += " no people"
+    from hyperframes_bridge import sanitize_query
+    query = sanitize_query(query, str(channel).upper())
+    return query if query and not OTHER_RELIGION.search(query) else None
+
+
+def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=None, first_frames=(), beats=None, bible=None):
+    """Offline stock selection; never fetch, render, or change protected shots.
+    PR4: `beats` (shotlist) -> ứng viên CHỈ là câu đầu beat PLACE/SYMBOL/BREATH, query từ `beat_query`."""
     if "media_mix" not in row:
         return  # opt-in theo plan (review 537): plan cũ không khai báo giữ nguyên
     config = row.get("media_mix", {})
@@ -419,8 +444,24 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
                for x in spec.get(field, []) if isinstance(x, dict) and str(x.get("at", "")).isdigit()]
         occupied.update(range(int(key), int(spec.get("until") or max([int(key), *ats])) + 1))
     candidates = []
+    role_of = {}
+    if beats is not None:
+        for bt in beats:
+            if bt.get("role") in STOCK_ROLES and bt.get("lines"):
+                role_of[int(bt["lines"][0])] = bt
     for i, (text, (a, b)) in enumerate(zip(script, spans), 1):
         if a < OPENING_GUARD_S or str(text).strip().startswith("**") and str(text).strip().endswith("**"):
+            continue
+        if beats is not None:
+            bt = role_of.get(i)
+            head = media.get(str(i))
+            if bt is None or i in occupied or (head is not None and (head.get("lock") or locks.get(str(i)) or locks.get(i)
+                                                                   or str(head.get("path", "")).lower().endswith(".mp4")
+                                                                   or Path(str(head.get("path", ""))).name in protected)):
+                continue
+            query = beat_query(text, bt, bible, channel)
+            if query:
+                candidates.append((i, None, query, str(Path(str(head.get("path")))) if head and head.get("kind") == "local" and head.get("path") else None))
             continue
         head = media.get(str(i))
         if head is not None:
@@ -454,6 +495,8 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
     markers = {}
     for index, (line, cut, query, _) in enumerate(candidates):
         spec = _stock_spec(_get_shot(probe["media"], line, cut), "image", query)
+        if beats is not None:
+            spec["hold"] = True   # đo thử đúng như spec thật theo beat (giữ hết beat)
         marker = f"mix_probe_{index}.png"
         spec["path"] = marker
         _set_shot(probe["media"], line, cut, spec)
@@ -496,7 +539,9 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
             deficit = targets[kind] * total - used[kind]
             if deficit <= 0 or abs(deficit - seconds[index]) >= deficit:
                 continue
-            spec = _stock_spec(_get_shot(media, line, cut), kind, query)
+            spec = _stock_spec(_get_shot(media, line, cut), kind, query)   # kind = image | video
+            if beats is not None:   # cùng beat = cùng cảnh: cả ảnh lẫn video Pexels mang role/beat và giữ hết beat
+                spec.update(role=role_of[line]["role"], beat=role_of[line]["b"], hold=True)
             _set_shot(media, line, cut, spec)
             used[kind] += seconds[index]
             added[kind] += 1
