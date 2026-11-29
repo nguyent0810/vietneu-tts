@@ -47,6 +47,9 @@ SUBJECTS = (
 CHARACTERS = re.compile(
     r"\b(?:ông|bà|anh|chị|cô|cậu|chú|bác|vua|hoàng hậu|thái tử|đức phật|"
     r"bồ tát|nhà sư|tỳ kheo|tỳ kheo ni|đệ tử|người thợ|nhân vật)\b", re.I)
+# Lead 29/11 (lô Long C27): Pexels "red lanterns" / "lunar new year street" / "temple bell" ra phố Trung Quốc,
+# đèn lồng chữ Hán, đám múa lân không rõ nơi. Kênh Việt không dùng các truy vấn này.
+NOT_VIETNAM = re.compile(r"\b(?:lanterns?|lunar new year|temple bells?|chinese|china)\b", re.I)
 OTHER_RELIGION = re.compile(r"\b(?:hindu|jesus|christ|church|cross|shiva|vishnu|nhà thờ|thánh giá)\b", re.I)
 PEOPLE = re.compile(r"\b(?:người|gia đình|đôi tay|bàn tay|khách|dân|trẻ|phụ nữ|đàn ông)\b", re.I)
 
@@ -68,7 +71,7 @@ def query_for(text, channel):
                     query = "vietnam asian " + query
             from hyperframes_bridge import sanitize_query
             query = sanitize_query(query, channel.upper())
-            return query if query and not OTHER_RELIGION.search(query) else None
+            return query if query and not OTHER_RELIGION.search(query) and not NOT_VIETNAM.search(query) else None
     return None
 
 
@@ -85,9 +88,9 @@ CONCEPT_BROLL = {
         (r"thái tuế|xung|hình|phá|hại|trực", "incense smoke temple vietnam"),
         (r"tam tai", "hourglass sand"),
         (r"kim lâu|hoang ốc|làm nhà|dựng nhà|xây nhà|động thổ", "house construction vietnam"),
-        (r"tết|giao thừa|năm âm|lịch âm|mùng một|năm mới", "lunar new year vietnam street"),
+        (r"tết|giao thừa|năm âm|lịch âm|mùng một|năm mới", "peach blossom tet vietnam"),
         (r"tuổi mụ|năm sinh|ngày sinh", "old wooden house window asia"),
-        (r"\bhạn\b|vận hạn|tháng", "red lanterns night"),
+        (r"\bhạn\b|vận hạn|tháng", "moon behind clouds night"),
     ),
     "bud": (
         (r"vô thường|sinh diệt|hơi thở", "lotus pond nature no people"),
@@ -105,14 +108,14 @@ ALTERNATES = {
                                 "bamboo leaves wind", "rain on window night", "old wooden door asia"),
     "night sky stars timelapse": ("milky way night sky", "starry sky over mountains", "moon behind clouds night",
                                   "aurora night sky"),
-    "lunar calendar close up": ("red lanterns night", "peach blossom branch", "kumquat tree pot"),
-    "incense smoke temple vietnam": ("vietnam pagoda roof", "temple bell close up", "candle light altar",
+    "lunar calendar close up": ("peach blossom branch", "kumquat tree pot"),
+    "incense smoke temple vietnam": ("vietnam pagoda roof", "candle light altar",
                                      "incense coil smoke"),
     "flowing river water close up": ("waterfall slow motion", "rain on water surface", "mountain stream rocks"),
-    "desk lamp warm light": ("warm lamp evening room", "oil lamp flame close up", "lantern light night"),
+    "desk lamp warm light": ("warm lamp evening room", "oil lamp flame close up"),
     "house construction vietnam": ("brick wall construction", "roof tiles close up", "wooden house frame"),
     "old calendar pages turning": ("clock hands moving", "hourglass sand", "sunrise timelapse"),
-    "lunar new year vietnam street": ("peach blossom tet vietnam", "kumquat tree tet", "red lanterns street"),
+    "peach blossom tet vietnam": ("kumquat tree tet", "peach blossom branch"),
     "old family photo album": ("old wooden house window asia", "family dinner table food asia"),
 }
 
@@ -140,7 +143,7 @@ def concept_query(text, channel):
         if re.search(pattern, raw):
             from hyperframes_bridge import sanitize_query
             q = sanitize_query(query, str(channel).upper())
-            return q if q and not OTHER_RELIGION.search(q) else None
+            return q if q and not OTHER_RELIGION.search(q) and not NOT_VIETNAM.search(q) else None
     return None
 
 
@@ -249,7 +252,7 @@ def prompt_query(prompt, channel, character_names=()):
         query += " no people"
     from hyperframes_bridge import sanitize_query
     query = sanitize_query(query, channel.upper())
-    return query if query and not OTHER_RELIGION.search(query) else None
+    return query if query and not OTHER_RELIGION.search(query) and not NOT_VIETNAM.search(query) else None
 
 
 def _data_root(project_root=None):
@@ -402,7 +405,7 @@ def beat_query(text, beat, bible, channel):
         query += " no people"
     from hyperframes_bridge import sanitize_query
     query = sanitize_query(query, str(channel).upper())
-    return query if query and not OTHER_RELIGION.search(query) else None
+    return query if query and not OTHER_RELIGION.search(query) and not NOT_VIETNAM.search(query) else None
 
 
 def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=None, first_frames=(), beats=None, bible=None,
