@@ -100,6 +100,18 @@ def last_seq(thread: str) -> int | None:
     return None
 
 
+# 29/11: cùng một luồng chat, Muse hay gửi lại NGUYÊN ảnh vừa vẽ cho prompt sau (91/207 "TRÙNG").
+# Mở luồng mới mỗi ROTATE_EVERY ảnh và ngay khi gặp ảnh trùng (thử lại đúng 1 lần trên luồng mới).
+ROTATE_EVERY = int(os.environ.get("MUSE_ROTATE_EVERY", "8"))
+
+
+def new_thread(tag: str) -> str | None:
+    try:
+        return json.loads(cli("session-start", "--title", f"muse-img {tag}"))["session_id"]
+    except Exception:
+        return None
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -112,7 +124,10 @@ def main(argv: list[str] | None = None) -> int:
     (TMP / "_saved").mkdir(parents=True, exist_ok=True)
     dups, used_seq, done, fails = DupIndex(), set(), 0, 0
     from PIL import Image
-    for key, name, prompt in items:
+    queue = [(k, n, p, 0) for k, n, p in items]
+    on_thread = 0
+    while queue:
+        key, name, prompt, retry = queue.pop(0)
         if done >= limit:
             break
         out = MEDIA / key / f"{name}.png"
@@ -152,6 +167,12 @@ def main(argv: list[str] | None = None) -> int:
             continue
         im = to_16x9(Image.open(files[-1]))
         digest = hashlib.md5(im.tobytes()).hexdigest()
+        if dups.seen(out.parent, digest) and retry == 0 and (fresh := new_thread(f"{key}/{name}")):
+            print(f"{time.strftime('%H:%M')} {key}/{name} TRÙNG -> mở luồng mới, thử lại", flush=True)
+            shutil.move(str(d), str(TMP / f"_trung_{d.name}_{int(time.time())}"))
+            thread, on_thread, used_seq = fresh, 0, set()
+            queue.insert(0, (key, name, prompt, 1))
+            continue
         if dups.seen(out.parent, digest):
             print(f"{time.strftime('%H:%M')} {key}/{name} TRÙNG ảnh đã có -- bỏ, lượt sau tạo lại", flush=True)
             shutil.move(str(d), str(TMP / f"_trung_{d.name}_{int(time.time())}"))
@@ -165,6 +186,9 @@ def main(argv: list[str] | None = None) -> int:
         shutil.move(str(d), str(TMP / "_saved" / f"{d.name}_{int(time.time())}")) if d.exists() else None
         done += 1
         print(f"{time.strftime('%H:%M')} {key}/{name} OK {time.time() - t0:.0f}s", flush=True)
+        on_thread += 1
+        if ROTATE_EVERY and on_thread >= ROTATE_EVERY and (fresh := new_thread(f"{key}/{name}+")):
+            thread, on_thread, used_seq = fresh, 0, set()
     print(f"MUSE_DONE ok={done} lỗi={fails}", flush=True)
     return 0 if fails == 0 else 1
 
