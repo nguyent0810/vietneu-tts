@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 
 import httpx
@@ -50,19 +51,30 @@ def main() -> int:
                 continue
             target = dest / f"{vid}.mp4"
             if not target.is_file() or target.stat().st_size <= 10 * 1024:
+                # Ghi vào .part rồi os.replace: tiến trình bị giết giữa lúc ghi không để lại clip cụt
+                # mà lần chạy sau tưởng là đã tải xong (chỉ kiểm > 10 KB).
+                part = dest / f"{vid}.mp4.part"
                 try:
                     response = client.get(max(files, key=lambda f: f["w"])["link"])
                     response.raise_for_status()
-                    target.write_bytes(response.content)
+                    part.write_bytes(response.content)
+                    if part.stat().st_size <= 10 * 1024:
+                        part.unlink()
+                        missing.append(vid)
+                        continue
+                    os.replace(part, target)
                 except (httpx.HTTPError, OSError):
-                    missing.append(vid)
-                    continue
-                if target.stat().st_size <= 10 * 1024:
+                    if part.exists():
+                        try:
+                            part.unlink()
+                        except OSError:
+                            pass
                     missing.append(vid)
                     continue
             index[vid] = entry
-    (dest / "index.json").write_text(
-        json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    index_part = dest / "index.json.part"
+    index_part.write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(index_part, dest / "index.json")
     print(f"clip {len(vids)} ok {len(index)} thiếu {missing}", flush=True)
     return 1 if missing else 0
 
