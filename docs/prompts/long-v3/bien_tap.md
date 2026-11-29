@@ -22,5 +22,6 @@ Nguyên tắc (chủ kênh 25/11: "biên tập giữ giọng hay cho tai, không
 ## Bỏ sáo, giữ kịch (PO 27/11)
 - Xoá câu nói về chính video ("nghe hết bài này", "trong video này", "cuối bài bạn sẽ…").
 - Lời rào "chỉ là kiến thức tham khảo / theo cách tính dân gian" chỉ giữ MỘT lần, ở CUỐI bài (kiểu "Nhân định thắng Thiên, con người mới là gốc"); đầu và giữa bài xoá hết; lời nhắc tham khảo đầy đủ đặt ở mô tả video.
+- CL/MIM: lời dè dặt ("theo một số nguồn", "có lẽ") chỉ giữ ở chỗ nguồn thật sự vênh, mỗi chỗ một lần; rào đón đầu chương xoá. CK: "không phải khuyến nghị đầu tư" chỉ một lần, ở cuối bài.
 - Kết bằng lời khuyên chung chung ("hãy tỉnh táo") thì thay bằng hình ảnh hoặc câu gợi nghĩ có sẵn trong bài.
 - Không san phẳng chỗ cao trào: câu ngắn ở đỉnh và khoảng lặng sau đỉnh phải giữ.
