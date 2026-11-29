@@ -60,10 +60,15 @@ def write(gen_file, CH: dict, IMGS: dict, GEO: dict, **spec_extra) -> None:
     spec["imgs"], spec["geo"] = IMGS, GEO
     spec.update(spec_extra)
     (D / "spec.json").write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:      # dấu cảnh `{pd}` do script_lines.py ghi vào sổ lines_src.json (topic cũ không có sổ: như trước)
+        side = json.loads((D / "lines_src.json").read_text(encoding="utf-8")).get("chapters", {})
+    except (OSError, ValueError, AttributeError):
+        side = {}
     for name, v in CH.items():
         f = D / f"{name}.json"
         d = json.loads(f.read_text(encoding="utf-8"))
-        pd_lines = {m["i"] for m in d.get("marks", []) if str(m.get("raw", "")).strip().lower() == "pd"}
+        marks = d.get("marks") or (side.get(name) or {}).get("marks") or []
+        pd_lines = {m["i"] for m in marks if str(m.get("raw", "")).strip().lower() == "pd"}
         d.pop("marks", None)
         d.update(v)
         label_pd(d["scenes"], pd_lines)

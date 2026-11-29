@@ -383,6 +383,20 @@ def lint(name: str, html: str, jpg: Path | None) -> tuple[list[str], list[str]]:
     return warns, errs
 
 
+def _sha(path: Path) -> str | None:
+    import hashlib
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+
+
+def write_thumb_record(od: Path, t: str, template: Path, lint: str, allowed: bool = False) -> None:
+    """Sổ `tN.thumb.json` cạnh tN.jpg: jpg này dựng từ mẫu nào và lint ra sao. publish_long đọc sổ này; thumbnail
+    dựng trước 29/11/2026 không có sổ thì chỉ bị cảnh báo. lint: "pending" (đang dựng) | "ok" | "failed"."""
+    import json
+    record = {"schema": 1, "template": template.name, "template_sha256": _sha(template),
+              "jpg_sha256": _sha(od / f"{t}.jpg") if lint != "pending" else None, "lint": lint, "allowed": bool(allowed)}
+    (od / f"{t}.thumb.json").write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
 def main(topic: str, only: list[str], allow: bool = False, lint_only: bool = False) -> int:
     failed = []
     od = ROOT / "output" / "long" / topic
@@ -396,6 +410,8 @@ def main(topic: str, only: list[str], allow: bool = False, lint_only: bool = Fal
             continue
         comp = BL.HF / "compositions" / "long" / f"_{topic}_{t}.html"
         html = src.read_text(encoding="utf-8")
+        od.mkdir(parents=True, exist_ok=True)
+        write_thumb_record(od, t, src, "pending")      # render hỏng giữa chừng: jpg cũ còn đó nhưng sổ không còn "ok"
         assert "</body>" in html, f"{src.name}: thiếu </body>"
         comp.write_text(html.replace("</body>", FIT + "</body>", 1), encoding="utf-8")
         mp4 = od / f"_{t}.mp4"
@@ -414,8 +430,10 @@ def main(topic: str, only: list[str], allow: bool = False, lint_only: bool = Fal
                             "-q:v", str(q), str(od / name)], check=True)
         mp4.unlink()
         print(od / f"{t}.jpg")
-        if lint(src.stem, html, od / f"{t}.jpg")[1]:
+        lint_failed = bool(lint(src.stem, html, od / f"{t}.jpg")[1])
+        if lint_failed:
             failed.append(src.stem)
+        write_thumb_record(od, t, src, "failed" if lint_failed else "ok", allowed=allow and lint_failed)
     if failed and not allow:
         print(f"THUMB LINT: {len(failed)} thumbnail lỗi ({', '.join(failed)}); sửa mẫu hoặc chạy lại với --allow-thumb nếu cố ý", flush=True)
         return 1

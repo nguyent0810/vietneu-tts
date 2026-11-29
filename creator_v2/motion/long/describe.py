@@ -186,6 +186,52 @@ def broll_lines(od, vids) -> list[str]:
     return out
 
 
+# ---------------- sổ nguồn của mô tả: mốc chương + ghi công phải khớp bản dựng hiện tại ----------------
+DESC_SRC = "description.src.json"
+
+
+def source_fingerprint(sd: Path, od: Path) -> str:
+    """Băm những gì quyết định mốc ⏱ CHƯƠNG và phần ghi công: thời lượng từng chương (timing.json), ảnh + clip
+    cảnh đang dùng, nhạc nền khai trong chương. Đọc lại TTS, đổi ảnh/clip/nhạc sau khi viết mô tả -> băm đổi."""
+    import hashlib
+    spec = json.loads((sd / "spec.json").read_text(encoding="utf-8"))
+    imgs = spec.get("imgs") or {}
+    rows = []
+    for c in spec["chapters"]:
+        ch = json.loads((sd / f"{c}.json").read_text(encoding="utf-8"))
+        used, vids = set(), set()
+        for s in ch.get("scenes", []):
+            for k in (s.get("img"), s.get("bg"), (s.get("a") or {}).get("img"), (s.get("b") or {}).get("img"),
+                      *[q.get("img") for q in s.get("pins") or []]):
+                if k:
+                    used.add(k)
+            if s.get("vid"):
+                vids.add(str(s["vid"]))
+        try:
+            dur = json.loads((od / c / "timing.json").read_text(encoding="utf-8"))["duration"]
+        except (OSError, ValueError, KeyError):
+            dur = None
+        rows.append([c, dur, sorted([k, str(imgs.get(k))] for k in used), sorted(vids), ch.get("bgm") or []])
+    raw = json.dumps(rows, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def stale_problems(topic: str, sd: Path | None = None, od: Path | None = None) -> tuple[list[str], list[str]]:
+    """(lỗi chặn, cảnh báo) cho publish. Mô tả viết trước 29/11/2026 không có sổ: cảnh báo một dòng, không chặn."""
+    sd, od = sd or ROOT / "data" / "long" / topic, od or ROOT / "output" / "long" / topic
+    side = od / DESC_SRC
+    if not side.is_file():
+        return [], [f"{topic}: description.txt chưa có sổ nguồn ({DESC_SRC}), không kiểm được mốc chương/ghi công còn đúng không"]
+    try:
+        want = json.loads(side.read_text(encoding="utf-8")).get("sources")
+    except (OSError, ValueError, AttributeError) as e:
+        return [f"{DESC_SRC} không đọc được ({e}); chạy lại `python motion/long/describe.py {topic}`"], []
+    if want != source_fingerprint(sd, od):
+        return [f"description.txt đã cũ: thời lượng chương hoặc ảnh/clip/nhạc đã đổi sau khi viết mô tả (mốc ⏱ CHƯƠNG và ghi công "
+                f"sẽ sai); chạy lại `python motion/long/describe.py {topic}`"], []
+    return [], []
+
+
 def main(topic, shrink=0):
     sd, od = ROOT / "data" / "long" / topic, ROOT / "output" / "long" / topic
     spec = json.loads((sd / "spec.json").read_text(encoding="utf-8"))
@@ -271,9 +317,11 @@ def main(topic, shrink=0):
     if not mim and len(text.encode("utf-8")) > LIMIT and shrink < 8:
         return main(topic, shrink + 1)
     (od / "description.txt").write_text(text, encoding="utf-8")
+    (od / DESC_SRC).write_text(json.dumps({"schema": 1, "sources": source_fingerprint(sd, od)}, indent=1) + "\n", encoding="utf-8")
     print(text)
     n = len(text.encode("utf-8"))
     print(f"[{n} byte" + (", ghi công rút gọn theo tác giả" if shrink else "") + ("" if n <= LIMIT else " — VẪN QUÁ 5.000 BYTE, phải bớt tay") + "]")
+    return n <= LIMIT
 
 
 if __name__ == "__main__":
@@ -281,4 +329,5 @@ if __name__ == "__main__":
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
     from factory.console import utf8_console  # noqa: E402
     utf8_console()  # console Windows cp1252 không in được tiếng Việt (retro 2 mục 7)
-    main(sys.argv[1])
+    if main(sys.argv[1]) is False:      # file vẫn được ghi để bớt tay, nhưng chuỗi lệnh không được coi là xong
+        raise SystemExit(2)

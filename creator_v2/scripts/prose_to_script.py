@@ -1,7 +1,20 @@
-"""Chuyển văn xuôi thành script V2, giữ nguyên lời kể."""
+"""Chuyển văn xuôi thành script V2, giữ nguyên lời kể.
+
+    python scripts/prose_to_script.py prose.md script.md [--overwrite] [--no-backup]
+
+Chuyển + chạy cổng TRONG BỘ NHỚ trước; chỉ ghi file đích khi qua cổng (ghi nguyên tử). File đích đã có và khác kết
+quả (script.md đã sửa tay: `‖`, `{beat: …}`, câu sửa ở vòng soát) thì DỪNG với mã 2, in tóm tắt, đòi --overwrite;
+khi đè, bản cũ được giữ ở `<tên>.bak-<giờ>`.
+Lời trích `»` nhiều câu: mọi câu của lời trích đều mang `»` và nhãn [TRÍCH DỊCH]/[DIỄN Ý], để cả lời trích đọc bằng
+giọng trích.
+"""
 import argparse
+import difflib
+import os
 import re
 import sys
+import uuid
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,12 +36,15 @@ def convert(md):
     in_chapter = False
     splitter = PDSplitter()
 
-    def flush():
+    def flush(quote=False):
         if not paragraph:
             return
         text = ' '.join(x.strip() for x in paragraph)
         paragraph.clear()
-        for sent, pd in splitter.feed(text):
+        pairs = splitter.feed(text)
+        if quote:
+            pairs = quote_sentences(pairs)
+        for sent, pd in pairs:
             out.append(sent + (' {pd}' if pd else '') + '\n')
 
     for raw in lines:
@@ -50,15 +66,81 @@ def convert(md):
         elif not s or s == '---':
             flush()
             out.append(raw)
-        elif s.startswith('»'):
+        elif '»' in s:      # một dòng = một lời trích: từ `»` tới hết dòng
             flush()
             paragraph.append(raw)
-            flush()
+            flush(quote=True)
         else:
             paragraph.append(raw)
     flush()
     splitter.finish()
     return ''.join(out)
+
+
+_QUOTE_LABELS = (re.compile(r'\*{0,2}\[DIỄN Ý\]\*{0,2}'), re.compile(r'\[TRÍCH DỊCH\]'))
+
+
+def quote_sentences(pairs):
+    """Các câu của MỘT dòng lời trích. script_lines chỉ coi là lời trích khi dòng có `»`, và split_sentences gắn nhãn
+    vào câu cuối: không sửa thì câu thứ hai trở đi đọc bằng giọng kể và câu đầu mất nhãn TRÍCH DỊCH."""
+    whole = ' '.join(s for s, _ in pairs)
+    labels = [(rx, m.group()) for rx in _QUOTE_LABELS for m in [rx.search(whole)] if m]
+    out, started = [], False
+    for sent, pd in pairs:
+        if '»' in sent:
+            started = True
+        elif started:
+            sent = '» ' + sent
+        if started:
+            for rx, label in labels:
+                if not rx.search(sent):
+                    pause = sent.rstrip().endswith('‖')
+                    body = sent.rstrip().rstrip('‖').rstrip() if pause else sent.rstrip()
+                    sent = f'{body} {label}' + (' ‖' if pause else '')
+        out.append((sent, pd))
+    return out
+
+
+def overwrite_summary(old: str, new: str) -> list[str]:
+    """Tóm tắt những gì sẽ mất nếu đè file đích đang có."""
+    a, b = old.splitlines(), new.splitlines()
+    gone = [x for x in difflib.ndiff(a, b) if x.startswith('- ')]
+    added = sum(1 for x in difflib.ndiff(a, b) if x.startswith('+ '))
+    marked = [x[2:] for x in gone if '‖' in x or re.search(r'\{[^{}]+\}', x)]
+    rows = [f'{len(gone)} dòng của file đang có sẽ mất hoặc đổi, {added} dòng mới']
+    if marked:
+        rows.append(f'{len(marked)} dòng có `‖` hoặc dấu cảnh `{{…}}` sẽ mất:')
+        rows += [f'  - {x[:140]}' for x in marked[:12]]
+        if len(marked) > 12:
+            rows.append(f'  … và {len(marked) - 12} dòng khác')
+    else:
+        rows += [f'  - {x[2:][:140]}' for x in gone[:8]]
+    return rows
+
+
+def write_output(path: Path, result: str, overwrite=False, backup=True) -> str:
+    """'written' | 'unchanged'. File đích khác kết quả mà chưa có overwrite -> SystemExit(2), không ghi gì."""
+    if path.exists():
+        old = path.read_text(encoding='utf-8')      # chế độ văn bản: CRLF trên đĩa không bị coi là khác
+        if old == result:
+            return 'unchanged'
+        if not overwrite:
+            print(f'KHÔNG GHI {path}: file đã có và khác kết quả chuyển (đã sửa tay sau lần chuyển trước?)')
+            for row in overwrite_summary(old, result):
+                print(' ', row)
+            print('Chép các chỉnh ấy vào văn xuôi nguồn, hoặc chạy lại với --overwrite (bản cũ được giữ ở .bak-<giờ>).')
+            raise SystemExit(2)
+        if backup:
+            bak = path.with_name(f'{path.name}.bak-{datetime.now():%Y%m%d-%H%M%S}')
+            bak.write_bytes(path.read_bytes())
+            print(f'bản cũ: {bak}')
+    tmp = path.with_name(f'.{path.stem}-{uuid.uuid4().hex[:8]}{path.suffix}')
+    try:
+        tmp.write_text(result, encoding='utf-8')
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+    return 'written'
 
 
 def parse_chapters(md):
@@ -73,19 +155,23 @@ def parse_chapters(md):
     return script_lines.parse(md)
 
 
-def main():
+def main(argv=None):
     from factory.console import utf8_console
     utf8_console()
     ap = argparse.ArgumentParser()
     ap.add_argument('input', type=Path)
     ap.add_argument('output', type=Path)
-    args = ap.parse_args()
+    ap.add_argument('--overwrite', action='store_true', help='đè file đích dù nó khác kết quả (giữ bản cũ ở .bak-<giờ>)')
+    ap.add_argument('--no-backup', action='store_true', help='với --overwrite: không giữ .bak (file kiểm tạm)')
+    args = ap.parse_args(argv)
     result = convert(args.input.read_text(encoding='utf-8'))
-    args.output.write_text(result, encoding='utf-8')
-    chs = parse_chapters(result)
+    chs = parse_chapters(result)      # cổng chạy trên chuỗi trong bộ nhớ: hỏng thì file đích còn nguyên
     if not chs:
         raise SystemExit('Không tìm thấy chương CHNN')
-    errors = script_lines.gate(chs)
+    quote_errors, quote_warnings = script_lines.quote_problems(chs)
+    errors = quote_errors + (script_lines.gate(chs) if all(ch['lines'] for ch in chs) else [])
+    for note in quote_warnings:
+        print('CẢNH BÁO:', note)
     longest = ('', 0)
     count = 0
     for ch in chs:
@@ -99,7 +185,10 @@ def main():
     for error in errors:
         print('LỖI:', error)
     if errors:
+        print(f'KHÔNG GHI {args.output}: chưa qua cổng (file đích giữ nguyên)')
         raise SystemExit(1)
+    state = write_output(args.output, result, overwrite=args.overwrite, backup=not args.no_backup)
+    print(f"{args.output}: {'không đổi' if state == 'unchanged' else 'đã ghi'}")
 
 
 if __name__ == '__main__':
