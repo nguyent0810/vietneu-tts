@@ -252,12 +252,17 @@ def assign_roles(script: list[str], terms: set[str], cast: list[str], motif_prop
 _SOLO = {"CHAPTER", "ESTAB", "KEY", "QUOTE", "CALLBACK"}
 
 
+OPENING_SOLO_S = 40.0   # 40 s đầu mỗi câu một beat: cổng O3 cần ≥ 6 hình khác nhau (PR3)
+
+
 def group_beats(items: list[dict]) -> list[dict]:
     beats: list[dict] = []
+    t = 0.0
     for it in items:
         last = beats[-1] if beats else None
+        t_start, t = t, t + it["dur"]
         if (last and last["role"] == it["role"] and it["role"] not in _SOLO and len(last["lines"]) < BEAT_MAX_LINES
-                and last["hold_s"] + it["dur"] <= BEAT_MAX_S and last["cast"] == it["cast"]):
+                and last["hold_s"] + it["dur"] <= BEAT_MAX_S and last["cast"] == it["cast"] and t_start >= OPENING_SOLO_S):
             last["lines"].append(it["line"]); last["hold_s"] += it["dur"]
             last["fact_terms"] = sorted(set(last["fact_terms"]) | set(it["facts"]))
             continue

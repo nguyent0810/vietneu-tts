@@ -78,7 +78,7 @@ def test_todo_includes_missing_flow_first_frame(tmp_path, monkeypatch):
     (grok / "clips.md").write_text("Khung đầu `ai_001.png`\n")
     monkeypatch.setattr(M, "GROK", tmp_path / "grok")
     monkeypatch.setattr(M, "ROOT", tmp_path)
-    monkeypatch.setattr(M, "bare_lines", lambda _r: [])
+    monkeypatch.setattr(M, "bare_lines", lambda _r, **_kw: [])   # PR3: bare_lines(row, hold=)
     monkeypatch.setattr(M, "media_rel", lambda _pid: "media/x/")
     row = {"script": ["Câu."], "media": {"1": {"kind": "local", "path": "media/x/clip_01.mp4"}}, "clip_todo": {"Câu.": "clip_01"}}
     assert M.todo_lines("L_x", row) == ["x/ai_001 | first frame"]

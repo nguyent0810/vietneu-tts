@@ -1956,6 +1956,14 @@ LAYOUT_V2_OPENING_S = 120.0
 LAYOUT_V2_WINDOW_S = 120.0
 # Cùng mức ước của builder Long (185 từ/phút) khi plan chưa có segment TTS.
 LAYOUT_WORDS_PER_SEC = 185 / 60
+# PR3: vai hình (media[n].role, shotlist) -> mục tiêu nhóm/cam RIÊNG cho ảnh đó (đếm vẫn chung cả video nên quota nền
+# chỉ lệch theo tỉ lệ vai); DATA/KEY/CHAR/REACT không có mục = giữ mục tiêu chung. Không ghi cine tay.
+_ROLE_GROUP_TARGET = {"INSERT": {"full": 0.60, "depth": 0.20, "framed": 0.20}, "CALLBACK": {"full": 0.65, "depth": 0.15, "framed": 0.20},
+                      "ESTAB": {"full": 0.85, "depth": 0.05, "framed": 0.10}, "PLACE": {"full": 0.85, "depth": 0.05, "framed": 0.10},
+                      "BREATH": {"full": 0.75, "depth": 0.10, "framed": 0.15}}
+_ROLE_CAM_TARGET = {"ESTAB": {"pan_left": 0.22, "pan_right": 0.22, "pull_out": 0.26, "push_in": 0.10, "dolly_parallax": 0.10, "tilt_up": 0.05, "rack_focus": 0.05},
+                    "PLACE": {"pan_left": 0.25, "pan_right": 0.25, "pull_out": 0.15, "push_in": 0.15, "dolly_parallax": 0.10, "tilt_up": 0.05, "rack_focus": 0.05},
+                    "INSERT": {"push_in": 0.35, "rack_focus": 0.20, "dolly_parallax": 0.15, "pull_out": 0.10, "pan_left": 0.07, "pan_right": 0.07, "tilt_up": 0.06}}
 _LAYOUT_CAM_TARGET = {
     "push_in": 0.22, "pull_out": 0.22, "dolly_parallax": 0.22,
     "pan_left": 0.085, "pan_right": 0.085, "tilt_up": 0.085, "rack_focus": 0.085,
@@ -2222,10 +2230,11 @@ def assign_layouts_v2(media: dict, seed: str, *, script: list | None = None,
                 bonus["full"] = 0.45
             elif it["ctx"] in ("archive", "compare") and "framed" in allowed:
                 bonus["framed"] = 0.45
+            role = str(it["spec"].get("role") or "").upper()   # PR3: vai hình từ shotlist
             if it["portrait"] and "framed" in allowed:
                 group = "framed"
             else:
-                group = _deficit_pick(gcount, gtarget, allowed, gstep, rng, bonus, overflow_ok=False)
+                group = _deficit_pick(gcount, _ROLE_GROUP_TARGET.get(role, gtarget), allowed, gstep, rng, bonus, overflow_ok=False)
             if group == "framed":
                 blocked = set(recent_frame_types[-5:])
                 # split cần cụm **đánh dấu** (072): câu không có thì loại khỏi pool ngay, khỏi đổi sang full sau
@@ -2253,7 +2262,8 @@ def assign_layouts_v2(media: dict, seed: str, *, script: list | None = None,
                 cstep += 1
                 cams = [name for name in _LAYOUT_CAM_TARGET if name != last_cam] or list(_LAYOUT_CAM_TARGET)
                 cbonus = {"push_in": 0.55} if it["ctx"] == "emotion" and "push_in" in cams else {}
-                cam = _deficit_pick(ccount, _LAYOUT_CAM_TARGET, cams, cstep, rng, cbonus)
+                ctarget = _ROLE_CAM_TARGET.get(str(it["spec"].get("role") or "").upper(), _LAYOUT_CAM_TARGET)
+                cam = _deficit_pick(ccount, ctarget, cams, cstep, rng, cbonus)
                 ccount[cam] = ccount.get(cam, 0) + 1
                 fx: list[str] = []
                 if series in ("bud", "fs") and cstep % 3 == 0:
@@ -2298,7 +2308,8 @@ def assign_layouts_v2(media: dict, seed: str, *, script: list | None = None,
                 cstep += 1
                 cams = [name for name in _LAYOUT_CAM_TARGET if name != last_cam] or list(_LAYOUT_CAM_TARGET)
                 cbonus = {"push_in": 0.55} if it["ctx"] == "emotion" and "push_in" in cams else {}
-                cam = _deficit_pick(ccount, _LAYOUT_CAM_TARGET, cams, cstep, rng, cbonus)
+                ctarget = _ROLE_CAM_TARGET.get(str(it["spec"].get("role") or "").upper(), _LAYOUT_CAM_TARGET)
+                cam = _deficit_pick(ccount, ctarget, cams, cstep, rng, cbonus)
                 ccount[cam] = ccount.get(cam, 0) + 1
                 fx: list[str] = []
                 if series in ("bud", "fs") and cstep % 3 == 0:

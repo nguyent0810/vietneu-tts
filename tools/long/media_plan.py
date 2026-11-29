@@ -125,16 +125,19 @@ def visual_covered(row: dict) -> set[int]:
     return out
 
 
-def bare_lines(row: dict) -> list[int]:
-    """Câu không tiêu đề, không media, không visual dùng được -> render ra nền trơn (runner chặn `câu trần`)."""
+def bare_lines(row: dict, hold: bool = True) -> list[int]:
+    """Câu không tiêu đề, không media, không visual dùng được -> render ra nền trơn (runner chặn `câu trần`).
+    PR3: `hold=True` coi câu đang giữ ảnh câu trước là có hình (khớp `hf_batch_render.bare_lines`); đường `fill`/`todo`
+    không shotlist gọi `hold=False` để giữ nguyên hành vi mỗi câu một ảnh."""
     from library.tools.visual_schema import visual_empty
     junk = junk_lines(row)
     visuals = row.get("visuals") or {}
     media = row.get("media") or {}
     covered = visual_covered(row) - junk
+    held = held_lines(row) if hold else set()
     out = []
     for i, line in enumerate(row.get("script") or [], 1):
-        if is_heading(line) or media_ok(media.get(str(i))) or i in covered:
+        if is_heading(line) or media_ok(media.get(str(i))) or i in covered or i in held:
             continue
         spec = visuals.get(str(i))
         if isinstance(spec, dict) and i not in junk and not visual_empty(spec)[0]:
@@ -241,8 +244,127 @@ def cmd_clean(pid: str, write: bool) -> int:
     return 0
 
 
+def held_lines(row: dict) -> set[int]:
+    """Câu không media nhưng đang GIỮ ảnh của câu trước (PR3): cùng cơ chế `hyperframes_bridge.media_holds`
+    (ngắt ở media kế, thẻ chương, visual, `hold: false`, 22 s; 40 s đầu giữ bất kể), timing ước 185 tiếng/phút."""
+    import hyperframes_bridge as HB
+    from tools.long.shotlist import est_duration
+    script = [str(x) for x in row.get("script") or []]
+    media = {k: v for k, v in (row.get("media") or {}).items() if str(k).isdigit() and media_ok(v)}
+    lines, t = [], 0.0
+    for i, text in enumerate(script, 1):
+        d = est_duration(text)
+        lines.append({"sentence_id": i, "start": t, "end": t + max(0.1, d - 0.5), "words": [], "heading": is_heading(text)})
+        t += d
+    try:
+        HB.apply_visuals(lines, {k: v for k, v in (row.get("visuals") or {}).items() if int(k) not in junk_lines(row)}, media)
+        holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media)
+    except Exception:  # noqa: BLE001  visual lỗi -> không tính hold (giữ hành vi cũ, thiên về báo trần)
+        return set()
+    return {k for i, j in holds.items() for k in range(i + 2, j + 2)}   # holds 0-based -> số câu 1-based
+
+
+def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[str], bool]:
+    """PR3: mỗi beat nguồn ai/flow nhận ảnh `ai_bNNN` ở CÂU ĐẦU beat, giữ qua các câu còn lại (hold của bridge);
+    ghi role/beat/transition_in, KHÔNG ghi cine (để assign_layouts_v2 xoay đủ cam). Clip/Pexels/visual có sẵn giữ nguyên.
+    Beat nguồn khác mà câu đầu vẫn trần (không hold tới) thì nhận ảnh riêng và đổi source -> ai (ghi lại shotlist).
+    -> (filled, missing, plan_changed, shotlist_changed)."""
+    from tools.long import prompt_builder as PB
+    script = [str(x) for x in row.get("script") or []]
+    rel = media_rel(pid)
+    media = row.setdefault("media", {})
+    beats = [b for b in sl.get("beats", []) if b["role"] != "CHAPTER" and not is_heading(script[b["lines"][0] - 1])]
+    filled, missing, changed = [], [], False
+    plan_changed = False
+
+    def protected(i: int) -> bool:
+        spec = media.get(str(i))
+        return bool(isinstance(spec, dict) and (str(spec.get("path", "")).lower().endswith((".mp4", ".mov", ".webm"))
+                    or spec.get("provider") == "pexels" or spec.get("mix_auto") or spec.get("lock"))) or _protected_line(row, i)
+
+    def give(b: dict, at: int | None = None) -> bool:
+        first = at or b["lines"][0]
+        name = PB.image_name(b)
+        if not (ROOT / rel / f"{name}.png").is_file():
+            missing.append(f"{first}({name})")
+            return False
+        # không ghi layout/cine: để assign_layouts_v2 xoay layout + 7 cam theo mục tiêu vai (hyperframes_bridge PR3)
+        media[str(first)] = {"kind": "local", "path": f"{rel}{name}.png", "role": b["role"],
+                             "beat": b["b"], "transition_in": b.get("transition_in", "cut")}
+        filled.append(f"{first}->{name}")
+        nonlocal plan_changed
+        plan_changed = True
+        return True
+
+    from tools.long.shotlist import est_duration, OPENING_SOLO_S
+    starts, t = {}, 0.0
+    for i, text in enumerate(script, 1):
+        starts[i] = t; t += est_duration(text)
+    opening = {i for i, t0 in starts.items() if t0 < OPENING_SOLO_S}   # O3: 40 s đầu mỗi câu một hình, không tỉa
+    for b in beats:
+        first = b["lines"][0]
+        given = False
+        if (b["source"] in ("ai", "flow") or (first in opening and str(first) not in media)) and not protected(first):
+            given = give(b)
+            if given and b["source"] not in ("ai", "flow"):
+                b["source"] = "ai"; changed = True
+        if not given:
+            continue   # ảnh beat chưa gán được thì giữ nguyên ảnh các câu sau (không tạo câu trần)
+        for n in b["lines"][1:]:   # ảnh theo câu cũ bên trong beat: bỏ để ảnh beat giữ qua
+            spec = media.get(str(n))
+            if (isinstance(spec, dict) and spec.get("kind") == "local" and re.search(r"/ai_\d+\.png$", str(spec.get("path", "")))
+                    and not spec.get("lock") and not spec.get("cuts") and not protected(n)):
+                del media[str(n)]; plan_changed = True
+    beat_of = {n: b for b in beats for n in b["lines"]}
+    used = {Path(str(m.get("path", ""))).stem for m in media.values() if isinstance(m, dict)}
+    for i in bare_lines(row):   # lượt 2: câu trần còn lại (beat pexels/text/hf không có hình, hoặc hold bị `hold: false` chặn)
+        b = beat_of.get(i)
+        if not b or protected(i) or str(i) in media:
+            continue
+        name = PB.image_name(b)
+        if name not in used and give(b, at=i):
+            used.add(name)
+            if b["source"] not in ("ai", "flow"):
+                b["source"] = "ai"; changed = True
+        else:   # ảnh beat đã đặt ở câu trước nhưng bị media cũ `hold: false` cùng beat chặn -> cho giữ (cùng beat = cùng cảnh)
+            prev = media.get(str(i - 1))
+            if isinstance(prev, dict) and (i - 1) in b["lines"] and prev.get("hold") is False:
+                prev.pop("hold"); filled.append(f"{i}<-giữ {i - 1}"); plan_changed = True
+    bare_now = set(bare_lines(row))
+    for n in sorted((int(k) for k in media if str(k).isdigit()), reverse=True):   # lượt 3: ảnh theo câu cũ mà hold đã che -> bỏ
+        spec = media.get(str(n))
+        if n in opening or not (isinstance(spec, dict) and spec.get("kind") == "local"
+                                and re.search(r"/ai_\d+\.png$", str(spec.get("path", ""))) and not spec.get("lock") and not spec.get("cuts")):
+            continue
+        media.pop(str(n))
+        bare_try = set(bare_lines(row))          # một lần tính mỗi lần thử; so tập trước/sau, không cửa sổ cố định
+        if bare_try - bare_now:
+            media[str(n)] = spec
+        else:
+            bare_now = bare_try; plan_changed = True
+            filled.append(f"{n}:bỏ {Path(spec['path']).stem}")
+    for spec in media.values():   # cine máy (CAMS của fill cũ) trên ảnh ai_NN còn lại: bỏ để bridge xoay đủ cam
+        if (isinstance(spec, dict) and spec.get("kind") == "local" and re.search(r"/ai_\d+\.png$", str(spec.get("path", "")))
+                and isinstance(spec.get("cine"), dict) and set(spec["cine"]) == {"cam"} and spec["cine"]["cam"] in CAMS):
+            spec.pop("cine"); plan_changed = True
+    return filled, missing, plan_changed, changed
+
+
 def cmd_fill(pid: str, write: bool) -> int:
     data, row = load(pid)
+    sl = load_shotlist(pid)
+    if sl:
+        from tools.long import shotlist as S
+        filled, missing, plan_changed, sl_changed = fill_from_shotlist(pid, row, sl)
+        left = bare_lines(row)
+        print(f"{pid}: gắn ảnh theo beat {len(filled)} {filled[:12]}; câu trần còn {len(left)} {left[:12]}")
+        if missing:
+            print(f"  !! còn {len(missing)} beat thiếu ảnh: {missing[:12]} -> `media_plan.py todo {pid}` rồi tạo ảnh")
+        if write and plan_changed:   # mọi thay đổi (gắn, tỉa ảnh cũ, gỡ cine, gỡ hold) đều ghi
+            save(pid, data)
+        if write and sl_changed:
+            S.write(sl, DATA)
+        return 1 if missing or left else 0
     pm = GROK / key_of(pid) / "prompt.md"
     by_line, _ = parse_prompts(pm.read_text(encoding="utf-8")) if pm.exists() else ({}, {})
     rel = media_rel(pid)
@@ -250,7 +372,7 @@ def cmd_fill(pid: str, write: bool) -> int:
             for x in shots(s)}
     media = row.setdefault("media", {})
     filled, missing = [], []
-    for i in bare_lines(row):
+    for i in bare_lines(row, hold=False):
         if _protected_line(row, i):
             continue
         own = [n for n in by_line.get(i, []) if n not in used and (ROOT / rel / f"{n}.png").is_file()]
@@ -672,7 +794,7 @@ def todo_lines(pid: str, row: dict) -> list[str]:
     by_line, prompts = parse_prompts(pm.read_text(encoding="utf-8"))
     rel = ROOT / media_rel(pid)
     need: list[str] = []
-    for i in bare_lines(row):
+    for i in bare_lines(row, hold=False):
         names = by_line.get(i, [])
         if names and not any((rel / f"{n}.png").is_file() for n in names):
             need.append(names[0])
