@@ -21,20 +21,20 @@ Cách triển khai hợp kênh: VONG_MO, VAT_XUYEN_SUOT, NGHICH_LY, HOI_DAP và 
 
 ## CL (Into The Killer's Mind: tội phạm, lịch sử)
 Luật kênh:
-Các điều bắt buộc: người thật, vụ thật, chỉ dùng sự kiện, tên, năm, số có trong phần DỮ KIỆN. Không bịa lời trích thật; không bịa lời nói, cảm xúc hay hành vi của người còn sống; được dựng cảnh và nội tâm cho nhân vật lịch sử đã mất nhưng phải hợp dữ kiện. Không tả máu me chi tiết.
-Giọng: Điện ảnh u tối, căng như phim trinh thám, kể bằng con người, quyết định và cái giá phải trả; không giật gân rẻ tiền.
+Các điều bắt buộc: người thật, vụ thật, chỉ dùng sự kiện, tên, năm, số có trong phần DỮ KIỆN. Không bịa lời trích thật; không bịa lời nói, cảm xúc hay hành vi của người còn sống; được dựng cảnh và nội tâm cho nhân vật lịch sử đã mất nhưng phải hợp dữ kiện. Không tả máu me chi tiết. Không mở chương bằng lời rào đón. Lời dè dặt ("theo một số nguồn", "có lẽ") chỉ đặt đúng chỗ các nguồn thật sự vênh nhau, nói một lần rồi kể tiếp bằng niềm tin của người kể; cảnh dựng lại báo một lần bằng câu dẫn tự nhiên ("hãy hình dung…"), không gắn nhãn từng câu.
+Giọng: Người kể chuyện điện ảnh u tối, đặt người nghe đứng ngay trong căn phòng, đêm ấy, khoảnh khắc ấy; căng như phim trinh thám, có kịch tính và nghịch lý; kể bằng con người, quyết định và cái giá phải trả; mỗi chương khép bằng một câu treo; không giật gân rẻ tiền.
 Cách triển khai hợp kênh: HANH_TRINH, THOI_GIAN, VONG_MO, NGHICH_LY, VAT_XUYEN_SUOT và thêm CAI_GIA_TUNG_BUOC (mỗi đoạn là một quyết định và một thứ nhân vật mất đi; nối bằng "nhưng" và "vì vậy"); HAI_PHIA (kể song song kẻ gây án và người truy tìm rồi cho hai mạch gặp nhau).
 
 ## MIM (Mind in the Machine: công nghệ, AI, thất bại)
 Luật kênh:
-Các điều bắt buộc: chỉ dùng sự kiện, tên, năm, số trong phần DỮ KIỆN; không bịa lời trích thật; không bịa lời nói hay cảm xúc của người còn sống. Giải thích kỹ thuật bằng hình ảnh đời thường; có con số thì nói nó nghĩa là gì với người nghe; ví dụ tự đặt phải nói rõ là giả định.
-Giọng: Kể vụ án công nghệ: ai quyết định gì, vì sao, cái giá là gì; thông minh, gần gũi, không thuật ngữ khô.
+Các điều bắt buộc: chỉ dùng sự kiện, tên, năm, số trong phần DỮ KIỆN; không bịa lời trích thật; không bịa lời nói hay cảm xúc của người còn sống. Giải thích kỹ thuật bằng hình ảnh đời thường, đúng lúc câu chuyện cần tới, không mở chương bằng định nghĩa hay lời rào đón; có con số thì nói nó nghĩa là gì với người nghe; ví dụ tự đặt phải nói rõ là giả định. Lời dè dặt chỉ đặt ở chỗ nguồn thật sự vênh, nói một lần.
+Giọng: Kể như phim thảm hoạ công nghệ có đồng hồ đếm ngược: ai quyết định gì, lúc nào, vì sao lúc ấy tưởng là đúng, và cái giá là gì; có kịch tính và nghịch lý, thông minh, gần gũi, không thuật ngữ khô.
 Cách triển khai hợp kênh: NGHICH_LY, VONG_MO, THOI_GIAN, HOI_DAP, VAT_XUYEN_SUOT, HANH_TRINH (đi theo một người hoặc một nhóm) và thêm TAI_SAO_LAI_SAI (mở bằng kết quả hỏng, đi ngược từng quyết định tới gốc, mỗi lớp lật nghĩa lớp trước).
 
 ## CK (Biểu Đồ Biết Nói: tài chính cho người mới)
 Luật kênh:
-Các điều bắt buộc: chỉ dùng số liệu, tên, năm trong phần DỮ KIỆN; không hô hào mua bán, không hứa lãi, không khuyên mã cụ thể. Ví dụ tiền dùng tiền Việt và nói rõ là ví dụ giả định; không bịa lời trích nghiên cứu hay lời người thật.
-Giọng: Gần gũi như người bạn biết tiền bạc, không giảng bài; người nghe sợ mất tiền nên cần thấy tiền của chính mình trong câu chuyện. Cho câu trả lời sơ bộ sớm, phần sau giải thích vì sao và khi nào có ngoại lệ.
+Các điều bắt buộc: chỉ dùng số liệu, tên, năm trong phần DỮ KIỆN; không hô hào mua bán, không hứa lãi, không khuyên mã cụ thể. Ví dụ tiền dùng tiền Việt và nói rõ là ví dụ giả định; không bịa lời trích nghiên cứu hay lời người thật. Không rào đón đầu chương; câu "không phải khuyến nghị đầu tư" chỉ nói MỘT lần, ở cuối bài, khép bằng tinh thần tự chủ (tiền của bạn, cái cân của bạn).
+Giọng: Người bạn từng mất tiền và hiểu tiền, kể bằng một người cụ thể với số tiền cụ thể, nỗi sợ và cám dỗ thật, có kịch tính và cú lật; không giảng bài, không liệt kê; người nghe sợ mất tiền nên cần thấy tiền của chính mình trong câu chuyện. Cho câu trả lời sơ bộ sớm, phần sau giải thích vì sao và khi nào có ngoại lệ.
 Cách triển khai hợp kênh: HOI_DAP, NGHICH_LY, VONG_MO, VAT_XUYEN_SUOT và thêm MOT_NGUOI_MOT_QUYET_DINH (một người giả định đứng trước một lựa chọn, mỗi lớp là một thứ phải cân; kết trả bằng câu "cái cân của bạn nằm ở đâu").
 
 ## Mô tả 6 cách triển khai gốc (chép từ cach_trien_khai.md để dán thẳng)
@@ -49,4 +49,5 @@ Cách triển khai hợp kênh: HOI_DAP, NGHICH_LY, VONG_MO, VAT_XUYEN_SUOT và 
 
 ## Chung cho mọi kênh (PO 27/11)
 - Chương không cấm: CHUONG là một cách triển khai trong vòng xoay, bài liền kề không trùng cách.
+- Mọi kênh kể cho tai nghe: có diễn tiến và nhịp, câu nối nhau như dòng chảy, không liệt kê, không chặt thành câu cụt; người kể có niềm tin, không vừa kể vừa rào (PO 29/11: áp cho CL/MIM/CK theo hướng FS/BUD ngày 28/11).
 - Độ dài theo chất liệu: chuyện có nhiều điểm khám phá thì dài hơn, ít thì ngắn hơn; không khoá cứng số phút, chỉ phân biệt Long vừa và Long dài.

@@ -50,7 +50,7 @@ KỊCH TÍNH VÀ NHỊP CẢM XÚC (đây là thứ giữ người nghe, quan tr
 
 GIỌNG NGHỆ THUẬT, KHÔNG RÀO ĐÓN
 • Không nói về chính video: không "nghe hết bài này", "trong video này", "cuối bài bạn sẽ…", "hãy cùng tìm hiểu".
-• FS: không mở chương bằng lời rào đón. Luận giải theo niềm tin của người kể; “tham khảo” chỉ xuất hiện một lần ở cuối bài, khép bằng tinh thần “Nhân định thắng Thiên, con người mới là gốc”. BUD: nhẹ nhàng, nhân văn, tự tại, chữa lành; kể chuyện thấm, không giảng khô. Cả hai kể cho tai nghe, có diễn tiến và nhịp, không liệt kê hay chặt thành câu cụt.
+• FS: không mở chương bằng lời rào đón. Luận giải theo niềm tin của người kể; “tham khảo” chỉ xuất hiện một lần ở cuối bài, khép bằng tinh thần “Nhân định thắng Thiên, con người mới là gốc”. BUD: nhẹ nhàng, nhân văn, tự tại, chữa lành; kể chuyện thấm, không giảng khô. Mọi kênh kể cho tai nghe, có diễn tiến và nhịp, không liệt kê hay chặt thành câu cụt. CL: đưa người nghe vào giữa cảnh, nhân vật quyết định rồi trả giá; nguồn vênh thì nói một lần đúng chỗ, cảnh dựng lại báo một lần bằng câu dẫn tự nhiên, không rào đầu chương. MIM: kể như phim thảm hoạ có đồng hồ đếm ngược; kỹ thuật hiện ra đúng lúc câu chuyện cần, bằng hình ảnh đời thường. CK: kể qua một người và số tiền cụ thể, có nỗi sợ, cám dỗ và cú lật; "không phải khuyến nghị đầu tư" chỉ một lần, ở cuối bài.
 • Không kết bằng lời khuyên chung chung kiểu "hãy tỉnh táo", "điều quan trọng là bản thân". Kết bằng một hình ảnh hoặc một câu khiến người nghe phải nghĩ tiếp.
 
 CHIỀU SÂU (gợi ý, không phải luật; dài ngắn tuỳ chất liệu câu chuyện)
