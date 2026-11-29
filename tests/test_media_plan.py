@@ -89,8 +89,19 @@ def test_relink_moves_paths_to_media_dir(repo):
 
 
 def test_clean_removes_junk_and_check_flags(repo):
-    for n in ("ai_001", "ai_002", "ai_004"):
-        img(repo, n, (hash(n) % 255, 50, 50))
+    from PIL import Image, ImageDraw
+    for j, n in enumerate(("ai_001", "ai_002", "ai_004")):
+        im = Image.new("RGB", (32, 18), "white")
+        draw = ImageDraw.Draw(im)
+        if j == 0: draw.rectangle((0, 0, 15, 17), fill="black")
+        elif j == 1:
+            draw.rectangle((16, 0, 31, 17), fill="black")
+        else:
+            for x in range(0,32,4):
+                for y in range(0,18,4):
+                    if (x//4+y//4)%2: draw.rectangle((x,y,x+3,y+3),fill="black")
+        folder = repo / "output/cl_staging/long/research/ai_media/fs_t"; folder.mkdir(parents=True, exist_ok=True)
+        im.save(folder/f"{n}.png")
     media = {"1": {"kind": "local", "path": REL + "ai_001.png"}, "2": {"kind": "local", "path": REL + "ai_002.png"}}
     p = plan(repo, {"script": SCRIPT, "media": media,
                     "visuals": {"3": {"type": "ask"}, "4": {"type": "word", "text": "Câu bốn đất"}}})
@@ -158,3 +169,104 @@ def test_muse_todo_rejects_escaping_keys():
 def test_malformed_media_counts_as_bare(repo):
     plan(repo, {"script": SCRIPT[:2], "media": {"1": None, "2": {"kind": "local"}}})
     assert M.bare_lines(M.load("L_fs_t")[1]) == [1, 2]
+
+
+def test_mix_builds_factpack_elements_years_timeline_and_wheel(repo):
+    fact = """| Năm sinh | Can chi | Tuổi mụ | Nạp âm sinh | Quan hệ nạp âm với năm | Sao nam / hạn | Sao nữ / hạn | Kim Lâu | Hoang Ốc | Tam Tai | Quan hệ chi với Mùi | Thái Tuế |
+| 1986 | Bính Dần | 42 | Lư Trung Hỏa | khắc Thiên Hà Thủy | La Hầu / Tam Kheo | Kế Đô / Ngũ Mộ | phạm | tốt | — | tam hợp | — |
+- 1986: Tết 1986-02-09; sinh 1986-01-01–1986-02-08 thuộc Ất Sửu.
+- 1987: Tết 1987-01-29; sinh 1987-01-01–1987-01-28 thuộc Bính Dần.
+"""
+    fp = repo / "output/cl_staging/long/research/d25/fs_t/factpack.md"
+    fp.parent.mkdir(parents=True, exist_ok=True); fp.write_text(fact, encoding="utf-8")
+    row = {"script": ["Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."] * 16 + ["Thảo sinh năm 1986, tuổi Bính Dần.", "Nạp âm của tuổi này khắc với năm.",
+            "Năm 1986 Tết đến muộn.", "Năm 1987 Tết đến sớm.", "Tuổi Dần tam hợp với Mùi."], "media": {str(i): {"kind":"local","path":f"x{i}.png"} for i in range(17,22)}, "visuals": {}}
+    assert M._mix_data_visuals(row, fact) >= 3
+    assert row["visuals"]["18"]["type"] == "elements"
+    card = row["visuals"]["18"]["steps"][0]["card"]
+    assert card["sub"] == "42 tuổi mụ"
+    assert card["note"] == "khắc Thiên Hà Thủy"
+    assert row["visuals"]["19"]["type"] == "timeline"
+    assert row["visuals"]["19"]["items"][0]["label"] == "Tết 09/02"
+    assert row["visuals"]["21"]["type"] == "wheel"
+    assert row["visuals"]["21"]["steps"][0]["label"] == "Dần tam hợp Mùi"
+
+
+def test_mix_removes_media_across_visual_span_and_bridge_accepts(repo, monkeypatch):
+    fact = """Ranh Tết:
+- 1986: Tết 1986-02-09; sinh 1986-01-01–1986-02-08 thuộc Ất Sửu.
+- 1987: Tết 1987-01-29; sinh 1987-01-01–1987-01-28 thuộc Bính Dần.
+"""
+    script = ["Năm 1986 Tết đến vào ngày chín tháng hai.",
+              "Đoạn giải thích vẫn thuộc sơ đồ.",
+              "Năm 1987 Tết đến vào ngày hai mươi chín tháng một."] + ["Câu thường."] * 27
+    row = {"script": script,
+           "media": {"2": {"kind": "local", "path": "x.png"}}, "visuals": {}}
+    monkeypatch.setattr(M, "_mix_shares", lambda _row: {"cảnh HF": .10})
+    assert M._mix_data_visuals(row, fact) == 1
+    assert row["visuals"]["1"]["items"][0]["label"] == "Tết 09/02"
+    assert "2" not in row["media"]
+    from hyperframes_bridge import apply_visuals
+    lines = [{"figure": {"type": "none"}} for _ in row["script"]]
+    apply_visuals(lines, row["visuals"], row["media"])
+    assert all(str(i) not in row["media"] for i in (18,19,20,21))
+
+
+def test_fill_and_clean_preserve_stock_and_data_visual(repo):
+    stock = {"kind":"image", "provider":"pexels", "query":"rain drops leaves", "mix_auto":True}
+    p = plan(repo, {"script": SCRIPT[:2], "media":{"2":stock}, "visuals":{"1":{"type":"years","items":[{"yr":"2027","sub":"Đinh Mùi","at":1}]}}})
+    M.cmd_clean("L_fs_t", write=True)
+    M.cmd_fill("L_fs_t", write=True)
+    result = read(p)
+    assert result["media"]["2"] == stock
+    assert result["visuals"]["1"]["type"] == "years"
+
+
+def test_dhash_warning_and_reshoot_moves_second_image_to_trash(repo, monkeypatch):
+    from PIL import Image, ImageDraw
+    folder = repo / REL; folder.mkdir(parents=True, exist_ok=True)
+    a = Image.new("RGB", (90, 80), "white"); ImageDraw.Draw(a).rectangle((10,10,40,50), fill="black")
+    b = a.copy(); ImageDraw.Draw(b).point((70,70), fill="black")
+    a.save(folder/"ai_001.png"); b.save(folder/"ai_002.png")
+    p = plan(repo, {"script":["Câu một.","Câu hai."], "media":{
+        "1":{"kind":"local","path":REL+"ai_001.png"}, "2":{"kind":"local","path":REL+"ai_002.png"}}})
+    assert any("ANH_GAN_GIONG" in msg for msg in M.problems("L_fs_t", M.load("L_fs_t")[1]))
+    monkeypatch.setattr(M, "TRASH_ROOT", repo/"Trash")
+    pm = repo/"output/cl_staging/grokbot/fs_t/prompt.md"
+    pm.write_text("## ai_002.png — câu 2\n- Prompt (EN): old prompt\n", encoding="utf-8")
+    M.cmd_reshoot("L_fs_t", write=True)
+    assert not (folder/"ai_002.png").exists()
+    trashed = list((repo/"Trash").glob("reshoot_L_fs_t_*/ai_002.png"))
+    assert len(trashed) == 1
+    assert "old prompt" in pm.read_text(encoding="utf-8")
+
+
+def test_mix_wraps_factpack_keyword_and_calls_offline_stock_selector(repo, monkeypatch):
+    import tools.long_media_mix as stock
+    row = {"script":["Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."]*16 + ["Theo factpack, La Hầu là sao cần lưu ý."] + ["Mưa rơi trên mái nhà trong buổi chiều bình yên."]*100,
+           "series":"fs", "media":{}, "visuals":{}, "media_mix":{"enabled":True}}
+    fp = repo/"output/cl_staging/long/research/d25/fs_t/factpack.md"
+    fp.parent.mkdir(parents=True, exist_ok=True); fp.write_text("La Hầu\n", encoding="utf-8")
+    p = plan(repo, row)
+    monkeypatch.setattr("library.tools.plan_enrich.line_spans", lambda r: ([(i*2.,(i+1)*2.) for i in range(len(r["script"]))], "ước"))
+    seen = {}
+    def fake_stock(r, channel, spans):
+        seen["channel"] = channel; seen["n"] = len(spans)
+        r["media"]["30"] = stock._stock_spec({}, "image", "rain drops leaves")
+    monkeypatch.setattr(stock, "enrich_stock", fake_stock)
+    M.cmd_mix("L_fs_t", write=True)
+    result = read(p)
+    assert seen == {"channel":"fs", "n":117}
+    assert result["media"]["30"]["provider"] == "pexels"
+    assert "**La Hầu**" in result["script"][16]
+    assert result["media_mix_report"]["before"] and result["media_mix_report"]["after"]
+
+
+def test_mix_builds_years_card_from_factpack_row():
+    fact = "| Năm sinh | Can chi | Tuổi mụ | Nạp âm sinh | Quan hệ nạp âm với năm | Sao nam / hạn | Sao nữ / hạn | Kim Lâu | Hoang Ốc | Tam Tai | Quan hệ chi với Mùi | Thái Tuế |\n| 1986 | Bính Dần | 42 | Lư Trung Hỏa | khắc Thiên Hà Thủy | La Hầu / Tam Kheo | Kế Đô / Ngũ Mộ | phạm | tốt | — | tam hợp | — |"
+    row = {"script":["Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."]*16 +
+           ["Thảo sinh năm 1986.", "Nam mạng gặp sao La Hầu và Kim Lâu được nêu trong bảng."] , "media":{}, "visuals":{}}
+    assert M._mix_data_visuals(row, fact) == 1
+    assert row["visuals"]["18"]["type"] == "years"
+    assert row["visuals"]["18"]["items"][0]["sub"] == "Bính Dần · 42 tuổi mụ"
+    assert row["visuals"]["18"]["items"][0]["note"] == "Nam: La Hầu · Tam Kheo"
