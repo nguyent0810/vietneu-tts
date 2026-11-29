@@ -182,8 +182,21 @@ def _fold(text):
                    if unicodedata.category(c) != "Mn").replace("đ", "d")
 
 
+# Câu khuôn lô D25 / prompt_builder: không mô tả người thật trong cảnh nhưng chứa "people" -> _PERSON chặn mọi prompt (29/11).
+_BOILERPLATE = re.compile(
+    r"Cinematic realistic documentary still(?: for a Vietnamese long-form story)?, 16:9[^.]*\.|"
+    r"Show Vietnamese people with natural Vietnamese appearance, contemporary everyday clothing, in a believable local setting\.|"
+    r"Compose a distinct candid moment with specific objects and gestures from this scene[^.]*\.|"
+    r"No captions, no subtitles, no letterbox bars, no dark bands, no text\.|Scene \d+:|"
+    # tools/long/prompt_builder: khuôn vai không người + dòng cấm (chứa people/person/hands nhưng là phủ định)
+    r"No people, no faces\.|no person in focus|objects and light only|"
+    r"the place and the light tell this moment|from a new angle not used before, as a visual motif|"
+    r"Setting for this whole video:|Palette:[^.]*\.|No (?:legible text|text)[^.]*\.", re.I)
+
+
 def _scene(prompt):
-    raw = str(prompt or "").strip()
+    raw = _BOILERPLATE.sub(" ", str(prompt or "")).strip()
+    raw = re.sub(r"\s+", " ", raw)
     # 1977: cast and room continuity precede the unique scene, then style.
     if raw.startswith("The same Vietnamese"):
         if _PREFIX_END not in raw:

@@ -578,12 +578,29 @@ def similar_pairs(row):
 def cmd_reshoot(pid: str, write: bool) -> int:
     data,row=load(pid); pairs=similar_pairs(row); pm=GROK/key_of(pid)/"prompt.md"; text=pm.read_text(encoding="utf-8") if pm.exists() else ""
     styles=["Wide establishing shot of the place, no person in focus","Extreme close-up of a single object from the scene, shallow depth of field","Close-up of hands doing the action, face not visible","Exterior view from outside the building","Symbolic still life related to the sentence, no people"]
+    sl=load_shotlist(pid)
+    if sl:   # PR2: ảnh theo beat `ai_bNNN` không nằm trong prompt.md -> tăng `reshoot_n` của beat (prompts_for đổi góc theo vai)
+        from tools.long import prompt_builder as PB, shotlist as S
+        beat_of={n:b for b in sl["beats"] for n in b["lines"]}; moved=[]; seen=set(); stamp=datetime.now().strftime('%Y%m%d%H%M%S')
+        for _,line in pairs:
+            b=beat_of.get(line)
+            if not b or b["b"] in seen: continue
+            seen.add(b["b"]); b["reshoot_n"]=int(b.get("reshoot_n") or 0)+1
+            img=ROOT/media_rel(pid)/f"{PB.image_name(b)}.png"
+            if img.exists(): moved.append((img,TRASH_ROOT/f"reshoot_{pid}_{stamp}"/img.name,line))
+        print(f"{pid}: ANH_GAN_GIONG {pairs} -> reshoot_n beat {sorted(seen)}")
+        if write and seen:
+            S.write(sl,DATA)
+            for src,dst,_ in moved:
+                dst.parent.mkdir(parents=True,exist_ok=True); shutil.move(str(src),str(dst))
+        return 0
     moved=[]; seen=set()
     for n,line in enumerate(dict.fromkeys(l for _,l in pairs)):   # một ảnh có thể là "ảnh thứ hai" của nhiều cặp
         spec=row["media"][str(line)]; img=ROOT/spec["path"]; name=img.stem
         if not img.exists() or name in seen: continue
         seen.add(name)
-        text=re.sub(rf"(## {re.escape(name)}\.png[^\n]*\n(?:(?!## ).)*?- Prompt \(EN\): )([^\n]+)",lambda m:m.group(1)+styles[n%len(styles)]+". "+m.group(2),text, count=1, flags=re.S)
+        prefix=styles[n%len(styles)]
+        text=re.sub(rf"(## {re.escape(name)}\.png[^\n]*\n(?:(?!## ).)*?- Prompt \(EN\): )([^\n]+)",lambda m:m.group(1)+prefix+". "+m.group(2),text, count=1, flags=re.S)
         target=TRASH_ROOT/f"reshoot_{pid}_{datetime.now().strftime('%Y%m%d%H%M%S')}"/img.name
         moved.append((img,target,line))
     print(f"{pid}: ANH_GAN_GIONG {pairs}")
@@ -628,7 +645,27 @@ def cmd_clips(pid: str, write: bool) -> int:
     return 1 if wait else 0
 
 
+def load_shotlist(pid: str) -> dict | None:
+    """PR2: shotlist đã ghi (`media_plan.py shotlist --write`); không có thì None -> các lệnh giữ đường prompt.md cũ."""
+    p = DATA / "shotlist" / f"{pid}.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+
+
+def todo_lines_from_shotlist(pid: str, row: dict, sl: dict) -> list[str]:
+    """Beat nguồn ai/flow chưa có ảnh `ai_bNNN.png` -> prompt EN ghép từ bible + template vai (tools/long/prompt_builder)."""
+    from tools.long import prompt_builder as PB
+    prompts = PB.prompts_for(sl, [str(x) for x in row.get("script") or []])
+    for e in PB.lint(sl, prompts):
+        print(f"  !! prompt: {e}")
+    rel = ROOT / media_rel(pid)
+    key = key_of(pid)
+    return [f"{key}/{n} | {p}" for n, p in prompts.items() if not (rel / f"{n}.png").is_file()]
+
+
 def todo_lines(pid: str, row: dict) -> list[str]:
+    sl = load_shotlist(pid)
+    if sl:
+        return todo_lines_from_shotlist(pid, row, sl)
     pm = GROK / key_of(pid) / "prompt.md"
     if not pm.exists():
         return []
