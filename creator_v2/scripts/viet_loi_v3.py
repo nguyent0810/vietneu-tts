@@ -51,9 +51,14 @@ EXTRA = {
     "TAI_SAO_LAI_SAI": "Mở bằng kết quả hỏng, đi ngược từng quyết định tới gốc, mỗi lớp lật nghĩa lớp trước.",
     "MOT_NGUOI_MOT_QUYET_DINH": "Một người giả định đứng trước một lựa chọn, mỗi lớp là một thứ phải cân; kết trả bằng câu \"cái cân của bạn nằm ở đâu\".",
 }
+RECENT_N = 5   # không lặp cách chính của 5 bài gần nhất cùng kênh
 CACH_KENH = {
-    "FS": ["HANH_TRINH", "VONG_MO", "THOI_GIAN", "HOI_DAP", "VAT_XUYEN_SUOT", "NGHICH_LY", "HAI_NGUOI_CUNG_TUOI", "KIEM_TRA_TRUOC_QUYET_DINH"],
-    "BUD": ["VONG_MO", "VAT_XUYEN_SUOT", "NGHICH_LY", "HOI_DAP", "CAU_CHUYEN_DOI_NGUOI", "HAI_CAU_CHUYEN_SOI_NHAU"],
+    "FS": ["HANH_TRINH", "VONG_MO", "THOI_GIAN", "HOI_DAP", "VAT_XUYEN_SUOT", "NGHICH_LY", "HAI_NGUOI_CUNG_TUOI",
+           "KIEM_TRA_TRUOC_QUYET_DINH", "DEM_NGUOC", "LAT_NGUOC_NIEM_TIN", "DIEU_TRA", "LOI_THACH", "THAY_KE_CA",
+           "HAI_TUONG_LAI", "BA_THE_HE", "GIAI_MA_CAU_XUA", "CAI_GIA_AN"],
+    "BUD": ["VONG_MO", "VAT_XUYEN_SUOT", "NGHICH_LY", "HOI_DAP", "CAU_CHUYEN_DOI_NGUOI", "HAI_CAU_CHUYEN_SOI_NHAU",
+            "HANH_TRINH", "THOI_GIAN", "LAT_NGUOC_NIEM_TIN", "DIEU_TRA", "LOI_THACH", "HAI_TUONG_LAI",
+            "GIAI_MA_CAU_XUA", "CAI_GIA_AN"],
     "CL": ["HANH_TRINH", "THOI_GIAN", "VONG_MO", "NGHICH_LY", "VAT_XUYEN_SUOT", "CAI_GIA_TUNG_BUOC", "HAI_PHIA"],
     "MIM": ["NGHICH_LY", "VONG_MO", "THOI_GIAN", "HOI_DAP", "VAT_XUYEN_SUOT", "HANH_TRINH", "TAI_SAO_LAI_SAI"],
     "CK": ["HOI_DAP", "NGHICH_LY", "VONG_MO", "VAT_XUYEN_SUOT", "MOT_NGUOI_MOT_QUYET_DINH"],
@@ -101,21 +106,25 @@ def channel_rules(channel: str) -> tuple[str, str]:
 
 
 def cach_descriptions() -> dict[str, str]:
-    """{MÃ: mô tả} của 6 cách gốc (kenh_luat.md, dòng '- MÃ: ...' trong mục mô tả) + cách riêng kênh."""
+    """{MÃ: mô tả}: 6 cách gốc (kenh_luat.md) + mọi cách trong cach_trien_khai.md + cách riêng kênh (EXTRA)."""
     text = (TEMPLATES / "kenh_luat.md").read_text(encoding="utf-8")
     m = re.search(r"(?ms)^## Mô tả 6 cách.*?\n(.*?)(?=^## |\Z)", text)
     out = {k: v.strip() for k, v in re.findall(r"(?m)^- ([A-Z_]+): (.+)$", m.group(1))} if m else {}
+    extra = (TEMPLATES / "cach_trien_khai.md").read_text(encoding="utf-8")
+    for k, v in re.findall(r"(?m)^- ([A-Z_]+): (.+)$", extra):
+        out.setdefault(k, v.strip())
     out.update(EXTRA)
     return out
 
 
 def pick_cach(channel: str, rotation: dict, override: str | None = None, rng: random.Random | None = None) -> str:
-    """Cách triển khai chính: --cach nếu có, không thì ngẫu nhiên trong cách hợp kênh, khác cách bài gần nhất cùng kênh."""
+    """Cách triển khai chính: --cach nếu có, không thì ngẫu nhiên trong cách hợp kênh, khác RECENT_N cách gần nhất cùng kênh."""
     if override:
         return override.upper()
     pool = CACH_KENH.get(channel, CACH_KENH["MIM"])
-    last = (rotation.get(channel) or {}).get("last")
-    opts = [c for c in pool if c != last] or pool
+    r = rotation.get(channel) or {}
+    recent = set(r.get("recent") or []) | {r.get("last")}
+    opts = [c for c in pool if c not in recent] or [c for c in pool if c != r.get("last")] or pool
     return (rng or random).choice(opts)
 
 
@@ -430,7 +439,8 @@ def main() -> int:
         return 0
     if not resume:
         st = {"chat": "", "parts": [], "cach": main_cach, "cach_used": used, "loai": a.loai}
-        rot[ch] = {"last": main_cach, "slug": a.slug, "date": dt.date.today().isoformat()}
+        recent = [main_cach] + [c for c in (rot.get(ch) or {}).get("recent") or [] if c != main_cach]
+        rot[ch] = {"last": main_cach, "recent": recent[:RECENT_N], "slug": a.slug, "date": dt.date.today().isoformat()}
         save_json(ROTATION, rot)
     st["_root"] = root_st
     root_st["v3"] = st
