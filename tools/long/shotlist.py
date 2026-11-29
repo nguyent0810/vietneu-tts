@@ -401,7 +401,22 @@ def quota(beats: list[dict]) -> dict:
 
 
 # ---------------- dựng ----------------
-def build(row: dict, fact: str = "") -> dict:
+_TIME_TOKENS = ("tối", "đêm", "sáng", "trưa", "chiều", "khuya", "bình minh", "hoàng hôn")
+
+
+def opening_signature(script: list[str], bible: dict | None = None) -> str:
+    """Chữ ký cảnh mở (sổ cái): đạo cụ có trong câu mở + mốc giờ trong ngày + nơi chốn (ESTAB regex), fold, sắp xếp."""
+    first = plain(script[0]) if script else ""
+    low = first.lower()
+    toks = sorted({p for p in PROPS if has_prop(first, p)} | {t for t in _TIME_TOKENS if t in low})
+    place = _ESTAB.search(first)
+    if place:
+        toks.append(fold(place.group(0)))
+    return "|".join(fold(t) for t in toks) or fold(" ".join(first.split()[:6]))
+
+
+def build(row: dict, fact: str = "", ledger: dict | None = None) -> dict:
+    """`ledger` = `visual_ledger.avoid(kênh)`: cảnh báo cảnh mở trùng, xoay mô-típ ít dùng, ghi danh sách Pexels cần né."""
     script = [str(x) for x in (row.get("script") or [])]
     if not script:
         raise ValueError("plan không có script")
@@ -431,8 +446,20 @@ def build(row: dict, fact: str = "") -> dict:
     for k, v in q["target"].items():
         if abs(q["actual"].get(k, 0.0) - v) > 0.10:
             warnings.append(f"nguồn {k}: {q['actual'].get(k, 0.0):.0%} lệch mục tiêu {v:.0%} quá 10 điểm")
+    bible = build_bible(row, script, first_estab, cast)
+    sig = opening_signature(script, bible)
+    led = {}
+    if isinstance(ledger, dict):   # PR6: sổ cái 8 bài gần cùng kênh (sổ có thể thiếu khoá; bài có thể không mô-típ)
+        if sig in set(ledger.get("opening_signatures") or ()):
+            warnings.append(f"cảnh mở trùng chữ ký `{sig}` với bài gần cùng kênh ({len(ledger.get('ids') or [])} bài trong sổ): đổi nơi/giờ/hành động mở")
+        used = dict(ledger.get("motifs") or {})
+        bible["motifs"] = sorted(bible.get("motifs") or [], key=lambda m: (int(used.get(m.get("prop"), 0) or 0), -len(m.get("lines") or [])))
+        led = {"warn_pexels_queries": sorted((str(x) for x in (ledger.get("pexels_queries") or ())), key=str),   # query trùng: chỉ cảnh báo
+               "avoid_pexels_ids": sorted((str(x) for x in (ledger.get("pexels_ids") or ())), key=str),            # id ảnh: né lúc render
+               "recent_ids": [str(x) for x in (ledger.get("ids") or [])], "recent_worlds": sorted((str(x) for x in (ledger.get("worlds") or ())), key=str)}
     return {"id": str(row.get("id") or ""), "version": 1, "script_sha1": sha1_lines(script), "factpack_sha1": sha1_text(fact),
-            "bible": build_bible(row, script, first_estab, cast), "beats": beats, "quota": q, "roles": dict(roles), "warnings": warnings}
+            "bible": bible, "beats": beats, "quota": q, "roles": dict(roles), "warnings": warnings,
+            "opening_signature": sig, "ledger": led}
 
 
 # ---------------- kiểm schema (không có jsonschema trong venv: kiểm required/enum/kiểu tối giản) ----------------

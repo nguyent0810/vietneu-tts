@@ -405,7 +405,8 @@ def beat_query(text, beat, bible, channel):
     return query if query and not OTHER_RELIGION.search(query) else None
 
 
-def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=None, first_frames=(), beats=None, bible=None):
+def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=None, first_frames=(), beats=None, bible=None,
+                 avoid_queries=()):
     """Offline stock selection; never fetch, render, or change protected shots.
     PR4: `beats` (shotlist) -> ứng viên CHỈ là câu đầu beat PLACE/SYMBOL/BREATH, query từ `beat_query`."""
     if "media_mix" not in row:
@@ -460,6 +461,7 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
                                                                    or Path(str(head.get("path", ""))).name in protected)):
                 continue
             query = beat_query(text, bt, bible, channel)
+            # PR6 (#8): query trùng sổ KHÔNG bị bỏ (mất tỉ lệ stock); id ảnh trùng được né ở pexels_long.prepare(avoid_ids).
             if query:
                 candidates.append((i, None, query, str(Path(str(head.get("path")))) if head and head.get("kind") == "local" and head.get("path") else None))
             continue

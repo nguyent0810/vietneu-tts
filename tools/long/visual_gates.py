@@ -1,0 +1,142 @@
+"""Cổng đo được của lớp đạo diễn hình (PR6, bảng 2.8 báo cáo 29/11). Chỉ có nghĩa khi plan CÓ shotlist.
+
+Mức: `warn` in ở `media_plan check` / `long_script_lint`; `block` chỉ chặn ở `tools/long/qa_gate.py` (plan cũ không shotlist
+không bị chặn thêm). Mọi ngưỡng là hằng số ở đầu file; đo tất định từ plan + shotlist, không gọi mạng/LLM.
+"""
+from __future__ import annotations
+
+import json
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "output/cl_staging/long"
+
+ROLE_MIN = 7            # ≥ 7 vai / video
+ROLE_MAX_SECONDS = .50  # không vai nào > 50 % giây
+CHAR_MAX_BEATS = .35
+RUN_WARN, RUN_BLOCK = 2, 4      # cùng vai liên tiếp > 2 cảnh báo, > 4 chặn
+SOURCE_RUN_WARN = 3             # cùng nguồn liên tiếp > 3
+SHARE_TOL = .10                 # nguồn lệch mục tiêu quá 10 điểm
+HOLD_MIN_S, HOLD_STATIC_MAX_S, HOLD_MOVING_MAX_S = 2.5, 9.0, 15.0
+PERSON_ROLES = {"CHAR", "REACT"}
+
+
+def _runs(seq: list[str]) -> list[tuple[str, int, int]]:
+    """[(giá trị, chỉ số đầu, độ dài)] các chuỗi liên tiếp."""
+    out, i = [], 0
+    while i < len(seq):
+        j = i
+        while j + 1 < len(seq) and seq[j + 1] == seq[i]:
+            j += 1
+        out.append((seq[i], i, j - i + 1)); i = j + 1
+    return out
+
+
+def gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
+    """-> [(mức, mã, nội dung)] theo bảng 2.8. Không ném lỗi: cổng nào đo không được thì bỏ qua cổng đó."""
+    from tools.long import media_plan as M, prompt_builder as PB, shotlist as S
+    out: list[tuple[str, str, str]] = []
+    script = [str(x) for x in row.get("script") or []]
+    beats = [b for b in sl.get("beats", []) if b.get("lines")]
+    if not beats:
+        return out
+    # 0. shotlist lệch kịch bản
+    if sl.get("script_sha1") and sl["script_sha1"] != S.sha1_lines(script):
+        out.append(("block", "shotlist_lech", "kịch bản đã đổi sau khi sinh shotlist -> chạy lại `media_plan.py shotlist --write`"))
+    # 1. đa dạng vai
+    roles = [b["role"] for b in beats]
+    n = len(beats); secs = Counter(); tot = 0.0
+    for b in beats:
+        d = float(b.get("hold_s") or 0); secs[b["role"]] += d; tot += d
+    if len(set(roles)) < ROLE_MIN:
+        out.append(("warn", "vai_it", f"chỉ {len(set(roles))} vai (cần ≥ {ROLE_MIN}): {dict(Counter(roles))}"))
+    char = roles.count("CHAR") / n
+    if char > CHAR_MAX_BEATS:
+        out.append(("warn", "vai_char", f"CHAR {char:.0%} beat > {CHAR_MAX_BEATS:.0%}"))
+    for role, s in secs.items():
+        if tot and s / tot > ROLE_MAX_SECONDS:
+            out.append(("warn", "vai_tron", f"vai {role} chiếm {s / tot:.0%} giây > {ROLE_MAX_SECONDS:.0%}"))
+    # 2. run vai / nguồn
+    for role, i, length in _runs(roles):
+        if length > RUN_BLOCK and role != "DATA":
+            out.append(("block", "vai_run", f"{length} beat liên tiếp vai {role} từ beat {beats[i]['b']}"))
+        elif length > RUN_WARN and role != "DATA":
+            out.append(("warn", "vai_run", f"{length} beat liên tiếp vai {role} từ beat {beats[i]['b']}"))
+    for src, i, length in _runs([str(b.get("source")) for b in beats]):
+        if length > SOURCE_RUN_WARN and src in ("pexels", "text", "hf"):
+            out.append(("warn", "nguon_run", f"{length} beat liên tiếp nguồn {src} từ beat {beats[i]['b']}"))
+    # 3. câu factpack mang vai có người
+    for b in beats:
+        if b.get("fact_terms") and b["role"] in PERSON_ROLES:
+            out.append(("block", "fact_char", f"beat {b['b']} (câu {b['lines'][0]}) có thuật ngữ {b['fact_terms'][:2]} nhưng vai {b['role']}"))
+    # 4. giữ cảnh
+    moving = {"ESTAB", "PLACE", "BREATH"}
+    for b in beats:
+        d = float(b.get("hold_s") or 0)
+        if b["role"] == "CHAPTER" or d <= 0:   # chưa có thời lượng đo -> không báo giả
+            continue
+        if d < HOLD_MIN_S:
+            out.append(("warn", "giu_ngan", f"beat {b['b']} giữ {d:.1f} s < {HOLD_MIN_S} s"))
+        elif d > HOLD_MOVING_MAX_S or (d > HOLD_STATIC_MAX_S and b["role"] not in moving and b.get("source") != "flow"):
+            out.append(("warn", "giu_dai", f"beat {b['b']} vai {b['role']} giữ {d:.1f} s"))
+    # 5. tỉ lệ nguồn theo giây (đo bằng adapter runner) so mục tiêu shotlist
+    try:
+        shares = M._mix_shares(row)
+        target = (sl.get("quota") or {}).get("target") or {}
+        for key, tk in (("Pexels", "pexels"), ("AI tĩnh", "ai"), ("cảnh HF", "hf")):
+            if tk in target and abs(shares.get(key, 0) - target[tk]) > SHARE_TOL:
+                out.append(("warn", "nguon_lech", f"{key} {shares.get(key, 0):.0%} lệch mục tiêu {target[tk]:.0%} quá {SHARE_TOL:.0%}"))
+    except Exception:  # noqa: BLE001
+        pass
+    # 6. dHash liền kề (ảnh local, ≤ 3 câu)
+    try:
+        pairs = M.similar_pairs(row)
+        for a, c in pairs:
+            out.append(("block", "anh_lap_ke", f"câu {a} và {c}: ảnh gần giống (dHash ≤ 10 bit) -> `media_plan.py reshoot`"))
+    except Exception:  # noqa: BLE001
+        pass
+    # 7. thẻ chương chữ trần (Long mới có shotlist thì mọi thẻ chương phải có nền)
+    bg = row.get("chapter_bg") if isinstance(row.get("chapter_bg"), dict) else {}
+    for i, text in enumerate(script, 1):
+        if S.is_heading(text) and not bg.get(str(i)):
+            out.append(("block", "chuong_chu_tran", f"thẻ chương câu {i} không có nền ảnh (`media_plan.py fill` ghi chapter_bg)"))
+    # 8. prompt lint
+    try:
+        errs = PB.lint(sl, PB.prompts_for(sl, script))
+        for e in errs[:12]:
+            out.append(("block", "prompt", e))
+    except Exception:  # noqa: BLE001
+        pass
+    # 9. cảnh báo của chính shotlist (sổ cái, quota)
+    for w in sl.get("warnings") or []:
+        out.append(("warn", "shotlist", str(w)))
+    return out
+
+
+def block_issues(row: dict, sl: dict) -> list[str]:
+    return [f"{code}: {msg}" for lvl, code, msg in gates(row, sl) if lvl == "block"]
+
+
+def report(row: dict, sl: dict) -> list[str]:
+    out = gates(row, sl)
+    lines = [f"cổng hình (vai/run/dHash/nguồn/giữ cảnh/thẻ chương/prompt): {sum(l == 'block' for l, _, _ in out)} chặn-ở-qa_gate, "
+             f"{sum(l == 'warn' for l, _, _ in out)} cảnh báo"]
+    for lvl, code, msg in out:
+        lines.append(f"  {'!!' if lvl == 'block' else '!'} {code}: {msg}")
+    if not out:
+        lines.append("  đạt: vai đa dạng, không run, không ảnh lặp kề, thẻ chương có nền, prompt sạch")
+    return lines
+
+
+def load_shotlist_for(row: dict, data_root: Path | None = None) -> dict | None:
+    p = (data_root or DATA) / "shotlist" / f"{row.get('id')}.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+
+
+def warnings_for_row(row: dict, data_root: Path | None = None) -> list[tuple[str, str]]:
+    """Cho `long_script_lint`: mọi cổng (kể cả mức block) đều là CẢNH BÁO ở lint; không shotlist -> rỗng."""
+    sl = load_shotlist_for(row, data_root)
+    if not sl:
+        return []
+    return [(f"shot_{code}", msg) for _, code, msg in gates(row, sl)]

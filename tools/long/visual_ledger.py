@@ -1,0 +1,102 @@
+"""Sổ cái hình giữa các video (PR6), theo mẫu sổ nhạc `hf_music`: `output/cl_staging/long/visual_ledger.json` (gitignored).
+
+Ghi một bản ghi khi `tools/long/qa_gate.py <id> --approve` (chỉ plan có shotlist): chữ ký cảnh mở, world, Pexels đã dùng
+(query + id nếu có), biểu tượng SYMBOL, mô-típ, kiểu thẻ chương, loại cảnh dữ liệu, kênh, ngày. `shotlist build` đọc 8 bản
+gần nhất cùng kênh (`avoid`) để cảnh báo cảnh mở trùng, xoay mô-típ và né query Pexels đã dùng (mix).
+"""
+from __future__ import annotations
+
+import json
+from collections import Counter
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+LEDGER = ROOT / "output/cl_staging/long/visual_ledger.json"
+OUT = ROOT / "output/cl_staging/long/out"     # `<id>.stock.json`: id Pexels đã đóng băng lúc render (hf_batch_render)
+WINDOW = 8
+
+
+def ledger() -> dict:
+    return json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
+
+
+def _save(d: dict) -> None:
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    LEDGER.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def _day(s: str) -> int:
+    try:
+        y, m, d = (int(x) for x in str(s)[:10].split("-"))
+        return y * 372 + m * 31 + d
+    except ValueError:
+        return 0
+
+
+def stock_sidecar(pid: str) -> list[dict]:
+    p = OUT / f"{pid}.stock.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else []
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def entry(row: dict, sl: dict, channel: str, day: str, stock_ids: list[dict] | None = None) -> dict:
+    from tools.long import shotlist as S
+    script = [str(x) for x in row.get("script") or []]
+    beats = sl.get("beats", [])
+    role_of = {n: b["role"] for b in beats for n in b.get("lines", [])}
+    stock = [(int(k), v) for k, v in (row.get("media") or {}).items() if str(k).isdigit() and isinstance(v, dict) and v.get("provider") == "pexels"]
+    ids = {str(v.get("pexels_id") or v.get("id") or (v.get("stock_source") or {}).get("id")) for _, v in stock
+           if v.get("pexels_id") or v.get("id") or (v.get("stock_source") or {}).get("id")}
+    ids |= {str(x.get("id")) for x in (stock_ids or []) if x.get("id")}
+    bible = sl.get("bible") or {}
+    return {
+        "channel": str(channel or row.get("series") or "").lower(), "day": str(day)[:10],
+        "opening_signature": sl.get("opening_signature") or S.opening_signature(script, bible),
+        "world": bible.get("world", ""),
+        "pexels_queries": sorted({str(v.get("query")) for _, v in stock if v.get("query")} | {str(x.get("query")) for x in (stock_ids or []) if x.get("query")}),
+        "pexels_ids": sorted(ids, key=str),
+        "symbols": sorted({str(v.get("query")) for n, v in stock if role_of.get(n) == "SYMBOL" and v.get("query")}),
+        "motifs": [m.get("prop") for m in bible.get("motifs", []) if m.get("prop")],
+        "chapter_card": "image+title" if row.get("chapter_bg") else "text",
+        "data_types": sorted({str(v.get("type")) for v in (row.get("visuals") or {}).values() if isinstance(v, dict)}),
+        "roles": dict(Counter(b["role"] for b in beats)),
+    }
+
+
+def record(pid: str, row: dict, sl: dict, channel: str | None = None, day: str | None = None) -> dict:
+    d = ledger()
+    d[pid] = entry(row, sl, channel or row.get("series") or "", day or row.get("day") or date.today().isoformat(), stock_sidecar(pid))
+    _save(d)
+    return d[pid]
+
+
+def recent(channel: str, n: int = WINDOW, exclude: str | None = None, day: str | None = None) -> list[tuple[str, dict]]:
+    """n bản ghi cùng kênh gần ngày `day` nhất (mặc định: mới nhất)."""
+    ch = str(channel or "").lower()
+    rows = [(i, k, v) for i, (k, v) in enumerate(ledger().items()) if isinstance(v, dict) and v.get("channel") == ch and str(k) != str(exclude)]
+    if day and _day(day):
+        rows.sort(key=lambda t: (abs(_day(t[2].get("day", "")) - _day(day)) if _day(t[2].get("day", "")) else 10**9, -t[0]))
+    else:   # ngày mới trước; ngày hỏng (0) xuống cuối; cùng ngày: chèn sau trước
+        rows.sort(key=lambda t: (-_day(t[2].get("day", "")), -t[0]))
+    return [(k, v) for _, k, v in rows[:n]]
+
+
+def avoid(channel: str, exclude: str | None = None, day: str | None = None, n: int = WINDOW) -> dict:
+    """Những gì 8 bài gần cùng kênh đã dùng -> shotlist/mix né hoặc cảnh báo."""
+    rows = recent(channel, n, exclude, day)
+    out = {"ids": [str(k) for k, _ in rows], "opening_signatures": set(), "worlds": set(), "pexels_queries": set(),
+           "pexels_ids": set(), "symbols": set(), "motifs": Counter(), "chapter_cards": Counter()}
+    for _, v in rows:
+        if v.get("opening_signature"):
+            out["opening_signatures"].add(v["opening_signature"])
+        if v.get("world"):
+            out["worlds"].add(v["world"])
+        out["pexels_queries"].update(v.get("pexels_queries") or [])
+        out["pexels_ids"].update(str(x) for x in (v.get("pexels_ids") or []))
+        out["symbols"].update(v.get("symbols") or [])
+        out["motifs"].update(v.get("motifs") or [])
+        out["chapter_cards"][v.get("chapter_card", "text")] += 1
+    return out

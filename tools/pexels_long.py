@@ -79,7 +79,9 @@ def has_visible_text(path: Path, min_words: int = 2) -> bool:
     return found
 
 
-def fetch(kind, query, used):
+def fetch(kind, query, used, avoid_ids=()):
+    """`avoid_ids` (PR6, sổ cái hình): id Pexels 8 bài gần cùng kênh đã dùng -> coi như đã dùng, lấy kết quả kế."""
+    avoid = {str(x) for x in (avoid_ids or ())}
     key = hashlib.sha256(f"pexels|{kind}|{query}".encode()).hexdigest()[:20]
     folder = stock_image.CACHE_DIR / "pexels_long"
     folder.mkdir(parents=True, exist_ok=True)
@@ -88,6 +90,8 @@ def fetch(kind, query, used):
     for meta in sorted(folder.glob(f"{key}_*.source.json")):
         data = json.loads(meta.read_text())
         path = folder / data["filename"]
+        if str(data.get("id")) in avoid:
+            continue
         if path.is_file():
             asset_safety.assert_asset_safe_for_assembly(path)
             if not has_visible_text(path) and hashlib.sha256(path.read_bytes()).hexdigest() not in used:
@@ -115,6 +119,8 @@ def fetch(kind, query, used):
                 src = min(files, key=lambda f: f["width"] * f["height"])["link"]
                 author = (entry.get("user") or {}).get("name", "")
             asset_id = str(entry["id"])
+            if asset_id in avoid:
+                continue
             path = folder / f"{key}_{asset_id}.{'jpg' if kind == 'image' else 'mp4'}"
             asset_safety.assert_asset_safe_for_assembly(path)
             if not path.exists():
@@ -156,7 +162,20 @@ def frozen_asset(spec):
     return path
 
 
-def prepare(row):
+def stock_sidecar(row):
+    """[{line, kind, query, id}] các shot Pexels đã đóng băng (ghi `out/<id>.stock.json` để sổ cái hình đọc khi duyệt)."""
+    out = []
+    for key, spec in sorted(((k, v) for k, v in (row.get("media") or {}).items() if str(k).isdigit()), key=lambda kv: int(kv[0])):
+        if not isinstance(spec, dict):
+            continue
+        for shot in [spec, *spec.get("cuts", [])]:
+            src = shot.get("stock_source") if isinstance(shot, dict) else None
+            if src and src.get("id"):
+                out.append({"line": int(key), "kind": shot.get("kind"), "query": shot.get("query"), "id": str(src["id"])})
+    return out
+
+
+def prepare(row, avoid_ids=()):
     """Resolve once per whole Long; never reset used files at a chapter boundary."""
     from hyperframes_bridge import sanitize_query
     out, used = copy.deepcopy(row), set()
@@ -176,7 +195,7 @@ def prepare(row):
         if spec.get("stock_path"):
             continue
         query = sanitize_query(spec["query"], str(out.get("series", "fs")).upper())
-        path, meta = fetch(spec["kind"], query, used)
+        path, meta = fetch(spec["kind"], query, used, avoid_ids)
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest in used:
             raise ValueError("Pexels Long: file trùng (kể cả query khác)")
