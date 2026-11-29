@@ -7,9 +7,13 @@ không mượn ảnh "ít dùng nhất" của câu khác (nguồn ảnh lạc ng
     .venv/bin/python tools/long/media_plan.py check L_fs_d25_c27thin          # 0 = sẵn sàng render
     .venv/bin/python tools/long/media_plan.py relink L_fs_d25_p1988 [--write]   # media trỏ sai thư mục -> ai_media/<key>/
     .venv/bin/python tools/long/media_plan.py clean L_fs_d25_c27thin [--write]  # bỏ visual rác (visual_vun)
+    .venv/bin/python tools/long/media_plan.py mix   L_fs_d25_c27thin [--write]  # cảnh dữ liệu, Pexels, chữ khoá
     .venv/bin/python tools/long/media_plan.py fill  L_fs_d25_c27thin [--write]  # câu trống -> ảnh riêng của câu
     .venv/bin/python tools/long/media_plan.py clips L_fs_d25_c27thin [--write]  # gắn clip_todo đã có file
     .venv/bin/python tools/long/media_plan.py todo  L_fs_d25_c27thin            # ghi danh sách ảnh cần tạo
+    .venv/bin/python tools/long/media_plan.py reshoot L_fs_d25_c27thin [--write] # xử lý ảnh gần giống
+
+Thứ tự: relink -> clean -> mix -> fill -> todo -> clips -> check.
 
 Không `--write` thì chỉ in. Có `--write` thì giữ bản cũ `plan_<id>.json.bak<giờ>`.
 Thư mục: id `L_<key>` -> ảnh `research/ai_media/<key>/`, prompt `grokbot/<key>/prompt.md`.
@@ -32,6 +36,8 @@ DATA = ROOT / "output/cl_staging/long"
 GROK = ROOT / "output/cl_staging/grokbot"
 CAMS = ["push_in", "pan_left", "pull_out", "pan_right"]
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp")
+TRASH_ROOT = Path.home() / ".Trash"
+DATA_VISUAL_TYPES = {"elements", "years", "timeline", "wheel", "list"}
 
 
 def key_of(pid: str) -> str:
@@ -101,15 +107,34 @@ def media_ok(spec) -> bool:
     return any(spec.get(k) for k in ("path", "query", "file", "url", "museum", "scene", "kind"))
 
 
+def visual_span(line: int, spec: dict) -> range:
+    """Câu do một visual chiếm: từ câu neo tới `at` cuối của items/steps (bridge chặn ảnh trong khoảng này)."""
+    ats = [int(x["at"]) for f in ("items", "steps", "pins", "rows", "notes", "dirs", "parts", "cards")
+           for x in (spec.get(f) or []) if isinstance(x, dict) and str(x.get("at", "")).isdigit()]
+    until = spec.get("until")
+    if str(until).isdigit():
+        ats.append(int(until))
+    return range(int(line), max([int(line), *ats]) + 1)
+
+
+def visual_covered(row: dict) -> set[int]:
+    out: set[int] = set()
+    for k, v in (row.get("visuals") or {}).items():
+        if str(k).isdigit() and isinstance(v, dict) and v.get("type"):
+            out.update(visual_span(int(k), v))
+    return out
+
+
 def bare_lines(row: dict) -> list[int]:
     """Câu không tiêu đề, không media, không visual dùng được -> render ra nền trơn (runner chặn `câu trần`)."""
     from library.tools.visual_schema import visual_empty
     junk = junk_lines(row)
     visuals = row.get("visuals") or {}
     media = row.get("media") or {}
+    covered = visual_covered(row) - junk
     out = []
     for i, line in enumerate(row.get("script") or [], 1):
-        if is_heading(line) or media_ok(media.get(str(i))):
+        if is_heading(line) or media_ok(media.get(str(i))) or i in covered:
             continue
         spec = visuals.get(str(i))
         if isinstance(spec, dict) and i not in junk and not visual_empty(spec)[0]:
@@ -136,6 +161,8 @@ def chapter_of(row: dict) -> dict[int, int]:
 def problems(pid: str, row: dict) -> list[str]:
     """Mọi lỗi phần hình chặn render; rỗng = sẵn sàng."""
     out = []
+    for a, b in similar_pairs(row):
+        out.append(f"ANH_GAN_GIONG: câu {a} và {b} (ảnh AI dHash ≤10 bit)")
     junk = junk_lines(row)
     if junk:
         out.append(f"visual rác (visual_vun) ở {len(junk)} câu: {sorted(junk)[:12]} -> `media_plan.py clean`")
@@ -198,11 +225,19 @@ def cmd_relink(pid: str, write: bool) -> int:
 def cmd_clean(pid: str, write: bool) -> int:
     data, row = load(pid)
     junk = sorted(junk_lines(row))
+    removed = []
     for s in junk:
+        visual = (row.get("visuals") or {}).get(str(s))
+        media_spec = (row.get("media") or {}).get(str(s))
+        if isinstance(visual, dict) and (visual.get("type") in DATA_VISUAL_TYPES or
+                                         visual.get("type") and isinstance(media_spec, dict) and
+                                         (media_spec.get("provider") == "pexels" or media_spec.get("mix_auto"))):
+            continue
         for field in ("visuals", "scene_decision", "text_effects"):
             (row.get(field) or {}).pop(str(s), None)
-    print(f"{pid}: bỏ {len(junk)} visual rác {junk[:20]}")
-    if write and junk:
+        removed.append(s)
+    print(f"{pid}: bỏ {len(removed)} visual rác {removed[:20]}" + (f" | giữ cảnh dữ liệu {len(junk)-len(removed)}" if len(junk)>len(removed) else ""))
+    if write and removed:
         save(pid, data)
     return 0
 
@@ -217,6 +252,8 @@ def cmd_fill(pid: str, write: bool) -> int:
     media = row.setdefault("media", {})
     filled, missing = [], []
     for i in bare_lines(row):
+        if _protected_line(row, i):
+            continue
         own = [n for n in by_line.get(i, []) if n not in used and (ROOT / rel / f"{n}.png").is_file()]
         if not own:
             missing.append(f"{i}({','.join(by_line.get(i, [])) or 'không có prompt'})")
@@ -231,6 +268,317 @@ def cmd_fill(pid: str, write: bool) -> int:
     if write and filled:
         save(pid, data)
     return 1 if missing else 0
+
+
+def _protected_line(row, i):
+    spec = (row.get("media") or {}).get(str(i))
+    visual = (row.get("visuals") or {}).get(str(i))
+    return bool(isinstance(spec, dict) and (spec.get("provider") == "pexels" or spec.get("mix_auto")) or
+                isinstance(visual, dict) and visual.get("type") or i in visual_covered(row))
+
+
+# Quan hệ địa chi với Mùi (bảng chuẩn): tam hợp Hợi–Mão–Mùi, lục hợp Ngọ–Mùi, xung Sửu–Mùi, hại Tý–Mùi.
+MUI_REL = {"Hợi": "tamhop", "Mão": "tamhop", "Ngọ": "luchop", "Sửu": "xung", "Tý": "hai"}
+
+
+def _factpack(pid):
+    key = key_of(pid).removeprefix("fs_d25_")
+    path = DATA / "research/d25" / key / "factpack.md"
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def _mix_data_visuals(row, fact):
+    """Only attach data cards when every displayed value occurs literally in factpack."""
+    import re
+    script = row.get("script") or []
+    visuals = row.setdefault("visuals", {})
+    media = row.setdefault("media", {})
+    def in_opening(i):
+        spoken = " ".join(str(x).replace("**", "") for x in script[:i-1])
+        return len(re.findall(r"\b[\wÀ-ỹ]+\b", spoken)) / 185 * 60 < 40
+    def install_visual(line, spec, clear_lines):
+        # A visual occupies the whole interval from its anchor through its last
+        # item/step, including ordinary lines between the listed `at` values.
+        covered = visual_span(int(line), spec)
+        if any(in_opening(k) or is_heading(script[k - 1]) for k in covered):
+            return False
+        if any(str((media.get(str(k)) or {}).get("path", "")).lower().endswith(".mp4") for k in covered):
+            return False
+        taken = visual_covered(row)
+        if any(abs(k - t) <= 2 for k in covered for t in taken):   # >= 2 câu thường giữa hai cảnh
+            return False
+        candidate_visuals = {**visuals, str(line): spec}
+        candidate_media = {k: v for k, v in media.items() if int(k) not in covered}
+        # Validate exactly as the render bridge will, before mutating this plan.
+        try:
+            import copy
+            from hyperframes_bridge import apply_visuals
+            lines = [{"figure": {"type": "none"}} for _ in script]
+            apply_visuals(lines, copy.deepcopy(candidate_visuals), candidate_media)
+        except Exception:
+            return False
+        previous_visuals, previous_media = dict(visuals), dict(media)
+        visuals.clear(); visuals.update(candidate_visuals)
+        media.clear(); media.update(candidate_media)
+        if _mix_shares(row)["cảnh HF"] > .15:
+            visuals.clear(); visuals.update(previous_visuals)
+            media.clear(); media.update(previous_media)
+            return False
+        return True
+    count = 0
+    # Ranh Tết: require explicit factpack date and year in a script line.
+    dates = {y: d for y, d in re.findall(r"-\s*(\d{4}):\s*Tết\s*(\d{4}-\d{2}-\d{2})", fact)}
+    # Compact single-year factpacks record the birth and target Tết in prose.
+    birth_tet = re.search(r"\|\s*Tết năm sinh dương\s*\|\s*(\d{4}-\d{2}-\d{2})", fact)
+    if birth_tet:
+        dates[birth_tet.group(1)[:4]] = birth_tet.group(1)
+    target_tet = re.search(r"Năm xét:.*?Tết\s*(\d{2})/(\d{2})/(\d{4})", fact)
+    if target_tet:
+        dates[target_tet.group(3)] = f"{target_tet.group(3)}-{target_tet.group(2)}-{target_tet.group(1)}"
+    matches = []
+    matched_years = set()
+    for i, line in enumerate(script, 1):
+        y = re.search(r"\b(19\d{2}|20\d{2})\b", line)
+        year = y.group(1) if y else None
+        if not year and re.search(r"tết|ngày bắt đầu cụ thể|mốc ngày", line, re.I):
+            for prior in reversed(script[max(0, i-4):i-1]):
+                y = re.search(r"\b(19\d{2}|20\d{2})\b", prior)
+                if y and y.group(1) in dates:
+                    year = y.group(1); break
+        if year and year in dates and year not in matched_years and re.search(r"tết|ngày bắt đầu cụ thể|mốc ngày", line, re.I):
+            matches.append((i, year, dates[year]))
+            matched_years.add(year)
+    if len(matches) >= 3 and all(str(i) not in visuals for i, *_ in matches):
+        visual = {"type":"timeline", "title":"Ranh Tết", "items":[
+            {"yr": y, "label": "Tết " + date[8:10] + "/" + date[5:7], "at": i}
+            for i,y,date in matches]}
+        if install_visual(matches[0][0], visual, [i for i, *_ in matches]): count += 1
+    # Explicit zodiac relationship sentence, tied to factpack rows / named branch.
+    branches = "Tý Sửu Dần Mão Thìn Tỵ Ngọ Mùi Thân Dậu Tuất Hợi".split()
+    for i, line in enumerate(script, 1):
+        if in_opening(i) or is_heading(line) or str(i) in visuals or re.search(r"\.mp4$", str((media.get(str(i)) or {}).get("path", "")), re.I):
+            continue
+        if not re.search(r"tam tai|tam hợp|lục hợp|xung với mùi|hợp với mùi", line, re.I):
+            continue
+        chi = next((c for c in branches if c != "Mùi" and re.search(rf"\b{c}\b", line, re.I) and re.search(rf"{c}[^\n|]*", fact, re.I)), None)
+        if not chi and re.search(r"tam tai", line, re.I):
+            group = re.search(r"Tam Tai của nhóm tuổi\s+([^:|.]+)", fact, re.I)
+            if group:
+                chi = next((c for c in branches if re.search(rf"\b{c}\b", group.group(1), re.I)), None)
+        if not chi: continue
+        rel = "tamhop" if re.search(r"tam hợp", line, re.I) else "luchop" if re.search(r"lục hợp", line, re.I) else "xung" if re.search(r"xung", line, re.I) else "focus" if re.search(r"tam tai", line, re.I) else "hai"
+        if rel in ("tamhop", "luchop", "xung") and MUI_REL.get(chi) != rel:
+            continue   # câu nói quan hệ sai với bảng chuẩn -> không đưa lên màn hình
+        if rel == "hai" and MUI_REL.get(chi) != "hai":
+            continue
+        if rel == "focus":
+            group = re.search(r"Tam Tai của nhóm tuổi\s+([^:|.]+):\s*([^\n.]+)", fact, re.I)
+            tris = [c for c in branches if group and re.search(rf"\b{c}\b", group.group(2), re.I)]
+            if len(tris) != 3: continue
+            wheel_chi, label = tris, "Tam Tai: " + " · ".join(tris)
+        else:
+            wheel_chi = [chi]
+            label = (f"{chi} tam hợp Mùi" if rel == "tamhop" else
+                     f"{chi} lục hợp Mùi" if rel == "luchop" else
+                     f"{chi} xung Mùi" if rel == "xung" else f"{chi} với Mùi")
+        visual = {"type":"wheel", "title":"Quan hệ với Mùi", "steps":[{"at":i,"rel":rel,"chi":wheel_chi,"label":label}]}
+        if install_visual(i, visual, [i]): count += 1
+    # Year table visual from explicit birth year + factpack table row, conservatively.
+    table_rows = {}
+    for line in fact.splitlines():
+        cells = [x.strip() for x in line.strip().strip("|").split("|")]
+        if len(cells) >= 12 and cells[0].isdigit(): table_rows[cells[0]] = cells
+    # Single-year factpacks use labeled facts instead of the multi-year table.
+    single = {}
+    for label, value in re.findall(r"^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|", fact, re.M):
+        single[label.strip().casefold()] = value.strip()
+    birth = re.search(r"\b(19\d{2}|20\d{2})\b", single.get("can chi sinh", ""))
+    if birth:
+        table_rows[birth.group(1)] = [
+            birth.group(1), single.get("can chi sinh", "").replace(birth.group(1), "").strip(),
+            single.get("tuổi mụ 2027", ""), single.get("nạp âm sinh", ""),
+            re.sub(r"^.*?→\s*[^;]+;\s*", "", next((x for x in fact.splitlines() if x.startswith("- Nạp âm:")), "")),
+            single.get("sao/hạn nam", ""), single.get("sao/hạn nữ", ""),
+            single.get("kim lâu", ""), single.get("hoang ốc", ""), single.get("tam tai", ""), "", "",
+        ]
+    for i, line in enumerate(script, 1):
+        if in_opening(i) or is_heading(line) or str(i) in visuals or re.search(r"\.mp4$", str((media.get(str(i)) or {}).get("path", "")), re.I): continue
+        m = re.search(r"\b(19\d{2}|20\d{2})\b", line)
+        if not m or m.group(1) not in table_rows: continue
+        related = [(j, script[j-1]) for j in range(i+1, min(len(script), i+5)+1)
+                   if re.search(r"nạp âm|kim lâu|hoang ốc|sao|hạn", script[j-1], re.I)]
+        if not related: continue
+        cells = table_rows[m.group(1)]; canchi = cells[1]; age = cells[2]
+        if re.search(r"nạp âm", " ".join(s for _,s in related), re.I) and cells[3] and cells[4]:
+            rel_text = cells[4].lower()
+            kind = "sinh" if "sinh" in rel_text else "khac" if "khắc" in rel_text or "khac" in rel_text else "hoa" if "hòa" in rel_text or "hoa" in rel_text else None
+            if not kind: continue
+            item = {"at":related[0][0], "from":cells[3], "to":"Thiên Hà Thủy", "kind":kind, "card":{"yr":canchi,"sub":f"{age} tuổi mụ","note":cells[4]}}
+            visual = {"type":"elements","title":"Nạp âm năm 2027","year":{"element":"Thủy","label":"Thiên Hà Thủy"},"steps":[item]}
+            if install_visual(related[0][0], visual, [related[0][0]]): count += 1
+        elif re.search(r"kim lâu|hoang ốc|sao|hạn", " ".join(s for _,s in related), re.I):
+            j, _ = related[0]
+            gender_text = " ".join(s for _, s in related)
+            genders = []
+            if re.search(r"nam", gender_text, re.I): genders.append(("Nam", cells[5]))
+            if re.search(r"nữ", gender_text, re.I): genders.append(("Nữ", cells[6]))
+            if not genders and not re.search(r"sao|hạn", gender_text, re.I):
+                note = " · ".join(x for x in (cells[7], cells[8]) if x and x != "—")
+                items = [{"yr":m.group(1),"sub":f"{canchi} · {age} tuổi mụ","note":note,"at":j}]
+            else:
+                # If the script says both or leaves gender implicit, show both
+                # factpack columns; every visible value remains source backed.
+                if not genders:
+                    genders = [("Nam", cells[5]), ("Nữ", cells[6])]
+                items = [{"yr":m.group(1),"sub":f"{canchi} · {age} tuổi mụ",
+                          "note":f"{gender}: {star.replace(' / ', ' · ')}","at":j}
+                         for gender, star in genders if star and star != "—"]
+                if not items: continue
+            visual = {"type":"years","items":items}
+            if install_visual(j, visual, [j]): count += 1
+    # Câu tổng kết Kim Lâu / Hoang Ốc nêu từ 2 năm sinh trở lên -> một thẻ years, mỗi năm một mục.
+    for i, line in enumerate(script, 1):
+        if in_opening(i) or is_heading(line) or str(i) in visuals: continue
+        if not re.search(r"kim lâu|hoang ốc", line, re.I): continue
+        yrs = [y for y in dict.fromkeys(re.findall(r"\b(19\d{2}|20\d{2})\b", line)) if y in table_rows]
+        if len(yrs) < 2: continue
+        key = "kim lâu" if re.search(r"kim lâu", line, re.I) else "hoang ốc"
+        col = 7 if key == "kim lâu" else 8
+        items = [{"yr": y, "sub": f"{table_rows[y][1]} · {table_rows[y][2]} tuổi mụ",
+                  "note": ("Kim Lâu: " if col == 7 else "Hoang Ốc: ") + table_rows[y][col], "at": i}
+                 for y in yrs if table_rows[y][col]]
+        if len(items) >= 2 and install_visual(i, {"type": "years", "title": key.title(), "items": items}, [i]):
+            count += 1
+    # Compact factpacks often include a spoken recap table rather than rows.
+    # Turn that recap into one years card whose entries land on its real claims.
+    if birth:
+        year = birth.group(1)
+        for i, line in enumerate(script, 1):
+            if not re.search(rf"\b{year}\b", line) or not re.search(r"sinh năm|sinh trong năm", line, re.I):
+                continue
+            if in_opening(i) or is_heading(line) or str(i) in visuals: continue
+            end = min(len(script), i + 10)
+            claims = [(j, script[j-1]) for j in range(i, end + 1)
+                      if re.search(r"sao|hạn|kim lâu|hoang ốc|tuổi mụ|nạp âm|tam tai", script[j-1], re.I)]
+            if len(claims) < 3: continue
+            items = [{"yr":year,"sub":f"{single.get('can chi sinh','').replace(year,'').strip()} · {single.get('tuổi mụ 2027','')} tuổi mụ",
+                      "note":f"Tuổi mụ 2027: {single.get('tuổi mụ 2027','')}","at":i}]
+            for j, text in claims:
+                if re.search(r"sao|hạn", text, re.I):
+                    items.extend([
+                        {"yr":year,"sub":single.get("can chi sinh", "").replace(year, "").strip(),
+                         "note":"Nam: " + single.get("sao/hạn nam", "").replace(" / ", " · "),"at":j},
+                        {"yr":year,"sub":single.get("can chi sinh", "").replace(year, "").strip(),
+                         "note":"Nữ: " + single.get("sao/hạn nữ", "").replace(" / ", " · "),"at":j},
+                    ])
+                elif re.search(r"kim lâu|hoang ốc", text, re.I):
+                    items.append({"yr":year,"sub":single.get("can chi sinh", "").replace(year, "").strip(),
+                                  "note":f"Kim Lâu: {single.get('kim lâu','')} · Hoang Ốc: {single.get('hoang ốc','')}","at":j})
+                elif re.search(r"nạp âm", text, re.I):
+                    items.append({"yr":year,"sub":single.get("can chi sinh", "").replace(year, "").strip(),
+                                  "note":single.get("nạp âm sinh", ""),"at":j})
+            visual = {"type":"years","title":"Tóm tắt năm sinh","items":items}
+            if install_visual(i, visual, [i]):
+                count += 1
+                break
+    return count
+
+
+def cmd_mix(pid: str, write: bool) -> int:
+    from library.tools.plan_enrich import line_spans
+    from tools.long_media_mix import enrich_stock
+    from hf_batch_render import visual_mix_scenes
+    data, row = load(pid)
+    before = _mix_shares(row)
+    made = _mix_data_visuals(row, _factpack(pid))
+    # Existing helper owns stock query policy, Pexels metadata, exclusions and share cap.
+    spans, timing = line_spans(row)
+    if "media_mix" not in row: row["media_mix"] = {"enabled":True,"stock_video_share":.08,"stock_image_share":.07,"concept_broll":True,"max_stock_run":2}
+    else: row["media_mix"] = {**(row.get("media_mix") or {}), "stock_video_share":.08,"stock_image_share":.07,"concept_broll":True,"max_stock_run":2}
+    enrich_stock(row, row.get("series", "fs"), spans)
+    # Highlight one existing factpack term per eligible line, without altering spoken text.
+    fact = _factpack(pid)
+    terms = {"Thiên Hà Thủy", "Tam Tai", "Thái Tuế"}
+    for ln in fact.splitlines():
+        cells = [x.strip() for x in ln.strip().strip("|").split("|")]
+        if len(cells) >= 9 and cells[0].isdigit():
+            terms.add(cells[3])                                   # nạp âm sinh
+            for c in (cells[5], cells[6]):                        # sao / hạn nam, nữ
+                terms.update(x.strip() for x in c.split("/") if x.strip())
+            terms.update(x for x in (cells[7], cells[8].split("(")[0].strip()) if x and x != "không")
+    terms = {t for t in terms if len(t) > 3 and t not in ("không", "—")}
+    alt = "|".join(sorted((re.escape(t) for t in terms), key=len, reverse=True))
+    kws = re.compile(rf"(?:{alt})|Kim Lâu(?: [\wÀ-ỹ]+)?|Hoang Ốc(?: [\wÀ-ỹ]+)?", re.I)
+    last = 0
+    keyword_cap = max(1, round(.09 * len(row.get("script") or [])))
+    keyword_count = sum("**" in str(x) and not is_heading(str(x)) for x in row.get("script") or [])
+    for i, line in enumerate(row.get("script") or [], 1):
+        spoken_before = " ".join(str(x).replace("**", "") for x in row["script"][:i-1])
+        if is_heading(line) or "**" in line or len(re.findall(r"\b[\wÀ-ỹ]+\b", spoken_before))/185*60 < 40 or str(i) in (row.get("visuals") or {}): continue
+        m = kws.search(line)
+        if m and m.group(0).casefold() in fact.casefold() and i > last + 1 and keyword_count < keyword_cap:
+            row["script"][i-1] = line[:m.start()] + "**" + m.group(0) + "**" + line[m.end():]; last = i; keyword_count += 1
+    after = _mix_shares(row)
+    if after["cảnh HF"] < .10: print(f"!! media_mix visual: cảnh dữ liệu {after['cảnh HF']:.1%}; thiếu câu có factpack phù hợp")
+    if after["chữ khoá"] < .08: print(f"!! media_mix text: chữ khoá {after['chữ khoá']:.1%}; thiếu thuật ngữ factpack phù hợp")
+    row["media_mix_report"] = {**(row.get("media_mix_report") or {}), "before":before,"after":after,"data_visuals_added":made,"timing":timing}
+    print(f"{pid}: mix visuals +{made}; before {before}; after {after}")
+    if write: save(pid, data)
+    return 0
+
+
+def _mix_shares(row):
+    from hf_batch_render import visual_mix_scenes
+    scenes = visual_mix_scenes(row)
+    totals = {"AI tĩnh":0.,"clip":0.,"Pexels":0.,"cảnh HF":0.,"chữ khoá":0.}
+    duration = sum(s.get("t1",0)-s.get("t0",0) for s in scenes) or 1
+    for s in scenes:
+        sec = s.get("t1",0)-s.get("t0",0)
+        source = s.get("source")
+        if str(source).startswith("stock_"): totals["Pexels"] += sec
+        elif source == "ai_video": totals["clip"] += sec
+        elif source == "data_graphic": totals["cảnh HF"] += sec
+        elif source == "ai_image": totals["AI tĩnh"] += sec
+    marked = sum("**" in str(line) and not is_heading(str(line)) for line in row.get("script") or [])
+    totals["chữ khoá"] = marked / max(1, len(row.get("script") or []))
+    return {k:round(v/duration,4) if k != "chữ khoá" else round(v,4) for k,v in totals.items()}
+
+
+def _dhash(path):
+    from PIL import Image
+    im = Image.open(path).convert("L").resize((9,8))
+    px = list(im.getdata())
+    return sum((px[y*9+x] > px[y*9+x+1]) << (y*8+x) for y in range(8) for x in range(8))
+
+
+def similar_pairs(row):
+    shots_by_line=[]
+    for i, line in enumerate(row.get("script") or [],1):
+        spec=(row.get("media") or {}).get(str(i),{})
+        path=ROOT / str(spec.get("path",""))
+        shots_by_line.append((i,path) if spec.get("kind")=="local" and path.suffix.lower() in IMG_EXT and path.is_file() and not spec.get("provider") else (i,None))
+    hashes={i:_dhash(p) for i,p in shots_by_line if p}
+    return [(a,b) for a,pa in shots_by_line for b,pb in shots_by_line if b>a and b-a<=3 and pa and pb and (hashes[a]^hashes[b]).bit_count()<=10]
+
+
+def cmd_reshoot(pid: str, write: bool) -> int:
+    data,row=load(pid); pairs=similar_pairs(row); pm=GROK/key_of(pid)/"prompt.md"; text=pm.read_text(encoding="utf-8") if pm.exists() else ""
+    styles=["Wide establishing shot of the place, no person in focus","Extreme close-up of a single object from the scene, shallow depth of field","Close-up of hands doing the action, face not visible","Exterior view from outside the building","Symbolic still life related to the sentence, no people"]
+    moved=[]; seen=set()
+    for n,line in enumerate(dict.fromkeys(l for _,l in pairs)):   # một ảnh có thể là "ảnh thứ hai" của nhiều cặp
+        spec=row["media"][str(line)]; img=ROOT/spec["path"]; name=img.stem
+        if not img.exists() or name in seen: continue
+        seen.add(name)
+        text=re.sub(rf"(## {re.escape(name)}\.png[^\n]*\n(?:(?!## ).)*?- Prompt \(EN\): )([^\n]+)",lambda m:m.group(1)+styles[n%len(styles)]+". "+m.group(2),text, count=1, flags=re.S)
+        target=TRASH_ROOT/f"reshoot_{pid}_{datetime.now().strftime('%Y%m%d%H%M%S')}"/img.name
+        moved.append((img,target,line))
+    print(f"{pid}: ANH_GAN_GIONG {pairs}")
+    if write:
+        pm.write_text(text,encoding="utf-8")
+        for src,dst,_ in moved:
+            if src.exists():
+                dst.parent.mkdir(parents=True,exist_ok=True); shutil.move(str(src),str(dst))
+    return 0
 
 
 def _line_of(row: dict, ref) -> int | None:
@@ -307,12 +655,12 @@ def cmd_check(pid: str, write: bool) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["check", "relink", "clean", "fill", "clips", "todo"])
+    ap.add_argument("cmd", choices=["check", "relink", "clean", "mix", "fill", "clips", "todo", "reshoot"])
     ap.add_argument("plan_id")
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args(argv)
-    return {"check": cmd_check, "relink": cmd_relink, "clean": cmd_clean, "fill": cmd_fill, "clips": cmd_clips,
-            "todo": cmd_todo}[a.cmd](a.plan_id, a.write)
+    return {"check": cmd_check, "relink": cmd_relink, "clean": cmd_clean, "mix": cmd_mix, "fill": cmd_fill, "clips": cmd_clips,
+            "todo": cmd_todo, "reshoot": cmd_reshoot}[a.cmd](a.plan_id, a.write)
 
 
 if __name__ == "__main__":

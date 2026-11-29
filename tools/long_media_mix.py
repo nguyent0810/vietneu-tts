@@ -429,6 +429,9 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
                     candidates.append((i, cut, query, str(Path(shot["path"]))))
         elif i not in occupied and not any(re.search(rf"\b{re.escape(_fold(n))}\b", _fold(text)) for n in names if n):
             query = query_for(text, channel)
+            if (not query and config.get("concept_broll")
+                    and not CHARACTERS.search(str(text)) and not PEOPLE.search(str(text))):
+                query = concept_query(text, channel)   # câu trống (mix chạy trước fill) cũng nhận b-roll khái niệm
             if query:
                 candidates.append((i, None, query, None))
     candidates = diversify_queries(candidates, int(config.get("max_query_repeat", 3)))
@@ -460,9 +463,22 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
         removable = ref in ref_counts and len(indices) == ref_counts[ref] and Path(ref).name not in protected
         return (not removable, hashlib.sha256(f"{row.get('id')}:{ref}".encode()).hexdigest())
     added = {k: 0 for k in targets}
+    def would_make_stock_run(line):
+        """Keep automatic Pexels runs at two sentences or fewer."""
+        def stock_at(pos):
+            shot = media.get(str(pos))
+            return isinstance(shot, dict) and shot.get("provider") == "pexels"
+        for start in range(max(1, line - 2), line + 1):
+            end = start + 2
+            if start <= line <= end and all(pos == line or stock_at(pos) for pos in range(start, end + 1)):
+                return True
+        return False
+    max_stock_run = int(config.get("max_stock_run", 0))
     for _, indices in sorted(groups.items(), key=rank):
         for index in sorted(indices, key=lambda j: (-seconds[j], j)):
             line, cut, query, ref = candidates[index]
+            if max_stock_run > 0 and cut is None and would_make_stock_run(line):
+                continue
             kind = max(targets, key=lambda k: targets[k] * total - used[k])
             deficit = targets[kind] * total - used[kind]
             if deficit <= 0 or abs(deficit - seconds[index]) >= deficit:

@@ -111,6 +111,20 @@ def test_mocked_ai_replacement_reaches_both_soft_targets():
     assert len(row['media_mix_report']['ai_removed']) == sum(row['media_mix_report']['added'].values())
 
 
+def test_automatic_stock_never_forms_three_consecutive_sentences():
+    row = sample()
+    row['media_mix']['max_stock_run'] = 2
+    row['media'] = {str(i): {'kind':'local','path':f'ai_{i:02}.png'} for i in range(1,121)}
+    descriptions = {f'ai_{i:02}.png':'Empty old wooden workbench beneath a warm desk lamp.' for i in range(1,121)}
+    spans = [(i*2.,(i+1)*2.) for i in range(120)]
+    enrich_stock(row, 'fs', spans, descriptions)
+    runs = 0
+    for i in range(1,119):
+        if all(row['media'][str(j)].get('provider') == 'pexels' for j in (i,i+1,i+2)):
+            runs += 1
+    assert runs == 0
+
+
 def test_character_and_channel_rules_and_sanitizer(monkeypatch):
     assert query_for('Ông Bảo nhìn dòng sông.', 'fs') is None
     assert query_for('Đức Phật đứng dưới ngọn núi.', 'bud') is None

@@ -138,6 +138,8 @@ thumbnail, playlists[{title, description?}], hold?, layout_policy?` — cú phá
 ### 4c. Làm giàu cảnh cho plan mới (038)
 Builder gọi `library.tools.plan_enrich.enrich_long_plan(plan, "bud"|"fs")`, sau đó `hf_batch_render.save_plan_rows(out, [plan], channel=..., legacy=False)` để wire giọng/âm, đóng dấu layout v2 và áp gợi ý style. Builder tập cũ (`build_B*`, `build_F*`, `build_p2/p3/p4`) không chạy lại.
 
+- Plan Long FS: sau `relink`/`clean`, chạy `media_plan.py mix <id> [--write]` trước `fill`/`todo` để gắn cảnh dữ liệu từ factpack, chọn query Pexels ngoại tuyến và rải chữ khoá; `check` cảnh báo `ANH_GAN_GIONG`, `reshoot <id> [--write]` đưa ảnh thứ hai sang Thùng rác để `todo` tạo lại.
+
 - Trần `ask`: 1 thẻ / 2 phút (`giây // 120`) và ≤ 25% số visual. Thẻ bộ chọn dư đổi sang loại kho đã có (`stat`, `quote`, `list`, `timeline`, `map`, `compare`, `illus`, `word`) khi câu đủ dữ liệu. Thẻ ghi tay vượt trần chỉ in `!! ask trần`.
 - `kinetic_suggest`: 3–6 gợi ý opt-in, seed theo `id`. Không liền nhau, không đè dòng đã có visual ghi tay, không vào 40 giây đầu của cold open. Cold open là các dòng trước thẻ chương nội dung (thẻ ở dòng 1 là tiêu đề mở, mốc chặn là thẻ kế; không có thẻ kế thì tới hết kịch bản). Không có thẻ thì từ dòng 1 tới clip kế; một clip trơ thì cả kịch bản. Trần 40 giây cắt lúc gợi ý. Renderer không đọc khoá này. Bật bằng cách chép `"preset"` vào visual đúng `host`, rồi xoá mục. Tên preset vẫn khóa QA — không ghi vào `type`.
 - Build in một dòng `visuals <id>: ...`. Bảng preset: skill `motion-library`, mục chữ theo nhịp.
