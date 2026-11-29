@@ -486,3 +486,34 @@ def test_dry_run_p3_ananda_sao_bo_layout():
     assert sum(1 for c in chosen.values() if c.get("image")) >= 50
     print("P3_DRY", report)
     print("P3_PROBLEMS", problems)
+
+
+def _role_media(n: int, role: str | None, start: int = 40) -> dict:
+    media = {}
+    for i in range(start, start + n):
+        spec = {"kind": "image", "query": f"q{i}"}
+        if role:
+            spec["role"] = role
+        media[str(i)] = spec
+    return media
+
+
+def test_pr3_role_bonus_insert_depth_estab_full():
+    """PR3: media[n].role từ shotlist làm bonus nhỏ: INSERT nghiêng depth, ESTAB/PLACE nghiêng full + cam rộng; DATA/KEY không đổi."""
+    script = ["Câu kể tiếp diễn biến trong ngày ấy."] * 120
+    seg = _segments(120)
+    def run(role):
+        ch = HB.assign_layouts_v2(_role_media(60, role), "L_fs_pr3", script=script, segments=seg, series="fs")
+        layouts = [v.get("layout") for v in ch.values()]
+        cams = [v["cine"]["cam"] for v in ch.values() if isinstance(v.get("cine"), dict)]
+        return layouts, cams
+    base_l, base_c = run(None)
+    ins_l, _ = run("INSERT")
+    est_l, est_c = run("ESTAB")
+    assert ins_l.count("depth") > base_l.count("depth")
+    assert est_l.count("full") > base_l.count("full") and est_l.count("depth") <= base_l.count("depth")
+    wide = ("pan_left", "pan_right", "pull_out")
+    assert sum(c in wide for c in est_c) > sum(c in wide for c in base_c)
+    assert len(set(est_c)) >= 6 and len(set(base_c)) >= 6          # vẫn xoay đủ 7 cam, không ghi cine tay
+    data_l, _ = run("DATA")
+    assert data_l == base_l

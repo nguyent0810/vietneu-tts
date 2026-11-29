@@ -413,3 +413,127 @@ def test_reshoot_with_shotlist_bumps_reshoot_n_and_trashes_beat_image(repo, monk
     assert PB.reshoot_prefix(b2b["role"], 1) in prompts[n2]
     assert PB.reshoot_prefix(b1["role"], 0) not in prompts[n1] and PB.reshoot_prefix(b1["role"], 1) not in prompts[n1]
     assert not (repo / "output/cl_staging/grokbot/fs_t/prompt.md").read_text(encoding="utf-8").count("Reshoot")
+
+
+
+# ---------------- PR3: fill theo beat khi CÓ shotlist; câu được hold không trần ----------------
+def test_bare_lines_counts_media_hold(repo):
+    img(repo, "ai_001")
+    plan(repo, {"script": ["Câu một.", "Câu hai nối tiếp.", "Câu ba nữa."],
+                "media": {"1": {"kind": "local", "path": REL + "ai_001.png"}}, "visuals": {}})
+    _, row = M.load("L_fs_t")
+    import hf_batch_render as HBR
+    assert HBR.bare_lines(row) == []
+    assert M.bare_lines(row) == []                       # trước PR3: [2, 3]
+    row["media"]["1"]["hold"] = False
+    assert M.bare_lines(row) == [2, 3]                   # hold: false thì không giữ
+
+
+def test_fill_by_beat_with_shotlist(repo):
+    from tools.long import prompt_builder as PB
+    import hf_batch_render as HBR
+    sl = _shotlist_file(repo, SCRIPT2)
+    for b in sl["beats"]:
+        img(repo, PB.image_name(b), color=(b["b"] * 9 % 255, 50, 90))
+    img(repo, "ai_002")                                   # ảnh theo câu cũ nằm giữa một beat
+    old = {"2": {"kind": "local", "path": REL + "ai_002.png", "layout": "full", "cine": {"cam": "push_in"}, "hold": False}}
+    plan(repo, {"script": SCRIPT2, "media": old, "visuals": {}})
+    assert M.cmd_fill("L_fs_t", write=True) == 0
+    row = read(repo / "output/cl_staging/long/plan_L_fs_t.json")
+    media = row["media"]
+    firsts = {b["lines"][0]: b for b in sl["beats"] if b["role"] != "CHAPTER"}
+    for n, b in firsts.items():
+        spec = media.get(str(n))
+        if b["source"] in ("ai", "flow"):
+            assert spec and spec["path"].endswith(PB.image_name(b) + ".png"), (n, b["role"])
+            assert spec["role"] == b["role"] and spec["beat"] == b["b"] and spec["transition_in"] == b["transition_in"]
+            assert "cine" not in spec and spec.get("hold") is not False
+        for k in b["lines"][1:]:
+            assert str(k) not in media                     # câu sau trong beat: giữ ảnh, không media riêng
+    assert M.bare_lines(row) == [] and HBR.bare_lines(row) == []
+    assert HBR.visual_mix_scenes(row)
+
+
+def test_fill_with_shotlist_keeps_clip_and_pexels(repo):
+    from tools.long import prompt_builder as PB
+    sl = _shotlist_file(repo, SCRIPT2)
+    for b in sl["beats"]:
+        img(repo, PB.image_name(b))
+    clip = repo / REL / "clip_01.mp4"; clip.write_bytes(b"0")
+    b2 = next(b for b in sl["beats"] if 2 in b["lines"])
+    media = {"1": {"kind": "local", "path": REL + "clip_01.mp4", "layout": "full"},
+             str(b2["lines"][0]): {"kind": "image", "provider": "pexels", "query": "street", "mix_auto": True, "layout": "full"}}
+    plan(repo, {"script": SCRIPT2, "media": media, "visuals": {}})
+    M.cmd_fill("L_fs_t", write=True)
+    row = read(repo / "output/cl_staging/long/plan_L_fs_t.json")
+    assert row["media"]["1"]["path"].endswith("clip_01.mp4")
+    assert row["media"][str(b2["lines"][0])].get("provider") == "pexels"
+    assert M.bare_lines(row) == []
+
+
+def test_fill_without_shotlist_keeps_cams(repo):
+    img(repo, "ai_002"); img(repo, "ai_004")
+    plan(repo, {"script": SCRIPT, "media": {}, "visuals": {}})
+    M.cmd_fill("L_fs_t", write=True)
+    row = read(repo / "output/cl_staging/long/plan_L_fs_t.json")
+    assert row["media"]["2"]["cine"] == {"cam": M.CAMS[2 % len(M.CAMS)]} and "role" not in row["media"]["2"]
+
+
+# ---------------- PR3 vòng sửa: beat nhiều câu, ghi đĩa khi chỉ tỉa/gỡ cine, câu 1 tiếng, ảnh beat thiếu ----------------
+SCRIPT3 = ["Tối nay trong tiệm may nhỏ, đèn vẫn sáng.", "Chú Hòa nói về chuyện nhà.", "Chú Hòa kể tiếp chuyện cũ.",
+           "Chú Hòa dừng lại một chút.", "**Chương hai**", "Thảo ôm cuộn bản vẽ, mảnh phấn kẹp giữa hai ngón tay."]
+
+
+def _sl3(repo, monkeypatch):
+    from tools.long import shotlist as S
+    monkeypatch.setattr(S, "OPENING_SOLO_S", 0.0)          # cho phép gộp beat 2–3 câu ngay từ đầu
+    sl = _shotlist_file(repo, SCRIPT3)
+    assert next(b for b in sl["beats"] if 2 in b["lines"])["lines"] == [2, 3, 4]
+    return sl
+
+
+def test_fill_beat_many_lines_held_not_bare(repo, monkeypatch):
+    from tools.long import prompt_builder as PB
+    import hf_batch_render as HBR
+    sl = _sl3(repo, monkeypatch)
+    b2 = next(b for b in sl["beats"] if 2 in b["lines"])
+    for b in sl["beats"]:
+        img(repo, PB.image_name(b), color=(b["b"] * 40 % 255, 20, 20))
+    img(repo, "ai_003")
+    plan(repo, {"script": SCRIPT3, "media": {"3": {"kind": "local", "path": REL + "ai_003.png", "cine": {"cam": "push_in"}}}, "visuals": {}})
+    M.cmd_fill("L_fs_t", write=True)
+    row = read(repo / "output/cl_staging/long/plan_L_fs_t.json")
+    assert row["media"]["2"]["path"].endswith(PB.image_name(b2) + ".png")
+    assert "3" not in row["media"] and "4" not in row["media"]       # câu sau trong beat: không media riêng
+    assert {3, 4} <= M.held_lines(row)                                 # ... và được hold phủ
+    assert M.bare_lines(row) == [] and HBR.bare_lines(row) == []
+
+
+def test_fill_saves_when_only_cine_stripped(repo, monkeypatch):
+    sl = _sl3(repo, monkeypatch)
+    for n in ("ai_001", "ai_002", "ai_006"):
+        img(repo, n)
+    media = {"1": {"kind": "local", "path": REL + "ai_001.png", "lock": True, "cine": {"cam": "pan_left"}},
+             "2": {"kind": "local", "path": REL + "ai_002.png", "lock": True, "cine": {"cam": "pull_out"}},
+             "6": {"kind": "local", "path": REL + "ai_006.png", "lock": True, "cine": {"cam": "push_in"}}}
+    plan(repo, {"script": SCRIPT3, "media": media, "visuals": {}})
+    assert M.cmd_fill("L_fs_t", write=True) == 0
+    row = read(repo / "output/cl_staging/long/plan_L_fs_t.json")
+    assert row["media"]["1"]["path"].endswith("ai_001.png") and "cine" not in row["media"]["1"]   # không gắn gì, chỉ gỡ cine -> vẫn ghi
+    assert "cine" not in row["media"]["2"] and "cine" not in row["media"]["6"]
+
+
+def test_held_lines_one_syllable_sentence(repo):
+    img(repo, "ai_001")
+    row = {"id": "L_fs_t", "script": ["Vâng.", "Dạ.", "Câu ba nối tiếp."],
+           "media": {"1": {"kind": "local", "path": REL + "ai_001.png"}}, "visuals": {}}
+    assert M.held_lines(row) == {2, 3}
+
+
+def test_fill_keeps_later_image_when_beat_image_missing(repo, monkeypatch):
+    _sl3(repo, monkeypatch)
+    img(repo, "ai_003")                                     # không tạo ai_b* -> mọi beat thiếu ảnh
+    plan(repo, {"script": SCRIPT3, "media": {"3": {"kind": "local", "path": REL + "ai_003.png"}}, "visuals": {}})
+    assert M.cmd_fill("L_fs_t", write=True) == 1
+    row = read(repo / "output/cl_staging/long/plan_L_fs_t.json")
+    assert row["media"]["3"]["path"].endswith("ai_003.png")   # ảnh câu sau giữ nguyên khi ảnh beat chưa có
