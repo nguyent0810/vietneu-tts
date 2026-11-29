@@ -30,6 +30,9 @@
 /* ---------- Thẻ chương ---------- */
 .lf-chap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
   justify-content: center; perspective: 1400px; padding-bottom: 150px; }
+.lf-chap-bg { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; z-index: 0;
+  filter: blur(7px) brightness(.32) saturate(.8); pointer-events: none; }
+.lf-chap > :not(.lf-chap-bg) { position: relative; z-index: 1; }
 .lf-chap-ghost { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
   font-weight: 800; font-size: 520px; line-height: 1; color: transparent;
   -webkit-text-stroke: 3px var(--lf-line); opacity: .5; letter-spacing: -.04em; }

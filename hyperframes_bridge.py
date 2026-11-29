@@ -2132,6 +2132,36 @@ def _visual_types_at(visuals: dict | None, sid: int) -> list[str]:
     return out
 
 
+def media_transition_cine(spec: dict, cine: dict | None, *, auto: bool) -> dict | None:
+    """PR5: `media[n].transition_in` (shotlist, PR3) thay `cut` của cine TỰ ĐỘNG; cine ghi tay giữ nguyên;
+    giá trị ngoài enum cine (iris/zoom/fade dành cho visual) hoặc `none` -> cut; plan cũ không có trường -> y như nay."""
+    if not auto or not isinstance(cine, dict) or not isinstance(spec, dict) or "transition_in" not in spec:
+        return cine
+    t = str(spec.get("transition_in") or "cut")
+    return {**cine, "transition_in": t if t in CINE_TRANSITIONS else "cut"}
+
+
+def apply_chapter_bg(lines: list[dict], chapter_bg: dict | None, assets_dir: Path, uid: str = "") -> None:
+    """PR5: thẻ chương nhận nền ảnh (ESTAB gần nhất, do media_plan.fill ghi `row.chapter_bg` {câu: đường dẫn});
+    chỉ câu `heading`, file phải tồn tại; chép vào assets, ghi `ln.chapter_bg = assets/<tên>` cho longform.js làm mờ/tối."""
+    import shutil  # noqa: PLC0415
+    if not isinstance(chapter_bg, dict):
+        return
+    for sid, path in chapter_bg.items():
+        if not str(sid).isdigit() or not (0 < int(sid) <= len(lines)) or not path:
+            continue
+        ln = lines[int(sid) - 1]
+        src = Path(str(path))
+        if not src.is_absolute():   # plan ghi đường dẫn tương đối gốc repo, như media local (REPO_ROOT, không theo cwd)
+            src = (REPO_ROOT / src).resolve()
+        if not ln.get("heading") or not src.is_file():
+            continue
+        assets_dir.mkdir(parents=True, exist_ok=True)
+        dst = assets_dir / f"{uid}_chapbg{sid}{src.suffix.lower()}"
+        shutil.copy2(src, dst)
+        ln["chapter_bg"] = f"assets/{dst.name}"
+
+
 def assign_layouts_v2(media: dict, seed: str, *, script: list | None = None,
                       visuals: dict | None = None, segments: list | None = None,
                       series: str | None = None, scene_decision: dict | None = None,
@@ -2928,6 +2958,8 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
             if ln.get("heading"):
                 chap += 1
                 ln["chapter_no"] = chap
+        if isinstance(opts, dict):   # PR5: nền thẻ chương (opts có thể None)
+            apply_chapter_bg(lines, opts.get("chapter_bg"), HF_ASSETS, uid)
     if any(isinstance(m, dict) and m.get("cuts") for m in (media or {}).values()):
         if style not in LONG_STYLES:
             raise HyperFramesError("media.cuts cần style video dài")
@@ -3002,12 +3034,12 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         if cine_raw is None:
             cine_choice = cine_by_sid.get(line["sentence_id"])
             if isinstance(cine_choice, dict) and "_auto_pan" not in cine_choice:
-                cine_raw = cine_choice
+                cine_raw = media_transition_cine(spec, cine_choice, auto=True)   # PR5
         pan_raw = spec.get("pan")
         if not pan_raw:
             cine_choice = cine_by_sid.get(line["sentence_id"])
             if isinstance(cine_choice, dict):
-                pan_raw = cine_choice.get("_auto_pan")
+                pan_raw = media_transition_cine(spec, cine_choice.get("_auto_pan"), auto=True)   # PR5
                 if pan_raw and line.get("source_sentence_id"):
                     import copy
                     pan_raw = copy.deepcopy(pan_raw)

@@ -200,6 +200,9 @@
     build(inner, ln) {
       ln._chap = variantOf("chapter", ln, CHAPTER_VARIANTS);
       const w = el("div", "lf-chap lf-chap-" + ln._chap);
+      if (ln.chapter_bg) {  // PR5: nền ảnh ESTAB mờ/tối sau thẻ chương (không chữ trần)
+        const bg = el("img", "lf-chap-bg"); bg.src = ln.chapter_bg; bg.alt = ""; w.appendChild(bg);
+      }
       const no = String(ln.chapter_no).padStart(2, "0");
       w.appendChild(el("div", "lf-chap-ghost", no));
       const lab = el("div", "lf-chap-no");
@@ -715,11 +718,15 @@
     // Thẻ nạp âm phủ ảnh tràn khung: iris (clipPath circle) để lộ một đĩa nền giữa ảnh -> bỏ iris
     // khi vào/ra cảnh này (showreel 28/10, #51). Các cảnh khác giữ đủ kho chuyển cảnh.
     const np = [oldS, newS].some((s) => s && s.querySelector && s.querySelector(".lf-np"));
+    // PR5: blurfade (≈ crossfade, quy_uoc.md luật 3) rời bộ tự chọn; chỉ còn khi visual ghi `transition_in: "blurfade"`.
     const kinds = ctx.toChapter ? ["zoom", "iris"]
-      : ctx.oldClip ? ["blurfade", "push", "pushup"]
-      : np ? ["blurfade", "push", "pushup", "zoom", "wipe"]
-      : ["blurfade", "push", "pushup", "zoom", "wipe", "iris"];
-    const k = pick("transition", kinds);
+      : ctx.oldClip ? ["push", "pushup"]
+      : np ? ["push", "pushup", "zoom", "wipe"]
+      : ["push", "pushup", "zoom", "wipe", "iris"];
+    // shotlist: visual DATA ghi `transition_in` (iris/zoom…) thì ép, kể cả khi cảnh trước là clip/ảnh (kho đầy đủ bên dưới).
+    const FORCEABLE = ["push", "pushup", "zoom", "wipe", "iris", "blurfade"];
+    const forced = ctx.newLn && ctx.newLn.visual && ctx.newLn.visual.transition_in;
+    const k = forced && FORCEABLE.includes(forced) ? forced : pick("transition", kinds);
     // Word-cut media already has a camera tween ending at the cut. Transition
     // the scene wrapper; media opacity is handled by its own handoff. Moving
     // the old clip here would extend its camera past the next shot boundary.

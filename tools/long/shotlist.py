@@ -318,7 +318,6 @@ def assign_sources(beats: list[dict], total_s: float) -> None:
     estab_marks = {0.0: False, 0.25: False, 0.5: False, 0.75: False}
     for b in beats:
         b["source"] = ROLE_SOURCE[b["role"]]
-        b["transition_in"] = "none" if b["b"] == 1 else {"CHAPTER": "dip_black", "DATA": "iris", "ESTAB": "cut"}.get(b["role"], "cut")
         if b["role"] == "ESTAB":
             frac = t / total_s if total_s else 0.0
             for mark in estab_marks:
@@ -327,6 +326,69 @@ def assign_sources(beats: list[dict], total_s: float) -> None:
         if b["role"] == "SYMBOL" and b["b"] % 2 == 0:
             b["source"] = "pexels"      # xen Pexels cho ẩn dụ tĩnh vật, giữ AI cho nửa còn lại
         t += b["hold_s"]
+
+
+_URGENT = re.compile(r"đếm ngược|còn đúng|chỉ còn|gấp|hạn (?:chót|cuối)|hết hạn|tới hạn", re.I)
+_PLACE_ROLES = ("ESTAB", "PLACE")
+
+
+def assign_transitions(beats: list[dict], script: list[str], series: str = "fs") -> None:
+    """PR5 — transition_in theo QUAN HỆ hai beat (bảng 2.7): cùng cảnh nối hành động = cut; vào thẻ chương = dip_black;
+    sau thẻ chương = cut; vào DATA = iris (DATA nối DATA = cut); DATA về kể = cut; đổi nơi (ESTAB/PLACE sau vai khác)
+    = dip_black (FS) / match_dissolve (BUD, êm); KEY gấp gáp = whip (FS); CALLBACK hoặc INSERT→SYMBOL cùng hình = match_dissolve.
+    Giá trị cho beat ảnh nằm trong enum cine của bridge; `iris` chỉ cho visual DATA; `none` = beat mở."""
+    fs = str(series).lower() != "bud"
+    for i, b in enumerate(beats):
+        r, pr = b["role"], beats[i - 1]["role"] if i else None
+        text = " ".join(script[n - 1] for n in b["lines"] if 0 < n <= len(script))
+        if i == 0:
+            t = "none"
+        elif r == "CHAPTER":
+            t = "dip_black"
+        elif pr == "CHAPTER":
+            t = "cut"
+        elif r == "DATA":
+            t = "cut" if pr == "DATA" else "iris"
+        elif r == "CALLBACK" or (pr == "INSERT" and r == "SYMBOL"):
+            t = "match_dissolve"   # CALLBACK sau DATA vẫn match_dissolve (bảng 2.7)
+        elif pr == "DATA":
+            t = "cut"
+        elif r in _PLACE_ROLES and pr not in _PLACE_ROLES:
+            t = "dip_black" if fs else "match_dissolve"
+        elif r == "KEY" and fs and _URGENT.search(text):
+            t = "whip"
+        else:
+            t = "cut"
+        b["transition_in"] = t
+
+
+def ensure_callbacks(beats: list[dict], script: list[str], motifs: list[dict]) -> bool:
+    """PR5 — mô-típ mở bài được gọi lại ở GIỮA (45–58 %) và KẾT (88–100 %): nếu cửa sổ chưa có CALLBACK thì đổi một beat
+    SYMBOL/BREATH/INSERT/PLACE không thuật ngữ (dự phòng CHAR/REACT) thành CALLBACK mang `motif`. Trả về có đổi hay không."""
+    if not motifs or not beats:
+        return False
+    total = sum(float(b.get("hold_s") or 0) for b in beats) or 1.0
+    starts, t = [], 0.0
+    for b in beats:
+        starts.append(t); t += float(b.get("hold_s") or 0)
+    prop = motifs[0]["prop"]
+    changed = False
+    for b in beats:   # CALLBACK do classify_role đặt (câu nhắc đạo cụ) nhưng chưa ghi mô-típ -> điền
+        if b["role"] == "CALLBACK" and not b.get("motif"):
+            text = " ".join(script[n - 1] for n in b["lines"] if 0 < n <= len(script))
+            b["motif"] = next((m["prop"] for m in motifs if has_prop(text, m["prop"])), prop); changed = True
+    for lo, hi in ((.45, .58), (.88, 1.01)):
+        idx = [i for i, t0 in enumerate(starts) if lo <= t0 / total < hi]
+        if any(beats[i]["role"] == "CALLBACK" for i in idx):
+            continue
+        cand = [i for i in idx if beats[i]["role"] in ("SYMBOL", "BREATH", "INSERT", "PLACE") and not beats[i].get("fact_terms")]
+        if cand:   # không đổi CHAR/REACT (giữ vai nhân vật của PR1); không có ứng viên thì bỏ qua cửa sổ
+            i = cand[-1] if hi > 1 else cand[0]
+            b = beats[i]
+            b["adjusted_from"] = b["role"]; b["role"] = "CALLBACK"; b["motif"] = prop
+            b["role_reason"] = (b.get("role_reason") or "") + f"; gọi lại mô-típ {prop}"
+            changed = True
+    return changed
 
 
 def quota(beats: list[dict]) -> dict:
@@ -352,12 +414,16 @@ def build(row: dict, fact: str = "") -> dict:
     beats = group_beats(items)
     warnings: list[str] = []
     enforce_rules(beats, warnings)
+    motifs = [{"name": p.replace(" ", "_"), "prop": p, "lines": ls} for p, ls in props if len(ls) >= 2][:4]
+    ensure_callbacks(beats, script, motifs)
     total = sum(b["hold_s"] for b in beats)
     assign_sources(beats, total)
+    assign_transitions(beats, script, str(row.get("series") or "fs"))
     for b in beats:
         b["hold_s"] = round(b["hold_s"], 2); b["shot_en"] = ""
         if b["role"] == "CALLBACK":
-            b["motif"] = next((p for p in sorted(motif_props) if has_prop(script[b["lines"][0] - 1], p)), "")
+            b["motif"] = b.get("motif") or next((p for p in sorted(motif_props) if has_prop(script[b["lines"][0] - 1], p)),
+                                                 (motifs[0]["prop"] if motifs else ""))
     roles = Counter(b["role"] for b in beats)
     if len(roles) < 7:
         warnings.append(f"chỉ {len(roles)} vai (cần ≥7): {dict(roles)}")

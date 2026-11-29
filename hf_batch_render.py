@@ -1002,7 +1002,7 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
             cmd += [flag, str(side)]
 
     # Phase D (tiếng động bám cảnh, phụ đề cụm chữ, kết vòng lặp, câu hỏi lặng).
-    opts = {k: row[k] for k in ("caps", "subs", "loop", "silence", "sfx", "sfx_gain", "sound", "kinetic", "wordts", "theme", "text_effects") if k in row}
+    opts = {k: row[k] for k in ("caps", "subs", "loop", "silence", "sfx", "sfx_gain", "sound", "kinetic", "wordts", "theme", "text_effects", "chapter_bg") if k in row}
     if layout_chosen is not None:
         opts = layout_v2_opts(opts, row, layout_chosen)
     if opts:
@@ -2223,6 +2223,11 @@ def chapter_key(row: dict, a: int, b: int, t0: float, t1: float, quality: str,
             for shot in [v, *v.get("cuts", [])]:
                 if shot.get("kind") == "local":
                     shot["_sig"] = _local_sig(shot)
+    if isinstance(row.get("chapter_bg"), dict):   # PR5: nền thẻ chương trong chương này (plan cũ không có khoá -> băm như cũ)
+        bg = {str(int(k) - a): _local_sig({"kind": "local", "path": v}) for k, v in row["chapter_bg"].items()
+              if str(k).isdigit() and a < int(k) <= b}
+        if bg:
+            subs["chapter_bg"] = bg
     relative_segments = None
     if segments is not None:
         chunk = segments[a:b]
@@ -2324,6 +2329,8 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
                 theme=row.get("theme"), silence=[x - a for x in silence if a < x <= b])
         if row.get("text_effects"):
             opts["text_effects"] = {str(int(k)-a): v for k, v in row["text_effects"].items() if a < int(k) <= b}
+        if isinstance(row.get("chapter_bg"), dict):   # PR5: nền thẻ chương, khoá câu trừ offset chương
+            opts["chapter_bg"] = {str(int(k)-a): v for k, v in row["chapter_bg"].items() if str(k).isdigit() and a < int(k) <= b}
         if row.get("subs"):
             opts["subs"] = row["subs"]
         if row.get("caps"):

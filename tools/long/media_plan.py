@@ -350,6 +350,31 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
         else:
             bare_now = bare_try; plan_changed = True
             filled.append(f"{n}:bỏ {Path(spec['path']).stem}")
+    # PR5: thẻ chương lấy nền ESTAB gần nhất trước nó (không chữ trần); visual beat DATA mang transition_in (iris/cut).
+    visuals = row.setdefault("visuals", {})
+    IMG = (".png", ".jpg", ".jpeg", ".webp")
+    def img_at(i, estab_only):
+        spec = media.get(str(i))
+        return (spec.get("path") if isinstance(spec, dict) and spec.get("kind") == "local" and str(spec.get("path", "")).lower().endswith(IMG)
+                and (spec.get("role") == "ESTAB" or not estab_only) else None)
+    heads = [i for i, t in enumerate(script, 1) if is_heading(t)]
+    bg = {}
+    for h in heads:
+        nxt = next((x for x in heads if x > h), len(script) + 1)
+        prev = [img_at(i, True) for i in range(h - 1, 0, -1)] + [img_at(i, False) for i in range(h - 1, 0, -1)]
+        after = [img_at(i, True) for i in range(h + 1, nxt)] + [img_at(i, False) for i in range(h + 1, nxt)]
+        pick = next((x for x in prev if x), None) or next((x for x in after if x), None) or img_at(1, False)   # thẻ mở đầu: ESTAB/ảnh đầu SAU nó, hoặc câu 1
+        if pick:
+            bg[str(h)] = pick
+    if bg and row.get("chapter_bg") != bg:
+        row["chapter_bg"] = bg; plan_changed = True
+    for b in beats:
+        if b["role"] != "DATA" or not b.get("transition_in"):
+            continue
+        for n in b["lines"]:   # visual DATA ở bất kỳ câu nào trong beat
+            k = str(n)
+            if isinstance(visuals.get(k), dict) and visuals[k].get("transition_in") != b["transition_in"]:
+                visuals[k]["transition_in"] = b["transition_in"]; plan_changed = True
     for spec in media.values():   # cine máy (CAMS của fill cũ) trên ảnh ai_NN còn lại: bỏ để bridge xoay đủ cam
         if (isinstance(spec, dict) and spec.get("kind") == "local" and re.search(r"/ai_\d+\.png$", str(spec.get("path", "")))
                 and isinstance(spec.get("cine"), dict) and set(spec["cine"]) == {"cam"} and spec["cine"]["cam"] in CAMS):
