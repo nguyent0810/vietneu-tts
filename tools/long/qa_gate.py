@@ -121,6 +121,21 @@ def plan_digest(pid: str) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def shotlist_path(pid: str) -> Path:
+    return DATA / "shotlist" / f"{pid}.json"
+
+
+def shotlist_digest(pid: str) -> str | None:
+    """PR6: băm file shotlist (None khi plan không có shotlist -> cổng như cũ)."""
+    p = shotlist_path(pid)
+    return hashlib.sha1(p.read_bytes()).hexdigest() if p.is_file() else None
+
+
+def load_shotlist(pid: str) -> dict | None:
+    p = shotlist_path(pid)
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+
+
 def plan_issues(pid: str) -> list[str]:
     sys.path.insert(0, str(ROOT))
     import long_script_lint as L
@@ -133,6 +148,10 @@ def plan_issues(pid: str) -> list[str]:
         empty, missing = visual_empty(spec)
         if empty:
             out.append(f"visual_rong: câu {sid} thiếu {', '.join(missing)}")
+    sl = load_shotlist(pid)
+    if sl:   # PR6: mức CHẶN của bảng 2.8 chỉ khi plan có shotlist
+        from tools.long import visual_gates as G
+        out += G.block_issues(row, sl)
     return out
 
 
@@ -149,7 +168,8 @@ def run(pid: str) -> dict:
     issues = [f"khung trống {b['start']}-{b['end']}s" for b in blanks] + plan_issues(pid)
     sheet = DATA / "out" / f"{pid}.qa_sheet.jpg"
     n = contact_sheet(mp4, sheet, total)
-    rep = {"id": pid, "mp4_sha256": mp4_digest(mp4), "plan_sha256": plan_digest(pid), "duration_s": round(total, 1), "blank": blanks,
+    rep = {"id": pid, "mp4_sha256": mp4_digest(mp4), "plan_sha256": plan_digest(pid), "shotlist_sha1": shotlist_digest(pid),
+           "duration_s": round(total, 1), "blank": blanks,
            "issues": issues, "sheet": str(sheet.relative_to(ROOT)), "sheet_tiles": n,
            "status": "fail" if issues else "pending_review", "approved": False,
            "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
@@ -168,8 +188,16 @@ def approve(pid: str) -> dict:
         raise SystemExit("mp4 đã đổi sau lần quét — chạy lại cổng QA")
     if rep.get("plan_sha256") != plan_digest(pid):
         raise SystemExit("plan đã đổi sau QA — chạy lại cổng QA")
+    if rep.get("shotlist_sha1") != shotlist_digest(pid):
+        raise SystemExit("shotlist đã đổi sau QA — chạy lại cổng QA")
     rep.update(status="approved", approved=True, approved_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     p.write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
+    sl = load_shotlist(pid)
+    if sl:   # PR6: ghi sổ cái hình (chỉ plan có shotlist)
+        sys.path.insert(0, str(ROOT))
+        from tools.long import visual_ledger as VL
+        row = find_row(pid) or {}
+        VL.record(pid, row, sl, channel=row.get("series"), day=row.get("day"))
     return rep
 
 

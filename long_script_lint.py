@@ -357,6 +357,16 @@ def media_plan_warnings(row: dict, times: list[tuple[float, float]], rate: float
 STYLE_CARD_TYPES = {"woodcut", "papercut", "oneline", "blueprint", "film16", "pencil"}
 
 
+def shotlist_gate_warnings(row: dict, data_root: Path | None = None) -> list[tuple[str, str]]:
+    """PR6: cổng hình theo shotlist (bảng 2.8) ở mức CẢNH BÁO; plan không có shotlist -> rỗng, hành vi cũ.
+    `data_root` = thư mục chứa plan (shotlist ở `<data_root>/shotlist/<id>.json`); mặc định thư mục Long chuẩn."""
+    try:
+        from tools.long import visual_gates as G
+        return G.warnings_for_row(row, data_root)
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def visual_junk_warnings(row: dict) -> list[tuple[str, str]]:
     """PO 28/11: thẻ dựng từ nửa câu, timeline một chấm, visual đè tiêu đề chương."""
     script = [str(x) for x in (row.get("script") or [])]
@@ -1010,6 +1020,8 @@ def lint(row: dict, plan_path: Path | None = None, kind: str = "standard", rate:
     for code, msg in media_plan_warnings(row, times, rate):
         add(WARN, code, msg)
     for code, msg in visual_junk_warnings(row):
+        add(WARN, code, msg)
+    for code, msg in shotlist_gate_warnings(row, Path(plan_path).parent if plan_path else None):
         add(WARN, code, msg)
 
     from library.tools.visual_schema import visual_empty, visual_ready

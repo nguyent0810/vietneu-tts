@@ -739,6 +739,10 @@ def cmd_mix(pid: str, write: bool) -> int:
                     del row["media"][k]
         enrich_stock(row, row.get("series", "fs"), spans, beats=beats, bible=sl.get("bible") or {})
         _cap_stock_share(row, STOCK_MAX_SHARE)
+        warn_q = set((sl.get("ledger") or {}).get("warn_pexels_queries") or [])   # PR6: query trùng sổ chỉ CẢNH BÁO; né theo id lúc render
+        dup = sorted({str(v.get("query")) for v in row["media"].values() if isinstance(v, dict) and v.get("provider") == "pexels" and str(v.get("query")) in warn_q})
+        if dup:
+            print(f"! {pid}: {len(dup)} query Pexels trùng 8 bài gần cùng kênh (id ảnh sẽ được né lúc render): {dup[:6]}")
     else:
         enrich_stock(row, row.get("series", "fs"), spans)
     # Highlight one existing factpack term per eligible line, without altering spoken text.
@@ -977,7 +981,15 @@ def cmd_todo(pid: str, write: bool) -> int:
 
 def _shotlist(pid: str, row: dict) -> dict:
     from tools.long import shotlist as S
-    return S.build(row, S.factpack_for(pid, DATA))
+    av = None
+    try:   # PR6: sổ cái 8 bài gần cùng kênh (không có sổ -> None)
+        from tools.long import visual_ledger as VL
+        av = VL.avoid(str(row.get("series") or "fs"), exclude=pid, day=row.get("day"))
+        if not av.get("ids"):
+            av = None
+    except Exception:  # noqa: BLE001
+        av = None
+    return S.build(row, S.factpack_for(pid, DATA), ledger=av)
 
 
 def cmd_shotlist(pid: str, write: bool) -> int:
@@ -1002,8 +1014,13 @@ def cmd_check(pid: str, write: bool) -> int:
         print(f"  !! {x}")
     try:   # PR1: chỉ IN bảng vai (cảnh báo), không chặn; lỗi shotlist không làm hỏng check.
         from tools.long import shotlist as S
-        for x in S.report(_shotlist(pid, row)):
+        sl = load_shotlist(pid) or _shotlist(pid, row)
+        for x in S.report(sl):
             print(f"  {x}")
+        if load_shotlist(pid):   # PR6: cổng bảng 2.8 — ở check chỉ IN; mức chặn áp ở qa_gate
+            from tools.long import visual_gates as G
+            for x in G.report(row, sl):
+                print(f"  {x}")
     except Exception as e:  # noqa: BLE001
         print(f"  (shotlist bỏ qua: {e})")
     print(f"{pid}: {'CHƯA sẵn sàng render' if bad else 'phần hình sẵn sàng render'}")

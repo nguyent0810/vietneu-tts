@@ -951,11 +951,21 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
 
     bgm, gain = pick_bgm(row, wav)
     if _is_long_row(row) and row.get("series") in {"fs", "bud"}:
-        from tools.pexels_long import prepare
+        from tools.pexels_long import prepare, stock_sidecar
+        avoid_ids = set()
+        if (PROJECT_ROOT / "output/cl_staging/long/shotlist" / f"{rid}.json").is_file():   # PR6: plan có shotlist -> né id Pexels 8 bài gần
+            try:
+                from tools.long import visual_ledger as VL
+                avoid_ids = set(VL.avoid(str(row.get("series") or ""), exclude=rid, day=row.get("day")).get("pexels_ids") or ())
+            except Exception:  # noqa: BLE001
+                avoid_ids = set()
         try:
-            row = prepare(row)
+            row = prepare(row, avoid_ids)
         except (ValueError, OSError) as exc:
             return False, f"Pexels Long: {exc}"
+        sidecar = stock_sidecar(row)
+        if sidecar:
+            (out_dir / f"{rid}.stock.json").write_text(json.dumps(sidecar, ensure_ascii=False), encoding="utf-8")
     if row.get("chapters"):
         return render_chapters(row, out_dir, quality, txt, wav, bgm)
     layout_chosen = None
