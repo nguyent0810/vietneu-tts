@@ -16,6 +16,16 @@ Where the mark sits (measured 2026-11-06 with template matching on 1K and
 - 2K ("Upscaled", long side 2752): Flow stamps a fresh mark after the
   upscale. It is NOT the 1K mark scaled ×2: same ~55 px size, centre 113 px
   from the right and 114 px from the bottom.
+
+Agent-session Flow (the chat UI of 23/11/2026; measured 2026-11-30 on three
+Nano Banana Pro 16:9 images) marks its images differently, see
+`agent_mark_box`:
+- 1K (the tile's preview src, 1376×768): no sparkle. A grey "AI" pill,
+  about 48×35 px, centre 56 px from the right and 50 px from the bottom.
+- 2K ("Upscaled", 2752×1536): no pill. A sparkle about 102 px across,
+  centre 256 px from the right and 256 px from the bottom.
+The detector below still looks for the old ~55 px sparkle only, so these
+are removed by the fixed box (`strip_mark(..., known_flow="agent")`).
 """
 from __future__ import annotations
 
@@ -144,6 +154,41 @@ def measured_frame(w, h, tol=2):
     return any(abs(w - mw) <= tol and abs(h - mh) <= tol for mw, mh in MEASURED_FRAMES)
 
 
+# Agent-session Flow marks (30/11/2026): (centre from right, centre from bottom,
+# half width, half height) in px, padding included. 1K values are for a
+# 1376-long frame and scale with the long side; the 2K ones are pixels.
+AGENT_PILL_1K = (56.0, 49.5, 24.0 + 8.0, 17.5 + 8.0)
+AGENT_SPARKLE_2K = (256.0, 256.0, 51.0 + 16.0, 51.0 + 16.0)
+# Only these frames were measured; any other size or ratio gets the two-edge crop.
+AGENT_MEASURED_FRAMES = ((1376, 768), (2752, 1536))
+
+
+def agent_mark_box(w, h):
+    """Box that covers the mark on a fresh agent-session Flow image.
+
+    Long side under `UPSCALE_MIN_LONG`: the "AI" pill of the 1K preview.
+    Otherwise the large sparkle of the 2K upscale. End-exclusive.
+    """
+    long = float(max(w, h))
+    if long >= UPSCALE_MIN_LONG:
+        dx, dy, hw, hh = AGENT_SPARKLE_2K
+    else:
+        s = long / _REF_W
+        dx, dy, hw, hh = (v * s for v in AGENT_PILL_1K)
+    cx, cy = w - dx, h - dy
+    return (
+        max(0, int(np.floor(cx - hw))),
+        max(0, int(np.floor(cy - hh))),
+        min(w, int(np.ceil(cx + hw))),
+        min(h, int(np.ceil(cy + hh))),
+    )
+
+
+def agent_measured_frame(w, h, tol=2):
+    """True for a frame size whose agent-session mark was measured (±`tol` px)."""
+    return any(abs(w - mw) <= tol and abs(h - mh) <= tol for mw, mh in AGENT_MEASURED_FRAMES)
+
+
 def _px_mark_box(w, h):
     """The 1K mark at its measured pixel spot (97/98 px in, 55 px + 8 px pad), unscaled."""
     half = 55.0 / 2.0 + 8.0
@@ -196,6 +241,12 @@ def strip_mark(path, mode="crop", known_flow=False):
     file is left as-is and a warning is printed. Calling this again on an
     already-cropped Flow image cuts a second corner; `flow generate` calls
     it once, on the fresh download.
+
+    `known_flow="agent"` is the same promise for a download from the
+    agent-session UI (30/11/2026): `crop` cuts `agent_mark_box` (the "AI"
+    pill at 1K, the large sparkle at 2K), by one edge on a measured frame
+    and by both edges otherwise. `fill` cannot patch these marks (the
+    detector does not know them): it warns and leaves the file.
     """
     if mode not in ("fill", "crop"):
         raise ValueError("mode must be 'fill' or 'crop'")
@@ -207,6 +258,17 @@ def strip_mark(path, mode="crop", known_flow=False):
     if hit is not None:
         x, y, n, _score, _lift = hit
         seen = _box(w, h, x, y, n)
+    if known_flow == "agent":
+        if mode != "crop":
+            print(f"cảnh báo: fill không vá được dấu của Flow agent (nhãn AI / ✦ lớn), giữ nguyên {path}",
+                  file=sys.stderr)
+            return path
+        box = agent_mark_box(w, h)
+        if seen is not None:
+            box = _union(box, seen)
+        new_w, new_h = _crop_size(w, h, box, either=agent_measured_frame(w, h))
+        _save_rgb(path, np.ascontiguousarray(rgb[:new_h, :new_w]))
+        return path
     if seen is None and not (known_flow and mode == "crop"):
         if known_flow and mode == "fill":
             print(f"cảnh báo: không thấy dấu ✦, không vá {path}", file=sys.stderr)
