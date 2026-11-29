@@ -296,3 +296,31 @@ def test_prompt_query_on_prompt_builder_output():
     assert prompt_query(out["SYMBOL"], "fs") == "rain drops leaves"
     assert prompt_query(out["PLACE"], "fs")
     assert prompt_query(out["CHAR"], "fs") is None                # có người thật -> vẫn chặn
+
+
+# ---------------- PR4: enrich_stock theo beat: chỉ PLACE/SYMBOL/BREATH, query từ đạo cụ/bible EN ----------------
+def test_enrich_stock_beats_only_roles_and_prop_queries():
+    script = ["Hoa sen nở trên đầm.", "Nhiều nhà trên con phố ấy vẫn sáng đèn.", "Tựa như cơn mưa tạt ngang mái hiên.",
+              "Năm 1986 là Bính Dần.", "Tờ lịch trên tường vẫn còn đó.", "Chú Hòa cầm cuốn sổ."]
+    spans = [(60 + i * 5.0, 65 + i * 5.0) for i in range(6)]
+    beats = [{"b": 1, "lines": [1], "role": "CHAR"}, {"b": 2, "lines": [2], "role": "PLACE"}, {"b": 3, "lines": [3], "role": "SYMBOL"},
+             {"b": 4, "lines": [4], "role": "DATA"}, {"b": 5, "lines": [5], "role": "BREATH"}, {"b": 6, "lines": [6], "role": "INSERT"}]
+    bible = {"world": "tiệm may nhỏ buổi tối", "props": ["tờ lịch", "máy may"]}
+    row = {"id": "L_fs_t", "script": script, "media": {}, "visuals": {}, "series": "fs",
+           "media_mix": {"enabled": True, "stock_video_share": .3, "stock_image_share": .3, "concept_broll": True}}
+    enrich_stock(row, "fs", spans, {}, beats=beats, bible=bible)
+    stock = {int(k): v for k, v in row["media"].items() if v.get("provider") == "pexels"}
+    assert stock and set(stock) <= {2, 3, 5}                  # CHAR/DATA/INSERT không bao giờ nhận Pexels (câu 1 có 'hoa sen' vẫn không)
+    assert "calendar" in stock[5]["query"]                    # đạo cụ bible -> query EN, không qua prompt_query/query_for
+    assert all(v.get("role") for v in stock.values())
+
+
+def test_enrich_stock_beats_video_gets_role_beat_hold():
+    script = ["Hoa sen nở trên đầm.", "Nhiều nhà trên con phố ấy vẫn sáng đèn.", "Tựa như cơn mưa tạt ngang mái hiên.", "Câu bốn thường."]
+    spans = [(60 + i * 5.0, 65 + i * 5.0) for i in range(4)]
+    beats = [{"b": 1, "lines": [1], "role": "CHAR"}, {"b": 2, "lines": [2], "role": "PLACE"}, {"b": 3, "lines": [3], "role": "SYMBOL"}, {"b": 4, "lines": [4], "role": "CHAR"}]
+    row = {"id": "L_fs_t", "script": script, "media": {}, "visuals": {}, "series": "fs",
+           "media_mix": {"enabled": True, "stock_video_share": .5, "stock_image_share": 0, "concept_broll": True}}
+    enrich_stock(row, "fs", spans, {}, beats=beats, bible={"world": "", "props": []})
+    vids = {int(k): v for k, v in row["media"].items() if v.get("provider") == "pexels"}
+    assert vids and all(v["kind"] == "video" and v.get("hold") is True and v.get("role") and v.get("beat") for v in vids.values())

@@ -245,7 +245,11 @@ def cmd_clean(pid: str, write: bool) -> int:
 
 
 def held_lines(row: dict) -> set[int]:
-    """Câu không media nhưng đang GIỮ ảnh của câu trước (PR3): cùng cơ chế `hyperframes_bridge.media_holds`
+    return set(hold_owner(row))
+
+
+def hold_owner(row: dict) -> dict[int, int]:
+    """{câu đang GIỮ ảnh: câu có media giữ nó} (PR3/PR4): cùng cơ chế `hyperframes_bridge.media_holds`
     (ngắt ở media kế, thẻ chương, visual, `hold: false`, 22 s; 40 s đầu giữ bất kể), timing ước 185 tiếng/phút."""
     import hyperframes_bridge as HB
     from tools.long.shotlist import est_duration
@@ -260,8 +264,8 @@ def held_lines(row: dict) -> set[int]:
         HB.apply_visuals(lines, {k: v for k, v in (row.get("visuals") or {}).items() if int(k) not in junk_lines(row)}, media)
         holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media)
     except Exception:  # noqa: BLE001  visual lỗi -> không tính hold (giữ hành vi cũ, thiên về báo trần)
-        return set()
-    return {k for i, j in holds.items() for k in range(i + 2, j + 2)}   # holds 0-based -> số câu 1-based
+        return {}
+    return {k: i + 1 for i, j in holds.items() for k in range(i + 2, j + 2)}   # holds 0-based -> số câu 1-based
 
 
 def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[str], bool]:
@@ -273,7 +277,8 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
     script = [str(x) for x in row.get("script") or []]
     rel = media_rel(pid)
     media = row.setdefault("media", {})
-    beats = [b for b in sl.get("beats", []) if b["role"] != "CHAPTER" and not is_heading(script[b["lines"][0] - 1])]
+    beats = [b for b in sl.get("beats", []) if b.get("lines") and b.get("role") != "CHAPTER"
+             and 0 < b["lines"][0] <= len(script) and not is_heading(script[b["lines"][0] - 1])]
     filled, missing, changed = [], [], False
     plan_changed = False
 
@@ -338,7 +343,9 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
             continue
         media.pop(str(n))
         bare_try = set(bare_lines(row))          # một lần tính mỗi lần thử; so tập trước/sau, không cửa sổ cố định
-        if bare_try - bare_now:
+        own = hold_owner(row).get(n, 0)
+        spill = media.get(str(own), {}).get("provider") == "pexels" and beat_of.get(own) != beat_of.get(n)
+        if bare_try - bare_now or spill:   # PR4: Pexels giữ hết beat của nó nhưng không lan sang beat kế (trần 15%)
             media[str(n)] = spec
         else:
             bare_now = bare_try; plan_changed = True
@@ -402,18 +409,55 @@ def _protected_line(row, i):
 MUI_REL = {"Hợi": "tamhop", "Mão": "tamhop", "Ngọ": "luchop", "Sửu": "xung", "Tý": "hai"}
 
 
+REGEN = False   # `--regen`: sinh lại clips.md dù đã có (PR4)
+STOCK_MAX_SHARE = .15   # trần Pexels theo giây (`_mix_shares`) khi có shotlist
+KEYWORD_SHARE = .09     # trần chữ khoá (tỉ lệ câu) của mix
+
+
+def _cap_stock_share(row: dict, cap: float) -> list[int]:
+    """Pexels máy vượt trần -> hoàn ảnh gốc (`replaced_media`) hoặc bỏ, từ câu muộn nhất, tới khi ≤ cap. Trả về câu đã hoàn."""
+    undone = []
+    while _mix_shares(row)["Pexels"] > cap:
+        cands = sorted((int(k) for k, v in (row.get("media") or {}).items()
+                        if str(k).isdigit() and isinstance(v, dict) and v.get("mix_auto") and v.get("provider") == "pexels"),
+                       key=lambda n: (("role" not in row["media"][str(n)]), -n))   # mới (có role) trước, muộn trước
+        if not cands:
+            break
+        n = cands[0]; spec = row["media"][str(n)]
+        if spec.get("replaced_media"):
+            row["media"][str(n)] = spec["replaced_media"]
+        else:
+            del row["media"][str(n)]
+        undone.append(n)
+    return undone
+STOCK_ROLES = {"PLACE", "SYMBOL", "BREATH"}   # Pexels chỉ ở các vai này khi có shotlist (PR4)
+
+
+def visual_sig(spec: dict) -> str:
+    """Chữ ký nội dung visual: bỏ mốc `at`/`until`/`word` ở mọi tầng -> hai cảnh cùng dữ liệu có cùng chữ ký (wheel 9 ≡ 23)."""
+    def strip(x):
+        if isinstance(x, dict):
+            return {k: strip(v) for k, v in sorted(x.items()) if k not in ("at", "until", "word")}
+        if isinstance(x, list):
+            return [strip(v) for v in x]
+        return x
+    return json.dumps(strip(spec), ensure_ascii=False, sort_keys=True)
+
+
 def _factpack(pid):
     key = key_of(pid).removeprefix("fs_d25_")
     path = DATA / "research/d25" / key / "factpack.md"
     return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
-def _mix_data_visuals(row, fact):
-    """Only attach data cards when every displayed value occurs literally in factpack."""
+def _mix_data_visuals(row, fact, beats=None):
+    """Only attach data cards when every displayed value occurs literally in factpack.
+    PR4 (có shotlist): chỉ neo ở câu thuộc beat DATA; không hai visual cùng nội dung (`visual_sig`); timeline/list < 3 mục bỏ."""
     import re
     script = row.get("script") or []
     visuals = row.setdefault("visuals", {})
     media = row.setdefault("media", {})
+    data_lines = {n for b in (beats or []) if b.get("role") == "DATA" for n in b["lines"]} if beats is not None else None
     def in_opening(i):
         spoken = " ".join(str(x).replace("**", "") for x in script[:i-1])
         return len(re.findall(r"\b[\wÀ-ỹ]+\b", spoken)) / 185 * 60 < 40
@@ -423,6 +467,13 @@ def _mix_data_visuals(row, fact):
         covered = visual_span(int(line), spec)
         if any(in_opening(k) or is_heading(script[k - 1]) for k in covered):
             return False
+        if data_lines is not None:
+            if int(line) not in data_lines:
+                return False
+            if spec.get("type") in ("timeline", "list") and len(spec.get("items") or []) < 3:
+                return False
+            if visual_sig(spec) in {visual_sig(v) for v in visuals.values() if isinstance(v, dict)}:
+                return False
         if any(str((media.get(str(k)) or {}).get("path", "")).lower().endswith(".mp4") for k in covered):
             return False
         taken = visual_covered(row)
@@ -605,18 +656,66 @@ def _mix_data_visuals(row, fact):
     return count
 
 
+_DYNAMIC = re.compile(r"mưa|lửa|khói|nước|gió|sóng|suối|sông|mây|tuyết|sương", re.I)
+
+
+def clips_md_from_shotlist(sl: dict, row: dict) -> tuple[str, dict[str, str]]:
+    """clips.md (khuôn `## clip_NN.mp4` / `- Khung đầu ai_bNNN.png.` / `- Prompt…:`) + clip_todo {câu: clip_NN}.
+    Chọn: beat ESTAB nguồn flow (shotlist đã đánh dấu mở + 25/50/75 %), thêm ≤ 2 beat SYMBOL có chuyển động tự nhiên."""
+    from tools.long import prompt_builder as PB
+    script = [str(x) for x in row.get("script") or []]
+    bts = [b for b in sl.get("beats", []) if b.get("lines")]
+    picks = [b for b in bts if b.get("role") == "ESTAB" and b.get("source") == "flow"]
+    sym = [b for b in bts if b.get("role") == "SYMBOL" and _DYNAMIC.search(" ".join(script[n - 1] for n in b["lines"] if 0 < n <= len(script)))]
+    picks += sym[:2]
+    picks.sort(key=lambda b: b["b"])
+    out, todo = [f"# Clip Flow {sl.get('id', '')}", ""], {}
+    for n, b in enumerate(picks, 1):
+        clip = f"clip_{n:02d}"
+        out += [f"## {clip}.mp4", "", f"- Khung đầu `{PB.image_name(b)}.png`.", f"- Prompt…: {PB.build_prompt(sl, b, script)}", ""]
+        todo[str(b["lines"][0])] = clip
+    return "\n".join(out), todo
+
+
 def cmd_mix(pid: str, write: bool) -> int:
     from library.tools.plan_enrich import line_spans
     from tools.long_media_mix import enrich_stock
     from hf_batch_render import visual_mix_scenes
     data, row = load(pid)
+    sl = load_shotlist(pid)
+    beats = [b for b in sl["beats"]] if sl else None
     before = _mix_shares(row)
-    made = _mix_data_visuals(row, _factpack(pid))
+    if sl:   # PR4: visual có sẵn trùng nội dung (wheel 9 ≡ 23 c27dan) -> giữ bản đầu, bỏ bản sau (fill phủ lại bằng ảnh beat)
+        seen = {}
+        for k in sorted((k for k in (row.get("visuals") or {}) if str(k).isdigit()), key=int):
+            v = row["visuals"][k]
+            if isinstance(v, dict) and v.get("type") in ("timeline", "list") and len(v.get("items") or []) < 3:
+                print(f"  bỏ visual câu {k}: {v.get('type')} < 3 mục"); del row["visuals"][k]; continue
+            sig = visual_sig(v)
+            if sig in seen:
+                print(f"  bỏ visual câu {k}: trùng nội dung visual câu {seen[sig]}"); del row["visuals"][k]
+            else:
+                seen[sig] = k
+    made = _mix_data_visuals(row, _factpack(pid), beats)
     # Existing helper owns stock query policy, Pexels metadata, exclusions and share cap.
     spans, timing = line_spans(row)
     defaults = {"enabled":True,"stock_video_share":.08,"stock_image_share":.07,"concept_broll":True,"max_stock_run":2}
     row["media_mix"] = {**defaults, **(row.get("media_mix") or {})}
-    enrich_stock(row, row.get("series", "fs"), spans)
+    if sl:   # PR4: Pexels chỉ ở beat PLACE/SYMBOL/BREATH; Pexels máy cũ ngoài vai -> hoàn ảnh gốc (hoặc bỏ, fill lo)
+        allowed = {b["lines"][0] for b in beats if b.get("role") in STOCK_ROLES and b.get("lines")}
+        for k in list(row.get("media") or {}):
+            spec = row["media"][k]
+            if not str(k).isdigit():
+                continue
+            if isinstance(spec, dict) and spec.get("mix_auto") and spec.get("provider") == "pexels" and int(k) not in allowed:
+                if spec.get("replaced_media"):
+                    row["media"][k] = spec["replaced_media"]
+                else:
+                    del row["media"][k]
+        enrich_stock(row, row.get("series", "fs"), spans, beats=beats, bible=sl.get("bible") or {})
+        _cap_stock_share(row, STOCK_MAX_SHARE)
+    else:
+        enrich_stock(row, row.get("series", "fs"), spans)
     # Highlight one existing factpack term per eligible line, without altering spoken text.
     fact = _factpack(pid)
     terms = {"Thiên Hà Thủy", "Tam Tai", "Thái Tuế"}
@@ -631,18 +730,25 @@ def cmd_mix(pid: str, write: bool) -> int:
     alt = "|".join(sorted((re.escape(t) for t in terms), key=len, reverse=True))
     kws = re.compile(rf"(?:{alt})|Kim Lâu(?: [\wÀ-ỹ]+)?|Hoang Ốc(?: [\wÀ-ỹ]+)?", re.I)
     last = 0
-    keyword_cap = max(1, round(.09 * len(row.get("script") or [])))
+    keyword_cap = max(1, round(KEYWORD_SHARE * len(row.get("script") or [])))
     keyword_count = sum("**" in str(x) and not is_heading(str(x)) for x in row.get("script") or [])
     marked_count = 0
     script_stamp = DATA / "out" / f"{pid}.script.sha1"
     can_mark_script = not script_stamp.exists()
-    for i, line in enumerate(row.get("script") or [], 1):
+    # PR4: ưu tiên beat KEY rồi DATA khi chạm trần (KEY ⇔ câu đã có ** nên thực tế DATA là lớp quyết định), rồi theo thứ tự câu.
+    rank = {"KEY": 0, "DATA": 1}
+    prio = {n: rank.get(b.get("role"), 2) for b in (beats or []) if b.get("lines") for n in b["lines"]}
+    marked_lines = {i for i, x in enumerate(row.get("script") or [], 1) if "**" in str(x) and not is_heading(str(x))}
+    order = sorted(range(1, len(row.get("script") or []) + 1), key=lambda i: (prio.get(i, 2), i))
+    for i in order:
+        line = row["script"][i-1]
         spoken_before = " ".join(str(x).replace("**", "") for x in row["script"][:i-1])
         if is_heading(line) or "**" in line or len(re.findall(r"\b[\wÀ-ỹ]+\b", spoken_before))/185*60 < 40 or str(i) in (row.get("visuals") or {}): continue
         m = kws.search(line)
         if (can_mark_script and m
-                and m.group(0).casefold() in fact.casefold() and i > last + 1 and keyword_count < keyword_cap):
-            row["script"][i-1] = _mark_keyword(line, m.start(), m.end()); last = i; keyword_count += 1; marked_count += 1
+                and m.group(0).casefold() in fact.casefold() and (i - 1) not in marked_lines and (i + 1) not in marked_lines
+                and keyword_count < keyword_cap):
+            row["script"][i-1] = _mark_keyword(line, m.start(), m.end()); marked_lines.add(i); keyword_count += 1; marked_count += 1
     if not can_mark_script and keyword_cap:
         print(f"!! {pid}: mix bỏ qua chữ khoá vì đã có cache TTS")
     elif marked_count:
@@ -651,6 +757,14 @@ def cmd_mix(pid: str, write: bool) -> int:
     if after["cảnh HF"] < .10: print(f"!! media_mix visual: cảnh dữ liệu {after['cảnh HF']:.1%}; thiếu câu có factpack phù hợp")
     if after["chữ khoá"] < .08: print(f"!! media_mix text: chữ khoá {after['chữ khoá']:.1%}; thiếu thuật ngữ factpack phù hợp")
     row["media_mix_report"] = {**(row.get("media_mix_report") or {}), "before":before,"after":after,"data_visuals_added":made,"timing":timing}
+    if sl:   # PR4: clips.md từ beat ESTAB (mở + 25/50/75 %) + SYMBOL động; không đè file có sẵn trừ --regen
+        cm = GROK / key_of(pid) / "clips.md"
+        if REGEN or not cm.exists():
+            text, todo = clips_md_from_shotlist(sl, row)
+            row["clip_todo"] = {**{k: v for k, v in (row.get("clip_todo") or {}).items() if v not in todo.values()}, **todo}
+            print(f"{pid}: clips.md {len(todo)} clip từ shotlist {list(todo.values())}" + ("" if write else " (chưa ghi)"))
+            if write and todo:
+                cm.parent.mkdir(parents=True, exist_ok=True); cm.write_text(text, encoding="utf-8")
     print(f"{pid}: mix visuals +{made}; before {before}; after {after}")
     if write: save(pid, data)
     return 0
@@ -746,6 +860,8 @@ def cmd_clips(pid: str, write: bool) -> int:
     data, row = load(pid)
     rel = media_rel(pid)
     done, wait = [], []
+    covered = visual_covered(row)
+    beats = (load_shotlist(pid) or {}).get("beats", [])
     for ref, clip in (row.get("clip_todo") or {}).items():
         i = _line_of(row, ref)
         f = ROOT / rel / f"{clip}.mp4"
@@ -755,8 +871,15 @@ def cmd_clips(pid: str, write: bool) -> int:
         if not f.is_file():
             wait.append(f"{clip}(câu {i}, chưa có file)")
             continue
+        if i in covered:   # PR4: clip không được nằm trong span visual (2003: clip_02 câu 74 trong `years` câu 69)
+            beat = next((b for b in beats if i in (b.get("lines") or [])), None)
+            alt = [n for n in (beat.get("lines") or [] if beat else []) if n not in covered and not is_heading(row["script"][n - 1])]
+            if not alt:
+                wait.append(f"{clip}(câu {i} nằm trong sơ đồ, không có câu ngoài span cùng beat)")
+                continue
+            i = min(alt, key=lambda n, i0=i: abs(n - i0))
         cur = (row.get("media") or {}).get(str(i)) or {}
-        if cur.get("path") == f"{rel}{clip}.mp4":
+        if cur.get("path") == f"{rel}{clip}.mp4":   # kiểm "đã gắn" SAU khi giải câu đích -> chạy lại idempotent
             continue
         # PO 28/11: không cắt vụn -> clip giữ trọn câu, không mang `cuts` của ảnh cũ.
         row.setdefault("media", {})[str(i)] = {"kind": "local", "path": f"{rel}{clip}.mp4", "layout": "full"}
@@ -867,7 +990,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("cmd", choices=["check", "relink", "clean", "mix", "fill", "clips", "todo", "reshoot", "shotlist"])
     ap.add_argument("plan_id")
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--regen", action="store_true", help="mix: sinh lại clips.md dù đã có (PR4)")
     a = ap.parse_args(argv)
+    global REGEN
+    REGEN = bool(a.regen)
     return {"check": cmd_check, "relink": cmd_relink, "clean": cmd_clean, "mix": cmd_mix, "fill": cmd_fill, "clips": cmd_clips,
             "todo": cmd_todo, "reshoot": cmd_reshoot, "shotlist": cmd_shotlist}[a.cmd](a.plan_id, a.write)
 

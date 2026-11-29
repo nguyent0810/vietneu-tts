@@ -564,3 +564,133 @@ def test_muse_dup_rotates_thread_and_retries_once(tmp_path, monkeypatch):
     assert MU.main([str(todo)]) == 0
     assert (tmp_path / "media/fs_t/ai_002.png").exists()
     assert state["threads"] == ["t1"] and state["sent"][-1] == "t1"   # ảnh 2 vẽ lại trên luồng mới
+
+
+# ---------------- PR4: mix/clips theo shotlist ----------------
+TAMTAI = "Với cả nhóm tuổi này, Tam Tai rơi vào các năm Thân, Dậu và Tuất."
+FILLER = ["Câu kể dài về buổi tối hôm ấy trong tiệm may nhỏ của gia đình."] * 12   # ~47 s: qua cửa mở 40 s
+
+
+def _mix_env(monkeypatch, fact):
+    import tools.long_media_mix as stock
+    monkeypatch.setattr(M, "_factpack", lambda _pid: fact)
+    monkeypatch.setattr(stock, "enrich_stock", lambda *a, **k: None)
+
+
+def test_mix_with_shotlist_dedupes_identical_visuals(repo, monkeypatch):
+    from tests.test_shotlist import FACT
+    _mix_env(monkeypatch, FACT)
+    script = FILLER + [TAMTAI, "Câu thường một.", "Câu thường hai.", "Câu thường ba.", TAMTAI]
+    plan(repo, {"script": script, "media": {}, "visuals": {}, "series": "fs"})
+    M.cmd_mix("L_fs_t", write=True)
+    wheels = [k for k, v in read(repo / "output/cl_staging/long/plan_L_fs_t.json")["visuals"].items() if v["type"] == "wheel"]
+    assert len(wheels) == 2                                   # không shotlist: hành vi cũ (hai wheel y hệt)
+    plan(repo, {"script": script, "media": {}, "visuals": {}, "series": "fs"})
+    from tools.long import shotlist as S
+    S.write(S.build({"id": "L_fs_t", "series": "fs", "script": script, "media": {}, "visuals": {}}, FACT), repo / "output/cl_staging/long")
+    M.cmd_mix("L_fs_t", write=True)
+    vis = read(repo / "output/cl_staging/long/plan_L_fs_t.json")["visuals"]
+    assert [k for k, v in vis.items() if v["type"] == "wheel"] == ["13"]   # có shotlist: một wheel, spec thứ hai trùng bị bỏ
+    assert M.visual_sig(vis["13"]) == M.visual_sig({**vis["13"], "steps": [{**s, "at": 17} for s in vis["13"]["steps"]]})
+
+
+def test_clips_moves_out_of_visual_span_or_fails(repo):
+    from tools.long import shotlist as S
+    script = ["Câu một.", "Câu hai năm 1986.", "Câu ba.", "Câu bốn.", "Câu năm.", "Câu sáu."]
+    (repo / REL / "clip_01.mp4").write_bytes(b"0")
+    vis = {"2": {"type": "years", "items": [{"yr": "1986", "sub": "", "note": "", "at": 2}, {"yr": "1974", "sub": "", "note": "", "at": 4}]}}
+    plan(repo, {"script": script, "media": {}, "visuals": vis, "clip_todo": {"3": "clip_01"}})
+    assert M.cmd_clips("L_fs_t", write=True) == 1               # không shotlist: câu 3 trong span 2..4 -> lỗi, không gắn
+    assert "3" not in read(repo / "output/cl_staging/long/plan_L_fs_t.json")["media"]
+    S.write({"id": "L_fs_t", "version": 1, "script_sha1": "0" * 40, "factpack_sha1": "0" * 40, "warnings": [],
+             "quota": {"target": {}, "actual": {}, "seconds": 1}, "bible": {"world": "", "cast": {}, "props": [], "palette": {}, "negative": [], "motifs": [], "llm_todo": []},
+             "beats": [{"b": 1, "lines": [3, 4, 5], "role": "CHAR", "source": "ai", "hold_s": 5, "transition_in": "cut", "role_reason": ""}]},
+            repo / "output/cl_staging/long")
+    assert M.cmd_clips("L_fs_t", write=True) == 0
+    media = read(repo / "output/cl_staging/long/plan_L_fs_t.json")["media"]
+    assert "3" not in media and media["5"]["path"].endswith("clip_01.mp4")   # dời sang câu 5 (ngoài span, cùng beat)
+
+
+def test_mix_with_shotlist_writes_clips_md_once(repo, monkeypatch):
+    from tools.long import prompt_builder as PB, shotlist as S
+    _mix_env(monkeypatch, "")
+    script = FILLER + ["Tối nay chú Hòa ghé qua tiệm may.", "Cứ hình dung như cơn mưa tạt ngang mái hiên."]
+    plan(repo, {"script": script, "media": {}, "visuals": {}, "series": "fs"})
+    sl = S.build({"id": "L_fs_t", "series": "fs", "script": script, "media": {}, "visuals": {}}, "")
+    S.write(sl, repo / "output/cl_staging/long")
+    M.cmd_mix("L_fs_t", write=True)
+    cm = repo / "output/cl_staging/grokbot/fs_t/clips.md"
+    text = cm.read_text(encoding="utf-8")
+    assert "## clip_01.mp4" in text and f"Khung đầu `{PB.image_name(sl['beats'][0])}.png`" in text
+    row = read(repo / "output/cl_staging/long/plan_L_fs_t.json")
+    assert row["clip_todo"].get("1") == "clip_01"
+    cm.write_text("# giữ\n", encoding="utf-8")
+    M.cmd_mix("L_fs_t", write=True)
+    assert cm.read_text(encoding="utf-8") == "# giữ\n"           # không đè clips.md có sẵn
+    monkeypatch.setattr(M, "REGEN", True)
+    M.cmd_mix("L_fs_t", write=True)
+    assert "## clip_01.mp4" in cm.read_text(encoding="utf-8")   # --regen mới sinh lại
+
+
+# ---------------- PR4 vòng sửa ----------------
+def test_mix_with_shotlist_drops_existing_small_timeline_and_list(repo, monkeypatch):
+    from tests.test_shotlist import FACT
+    from tools.long import shotlist as S
+    _mix_env(monkeypatch, FACT)
+    script = FILLER + [TAMTAI, "Câu thường một.", "Câu thường hai.", "Câu thường ba.", "Năm 2027 nạp âm Thiên Hà Thủy."]
+    vis = {"14": {"type": "timeline", "title": "Mốc", "items": [{"yr": "2027", "label": "2027", "at": 14}]},
+           "16": {"type": "list", "title": "Hai mục", "items": [{"at": 16, "text": "a"}, {"at": 16, "text": "b"}]}}
+    plan(repo, {"script": script, "media": {}, "visuals": vis, "series": "fs"})
+    S.write(S.build({"id": "L_fs_t", "series": "fs", "script": script, "media": {}, "visuals": {}}, FACT), repo / "output/cl_staging/long")
+    M.cmd_mix("L_fs_t", write=True)
+    vis2 = read(repo / "output/cl_staging/long/plan_L_fs_t.json")["visuals"]
+    assert "14" not in vis2 and "16" not in vis2                                  # có sẵn < 3 mục -> bỏ
+    assert all(len(v.get("items") or [3] * 3) >= 3 for v in vis2.values() if v["type"] in ("timeline", "list"))
+
+
+def test_mix_keyword_cap_prefers_data_beat_over_symbol(repo, monkeypatch):
+    from tests.test_shotlist import FACT
+    from tools.long import shotlist as S
+    _mix_env(monkeypatch, FACT)
+    script = FILLER + ["Gặp năm Thiên Hà Thủy giống như cơn mưa tạt mái hiên.", "Câu thường một.", "Câu thường hai.",
+                       "Câu thường ba.", "Năm nay nạp âm Thiên Hà Thủy rõ ràng."]        # 17 câu -> keyword_cap = 2
+    plan(repo, {"script": script, "media": {}, "visuals": {}, "series": "fs"})
+    sl = S.build({"id": "L_fs_t", "series": "fs", "script": script, "media": {}, "visuals": {}}, FACT)
+    roles = {n: b["role"] for b in sl["beats"] for n in b["lines"]}
+    assert roles[13] == "SYMBOL" and roles[17] == "DATA"
+    S.write(sl, repo / "output/cl_staging/long")
+    monkeypatch.setattr(M, "KEYWORD_SHARE", 1 / 17)                               # trần = 1 chữ khoá
+    M.cmd_mix("L_fs_t", write=True)
+    out = read(repo / "output/cl_staging/long/plan_L_fs_t.json")["script"]
+    assert "**" in out[16] and "**" not in out[12]                                 # beat DATA thắng SYMBOL khi chạm trần
+
+
+def test_cap_stock_share_restores_newest_first(repo):
+    script = ["Câu %d dài vừa phải để đo giây." % i for i in range(1, 11)]
+    media = {"2": {"kind": "image", "provider": "pexels", "query": "a", "mix_auto": True, "layout": "full", "hold": True,
+                   "replaced_media": {"kind": "local", "path": REL + "ai_002.png"}},
+             "5": {"kind": "image", "provider": "pexels", "query": "b", "mix_auto": True, "layout": "full", "hold": True, "role": "SYMBOL", "beat": 5},
+             "8": {"kind": "video", "provider": "pexels", "query": "c", "mix_auto": True, "layout": "full", "hold": True, "role": "PLACE", "beat": 8,
+                   "replaced_media": {"kind": "local", "path": REL + "ai_008.png"}}}
+    row = {"id": "L_fs_t", "script": script, "media": media, "visuals": {}}
+    assert M._mix_shares(row)["Pexels"] > .15
+    undone = M._cap_stock_share(row, .15)
+    assert undone[0] == 8                                                          # mới (có role) + muộn nhất hoàn trước
+    assert row["media"]["8"]["path"].endswith("ai_008.png") and M._mix_shares(row)["Pexels"] <= .15
+
+
+def test_clips_second_run_is_noop_after_span_move(repo):
+    from tools.long import shotlist as S
+    script = ["Câu một.", "Câu hai năm 1986.", "Câu ba.", "Câu bốn.", "Câu năm.", "Câu sáu."]
+    (repo / REL / "clip_01.mp4").write_bytes(b"0")
+    vis = {"2": {"type": "years", "items": [{"yr": "1986", "sub": "", "note": "", "at": 2}, {"yr": "1974", "sub": "", "note": "", "at": 4}]}}
+    plan(repo, {"script": script, "media": {}, "visuals": vis, "clip_todo": {"3": "clip_01"}})
+    S.write({"id": "L_fs_t", "version": 1, "script_sha1": "0" * 40, "factpack_sha1": "0" * 40, "warnings": [],
+             "quota": {"target": {}, "actual": {}, "seconds": 1}, "bible": {"world": "", "cast": {}, "props": [], "palette": {}, "negative": [], "motifs": [], "llm_todo": []},
+             "beats": [{"b": 1, "lines": [3, 4, 5], "role": "CHAR", "source": "ai", "hold_s": 5, "transition_in": "cut", "role_reason": ""}]},
+            repo / "output/cl_staging/long")
+    assert M.cmd_clips("L_fs_t", write=True) == 0
+    p = repo / "output/cl_staging/long/plan_L_fs_t.json"
+    first = p.read_text(encoding="utf-8"); n_bak = len(list(p.parent.glob("plan_L_fs_t.json.bak*")))
+    assert M.cmd_clips("L_fs_t", write=True) == 0
+    assert p.read_text(encoding="utf-8") == first and len(list(p.parent.glob("plan_L_fs_t.json.bak*"))) == n_bak   # lần 2 không ghi gì
