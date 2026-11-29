@@ -227,7 +227,10 @@ def events(lines: list[dict], series: str, spec: dict, silence: set[int]) -> lis
             if sid in motif_at:
                 ev.append((t0 + .5, "motif", .7, {}))
             continue
-        if i and not ln.get("visual_cont") and not ln.get("media_cont") and ty not in ("ask", "shadow"):
+        # Tiếng "vút" mỗi lần đổi cảnh: TẮT mặc định (PO 29/11). Bộ né onset đẩy nó vào khoảng lặng giữa hai câu,
+        # nghe như tiếng xì lạ lúc vừa dứt câu (đo L_fs_d25_p1988: 31/120 khoảng nghỉ). Bật lại: "scene_whoosh": true.
+        if (spec.get("scene_whoosh") and i and not ln.get("visual_cont") and not ln.get("media_cont")
+                and ty not in ("ask", "shadow")):
             ev.append((t0 - .3, "whoosh", .1, {}))
         if ty == "word":
             ev.append((t0 + .1, "gong" if fs else "bell", .32 if fs else .38, {}))
@@ -564,7 +567,10 @@ def reverb_ir(seed=3, decay=.38, predelay=.022) -> np.ndarray:
     return ir / np.sqrt((ir ** 2).sum(axis=0, keepdims=True))
 
 
-def envelope(x: np.ndarray, att=.06, rel=.7) -> np.ndarray:
+DUCK_RELEASE_S = 1.5   # nhạc hồi sau giọng: .7 s cũ làm nhạc phồng ~3 dB trong khoảng nghỉ 0,46 s rồi tụt (PO 29/11)
+
+
+def envelope(x: np.ndarray, att=.06, rel=DUCK_RELEASE_S) -> np.ndarray:
     """Đường bao giọng (0..1) để nén nhạc theo giọng: lên nhanh, xuống chậm."""
     hop = int(.01 * SR)
     m = np.abs(x if x.ndim == 1 else x.mean(axis=1))
@@ -636,7 +642,7 @@ def mix_long(lines: list[dict], series: str, voice_wav: Path, bgm: Path | None, 
             g *= np.where((t > a) & (t < b + 1.6), ramp, 1)
         # Nén nhạc theo giọng: mặc định ~-6 dB khi đang có lời (`duck_db` chỉnh được). Cộng music_gap 15-18
         # -> nhạc nằm dưới giọng ~21-24 dB lúc có lời, đúng mức ticket 68 đề xuất (~-20 dB).
-        duck = 1 - (1 - _db(-float(spec.get("duck_db", 6)))) * envelope(v)
+        duck = 1 - (1 - _db(-float(spec.get("duck_db", 6)))) * envelope(v, rel=float(spec.get("duck_release", DUCK_RELEASE_S)))
         fade = np.clip((duration - t) / 2.0, 0, 1)
         music *= (g * duck * fade)[:, None]
         if spec.get("beats"):

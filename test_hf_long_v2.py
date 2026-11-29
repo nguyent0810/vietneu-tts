@@ -354,3 +354,19 @@ def test_synth_asr_flags_count_into_qa(tmp_path, monkeypatch):
         "flagged": [{"line": 1, "wer": .5, "ref": "r", "hyp": "h"}], "lines": []})
     m = V.synth(["Năm 1983 ông đến chùa."], {"voice": "Binh", "asr_check": True}, tmp_path / "o.wav")
     assert m["n_failed_qa"] == 1 and m["asr_failed_lines"][0]["line"] == 1
+
+
+def test_scene_change_whoosh_off_by_default():
+    """PO 29/11: tiếng "vút" đổi cảnh rơi vào khoảng lặng giữa câu, nghe như tiếng xì lạ -> tắt mặc định."""
+    lines = [_line(1, 0, 2, visual={"type": "img"}), _line(2, 2.5, 4, visual={"type": "img"}),
+             _line(3, 4.5, 6, visual={"type": "img"})]
+    assert "whoosh" not in {e[1] for e in F.events(lines, "fs", {}, set())}
+    assert "whoosh" in {e[1] for e in F.events(lines, "fs", {"scene_whoosh": True}, set())}
+
+
+def test_duck_release_slow_enough_for_short_pause():
+    """Khoảng nghỉ 0,46 s giữa câu: nhạc không được hồi quá nửa mức nén (cũ .7 s hồi ~48%)."""
+    sr = F.SR
+    v = np.concatenate([np.ones(sr * 2, dtype="float32") * .3, np.zeros(int(sr * .46), dtype="float32")])
+    env = F.envelope(v)
+    assert env[-1] > .7 * env[sr * 2 - 1]

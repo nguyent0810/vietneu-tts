@@ -358,7 +358,7 @@ def build_bgm_layer(
 
     # 1. Ducking giọng nói
     duck_db = float(sound_cfg.get("ducking_db", 6.0))
-    env = foley.envelope(voice_sig)
+    env = foley.envelope(voice_sig, rel=float(sound_cfg.get("duck_release", foley.DUCK_RELEASE_S)))
     env = np.pad(env, (0, max(0, N - len(env))))[:N]
     duck_voice = 1.0 - (1.0 - _db(-duck_db)) * env
 
