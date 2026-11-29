@@ -342,3 +342,15 @@ def test_muse_saved_download_dir_is_cleared_so_regen_sends_new_prompt(tmp_path, 
     (tmp_path / "media/fs_t/ai_001.png").unlink()            # Lead chuyển ảnh vào Thùng rác để tạo lại
     assert MU.main([str(todo)]) == 0
     assert len(sent) == 2                                     # lần hai gửi prompt mới, không dùng file cũ
+
+
+def test_clean_drops_junk_data_visual_but_keeps_stock(repo):
+    """29/11: timeline 1 mốc (tiêu đề = câu cụt) là rác; miễn trừ theo loại làm check kẹt mãi."""
+    stock = {"kind": "image", "provider": "pexels", "query": "rain drops leaves", "mix_auto": True}
+    p = plan(repo, {"script": SCRIPT[:3], "media": {"3": stock},
+                    "visuals": {"1": {"type": "timeline", "title": "Năm 2027 mang tên Đinh Mùi, nạp âm",
+                                      "items": [{"yr": "2027", "label": "2027", "at": 1}]}}})
+    M.cmd_clean("L_fs_t", write=True)
+    result = read(p)
+    assert "1" not in (result.get("visuals") or {})
+    assert result["media"]["3"] == stock
