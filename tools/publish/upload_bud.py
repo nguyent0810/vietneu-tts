@@ -197,6 +197,14 @@ def main() -> int:
             from playlist_apply import playlist_for_row
             playlist = playlist_for_row("bud", r)
             print(f"       playlist: {playlist['title'] if playlist else '(chưa ánh xạ lane)'}")
+        # Cổng độ to (29/11): Short lệch quá 1,5 LU so với -14 LUFS thì không đăng (YouTube không nâng bài nhỏ).
+        sys.path.insert(0, str(ROOT / "tools/publish"))
+        from short_loudness import assert_ok as loud_ok
+        loud = loud_ok(mp4) if mp4.exists() else None
+        if loud:
+            print(f"       CHẶN độ to: {loud}")
+            if args.confirm:
+                continue
         would_post += 1
         if not args.confirm:
             continue
