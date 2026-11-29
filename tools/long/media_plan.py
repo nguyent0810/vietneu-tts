@@ -229,14 +229,13 @@ def cmd_clean(pid: str, write: bool) -> int:
     for s in junk:
         visual = (row.get("visuals") or {}).get(str(s))
         media_spec = (row.get("media") or {}).get(str(s))
-        if isinstance(visual, dict) and (visual.get("type") in DATA_VISUAL_TYPES or
-                                         visual.get("type") and isinstance(media_spec, dict) and
-                                         (media_spec.get("provider") == "pexels" or media_spec.get("mix_auto"))):
-            continue
+        # Cảnh lint coi là vụn (timeline 1 mốc, tiêu đề là câu cụt, đè thẻ chương) bị bỏ dù là loại "dữ liệu":
+        # miễn trừ theo loại (#568) làm check kẹt mãi và thổi phồng tỉ lệ cảnh HF (C27: 18–30% là rác).
+        # Ảnh Pexels đi kèm vẫn giữ: chỉ xoá visual, không đụng media.
         for field in ("visuals", "scene_decision", "text_effects"):
             (row.get(field) or {}).pop(str(s), None)
         removed.append(s)
-    print(f"{pid}: bỏ {len(removed)} visual rác {removed[:20]}" + (f" | giữ cảnh dữ liệu {len(junk)-len(removed)}" if len(junk)>len(removed) else ""))
+    print(f"{pid}: bỏ {len(removed)} visual rác {removed[:20]}")
     if write and removed:
         save(pid, data)
     return 0
