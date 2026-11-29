@@ -31,6 +31,7 @@ def _gates_off(monkeypatch, od):
     monkeypatch.setattr(bl, "render_key", lambda *a: "key")
     monkeypatch.setattr(bl, "render_lock", lambda *a, **kw: nullcontext())
     monkeypatch.setattr(bl, "probe_dur", lambda p: 10.0)
+    monkeypatch.setattr(bl, "_refuse_frozen", lambda *a: None)      # video giả; cổng đứng hình có test riêng (robust_1129)
     monkeypatch.setattr(bl.subprocess, "run", lambda *a, **kw: SimpleNamespace(returncode=0, stdout="video\n"))
 
 
