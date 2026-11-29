@@ -31,6 +31,8 @@ IMAGE_TILE = "flow-grid-tile-container"
 # Image tile menu > Download offers 1K (original, = the tile's preview src), 2K and 4K (upscaled).
 # 2K is free on this account (0 credits, ~15 s) but only works with a Chrome window: headless,
 # Flow answers "Upscaling failed!" (its reCAPTCHA check). 4K needs a higher plan ("Upgrade").
+# Agent-session UI (30/11/2026): same tile and menu. The preview src is a 1376 px webp with an "AI"
+# pill in the corner; the 2K download is a 2752 px file with a large sparkle (see imagefix).
 IMAGE_SIZES = ("1K", "2K")
 
 
@@ -57,6 +59,19 @@ def launch(p, headless=False, session=None):
     return p.chromium.launch_persistent_context(
         str(profile_dir("flow")), channel=CHANNEL, headless=headless, accept_downloads=True,
         viewport=VIEWPORT, args=ARGS)
+
+
+def close_context(ctx, page=None):
+    """Close the browser, leaving the project page first. Measured 30/11/2026 on Windows: `ctx.close()`
+    on an open agent-session project took 6 to 12+ minutes to return (Chrome itself was gone at
+    once, the Playwright driver kept waiting); from about:blank it took 40-130 seconds. Still slow:
+    the files are already saved when this runs."""
+    if page is not None:
+        try:
+            page.goto("about:blank", timeout=10000)
+        except Exception:
+            pass
+    ctx.close()
 
 
 def login():
@@ -204,9 +219,17 @@ AGENT_SETTINGS = "button[aria-label='Agent settings']"
 # prompt: the frame is an ingredient (+ > Upload media) and the length is written in the message.
 
 
-def agent_prompt(prompt, duration=None, ratio=None, has_frame=False):
-    """The chat message sent to Flow's agent: ask for exactly one clip, state the length / ratio and
-    say the attached ingredient is the first frame, so the agent does not ask questions back."""
+def agent_prompt(prompt, duration=None, ratio=None, has_frame=False, mode="video", count=1):
+    """The chat message sent to Flow's agent: ask for exactly one clip (or `count` images), state the
+    length / ratio and say the attached ingredient is the first frame, so the agent does not ask
+    questions back."""
+    if mode == "image":
+        many = "one image" if count == 1 else f"{count} images"
+        bits = [f"Generate exactly {many} now, without asking me anything."]
+        if ratio:
+            bits.append(f"Aspect ratio {ratio}.")
+        bits.append("Image: " + prompt.strip())
+        return " ".join(bits)
     bits = ["Generate exactly one video now, without asking me anything."]
     if duration:
         bits.append(f"Length: exactly {duration} seconds.")
@@ -222,12 +245,22 @@ def _click_text_button(page, text, timeout=10000):
     page.locator(f"button:has-text('{text}')").first.click(timeout=timeout)
 
 
+DEFAULTS_PANEL = {"image": "Image defaults", "video": "Video defaults"}
+
+
+def model_name_re(model):
+    """Match a model row of the defaults panel by its full name. Image rows carry an emoji prefix
+    ("🍌 Nano Banana Pro") and "Nano Banana 2" must not match "Nano Banana 2.1" / "2 Lite"."""
+    return re.compile(rf"(?:^|\s){re.escape(model.strip())}\s*$")
+
+
 def apply_settings(page, mode, model=None, count=1, duration=8, ratio=None, res=None):
-    """Agent settings: confirm-before-generating = Never, then Video defaults (model / ratio / outputs).
-    The duration cannot be set in the UI any more: it is written into the prompt (`agent_prompt`).
-    Returns the estimated credits (the agent chat shows no cost before sending)."""
-    if mode != "video":
-        raise SystemExit("webauto flow: sau khi Flow đổi giao diện (agent session, #524) chỉ còn mode video")
+    """Agent settings: confirm-before-generating = Never, then Image / Video defaults (model / ratio /
+    outputs). The video duration cannot be set in the UI any more: it is written into the prompt
+    (`agent_prompt`). Returns the estimated credits for video (the agent chat shows no cost before
+    sending) and None for image (measured from the account balance instead, see `read_credits`)."""
+    if mode not in DEFAULTS_PANEL:
+        raise SystemExit(f"webauto flow: mode {mode!r} không có trong Agent settings")
     target_model = model or DEFAULT_MODEL[mode]
     for attempt in range(3):
         page.keyboard.press("Escape")
@@ -241,20 +274,64 @@ def apply_settings(page, mode, model=None, count=1, duration=8, ratio=None, res=
     # Never ask for permission: the agent would otherwise stop at a "Generate?" confirmation
     _click_text_button(page, "Never")
     page.wait_for_timeout(500)
-    page.get_by_role("button", name=re.compile("Video defaults")).click(timeout=10000)
+    page.get_by_role("button", name=re.compile(DEFAULTS_PANEL[mode])).click(timeout=10000)
     page.wait_for_timeout(800)
-    page.get_by_text(re.compile(rf"^\s*{re.escape(target_model)}\s*$")).first.click(timeout=10000)
+    page.get_by_text(model_name_re(target_model)).first.click(timeout=10000)
     page.wait_for_timeout(500)
     if ratio:
         _click_text_button(page, ratio)
     page.locator(f"button:has-text('x{count}')").first.click(timeout=10000)
     page.wait_for_timeout(500)
-    print(f"settings: Never confirm | {target_model} | {ratio or 'default ratio'} | x{count} | {duration}s in prompt")
+    tail = f"{duration}s in prompt" if mode == "video" else "image"
+    print(f"settings: Never confirm | {target_model} | {ratio or 'default ratio'} | x{count} | {tail}")
     page.get_by_role("button", name="Back").click(timeout=10000)  # to Agent settings
     page.wait_for_timeout(500)
     page.get_by_role("button", name="Back").click(timeout=10000)  # to the chat
     page.wait_for_timeout(800)
+    if mode == "image":
+        return None
     return estimate_credits(target_model, duration) * count
+
+
+CREDITS_RE = re.compile(r"([\d][\d.,\xa0 ]*)\s+Google Flow credits", re.I)
+
+
+def parse_credits(text):
+    """Balance from the account panel text ("768 Google Flow credits"), else None."""
+    m = CREDITS_RE.search(text or "")
+    if not m:
+        return None
+    digits = re.sub(r"\D", "", m.group(1))
+    return int(digits) if digits else None
+
+
+def credits_spent(before, after):
+    """(spent, new balance) from two balance reads; spent is None when either read failed."""
+    if before is None or after is None:
+        return None, after if after is not None else before
+    return max(0, before - after), after
+
+
+def read_credits(page):
+    """Open the account panel (PRO chip), read the credit balance, close it. None when not shown."""
+    try:
+        close_overlays(page)
+        page.locator("[aria-label='Account details']").first.click(timeout=5000)
+        credits = None
+        for _ in range(10):
+            page.wait_for_timeout(500)
+            credits = parse_credits(page.evaluate("document.body.innerText"))
+            if credits is not None:
+                break
+        close_overlays(page)  # the panel ignores Escape: its own Close button
+        return credits
+    except Exception as e:
+        print(f"[flow] could not read the credit balance ({type(e).__name__})")
+        try:
+            close_overlays(page)
+        except Exception:
+            pass
+        return None
 
 
 def verify_start_frame_chip(page):
@@ -384,54 +461,113 @@ def download_image(page, mid, size, timeout_s=180):
     return got[0]
 
 
-def generate_images(page, prompt, out, tag, timeout_s=240, strip_mark="crop", keep_raw=False, size="1K"):
-    """Generate, then save every new tile. 1K fetches the tile's src (same bytes as menu > 1K);
-    2K goes through the tile menu. The sparkle is then cropped by `finish_image`."""
-    before = media_srcs(page)
-    page.click(EDITOR)
-    page.keyboard.press("Meta+A")
-    page.keyboard.press("Backspace")
-    page.keyboard.type(prompt)
-    page.wait_for_selector(f"{GENERATE}:not([disabled])", timeout=5000)
-    page.click(GENERATE)
+def image_name(stem, n=1, ext=".png"):
+    """Output file name of the n-th image of a prompt: `<stem>.png`, then `<stem>_2.png`, ..."""
+    return f"{stem}{ext}" if n <= 1 else f"{stem}_{n}{ext}"
+
+
+def pending_prompts(prompts, out, ext=".png"):
+    """Split [(stem, prompt)] into (todo, skipped): a stem whose `<stem>.png` is already in `out`
+    (non-empty) is skipped, so a rerun of the same prompts file resumes where it stopped."""
+    out = Path(out)
+    todo, skipped = [], []
+    for stem, prompt in prompts:
+        f = out / image_name(stem, 1, ext)
+        (skipped if f.is_file() and f.stat().st_size > 0 else todo).append((stem, prompt))
+    return todo, skipped
+
+
+def image_ext(data):
+    """File suffix from the magic bytes (the tile src is served as webp, the menu download as jpg/png)."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return ".png"
+    if data[:3] == b"\xff\xd8\xff":
+        return ".jpg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    return ".bin"
+
+
+def write_png(data, path):
+    """Write image bytes as a real PNG at `path` (re-encode when Flow sent jpg / webp)."""
+    path = Path(path)
+    if image_ext(data) == ".png":
+        path.write_bytes(data)
+        return path
+    import io
+
+    from PIL import Image
+    with Image.open(io.BytesIO(data)) as im:
+        im.convert("RGB").save(path, "PNG")
+    return path
+
+
+def wait_agent_idle(page, timeout_s=90):
+    """Wait until the agent stopped writing (no Stop button / thinking dots, Start generation is back).
+    True when idle. The image tile shows up before the agent's closing message is done."""
     deadline = time.time() + timeout_s
     while time.time() < deadline:
-        if set(media_srcs(page)) - set(before):
+        busy = page.locator("flow-stop-icon-button, flow-chat-thinking-indicator").count()
+        if not busy and page.locator(SUBMIT).count():
+            return True
+        page.wait_for_timeout(1000)
+    return False
+
+
+def save_image_tile(page, mid, url, out, stem, n=1, size="1K", strip_mark="crop", keep_raw=False):
+    """Save one generated tile as `<stem>.png` (`<stem>_2.png`, ...). 1K fetches the tile's src;
+    2K goes through the tile menu (falls back to 1K when the upscale fails). The sparkle is then
+    removed by `finish_image` (agent-session marks: "AI" pill at 1K, large sparkle at 2K)."""
+    data = None
+    if size != "1K":
+        try:
+            dl = download_image(page, mid, size)
+            tmp = Path(out) / f".{stem}_{n}.download"
+            dl.save_as(str(tmp))
+            data = tmp.read_bytes()
+            tmp.unlink()
+        except Exception as e:
+            print(f"{size} download failed ({e}), falling back to 1K...")
+            close_overlays(page)
+    if data is None:
+        data = page.context.request.get(url).body()
+    f = Path(out) / image_name(stem, n)
+    try:
+        write_png(data, f)
+        return finish_image(f, strip_mark, keep_raw, known_flow="agent")
+    except BaseException:
+        f.unlink(missing_ok=True)  # never leave a half-made file: a rerun would skip it
+        raise
+
+
+def generate_images(page, prompt, out, tag, timeout_s=240, strip_mark="crop", keep_raw=False, size="1K",
+                    ratio=None, count=1):
+    """Ask the agent for `count` image(s) in the chat, then save every new grid tile as `<tag>.png`
+    (`<tag>_2.png`, ... for the further outputs)."""
+    out = Path(out)
+    before = media_srcs(page)
+    submit_agent_prompt(page, agent_prompt(prompt, ratio=ratio, mode="image", count=count))
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        if any(v for k, v in media_srcs(page).items() if k not in before):
             time.sleep(3)  # let the other variants settle
-            new = {k: v for k, v in media_srcs(page).items() if k not in before}
-            saved = []
-            for n, (mid, url) in enumerate(new.items(), 1):
-                if size == "1K":
-                    resp = page.context.request.get(url)
-                    ext = ".jpg" if "jpeg" in resp.headers.get("content-type", "") else ".png"
-                    f = out / f"{tag}_{n}_{mid[:8]}{ext}"
-                    f.write_bytes(resp.body())
-                else:
-                    try:
-                        dl = download_image(page, mid, size)
-                        f = out / f"{tag}_{n}_{mid[:8]}_{size}{Path(dl.suggested_filename).suffix or '.jpg'}"
-                        dl.save_as(str(f))
-                    except Exception as e:
-                        print(f"2K download failed ({e}), falling back to 1K...")
-                        close_overlays(page)
-                        resp = page.context.request.get(url)
-                        ext = ".jpg" if "jpeg" in resp.headers.get("content-type", "") else ".png"
-                        f = out / f"{tag}_{n}_{mid[:8]}_1K{ext}"
-                        f.write_bytes(resp.body())
-                saved.append(finish_image(f, strip_mark, keep_raw))
-            return saved
+            new = {k: v for k, v in media_srcs(page).items() if k not in before and v}
+            return [save_image_tile(page, mid, url, out, tag, n, size, strip_mark, keep_raw)
+                    for n, (mid, url) in enumerate(new.items(), 1)]
         time.sleep(2)
     raise TimeoutError("no new image appeared")
 
 
-def finish_image(path, mode="crop", keep_raw=False):
-    """Drop the corner sparkle on a file just downloaded.
+def finish_image(path, mode="crop", keep_raw=False, known_flow=True):
+    """Drop the corner mark on a file just downloaded.
 
     `off` does nothing. `fill` / `crop` are `imagefix.strip_mark` with
-    `known_flow` set, because a fresh Flow download always has the sparkle
+    `known_flow` set, because a fresh Flow download always has the mark
     in the fixed corner. `crop` therefore cuts that corner even when the
     detector misses it. `fill` still skips (and warns) when nothing is
-    detected. With `keep_raw`, the untouched bytes are also written as
+    detected. `known_flow="agent"` (what `save_image_tile` passes) uses the
+    marks of the agent-session UI: the "AI" pill at 1K, the large sparkle at
+    2K. With `keep_raw`, the untouched bytes are also written as
     `<stem>_raw<suffix>`, and only when the file actually changed.
     """
     path = Path(path)
@@ -444,7 +580,7 @@ def finish_image(path, mode="crop", keep_raw=False):
         raise SystemExit(
             "flow --strip-mark needs pillow and opencv-python-headless "
             "(pip install -e '.[webauto]')") from e
-    _strip(path, mode, known_flow=True)
+    _strip(path, mode, known_flow=known_flow)
     if keep_raw and path.read_bytes() != original:
         path.with_name(path.stem + "_raw" + path.suffix).write_bytes(original)
     return path
@@ -554,16 +690,24 @@ def generate_video(page, prompt, out, tag, quality="720p", timeout_s=900, strip_
     return saved
 
 
+IMAGE_MAX_PER_PROJECT = 20
+
+
 def generate(prompts, out, mode="image", model=None, count=1, duration=None, ratio=None, res=None,
              quality="720p", image=None, timeout=None, headless=False, session=None, strip_mark="crop",
-             keep_raw=False, image_size=None, max_per_project=2, purpose="library"):
+             keep_raw=False, image_size=None, max_per_project=None, purpose="library",
+             max_image_credits=None):
     """Generate for each (stem, prompt) in `prompts` inside Flow project(s); return saved files.
 
     `image` (video mode only) is uploaded once as the start frame, so every prompt animates that image.
     `strip_mark` applies to images (crop/fill/off) and videos (crop/delogo/off).
     `image_size` (image mode): 1K or 2K; None = 2K with a window, 1K headless.
-    `max_per_project` (video mode): create a new project after N clips to avoid the 3rd-clip menu bug.
+    `max_per_project`: open a new project after N clips (video, default 2: the 3rd-clip menu bug) or
+    N images (image, default IMAGE_MAX_PER_PROJECT: a long chat gets slow); 0 = never.
     `purpose`: clip purpose recorded in the credit ledger (e.g. long_id or library).
+    Image mode saves `<stem>.png`, skips stems already in `out` (rerun = resume), goes on after a
+    prompt that gave no image and stops with an error at the end listing those. `max_image_credits`:
+    stop when one prompt took more credits than this off the account balance.
     """
     if image and mode != "video":
         raise SystemExit("--image needs --mode video")
@@ -571,9 +715,18 @@ def generate(prompts, out, mode="image", model=None, count=1, duration=None, rat
         raise SystemExit("video --strip-mark chỉ nhận crop, delogo hoặc off")
     if mode == "image" and strip_mark == "delogo":
         raise SystemExit("image --strip-mark chỉ nhận crop, fill hoặc off")
+    if max_per_project is None:
+        max_per_project = 2 if mode == "video" else IMAGE_MAX_PER_PROJECT
+    out = Path(out)
     if mode == "image":
         image_size = image_size_for(image_size, headless)
         print("image size:", image_size)
+        prompts, skipped = pending_prompts(prompts, out)
+        for stem, _ in skipped:
+            print(f"{stem}: {image_name(stem)} already exists, skipped")
+        if not prompts:
+            print("nothing to generate")
+            return []
     if mode == "video":
         target_model = model or DEFAULT_MODEL[mode]
         is_omni11 = "1.1" in target_model.lower()
@@ -585,19 +738,27 @@ def generate(prompts, out, mode="image", model=None, count=1, duration=None, rat
             duration = 8
     from playwright.sync_api import sync_playwright
 
-    out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     files = []
+    failed = []
     with sync_playwright() as p:
         ctx = launch(p, headless, session)
+        page = None
         try:
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             new_project(page, headless)
             credits_reported = apply_settings(page, mode, model, count, duration, ratio, res)
             clips_in_project = 0
+            fresh_project = False  # set after a failed image prompt: leave that chat behind
+            balance = None
+            if mode == "image":
+                balance = read_credits(page)
+                print("credit balance:", balance)
             for stem, prompt in prompts:
-                if mode == "video" and max_per_project and clips_in_project >= max_per_project:
-                    print(f"[flow] reached {clips_in_project} clip(s) in project (max {max_per_project}), opening new project...")
+                if fresh_project or (max_per_project and clips_in_project >= max_per_project):
+                    fresh_project = False
+                    unit = "clip(s)" if mode == "video" else "image(s)"
+                    print(f"[flow] reached {clips_in_project} {unit} in project (max {max_per_project}), opening new project...")
                     new_project(page, headless)
                     credits_reported = apply_settings(page, mode, model, count, duration, ratio, res)
                     clips_in_project = 0
@@ -625,18 +786,41 @@ def generate(prompts, out, mode="image", model=None, count=1, duration=None, rat
                             )
                     else:
                         got = generate_images(page, prompt, out, stem, timeout or 240, strip_mark, keep_raw,
-                                              image_size)
-                except TimeoutError:
-                    (out / "fail.html").write_text(page.content(), encoding="utf-8")
+                                              image_size, ratio=ratio or "16:9", count=count)
+                        clips_in_project += 1
+                except TimeoutError as e:
+                    fail = f"fail_{stem}" if mode == "image" else "fail"
+                    (out / f"{fail}.html").write_text(page.content(), encoding="utf-8")
                     try:
-                        page.screenshot(path=str(out / "fail.png"), timeout=5000)  # can hang while a video plays
+                        page.screenshot(path=str(out / f"{fail}.png"), timeout=5000)  # can hang while a video plays
                     except Exception:
                         pass
-                    raise
+                    if mode != "image":
+                        raise
+                    # one refused / unanswered prompt must not end a long batch: fresh project, next prompt
+                    print(f"{stem}: FAILED ({e}); see {fail}.png / {fail}.html")
+                    failed.append(stem)
+                    fresh_project = True
+                    continue
                 print(f"{stem}: saved {len(got)} file(s)", *got, sep="\n  ")
                 files += got
+                if mode == "image":
+                    wait_agent_idle(page)
+                    spent, balance = credits_spent(balance, read_credits(page))
+                    print(f"{stem}: credits spent {spent if spent is not None else 'unknown'} (balance {balance})")
+                    if spent:
+                        for saved_file in got:
+                            record_credit_ledger(model=model or DEFAULT_MODEL[mode], duration=None,
+                                                 credits_reported=spent / len(got), prompt_tag=stem,
+                                                 file=saved_file, purpose=purpose)
+                    if max_image_credits is not None and spent is not None and spent > max_image_credits:
+                        raise SystemExit(f"webauto flow: {stem} tốn {spent} credit, quá --max-image-credits "
+                                         f"{max_image_credits}: dừng")
         finally:
-            ctx.close()
+            close_context(ctx, page)
+    if failed:
+        raise SystemExit(f"webauto flow: {len(failed)} prompt không ra ảnh: {', '.join(failed)} "
+                         f"(đã lưu {len(files)} file; chạy lại lệnh để làm tiếp các tên còn thiếu)")
     return files
 
 
@@ -881,7 +1065,8 @@ def add_parser(sub):
     g.add_argument("--mode", choices=["image", "video"], default="image")
     src = g.add_mutually_exclusive_group(required=True)
     src.add_argument("--prompt")
-    src.add_argument("--prompts-file", help="'name | prompt' per line, '#' comments")
+    src.add_argument("--prompts-file", help="'name | prompt' per line, '#' comments. Image mode saves "
+                     "<name>.png and skips names already in --out (rerun = resume)")
     g.add_argument("--out", default=str(default_out("flow")))
     g.add_argument("--model", help="substring of the model name (default Nano Banana Pro / Omni 1.2 Flash)")
     g.add_argument("--count", type=int, choices=[1, 2, 3, 4], default=1, help="outputs per prompt")
@@ -898,14 +1083,18 @@ def add_parser(sub):
     g.add_argument("--session", help="session file from `flow export-session` instead of the profile "
                    "(default: WEBAUTO_FLOW_SESSION)")
     g.add_argument("--strip-mark", choices=["crop", "fill", "delogo", "off"], default="crop",
-                   help="remove the Gemini sparkle. Image: crop/fill/off; crop cuts the known corner box even if "
+                   help="remove the corner mark (agent UI: 'AI' pill at 1K, large sparkle at 2K; fill cannot "
+                        "patch those, use crop). Image: crop/fill/off; crop cuts the known corner box even if "
                         "detection misses, keeping aspect (measured 1K/2K 16:9 and 9:16 cut right OR bottom, other "
                         "sizes right AND bottom); fill inpaints only a detected sparkle, else warns and leaves the "
                         "file. Video: crop (cut right and bottom, scale back) / delogo / off. Default crop")
     g.add_argument("--keep-raw", action="store_true",
                    help="also keep the untouched download as *_raw when a sparkle was removed")
-    g.add_argument("--max-per-project", type=int, default=2,
-                   help="max video clips per Flow project before creating a new one (default 2, avoids 3rd clip bug)")
+    g.add_argument("--max-per-project", type=int,
+                   help="open a new Flow project after N outputs: default 2 for video (avoids the 3rd clip "
+                        f"bug), {IMAGE_MAX_PER_PROJECT} for image; 0 = never")
+    g.add_argument("--max-image-credits", type=float,
+                   help="image mode: stop when one prompt took more than this many credits off the balance")
     g.add_argument("--purpose", default="library", help="clip purpose for credit ledger (e.g. long_id or library)")
     g.set_defaults(func=_run_generate)
 
@@ -932,7 +1121,8 @@ def _run_generate(a):
     prompts = [(slug(a.prompt, 30) or "p1", a.prompt)] if a.prompt else parse_prompts(a.prompts_file)
     generate(prompts, a.out, a.mode, a.model, a.count, a.duration, a.ratio, a.res, a.quality, a.image, a.timeout,
              a.headless, a.session, strip_mark=a.strip_mark, keep_raw=a.keep_raw, image_size=a.image_size,
-             max_per_project=a.max_per_project, purpose=a.purpose)
+             max_per_project=a.max_per_project, purpose=a.purpose,
+             max_image_credits=a.max_image_credits)
 
 
 def _run_shots(a):

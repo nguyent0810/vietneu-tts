@@ -1071,13 +1071,19 @@ def test_upscale_video_1080p_lanczos(tmp_path):
     assert re_upscaled is False
 
 
-def test_generate_images_2k_fallback_to_1k_and_keyboard_type(tmp_path, monkeypatch):
+def test_generate_images_2k_fallback_to_1k_and_agent_chat(tmp_path, monkeypatch):
     """Khi tải 2K lỗi (timeout / modal lỗi), generate_images phải fallback sang 1K thay vì văng exception,
-    đồng thời nhập prompt bằng keyboard.type thay vì page.fill để tương thích rich editor."""
+    và prompt đi qua khung chat của agent (30/11/2026), không còn ô editor + nút Generate cũ."""
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 36), (20, 40, 80)).save(buf, "JPEG")
+
     class FakeResponse:
-        headers = {"content-type": "image/jpeg"}
         def body(self):
-            return b"fake-1k-image-bytes"
+            return buf.getvalue()
 
     class FakeRequest:
         def get(self, url):
@@ -1086,27 +1092,12 @@ def test_generate_images_2k_fallback_to_1k_and_keyboard_type(tmp_path, monkeypat
     class FakeContext:
         request = FakeRequest()
 
-    pressed = []
-    typed = []
-    waited = []
-
-    class FakeKeyboard:
-        def press(self, key):
-            pressed.append(key)
-        def type(self, text):
-            typed.append(text)
-
     class FakePage:
         context = FakeContext()
-        keyboard = FakeKeyboard()
 
-        def click(self, sel):
-            pass
-
-        def wait_for_selector(self, sel, timeout=None):
-            waited.append(sel)
-
+    sent = []
     call_count = [0]
+
     def fake_media_srcs(page):
         call_count[0] += 1
         if call_count[0] == 1:
@@ -1120,24 +1111,20 @@ def test_generate_images_2k_fallback_to_1k_and_keyboard_type(tmp_path, monkeypat
     monkeypatch.setattr(flow, "download_image", fake_download_image)
     monkeypatch.setattr(flow, "close_overlays", lambda p: None)
     monkeypatch.setattr(flow, "finish_image", lambda p, *args, **kwargs: p)
+    monkeypatch.setattr(flow, "submit_agent_prompt", lambda page, message: sent.append(message))
+    monkeypatch.setattr(flow.time, "sleep", lambda s: None)
 
-    page = FakePage()
     out = tmp_path / "out"
     out.mkdir()
 
-    saved = flow.generate_images(page, "sen nở trên mặt hồ", out, "lotus", size="2K", timeout_s=5)
-    # 1. Kiểm tra fallback 2K -> 1K
-    assert len(saved) == 1
-    assert "_1K" in saved[0].name
-    assert saved[0].read_bytes() == b"fake-1k-image-bytes"
+    saved = flow.generate_images(FakePage(), "sen nở trên mặt hồ", out, "lotus", size="2K", timeout_s=5, ratio="16:9")
+    # 1. Fallback 2K -> 1K, lưu <tên>.png và bên trong là PNG thật
+    assert [f.name for f in saved] == ["lotus.png"]
+    assert saved[0].read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 
-    # 2. Kiểm tra keyboard input thay vì fill
-    assert "Meta+A" in pressed
-    assert "Backspace" in pressed
-    assert typed == ["sen nở trên mặt hồ"]
-    assert any(":not([disabled])" in w for w in waited)
-
-
+    # 2. Một lời nhắn duy nhất gửi agent, xin đúng một ảnh
+    assert sent == [flow.agent_prompt("sen nở trên mặt hồ", ratio="16:9", mode="image")]
+    assert sent[0].startswith("Generate exactly one image now")
 
 
 # --- #524: Flow "agent session" UI (23/11/2026) ---
@@ -1200,9 +1187,13 @@ def test_apply_settings_agent_ui_sets_model_ratio_outputs():
     assert log.count("role:button:Back") == 2          # back to the chat
 
 
-def test_apply_settings_rejects_image_mode():
+def test_apply_settings_image_mode_uses_image_defaults():
+    """30/11/2026: giao diện agent có Image defaults, mode image chạy lại được."""
+    page = _SettingsPage()
+    assert flow.apply_settings(page, "image") is None
+    assert any("Image defaults" in x for x in page.log)
     with pytest.raises(SystemExit):
-        flow.apply_settings(_SettingsPage(), "image")
+        flow.apply_settings(_SettingsPage(), "audio")
 
 
 def test_quality_menu_item_prefers_button_entries():
