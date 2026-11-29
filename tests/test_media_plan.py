@@ -694,3 +694,46 @@ def test_clips_second_run_is_noop_after_span_move(repo):
     first = p.read_text(encoding="utf-8"); n_bak = len(list(p.parent.glob("plan_L_fs_t.json.bak*")))
     assert M.cmd_clips("L_fs_t", write=True) == 0
     assert p.read_text(encoding="utf-8") == first and len(list(p.parent.glob("plan_L_fs_t.json.bak*"))) == n_bak   # lần 2 không ghi gì
+
+
+# ---------------- PR5: fill ghi chapter_bg + transition_in cho visual DATA ----------------
+def test_fill_writes_chapter_bg_and_visual_transition(repo, monkeypatch):
+    from tools.long import prompt_builder as PB, shotlist as S
+    from tests.test_shotlist import FACT
+    monkeypatch.setattr(S, "OPENING_SOLO_S", 0.0)
+    script = ["Tối nay trong tiệm may nhỏ, đèn vẫn sáng.", "Chú Hòa nói về chuyện nhà.", "**Chương hai**",
+              "Thảo gật đầu nhìn chú.", "Với cả nhóm tuổi này, Tam Tai rơi vào các năm Thân, Dậu và Tuất.", "Thảo cười."]
+    sl = S.build({"id": "L_fs_t", "series": "fs", "script": script, "media": {}, "visuals": {}}, FACT)
+    S.write(sl, repo / "output/cl_staging/long")
+    for b in sl["beats"]:
+        img(repo, PB.image_name(b), color=(b["b"] * 30 % 255, 40, 40))
+    vis = {"5": {"type": "wheel", "title": "Quan hệ với Mùi", "steps": [{"at": 5, "rel": "focus", "chi": ["Thân", "Dậu", "Tuất"], "label": "Tam Tai"}]}}
+    plan(repo, {"script": script, "media": {}, "visuals": vis, "series": "fs"})
+    M.cmd_fill("L_fs_t", write=True)
+    row = read(repo / "output/cl_staging/long/plan_L_fs_t.json")
+    estab = next(b for b in sl["beats"] if b["role"] == "ESTAB")
+    assert row["chapter_bg"]["3"].endswith(PB.image_name(estab) + ".png")            # thẻ chương lấy nền ESTAB gần nhất trước nó
+    assert next(b for b in sl["beats"] if 5 in b["lines"])["role"] == "DATA"
+    assert row["visuals"]["5"]["transition_in"] == "iris"                              # visual DATA mang transition_in của beat
+    assert M.bare_lines(row) == []
+
+
+def test_fill_opening_chapter_bg_and_data_visual_inside_beat(repo, monkeypatch):
+    from tools.long import prompt_builder as PB, shotlist as S
+    from tests.test_shotlist import FACT
+    monkeypatch.setattr(S, "OPENING_SOLO_S", 0.0)
+    script = ["**Mở đầu**", "Tối nay trong tiệm may nhỏ, đèn vẫn sáng.", "Thảo gật đầu nhìn chú.",
+              "Cả sáu năm sinh tuổi Dần không phạm Tam Tai.", "Nhưng đều chạm cung kiêng Hoang Ốc và Kim Lâu.", "Thảo cười."]
+    sl = S.build({"id": "L_fs_t", "series": "fs", "script": script, "media": {}, "visuals": {}}, FACT)
+    data_beat = next(b for b in sl["beats"] if b["role"] == "DATA")
+    assert data_beat["lines"] == [4, 5]
+    S.write(sl, repo / "output/cl_staging/long")
+    for b in sl["beats"]:
+        img(repo, PB.image_name(b), color=(b["b"] * 30 % 255, 40, 40))
+    vis = {"5": {"type": "years", "items": [{"yr": "1986", "sub": "Bính Dần", "note": "Hoang Ốc", "at": 5}]}}
+    plan(repo, {"script": script, "media": {}, "visuals": vis, "series": "fs"})
+    M.cmd_fill("L_fs_t", write=True)
+    row = read(repo / "output/cl_staging/long/plan_L_fs_t.json")
+    estab = next(b for b in sl["beats"] if b["role"] == "ESTAB")
+    assert row["chapter_bg"]["1"].endswith(PB.image_name(estab) + ".png")     # thẻ chương mở đầu lấy ESTAB đầu tiên SAU nó
+    assert row["visuals"]["5"]["transition_in"] == data_beat["transition_in"]   # visual DATA ở câu thứ hai của beat vẫn nhận
