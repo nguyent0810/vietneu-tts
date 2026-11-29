@@ -176,20 +176,34 @@ def test_mix_builds_factpack_elements_years_timeline_and_wheel(repo):
 | 1986 | Bính Dần | 42 | Lư Trung Hỏa | khắc Thiên Hà Thủy | La Hầu / Tam Kheo | Kế Đô / Ngũ Mộ | phạm | tốt | — | tam hợp | — |
 - 1986: Tết 1986-02-09; sinh 1986-01-01–1986-02-08 thuộc Ất Sửu.
 - 1987: Tết 1987-01-29; sinh 1987-01-01–1987-01-28 thuộc Bính Dần.
+- 1988: Tết 1988-02-17; sinh 1988-01-01–1988-02-16 thuộc Đinh Mão.
 """
     fp = repo / "output/cl_staging/long/research/d25/fs_t/factpack.md"
     fp.parent.mkdir(parents=True, exist_ok=True); fp.write_text(fact, encoding="utf-8")
-    row = {"script": ["Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."] * 16 + ["Thảo sinh năm 1986, tuổi Bính Dần.", "Nạp âm của tuổi này khắc với năm.",
-            "Năm 1986 Tết đến muộn.", "Năm 1987 Tết đến sớm.", "Tuổi Dần tam hợp với Mùi."], "media": {str(i): {"kind":"local","path":f"x{i}.png"} for i in range(17,22)}, "visuals": {}}
+    fill = "Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."
+    row = {"script": [fill] * 16 + ["Thảo sinh năm 1986, tuổi Bính Dần.", "Nạp âm của tuổi này khắc với năm."] + [fill] * 3 +
+           ["Năm 1986 Tết đến muộn.", "Năm 1987 Tết đến sớm.", "Năm 1988 Tết đến giữa tháng hai."] + [fill] * 3 +
+           ["Tuổi Dần tam hợp với Mùi."], "media": {str(i): {"kind":"local","path":f"x{i}.png"} for i in range(17,29)}, "visuals": {}}
     assert M._mix_data_visuals(row, fact) >= 3
     assert row["visuals"]["18"]["type"] == "elements"
     card = row["visuals"]["18"]["steps"][0]["card"]
     assert card["sub"] == "42 tuổi mụ"
     assert card["note"] == "khắc Thiên Hà Thủy"
-    assert row["visuals"]["19"]["type"] == "timeline"
-    assert row["visuals"]["19"]["items"][0]["label"] == "Tết 09/02"
-    assert row["visuals"]["21"]["type"] == "wheel"
-    assert row["visuals"]["21"]["steps"][0]["label"] == "Dần tam hợp Mùi"
+    assert row["visuals"]["22"]["type"] == "timeline"
+    assert row["visuals"]["22"]["items"][0]["label"] == "Tết 09/02"
+    assert row["visuals"]["28"]["type"] == "wheel"
+    assert row["visuals"]["28"]["steps"][0]["label"] == "Dần tam hợp Mùi"   # không lấy nhầm "Mùi"
+    assert not {"23", "24"} & set(row["media"])                           # câu giữa sơ đồ không còn ảnh
+    assert set(M.bare_lines(row)).isdisjoint({22, 23, 24})                 # fill không coi là câu trống
+
+
+def test_mix_skips_two_point_timeline_and_adjacent_scenes():
+    fact = """- 1986: Tết 1986-02-09; x.
+- 1987: Tết 1987-01-29; x.
+"""
+    fill = "Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."
+    row = {"script": [fill] * 16 + ["Năm 1986 Tết đến muộn.", "Năm 1987 Tết đến sớm."], "media": {}, "visuals": {}}
+    assert M._mix_data_visuals(row, fact) == 0          # timeline < 3 mốc là visual vụn (lint)
 
 
 def test_mix_removes_media_across_visual_span_and_bridge_accepts(repo, monkeypatch):
@@ -197,15 +211,17 @@ def test_mix_removes_media_across_visual_span_and_bridge_accepts(repo, monkeypat
 - 1986: Tết 1986-02-09; sinh 1986-01-01–1986-02-08 thuộc Ất Sửu.
 - 1987: Tết 1987-01-29; sinh 1987-01-01–1987-01-28 thuộc Bính Dần.
 """
-    script = ["Năm 1986 Tết đến vào ngày chín tháng hai.",
+    fill = "Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."
+    script = [fill] * 16 + ["Năm 1986 Tết đến vào ngày chín tháng hai.",
               "Đoạn giải thích vẫn thuộc sơ đồ.",
-              "Năm 1987 Tết đến vào ngày hai mươi chín tháng một."] + ["Câu thường."] * 27
+              "Năm 1987 Tết đến vào ngày hai mươi chín tháng một.",
+              "Năm 1988 Tết đến vào ngày mười bảy tháng hai."] + ["Câu thường."] * 27
     row = {"script": script,
-           "media": {"2": {"kind": "local", "path": "x.png"}}, "visuals": {}}
+           "media": {"18": {"kind": "local", "path": "x.png"}}, "visuals": {}}
     monkeypatch.setattr(M, "_mix_shares", lambda _row: {"cảnh HF": .10})
-    assert M._mix_data_visuals(row, fact) == 1
-    assert row["visuals"]["1"]["items"][0]["label"] == "Tết 09/02"
-    assert "2" not in row["media"]
+    assert M._mix_data_visuals(row, fact + "- 1988: Tết 1988-02-17; x.\n") == 1
+    assert row["visuals"]["17"]["items"][0]["label"] == "Tết 09/02"
+    assert "18" not in row["media"]
     from hyperframes_bridge import apply_visuals
     lines = [{"figure": {"type": "none"}} for _ in row["script"]]
     apply_visuals(lines, row["visuals"], row["media"])
@@ -246,7 +262,7 @@ def test_mix_wraps_factpack_keyword_and_calls_offline_stock_selector(repo, monke
     row = {"script":["Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."]*16 + ["Theo factpack, La Hầu là sao cần lưu ý."] + ["Mưa rơi trên mái nhà trong buổi chiều bình yên."]*100,
            "series":"fs", "media":{}, "visuals":{}, "media_mix":{"enabled":True}}
     fp = repo/"output/cl_staging/long/research/d25/fs_t/factpack.md"
-    fp.parent.mkdir(parents=True, exist_ok=True); fp.write_text("La Hầu\n", encoding="utf-8")
+    fp.parent.mkdir(parents=True, exist_ok=True); fp.write_text("| 1986 | Bính Dần | 42 | Lư Trung Hỏa | x | La Hầu / Tam Kheo | Kế Đô / Ngũ Mộ | không | tốt | — | — | — |\n", encoding="utf-8")
     p = plan(repo, row)
     monkeypatch.setattr("library.tools.plan_enrich.line_spans", lambda r: ([(i*2.,(i+1)*2.) for i in range(len(r["script"]))], "ước"))
     seen = {}
@@ -270,3 +286,25 @@ def test_mix_builds_years_card_from_factpack_row():
     assert row["visuals"]["18"]["type"] == "years"
     assert row["visuals"]["18"]["items"][0]["sub"] == "Bính Dần · 42 tuổi mụ"
     assert row["visuals"]["18"]["items"][0]["note"] == "Nam: La Hầu · Tam Kheo"
+
+
+def test_keyword_share_ignores_chapter_headings(monkeypatch):
+    monkeypatch.setattr("hf_batch_render.visual_mix_scenes", lambda r: [])
+    row = {"script": ["**Chương một**", "Câu thường.", "Câu có **La Hầu**.", "Câu thường."]}
+    assert M._mix_shares(row)["chữ khoá"] == .25
+
+
+def test_reshoot_same_second_image_in_two_pairs_moves_once(repo, monkeypatch):
+    from PIL import Image, ImageDraw
+    folder = repo / REL; folder.mkdir(parents=True, exist_ok=True)
+    a = Image.new("RGB", (90, 80), "white"); ImageDraw.Draw(a).rectangle((10,10,40,50), fill="black")
+    for n in ("ai_001", "ai_002", "ai_003"):
+        a.save(folder / f"{n}.png")
+    plan(repo, {"script": ["Câu một.", "Câu hai.", "Câu ba."], "media": {
+        str(i): {"kind": "local", "path": REL + f"ai_00{i}.png"} for i in (1, 2, 3)}})
+    monkeypatch.setattr(M, "TRASH_ROOT", repo / "Trash")
+    monkeypatch.setattr(M, "similar_pairs", lambda r: [(1, 3), (2, 3), (1, 2)])
+    pm = repo / "output/cl_staging/grokbot/fs_t/prompt.md"
+    pm.write_text("## ai_002.png — câu 2\n- Prompt (EN): p2\n## ai_003.png — câu 3\n- Prompt (EN): p3\n", encoding="utf-8")
+    assert M.cmd_reshoot("L_fs_t", write=True) == 0
+    assert len(list((repo / "Trash").glob("reshoot_L_fs_t_*/ai_003.png"))) == 1

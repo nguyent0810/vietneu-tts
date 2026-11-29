@@ -429,6 +429,9 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
                     candidates.append((i, cut, query, str(Path(shot["path"]))))
         elif i not in occupied and not any(re.search(rf"\b{re.escape(_fold(n))}\b", _fold(text)) for n in names if n):
             query = query_for(text, channel)
+            if (not query and config.get("concept_broll")
+                    and not CHARACTERS.search(str(text)) and not PEOPLE.search(str(text))):
+                query = concept_query(text, channel)   # câu trống (mix chạy trước fill) cũng nhận b-roll khái niệm
             if query:
                 candidates.append((i, None, query, None))
     candidates = diversify_queries(candidates, int(config.get("max_query_repeat", 3)))
