@@ -4,12 +4,14 @@
 # Mỗi id: kiểm đĩa -> media_plan.py check (lỗi thì DỪNG id đó) -> render -> mặc định lỗi là DỪNG (không vá, không
 # render lại); chỉ lỗi thoáng qua (TTS, Chromium/ffmpeg của chương, nối chương, mạng Pexels) được render lại đúng 1 lần
 # -> tools/long/qa_gate.py (khung trống + tờ khung 15 s). Duyệt QA (--approve) và đăng do Lead làm tay.
+if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then
+  echo "Usage: bash tools/long/render_long.sh <render-id> [<render-id> ...]"
+  exit 0
+fi
 if [ -n "${BASH_VERSION:-}" ]; then exec zsh "$0" "$@"; fi
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
 L=output/cl_staging/long; PY=.venv/bin/python
 MIN_FREE_GB=${MIN_FREE_GB:-5}
-TRANSIENT_RE='TTS từng câu lỗi|TTS hỏng|render lỗi:|chương [^ ]+ lỗi:|nối chương lỗi|Pexels Long'
-DETERMINISTIC_RE='HyperFramesError|câu [0-9]+:|trùng hệt|media local phải|không thấy file'
 rc_all=0
 for id in "$@"; do
   echo "== $id $(date +%H:%M)"
@@ -22,14 +24,16 @@ for id in "$@"; do
   for t in 1 2; do
     runlog="$L/out/$id.render.$t.log"
     $PY hf_batch_render.py $L --only "$id" --quality looks > "$runlog" 2>&1
+    cp "$runlog" "$log"
     r=$(grep -E "^\[1/1\] .+ +$id([[:space:]]|$)" "$runlog" | cut -c1-200); echo "   $(date +%H:%M) render lần $t: $r"
     echo "$r" | grep -q "✓" && { ok=1; break; }
-    bash tools/long/disk_error_gate.sh "$runlog"; [ $? -eq 3 ] && { echo "   HẾT ĐĨA -- dừng"; exit 3; }
-    if ! echo "$r" | grep -qE "$TRANSIENT_RE" || echo "$r" | grep -qE "$DETERMINISTIC_RE"; then
+    classification=$(bash tools/long/render_errors.sh classify "$runlog"); class_rc=$?
+    [ "$class_rc" -eq 3 ] && { echo "   HẾT ĐĨA -- dừng"; exit 3; }
+    if [ "$classification" != transient ]; then
       echo "   lỗi cổng/plan -- sửa plan rồi chạy lại (không render lại tự động)"; break
     fi
   done
-  [ $ok = 1 ] || { echo "   $id CHƯA RENDER ĐƯỢC -- xem $log"; rc_all=1; continue; }
+  [ $ok = 1 ] || { echo "   $id CHƯA RENDER ĐƯỢC -- xem $log (run cuối)"; rc_all=1; continue; }
   out=$( $PY tools/long/qa_gate.py "$id" ); rc=$?; echo "$out" | sed 's/^/   /'
   if [ $rc -eq 0 ]; then
     echo "   $(date +%H:%M) $id XONG -- Lead mở tờ khung rồi: $PY tools/long/qa_gate.py $id --approve"

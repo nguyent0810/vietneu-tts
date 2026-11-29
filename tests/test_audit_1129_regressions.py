@@ -49,8 +49,26 @@ def test_mix_does_not_touch_script_after_render(tmp_path, monkeypatch):
     assert row["script"] == script
 
 
-def test_mix_does_not_make_keyword_only_line_a_heading(monkeypatch):
+def test_mix_wraps_keyword_at_start_of_spoken_line(tmp_path, monkeypatch):
+    import tools.long_media_mix as stock
+    import hf_batch_render
+    filler = " ".join(["lời"] * 130)
+    row = {"script": [filler, "Thiên Hà Thủy mở đầu câu này."], "media": {}, "visuals": {}, "series": "fs"}
+    monkeypatch.setattr(M, "DATA", tmp_path)
+    monkeypatch.setattr(M, "load", lambda _pid: ({}, row))
+    monkeypatch.setattr(M, "_mix_data_visuals", lambda *_: 0)
+    monkeypatch.setattr(M, "_factpack", lambda _pid: "Thiên Hà Thủy")
+    monkeypatch.setattr("library.tools.plan_enrich.line_spans", lambda _r: ([], {}))
+    monkeypatch.setattr(stock, "enrich_stock", lambda *_: None)
+    monkeypatch.setattr(hf_batch_render, "visual_mix_scenes", lambda _r: [])
+    M.cmd_mix("L_x", False)
+    assert row["script"][1] == "**Thiên Hà Thủy** mở đầu câu này."
+
+
+@pytest.mark.parametrize("line", ["Tam Tai", "  Tam Tai  ", "\tTam Tai \t"])
+def test_mix_does_not_make_keyword_only_line_a_heading(line):
     assert M._mark_keyword("Tam Tai", 0, 7) == "Tam Tai"
+    assert M._mark_keyword(line, line.index("Tam Tai"), line.index("Tam Tai") + len("Tam Tai")) == line
 
 
 def test_todo_includes_missing_flow_first_frame(tmp_path, monkeypatch):
@@ -100,20 +118,24 @@ def test_hf_batch_only_exact_with_explicit_prefix_mode():
     assert "r.get(\"id\") == only" in source
 
 
-def test_render_runner_recognizes_localized_disk_error(tmp_path):
-    source = Path("tools/long/render_long.sh").read_text()
-    assert "disk_error_gate.sh" in source
-    assert "đĩa không đủ chỗ" in Path("tools/long/disk_error_gate.sh").read_text()
-    log = tmp_path / "disk.log"
-    log.write_text("đĩa không đủ chỗ: còn 1 GB, cần ~8 GB")
-    result = subprocess.run(["bash", "tools/long/disk_error_gate.sh", str(log)], check=False)
-    assert result.returncode == 3
+@pytest.mark.parametrize(("log_text", "expected", "returncode"), [
+    ("HyperFramesError: invalid media", "deterministic", 1),
+    ("TTS từng câu lỗi: câu 12: timeout", "transient", 0),
+    ("đĩa không đủ chỗ: còn 1 GB", "disk", 3),
+    ("vừa có ảnh vừa nằm trong sơ đồ", "deterministic", 1),
+])
+def test_render_error_classifier_handles_real_log_samples(tmp_path, log_text, expected, returncode):
+    log = tmp_path / "render.log"
+    log.write_text(log_text, encoding="utf-8")
+    result = subprocess.run(["bash", "tools/long/render_errors.sh", "classify", str(log)], text=True, capture_output=True)
+    assert result.stdout.strip() == expected
+    assert result.returncode == returncode
 
 
-def test_render_runner_is_bash_safe_and_deterministic_errors_do_not_retry():
-    source = Path("tools/long/render_long.sh").read_text()
-    assert 'exec zsh "$0" "$@"' in source
-    assert "HyperFramesError" in source and "câu [0-9]+:" in source
+def test_render_runner_help_runs_under_bash_without_rendering():
+    result = subprocess.run(["bash", "tools/long/render_long.sh", "--help"], text=True, capture_output=True)
+    assert result.returncode == 0
+    assert "Usage:" in result.stdout
 
 
 def test_fixture_dan_mui_relation_is_corrected():

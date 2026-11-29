@@ -518,7 +518,7 @@ def cmd_mix(pid: str, write: bool) -> int:
         spoken_before = " ".join(str(x).replace("**", "") for x in row["script"][:i-1])
         if is_heading(line) or "**" in line or len(re.findall(r"\b[\wÀ-ỹ]+\b", spoken_before))/185*60 < 40 or str(i) in (row.get("visuals") or {}): continue
         m = kws.search(line)
-        if (can_mark_script and m and m.start() > 0 and m.end() < len(line)
+        if (can_mark_script and m
                 and m.group(0).casefold() in fact.casefold() and i > last + 1 and keyword_count < keyword_cap):
             row["script"][i-1] = _mark_keyword(line, m.start(), m.end()); last = i; keyword_count += 1; marked_count += 1
     if not can_mark_script and keyword_cap:
@@ -536,7 +536,7 @@ def cmd_mix(pid: str, write: bool) -> int:
 
 def _mark_keyword(line: str, start: int, end: int) -> str:
     """Mark an inline keyword, leaving a whole-line match as prose, not a chapter heading."""
-    if start <= 0 and end >= len(line):
+    if not line[:start].strip() and not line[end:].strip():
         return line
     return line[:start] + "**" + line[start:end] + "**" + line[end:]
 
