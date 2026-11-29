@@ -668,23 +668,49 @@ def cmd_todo(pid: str, write: bool) -> int:
     return 0
 
 
+def _shotlist(pid: str, row: dict) -> dict:
+    from tools.long import shotlist as S
+    return S.build(row, S.factpack_for(pid, DATA))
+
+
+def cmd_shotlist(pid: str, write: bool) -> int:
+    """Sinh shot list (bible + beat + vai + nguồn) từ script + factpack; `--write` ghi DATA/shotlist/<id>.json (PR1)."""
+    from tools.long import shotlist as S
+    _, row = load(pid)
+    sl = _shotlist(pid, row)
+    for x in S.report(sl):
+        print(x)
+    errs = S.validate(sl)
+    for e in errs:
+        print(f"  !! schema: {e}")
+    if write and not errs:
+        print(f"-> {S.write(sl, DATA)}")
+    return 1 if errs else 0
+
+
 def cmd_check(pid: str, write: bool) -> int:
     _, row = load(pid)
     bad = problems(pid, row)
     for x in bad:
         print(f"  !! {x}")
+    try:   # PR1: chỉ IN bảng vai (cảnh báo), không chặn; lỗi shotlist không làm hỏng check.
+        from tools.long import shotlist as S
+        for x in S.report(_shotlist(pid, row)):
+            print(f"  {x}")
+    except Exception as e:  # noqa: BLE001
+        print(f"  (shotlist bỏ qua: {e})")
     print(f"{pid}: {'CHƯA sẵn sàng render' if bad else 'phần hình sẵn sàng render'}")
     return 1 if bad else 0
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["check", "relink", "clean", "mix", "fill", "clips", "todo", "reshoot"])
+    ap.add_argument("cmd", choices=["check", "relink", "clean", "mix", "fill", "clips", "todo", "reshoot", "shotlist"])
     ap.add_argument("plan_id")
     ap.add_argument("--write", action="store_true")
     a = ap.parse_args(argv)
     return {"check": cmd_check, "relink": cmd_relink, "clean": cmd_clean, "mix": cmd_mix, "fill": cmd_fill, "clips": cmd_clips,
-            "todo": cmd_todo, "reshoot": cmd_reshoot}[a.cmd](a.plan_id, a.write)
+            "todo": cmd_todo, "reshoot": cmd_reshoot, "shotlist": cmd_shotlist}[a.cmd](a.plan_id, a.write)
 
 
 if __name__ == "__main__":
