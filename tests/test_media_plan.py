@@ -413,3 +413,32 @@ def test_reshoot_with_shotlist_bumps_reshoot_n_and_trashes_beat_image(repo, monk
     assert PB.reshoot_prefix(b2b["role"], 1) in prompts[n2]
     assert PB.reshoot_prefix(b1["role"], 0) not in prompts[n1] and PB.reshoot_prefix(b1["role"], 1) not in prompts[n1]
     assert not (repo / "output/cl_staging/grokbot/fs_t/prompt.md").read_text(encoding="utf-8").count("Reshoot")
+
+
+def test_muse_dup_rotates_thread_and_retries_once(tmp_path, monkeypatch):
+    """29/11: cùng luồng Muse gửi lại nguyên ảnh cũ ("TRÙNG" 91/207) -> mở luồng mới và thử lại ngay."""
+    import json as _json
+    monkeypatch.setattr(MU, "TMP", tmp_path / "tmp")
+    monkeypatch.setattr(MU, "MEDIA", tmp_path / "media")
+    monkeypatch.setattr(MU, "thread_id", lambda: "t0")
+    monkeypatch.setattr(MU.time, "sleep", lambda s: None)
+    monkeypatch.setattr(MU, "ROTATE_EVERY", 0)
+    state = {"sent": [], "threads": []}
+    def fake_cli(*a, timeout=120):
+        if a[0] == "session-start":
+            state["threads"].append(f"t{len(state['threads']) + 1}")
+            return _json.dumps({"session_id": state["threads"][-1]})
+        if a[0] == "send":
+            state["sent"].append(a[2]); return ""
+        if a[0] == "files":
+            return _json.dumps([{"seq": len(state["sent"]), "kind": "image", "message_id": "m"}] if state["sent"] else [])
+        if a[0] == "download":
+            out = Path(a[a.index("-o") + 1]); out.mkdir(parents=True, exist_ok=True)
+            red = len(state["sent"]) <= 2          # luồng cũ trả lại cùng ảnh đỏ cho ảnh thứ hai
+            Image.new("RGB", (64, 36), (200, 0, 0) if red else (0, 0, 200)).save(out / f"x{len(state['sent'])}.png")
+        return ""
+    monkeypatch.setattr(MU, "cli", fake_cli)
+    todo = tmp_path / "todo.txt"; todo.write_text("fs_t/ai_001 | a\nfs_t/ai_002 | b\n", encoding="utf-8")
+    assert MU.main([str(todo)]) == 0
+    assert (tmp_path / "media/fs_t/ai_002.png").exists()
+    assert state["threads"] == ["t1"] and state["sent"][-1] == "t1"   # ảnh 2 vẽ lại trên luồng mới
