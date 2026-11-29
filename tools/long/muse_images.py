@@ -109,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     items = parse_todo(Path(a.todo).read_text(encoding="utf-8").splitlines())
     limit = a.limit if a.limit is not None else len(items)
     thread = thread_id()
-    TMP.mkdir(parents=True, exist_ok=True)
+    (TMP / "_saved").mkdir(parents=True, exist_ok=True)
     dups, used_seq, done, fails = DupIndex(), set(), 0, 0
     from PIL import Image
     for key, name, prompt in items:
@@ -160,6 +160,9 @@ def main(argv: list[str] | None = None) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         im.save(out)
         dups.add(out.parent, digest)
+        # Dọn thư mục tải tạm: để lại thì lần tạo lại cùng tên (ảnh đã chuyển vào Thùng rác) dùng luôn file cũ
+        # mà không gửi prompt mới -- "OK 0s" với ảnh cũ (29/11: 18 ảnh cold open C27 dính).
+        shutil.move(str(d), str(TMP / "_saved" / f"{d.name}_{int(time.time())}")) if d.exists() else None
         done += 1
         print(f"{time.strftime('%H:%M')} {key}/{name} OK {time.time() - t0:.0f}s", flush=True)
     print(f"MUSE_DONE ok={done} lỗi={fails}", flush=True)
