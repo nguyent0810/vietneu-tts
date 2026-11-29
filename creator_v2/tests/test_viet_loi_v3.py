@@ -132,3 +132,12 @@ def test_save_json_drops_root_backref(tmp_path):
     V.save_json(f, root)
     import json as _j
     assert _j.loads(f.read_text(encoding="utf-8")) == {"v2": {"x": 1}, "v3": {"chat": "", "parts": []}}
+
+
+def test_cach_kenh_cl_mim_ck_have_descriptions():
+    """PO 29/11: cách kịch tính mới cho CL/MIM/CK, mọi mã phải có mô tả."""
+    desc = V.cach_descriptions()
+    for ch in ("CL", "MIM", "CK"):
+        assert len(V.CACH_KENH[ch]) >= 9
+        for c in V.CACH_KENH[ch]:
+            assert c in desc, (ch, c)

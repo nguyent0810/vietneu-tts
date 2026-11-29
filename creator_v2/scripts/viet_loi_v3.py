@@ -50,6 +50,7 @@ EXTRA = {
     "HAI_PHIA": "Kể song song kẻ gây án và người truy tìm rồi cho hai mạch gặp nhau.",
     "TAI_SAO_LAI_SAI": "Mở bằng kết quả hỏng, đi ngược từng quyết định tới gốc, mỗi lớp lật nghĩa lớp trước.",
     "MOT_NGUOI_MOT_QUYET_DINH": "Một người giả định đứng trước một lựa chọn, mỗi lớp là một thứ phải cân; kết trả bằng câu \"cái cân của bạn nằm ở đâu\".",
+    "DONG_HO_DEM_NGUOC": "Mở ở khoảnh khắc ngay trước thảm hoạ; lùi về những ngày, giờ trước đó theo đồng hồ đếm ngược, mỗi mốc là một cơ hội bị bỏ lỡ; cao trào quay lại đúng khoảnh khắc mở.",
 }
 RECENT_N = 5   # không lặp cách chính của 5 bài gần nhất cùng kênh
 CACH_KENH = {
@@ -59,9 +60,12 @@ CACH_KENH = {
     "BUD": ["VONG_MO", "VAT_XUYEN_SUOT", "NGHICH_LY", "HOI_DAP", "CAU_CHUYEN_DOI_NGUOI", "HAI_CAU_CHUYEN_SOI_NHAU",
             "HANH_TRINH", "THOI_GIAN", "LAT_NGUOC_NIEM_TIN", "DIEU_TRA", "LOI_THACH", "HAI_TUONG_LAI",
             "GIAI_MA_CAU_XUA", "CAI_GIA_AN"],
-    "CL": ["HANH_TRINH", "THOI_GIAN", "VONG_MO", "NGHICH_LY", "VAT_XUYEN_SUOT", "CAI_GIA_TUNG_BUOC", "HAI_PHIA"],
-    "MIM": ["NGHICH_LY", "VONG_MO", "THOI_GIAN", "HOI_DAP", "VAT_XUYEN_SUOT", "HANH_TRINH", "TAI_SAO_LAI_SAI"],
-    "CK": ["HOI_DAP", "NGHICH_LY", "VONG_MO", "VAT_XUYEN_SUOT", "MOT_NGUOI_MOT_QUYET_DINH"],
+    "CL": ["HANH_TRINH", "THOI_GIAN", "VONG_MO", "NGHICH_LY", "VAT_XUYEN_SUOT", "CAI_GIA_TUNG_BUOC", "HAI_PHIA",
+           "DIEU_TRA", "CAI_GIA_AN", "DONG_HO_DEM_NGUOC"],
+    "MIM": ["NGHICH_LY", "VONG_MO", "THOI_GIAN", "HOI_DAP", "VAT_XUYEN_SUOT", "HANH_TRINH", "TAI_SAO_LAI_SAI",
+            "DIEU_TRA", "CAI_GIA_AN", "LAT_NGUOC_NIEM_TIN", "DONG_HO_DEM_NGUOC"],
+    "CK": ["HOI_DAP", "NGHICH_LY", "VONG_MO", "VAT_XUYEN_SUOT", "MOT_NGUOI_MOT_QUYET_DINH",
+           "CAI_GIA_AN", "LAT_NGUOC_NIEM_TIN", "HAI_TUONG_LAI", "THAY_KE_CA"],
 }
 
 
