@@ -173,7 +173,7 @@ def test_malformed_media_counts_as_bare(repo):
 
 def test_mix_builds_factpack_elements_years_timeline_and_wheel(repo):
     fact = """| Năm sinh | Can chi | Tuổi mụ | Nạp âm sinh | Quan hệ nạp âm với năm | Sao nam / hạn | Sao nữ / hạn | Kim Lâu | Hoang Ốc | Tam Tai | Quan hệ chi với Mùi | Thái Tuế |
-| 1986 | Bính Dần | 42 | Lư Trung Hỏa | khắc Thiên Hà Thủy | La Hầu / Tam Kheo | Kế Đô / Ngũ Mộ | phạm | tốt | — | tam hợp | — |
+| 1986 | Bính Dần | 42 | Lư Trung Hỏa | khắc Thiên Hà Thủy | La Hầu / Tam Kheo | Kế Đô / Ngũ Mộ | phạm | tốt | — | — | — |
 - 1986: Tết 1986-02-09; sinh 1986-01-01–1986-02-08 thuộc Ất Sửu.
 - 1987: Tết 1987-01-29; sinh 1987-01-01–1987-01-28 thuộc Bính Dần.
 - 1988: Tết 1988-02-17; sinh 1988-01-01–1988-02-16 thuộc Đinh Mão.
@@ -280,7 +280,7 @@ def test_mix_wraps_factpack_keyword_and_calls_offline_stock_selector(repo, monke
 
 
 def test_mix_builds_years_card_from_factpack_row():
-    fact = "| Năm sinh | Can chi | Tuổi mụ | Nạp âm sinh | Quan hệ nạp âm với năm | Sao nam / hạn | Sao nữ / hạn | Kim Lâu | Hoang Ốc | Tam Tai | Quan hệ chi với Mùi | Thái Tuế |\n| 1986 | Bính Dần | 42 | Lư Trung Hỏa | khắc Thiên Hà Thủy | La Hầu / Tam Kheo | Kế Đô / Ngũ Mộ | phạm | tốt | — | tam hợp | — |"
+    fact = "| Năm sinh | Can chi | Tuổi mụ | Nạp âm sinh | Quan hệ nạp âm với năm | Sao nam / hạn | Sao nữ / hạn | Kim Lâu | Hoang Ốc | Tam Tai | Quan hệ chi với Mùi | Thái Tuế |\n| 1986 | Bính Dần | 42 | Lư Trung Hỏa | khắc Thiên Hà Thủy | La Hầu / Tam Kheo | Kế Đô / Ngũ Mộ | phạm | tốt | — | — | — |"
     row = {"script":["Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."]*16 +
            ["Thảo sinh năm 1986.", "Nam mạng gặp sao La Hầu và Kim Lâu được nêu trong bảng."] , "media":{}, "visuals":{}}
     assert M._mix_data_visuals(row, fact) == 1

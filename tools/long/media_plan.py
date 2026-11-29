@@ -9,8 +9,8 @@ không mượn ảnh "ít dùng nhất" của câu khác (nguồn ảnh lạc ng
     .venv/bin/python tools/long/media_plan.py clean L_fs_d25_c27thin [--write]  # bỏ visual rác (visual_vun)
     .venv/bin/python tools/long/media_plan.py mix   L_fs_d25_c27thin [--write]  # cảnh dữ liệu, Pexels, chữ khoá
     .venv/bin/python tools/long/media_plan.py fill  L_fs_d25_c27thin [--write]  # câu trống -> ảnh riêng của câu
-    .venv/bin/python tools/long/media_plan.py clips L_fs_d25_c27thin [--write]  # gắn clip_todo đã có file
     .venv/bin/python tools/long/media_plan.py todo  L_fs_d25_c27thin            # ghi danh sách ảnh cần tạo
+    .venv/bin/python tools/long/media_plan.py clips L_fs_d25_c27thin [--write]  # gắn clip_todo đã có file
     .venv/bin/python tools/long/media_plan.py reshoot L_fs_d25_c27thin [--write] # xử lý ảnh gần giống
 
 Thứ tự: relink -> clean -> mix -> fill -> todo -> clips -> check.
@@ -492,8 +492,8 @@ def cmd_mix(pid: str, write: bool) -> int:
     made = _mix_data_visuals(row, _factpack(pid))
     # Existing helper owns stock query policy, Pexels metadata, exclusions and share cap.
     spans, timing = line_spans(row)
-    if "media_mix" not in row: row["media_mix"] = {"enabled":True,"stock_video_share":.08,"stock_image_share":.07,"concept_broll":True,"max_stock_run":2}
-    else: row["media_mix"] = {**(row.get("media_mix") or {}), "stock_video_share":.08,"stock_image_share":.07,"concept_broll":True,"max_stock_run":2}
+    defaults = {"enabled":True,"stock_video_share":.08,"stock_image_share":.07,"concept_broll":True,"max_stock_run":2}
+    row["media_mix"] = {**defaults, **(row.get("media_mix") or {})}
     enrich_stock(row, row.get("series", "fs"), spans)
     # Highlight one existing factpack term per eligible line, without altering spoken text.
     fact = _factpack(pid)
@@ -511,12 +511,20 @@ def cmd_mix(pid: str, write: bool) -> int:
     last = 0
     keyword_cap = max(1, round(.09 * len(row.get("script") or [])))
     keyword_count = sum("**" in str(x) and not is_heading(str(x)) for x in row.get("script") or [])
+    marked_count = 0
+    script_stamp = DATA / "out" / f"{pid}.script.sha1"
+    can_mark_script = not script_stamp.exists()
     for i, line in enumerate(row.get("script") or [], 1):
         spoken_before = " ".join(str(x).replace("**", "") for x in row["script"][:i-1])
         if is_heading(line) or "**" in line or len(re.findall(r"\b[\wÀ-ỹ]+\b", spoken_before))/185*60 < 40 or str(i) in (row.get("visuals") or {}): continue
         m = kws.search(line)
-        if m and m.group(0).casefold() in fact.casefold() and i > last + 1 and keyword_count < keyword_cap:
-            row["script"][i-1] = line[:m.start()] + "**" + m.group(0) + "**" + line[m.end():]; last = i; keyword_count += 1
+        if (can_mark_script and m
+                and m.group(0).casefold() in fact.casefold() and i > last + 1 and keyword_count < keyword_cap):
+            row["script"][i-1] = _mark_keyword(line, m.start(), m.end()); last = i; keyword_count += 1; marked_count += 1
+    if not can_mark_script and keyword_cap:
+        print(f"!! {pid}: mix bỏ qua chữ khoá vì đã có cache TTS")
+    elif marked_count:
+        print(f"!! {pid}: mix đã đổi script bằng **chữ khoá**; hf_voice.clean() bỏ dấu khi đọc, nhưng hf_batch_render băm script thô nên cache TTS sẽ bị làm mới")
     after = _mix_shares(row)
     if after["cảnh HF"] < .10: print(f"!! media_mix visual: cảnh dữ liệu {after['cảnh HF']:.1%}; thiếu câu có factpack phù hợp")
     if after["chữ khoá"] < .08: print(f"!! media_mix text: chữ khoá {after['chữ khoá']:.1%}; thiếu thuật ngữ factpack phù hợp")
@@ -524,6 +532,13 @@ def cmd_mix(pid: str, write: bool) -> int:
     print(f"{pid}: mix visuals +{made}; before {before}; after {after}")
     if write: save(pid, data)
     return 0
+
+
+def _mark_keyword(line: str, start: int, end: int) -> str:
+    """Mark an inline keyword, leaving a whole-line match as prose, not a chapter heading."""
+    if not line[:start].strip() and not line[end:].strip():
+        return line
+    return line[:start] + "**" + line[start:end] + "**" + line[end:]
 
 
 def _mix_shares(row):
@@ -583,7 +598,9 @@ def cmd_reshoot(pid: str, write: bool) -> int:
 def _line_of(row: dict, ref) -> int | None:
     if str(ref).isdigit():
         return int(ref)
-    return next((i for i, s in enumerate(row.get("script") or [], 1) if s.strip() == str(ref).strip()), None)
+    norm = lambda s: " ".join(str(s).replace("**", "").split())
+    target = norm(ref)
+    return next((i for i, s in enumerate(row.get("script") or [], 1) if norm(s) == target), None)
 
 
 def cmd_clips(pid: str, write: bool) -> int:
@@ -608,7 +625,7 @@ def cmd_clips(pid: str, write: bool) -> int:
     print(f"{pid}: gắn clip {done}" + (f" | chờ {wait}" if wait else ""))
     if write and done:
         save(pid, data)
-    return 0
+    return 1 if wait else 0
 
 
 def todo_lines(pid: str, row: dict) -> list[str]:
@@ -622,6 +639,14 @@ def todo_lines(pid: str, row: dict) -> list[str]:
         names = by_line.get(i, [])
         if names and not any((rel / f"{n}.png").is_file() for n in names):
             need.append(names[0])
+    # Flow clips.md declares its mandatory opening frame independently of media occupancy.
+    clips_md = GROK / key_of(pid) / "clips.md"
+    if clips_md.exists():
+        text = clips_md.read_text(encoding="utf-8")
+        for name in re.findall(r"Khung đầu\s+`?(ai_\w+\.png)`?", text):
+            stem = Path(name).stem
+            if not (rel / name).is_file():
+                need.append(stem)
     for spec in (row.get("media") or {}).values():
         if isinstance(spec, dict):
             for x in shots(spec):

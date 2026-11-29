@@ -1,5 +1,8 @@
+import shutil
 import subprocess
 import sys
+
+import pytest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "publish"))
@@ -13,6 +16,7 @@ def _quiet_mp4(path: Path, volume: float) -> Path:
     return path
 
 
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="CI không có ffmpeg")
 def test_quiet_short_is_blocked_then_fixed(tmp_path):
     src = _quiet_mp4(tmp_path / "q.mp4", 0.05)
     assert SL.assert_ok(src) is not None                      # quá nhỏ -> uploader chặn
