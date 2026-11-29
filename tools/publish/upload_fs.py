@@ -134,7 +134,9 @@ def main() -> int:
 
     rows = []
     for f in sorted(glob.glob(str(HERE / "plan_*.json"))):
-        rows += json.loads(Path(f).read_text(encoding="utf-8"))
+        data = json.loads(Path(f).read_text(encoding="utf-8"))
+        # Plan khuôn/chờ (dict, phần tử không có id) không phải danh sách bài -- bỏ qua thay vì KeyError (28–29/11).
+        rows += [r for r in (data if isinstance(data, list) else []) if isinstance(r, dict) and r.get("id")]
     # 03/11: builder sinh lại plan_*.json làm mất trường đóng gói Lead điền tay (0000b, 0001b).
     # Đóng gói nằm riêng ở packaging/<id>.json và được gộp vào lúc đăng; trường trong sidecar thắng.
     for r in rows:
