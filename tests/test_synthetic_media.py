@@ -1,3 +1,4 @@
+import sys
 """GH-458 / 081: real upload entry points, fake auth and HTTP only."""
 import argparse
 import copy
@@ -163,6 +164,9 @@ def test_plan_to_actual_upload_body(fake_youtube, monkeypatch, tmp_path, module,
     monkeypatch.setattr(argparse.ArgumentParser, "parse_args", lambda *a, **k: args)
     import hf_coverage
     monkeypatch.setattr(hf_coverage, "occupied_slots", lambda *a: set())
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "publish"))
+    import short_loudness
+    monkeypatch.setattr(short_loudness, "assert_ok", lambda *a, **k: None)  # mp4 giả: coi như đạt độ to
     disclaimer = {"bud": "Nội dung suy ngẫm, không thay cho việc học Phật pháp trực tiếp với thầy và tăng đoàn.",
                   "fs": "Kiến thức truyền thống, để tham khảo — không phải kết luận khoa học."}[series]
     if module is upload_long:
