@@ -160,3 +160,17 @@ Builder của ba kênh này là `creator_v2/motion/stier/build.py`, không phả
 - **Cổng tự động**: `short_retention()` trong `creator_v2/motion/stier/script_lint.py`, chạy ở `build.py --preflight`. Theo chuẩn chung 075b (#471, chủ kênh 17/11): `hook_kind`, câu 1 ≤ 9 từ, câu hỏi trong 3 giây đầu chỉ là CẢNH BÁO; chỉ chặn tiêu đề > 60 ký tự và cảnh mở chữ trần/logo (Short hẹn từ 01/12). Chất lượng hook do người soát, không do regex.
 - **Đợt đầu theo luật này**: dựng 1 Short mẫu mỗi kênh cho chủ kênh duyệt rồi mới làm cả loạt.
 - **Đo**: so CTR và % xem tiếp ở giây 3 với baseline 28 ngày tháng 11 của kênh; nhật ký đổi tiêu đề ở `creator_v2/output/retitle/applied.jsonl`.
+
+## Khoá nội dung Short đã duyệt + cổng đăng + sổ hero (PR8, 29/11/2026)
+Sự cố bud001c: builder ngoài git sửa 8 ảnh nền nhưng SINH LẠI kịch bản/tiêu đề cả 62 bài, chỉ render 8 → 54 video lệch packaging.
+Luật cho thợ (BUD ai_cards/statue_cards và mọi Short có plan đã duyệt):
+1. Plan đã duyệt là nguồn sự thật. Builder ghi plan bằng `tools.short.frozen_plan.guard_write_plan(rows, plan, channel=, packaging_dir=)`
+   thay `shortbuild.plan.write_plan`: row có `approved: true`/`content_sha1` mà script/title/packaging đổi → `FrozenContentError`, không ghi.
+2. Render lại MỘT bài: `row = frozen_plan.row_for_render(plan, rid, packaging_dir)` → dựng từ đúng row đó, rồi
+   `frozen_plan.stamp_render(out_dir, rid, row)` ghi `content_sha1` vào `out/<rid>.render.json`. Không chạy lại bước viết lời.
+3. Lead duyệt lô: `.venv/bin/python -m tools.short.frozen_plan freeze <plan> --approve [--ids a,b]`; kiểm lệch:
+   `… frozen_plan report <plan>` (khớp / LỆCH / chưa có sidecar).
+4. `upload_bud` / `upload_fs` tự CHẶN bài có sidecar `content_sha1` khác plan/packaging hiện tại (in `CHẶN nội dung lệch video`).
+5. Hero BUD: trước khi tạo ảnh nền, `.venv/bin/python -m tools.short.hero_ledger check bud <plan>` (dHash ≤ 10 bit so 8 short gần
+   nhất cùng kênh và trong lô → đổi ảnh); prompt nền ghép từ bible tối thiểu `hero_ledger.hero_prompt(row)` (Ấn Độ cổ, trang nghiêm,
+   cấm con giáp/đồ hiện đại/chữ); sau duyệt `… hero_ledger record bud <plan>`. FS bảng tra không dùng lớp này.

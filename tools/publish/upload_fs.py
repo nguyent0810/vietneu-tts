@@ -103,6 +103,13 @@ HASHTAGS = ["#Shorts", "#phongthủy", "#tửvi"]
 CTA = "Nhà bạn hay tuổi bạn thế nào? Để lại một dòng bình luận, mình sẽ đọc hết."
 
 
+def content_gate(r: dict) -> str | None:
+    """PR8: None = nội dung plan/packaging khớp video đã render (hoặc video render bằng builder chưa khoá); chuỗi = lý do chặn.
+    Tự gộp `packaging/<id>.json` nên đúng cả khi gọi trước/sau bước `r.update(sidecar)` của main()."""
+    from tools.short.frozen_plan import upload_block_reason
+    return upload_block_reason(OUT, r, packaging_dir=HERE / "packaging")
+
+
 def description(r: dict) -> str:
     # Short v2 (04/10/2026): dòng đầu = câu trả lời một câu + hashtag có dấu (kiểu bài nguồn ngoài có
     # lượt đăng ký/1k view gấp đôi), thêm lời mời bình luận. Row cũ không có `insight` giữ khuôn cũ.
@@ -203,6 +210,13 @@ def main() -> int:
         loud = loud_ok(mp4) if mp4.exists() else None
         if loud:
             print(f"       CHẶN độ to: {loud}")
+            if args.confirm:
+                continue
+        # Cổng nội dung (PR8, sự cố bud001c 29/11): render.json có content_sha1 mà plan/packaging hiện tại khác -> không đăng
+        # tiêu đề/lời lệch video. Chưa có sha (builder cũ) thì giữ hành vi cũ.
+        frozen = content_gate(r)
+        if frozen:
+            print(f"       CHẶN nội dung lệch video: {frozen}")
             if args.confirm:
                 continue
         would_post += 1
