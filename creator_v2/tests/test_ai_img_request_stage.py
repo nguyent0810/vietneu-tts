@@ -12,6 +12,15 @@ request = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(request)
 
 
+def png(shade: int) -> bytes:
+    """PNG thật 4x4: file chia sẻ giờ phải qua PIL verify() mới tính là đã về."""
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 4), (shade, shade, shade)).save(buf, "PNG")
+    return buf.getvalue()
+
+
 @pytest.fixture
 def setup_request(monkeypatch, tmp_path):
     root = tmp_path / "repo"
@@ -39,9 +48,9 @@ def test_stages_payload_and_copies_only_requested_images(setup_request, monkeypa
     def fake_urlopen(req, timeout):
         captured.update(json.loads(req.data))
         out = share / "topic/out"
-        (out / "ai_01.png").write_bytes(b"replacement")
-        (out / "ai_02.png").write_bytes(b"new")
-        (out / "ai_99.png").write_bytes(b"unrequested")
+        (out / "ai_01.png").write_bytes(png(1))
+        (out / "ai_02.png").write_bytes(png(2))
+        (out / "ai_99.png").write_bytes(png(99))
         response = Mock()
         response.__enter__ = Mock(return_value=Mock(status=200))
         response.__exit__ = Mock(return_value=False)
@@ -54,7 +63,7 @@ def test_stages_payload_and_copies_only_requested_images(setup_request, monkeypa
     assert captured["prompt_file"] == str((share / "topic/ai_prompts.md").resolve())
     assert captured["output_dir"] == str((share / "topic/out").resolve())
     assert (dest / "ai_01.png").read_bytes() == b"existing"
-    assert (dest / "ai_02.png").read_bytes() == b"new"
+    assert (dest / "ai_02.png").read_bytes() == png(2)
     assert (share / "topic/out/ai_02.png").exists()
     assert not (dest / "ai_99.png").exists()
     run.assert_called_once()
@@ -65,7 +74,7 @@ def test_no_send_waits_and_copies_without_credentials(setup_request, monkeypatch
     out = share / "topic/out"
     out.mkdir(parents=True)
     for name in ("ai_01.png", "ai_02.png"):
-        (out / name).write_bytes(name.encode())
+        (out / name).write_bytes(png(int(name[3:5])))
     monkeypatch.delenv("GROKBOT_WEBHOOK_URL")
     monkeypatch.delenv("GROKBOT_WEBHOOK_KEY")
     send = Mock(side_effect=AssertionError("webhook must not be called"))
@@ -73,7 +82,7 @@ def test_no_send_waits_and_copies_without_credentials(setup_request, monkeypatch
     monkeypatch.setattr(sys, "argv", ["ai_img_request.py", "topic", "--no-send", "--wait", "1"])
     assert request.main() == 0
     send.assert_not_called()
-    assert (root / "motion/hf/assets/long/topic/img/ai/ai_02.png").read_bytes() == b"ai_02.png"
+    assert (root / "motion/hf/assets/long/topic/img/ai/ai_02.png").read_bytes() == png(2)
     run.assert_called_once()
 
 
@@ -87,7 +96,7 @@ def test_both_kinds_send_and_crop(setup_request, monkeypatch):
         out = share / "topic/out"
         if payload["task"] == "generate_images":
             for name in ("ai_01.png", "ai_02.png"):
-                (out / name).write_bytes(b"image")
+                (out / name).write_bytes(png(7))
         else:
             (out / "vid_01.mp4").write_bytes(b"original")
         response = Mock()

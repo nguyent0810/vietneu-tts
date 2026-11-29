@@ -25,6 +25,15 @@ def load():
     return module
 
 
+def png(shade: int) -> bytes:
+    """PNG thật 4x4: file chia sẻ giờ phải qua PIL verify() mới tính là đã về."""
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (4, 4), (shade, shade, shade)).save(buf, "PNG")
+    return buf.getvalue()
+
+
 def test_redo_archives_both_copies_and_only_requests_redo(tmp_path, monkeypatch):
     mod = load()
     monkeypatch.setattr(mod, "ROOT", tmp_path)
@@ -40,7 +49,7 @@ def test_redo_archives_both_copies_and_only_requests_redo(tmp_path, monkeypatch)
     shared.mkdir(parents=True)
     for name in ("ai_01.png", "ai_02.png", "ai_03.png"):
         (out / name).write_bytes(b"local-old")
-        (shared / name).write_bytes(b"shared-old")
+        (shared / name).write_bytes(png(1))
     sent = []
 
     class Response:
@@ -53,7 +62,7 @@ def test_redo_archives_both_copies_and_only_requests_redo(tmp_path, monkeypatch)
     def send(request, timeout):
         sent.append(json.loads(request.data))
         for name in ("ai_01.png", "ai_03.png"):
-            (shared / name).write_bytes(b"new")
+            (shared / name).write_bytes(png(2))
         return Response()
 
     monkeypatch.setattr(mod.urllib.request, "urlopen", send)
@@ -64,10 +73,10 @@ def test_redo_archives_both_copies_and_only_requests_redo(tmp_path, monkeypatch)
     assert len(sent) == 1
     assert "ai_01.png, ai_03.png" in sent[0]["instructions"]
     assert "ai_02.png" not in sent[0]["instructions"]
-    for directory, old in ((out, b"local-old"), (shared, b"shared-old")):
+    for directory, old in ((out, b"local-old"), (shared, png(1))):
         for name in ("ai_01.png", "ai_03.png"):
             assert next((directory / "_old").glob(f"*/{name}")).read_bytes() == old
-            assert (directory / name).read_bytes() == b"new"
+            assert (directory / name).read_bytes() == png(2)
         assert (directory / "ai_02.png").read_bytes() == old
 
 
