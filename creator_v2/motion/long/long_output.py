@@ -105,11 +105,22 @@ def begin_run(od: Path) -> dict:
     return m
 
 
-def finish_ok(od: Path, m: dict, chapters: dict) -> None:
+def chapter_inputs(sd: Path, od: Path, names) -> dict:
+    """sha256 của nguồn từng chương lúc final: chNN.json (lời + cảnh), voice.wav, timing.json. File thiếu = "missing"."""
+    out = {}
+    for name in names:
+        files = {"spec": sd / f"{name}.json", "voice": od / name / "voice.wav", "timing": od / name / "timing.json"}
+        out[name] = {k: (sha256(p) if p.is_file() else "missing") for k, p in files.items()}
+    return out
+
+
+def finish_ok(od: Path, m: dict, chapters: dict, inputs: dict | None = None) -> None:
     fin, cap = od / "final.mp4", od / "captions.vi.srt"
     m = {**m, "state": "ok", "finished_at": _now(), "error": None, "chapters": chapters,
          "final": {"size": fin.stat().st_size, "sha256": sha256(fin)},
          "captions": {"size": cap.stat().st_size, "sha256": sha256(cap)}}
+    if inputs is not None:      # manifest cũ không có khoá này: input_problems chỉ cảnh báo
+        m["inputs"] = inputs
     _write_manifest(od, m)
 
 
@@ -153,6 +164,32 @@ def final_problems(od: Path, full: bool = False) -> list[str]:
     return bad
 
 
+def input_problems(od: Path, sd: Path) -> tuple[list[str], list[str]]:
+    """(lỗi chặn, cảnh báo): final.mp4 còn khớp chNN.json / voice / timing lúc dựng không.
+
+    Các cổng nội dung lúc đăng (floor, factcheck, Bundle) đọc chNN.json HIỆN TẠI; sửa chương sau final mà không
+    render lại thì mọi cổng qua trên chữ mới còn video vẫn là bản cũ. Manifest dựng trước 29/11/2026 không có
+    `inputs`: cảnh báo một dòng rồi cho qua (không bắt dựng lại final đã có)."""
+    mf = od / MANIFEST
+    if not mf.exists():
+        return [], [f"{od.name}: không có {MANIFEST} (final dựng trước GH-170), không kiểm được chương có bị sửa sau final"]
+    try:
+        m = json.loads(mf.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [], []      # final_problems đã báo manifest hỏng
+    want = m.get("inputs")
+    if not isinstance(want, dict):
+        return [], [f"{od.name}: {MANIFEST} kiểu cũ (chưa ghi sha chNN.json/voice/timing), không kiểm được chương có bị sửa sau final"]
+    label = {"spec": "{name}.json (lời/cảnh)", "voice": "voice.wav", "timing": "timing.json"}
+    cur, bad = chapter_inputs(sd, od, list(want)), []
+    for name, files in want.items():
+        changed = [label[k].format(name=name) for k in label if k in files and files[k] != cur[name][k]]
+        if changed:
+            bad.append(f"chương {name}: {', '.join(changed)} đã đổi sau lượt final — final.mp4 là bản cũ; "
+                       "chạy lại html → render → final")
+    return bad, []
+
+
 if __name__ == "__main__":
     ROOT = Path(__file__).resolve().parents[2]
     sys.path.insert(0, str(ROOT))
@@ -161,6 +198,10 @@ if __name__ == "__main__":
     if len(sys.argv) != 3 or sys.argv[1] != "check":
         raise SystemExit(__doc__)
     probs = final_problems(ROOT / "output" / "long" / sys.argv[2], full=True)
+    _bad, _warn = input_problems(ROOT / "output" / "long" / sys.argv[2], ROOT / "data" / "long" / sys.argv[2])
+    probs += _bad
+    for w in _warn:
+        print("  ! WARNING", w)
     for p in probs:
         print("  LỖI", p)
     print("final hợp lệ" if not probs else "final KHÔNG hợp lệ")

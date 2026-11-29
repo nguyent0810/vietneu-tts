@@ -12,7 +12,9 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from factory.console import utf8_console
+import sheet_stamp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 W, H = 1920, 1080  # kích thước canvas của casewide.js
@@ -67,8 +69,21 @@ def uses_hash(uses: list[dict]) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def assets_hash(data: Path, out: Path, uses: list[dict]) -> str:
+    """Băm BYTE của từng file ảnh đang dùng + nguồn spec.imgs[key]: ảnh bị thay dưới cùng key làm dấu hết hiệu lực."""
+    spec = json.loads((data / "spec.json").read_text(encoding="utf-8"))
+    imgs = spec.get("imgs") or {}
+    items = [[key, json.dumps(imgs.get(key), ensure_ascii=False, sort_keys=True), sheet_stamp.file_sha(_image_path(out, key))]
+             for key in sorted({u["key"] for u in uses})]
+    return sheet_stamp.items_hash(items)
+
+
 def ok_path(out: Path) -> Path:
     return out / "qa_imgs.ok"
+
+
+def record_path(out: Path) -> Path:
+    return out / "qa_imgs.sheet.json"
 
 
 def mark_ok(topic: str, data: Path | None = None, out: Path | None = None) -> Path:
@@ -79,8 +94,15 @@ def mark_ok(topic: str, data: Path | None = None, out: Path | None = None) -> Pa
     sheet = out / "qa_imgs.jpg"
     if not sheet.exists():
         raise SystemExit(f"thiếu {sheet} -- chạy python motion/long/img_sheet.py {topic}, xem tờ rồi mới thêm --ok")
+    uses = image_uses(data)
+    used, assets = uses_hash(uses), assets_hash(data, out, uses)
+    bad, warn = sheet_stamp.record_problem(record_path(out), used, assets, f"python motion/long/img_sheet.py {topic}")
+    if bad:      # --ok không được biến một tờ cũ thành dấu cho cảnh/file chưa ai xem
+        raise SystemExit(f"{topic}: chưa ghi dấu: {bad}")
+    if warn:
+        print(f"  ! WARNING {warn}", flush=True)
     path = ok_path(out)
-    path.write_text(uses_hash(image_uses(data)) + "\n", encoding="utf-8")
+    sheet_stamp.write_stamp(path, used, assets)
     print(f"{path}  (đã ghi dấu sau khi soát)")
     return path
 
@@ -218,6 +240,8 @@ def render_sheet(topic: str, data: Path | None = None, out: Path | None = None) 
         path = out / ("qa_imgs.jpg" if n == 1 else f"qa_imgs_p{n}.jpg")
         sheet.save(path, quality=92, subsampling=0)
         paths.append(path)
+    # Sổ tờ: tờ này vẽ từ danh sách dùng + file nào. `--ok` so sổ với hiện trạng trước khi ghi dấu.
+    sheet_stamp.write_record(record_path(out), uses_hash(uses), assets_hash(data, out, uses), paths)
     for path in paths:
         print(f"{path}  ({len(cards)} ảnh) -- soát crop / người / chữ đọc được / logo")
     return paths[0]

@@ -117,11 +117,42 @@ def captions_insert(tok, vid, srt: Path, name="Tiếng Việt"):
         raise P.PublishError(f"captions HTTP {e.code}: {e.read().decode()[:400]}")
 
 
+EXIT_CAPTIONS = 3      # video đã upload nhưng phụ đề chưa lên: chạy lại đúng lệnh là đủ (result.json bỏ qua bước đã xong)
+
+
 def find_thumb(od: Path, name: str = "t1.jpg") -> Path:
     """Thumbnail: pub/<name> (C1 trở về trước, PM chép vào pub/) hoặc <topic>/<name> (thumb.py ghi thẳng, từ D1 07/10).
     Trước đây chỉ nhìn pub/ -> MIM #2 lên kênh KHÔNG có thumbnail rồi sập (retro 2 mục 19)."""
     p = od / "pub" / name
+    if (od / name).exists() and (od / f"{Path(name).stem}.thumb.json").exists():
+        return od / name      # thumb.py vừa dựng (có sổ): bản pub/ chép tay từ trước là bản cũ
     return p if p.exists() or not (od / name).exists() else od / name
+
+
+def thumb_problems(od: Path, thumb: Path, topic: str, thumbs_dir: Path | None = None) -> tuple[list[str], list[str]]:
+    """(lỗi chặn, cảnh báo): thumbnail sắp đăng có đúng là bản thumb.py dựng từ mẫu hiện tại và đã qua THUMB LINT.
+    Không có sổ tN.thumb.json (dựng trước 29/11/2026): cảnh báo một dòng, không chặn."""
+    import hashlib
+    stem = thumb.stem
+    side = od / f"{stem}.thumb.json"
+    redo = f"chạy lại `python motion/long/thumb.py {topic} {stem}`"
+    if not side.is_file():
+        return [], [f"{topic}: {thumb.name} chưa có sổ {side.name}, không kiểm được thumbnail có khớp mẫu và đã qua lint"]
+    try:
+        rec = json.loads(side.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return [f"{side.name} không đọc được ({e}); {redo}"], []
+    sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
+    if rec.get("lint") == "pending":
+        return [f"{thumb.name}: lượt dựng thumbnail gần nhất chưa xong (render hỏng?), file đang có là bản cũ; {redo}"], []
+    if rec.get("lint") != "ok" and not rec.get("allowed"):
+        return [f"{thumb.name}: THUMB LINT lỗi; sửa mẫu rồi {redo} (cố ý thì thêm --allow-thumb)"], []
+    if rec.get("jpg_sha256") != sha(thumb):
+        return [f"{thumb.name} không phải file của lượt dựng đã ghi sổ; {redo}"], []
+    template = (thumbs_dir or ROOT / "motion" / "long" / "thumbs") / str(rec.get("template") or f"{topic}_{stem}.html")
+    if template.is_file() and rec.get("template_sha256") != sha(template):
+        return [f"{thumb.name}: mẫu {template.name} đã sửa sau khi dựng thumbnail; {redo}"], []
+    return [], []
 
 
 def preflight(od: Path, thumb: Path) -> list[str]:
@@ -158,8 +189,21 @@ def main():
     if not res.get("video_id"):      # GH-170: lượt final thất bại/đang chạy thì final.mp4 còn đó KHÔNG phải kết quả -> chưa đăng, chưa vào kho
         import long_output
         _fb = long_output.final_problems(od, full=True)
+        _ib, _iw = long_output.input_problems(od, sd)      # chNN.json/voice/timing sửa sau final -> video là bản cũ
+        for _w in _iw:
+            print(f"  ! WARNING {_w}", flush=True)
+        _fb += _ib
         if _fb:
             raise SystemExit(f"KHÔNG ĐĂNG {topic}: final không hợp lệ:\n  " + "\n  ".join(_fb))
+        _sb, _sw = thumb_problems(od, thumb, topic) if thumb.exists() else ([], [])
+        if (od / "description.txt").exists():      # thiếu file thì preflight báo
+            import describe
+            _db, _dw = describe.stale_problems(topic, sd, od)
+            _sb, _sw = _sb + _db, _sw + _dw
+        for _w in _sw:
+            print(f"  ! WARNING {_w}", flush=True)
+        if _sb:
+            raise SystemExit(f"KHÔNG ĐĂNG {topic}: mô tả/thumbnail đã cũ:\n  " + "\n  ".join(_sb))
     if channels.upload_mode(ch) == "manual":
         # Kênh upload TAY (MIM): ghi kho (bundle + video + thumbnail), ghi sổ đa dạng, rồi xuất gói -- KHÔNG gọi API upload.
         b = long_bundle(topic, ch, publish_at, sd, od)
@@ -241,6 +285,7 @@ def main():
             res["captions_error"] = str(e)
             print("phụ đề LỖI:", e, flush=True)
         save()
+    captions_failed = not res.get("captions")
 
     if "--playlist" in rest and not res.get("playlist_id"):
         i = rest.index("--playlist")
@@ -273,10 +318,15 @@ def main():
         import playlists
         playlists.add_for_topic(topic, ch, tok, P, res, save)
     except Exception as e:      # noqa: BLE001
-        print(f"! playlist chưa thêm được ({e}) — chạy: python scripts/playlists.py sync --channel {ch}", flush=True)
+        print(f"! CHƯA XONG playlist theo chuỗi ({e}) — chạy: python scripts/playlists.py sync --channel {ch}", flush=True)
     import variety   # sổ đa dạng: video sau sẽ được so với video này (nhạc nền, look)
     variety.record(topic, publish_at[:10])
     print(json.dumps(res, ensure_ascii=False))
+    if captions_failed:      # các bước sau vẫn chạy hết; mã thoát riêng để chuỗi lệnh không coi lần đăng là trọn vẹn
+        again = f"python motion/long/publish_long.py {topic} {ch} {publish_at}"
+        print(f"CHƯA XONG {topic}: video {vid} đã lên (private + lịch) nhưng PHỤ ĐỀ chưa lên: {res.get('captions_error')}\n"
+              f"  chạy lại (chỉ làm bước còn thiếu, không upload lại): {again}", flush=True)
+        raise SystemExit(EXIT_CAPTIONS)
 
 
 if __name__ == "__main__":

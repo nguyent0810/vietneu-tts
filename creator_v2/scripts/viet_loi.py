@@ -225,7 +225,8 @@ def main() -> int:
     phase = ("ch00-01" if a.phase == "ch00-01" else "full") + ("_partial" if miss else "")
     out = save(ch, a.slug, phase, text)
     print(f"đã lưu {out.relative_to(ROOT)} ({len(text.split())} chữ, {len(allch)} chương)")
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "prose_to_script.py"), str(out), str(sd / "check_script.md")],
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "prose_to_script.py"), str(out), str(sd / "check_script.md"),
+                        "--overwrite", "--no-backup"],      # file kiểm tạm, ghi đè mỗi lượt
                        capture_output=True, text=True, encoding="utf-8")
     print((r.stdout + r.stderr).strip()[-1200:])
     if miss:

@@ -1,6 +1,8 @@
 """Kịch bản đã duyệt (data/long/<topic>/script.md) -> "lines" của từng chNN.json (giữ nguyên mọi khoá khác: hud, bgm, scenes…).
 
-    python motion/long/script_lines.py <topic> [--allow-repeat-line]
+    python motion/long/script_lines.py <topic> [--allow-repeat-line] [--overwrite-edits]
+
+chNN.json đã sửa tay sau lần sinh trước thì KHÔNG bị đè im lặng: in từng câu khác và dừng, trừ khi có --overwrite-edits.
 
 Quy ước script.md: "## CHnn · Tên chương"; mỗi dòng một câu; "‖" cuối dòng = nghỉ dài; "**[DIỄN Ý]**" = trích diễn ý; "[TRÍCH DỊCH]" = văn bản thật đã dịch;
 "»" = phần sau là LỜI TRÍCH (đọc giọng trích, xem build_long.QUOTE_VOICE). Dòng "a: » b" tách thành 2 câu.
@@ -11,11 +13,16 @@ nguyên văn ("Anh ta nghi ngờ." ×2 ở MIM #3) hay markup sót thì dừng, 
 Câu lặp CỐ Ý (điệp khúc kiểu "Từ địa ngục.") -> --allow-repeat-line; markup sót thì không có cờ bỏ qua.
 Cuối câu được phép có một hoặc nhiều dấu cảnh `{loại: nội dung}` (sau cả `‖`); `{pd}` = câu phỏng dựng -> cảnh của câu ấy
 mang nhãn PHỎNG DỰNG (scenekit.write). Dấu bị gỡ khỏi lời đọc
-và nằm ở `marks` của chương: `{"i": chỉ số câu, "raw": "date: 29.07.1967"}`.
+và nằm ở `marks` của chương: `{"i": chỉ số câu, "raw": "date: 29.07.1967"}`; khi ghi, `marks` vào sổ
+`data/long/<topic>/lines_src.json` (scenekit.write đọc từ đó), không vào chNN.json.
 """
+import difflib
+import hashlib
 import json
+import os
 import re
 import sys
+import uuid
 import warnings
 from pathlib import Path
 
@@ -216,19 +223,132 @@ def parse(md: str):
                 out.append({"t": parts[0]})
             q = parts[1][:1].upper() + parts[1][1:]
             out.append({"t": q, "q": 1, **({"diy": 1} if diy else {}), **({"tr": 1} if tr else {})})
-        else:
-            out.append({"t": s, **({"diy": 1} if diy else {})})
+        else:      # không có `»` (hoặc có hơn một: quote_problems báo QUOTE_MARK); nhãn TRÍCH DỊCH vẫn được giữ
+            out.append({"t": s, **({"diy": 1} if diy else {}), **({"tr": 1} if tr else {})})
         if pause:
             out[-1]["p"] = LONG_PAUSE
         cur["lines"] += out
         for mark in marks_here:
             cur["marks"].append({"i": len(cur["lines"]) - 1, "raw": mark})
     for c in chs:
+        if not c["lines"]:      # chương rỗng: quote_problems báo EMPTY_CHAPTER, không ném IndexError
+            continue
         x0 = c["lines"][0]
         if c["name"] != "ch00" and set(x0) == {"t"}:     # "Chương N. Tên." -> nghỉ để màn tên chương thở
             x0["p"] = 0.8
         c["lines"] = [x["t"] if set(x) == {"t"} else x for x in c["lines"]]
     return chs
+
+
+def quote_problems(chs) -> tuple[list[str], list[str]]:
+    """(lỗi, cảnh báo) lúc SINH lời từ script.md / văn xuôi. Không nằm trong gate(): gate còn chạy trên chNN.json
+    đã có trước mỗi lượt TTS, luật mới không được chặn các Long đang làm dở.
+
+    QUOTE_MARK: dòng có hơn một `»` -> parse() coi cả dòng là lời kể và `»` lọt vào lời đọc.
+    EMPTY_CHAPTER: chương không có câu nào. Cảnh báo: nhãn TRÍCH DỊCH trên câu không phải lời trích (thiếu `»`)."""
+    bad, warn = [], []
+    for c in chs:
+        if not c["lines"]:
+            bad.append(f"EMPTY_CHAPTER [{c['name']}] chương không có câu nào")
+        for i, x in enumerate(c["lines"]):
+            t = x if isinstance(x, str) else x["t"]
+            if "»" in t:
+                bad.append(f"QUOTE_MARK [{c['name']}] câu {i}: hơn một dấu » trên một dòng (mỗi dòng một lời trích): {t}")
+            if isinstance(x, dict) and x.get("tr") and not x.get("q"):
+                warn.append(f"QUOTE_LABEL [{c['name']}] câu {i}: [TRÍCH DỊCH] trên câu không có » (sẽ đọc bằng giọng kể): {t}")
+    return bad, warn
+
+
+# ---------------- ghi chNN.json: không đè chỉnh tay, ghi nguyên tử ----------------
+# Sổ `lines_src.json` cạnh script.md: sha của `lines` lần sinh gần nhất + dấu cảnh (`marks`) từng chương. Sổ nằm NGOÀI
+# chNN.json có chủ ý: render_key băm cả file chNN.json, thêm khoá vào đó sẽ buộc mọi chương đã render phải render lại.
+LINES_SRC = "lines_src.json"
+
+
+def lines_sha(lines) -> str:
+    raw = json.dumps(lines, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _atomic_write(path: Path, text: str) -> None:
+    tmp = path.with_name(f".{path.stem}-{uuid.uuid4().hex[:8]}{path.suffix}")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def load_lines_src(sd: Path) -> dict:
+    try:
+        return json.loads((sd / LINES_SRC).read_text(encoding="utf-8")).get("chapters", {})
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def line_diff(old, new, limit: int = 12) -> list[str]:
+    """Các câu khác nhau giữa chNN.json đang có (cũ) và bản sinh từ script.md (mới), kèm chỉ số câu."""
+    show = lambda x: json.dumps(x, ensure_ascii=False)
+    a, b = [show(x) for x in old], [show(x) for x in new]
+    rows = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        for k in range(max(i2 - i1, j2 - j1)):
+            left = a[i1 + k] if i1 + k < i2 else "(không có)"
+            right = b[j1 + k] if j1 + k < j2 else "(bị xoá)"
+            rows.append(f"câu {min(i1 + k, i2)}: {left}  ->  {right}")
+    return rows[:limit] + ([f"… và {len(rows) - limit} câu khác"] if len(rows) > limit else [])
+
+
+def write_chapters(sd: Path, chs, overwrite_edits: bool = False, say=print) -> list[tuple[str, int, int]]:
+    """Ghi `title` + `lines` vào từng chNN.json (giữ mọi khoá khác). Trả về [(tên, số câu, âm tiết)].
+
+    chNN.json đã bị sửa tay sau lần sinh trước (sha `lines` hiện có khác sổ) mà bản mới lại khác: DỪNG trước khi ghi
+    bất cứ chương nào, in từng câu sẽ mất, đòi --overwrite-edits. Chương chưa có trong sổ (sinh trước 29/11/2026):
+    chỉ in diff cảnh báo rồi ghi như cũ."""
+    side = load_lines_src(sd)
+    plans, blocked = [], []
+    for c in chs:
+        f = sd / f"{c['name']}.json"
+        raw = f.read_text(encoding="utf-8") if f.exists() else None
+        d = json.loads(raw) if raw is not None else {}
+        old = d.get("lines")
+        if old is not None and old != c["lines"]:
+            diff = line_diff(old, c["lines"])
+            stored = (side.get(c["name"]) or {}).get("sha")
+            if stored is None:
+                say(f"  ! WARNING {c['name']}: lines đang có khác bản sinh từ script.md ({len(diff)} chỗ; chương chưa có sổ nên không chặn):")
+                for row in diff:
+                    say(f"      {row}")
+            elif lines_sha(old) != stored:
+                if overwrite_edits:
+                    say(f"  ! WARNING {c['name']}: ĐÈ chỉnh tay trong chNN.json (--overwrite-edits), {len(diff)} chỗ:")
+                    for row in diff:
+                        say(f"      {row}")
+                else:
+                    blocked.append((c["name"], diff))
+        d["title"] = c["title"]
+        d["lines"] = c["lines"]
+        d.setdefault("scenes", [])
+        plans.append((c, f, raw, json.dumps(d, ensure_ascii=False, indent=1)))
+    if blocked:
+        msg = ["chNN.json đã được SỬA TAY sau lần chạy script_lines trước; chạy lại sẽ xoá các chỉnh này (cũ -> mới):"]
+        for name, diff in blocked:
+            msg.append(f"  {name}:")
+            msg += [f"    {row}" for row in diff]
+        msg.append("Chép chỉnh tay vào script.md (nghỉ dài = `‖` cuối dòng) rồi chạy lại, hoặc thêm --overwrite-edits nếu cố ý bỏ. "
+                   "Chưa ghi chương nào.")
+        raise SystemExit("\n".join(msg))
+    rows = []
+    for c, f, raw, text in plans:
+        if raw != text:      # không đổi thì không đụng file (mtime, render_key giữ nguyên)
+            _atomic_write(f, text)
+        side[c["name"]] = {"sha": lines_sha(c["lines"]), "marks": c.get("marks", [])}
+        syl = sum(len((x if isinstance(x, str) else x["t"]).split()) for x in c["lines"])
+        rows.append((c["name"], len(c["lines"]), syl))
+    _atomic_write(sd / LINES_SRC, json.dumps({"schema": 1, "chapters": side}, ensure_ascii=False, indent=1) + "\n")
+    return rows
 
 
 if __name__ == "__main__":
@@ -244,19 +364,17 @@ if __name__ == "__main__":
             warnings.warn(note, stacklevel=1)
     spec_path = sd / "spec.json"
     spec = json.loads(spec_path.read_text(encoding="utf-8")) if spec_path.exists() else {}
-    bad = gate(chs, allow_repeat="--allow-repeat-line" in sys.argv, spec=spec)
+    bad = gate(chs, allow_repeat="--allow-repeat-line" in sys.argv, spec=spec) if all(c["lines"] for c in chs) else []
+    quote_bad, quote_warn = quote_problems(chs)
+    bad = quote_bad + bad
+    for note in quote_warn:
+        print(f"  ! WARNING {note}")
     if bad:      # dừng TRƯỚC khi ghi chNN.json -> không có gì để TTS đọc nhầm
         raise SystemExit("integrity: kịch bản chưa qua cổng (sửa script.md rồi chạy lại):\n  " + "\n  ".join(bad)
                          + "\n(câu lặp cố ý: thêm --allow-repeat-line)")
     tot = 0
-    for c in chs:
-        f = sd / f"{c['name']}.json"
-        d = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-        d["title"] = c["title"]
-        d["lines"] = c["lines"]
-        d.setdefault("scenes", [])
-        f.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-        syl = sum(len((x if isinstance(x, str) else x["t"]).split()) for x in c["lines"])
+    titles = {c["name"]: c["title"] for c in chs}
+    for name, n, syl in write_chapters(sd, chs, overwrite_edits="--overwrite-edits" in sys.argv):
         tot += syl
-        print(f"{c['name']}: {len(c['lines'])} câu, {syl} âm tiết, ~{syl / 200:.1f} phút  {c['title']}")
+        print(f"{name}: {n} câu, {syl} âm tiết, ~{syl / 200:.1f} phút  {titles[name]}")
     print(f"TỔNG {sum(len(c['lines']) for c in chs)} câu, {tot} âm tiết")

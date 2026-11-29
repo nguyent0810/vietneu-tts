@@ -65,6 +65,7 @@ import idcards  # noqa: E402
 import cine_auto  # noqa: E402
 import clip_sheet  # noqa: E402
 import img_sheet  # noqa: E402
+import sheet_stamp  # noqa: E402
 import channel_table  # noqa: E402
 import pdvideo  # noqa: E402
 
@@ -96,18 +97,24 @@ def paths(topic):
 def _refuse_unreviewed_sheets(topic):
     """Dấu QA chỉ hợp lệ khi đúng với ảnh/clip mà scenes hiện đang dùng."""
     data, out = paths(topic)
-    checks = (("clip", clip_sheet.clip_uses(data), clip_sheet.uses_hash, clip_sheet.ok_path(out),
+    checks = (("clip", clip_sheet.clip_uses(data), clip_sheet, clip_sheet.ok_path(out),
                f"python motion/long/clip_sheet.py {topic}"),
-              ("ảnh", img_sheet.image_uses(data), img_sheet.uses_hash, img_sheet.ok_path(out),
+              ("ảnh", img_sheet.image_uses(data), img_sheet, img_sheet.ok_path(out),
                f"python motion/long/img_sheet.py {topic}"))
     problems = []
-    for kind, uses, hash_fn, mark, command in checks:
+    for kind, uses, sheet, mark, command in checks:
         if not uses:
             continue
-        actual = mark.read_text(encoding="utf-8").strip() if mark.exists() else ""
-        if actual != hash_fn(uses):
+        actual, assets = sheet_stamp.parse_stamp(mark.read_text(encoding="utf-8") if mark.exists() else "")
+        redo = f"Chạy `{command}`, mở tờ soát, rồi chạy `{command} --ok`."
+        if actual != sheet.uses_hash(uses):
             state = "thiếu dấu" if not actual else "dấu đã cũ (cảnh đã đổi sau khi soát)"
-            problems.append(f"{kind}: {state}. Chạy `{command}`, mở tờ soát, rồi chạy `{command} --ok`.")
+            problems.append(f"{kind}: {state}. {redo}")
+        elif assets is None:     # dấu ghi trước 29/11/2026: chỉ phủ danh sách dùng, không phủ nội dung file -> không chặn
+            print(f"  ! WARNING {kind}: dấu QA kiểu cũ, chưa gắn với nội dung file (file bị thay dưới cùng tên sẽ không bị bắt); "
+                  f"lần soát tới `{command} --ok` sẽ ghi dấu mới", flush=True)
+        elif assets != sheet.assets_hash(data, out, uses):
+            problems.append(f"{kind}: dấu đã cũ (file đã bị thay sau khi soát, cùng tên nhưng khác nội dung). {redo}")
     if problems:
         raise SystemExit("chặn render: chưa soát asset\n  " + "\n  ".join(problems))
 
@@ -365,8 +372,91 @@ def speak(ch_lines, od: Path, name: str) -> dict:
     parts.append(np.zeros(int(TAIL * sr0), dtype="float32"))
     wav = od / name / "voice.wav"
     wav.parent.mkdir(parents=True, exist_ok=True)
-    sf.write(str(wav), np.concatenate(parts), sr0)
+    LO.sweep_temps(wav)
+    temp = LO.temp_path(wav)       # ghi nguyên tử: tiến trình chết giữa chừng không để lại voice.wav dở
+    try:
+        sf.write(str(temp), np.concatenate(parts), sr0)
+        LO.publish(temp, wav, name)
+    finally:
+        temp.unlink(missing_ok=True)
     return {"duration": round(cur + TAIL, 3), "segments": segs}
+
+
+# ---------------- dấu giọng: voice.wav + timing.json phải khớp LỜI hiện tại của chNN.json ----------------
+# Dấu nằm ở file riêng (voice.stamp.json), KHÔNG nằm trong timing.json: render_key băm timing.json, thêm khoá vào đó
+# sẽ buộc mọi chương đã render phải render lại. Chương đọc trước khi có dấu: chỉ cảnh báo, không chặn.
+VOICE_STAMP = "voice.stamp.json"
+
+
+def lines_fingerprint(ch_lines, od: Path | None = None) -> str:
+    """Mọi thứ quyết định tiếng của chương: chữ, cách đọc (spec.say), giọng, nghỉ, lọc radio, bản best-of-N được chọn."""
+    picks = _picks(od / "tts") if od is not None else {}
+    rows = []
+    for x in ch_lines:
+        sp, v = spoken(line_text(x)), line_voice(x)
+        is_dict = isinstance(x, dict)
+        rows.append([line_text(x), sp, v, round(float(line_pause(x)), 3),
+                     int(bool(is_dict and x.get("q") and (VOICE2_RADIO or not VOICE2))),
+                     int(bool(is_dict and x.get("ask"))), int(picks.get(_key(sp, 0, v), 0))])
+    raw = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def write_voice_stamp(od: Path, name: str, ch_lines) -> None:
+    wav, tj = od / name / "voice.wav", od / name / "timing.json"
+    if not wav.is_file() or not tj.is_file():
+        return
+    stamp = {"schema": 1, "lines_sha": lines_fingerprint(ch_lines, od), "lines": len(ch_lines),
+             "voice_sha256": LO.sha256(wav), "timing_sha256": LO.sha256(tj)}
+    LO.atomic_write_text(od / name / VOICE_STAMP, json.dumps(stamp, ensure_ascii=False, indent=1), name)
+
+
+def voice_problems(topic, chs, od: Path, only=None) -> tuple[list[str], list[str]]:
+    """(lỗi chặn, cảnh báo). Chặn chỉ khi CÓ dấu và dấu lệch; chương chưa có dấu (đọc trước 29/11/2026) chỉ cảnh báo."""
+    bad, warn, legacy = [], [], []
+    for name, ch in chs:
+        if only and name not in only:
+            continue
+        cd = od / name
+        tj, wav, sp = cd / "timing.json", cd / "voice.wav", cd / VOICE_STAMP
+        if not tj.is_file() or not wav.is_file():
+            continue      # chưa đọc: bước html/long_gate đã báo thiếu giọng
+        redo = f"chạy lại `python motion/long/build_long.py {topic} tts {name}` rồi html"
+        if not sp.is_file():
+            legacy.append(name)
+            try:
+                old = [s.get("text") for s in json.loads(tj.read_text(encoding="utf-8")).get("segments", [])]
+            except (OSError, ValueError):
+                old = None
+            new = [line_text(x) for x in ch.get("lines", [])]
+            if old is not None and old != new:
+                i = next((k for k, (a, b) in enumerate(zip(old, new)) if a != b), min(len(old), len(new)))
+                warn.append(f"{name}: lời trong chNN.json KHÁC lời đã đọc (câu {i}; {len(old)} câu đã đọc, {len(new)} câu hiện tại) "
+                            f"— chương cũ chưa có dấu giọng nên không chặn; nếu đã sửa lời thì {redo}")
+            continue
+        try:
+            st = json.loads(sp.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            bad.append(f"{name}: {VOICE_STAMP} không đọc được ({e}); {redo}")
+            continue
+        if st.get("lines_sha") != lines_fingerprint(ch.get("lines", []), od):
+            bad.append(f"{name}: lời/nghỉ/giọng/cách đọc đã đổi sau TTS (voice.wav đang là tiếng cũ); {redo}")
+        elif st.get("voice_sha256") != LO.sha256(wav):
+            bad.append(f"{name}: voice.wav không phải bản lượt TTS đã ghi dấu (ghi dở hoặc bị thay); {redo}")
+        elif st.get("timing_sha256") != LO.sha256(tj):
+            bad.append(f"{name}: timing.json không khớp voice.wav của lượt TTS đã ghi dấu; {redo}")
+    if legacy:
+        warn.insert(0, f"giọng {topic}: {len(legacy)} chương chưa có dấu giọng ({', '.join(legacy)}), không kiểm được lời sửa sau TTS; "
+                       "dấu sẽ được ghi ở lượt `tts` kế tiếp")
+    return bad, warn
+
+
+def _refuse_stale_voice(topic, chs, od: Path, only=None) -> None:
+    bad, warn = voice_problems(topic, chs, od, only)
+    for w in warn:
+        print(f"  ! WARNING {w}", flush=True)
+    if bad:
+        raise SystemExit("giọng cũ (lời đã sửa sau TTS):\n  " + "\n  ".join(bad))
 
 
 # ---------------- best-of-N: đọc mỗi câu N lần, Whisper nghe lại, chọn bản khớp chữ nhất ----------------
@@ -1243,7 +1333,9 @@ def do_tts(topic, only=None):
         if only and name not in only:
             continue
         t = speak(ch["lines"], od, name)
-        (od / name / "timing.json").write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
+        (od / name).mkdir(parents=True, exist_ok=True)
+        LO.atomic_write_text(od / name / "timing.json", json.dumps(t, ensure_ascii=False, indent=1), name)   # voice trước, timing sau
+        write_voice_stamp(od, name, ch["lines"])     # dấu sau cùng: chết giữa chừng thì dấu cũ lệch -> html/render/final chặn
         syl = sum(len(line_text(x).split()) for x in ch["lines"])
         rows.append((name, syl, t["duration"]))
         tot += t["duration"]
@@ -1291,6 +1383,8 @@ def _refuse_floor(topic: str, chs, channel: str, idcards_enabled=False) -> None:
 
 
 def do_html(topic, only=None, allow_opening=False):
+    spec, chs, od = load(topic)
+    _refuse_stale_voice(topic, chs, od, only)   # lời sửa sau TTS: mốc chữ + phụ đề sẽ theo tiếng cũ
     _refuse_html_lint(topic, only)   # chặn trước khi tải ảnh và trộn tiếng
     spec, chs, od = load(topic)
     if spec.get("idcards"):
@@ -1779,6 +1873,8 @@ def do_render(topic, only=None, draft=False, force=False, allow_opening=False):
     if not draft:
         branch_gate.refuse(ROOT)  # bản nháp chỉ để soi cảnh, không cần nhánh đã đồng bộ
     _refuse_unreviewed_sheets(topic)  # áp dụng cả --draft: tờ soát phải đi trước mọi pixel render
+    spec, chs, od = load(topic)
+    _refuse_stale_voice(topic, chs, od, only)
     _refuse_html_lint(topic, only)   # không render 70 phút một bản html đã biết là hỏng
     spec, chs, od = load(topic)
     check_only(only, chs)
@@ -1957,6 +2053,7 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
             raise SystemExit("variety audit:\n  " + "\n  ".join(bad) + "\nĐổi nhạc/look rồi dựng lại, hoặc thêm --allow-repeat nếu chấp nhận.")
     _refuse_floor(topic, chs, spec["channel"], bool(spec.get("idcards")))
     _refuse_craft(topic, spec, chs)
+    _refuse_stale_voice(topic, chs, od)
     if not is_legacy_topic(topic):
         for n, ch in chs:
             bgm = ch.get('bgm') or []
@@ -2049,7 +2146,8 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
         tfinal.unlink(missing_ok=True)
         tsrt.unlink(missing_ok=True)
     _write_final_commit(od)
-    LO.finish_ok(od, run_m, {n: (od / n / "silent.key").read_text() for n, _ in chs})
+    LO.finish_ok(od, run_m, {n: (od / n / "silent.key").read_text() for n, _ in chs},
+                 inputs=LO.chapter_inputs(paths(topic)[0], od, [n for n, _ in chs]))
     print(od / "final.mp4", f"{probe_dur(od / 'final.mp4') / 60:.2f} phút")
 
 

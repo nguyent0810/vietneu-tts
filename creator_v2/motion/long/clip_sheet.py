@@ -11,7 +11,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from factory.console import utf8_console
+import sheet_stamp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -32,8 +34,18 @@ def uses_hash(uses: list[dict]) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def assets_hash(data: Path, out: Path, uses: list[dict]) -> str:
+    """Băm BYTE của từng broll/<id>.mp4 đang dùng: clip tải lại/sinh lại dưới cùng id làm dấu hết hiệu lực."""
+    items = [[vid, sheet_stamp.file_sha(out / "broll" / f"{vid}.mp4")] for vid in sorted({u["id"] for u in uses})]
+    return sheet_stamp.items_hash(items)
+
+
 def ok_path(out: Path) -> Path:
     return out / "qa_clips.ok"
+
+
+def record_path(out: Path) -> Path:
+    return out / "qa_clips.sheet.json"
 
 
 def mark_ok(topic: str, data: Path | None = None, out: Path | None = None) -> Path:
@@ -44,8 +56,15 @@ def mark_ok(topic: str, data: Path | None = None, out: Path | None = None) -> Pa
     sheet = out / "qa_clips.jpg"
     if not sheet.exists():
         raise SystemExit(f"thiếu {sheet} -- chạy python motion/long/clip_sheet.py {topic}, xem tờ rồi mới thêm --ok")
+    uses = clip_uses(data)
+    used, assets = uses_hash(uses), assets_hash(data, out, uses)
+    bad, warn = sheet_stamp.record_problem(record_path(out), used, assets, f"python motion/long/clip_sheet.py {topic}")
+    if bad:      # --ok không được biến một tờ cũ thành dấu cho cảnh/file chưa ai xem
+        raise SystemExit(f"{topic}: chưa ghi dấu: {bad}")
+    if warn:
+        print(f"  ! WARNING {warn}", flush=True)
     path = ok_path(out)
-    path.write_text(uses_hash(clip_uses(data)) + "\n", encoding="utf-8")
+    sheet_stamp.write_stamp(path, used, assets)
     print(f"{path}  (đã ghi dấu sau khi soát)")
     return path
 
@@ -82,6 +101,7 @@ def render_sheet(topic: str, data: Path | None = None, out: Path | None = None) 
     sheet = out / "qa_clips.jpg"
     args = sum((["-i", str(r)] for r in rows), [])
     subprocess.run(["ffmpeg", "-v", "error", "-y", *args, "-filter_complex", f"vstack={len(rows)}" if len(rows) > 1 else "null", str(sheet)], check=True)
+    sheet_stamp.write_record(record_path(out), uses_hash(uses), assets_hash(data, out, uses), [sheet])
     print(f"{sheet}  ({len(rows)} clip, thứ tự như trên) -- soát logo / mã cổ phiếu / tên công ty / chữ đọc được")
     return sheet
 

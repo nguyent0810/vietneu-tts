@@ -281,7 +281,8 @@ def cmd_run(a) -> int:
     out = save(a.channel.upper(), a.slug, a.phase, text)
     print(f"đã lưu {out.relative_to(ROOT)}")
     chk = ROOT / "output" / "flow" / "check_script.md"
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "prose_to_script.py"), str(out), str(chk)],
+    r = subprocess.run([sys.executable, str(ROOT / "scripts" / "prose_to_script.py"), str(out), str(chk),
+                        "--overwrite", "--no-backup"],      # file kiểm tạm, ghi đè mỗi lượt
                        capture_output=True, text=True, encoding="utf-8")
     print((r.stdout + r.stderr).strip()[-1500:])
     return r.returncode
