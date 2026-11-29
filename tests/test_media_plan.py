@@ -319,3 +319,26 @@ def test_wheel_rejects_relation_not_in_standard_table():
 
 def test_visual_span_honours_until():
     assert list(M.visual_span(5, {"type": "years", "items": [{"at": 5}], "until": 8})) == [5, 6, 7, 8]
+def test_muse_saved_download_dir_is_cleared_so_regen_sends_new_prompt(tmp_path, monkeypatch):
+    """29/11: thư mục tải tạm còn lại làm lần tạo lại cùng tên dùng ảnh cũ ("OK 0s")."""
+    import json as _json
+    monkeypatch.setattr(MU, "TMP", tmp_path / "tmp")
+    monkeypatch.setattr(MU, "MEDIA", tmp_path / "media")
+    monkeypatch.setattr(MU, "thread_id", lambda: "t")
+    monkeypatch.setattr(MU.time, "sleep", lambda s: None)
+    sent = []
+    def fake_cli(*a, timeout=120):
+        if a[0] == "send":
+            sent.append(a[-1]); return ""
+        if a[0] == "files":
+            return _json.dumps([{"seq": len(sent), "kind": "image", "message_id": f"m{len(sent)}"}] if sent else [])
+        if a[0] == "download":
+            out = Path(a[a.index("-o") + 1]); out.mkdir(parents=True, exist_ok=True)
+            Image.new("RGB", (64, 36), (len(sent) * 40 % 255, 0, 0)).save(out / f"x{len(sent)}.png")
+        return ""
+    monkeypatch.setattr(MU, "cli", fake_cli)
+    todo = tmp_path / "todo.txt"; todo.write_text("fs_t/ai_001 | prompt\n", encoding="utf-8")
+    assert MU.main([str(todo)]) == 0
+    (tmp_path / "media/fs_t/ai_001.png").unlink()            # Lead chuyển ảnh vào Thùng rác để tạo lại
+    assert MU.main([str(todo)]) == 0
+    assert len(sent) == 2                                     # lần hai gửi prompt mới, không dùng file cũ
