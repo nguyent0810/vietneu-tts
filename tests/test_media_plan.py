@@ -354,3 +354,62 @@ def test_clean_drops_junk_data_visual_but_keeps_stock(repo):
     result = read(p)
     assert "1" not in (result.get("visuals") or {})
     assert result["media"]["3"] == stock
+
+
+# ---------------- PR2: todo / reshoot đọc shotlist khi CÓ file ----------------
+def _shotlist_file(repo: Path, script: list[str]) -> dict:
+    from tools.long import shotlist as S
+    sl = S.build({"id": "L_fs_t", "series": "fs", "script": script, "media": {}, "visuals": {}}, "")
+    S.write(sl, repo / "output/cl_staging/long")
+    return sl
+
+
+SCRIPT2 = ["Tối nay chú Hòa ghé qua tiệm may nhỏ, ngồi xuống chiếc ghế đẩu cạnh bàn máy may.",
+           "Thảo ôm chặt cuộn bản vẽ, mảnh phấn may kẹp giữa hai ngón tay.",
+           "Chú Hòa lắc đầu, bảo điều đó mới đúng có một nửa.",
+           "**Chương một**",
+           "Cô ngẩng lên nhìn tờ lịch trên tường."]
+
+
+def test_todo_uses_shotlist_when_present(repo):
+    from tools.long import prompt_builder as PB
+    sl = _shotlist_file(repo, SCRIPT2)
+    need = [b for b in sl["beats"] if b["source"] in ("ai", "flow")]
+    img(repo, PB.image_name(need[0]))                      # ảnh beat đầu đã có -> không vào todo
+    plan(repo, {"script": SCRIPT2, "media": {}, "visuals": {}})
+    M.cmd_todo("L_fs_t", write=False)
+    todo = (repo / "output/cl_staging/grokbot/grok_fill/todo_fs_t.txt").read_text(encoding="utf-8").splitlines()
+    names = [t.split(" | ")[0] for t in todo]
+    assert names == [f"fs_t/{PB.image_name(b)}" for b in need[1:]]
+    assert all(PB.bible_token(sl) in t for t in todo)
+    assert MU.parse_todo(todo)[0][1].startswith("ai_b")
+
+
+def test_todo_without_shotlist_keeps_prompt_md_path(repo):
+    img(repo, "ai_001")
+    plan(repo, {"script": SCRIPT, "media": {"1": {"kind": "local", "path": REL + "ai_001.png"}}, "visuals": {}})
+    M.cmd_todo("L_fs_t", write=False)
+    todo = (repo / "output/cl_staging/grokbot/grok_fill/todo_fs_t.txt").read_text(encoding="utf-8").splitlines()
+    assert todo == ["fs_t/ai_002 | father looks at calendar", "fs_t/ai_004 | empty land"]
+
+
+def test_reshoot_with_shotlist_bumps_reshoot_n_and_trashes_beat_image(repo, monkeypatch):
+    from tools.long import prompt_builder as PB
+    sl = _shotlist_file(repo, SCRIPT2)
+    b1 = next(b for b in sl["beats"] if 1 in b["lines"]); b2 = next(b for b in sl["beats"] if 2 in b["lines"])
+    n1, n2 = PB.image_name(b1), PB.image_name(b2)
+    img(repo, n1); img(repo, n2)                           # cùng màu -> dHash trùng -> cặp (1, 2)
+    plan(repo, {"script": SCRIPT2, "media": {"1": {"kind": "local", "path": REL + n1 + ".png"},
+                                              "2": {"kind": "local", "path": REL + n2 + ".png"}}, "visuals": {}})
+    monkeypatch.setattr(M, "TRASH_ROOT", repo / "trash")
+    M.cmd_reshoot("L_fs_t", write=False)
+    assert (repo / REL / (n2 + ".png")).exists()           # không --write: không đụng gì
+    M.cmd_reshoot("L_fs_t", write=True)
+    sl2 = M.load_shotlist("L_fs_t")
+    b2b = next(b for b in sl2["beats"] if 2 in b["lines"])
+    assert b2b.get("reshoot_n") == 1 and not next(b for b in sl2["beats"] if 1 in b["lines"]).get("reshoot_n")
+    assert not (repo / REL / (n2 + ".png")).exists() and (repo / REL / (n1 + ".png")).exists()
+    prompts = PB.prompts_for(sl2, SCRIPT2)
+    assert PB.reshoot_prefix(b2b["role"], 1) in prompts[n2]
+    assert PB.reshoot_prefix(b1["role"], 0) not in prompts[n1] and PB.reshoot_prefix(b1["role"], 1) not in prompts[n1]
+    assert not (repo / "output/cl_staging/grokbot/fs_t/prompt.md").read_text(encoding="utf-8").count("Reshoot")

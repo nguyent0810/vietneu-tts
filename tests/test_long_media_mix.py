@@ -259,3 +259,40 @@ def test_stock_video_slow_filter_is_mute_and_center_excerpt(monkeypatch):
     assert args[args.index('-ss')+1] == '7.000'
     assert args[args.index('-t')+1] == '6.000'
     assert 'setpts=1.25*PTS' in args and '-an' in args
+
+
+# ---------------- PR2: prompt_query không bị câu khuôn D25 "Show Vietnamese people" chặn ----------------
+D25_BOILER = ("Cinematic realistic documentary still for a Vietnamese long-form story, 16:9. Show Vietnamese people with "
+              "natural Vietnamese appearance, contemporary everyday clothing, in a believable local setting. ")
+D25_TAIL = (" Compose a distinct candid moment with specific objects and gestures from this scene, warm natural light, "
+            "restrained colors, realistic photography, no visible writing. No captions, no subtitles, no letterbox bars, "
+            "no dark bands, no text.")
+
+
+def test_prompt_query_ignores_d25_boilerplate_but_keeps_real_people():
+    # Trước PR2: mọi prompt D25 trả None vì "people" trong câu khuôn (xác minh 29/11 trên lô D25).
+    no_people = D25_BOILER + "Scene 20: Trên bàn gỗ chỉ còn ngọn đèn bàn và tờ giấy chờ ký." + D25_TAIL
+    assert prompt_query(no_people, "fs") == "desk lamp light"
+    with_setting = ("Setting for this whole scene: evening inside a small tailor shop, a young woman (Thảo) and her uncle. "
+                    + D25_BOILER + "Scene 1: Tờ lịch trên tường đã bị gạch chéo." + D25_TAIL)
+    assert prompt_query(with_setting, "fs") is None          # người thật trong Setting vẫn chặn
+    with_char = D25_BOILER + "Scene 12: Chú Hòa cầm cuốn sổ nhỏ, lật nhanh một lượt." + D25_TAIL
+    assert prompt_query(with_char, "fs") is None             # nhân vật trong câu vẫn chặn
+
+
+def test_prompt_query_on_prompt_builder_output():
+    from tools.long import prompt_builder as PB
+    script = ["Ngọn đèn bàn trong tiệm may vẫn sáng.", "Cứ hình dung như cơn mưa tạt ngang mái hiên.",
+              "Trên con phố ấy nhiều nhà vẫn sáng đèn.", "Chú Hòa nói về chuyện nhà."]
+    sl = {"id": "L_fs_t", "bible": {"world": "Tiệm may nhỏ buổi tối", "world_en": "", "cast": {"chú Hòa": ""},
+                                    "props": ["ngọn đèn", "tờ lịch"], "palette": {"base": "chàm", "accent": "son", "avoid": "neon"},
+                                    "negative": ["legible text", "distorted hands"], "motifs": [], "llm_todo": []},
+          "beats": [{"b": 1, "lines": [1], "role": "ESTAB", "source": "ai", "cast": []},
+                    {"b": 2, "lines": [2], "role": "SYMBOL", "source": "ai", "cast": []},
+                    {"b": 3, "lines": [3], "role": "PLACE", "source": "pexels", "cast": []},
+                    {"b": 4, "lines": [4], "role": "CHAR", "source": "ai", "cast": ["chú Hòa"]}]}
+    out = {b["role"]: PB.build_prompt(sl, b, script) for b in sl["beats"]}
+    assert prompt_query(out["ESTAB"], "fs")                       # "ngọn đèn" -> desk lamp light
+    assert prompt_query(out["SYMBOL"], "fs") == "rain drops leaves"
+    assert prompt_query(out["PLACE"], "fs")
+    assert prompt_query(out["CHAR"], "fs") is None                # có người thật -> vẫn chặn
