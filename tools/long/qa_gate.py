@@ -111,6 +111,16 @@ def find_row(pid: str) -> dict | None:
     return None
 
 
+def plan_digest(pid: str) -> str:
+    row = find_row(pid)
+    if row is None:
+        return "missing"
+    keys = ("script", "media", "visuals", "title", "thumbnail", "seo", "description", "chapters")
+    payload = {k: row.get(k) for k in keys}
+    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
 def plan_issues(pid: str) -> list[str]:
     sys.path.insert(0, str(ROOT))
     import long_script_lint as L
@@ -139,7 +149,7 @@ def run(pid: str) -> dict:
     issues = [f"khung trống {b['start']}-{b['end']}s" for b in blanks] + plan_issues(pid)
     sheet = DATA / "out" / f"{pid}.qa_sheet.jpg"
     n = contact_sheet(mp4, sheet, total)
-    rep = {"id": pid, "mp4_sha256": mp4_digest(mp4), "duration_s": round(total, 1), "blank": blanks,
+    rep = {"id": pid, "mp4_sha256": mp4_digest(mp4), "plan_sha256": plan_digest(pid), "duration_s": round(total, 1), "blank": blanks,
            "issues": issues, "sheet": str(sheet.relative_to(ROOT)), "sheet_tiles": n,
            "status": "fail" if issues else "pending_review", "approved": False,
            "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
@@ -156,6 +166,8 @@ def approve(pid: str) -> dict:
         raise SystemExit(f"không duyệt được: trạng thái {rep.get('status')} ({'; '.join(rep.get('issues') or [])})")
     if rep.get("mp4_sha256") != mp4_digest(DATA / "out" / f"{pid}.mp4"):
         raise SystemExit("mp4 đã đổi sau lần quét — chạy lại cổng QA")
+    if rep.get("plan_sha256") != plan_digest(pid):
+        raise SystemExit("plan đã đổi sau QA — chạy lại cổng QA")
     rep.update(status="approved", approved=True, approved_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     p.write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
     return rep
@@ -173,6 +185,8 @@ def upload_block_reason(pid: str, mp4: Path) -> str | None:
         return f"không thấy file mp4 {mp4.name}"
     if rep.get("mp4_sha256") != mp4_digest(mp4):
         return "mp4 khác bản đã duyệt QA — chạy lại tools/long/qa_gate.py và duyệt lại"
+    if rep.get("plan_sha256") != plan_digest(pid):
+        return "plan đã đổi sau QA — chạy lại tools/long/qa_gate.py và duyệt lại"
     return None
 
 

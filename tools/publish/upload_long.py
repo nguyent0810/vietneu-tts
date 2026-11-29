@@ -231,7 +231,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--confirm", action="store_true")
     ap.add_argument("--show", action="store_true", help="In đầy đủ mô tả")
-    ap.add_argument("--only", default=None, help="Chỉ xử lý mục có id bắt đầu bằng chuỗi này")
+    ap.add_argument("--only", default=None, help="Chỉ xử lý các id chính xác, phân cách bằng dấu phẩy")
+    ap.add_argument("--include-hold", action="store_true", help="Cho phép xử lý cả mục hold")
     ap.add_argument("--playlist", action="store_true", help="Tự thêm video vào playlist theo series (mặc định tắt)")
     ap.add_argument("--seo-ok", action="store_true", help="Đăng dù seo_check báo ERROR (ticket 69)")
     ap.add_argument("--qa-skip", default=None, metavar="LÝ_DO",
@@ -243,10 +244,10 @@ def main() -> int:
     ledger = json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
     taken: dict[str, set[str]] = {}  # dò sâu MỘT lần mỗi kênh -- mỗi lần tốn lượt search/ngày
     if args.only:
-        rows = [r for r in rows if r["id"].startswith(args.only)]
+        rows = filter_only_ids(rows, args.only)
     for r in rows:
-        if r.get("hold") and not args.only:
-            print(f"  (giữ lại) {r['id']} -- {r['hold']}"); continue
+        if skip_held(r, getattr(args, "include_hold", False)):
+            print(f"  (giữ lại) {r['id']} -- {r['hold']} (cần --include-hold để vượt hold)"); continue
         if r["id"] in ledger:
             print(f"  (đã đăng) {r['id']} -> {ledger[r['id']]}")
             if args.confirm and args.playlist:
@@ -321,6 +322,15 @@ def main() -> int:
         if args.playlist:
             add_playlists(r, vid)
     return 0
+
+
+def filter_only_ids(rows: list[dict], only: str) -> list[dict]:
+    ids = {x.strip() for x in only.split(",") if x.strip()}
+    return [r for r in rows if r.get("id") in ids]
+
+
+def skip_held(row: dict, include_hold: bool = False) -> bool:
+    return bool(row.get("hold")) and not include_hold
 
 
 def add_playlists(row: dict, vid: str) -> None:

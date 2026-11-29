@@ -2419,7 +2419,8 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("plan_dir", help="Thư mục chứa plan_*.json (và thư mục out/)")
-    ap.add_argument("--only", default=None, help="Chỉ dựng mục có id bắt đầu bằng chuỗi này")
+    ap.add_argument("--only", default=None, help="Chỉ dựng đúng id này")
+    ap.add_argument("--prefix", action="store_true", help="Lọc theo tiền tố thay cho id chính xác (tương thích cũ)")
     ap.add_argument("--quality", default="looks", choices=["draft", "looks", "delivery"])
     ap.add_argument("--remix-audio", action="store_true",
                     help="Chỉ trộn lại tiếng (nhạc nền theo chính sách hiện tại) cho video đã render")
@@ -2430,7 +2431,7 @@ def main() -> int:
     plan_dir = Path(args.plan_dir)
     out_dir = plan_dir / "out"
     out_dir.mkdir(parents=True, exist_ok=True)
-    rows = [r for r in load_rows(plan_dir) if not args.only or r["id"].startswith(args.only)]
+    rows = select_rows(load_rows(plan_dir), args.only, args.prefix)
     print(f"{len(rows)} mục trong {plan_dir}\n", flush=True)
 
     long_rows = [r for r in rows if r.get("lane") == "long"]
@@ -2462,6 +2463,14 @@ def main() -> int:
     for rid, note in failed:
         print(f"  HỎNG {rid}: {note}", file=sys.stderr)
     return 1 if failed else 0
+
+
+def select_rows(rows: list[dict], only: str | None = None, prefix: bool = False) -> list[dict]:
+    if not only:
+        return rows
+    if prefix:
+        return [r for r in rows if r.get("id", "").startswith(only)]
+    return [r for r in rows if r.get("id") == only]
 
 
 if __name__ == "__main__":
