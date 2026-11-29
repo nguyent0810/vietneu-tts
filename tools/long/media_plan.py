@@ -111,6 +111,9 @@ def visual_span(line: int, spec: dict) -> range:
     """Câu do một visual chiếm: từ câu neo tới `at` cuối của items/steps (bridge chặn ảnh trong khoảng này)."""
     ats = [int(x["at"]) for f in ("items", "steps", "pins", "rows", "notes", "dirs", "parts", "cards")
            for x in (spec.get(f) or []) if isinstance(x, dict) and str(x.get("at", "")).isdigit()]
+    until = spec.get("until")
+    if str(until).isdigit():
+        ats.append(int(until))
     return range(int(line), max([int(line), *ats]) + 1)
 
 
@@ -274,6 +277,10 @@ def _protected_line(row, i):
                 isinstance(visual, dict) and visual.get("type") or i in visual_covered(row))
 
 
+# Quan hệ địa chi với Mùi (bảng chuẩn): tam hợp Hợi–Mão–Mùi, lục hợp Ngọ–Mùi, xung Sửu–Mùi, hại Tý–Mùi.
+MUI_REL = {"Hợi": "tamhop", "Mão": "tamhop", "Ngọ": "luchop", "Sửu": "xung", "Tý": "hai"}
+
+
 def _factpack(pid):
     key = key_of(pid).removeprefix("fs_d25_")
     path = DATA / "research/d25" / key / "factpack.md"
@@ -360,6 +367,10 @@ def _mix_data_visuals(row, fact):
                 chi = next((c for c in branches if re.search(rf"\b{c}\b", group.group(1), re.I)), None)
         if not chi: continue
         rel = "tamhop" if re.search(r"tam hợp", line, re.I) else "luchop" if re.search(r"lục hợp", line, re.I) else "xung" if re.search(r"xung", line, re.I) else "focus" if re.search(r"tam tai", line, re.I) else "hai"
+        if rel in ("tamhop", "luchop", "xung") and MUI_REL.get(chi) != rel:
+            continue   # câu nói quan hệ sai với bảng chuẩn -> không đưa lên màn hình
+        if rel == "hai" and MUI_REL.get(chi) != "hai":
+            continue
         if rel == "focus":
             group = re.search(r"Tam Tai của nhóm tuổi\s+([^:|.]+):\s*([^\n.]+)", fact, re.I)
             tris = [c for c in branches if group and re.search(rf"\b{c}\b", group.group(2), re.I)]

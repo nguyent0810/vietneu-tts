@@ -177,13 +177,14 @@ def test_mix_builds_factpack_elements_years_timeline_and_wheel(repo):
 - 1986: Tết 1986-02-09; sinh 1986-01-01–1986-02-08 thuộc Ất Sửu.
 - 1987: Tết 1987-01-29; sinh 1987-01-01–1987-01-28 thuộc Bính Dần.
 - 1988: Tết 1988-02-17; sinh 1988-01-01–1988-02-16 thuộc Đinh Mão.
+Tam hợp của Mùi: Hợi, Mão.
 """
     fp = repo / "output/cl_staging/long/research/d25/fs_t/factpack.md"
     fp.parent.mkdir(parents=True, exist_ok=True); fp.write_text(fact, encoding="utf-8")
     fill = "Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."
     row = {"script": [fill] * 16 + ["Thảo sinh năm 1986, tuổi Bính Dần.", "Nạp âm của tuổi này khắc với năm."] + [fill] * 3 +
            ["Năm 1986 Tết đến muộn.", "Năm 1987 Tết đến sớm.", "Năm 1988 Tết đến giữa tháng hai."] + [fill] * 3 +
-           ["Tuổi Dần tam hợp với Mùi."], "media": {str(i): {"kind":"local","path":f"x{i}.png"} for i in range(17,29)}, "visuals": {}}
+           ["Tuổi Hợi tam hợp với Mùi."], "media": {str(i): {"kind":"local","path":f"x{i}.png"} for i in range(17,29)}, "visuals": {}}
     assert M._mix_data_visuals(row, fact) >= 3
     assert row["visuals"]["18"]["type"] == "elements"
     card = row["visuals"]["18"]["steps"][0]["card"]
@@ -192,7 +193,7 @@ def test_mix_builds_factpack_elements_years_timeline_and_wheel(repo):
     assert row["visuals"]["22"]["type"] == "timeline"
     assert row["visuals"]["22"]["items"][0]["label"] == "Tết 09/02"
     assert row["visuals"]["28"]["type"] == "wheel"
-    assert row["visuals"]["28"]["steps"][0]["label"] == "Dần tam hợp Mùi"   # không lấy nhầm "Mùi"
+    assert row["visuals"]["28"]["steps"][0]["label"] == "Hợi tam hợp Mùi"   # không lấy nhầm "Mùi"
     assert not {"23", "24"} & set(row["media"])                           # câu giữa sơ đồ không còn ảnh
     assert set(M.bare_lines(row)).isdisjoint({22, 23, 24})                 # fill không coi là câu trống
 
@@ -308,3 +309,13 @@ def test_reshoot_same_second_image_in_two_pairs_moves_once(repo, monkeypatch):
     pm.write_text("## ai_002.png — câu 2\n- Prompt (EN): p2\n## ai_003.png — câu 3\n- Prompt (EN): p3\n", encoding="utf-8")
     assert M.cmd_reshoot("L_fs_t", write=True) == 0
     assert len(list((repo / "Trash").glob("reshoot_L_fs_t_*/ai_003.png"))) == 1
+
+
+def test_wheel_rejects_relation_not_in_standard_table():
+    fill = "Trong phần này chúng ta lần lượt xem xét các dữ kiện trong bảng."
+    row = {"script": [fill] * 16 + ["Tuổi Dần tam hợp với Mùi."], "media": {}, "visuals": {}}
+    assert M._mix_data_visuals(row, "Dần") == 0          # Dần không tam hợp Mùi -> không lên màn hình
+
+
+def test_visual_span_honours_until():
+    assert list(M.visual_span(5, {"type": "years", "items": [{"at": 5}], "until": 8})) == [5, 6, 7, 8]
