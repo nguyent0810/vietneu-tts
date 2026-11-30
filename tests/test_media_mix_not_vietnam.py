@@ -19,3 +19,21 @@ def test_beat_query_drops_lantern_prop_keeps_others(monkeypatch):
     monkeypatch.setitem(PROP_EN, "bàn trà", "tea table")
     assert m.beat_query("Chiếc bàn trà trước cửa.", {"role": "SYMBOL"}, {"props": ["bàn trà"], "world": ""}, "fs")
     assert m.beat_query("Chiếc đèn lồng treo trước cửa.", {"role": "SYMBOL"}, {"props": ["đèn lồng"], "world": ""}, "fs") is None
+
+
+def test_incense_and_pagoda_roof_blocked():
+    assert m.NOT_VIETNAM.search("incense coil smoke")
+    assert m.NOT_VIETNAM.search("incense coils hanging")
+    assert m.NOT_VIETNAM.search("incense smoke temple vietnam")
+    assert m.NOT_VIETNAM.search("vietnam pagoda roof")
+    assert not m.NOT_VIETNAM.search("buddhist incense smoke no people")
+
+
+def test_fs_rain_and_thai_tue_lines_get_no_incense():
+    # Bảng cũ: "hình dung" khớp luật thái tuế|xung|hình|… -> "incense smoke temple vietnam" (Thìn câu 27).
+    for line in ("Hãy hình dung một cơn mưa lớn từ trên trời cao đổ xuống mặt đất.",
+                 "Năm nay tuổi này không phạm Thái Tuế, cũng không xung."):
+        q = m.concept_query(line, "fs")
+        assert q is None or "incense" not in q
+        q = m.beat_query(line, {"role": "PLACE"}, {"props": [], "world": ""}, "fs")
+        assert q is None or ("incense" not in q and not m.NOT_VIETNAM.search(q))
