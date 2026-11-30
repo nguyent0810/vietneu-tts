@@ -36,12 +36,18 @@ def main() -> int:
 
     dest = ROOT / "output" / "long" / args.topic / "broll"
     dest.mkdir(parents=True, exist_ok=True)
-    index, missing = {}, []
+    index, missing, local = {}, [], []
     with httpx.Client(follow_redirects=True, timeout=120, headers={"User-Agent": "Mozilla/5.0"}) as client:
         for vid in sorted(vids):
             entry = catalog.get(vid)
             if not isinstance(entry, dict):
-                missing.append(vid)
+                # Clip tự đặt vào broll/ (Flow mở đầu, wire 99060101): không có trong danh mục Pexels,
+                # không ghi vào index.json (describe ghi công Pexels theo index), nhưng không phải là thiếu.
+                own = dest / f"{vid}.mp4"
+                if own.is_file() and own.stat().st_size > 10 * 1024:
+                    local.append(vid)
+                else:
+                    missing.append(vid)
                 continue
             files = [f for f in entry.get("files", [])
                      if f.get("w") and f.get("h") and f.get("link")
@@ -75,7 +81,7 @@ def main() -> int:
     index_part = dest / "index.json.part"
     index_part.write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(index_part, dest / "index.json")
-    print(f"clip {len(vids)} ok {len(index)} thiếu {missing}", flush=True)
+    print(f"clip {len(vids)} ok {len(index)} tự đặt {len(local)} thiếu {missing}", flush=True)
     return 1 if missing else 0
 
 
