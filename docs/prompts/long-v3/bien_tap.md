@@ -25,3 +25,8 @@ Nguyên tắc (chủ kênh 25/11: "biên tập giữ giọng hay cho tai, không
 - CL/MIM: lời dè dặt ("theo một số nguồn", "có lẽ") chỉ giữ ở chỗ nguồn thật sự vênh, mỗi chỗ một lần; rào đón đầu chương xoá. CK: "không phải khuyến nghị đầu tư" chỉ một lần, ở cuối bài.
 - Kết bằng lời khuyên chung chung ("hãy tỉnh táo") thì thay bằng hình ảnh hoặc câu gợi nghĩ có sẵn trong bài.
 - Không san phẳng chỗ cao trào: câu ngắn ở đỉnh và khoảng lặng sau đỉnh phải giữ.
+
+## Nhịp đọc cho TTS (chủ kênh 30/11/2026)
+- Trong 8 câu (khoảng 90 giây) đầu phải có ít nhất một câu hỏi thật, móc vào điều video sẽ trả lời. Cổng `craft.py` chặn bài thiếu.
+- Đặt `‖` ở cuối câu nào cần nghỉ dài (pipeline chèn khoảng 1 giây lặng): sau câu đỉnh, sau cú sốc hay sự thật lật ngược, trước một bước ngoặt. Khoảng một chỗ mỗi chương, không rải đều cho có. Cả bài phải có ít nhất một chỗ.
+- VieNeu không đổi được tốc độ hay cảm xúc theo câu; nhịp chỉ đến từ độ dài câu, câu ngắn ở đỉnh và `‖`.
