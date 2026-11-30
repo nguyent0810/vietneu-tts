@@ -668,6 +668,7 @@
 
   /* ---------- counter: số đếm lớn + nhãn (+ ảnh in bên trái) ----------
      sfx: tick theo từng bước (tối đa 28) từ at tới until; until -> thud */
+  const cpre = (s) => { const p = s.prefix || ""; return /\p{L}$/u.test(p) ? p + " " : p; };   // prefix chữ cần dấu cách: "KHOẢNG89 TRIỆU" (CK c13, 30/11/2026)
   const vn = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   B.counter = (s, d) => {
     bg(s, d, 0.72);
@@ -681,11 +682,11 @@
       const im = el("img", toneCls(s.tone || "bw"), null, pr); im.src = m.src; Object.assign(im.style, { left: px(18), top: px(18), width: px(w), height: px(h) });
       tl.fromTo(pr, { opacity: 0, y: 80, rotation: 6 }, { opacity: 1, y: 0, rotation: -2, duration: 0.45, ease: "power3.out", immediateRender: false }, s.imgAt ?? s.t0 + 0.1);
       cx0 = w + 220; cw = W - cx0 - 60; }
-    const str = (s.prefix || "") + vn(s.to) + (s.suffix || ""), fs = fsz(str, 260, cw - 80, /[MWmw]/.test(str) ? 0.7 : 0.6);
-    const ct = el("div", "count", esc((s.prefix || "") + vn(s.from || 0) + (s.suffix || "")), d); Object.assign(ct.style, { fontSize: px(fs), top: px(s.top ?? 360 - fs / 2 + 40), left: px(cx0), width: px(cw), right: "auto" });
+    const str = cpre(s) + vn(s.to) + (s.suffix || ""), fs = fsz(str, 260, cw - 80, /[MWmw]/.test(str) ? 0.7 : 0.6);
+    const ct = el("div", "count", esc(cpre(s) + vn(s.from || 0) + (s.suffix || "")), d); Object.assign(ct.style, { fontSize: px(fs), top: px(s.top ?? 360 - fs / 2 + 40), left: px(cx0), width: px(cw), right: "auto" });
     const top = (s.top ?? 360 - fs / 2 + 40) + fs * 1.06 + 34, o = { v: s.from || 0 };
     tl.fromTo(ct, { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, s.at - 0.15);
-    tl.to(o, { v: s.to, duration: Math.max(0.2, s.until - s.at), ease: "power2.out", onUpdate: () => { ct.textContent = (s.prefix || "") + vn(o.v) + (s.suffix || ""); } }, s.at);
+    tl.to(o, { v: s.to, duration: Math.max(0.2, s.until - s.at), ease: "power2.out", onUpdate: () => { ct.textContent = cpre(s) + vn(o.v) + (s.suffix || ""); } }, s.at);
     if (s.label) { const lb = el("div", "countlbl", esc(s.label), d); Object.assign(lb.style, { top: px(top), left: px(cx0), width: px(cw), right: "auto", fontSize: px(fsz(s.label, 44, cw - 60, 0.82)) });
       tl.fromTo(lb, { opacity: 0, scale: 1.2 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out", immediateRender: false }, s.labelAt ?? s.until - 0.1); }
     if (s.sub) { const sb = el("div", "countsub", esc(s.sub.text), d); Object.assign(sb.style, { top: px(top + 76), left: px(cx0), width: px(cw), right: "auto" }); tl.to(sb, { opacity: 1, duration: 0.3 }, s.sub.at); }
