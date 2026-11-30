@@ -202,6 +202,23 @@ def optimise_picks(slots: list[tuple[str, list[str]]], fixed: set[str], prev: li
     return choice
 
 
+# Mood đã chọn không còn bài dùng được (thiếu file, luật lặp, trần số lần) -> thử lần lượt các mood gần nhất, có WARNING.
+# 30/11/2026: c13 hỏng bước html vì "ch04 (mood epic) không có bài". Chỉ áp dụng khi mood gốc có 0 bài; bgm_picks.json vẫn là nguồn chính.
+MOOD_FALLBACK = {
+    "epic": ("tense", "mystery", "dark", "curious"),
+    "tense": ("dark", "mystery", "epic", "curious"),
+    "dark": ("tense", "mystery", "sad", "quiet"),
+    "mystery": ("dark", "curious", "tense", "quiet"),
+    "curious": ("mystery", "calm", "warm", "upbeat"),
+    "calm": ("quiet", "warm", "curious", "sad"),
+    "quiet": ("calm", "sad", "warm", "mystery"),
+    "warm": ("calm", "upbeat", "curious", "quiet"),
+    "sad": ("quiet", "calm", "dark", "warm"),
+    "upbeat": ("warm", "curious", "epic", "calm"),
+}
+MOOD_FALLBACK_DEFAULT = ("mystery", "curious", "calm")
+
+
 def resolve_bgm(topic: str, spec: dict, chs, od: Path) -> None:
     """Điền "file" cho mọi đoạn bgm chỉ có "mood". Tất định + cache: chọn một lần, render lại vẫn giữ.
     bgm_picks.json là NGUỒN CHÍNH: ô đã có trong đó (chọn tay hoặc chọn trước) không bao giờ đổi -> video đã dựng giữ đúng nhạc.
@@ -221,9 +238,17 @@ def resolve_bgm(topic: str, spec: dict, chs, od: Path) -> None:
                 in_video.add(Path(picks[key]).stem)
                 continue
             cat = cat or catalog()
-            cands = [Path(m["file"]).stem for t, m in cat["tracks"].items() if q["mood"] in m["mood"] and me in _chans(m)
-                     and (LIB / m["file"]).exists() and Path(m["file"]).stem not in recent_tracks
-                     and counts.get(Path(m["file"]).stem, 0) + 1 <= cap]
+            usable = lambda mood: [Path(m["file"]).stem for t, m in cat["tracks"].items() if mood in m["mood"] and me in _chans(m)
+                                   and (LIB / m["file"]).exists() and Path(m["file"]).stem not in recent_tracks
+                                   and counts.get(Path(m["file"]).stem, 0) + 1 <= cap]
+            cands = usable(q["mood"])
+            if not cands:
+                for alt in MOOD_FALLBACK.get(q["mood"], MOOD_FALLBACK_DEFAULT):
+                    cands = usable(alt) if alt != q["mood"] else []
+                    if cands:
+                        print(f"  ! WARNING variety: {name} mood '{q['mood']}' không còn bài dùng được cho {me}; "
+                              f"dùng mood gần nhất '{alt}' (đổi bằng bgm_picks.json nếu không hợp)", flush=True)
+                        break
             if not cands:
                 print(f"  ! WARNING variety: không còn bài hợp lệ mood '{q['mood']}' cho {me} ({name}); "
                       "kiểm tra file, luật lặp hoặc chọn tay bgm_picks.json", flush=True)

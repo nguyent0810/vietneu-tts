@@ -1182,6 +1182,63 @@ def _kill_tree(proc):
         pass
 
 
+def run_hf(cmd, env=None, **kw):
+    """Lệnh `hyperframes render` nhỏ (thumb, still, sting, demo, gallery): như subprocess.run(capture_output=True, text=True)
+    nhưng chạy trong nhóm tiến trình riêng và dừng CẢ CÂY (npx -> node -> Chrome/ffmpeg) khi có ngoại lệ, kể cả Ctrl+C.
+    Cần vì HYPERFRAMES_RENDER_DETACHED tắt cơ chế tự huỷ của hyperframes. Không nhịp tim, không canh treo."""
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    proc = subprocess.Popen(cmd, env=hf_env() if env is None else env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            encoding="utf-8", errors="replace", **group, **kw)
+    try:
+        out, err = proc.communicate()
+    except BaseException:
+        _kill_tree(proc)
+        raise
+    return SimpleNamespace(returncode=proc.returncode, stdout=out or "", stderr=err or "")
+
+
+FINAL_TIMEOUT_MIN_S = 300.0
+
+
+def final_timeout(dur) -> float:
+    """Hạn chờ một lệnh ffmpeg của bước final: max(300 s, 3 × thời lượng media)."""
+    try:
+        dur = float(dur)
+    except (TypeError, ValueError):
+        dur = 0.0
+    return max(FINAL_TIMEOUT_MIN_S, 3.0 * dur) if math.isfinite(dur) else FINAL_TIMEOUT_MIN_S
+
+
+def _run_final(step, cmd, dur):
+    """run() có hạn chờ: 30/11/2026 final treo 1,5 giờ ở một lệnh ffmpeg khi máy quá tải. Quá hạn -> `final_stalled: <bước>`."""
+    limit = final_timeout(dur)
+    try:
+        return run(cmd, timeout=limit)
+    except subprocess.TimeoutExpired as e:
+        raise SystemExit(f"final_stalled: {step}: ffmpeg không xong sau {limit:.0f} s (media {float(dur):.0f} s); "
+                         "máy quá tải hoặc lệnh treo, chạy lại final") from e
+
+
+def frozen_marker(video: Path) -> Path:
+    return Path(video).with_suffix(".frozen_ok")
+
+
+def _frozen_token(key: str) -> str:
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
+def frozen_marked(video: Path, key: str) -> bool:
+    """True khi video (đúng key này) đã qua _refuse_frozen: lúc render, hoặc ở một lượt final trước."""
+    try:
+        return frozen_marker(video).read_text(encoding="utf-8").strip() == _frozen_token(key)
+    except OSError:
+        return False
+
+
+def mark_frozen_ok(video: Path, key: str, name: str) -> None:
+    LO.atomic_write_text(frozen_marker(video), _frozen_token(key), name)
+
+
 def _render_bytes(watch: Path, since: float) -> int:
     """Số byte render đã ghi: file -o, thư mục transaction cạnh nó, và thư mục làm việc %TEMP%/hf-render-* tạo sau `since`
     (trên Windows hyperframes ghi video-only.mp4 ở đó; file -o chỉ xuất hiện lúc cuối)."""
@@ -1900,6 +1957,7 @@ def do_render(topic, only=None, draft=False, force=False, allow_opening=False):
             LO.sweep_temps(kf)
             # Xoá key TRƯỚC: crash hay replace hỏng giữa chừng không được để key cũ khớp bản dở (GH-170).
             LO.remove(kf, name)
+            LO.remove(frozen_marker(out), name)   # --force giữ nguyên key: dấu cũ không được đi theo video mới
             temp = LO.temp_path(out)
             try:
                 cmd = ["npx.cmd", "-y", "-p", LONG_NODE, "-p", LONG_HYPERFRAMES, "hyperframes", "render", ".", "-c",
@@ -1914,6 +1972,7 @@ def do_render(topic, only=None, draft=False, force=False, allow_opening=False):
                 _refuse_frozen(temp, name)                      # trước khi công bố: key luôn đi kèm video đã soát đứng hình
                 LO.publish(temp, out, name)                     # video trước,
                 LO.atomic_write_text(kf, key, name)             # key SAU khi video đã công bố
+                mark_frozen_ok(out, key, name)                  # final không soát đứng hình lại chương đã soát ở đây
             finally:
                 temp.unlink(missing_ok=True)
         if draft:   # bản nháp có tiếng để xem nhanh
@@ -2073,6 +2132,13 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
         problem = chapter_problems(topic, n, od)
         if problem:
             raise SystemExit(problem + " trước final")
+    # Chương render trước #583 (không có dấu .frozen_ok khớp key) được soát đứng hình MỘT lần ở đây rồi đánh dấu.
+    for n, _ in chs:
+        video = od / n / "silent.mp4"
+        key = (od / n / "silent.key").read_text()
+        if not frozen_marked(video, key):
+            _refuse_frozen(video, n)
+            mark_frozen_ok(video, key, n)
     # final tạm nằm cạnh final cũ và to cỡ tổng các chương; mixpad.wav nhỏ hơn nhiều, nằm trong sàn chung.
     _refuse_disk_full("final", od, sum((od / n / "silent.mp4").stat().st_size for n, _ in chs))
     lst = od / "concat.txt"
@@ -2082,6 +2148,7 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
         if bad:
             raise SystemExit("spec.ambience sai: " + "; ".join(bad))
     # hình render làm tròn lên khung 1/30s -> đệm tiếng từng chương cho ĐÚNG bằng hình, không thì lệch cộng dồn (~0,2s ở chương cuối)
+    total_dur = 0.0
     for n, _ in chs:
         vd = probe_dur(od / n / "silent.mp4")
         # 23/10/2026: fade 5 ms hai đầu mỗi chương -- chỗ nối không còn bước nhảy ("tách" đầu chương, CL lẫn MIM)
@@ -2089,11 +2156,13 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
         bed = LAMB.bed_for_chapter(spec, n, od, vd, FF)      # None khi spec không có ambience -> lệnh y như cũ
         if bed:
             amb_db = mix_levels(topic, spec['channel'], spec)['ambience_db']
-            r = run([FFMPEG, "-v", "error", "-y", "-i", str(od / n / "mix.wav"), "-i", str(bed), "-filter_complex",
+            r = _run_final(f"{n} mixpad", [FFMPEG, "-v", "error", "-y", "-i", str(od / n / "mix.wav"), "-i", str(bed), "-filter_complex",
                      f"[1:a]volume={amb_db}dB[amb];[0:a][amb]amix=inputs=2:weights='1 1':normalize=0:duration=first,{af}[o]", "-map", "[o]",
-                     "-t", f"{vd:.6f}", str(od / n / "mixpad.wav")])
+                     "-t", f"{vd:.6f}", str(od / n / "mixpad.wav")], vd)
         else:
-            r = run([FFMPEG, "-v", "error", "-y", "-i", str(od / n / "mix.wav"), "-af", af, "-t", f"{vd:.6f}", str(od / n / "mixpad.wav")])
+            r = _run_final(f"{n} mixpad", [FFMPEG, "-v", "error", "-y", "-i", str(od / n / "mix.wav"), "-af", af, "-t", f"{vd:.6f}",
+                                           str(od / n / "mixpad.wav")], vd)
+        total_dur += vd
         if r.returncode != 0:
             raise SystemExit(_disk_full_tag(r.stderr) + r.stderr[-1500:])
     # Kỹ thuật (cạnh nối/clip) hỏng thì mọi kênh đều chặn; buzz giọng giữ ngưỡng CL
@@ -2121,10 +2190,10 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
     LO.sweep_temps(od / "captions.vi.srt")
     tfinal, tsrt = LO.temp_path(od / "final.mp4"), LO.temp_path(od / "captions.vi.srt")
     try:
-        r = run([FFMPEG, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-f", "concat", "-safe", "0", "-i", str(alst),
+        r = _run_final("concat", [FFMPEG, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-f", "concat", "-safe", "0", "-i", str(alst),
                  "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=192000,alimiter=limit=0.78:level=0,aresample=48000",   # 26/10/2026: chặn đỉnh thật ở 4x (5/25 Long từng vọt > −1 dBTP sau AAC; KAL đã thử limit 0.78 -> −1,7 dBTP, −14,2 LUFS)
                  "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
-                 "-shortest", "-movflags", "+faststart", str(tfinal)])
+                 "-shortest", "-movflags", "+faststart", str(tfinal)], total_dur)
         if r.returncode != 0 or not tfinal.is_file() or tfinal.stat().st_size == 0:
             raise SystemExit(_disk_full_tag(r.stderr) + "ghép final lỗi\n" + (r.stderr or "")[-2000:])
         _check_first_frames(topic, tfinal)

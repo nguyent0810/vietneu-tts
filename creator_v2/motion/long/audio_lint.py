@@ -46,6 +46,42 @@ def _ffmpeg() -> str:
     return os.path.join(d, "ffmpeg") if d else (shutil.which("ffmpeg") or "ffmpeg")
 
 
+TIMEOUT_MIN_S = 300.0        # hạn chờ một lệnh ffmpeg: max(300 s, 3 × thời lượng media)
+TIMEOUT_UNKNOWN_S = 1800.0   # không đọc được thời lượng
+
+
+class Stalled(SystemExit):
+    """ffmpeg quá hạn chờ. Là SystemExit để các `except Exception` quanh cổng đo không nuốt thành cảnh báo:
+    30/11/2026 final treo 1,5 giờ trong mastered_voice khi máy quá tải."""
+
+
+def media_timeout(p: Path, ffmpeg: str | None = None) -> float:
+    """max(300 s, 3 × thời lượng). wav: đọc header; file khác: ffprobe cạnh ffmpeg (60 s); không đo được -> 1800 s."""
+    dur = None
+    try:
+        if Path(p).suffix.lower() == ".wav":
+            import soundfile as sf
+            dur = float(sf.info(str(p)).duration)
+        else:
+            ff = Path(ffmpeg or _ffmpeg())
+            r = subprocess.run([str(ff.with_name("ffprobe" + ff.suffix)), "-v", "error", "-show_entries", "format=duration",
+                                "-of", "csv=p=0", str(p)], capture_output=True, text=True, timeout=60)
+            dur = float(r.stdout.strip())
+    except Exception:      # noqa: BLE001  (chỉ để chọn hạn chờ; lệnh chính tự báo lỗi file)
+        dur = None
+    if dur is None or not np.isfinite(dur) or dur < 0:
+        return TIMEOUT_UNKNOWN_S
+    return max(TIMEOUT_MIN_S, 3.0 * dur)
+
+
+def _ffrun(step: str, p: Path, cmd: list, ffmpeg: str | None = None, **kw):
+    limit = media_timeout(p, ffmpeg)
+    try:
+        return subprocess.run(cmd, capture_output=True, timeout=limit, **kw)
+    except subprocess.TimeoutExpired as e:
+        raise Stalled(f"final_stalled: {step}: ffmpeg không xong sau {limit:.0f} s trên {p}; máy quá tải hoặc lệnh treo, chạy lại") from e
+
+
 def load(p: Path, ffmpeg: str | None = None) -> np.ndarray:
     """(N, 2) float32 48 kHz: wav đọc thẳng, file khác (mp4/m4a) giải mã bằng ffmpeg."""
     p = Path(p)
@@ -54,8 +90,8 @@ def load(p: Path, ffmpeg: str | None = None) -> np.ndarray:
         x, sr = sf.read(str(p), dtype="float32", always_2d=True)
         if sr == SR:
             return x if x.shape[1] == 2 else np.repeat(x[:, :1], 2, 1)
-    r = subprocess.run([ffmpeg or _ffmpeg(), "-v", "error", "-i", str(p), "-vn", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"],
-                       capture_output=True)
+    r = _ffrun("audio_lint.load", p, [ffmpeg or _ffmpeg(), "-v", "error", "-i", str(p), "-vn", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"],
+               ffmpeg)
     if r.returncode != 0:
         raise RuntimeError(f"không giải mã được {p}: {r.stderr[-300:]!r}")
     return np.frombuffer(r.stdout, "<f4").reshape(-1, 2)
@@ -106,8 +142,8 @@ def n_clip(x: np.ndarray) -> int:
 
 def true_peak(p: Path, ffmpeg: str | None = None) -> tuple[float | None, float | None]:
     """(true peak dBTP, độ to tích hợp LUFS) bằng ffmpeg ebur128=peak=true."""
-    r = subprocess.run([ffmpeg or _ffmpeg(), "-hide_banner", "-nostats", "-i", str(p), "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    r = _ffrun("audio_lint.true_peak", p, [ffmpeg or _ffmpeg(), "-hide_banner", "-nostats", "-i", str(p), "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"],
+               ffmpeg, text=True, encoding="utf-8", errors="replace")
     s = r.stderr[r.stderr.rfind("Summary:"):]
     tp = re.search(r"True peak:\s*Peak:\s*(-?[\d.]+|-inf)", s)
     li = re.search(r"Integrated loudness:\s*I:\s*(-?[\d.]+)", s)
@@ -141,8 +177,8 @@ def mastered_voice(voice: Path, fx: str | None, ffmpeg: str | None = None) -> np
     """Giọng sau đúng chuỗi lọc của kênh (fx None = giọng thô, như Short MIM/CK)."""
     if not fx:
         return load(voice, ffmpeg)
-    r = subprocess.run([ffmpeg or _ffmpeg(), "-v", "error", "-i", str(voice), "-af", f"aresample={SR},{fx}", "-f", "f32le", "-ac", "1", "-"],
-                       capture_output=True)
+    r = _ffrun("audio_lint.mastered_voice", voice, [ffmpeg or _ffmpeg(), "-v", "error", "-i", str(voice), "-af", f"aresample={SR},{fx}", "-f", "f32le", "-ac", "1", "-"],
+               ffmpeg)
     if r.returncode != 0:
         raise RuntimeError(f"lọc giọng hỏng {voice}: {r.stderr[-300:]!r}")
     return np.frombuffer(r.stdout, "<f4")
