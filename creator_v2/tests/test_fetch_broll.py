@@ -26,7 +26,7 @@ def test_download_selects_landscape_and_writes_index(tmp_path, monkeypatch, caps
     monkeypatch.setattr(sys, "argv", ["fetch_broll.py", "topic"])
     chapter = tmp_path / "data/long/topic/ch01.json"
     chapter.parent.mkdir(parents=True)
-    chapter.write_text(json.dumps({"scenes": [{"vid": 1}, {"vid": 2}, {"vid": 3}]}), encoding="utf-8")
+    chapter.write_text(json.dumps({"scenes": [{"vid": 1}, {"vid": 2}, {"vid": 3}, {"vid": 99060101}]}), encoding="utf-8")
     catalog = tmp_path / "output/long/other/broll/index.json"
     catalog.parent.mkdir(parents=True)
     entries = {"1": {"files": [
@@ -39,6 +39,7 @@ def test_download_selects_landscape_and_writes_index(tmp_path, monkeypatch, caps
     dest = tmp_path / "output/long/topic/broll"
     dest.mkdir(parents=True)
     (dest / "2.mp4").write_bytes(b"x" * 11000)
+    (dest / "99060101.mp4").write_bytes(b"f" * 11000)   # clip Flow tự đặt, không có trong danh mục
     calls = []
 
     class Response:
@@ -63,4 +64,4 @@ def test_download_selects_landscape_and_writes_index(tmp_path, monkeypatch, caps
     assert (dest / "1.mp4").read_bytes() == b"y" * 11000
     assert (dest / "2.mp4").read_bytes() == b"x" * 11000
     assert json.loads((dest / "index.json").read_text(encoding="utf-8")) == entries
-    assert "clip 3 ok 2 thiếu ['3']" in capsys.readouterr().out
+    assert "clip 4 ok 2 tự đặt 1 thiếu ['3']" in capsys.readouterr().out
