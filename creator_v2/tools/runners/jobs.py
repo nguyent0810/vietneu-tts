@@ -183,11 +183,25 @@ def launch_cmd(name, steps=None, waitlog=None, brief=None, model=None, logdir=No
     return _ps("run_seq.ps1", "-name", name, "-stepstr", steps, *extra)
 
 
+def _psq(text) -> str:
+    return "'" + str(text).replace("'", "''") + "'"
+
+
 def spawn(cmd: list[str]) -> int:
-    flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-    proc = subprocess.Popen(cmd, cwd=str(WORKDIR), creationflags=flags, close_fds=True,
-                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return proc.pid
+    """Mở job qua Win32_Process.Create: tiến trình không thuộc cây của người gọi nên sống sót khi phiên
+    Claude/terminal đóng. Popen thẳng `conhost --headless` (DETACHED_PROCESS) thoát ngay mà không chạy
+    gì (30/11/2026), cách này mới chạy được."""
+    if os.name != "nt":
+        return subprocess.Popen(cmd, cwd=str(WORKDIR), start_new_session=True, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid
+    ps = (f"$r = Invoke-CimMethod Win32_Process -MethodName Create -Arguments "
+          f"@{{CommandLine={_psq(subprocess.list2cmdline(cmd))}; CurrentDirectory={_psq(WORKDIR)}}}; "
+          f"'{{0}} {{1}}' -f $r.ReturnValue, $r.ProcessId")
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
+                         timeout=60).stdout.split()
+    if len(out) < 2 or out[0] != "0":
+        raise SystemExit(f"jobs.py: Win32_Process.Create lỗi ({' '.join(out) or 'không có kết quả'})")
+    return int(out[1])
 
 
 def resume_plan(info: dict) -> list[str] | None:
