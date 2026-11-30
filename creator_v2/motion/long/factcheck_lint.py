@@ -15,10 +15,13 @@ sys.path.insert(0, str(ROOT))
 from factory.console import utf8_console
 NUMBER = re.compile(r"(?<![\w#])(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{1,2}[./-]\d{4}|\d[\d.,]*)(?!\w)")
 URL = re.compile(r"https?://\S+")
-SPOKEN_UNIT = re.compile(r"\b(\d[\d.,]*)[ \t]+(nghìn|ngàn|triệu|tỷ|tỉ)\b", re.I)
+SPOKEN_UNIT = re.compile(r"\b(\d[\d.,]*)[ \t ]+(nghìn|ngàn|triệu|tỷ|tỉ)\b", re.I)
 UNITS = {"nghìn": 1_000, "ngàn": 1_000, "triệu": 1_000_000, "tỷ": 1_000_000_000, "tỉ": 1_000_000_000}
 CHAPTER_ORDINAL = re.compile(r"\bchương\s+\d+\b", re.I)
 MONTH_LABEL = re.compile(r"\btháng\s+(0?[1-9]|1[0-2])\b", re.I)
+# Số kiểu Việt có phần thập phân: 624,1 / 991,46 / 1.170,67 (dấu chấm ngăn nghìn, dấu phẩy thập phân).
+VI_DECIMAL = re.compile(r"(\d{1,3}(?:\.\d{3})+|\d+),\d{1,2}")
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 def _normal_number(value: str) -> str:
@@ -82,6 +85,27 @@ def numbers(text: str) -> set[str]:
     return out
 
 
+def evidence_numbers(text: str) -> set[str]:
+    """Số có trong nguồn, cộng phần nguyên của số thập phân kiểu Việt.
+
+    Nguồn ghi ``624,1`` hay ``1.170,67`` thì chữ trên hình ``624`` / ``1170`` /
+    ``1.170`` là cùng một dữ kiện đã làm tròn xuống (CK C13, 30/11/2026). Không
+    nới hơn: ``10,000`` (ba chữ số sau dấu phẩy) không phải số thập phân, và số
+    đi với đơn vị đọc (``2,5 triệu``) chỉ tính là số tiền đầy đủ 2500000.
+    """
+    out = numbers(text)
+    spoken_number_spans = {(m.start(1), m.end(1)) for m in SPOKEN_UNIT.finditer(text)}
+    for match in NUMBER.finditer(text):
+        if match.span() in spoken_number_spans:
+            continue
+        decimal = VI_DECIMAL.fullmatch(match.group(0).rstrip(".,"))
+        if decimal:
+            whole = _normal_number(decimal.group(1))
+            if whole != "0":
+                out.add(whole)
+    return out
+
+
 def _display_strings(value, key="") -> list[str]:
     """Lấy chữ sẽ hiện trong scene, bỏ khoá kỹ thuật và tên asset."""
     skip = {"type", "img", "bg", "vid", "at", "focus", "credit", "move", "year", "geo", "class", "id", "src",
@@ -89,6 +113,10 @@ def _display_strings(value, key="") -> list[str]:
     if key in skip:
         return []
     if isinstance(value, str):
+        # "date": "2022-11-14" trong marks của candles là toạ độ dữ liệu, không phải chữ hiện;
+        # cảnh type "date" hiện chữ kiểu "12.03.2007" nên không bị bỏ.
+        if key == "date" and ISO_DATE.fullmatch(value.strip()):
+            return []
         return [value]
     if isinstance(value, list):
         return [s for item in value for s in _display_strings(item, key)]
@@ -167,7 +195,7 @@ def lint_content(article: str, evidence: str, factcheck: str) -> list[str]:
     """Phiên bản thuần để test luật mà không phải tạo topic giả trên đĩa."""
     if not evidence:
         return ["thiếu factcheck.md và research.md"]
-    missing = sorted(numbers(article) - numbers(evidence), key=lambda n: (len(n), n))
+    missing = sorted(numbers(article) - evidence_numbers(evidence), key=lambda n: (len(n), n))
     out = [f"số/ngày không có trong factcheck.md hoặc research.md: {n}" for n in missing]
     out += translation_issues(article, factcheck)
     out += stale_factcheck_issues(article, factcheck)

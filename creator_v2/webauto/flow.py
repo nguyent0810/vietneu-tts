@@ -85,7 +85,7 @@ def login():
         page.goto(FLOW_URL)
         print("Sign in to Google in the opened window, then close it.")
         page.wait_for_event("close", timeout=0)
-        ctx.close()
+        close_context(ctx)
 
 
 def export_session(out):
@@ -97,6 +97,7 @@ def export_session(out):
     out.parent.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         ctx = launch(p, headless=True)
+        page = None
         try:
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             page.goto(FLOW_URL)
@@ -109,7 +110,7 @@ def export_session(out):
             finally:
                 os.umask(old)
         finally:
-            ctx.close()
+            close_context(ctx, page)
     out.chmod(0o600)
     print(f"session written to {out} (owner-only; it signs in as you, do not share or commit it)")
 
@@ -903,6 +904,7 @@ def shots_generate(shots, out, ref=None, model="omni12", duration=None, ratio=No
     manifest_shots = []
     with sync_playwright() as p:
         ctx = launch(p, headless, session)
+        page = None
         try:
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             current_frame = None
@@ -1035,7 +1037,7 @@ def shots_generate(shots, out, ref=None, model="omni12", duration=None, ratio=No
                 }
                 (out / "manifest.json").write_text(json.dumps(manifest_data, indent=2, ensure_ascii=False), encoding="utf-8")
         finally:
-            ctx.close()
+            close_context(ctx, page)
 
     manifest_data = {
         "ref": str(Path(ref).resolve()) if ref else None,
