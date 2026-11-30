@@ -22,6 +22,13 @@ if (-not $waitlog -and $waitpid -le 0) {
   exit 2
 }
 if ($poll -lt 1) { $poll = 1 }
+# A waiting job has a log too (no START, no DONE/FAIL), so jobs.py can show and resume it.
+$ld = $logdir
+if (-not $ld) { $ld = Join-Path $env:TEMP "lead" }
+$null = New-Item -ItemType Directory -Force -Path $ld
+$own = Join-Path $ld "job_$name.log"
+"WAITING $(if ($waitlog) { $waitlog } else { "pid $waitpid" })", "STEPS $stepstr", "PID $PID", "KIND after" |
+  Out-File -Encoding utf8 -LiteralPath $own
 if ($waitlog) {
   while (-not ((Test-Path -LiteralPath $waitlog) -and
       (Select-String -LiteralPath $waitlog -Pattern '^(DONE|FAIL)' -Quiet))) {

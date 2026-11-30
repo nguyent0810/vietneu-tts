@@ -18,6 +18,7 @@ $null = New-Item -ItemType Directory -Force -Path $logdir
 Set-Location -LiteralPath $workdir
 $log = Join-Path $logdir "job_$name.log"
 "START $(Get-Date -Format s)" | Out-File -Encoding utf8 -LiteralPath $log
+"BRIEF $brief", "MODEL $model", "PID $PID", "KIND agy" | Out-File -Append -Encoding utf8 -LiteralPath $log
 "== agy $model $brief  $(Get-Date -Format s)" | Out-File -Append -Encoding utf8 -LiteralPath $log
 $prompt = "Read the file $brief and do exactly the work it describes. Work from the current directory."
 & agy -p $prompt --model $model --sandbox --dangerously-skip-permissions *>> "$log.out"

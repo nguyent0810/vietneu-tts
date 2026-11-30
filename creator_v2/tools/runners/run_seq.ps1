@@ -24,6 +24,8 @@ $null = New-Item -ItemType Directory -Force -Path $logdir
 Set-Location -LiteralPath $workdir
 $log = Join-Path $logdir "job_$name.log"
 "START $(Get-Date -Format s)" | Out-File -Encoding utf8 -LiteralPath $log
+# metadata for tools/runners/jobs.py (status / resume after a reboot)
+"STEPS $stepstr", "PID $PID", "KIND seq" | Out-File -Append -Encoding utf8 -LiteralPath $log
 $steps = $stepstr -split ";" | ForEach-Object { $_.Trim() } | Where-Object { $_ }
 foreach ($s in $steps) {
   "== $s  $(Get-Date -Format s)" | Out-File -Append -Encoding utf8 -LiteralPath $log
