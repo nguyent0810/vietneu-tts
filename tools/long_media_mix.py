@@ -49,7 +49,9 @@ CHARACTERS = re.compile(
     r"bồ tát|nhà sư|tỳ kheo|tỳ kheo ni|đệ tử|người thợ|nhân vật)\b", re.I)
 # Lead 29/11 (lô Long C27): Pexels "red lanterns" / "lunar new year street" / "temple bell" ra phố Trung Quốc,
 # đèn lồng chữ Hán, đám múa lân không rõ nơi. Kênh Việt không dùng các truy vấn này.
-NOT_VIETNAM = re.compile(r"\b(?:lanterns?|lunar new year|temple bells?|chinese|china)\b", re.I)
+# Lead 30/11: "incense smoke temple vietnam" ra vòng hương treo thẻ chữ Hán, "pagoda roof" lệch nghĩa câu;
+# luật FS "thái tuế|xung|hình|…" không ranh giới từ còn khớp "hình dung" -> câu tả mưa ra cảnh hương. Bỏ hẳn.
+NOT_VIETNAM = re.compile(r"\b(?:lanterns?|lunar new year|temple bells?|chinese|china|incense coils?|incense smoke temple|pagoda roof)\b", re.I)
 OTHER_RELIGION = re.compile(r"\b(?:hindu|jesus|christ|church|cross|shiva|vishnu|nhà thờ|thánh giá)\b", re.I)
 PEOPLE = re.compile(r"\b(?:người|gia đình|đôi tay|bàn tay|khách|dân|trẻ|phụ nữ|đàn ông)\b", re.I)
 
@@ -85,7 +87,6 @@ CONCEPT_BROLL = {
     "fs": (
         (r"nạp âm|ngũ hành|thủy sinh|khắc thủy|thiên hà thủy", "flowing river water close up"),
         (r"\bsao\b|cửu diệu|la hầu|kế đô|thái bạch|thái dương|thái âm|mộc đức|vân hớn|thổ tú|thủy diệu", "night sky stars timelapse"),
-        (r"thái tuế|xung|hình|phá|hại|trực", "incense smoke temple vietnam"),
         (r"tam tai", "hourglass sand"),
         (r"kim lâu|hoang ốc|làm nhà|dựng nhà|xây nhà|động thổ", "house construction vietnam"),
         (r"tết|giao thừa|năm âm|lịch âm|mùng một|năm mới", "peach blossom tet vietnam"),
@@ -104,13 +105,11 @@ CONCEPT_BROLL = {
 # Lead 25/11: một Long không được lặp một truy vấn stock quá N lần (16/33 cảnh 1965 cùng "blank paper").
 ALTERNATES = {
     # Chủ đề KHÔNG CHỮ (giấy/sổ/lịch hay dính chữ tiếng Anh — tờ 1965, 25/11).
-    "blank paper sheets desk": ("tea cup steam wooden table", "incense coil smoke", "candle flame dark",
+    "blank paper sheets desk": ("tea cup steam wooden table", "candle flame dark",
                                 "bamboo leaves wind", "rain on window night", "old wooden door asia"),
     "night sky stars timelapse": ("milky way night sky", "starry sky over mountains", "moon behind clouds night",
                                   "aurora night sky"),
     "lunar calendar close up": ("peach blossom branch", "kumquat tree pot"),
-    "incense smoke temple vietnam": ("vietnam pagoda roof", "candle light altar",
-                                     "incense coil smoke"),
     "flowing river water close up": ("waterfall slow motion", "rain on water surface", "mountain stream rocks"),
     "desk lamp warm light": ("warm lamp evening room", "oil lamp flame close up"),
     "house construction vietnam": ("brick wall construction", "roof tiles close up", "wooden house frame"),
