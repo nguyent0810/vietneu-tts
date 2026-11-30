@@ -34,6 +34,12 @@ def _lines(path):
     return path.read_text(encoding="utf-8-sig").splitlines()
 
 
+def _waiting(path):
+    """run_after writes a WAITING log (for jobs.py) and runs nothing until the waited job ends."""
+    lines = _lines(path)
+    return lines[0].startswith("WAITING ") and not any(l.startswith(("START", "DONE", "FAIL")) for l in lines)
+
+
 def test_run_seq_writes_start_steps_exit_done(tmp_path):
     _steps(tmp_path)
     done = subprocess.run(_cmd("run_seq.ps1", tmp_path, name="ok", stepstr="ok.py;ok.py"), timeout=120)
@@ -64,13 +70,13 @@ def test_run_after_waits_while_the_log_is_missing(tmp_path):
     try:
         time.sleep(3)
         assert proc.poll() is None
-        assert not _log(tmp_path, "second").exists()  # missing log is "not started", not "finished"
+        assert _waiting(_log(tmp_path, "second"))  # missing log is "not started", not "finished"
 
         waitlog.parent.mkdir(parents=True, exist_ok=True)
         waitlog.write_text("START x\n== step\n", encoding="utf-8")
         time.sleep(3)
         assert proc.poll() is None
-        assert not _log(tmp_path, "second").exists()  # a running job has no DONE/FAIL line yet
+        assert _waiting(_log(tmp_path, "second"))  # a running job has no DONE/FAIL line yet
 
         waitlog.write_text("START x\n== step\nexit 0\nDONE x\n", encoding="utf-8")
         assert proc.wait(timeout=60) == 0
@@ -97,7 +103,7 @@ def test_run_after_waitpid_waits_for_the_process_to_exit(tmp_path):
     try:
         time.sleep(3)
         assert proc.poll() is None
-        assert not _log(tmp_path, "fourth").exists()
+        assert _waiting(_log(tmp_path, "fourth"))
         sleeper.kill()
         sleeper.wait(timeout=30)
         assert proc.wait(timeout=60) == 0

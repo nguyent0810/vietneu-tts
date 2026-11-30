@@ -27,6 +27,52 @@ DEFAULT_MODEL = {"image": "Nano Banana Pro", "video": "Omni 1.2 Flash"}
 NEW_PROJECT = re.compile("Dự án mới|New project")
 VIDEO_DONE = "flow-video-tile img[alt='Generated video thumbnail']"
 VIDEO_FAILED = "failed to generate"
+# 30/11/2026: Nano Banana Pro hết lượt trong ngày -> chat báo "You've reached your daily limit" và không ra ảnh
+# nào; cả 24 prompt còn lại FAIL. Gặp câu này thì đổi sang model dự phòng và làm lại đúng prompt đó.
+LIMIT_RE = re.compile(r"reached your (daily |usage )?limit", re.I)
+IMAGE_FALLBACK_MODELS = ("Nano Banana 2.1", "Nano Banana 2 Lite")  # tên đúng như panel Flow 30/11
+# 30/11/2026: Flow chặn clip mở đầu Nguyễn Trãi ("might violate our policies") ba lần dù prompt vô hại.
+POLICY_RE = re.compile(r"violate our policies|harmful content", re.I)
+
+
+def next_fallback_model(current, fallbacks):
+    """Model dự phòng kế tiếp sau `current` (None = model mặc định), hoặc None khi đã hết."""
+    chain = [m for m in fallbacks if m]
+    if not chain:
+        return None
+    cur = (current or "").strip().lower()
+    names = [m.lower() for m in chain]
+    if cur in names:
+        i = names.index(cur) + 1
+        return chain[i] if i < len(chain) else None
+    return chain[0]
+
+
+def limit_reached(page):
+    """Chat Flow đang báo hết lượt dùng model (ngày / gói)."""
+    try:
+        return page.get_by_text(LIMIT_RE).count() > 0
+    except Exception:
+        return False
+
+
+def is_policy_block(message):
+    return bool(POLICY_RE.search(str(message or "")))
+
+
+def still_clip(frame, dst, duration=8, fps=30):
+    """Clip 1080p đẩy máy chậm từ ảnh tĩnh: thay cho shot Flow bị chặn, để chuỗi dựng vẫn đi tiếp."""
+    import subprocess
+    frames = int(duration * fps)
+    vf = (f"scale=3840:2160:force_original_aspect_ratio=increase,crop=3840:2160,"
+          f"zoompan=z='min(1+0.10*on/{frames},1.10)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+          f":d={frames}:s=1920x1080:fps={fps},format=yuv420p")
+    dst = Path(dst)
+    part = dst.with_name(dst.stem + ".part.mp4")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(frame), "-vf", vf, "-frames:v", str(frames),
+                    "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-an", str(part)], check=True, timeout=600)
+    os.replace(part, dst)
+    return dst
 IMAGE_TILE = "flow-grid-tile-container"
 # Image tile menu > Download offers 1K (original, = the tile's preview src), 2K and 4K (upscaled).
 # 2K is free on this account (0 credits, ~15 s) but only works with a Chrome window: headless,
@@ -697,7 +743,7 @@ IMAGE_MAX_PER_PROJECT = 20
 def generate(prompts, out, mode="image", model=None, count=1, duration=None, ratio=None, res=None,
              quality="720p", image=None, timeout=None, headless=False, session=None, strip_mark="crop",
              keep_raw=False, image_size=None, max_per_project=None, purpose="library",
-             max_image_credits=None):
+             max_image_credits=None, fallback_models=IMAGE_FALLBACK_MODELS):
     """Generate for each (stem, prompt) in `prompts` inside Flow project(s); return saved files.
 
     `image` (video mode only) is uploaded once as the start frame, so every prompt animates that image.
@@ -709,6 +755,8 @@ def generate(prompts, out, mode="image", model=None, count=1, duration=None, rat
     Image mode saves `<stem>.png`, skips stems already in `out` (rerun = resume), goes on after a
     prompt that gave no image and stops with an error at the end listing those. `max_image_credits`:
     stop when one prompt took more credits than this off the account balance.
+    `fallback_models` (image): when the chat says the model's limit is reached, switch to the next model
+    of this list and retry that prompt (empty = old behaviour, the prompt just fails).
     """
     if image and mode != "video":
         raise SystemExit("--image needs --mode video")
@@ -742,6 +790,7 @@ def generate(prompts, out, mode="image", model=None, count=1, duration=None, rat
     out.mkdir(parents=True, exist_ok=True)
     files = []
     failed = []
+    prompts = list(prompts)  # a prompt retried on a fallback model is appended at the end
     with sync_playwright() as p:
         ctx = launch(p, headless, session)
         page = None
@@ -798,6 +847,13 @@ def generate(prompts, out, mode="image", model=None, count=1, duration=None, rat
                         pass
                     if mode != "image":
                         raise
+                    nxt = next_fallback_model(model, fallback_models) if limit_reached(page) else None
+                    if nxt:
+                        print(f"{stem}: {model or DEFAULT_MODEL[mode]} hết lượt, đổi sang {nxt} và làm lại")
+                        model = nxt
+                        prompts.append((stem, prompt))
+                        fresh_project = True
+                        continue
                     # one refused / unanswered prompt must not end a long batch: fresh project, next prompt
                     print(f"{stem}: FAILED ({e}); see {fail}.png / {fail}.html")
                     failed.append(stem)
@@ -893,8 +949,12 @@ def resolve_model_info(model_str=None, duration=None):
 
 def shots_generate(shots, out, ref=None, model="omni12", duration=None, ratio=None, res=None,
                    quality="1080p", timeout=None, headless=False, session=None,
-                   strip_mark="crop", keep_raw=False, max_per_project=2, purpose="library"):
-    """Generate image-to-video clips from a list of shots and write manifest.json."""
+                   strip_mark="crop", keep_raw=False, max_per_project=2, purpose="library",
+                   still_on_block=True):
+    """Generate image-to-video clips from a list of shots and write manifest.json.
+
+    `still_on_block`: a shot Flow refuses as a policy violation becomes a slow push-in clip of its
+    start frame (`still_clip`, manifest "fallback": "still") instead of ending the run."""
     from playwright.sync_api import sync_playwright
 
     model_name, est_credits_per_clip, dur = resolve_model_info(model, duration)
@@ -974,13 +1034,24 @@ def shots_generate(shots, out, ref=None, model="omni12", duration=None, ratio=No
                                          keep_raw=keep_raw, duration=dur, ratio=ratio or "16:9",
                                          has_frame=True)
                     clips_in_project += len(got)
-                except TimeoutError:
+                except TimeoutError as e:
                     (out / f"fail_{name}.html").write_text(page.content(), encoding="utf-8")
                     try:
                         page.screenshot(path=str(out / f"fail_{name}.png"), timeout=5000)
                     except Exception:
                         pass
-                    raise
+                    if not (still_on_block and is_policy_block(e)):
+                        raise
+                    # Flow từ chối (không tốn credit): dựng clip đẩy máy chậm từ chính khung đầu, ghi rõ
+                    # vào manifest, rồi sang shot sau ở project mới.
+                    still_clip(frame, target_file, dur)
+                    print(f"[shot] {name}: Flow chặn ({e}); thay bằng clip ảnh tĩnh {target_file.name}")
+                    manifest_shots.append({"name": name, "prompt": prompt, "frame": str(frame), "model": None,
+                                           "duration": dur, "estimated_credits": 0, "file": target_file.name,
+                                           "purpose": purpose, "ai_generated": True, "upscaled": False,
+                                           "fallback": "still", "blocked": str(e)[:300]})
+                    clips_in_project = max_per_project or 1
+                    continue
 
                 saved_file = got[0] if got else None
                 file_rel = str(saved_file.name) if saved_file else None
@@ -1098,6 +1169,9 @@ def add_parser(sub):
     g.add_argument("--max-image-credits", type=float,
                    help="image mode: stop when one prompt took more than this many credits off the balance")
     g.add_argument("--purpose", default="library", help="clip purpose for credit ledger (e.g. long_id or library)")
+    g.add_argument("--fallback-model", action="append",
+                   help="image mode: model to switch to when the current one hits its limit (repeatable; "
+                        "default 'Nano Banana 2.1', then 'Nano Banana 2 Lite'; 'none' = no fallback)")
     g.set_defaults(func=_run_generate)
 
     sh = s.add_parser("shots", help="generate video shots from reference image and shots file")
@@ -1116,6 +1190,8 @@ def add_parser(sub):
     sh.add_argument("--keep-raw", action="store_true", help="also keep the untouched download as *_raw")
     sh.add_argument("--max-per-project", type=int, default=2, help="max clips per Flow project before creating a new one (default 2)")
     sh.add_argument("--purpose", default="library", help="clip purpose for credit ledger and manifest (e.g. long_id or library)")
+    sh.add_argument("--no-still", action="store_true",
+                    help="stop on a policy-blocked shot instead of making a still push-in clip")
     sh.set_defaults(func=_run_shots)
 
 
@@ -1124,7 +1200,13 @@ def _run_generate(a):
     generate(prompts, a.out, a.mode, a.model, a.count, a.duration, a.ratio, a.res, a.quality, a.image, a.timeout,
              a.headless, a.session, strip_mark=a.strip_mark, keep_raw=a.keep_raw, image_size=a.image_size,
              max_per_project=a.max_per_project, purpose=a.purpose,
-             max_image_credits=a.max_image_credits)
+             max_image_credits=a.max_image_credits, fallback_models=_fallbacks(a.fallback_model))
+
+
+def _fallbacks(values):
+    if not values:
+        return IMAGE_FALLBACK_MODELS
+    return tuple(v for v in values if v.strip().lower() != "none")
 
 
 def _run_shots(a):
@@ -1132,4 +1214,4 @@ def _run_shots(a):
     shots_generate(shots, a.out, ref=a.ref, model=a.model, duration=a.duration, ratio=a.ratio, res=a.res,
                    quality=a.quality, timeout=a.timeout, headless=a.headless, session=a.session,
                    strip_mark=a.strip_mark, keep_raw=a.keep_raw, max_per_project=a.max_per_project,
-                   purpose=a.purpose)
+                   purpose=a.purpose, still_on_block=not a.no_still)
