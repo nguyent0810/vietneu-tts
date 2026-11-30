@@ -352,6 +352,66 @@ def _picks(cache: Path) -> dict:
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
+TAIL_GAP_S = 0.55      # đuôi thừa: cách phần nói chính >= khoảng này (VieNeu chèn 0,3 s sau dấu phẩy, 0,5 s sau dấu chấm)
+TAIL_MAX_S = 0.30      # ... và ngắn hơn khoảng này
+TAIL_KEEP_S = 0.12     # giữ lại sau chữ cuối để hơi thở tắt tự nhiên
+FADE_IN_S, FADE_OUT_S = 0.008, 0.015
+
+
+def clean_edges(a, sr):
+    """Làm sạch mép một câu TTS trước khi ghép (chủ kênh 30/11/2026: "âm thanh lạ khi kết thúc và bắt đầu câu mới").
+
+    VieNeu v3 Turbo ghép các chunk của câu thô, không cắt mép, không fade (vieneu_utils.join_audio_chunks),
+    nên câu hay bắt đầu ở biên độ 0,1-0,3 ngay mẫu đầu (tiếng tách) và đôi khi kèm một mẩu giọng thừa
+    < 0,3 s sau 0,6-0,8 s im lặng ở cuối. Hàm này: (1) bỏ mẩu đuôi thừa đó; (2) fade cosine ở hai mép câu và
+    quanh mỗi khoảng zeros VieNeu chèn giữa các chunk. Gọi trước khi đo thời lượng câu, nên timing vẫn khớp."""
+    import numpy as np
+    a = np.array(a, dtype="float32", copy=True)
+    if len(a) < int(0.1 * sr):
+        return a
+    hop = int(0.02 * sr)
+    n = len(a) // hop
+    if n >= 2:
+        rms = np.sqrt((a[:n * hop].reshape(n, hop) ** 2).mean(axis=1) + 1e-12)
+        db = 20 * np.log10(rms)
+        on = np.where(db > db.max() - 35)[0]
+        runs = []
+        for k in on:
+            if runs and k - runs[-1][1] <= int(0.25 / 0.02):
+                runs[-1][1] = k
+            else:
+                runs.append([k, k])
+        if len(runs) >= 2:
+            prev, last = runs[-2], runs[-1]
+            gap = (last[0] - prev[1] - 1) * 0.02
+            dur = (last[1] - last[0] + 1) * 0.02
+            if gap >= TAIL_GAP_S and dur <= TAIL_MAX_S:
+                a = a[:min(len(a), (prev[1] + 1) * hop + int(TAIL_KEEP_S * sr))]
+
+    def fade(i0, i1, rising):
+        m = i1 - i0
+        if m <= 1:
+            return
+        w = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, m, dtype="float32"))
+        a[i0:i1] *= w if rising else w[::-1]
+
+    fi, fo = int(FADE_IN_S * sr), int(FADE_OUT_S * sr)
+    zero = a == 0.0
+    if zero.any():
+        edges = np.flatnonzero(np.diff(zero.astype(np.int8)))
+        bounds = np.concatenate(([0] if zero[0] else [], edges + 1, [len(a)] if zero[-1] else [])).astype(int)
+        for z0, z1 in zip(bounds[::2], bounds[1::2]):
+            if z1 - z0 < int(0.01 * sr):
+                continue
+            if z0 > 0:
+                fade(max(0, z0 - fo), z0, False)
+            if z1 < len(a):
+                fade(z1, min(len(a), z1 + fi), True)
+    fade(0, min(len(a), fi), True)
+    fade(max(0, len(a) - fo), len(a), False)
+    return a
+
+
 def speak(ch_lines, od: Path, name: str) -> dict:
     import numpy as np
     import soundfile as sf
@@ -360,6 +420,7 @@ def speak(ch_lines, od: Path, name: str) -> dict:
     for i, x in enumerate(ch_lines):
         sp, v = spoken(line_text(x)), line_voice(x)
         a, sr = tts_line(sp, od / "tts", picks.get(_key(sp, 0, v), 0), v)
+        a = clean_edges(a, sr)
         if isinstance(x, dict) and x.get("q") and (VOICE2_RADIO or not VOICE2):   # chỉ lời TRÍCH mới lọc radio; giọng "người hỏi" để tự nhiên
             a = radio(a, sr)
         sr0 = sr
