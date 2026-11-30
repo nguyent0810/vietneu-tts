@@ -30,7 +30,13 @@ VIDEO_FAILED = "failed to generate"
 # 30/11/2026: Nano Banana Pro hết lượt trong ngày -> chat báo "You've reached your daily limit" và không ra ảnh
 # nào; cả 24 prompt còn lại FAIL. Gặp câu này thì đổi sang model dự phòng và làm lại đúng prompt đó.
 LIMIT_RE = re.compile(r"reached your (daily |usage )?limit", re.I)
-IMAGE_FALLBACK_MODELS = ("Nano Banana 2.1", "Nano Banana 2 Lite")  # tên đúng như panel Flow 30/11
+# Chủ kênh 30/11/2026: ảnh chỉ dùng Nano Banana Pro (chất lượng tốt nhất), không tự hạ model khi hết lượt.
+# Đổi model chỉ khi gọi rõ --fallback-model (tên đúng như panel Flow: "Nano Banana 2.1", "Nano Banana 2 Lite").
+IMAGE_FALLBACK_MODELS = ()
+
+
+class LimitReached(SystemExit):
+    """Model ảnh hết lượt (ngày / gói): dừng cả lô, không đánh FAIL từng prompt còn lại."""
 # 30/11/2026: Flow chặn clip mở đầu Nguyễn Trãi ("might violate our policies") ba lần dù prompt vô hại.
 POLICY_RE = re.compile(r"violate our policies|harmful content", re.I)
 
@@ -854,6 +860,9 @@ def generate(prompts, out, mode="image", model=None, count=1, duration=None, rat
                         prompts.append((stem, prompt))
                         fresh_project = True
                         continue
+                    if limit_reached(page):
+                        raise LimitReached(f"webauto flow: {model or DEFAULT_MODEL[mode]} hết lượt ở {stem}; dừng lô "
+                                           f"(đã lưu {len(files)} file; chạy lại sau để làm tiếp, hoặc --wait-limit)")
                     # one refused / unanswered prompt must not end a long batch: fresh project, next prompt
                     print(f"{stem}: FAILED ({e}); see {fail}.png / {fail}.html")
                     failed.append(stem)
@@ -1171,7 +1180,11 @@ def add_parser(sub):
     g.add_argument("--purpose", default="library", help="clip purpose for credit ledger (e.g. long_id or library)")
     g.add_argument("--fallback-model", action="append",
                    help="image mode: model to switch to when the current one hits its limit (repeatable; "
-                        "default 'Nano Banana 2.1', then 'Nano Banana 2 Lite'; 'none' = no fallback)")
+                        "default none: images stay on Nano Banana Pro, owner rule 30/11)")
+    g.add_argument("--wait-limit", type=float, default=0,
+                   help="image mode: when the model hits its limit, close the browser and retry every "
+                        "--limit-poll minutes for up to this many hours (default 0 = stop)")
+    g.add_argument("--limit-poll", type=float, default=60, help="minutes between retries with --wait-limit")
     g.set_defaults(func=_run_generate)
 
     sh = s.add_parser("shots", help="generate video shots from reference image and shots file")
@@ -1197,10 +1210,20 @@ def add_parser(sub):
 
 def _run_generate(a):
     prompts = [(slug(a.prompt, 30) or "p1", a.prompt)] if a.prompt else parse_prompts(a.prompts_file)
-    generate(prompts, a.out, a.mode, a.model, a.count, a.duration, a.ratio, a.res, a.quality, a.image, a.timeout,
-             a.headless, a.session, strip_mark=a.strip_mark, keep_raw=a.keep_raw, image_size=a.image_size,
-             max_per_project=a.max_per_project, purpose=a.purpose,
-             max_image_credits=a.max_image_credits, fallback_models=_fallbacks(a.fallback_model))
+    deadline = time.time() + (a.wait_limit or 0) * 3600
+    while True:
+        try:
+            generate(prompts, a.out, a.mode, a.model, a.count, a.duration, a.ratio, a.res, a.quality, a.image,
+                     a.timeout, a.headless, a.session, strip_mark=a.strip_mark, keep_raw=a.keep_raw,
+                     image_size=a.image_size, max_per_project=a.max_per_project, purpose=a.purpose,
+                     max_image_credits=a.max_image_credits, fallback_models=_fallbacks(a.fallback_model))
+            return
+        except LimitReached as e:
+            if time.time() + a.limit_poll * 60 > deadline:
+                raise
+            # trình duyệt đã đóng (generate thoát khỏi with); chờ rồi chạy lại: ảnh đã có được bỏ qua
+            print(f"{e}\nchờ {a.limit_poll} phút rồi thử lại...", flush=True)
+            time.sleep(a.limit_poll * 60)
 
 
 def _fallbacks(values):

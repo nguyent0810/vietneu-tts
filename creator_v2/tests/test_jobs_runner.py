@@ -65,8 +65,10 @@ def test_launch_is_headless():
 
 def test_flow_fallback_model_chain():
     from webauto import flow
-    chain = flow.IMAGE_FALLBACK_MODELS
-    assert chain == ("Nano Banana 2.1", "Nano Banana 2 Lite")
+    assert flow.IMAGE_FALLBACK_MODELS == ()  # owner 30/11: images stay on Nano Banana Pro
+    assert flow._fallbacks(None) == ()
+    chain = ("Nano Banana 2.1", "Nano Banana 2 Lite")
+    assert flow._fallbacks(list(chain)) == chain
     assert flow.next_fallback_model(None, chain) == "Nano Banana 2.1"
     assert flow.next_fallback_model("Nano Banana Pro", chain) == "Nano Banana 2.1"
     assert flow.next_fallback_model("nano banana 2.1", chain) == "Nano Banana 2 Lite"
