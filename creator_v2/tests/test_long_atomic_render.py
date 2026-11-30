@@ -131,7 +131,7 @@ def test_success_publishes_video_before_key(setup_render, monkeypatch):
         return real(s, d)
     monkeypatch.setattr(LO.os, "replace", spy)
     bl.do_render("demo", force=True)
-    assert order == ["silent.mp4", "silent.key"]
+    assert order == ["silent.mp4", "silent.key", "silent.frozen_ok"]   # dấu đã-soát-đứng-hình ghi sau key (30/11)
     assert output.read_bytes() == b"new video" and key.read_text() == "key"
 
 

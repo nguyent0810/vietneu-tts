@@ -7,6 +7,7 @@ import subprocess
 from PIL import Image, ImageChops, ImageStat
 
 WIDTH, HEIGHT = 160, 90
+FRAME_TIMEOUT_S = 300
 
 
 def is_frozen(frames, threshold=1.0):
@@ -25,7 +26,8 @@ def check(video, ffmpeg, duration):
     for fraction in (0.1, 0.5, 0.9):
         result = subprocess.run([str(ffmpeg), "-v", "error", "-ss", str(duration * fraction), "-i", str(video),
                                  "-frames:v", "1", "-vf", f"scale={WIDTH}:{HEIGHT}", "-f", "rawvideo",
-                                 "-pix_fmt", "rgb24", "pipe:1"], capture_output=True, check=True)
+                                 "-pix_fmt", "rgb24", "pipe:1"], capture_output=True, check=True,
+                                timeout=FRAME_TIMEOUT_S)   # quá hạn = TimeoutExpired (SubprocessError): bên gọi báo lỗi, không treo
         if len(result.stdout) != WIDTH * HEIGHT * 3:
             raise ValueError(f"không trích được khung {fraction:.0%}")
         frames.append(Image.frombytes("RGB", (WIDTH, HEIGHT), result.stdout))

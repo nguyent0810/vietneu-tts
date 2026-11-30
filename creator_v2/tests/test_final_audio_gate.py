@@ -21,6 +21,7 @@ def _prepare_final(monkeypatch, tmp_path, channel="MIM", final_errors=()):
     monkeypatch.setattr(BL, "_refuse_unreviewed_sheets", lambda topic: None)
     monkeypatch.setattr(BL, "_refuse_floor", lambda topic, chs, channel, *a, **k: None)
     monkeypatch.setattr(BL, "_refuse_craft", lambda topic, spec, chs: None)
+    monkeypatch.setattr(BL, "_refuse_frozen", lambda *a: None)      # video giả; cổng đứng hình của final có test riêng (render_final_1130)
     monkeypatch.setattr(BL, "load", lambda topic: ({"channel": channel, "master": True}, [("ch00", {})], od))
     monkeypatch.setattr(BL, "probe_dur", lambda p: 60.0)
     monkeypatch.setattr(BL.subprocess, "run", lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout="video\n"))
