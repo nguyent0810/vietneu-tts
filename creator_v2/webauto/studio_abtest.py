@@ -24,6 +24,8 @@ VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 PROFILE = re.compile(r"^[A-Za-z0-9_-]+$")
 DIALOG = re.compile(r"Test and compare your thumbnails|Thử nghiệm và so sánh hình thu nhỏ")
 THUMB_ONLY = re.compile(r"^(Thumbnail only|Chỉ hình thu nhỏ)$")
+TITLE_ONLY = re.compile(r"^(Title only|Chỉ tiêu đề)$")
+BOTH = re.compile(r"^(Title and thumbnail|Tiêu đề và hình thu nhỏ)$")
 ADD = re.compile(r"^(Add thumbnail|Thêm hình thu nhỏ)$")
 RUNNING = re.compile(r"Test running|Thử nghiệm đang chạy")
 NEW_TEST = re.compile(r"^(New test|Thử nghiệm mới)$")   # video đã có thử nghiệm KẾT THÚC: Studio mở báo cáo cũ trước
@@ -32,13 +34,47 @@ CANCEL = re.compile(r"^(Cancel|Huỷ|Hủy)$")
 CLOSE = '[aria-label="Close"], [aria-label="Đóng"]'
 
 
-def check_args(profile, video, files):
+def title_box(n):
+    """Ô nhập tiêu đề thứ n trong hộp A/B (đo 01/12: contenteditable aria-label "Add title n" / "Thêm tiêu đề n")."""
+    return f'[contenteditable=true][aria-label="Add title {n}"], [contenteditable=true][aria-label="Thêm tiêu đề {n}"]'
+
+
+def check_titles(titles):
+    raw = list(titles or ())
+    if any(t is None for t in raw):
+        raise ValueError("tiêu đề không được rỗng")
+    out = [str(t).strip() for t in raw]
+    if len(out) > 2:
+        raise ValueError("tối đa 2 tiêu đề thử (ô 2 và 3); ô 1 luôn là tiêu đề đang chạy")
+    for t in out:
+        if not t or len(t) > 100 or "<" in t or ">" in t or "\n" in t or "\r" in t:
+            raise ValueError(f"tiêu đề rỗng, > 100 ký tự, xuống dòng hoặc có < >: {t!r}")
+    if len(set(out)) != len(out):
+        raise ValueError("hai tiêu đề thử giống hệt nhau")
+    return out
+
+
+def mode_for(n_files, n_titles):
+    """Chip Studio: chỉ thumbnail / chỉ tiêu đề / cả hai (cả hai thì mỗi ô một cặp, số lượng phải bằng nhau)."""
+    if n_files and n_titles:
+        if n_files != n_titles:
+            raise ValueError("thử cả tiêu đề và thumbnail thì số tiêu đề phải bằng số thumbnail")
+        return "both"
+    if n_titles:
+        return "title"
+    if n_files:
+        return "thumb"
+    raise ValueError("cần ít nhất 1 thumbnail hoặc 1 tiêu đề thử")
+
+
+def check_args(profile, video, files, titles=()):
     """Kiểm đầu vào trước khi mở trình duyệt; trả danh sách Path tuyệt đối."""
     if not PROFILE.fullmatch(profile or ""):
         raise ValueError(f"profile không hợp lệ: {profile!r}")
     if not VIDEO_ID.fullmatch(video or ""):
         raise ValueError(f"video id không hợp lệ: {video!r}")
-    if not 1 <= len(files) <= 2:
+    mode_for(len(files), len(check_titles(titles)))
+    if len(files) > 2:
         raise ValueError("cần 1 hoặc 2 thumbnail thử (ô 2 và 3); ô 1 luôn là bản đang chạy")
     out = []
     for f in files:
@@ -99,9 +135,12 @@ def _visible(locator):
     return locator.locator("visible=true").first
 
 
-def run_abtest(profile, video, files, go=False, headless=True, shots=None):
+def run_abtest(profile, video, files, go=False, headless=True, shots=None, titles=()):
     """Trả "running" (đã có thử nghiệm, không làm gì), "dry" (điền xong, đóng không lưu) hoặc "set"."""
-    paths = check_args(profile, video, files)
+    paths = check_args(profile, video, files, titles)
+    titles = check_titles(titles)
+    mode = mode_for(len(paths), len(titles))
+    chip = {"thumb": THUMB_ONLY, "title": TITLE_ONLY, "both": BOTH}[mode]
     check_profile(profile)
     from playwright.sync_api import sync_playwright
     shots = Path(shots or Path("output") / "studio_abtest")
@@ -137,8 +176,17 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None):
                     ok.first.click()
                     time.sleep(3)
             _visible(page.get_by_text(DIALOG)).wait_for(timeout=20000)
-            _visible(page.get_by_text(THUMB_ONLY)).click()
+            _visible(page.get_by_text(chip)).click()
             time.sleep(1.5)
+            for i, t in enumerate(titles):
+                box = _visible(page.locator(title_box(i + 2)))
+                box.wait_for(timeout=15000)
+                box.click()
+                page.keyboard.press("Meta+A")   # ô còn chữ cũ thì xoá trước, không ghép nối
+                page.keyboard.press("Backspace")
+                page.keyboard.type(t, delay=5)
+                if not _wait(lambda: box.inner_text().strip() == t, 10):
+                    raise RuntimeError(f"ô tiêu đề {i + 2} không khớp: {box.inner_text().strip()!r}")
             adds = page.get_by_text(ADD).locator("visible=true")
             for path in paths:
                 before = adds.count()
@@ -199,8 +247,19 @@ def login(profile):
             ctx.close()
 
 
+def cli_titles(title2, title3):
+    """--title3 cần --title2 (ô 3 không được dồn sang ô 2); chuỗi rỗng là lỗi, không bỏ qua im lặng."""
+    if title3 is not None and title2 is None:
+        raise ValueError("có --title3 thì phải có --title2")
+    out = [t for t in (title2, title3) if t is not None]
+    if any(not t.strip() for t in out):
+        raise ValueError("--title2/--title3 không được rỗng")
+    return out
+
+
 def _cmd_abtest(args):
-    state = run_abtest(args.profile, args.video, args.thumbs, go=args.go, headless=not args.headed)
+    titles = cli_titles(args.title2, args.title3)
+    state = run_abtest(args.profile, args.video, args.thumbs, go=args.go, headless=not args.headed, titles=titles)
     print(f"{state} {args.video}")
 
 
@@ -212,7 +271,9 @@ def add_parser(sub):
     p = sub.add_parser("abtest", help="A/B thumbnail (Test & Compare) cho một video; mặc định chạy thử không lưu")
     p.add_argument("profile", help="thư mục hồ sơ trong ~/.webauto_profiles (vd studio, studio_bud)")
     p.add_argument("video")
-    p.add_argument("thumbs", nargs="+", help="1–2 ảnh cho ô thumbnail 2 và 3")
+    p.add_argument("thumbs", nargs="*", help="0–2 ảnh cho ô thumbnail 2 và 3")
+    p.add_argument("--title2", help="tiêu đề thử ô 2 (thử tiêu đề, hoặc cặp với thumbnail 1 khi có thumbnail)")
+    p.add_argument("--title3", help="tiêu đề thử ô 3")
     p.add_argument("--go", action="store_true", help="bấm Set test + Save (mặc định chỉ điền rồi đóng)")
     p.add_argument("--headed", action="store_true", help="hiện cửa sổ (mặc định headless)")
     p.set_defaults(func=_cmd_abtest)
