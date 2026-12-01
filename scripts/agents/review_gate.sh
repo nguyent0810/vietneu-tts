@@ -10,7 +10,7 @@ ticket="$1"; wt="$2"; out="$3"; shift 3
 [ -f "$ticket" ] || { echo "review_gate: không thấy ticket $ticket" >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 py="$root/.venv/bin/python"; [ -x "$py" ] || py="$(command -v python3)"
-model="${REVIEW_MODEL:-gemini-3.8-flash-high}"
+model="${REVIEW_MODEL:-gemini-4-neon-high}"  # 01/12: agy đổi tên model (gemini-3.8-* không còn)
 name="$(basename "$ticket" .md)"
 mkdir -p "$(dirname "$out")"
 prompt="$out.prompt.txt"
