@@ -22,6 +22,8 @@ def build_parser():
     studio_parser = sub.choices["studio"]
     studio_sub = next(a for a in studio_parser._actions if isinstance(a, argparse._SubParsersAction))
     studio_related.add_parser(studio_sub)
+    from . import studio_abtest
+    studio_abtest.add_parser(studio_sub)
     return ap
 
 
