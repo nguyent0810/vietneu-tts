@@ -388,12 +388,19 @@ async def collect_one(b, cat, target, out, periods, reports, videos=(), resume=F
     return folder
 
 
-async def collect(channel, out, periods, reports, refresh=False, resume=False, videos=()):
+def _browser_context(profile=None, headed=False):
+    if profile:
+        from .pw_browser import pw_browser
+        return pw_browser(profile, headless=not headed)
+    return browser()
+
+
+async def collect(channel, out, periods, reports, refresh=False, resume=False, videos=(), profile=None, headed=False):
     """channel: None = the channel Studio opens with; "all", an authuser number, a UC id or part of a channel
     name = picked from the Google accounts signed in to this Chrome (Studio's account switcher)."""
     cat = load_catalog(refresh)
     folders = []
-    async with browser() as b:
+    async with _browser_context(profile, headed) as b:
         tab = await b.call("page_openTab", url=STUDIO)
         try:
             await asyncio.sleep(3)
@@ -413,8 +420,8 @@ async def collect(channel, out, periods, reports, refresh=False, resume=False, v
     return folders
 
 
-async def list_channels():
-    async with browser() as b:
+async def list_channels(profile=None, headed=False):
+    async with _browser_context(profile, headed) as b:
         return await discover(b)
 
 
@@ -424,7 +431,8 @@ def _run_collect(a):
     bad = [r for r in reports if r not in DIMENSION_CANDIDATES] + [p for p in periods if p not in PERIOD_CANDIDATES]
     if bad:
         raise SystemExit(f"unknown report/period: {bad}; reports={list(DIMENSION_CANDIDATES)} periods={list(PERIOD_CANDIDATES)}")
-    for folder in run(collect(a.channel, a.out, periods, reports, a.refresh_catalog, a.resume, video_ids(a.videos))):
+    for folder in run(collect(a.channel, a.out, periods, reports, a.refresh_catalog, a.resume,
+                              video_ids(a.videos), a.profile, a.headed)):
         print("collected into", folder)
         if not a.no_summary:
             for p in studio_summary.write_outputs(folder):
@@ -432,7 +440,7 @@ def _run_collect(a):
 
 
 def _run_channels(a):
-    for acc in run(list_channels()):
+    for acc in run(list_channels(a.profile, a.headed)):
         print(f'{acc["authuser"]}\t{acc["channel_id"]}\t{acc.get("name") or "?"}')
 
 
@@ -455,8 +463,12 @@ def add_parser(sub):
     c.add_argument("--resume", action="store_true", help="reuse today's folder: only (re)try reports that are missing or failed")
     c.add_argument("--videos", help="comma-separated video ids; additionally export traffic source for each video")
     c.add_argument("--no-summary", action="store_true")
+    c.add_argument("--profile", help="Playwright hồ sơ trong ~/.webauto_profiles (tạo bằng studio abtest-login)")
+    c.add_argument("--headed", action="store_true", help="hiện cửa sổ khi dùng --profile")
     c.set_defaults(func=_run_collect)
     ch = s.add_parser("channels", help="list the channels of every Google account signed in to this Chrome")
+    ch.add_argument("--profile", help="Playwright hồ sơ trong ~/.webauto_profiles (tạo bằng studio abtest-login)")
+    ch.add_argument("--headed", action="store_true", help="hiện cửa sổ khi dùng --profile")
     ch.set_defaults(func=_run_channels)
     m = s.add_parser("summarize", help="merge an already collected folder into summary.md/json + videos.csv")
     m.add_argument("--dir", required=True, help="the <out>/<channel>/<date> folder with manifest.json")
