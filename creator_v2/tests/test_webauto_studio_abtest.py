@@ -77,3 +77,45 @@ def test_wait_polls_until_true():
     calls = iter([False, False, True])
     assert ab._wait(lambda: next(calls), timeout=2, step=0.01)
     assert not ab._wait(lambda: False, timeout=0.05, step=0.01)
+
+
+def test_title_modes_and_checks(tmp_path):
+    img = _img(tmp_path, "b.jpg")
+    assert ab.mode_for(1, 0) == "thumb" and ab.mode_for(0, 1) == "title" and ab.mode_for(1, 1) == "both"
+    with pytest.raises(ValueError):
+        ab.mode_for(2, 1)
+    with pytest.raises(ValueError):
+        ab.mode_for(0, 0)
+    assert ab.check_args("studio", "Io70QtQ1yP8", [], ["Tiêu đề mới"]) == []
+    assert [p.name for p in ab.check_args("studio", "Io70QtQ1yP8", [img], ["T2"])] == ["b.jpg"]
+    for bad in (["x" * 101], ["a", "a"], ["<b>"], ["a", "b", "c"]):
+        with pytest.raises(ValueError):
+            ab.check_titles(bad)
+
+
+def test_title_box_both_languages():
+    sel = ab.title_box(2)
+    assert 'aria-label="Add title 2"' in sel and 'aria-label="Thêm tiêu đề 2"' in sel
+    assert ab.TITLE_ONLY.fullmatch("Chỉ tiêu đề") and ab.BOTH.fullmatch("Title and thumbnail")
+
+
+def test_cli_titles_only():
+    args = build_parser().parse_args(["studio", "abtest", "studio", "Io70QtQ1yP8", "--title2", "Tiêu đề B"])
+    assert args.thumbs == [] and args.title2 == "Tiêu đề B" and args.title3 is None
+
+
+def test_cli_titles_rules():
+    assert ab.cli_titles("A", None) == ["A"] and ab.cli_titles("A", "B") == ["A", "B"]
+    assert ab.cli_titles(None, None) == []
+    with pytest.raises(ValueError):
+        ab.cli_titles(None, "B")
+    with pytest.raises(ValueError):
+        ab.cli_titles("", None)
+
+
+def test_titles_reject_newline_and_boundaries():
+    assert ab.check_titles(["x" * 100]) == ["x" * 100]
+    for bad in (["a\nb"], ["a\rb"], [None], ["   "]):
+        with pytest.raises(ValueError):
+            ab.check_titles(bad)
+    assert ab.TITLE_ONLY.fullmatch("Title only") and ab.BOTH.fullmatch("Tiêu đề và hình thu nhỏ")
