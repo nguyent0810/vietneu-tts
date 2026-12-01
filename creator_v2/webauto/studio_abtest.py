@@ -136,8 +136,10 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None):
                     raise RuntimeError(f"ô thumbnail chưa nhận {path.name} sau 30 s")
             shot(page, "filled")
             set_test = _visible(page.locator("#set-test-button button"))
-            if not set_test.is_enabled():
+            # ô vừa nhận ảnh còn "Đang tải lên…": nút Set test chỉ bật khi tải xong (01/12: 2 MB mất > 4 s)
+            if not _wait(set_test.is_enabled, 90):
                 raise RuntimeError("Set test vẫn khoá sau khi tải thumbnail (xem ảnh filled)")
+            shot(page, "ready")
             if not go:
                 _close(page)
                 return "dry"
