@@ -8,7 +8,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$name,
   [Parameter(Mandatory = $true)][string]$brief,
-  [string]$model = "gemini-4-neon-high",
+  [string]$model = "Gemini 4 Hydrogen (High)",
   [string]$logdir = "",
   [string]$workdir = ""
 )

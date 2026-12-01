@@ -19,7 +19,7 @@ from factory.youtube_api import PublishError  # noqa: E402
 from factory.youtube_fake import FakeYouTube  # noqa: E402
 
 WHEN = "2026-11-05T05:00:00Z"          # 05/11/2026 12:00 VN
-LATER = "2026-12-01T12:00:00Z"         # 01/12/2026 19:00 VN — chắc chắn còn tương lai với upload_one
+LATER = "2030-12-01T12:00:00Z"         # 01/12/2030 19:00 VN — xa hẳn tương lai (01/12/2026 đã quá hạn làm test hỏng)
 T0 = datetime(2026, 10, 5, 3, 0, tzinfo=timezone.utc)
 SCRIPT = "Một câu đủ dài để kể chuyện. " * 8
 
@@ -250,8 +250,8 @@ def test_upload_one_dry_blocks_and_does_not_write(monkeypatch, tmp_path):
     monkeypatch.setattr(upload_one, "build_bundle",
                         lambda *a, **k: (bundle("ck-moi", publish_at=LATER), tmp_path / "f.mp4"))
     with pytest.raises(SystemExit) as e:
-        upload_one.main(["ck-moi", "2026-12-01 19:00", "--channel", "CK", "--dry"])
-    assert "ck-giu" in str(e.value) and "01/12/2026 19:00" in str(e.value)
+        upload_one.main(["ck-moi", "2030-12-01 19:00", "--channel", "CK", "--dry"])
+    assert "ck-giu" in str(e.value) and "01/12/2030 19:00" in str(e.value)
     with store.connect(db) as c:
         assert [r["slug"] for r in c.execute("SELECT slug FROM item")] == ["ck-giu"]
 
@@ -264,7 +264,7 @@ def test_upload_one_dry_same_slug_is_not_blocked(monkeypatch, tmp_path):
     _patch_connect(monkeypatch, db)
     monkeypatch.setattr(upload_one, "build_bundle",
                         lambda *a, **k: (bundle("ck-moi", publish_at=LATER), tmp_path / "f.mp4"))
-    upload_one.main(["ck-moi", "2026-12-01 19:00", "--channel", "CK", "--dry"])
+    upload_one.main(["ck-moi", "2030-12-01 19:00", "--channel", "CK", "--dry"])
     with store.connect(db) as c:
         assert [r["slug"] for r in c.execute("SELECT slug FROM item")] == ["ck-moi"]
 
@@ -284,16 +284,16 @@ def test_enqueue_cli_blocks_and_a_repeat_of_the_same_slug_does_not(monkeypatch, 
     (out / holder.slug / "final.mp4").write_bytes(b"x")
     monkeypatch.setattr(mod, "OUT", out)
     monkeypatch.setattr(mod, "bundle_for", lambda slug, vn: holder)
-    monkeypatch.setattr(mod.sys, "argv", [mod_name, holder.slug, "2026-12-01 19:00"])
+    monkeypatch.setattr(mod.sys, "argv", [mod_name, holder.slug, "2030-12-01 19:00"])
     mod.main()          # cùng slug: không tự chặn
     new = bundle("ck-moi" if channel == "CK" else "mim-moi", channel=channel, publish_at=LATER)
     (out / new.slug).mkdir()
     (out / new.slug / "final.mp4").write_bytes(b"x")
     monkeypatch.setattr(mod, "bundle_for", lambda slug, vn: new)
-    monkeypatch.setattr(mod.sys, "argv", [mod_name, new.slug, "2026-12-01 19:00"])
+    monkeypatch.setattr(mod.sys, "argv", [mod_name, new.slug, "2030-12-01 19:00"])
     with pytest.raises(SystemExit) as e:
         mod.main()
-    assert holder.slug in str(e.value) and "01/12/2026 19:00" in str(e.value)
+    assert holder.slug in str(e.value) and "01/12/2030 19:00" in str(e.value)
     with store.connect(db) as c:
         assert {r["slug"] for r in c.execute("SELECT slug FROM item")} == {holder.slug}
 
@@ -316,6 +316,6 @@ def test_publish_long_register_blocks_before_writing_the_bundle(tmp_path):
         b = pl.long_bundle("kowloon", "CL", LATER, sd, od)
         with pytest.raises(SystemExit) as e:
             pl.register(conn, b, {}, od / "final.mp4", chan, tmp_path / "bundles")
-        assert "cl-giu" in str(e.value) and "01/12/2026 19:00" in str(e.value)
+        assert "cl-giu" in str(e.value) and "01/12/2030 19:00" in str(e.value)
         assert [r["slug"] for r in conn.execute("SELECT slug FROM item")] == ["cl-giu"]
     assert not (tmp_path / "bundles").exists()
