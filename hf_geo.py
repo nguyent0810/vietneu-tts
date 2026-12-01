@@ -552,14 +552,28 @@ def _hanoi_features(proj) -> list[dict]:
     return feats
 
 
+def _auto_bbox(topo: dict, spec: dict, pad: float = 0.08) -> list:
+    """Khung bao các nước chính + ghim, nới 8% (plan tự sinh thường chỉ ghi countries; 02/12 map India lỗi)."""
+    pts = [(lon, lat) for name in spec.get("countries") or [] for poly in _polygons(topo, name) for ring in poly
+           for lon, lat in ring]
+    pts += [(p["lon"], p["lat"]) for p in spec.get("pins") or [] if "lon" in p and "lat" in p]
+    if not pts:
+        raise KeyError("bbox: không có nước chính hay ghim để tính khung")
+    xs, ys = [x for x, _ in pts], [y for _, y in pts]
+    # nới tối thiểu 1 độ (ghim đơn / ghim sát nhau -> khung không bị bẹp, phép chiếu không chia 0)
+    dx, dy = max((max(xs) - min(xs)) * pad, 1.0), max((max(ys) - min(ys)) * pad, 1.0)
+    return [round(max(min(xs) - dx, -180.0), 3), round(max(min(ys) - dy, -85.0), 3),
+            round(min(max(xs) + dx, 180.0), 3), round(min(max(ys) + dy, 85.0), 3)]
+
+
 def bake(spec: dict) -> dict:
     topo = _topology()
     bbox = spec.get("bbox")
     if not bbox:
         names = list(spec.get("countries") or []) + list(spec.get("context") or [])
-        if "Vietnam" not in names:
-            raise KeyError("bbox")
-        bbox = list(VN_NATIONAL_BBOX)
+        focus = list(spec.get("countries") or [])
+        vn = "Vietnam" in focus or (not focus and "Vietnam" in names)   # Việt Nam chỉ làm nền thì tự tính khung
+        bbox = list(VN_NATIONAL_BBOX) if vn else _auto_bbox(topo, spec)
     proj = _projector(bbox)
     countries = []
     for name, focus in [(n, True) for n in spec.get("countries", [])] + [(n, False) for n in spec.get("context", [])]:
