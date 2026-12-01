@@ -43,6 +43,8 @@ def test_running_text_both_languages():
 def test_ui_labels_both_languages():
     assert ab.THUMB_ONLY.fullmatch("Thumbnail only") and ab.THUMB_ONLY.fullmatch("Chỉ hình thu nhỏ")
     assert ab.ADD.fullmatch("Add thumbnail") and ab.ADD.fullmatch("Thêm hình thu nhỏ")
+    assert ab.NEW_TEST.fullmatch("New test") and ab.NEW_TEST.fullmatch("Thử nghiệm mới")
+    assert ab.CONFIRM_NEW.fullmatch("Tiếp tục") and ab.CANCEL.fullmatch("Hủy") and ab.CANCEL.fullmatch("Cancel")
 
 
 def test_cli_wired_default_is_dry_and_headless():
