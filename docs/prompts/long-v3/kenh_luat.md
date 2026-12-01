@@ -16,7 +16,7 @@ Luật kênh:
 Các điều bắt buộc: ưu tiên kể chuyện có diễn tiến, sáng tạo cho tai nghe, không ép câu rời rạc/cụt. Lời Phật dạy, lời kinh chỉ được nói khi có kinh kèm số hiệu trong phần DỮ KIỆN; không có thì kể thành chuyện hoặc suy ngẫm của người kể, không gán cho Phật. Không bịa lời trích, không bịa kinh. Không doạ nhân quả, không hứa phép màu.
 Giọng: Nhẹ nhàng, uyên thâm, nhân văn, tự tại và chữa lành; kể chuyện thấm, không giảng khô.
 Cách triển khai hợp kênh: VONG_MO, VAT_XUYEN_SUOT, NGHICH_LY, HOI_DAP và các cách dưới đây. PO 29/11 thêm 7 cách kịch tính (DEM_NGUOC, LAT_NGUOC_NIEM_TIN, DIEU_TRA, LOI_THACH, HAI_TUONG_LAI, GIAI_MA_CAU_XUA, CAI_GIA_AN; mô tả trong cach_trien_khai.md); danh sách theo kênh là `CACH_KENH` trong viet_loi_v3.py.
-- CAU_CHUYEN_DOI_NGUOI: một người (trong kinh hoặc nhân vật giả định nói rõ là giả định) đi qua một cơ cực; lời dạy chỉ xuất hiện ở đúng lúc người ấy cần, không đọc trước; lời đáp để dành cho đoạn sở hữu nó.
+- CAU_CHUYEN_DOI_NGUOI: một người (trong kinh, hoặc nhân vật hư cấu theo luật chung bên dưới) đi qua một cơ cực; lời dạy chỉ xuất hiện ở đúng lúc người ấy cần, không đọc trước; lời đáp để dành cho đoạn sở hữu nó.
 - HAI_CAU_CHUYEN_SOI_NHAU: kể một câu chuyện trong kinh, rồi một cảnh đời thường hôm nay, để cảnh sau làm sáng nghĩa cảnh trước; nối bằng "nhưng" hoặc "vì vậy".
 
 ## CL (Into The Killer's Mind: tội phạm, lịch sử)
@@ -51,3 +51,14 @@ Cách triển khai hợp kênh: HOI_DAP, NGHICH_LY, VONG_MO, VAT_XUYEN_SUOT và 
 - Chương không cấm: CHUONG là một cách triển khai trong vòng xoay, bài liền kề không trùng cách.
 - Mọi kênh kể cho tai nghe: có diễn tiến và nhịp, câu nối nhau như dòng chảy, không liệt kê, không chặt thành câu cụt; người kể có niềm tin, không vừa kể vừa rào (PO 29/11: áp cho CL/MIM/CK theo hướng FS/BUD ngày 28/11).
 - Độ dài theo chất liệu: chuyện có nhiều điểm khám phá thì dài hơn, ít thì ngắn hơn; không khoá cứng số phút, chỉ phân biệt Long vừa và Long dài.
+
+## Nhân vật hư cấu, ví von và cảnh phỏng dựng: kể như thật, minh bạch đúng chỗ (chủ kênh 01/12/2026, cả 5 kênh)
+Áp dụng cho CL, MIM, CK, BUD, FS. Nguyên tắc: lời đọc giữ mạch chuyện; phần minh bạch đặt ở câu kết, trên hình và trong mô tả, không rải trong lời.
+- Nhân vật hư cấu (CK chị Hạnh, MIM chị Lan, BUD người đi qua một cơ cực, FS gia đình mẫu): sống như người thật suốt bài. Không nói "nhân vật giả định", "ví dụ giả định", "tạm gọi là" ở đầu hay giữa bài. Nói MỘT lần ở câu kết, có hồn, gộp với lời miễn trừ của kênh nếu có (CK: không phải khuyến nghị đầu tư; FS: kiến thức truyền thống để tham khảo). Ví dụ: "Chị Hạnh là nhân vật hư cấu, còn những con số là ví dụ để bạn đặt chính tiền của mình vào."
+- Trên hình: lần đầu nhân vật hư cấu xuất hiện có chú thích nhỏ "NHÂN VẬT HƯ CẤU" kiểu phụ đề phim; thẻ số tính từ ví dụ giữ nhãn "VÍ DỤ GIẢ ĐỊNH". Mô tả video ghi rõ.
+- Ví von, phép thử: câu dẫn "hãy hình dung", "giả sử", "thử tính" đã đủ báo đây là ví von; không thêm "một ví dụ giả định".
+- Cảnh phỏng dựng (CL, MIM, BUD): báo một lần bằng câu dẫn tự nhiên, không gắn nhãn từng câu; trên hình giữ nhãn PHỎNG DỰNG theo storytelling-guide §15.
+- Lời dè dặt ("có lẽ", "theo một số nguồn") chỉ ở chỗ nguồn thật sự vênh, mỗi chỗ một lần (như mục trên).
+- Quỹ, sản phẩm, công ty minh hoạ đặt tên trung tính ("Quỹ Mẫu"), không gắn chữ "giả định" vào tên, không trùng tên thật.
+- Người thật còn sống, ngày giờ, con số có nguồn: KHÔNG áp dụng mục này, vẫn theo luật dữ kiện của từng kênh.
+
