@@ -43,3 +43,39 @@ def test_keys_prop_query_is_door_keys_not_keyboard():
     # Lead 01/12: Pexels "keys close up" trả về bàn phím máy tính (Long Tuất câu 17/44/55).
     q = m.beat_query("Ông đặt chùm chìa khóa lên bàn.", {"role": "SYMBOL"}, {"props": ["chìa khóa"], "world": ""}, "fs")
     assert q and "door keys" in q and q != "keys close up"
+
+
+ANCIENT = {"props": ["bát", "ngọn đèn"], "world": "",
+           "world_en": "Ancient Magadha in the Buddha’s time, Indian people in early Buddhist era clothing; no modern objects."}
+
+
+def test_ancient_world_place_khong_ra_hem_viet_nam():
+    # 02/12: Long BUD truyện A Xà Thế (Ấn Độ cổ) bị chèn ảnh Pexels hẻm Việt Nam có cờ đỏ.
+    q = m.beat_query("Đêm ấy kinh thành im lặng.", {"role": "PLACE"}, ANCIENT, "bud")
+    assert q and "vietnam" not in q and "alley" not in q and "forest" in q
+
+
+def test_ancient_world_bo_do_vat_can_canh():
+    # bát/đèn cận cảnh trên Pexels là đồ hiện đại -> bối cảnh cổ không lấy stock đồ vật
+    assert m.beat_query("Bà nâng chiếc bát lên.", {"role": "SYMBOL"}, ANCIENT, "bud") is None
+    q = m.beat_query("Ngọn đèn chập chờn trong gió.", {"role": "PLACE"}, ANCIENT, "bud")
+    assert q and "lamp" not in q
+
+
+def test_ancient_world_thien_nhien_trong_cau_thang_dao_cu():
+    # PLACE mặc định là rừng sương; câu có sương núi -> concept_query thắng cả đạo cụ "ngọn đèn" trong câu
+    q = m.beat_query("Ngọn đèn nhỏ giữa sương mù phủ kín núi rừng.", {"role": "SYMBOL"}, ANCIENT, "bud")
+    assert q and "misty mountain forest" in q
+
+
+def test_ancient_world_chan_do_vat_co_chu_thien_nhien():
+    # "glass of water close up": có chữ water nhưng là đồ vật hiện đại
+    world = {**ANCIENT, "props": ["cốc nước"]}
+    assert m.beat_query("Bà nâng cốc nước lên.", {"role": "SYMBOL"}, world, "bud") is None
+    assert not m._ancient_ok("glass of water close up") and not m._ancient_ok("vietnam river boat")
+    assert m._ancient_ok("lotus pond nature")
+
+
+def test_the_gioi_hien_dai_giu_nguyen():
+    modern = {"props": [], "world": "", "world_en": "Quiet Vietnamese bedroom at night"}
+    assert "vietnam alley" in m.beat_query("Ngoài kia phố đã ngủ.", {"role": "PLACE"}, modern, "bud")

@@ -385,6 +385,17 @@ def _scenes(row, spans):
 
 STOCK_ROLES = {"PLACE", "SYMBOL", "BREATH"}
 _ROLE_DEFAULT_QUERY = {"PLACE": "vietnam alley night lights", "BREATH": "rain drops leaves", "SYMBOL": None}
+# Bối cảnh cổ (truyện thời Đức Phật...): Pexels chỉ có đồ vật/phố hiện đại -> chỉ lấy thiên nhiên (02/12: hẻm VN có cờ
+# lọt vào Long A Xà Thế). Nhận biết qua bible.world_en do shotlist sinh.
+ANCIENT_WORLD = re.compile(r"\b(?:ancient|buddha.s time|early buddhist era|historically plausible|no modern objects)\b", re.I)
+NATURE_QUERY = re.compile(r"\b(?:mist|misty|mountains?|forests?|rain|drops|leaves|lotus|pond|river|sky|clouds?|moon|water|grass|bamboo|"
+                          r"sunrise|sunset|waves?)\b", re.I)
+_ANCIENT_ROLE_QUERY = {"PLACE": "misty mountain forest", "BREATH": "rain drops leaves", "SYMBOL": None}
+
+
+def _ancient_ok(query) -> bool:
+    q = str(query or "").lower()
+    return bool(q) and "vietnam" not in q and "close up" not in q and bool(NATURE_QUERY.search(q))
 
 
 def beat_query(text, beat, bible, channel):
@@ -398,6 +409,10 @@ def beat_query(text, beat, bible, channel):
         wp = [p for p in (bible or {}).get("props", []) if p in PROP_EN and re.search(rf"(?<!\w){re.escape(p)}(?!\w)", world)]
         query = concept_query(text, channel) or (f"{PROP_EN[wp[0]]} close up" if wp and beat.get("role") != "SYMBOL" else None)
     query = query or _ROLE_DEFAULT_QUERY.get(beat.get("role"))
+    if ANCIENT_WORLD.search(str((bible or {}).get("world_en") or "")):
+        # Đồ vật (luôn dạng "<prop> close up", vd "glass of water close up") bỏ hẳn; ưu tiên thiên nhiên đúng câu.
+        query = next((q for q in (concept_query(text, channel), query) if _ancient_ok(q)),
+                     _ANCIENT_ROLE_QUERY.get(beat.get("role")))
     if not query:
         return None
     if str(channel).lower() == "bud" and "no people" not in query:
