@@ -20,9 +20,9 @@ PROP_EN = {"tờ lịch": "wall calendar with crossed-out days", "mảnh phấn"
            "cốc nước": "glass of water", "ghế đẩu": "wooden stool", "cuộn bản vẽ": "rolled drawing", "bản vẽ": "drawing sheet",
            "máy may": "old sewing machine", "ngọn đèn": "lamp", "cây bút": "pen", "tờ giấy": "sheet of paper", "chén trà": "cup of tea",
            "bát hương": "incense bowl", "lư hương": "incense burner", "la bàn": "feng shui compass", "thước": "tape measure",
-           "chìa khóa": "keys", "phong bì": "envelope", "bàn thờ": "ancestral altar", "cửa sổ": "window", "điện thoại": "phone",
+           "chìa khóa": "bunch of metal door keys", "phong bì": "envelope", "bàn thờ": "ancestral altar", "cửa sổ": "window", "điện thoại": "phone",
            "tấm ảnh": "old photograph", "lá thư": "letter", "chiếc nhẫn": "ring", "hộp gỗ": "wooden box", "bình hoa": "vase",
-           "nén hương": "incense stick", "cái mõ": "wooden fish", "chuông": "bell", "bát": "bowl"}
+           "nén hương": "incense stick", "cái mõ": "wooden fish", "chuông": "small brass bell", "bát": "bowl"}
 TEMPLATES = {
     "ESTAB": "Wide establishing shot of the setting, no person in focus; {props}; the place and the light tell this moment: {moment}.",
     "CHAR": "Medium shot of {cast}; candid moment: {moment}.",

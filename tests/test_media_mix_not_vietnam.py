@@ -37,3 +37,9 @@ def test_fs_rain_and_thai_tue_lines_get_no_incense():
         assert q is None or "incense" not in q
         q = m.beat_query(line, {"role": "PLACE"}, {"props": [], "world": ""}, "fs")
         assert q is None or ("incense" not in q and not m.NOT_VIETNAM.search(q))
+
+
+def test_keys_prop_query_is_door_keys_not_keyboard():
+    # Lead 01/12: Pexels "keys close up" trả về bàn phím máy tính (Long Tuất câu 17/44/55).
+    q = m.beat_query("Ông đặt chùm chìa khóa lên bàn.", {"role": "SYMBOL"}, {"props": ["chìa khóa"], "world": ""}, "fs")
+    assert q and "door keys" in q and q != "keys close up"
