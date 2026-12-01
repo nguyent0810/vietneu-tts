@@ -23,19 +23,23 @@ def test_parse_quota():
 
 def test_pick_by_type_and_fallback():
     p = R.parse_quota(SAMPLE)
-    # media: Flash bị chặn (5h 10% < 15) -> Argon medium
-    assert R.pick("type: media/render\n", p) == ("gemini-4-argon-medium", "medium")
-    # content: Opus cần Claude tuần >= 40 (đang 35) -> Argon
-    assert R.pick("type: content\n", p) == ("gemini-4-argon-high", "high")
-    assert R.pick("type: research\n", p) == ("gemini-4-argon-high", "high")
+    # bể Gemini 5h 10% < 15 -> mọi model gemini bị chặn; media rơi xuống Sonnet
+    assert R.pick("type: media/render\n", p) == ("claude-sonnet-5-5-medium", "medium")
+    # content: Opus cần Claude tuần >= 40 (đang 35), Gemini cạn 5h -> không còn model
+    assert R.pick("type: content\n", p) is None
+    assert R.pick("type: research\n", p) is None
+    gem = R.parse_quota(SAMPLE.replace("10%", "100%"))
+    assert R.pick("type: content\n", gem) == ("gemini-4-neon-high", "high")
+    assert R.pick("type: media\n", gem) == ("gemini-4-carbon-high", "high")
 
 
 def test_pin_and_full_quota():
     full = R.parse_quota(SAMPLE.replace("10%", "100%").replace("35%", "100%"))
-    assert R.pick("type: code_shared\n", full) == ("gemini-4-argon-high", "high")
+    assert R.pick("type: code_shared\n", full) == ("gemini-4-neon-high", "high")
     assert R.pick("type: content\n", full) == ("claude-opus-5-5-medium", "medium")
-    assert R.pick("type: media\n> Model: gemini-4-argon-low\n", full) == ("gemini-4-argon-low", "medium")
-    assert R.pick("không có type\n", full)[0] == "gemini-3.8-flash-high"
+    assert R.pick("type: media\n> Model: gemini-4-neon-low\n", full) == ("gemini-4-neon-low", "medium")
+    assert R.pick("không có type\n", full)[0] == "gemini-4-carbon-high"
+    assert R.pool_of("gemini-4-neon-high") == R.pool_of("gemini-4-carbon-high") == "gemini"
 
 
 def test_all_exhausted():
@@ -76,7 +80,7 @@ def test_main_host_c_quota_va_pick(tmp_path, monkeypatch, capsys):
     t.write_text("type: review\n", encoding="utf-8")
     capsys.readouterr()
     assert R.main(["pick", "--host", "c", str(t)]) == 0      # cờ đặt trước tham số vị trí
-    assert capsys.readouterr().out.split()[0] == "gemini-4-argon-high"
+    assert capsys.readouterr().out.split()[0] == "gemini-4-neon-high"
 
 
 def test_host_loi_ro_rang():

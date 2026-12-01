@@ -5,7 +5,7 @@
 # Máy C là hạ tầng test của QA: không mở port, không render, không đụng D:\qa-*.
 set -u
 [ $# -ge 1 ] || { echo "Dùng: agy_c.sh <prompt.txt> [model]" >&2; exit 2; }
-p="$1"; model="${2:-gemini-3.8-flash-high}"
+p="$1"; model="${2:-gemini-4-carbon-high}"
 [ -f "$p" ] || { echo "thiếu file prompt: $p" >&2; exit 2; }
 out=$(python3 -c '
 import json,sys
