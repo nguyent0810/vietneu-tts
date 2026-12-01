@@ -26,6 +26,9 @@ DIALOG = re.compile(r"Test and compare your thumbnails|Thử nghiệm và so sá
 THUMB_ONLY = re.compile(r"^(Thumbnail only|Chỉ hình thu nhỏ)$")
 ADD = re.compile(r"^(Add thumbnail|Thêm hình thu nhỏ)$")
 RUNNING = re.compile(r"Test running|Thử nghiệm đang chạy")
+NEW_TEST = re.compile(r"^(New test|Thử nghiệm mới)$")   # video đã có thử nghiệm KẾT THÚC: Studio mở báo cáo cũ trước
+CONFIRM_NEW = re.compile(r"^(Continue|Tiếp tục)$")   # "Bắt đầu thử nghiệm mới? … sẽ xoá thử nghiệm hiện tại"
+CANCEL = re.compile(r"^(Cancel|Huỷ|Hủy)$")
 CLOSE = '[aria-label="Close"], [aria-label="Đóng"]'
 
 
@@ -120,6 +123,19 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None):
             if _running_shown(page):
                 shot(page, "already")
                 return "running"
+            new = page.get_by_role("button", name=NEW_TEST).locator("visible=true")
+            if new.count():
+                shot(page, "report")
+                new.first.click()
+                time.sleep(3)
+                ok = page.get_by_role("button", name=CONFIRM_NEW).locator("visible=true")
+                if ok.count():
+                    shot(page, "confirm_new")
+                    if not go:   # chạy thử không được xoá báo cáo thử nghiệm cũ
+                        page.get_by_role("button", name=CANCEL).locator("visible=true").first.click()
+                        return "old-test"
+                    ok.first.click()
+                    time.sleep(3)
             _visible(page.get_by_text(DIALOG)).wait_for(timeout=20000)
             _visible(page.get_by_text(THUMB_ONLY)).click()
             time.sleep(1.5)
@@ -136,8 +152,10 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None):
                     raise RuntimeError(f"ô thumbnail chưa nhận {path.name} sau 30 s")
             shot(page, "filled")
             set_test = _visible(page.locator("#set-test-button button"))
-            if not set_test.is_enabled():
+            # ô vừa nhận ảnh còn "Đang tải lên…": nút Set test chỉ bật khi tải xong (01/12: 2 MB mất > 4 s)
+            if not _wait(set_test.is_enabled, 90):
                 raise RuntimeError("Set test vẫn khoá sau khi tải thumbnail (xem ảnh filled)")
+            shot(page, "ready")
             if not go:
                 _close(page)
                 return "dry"
