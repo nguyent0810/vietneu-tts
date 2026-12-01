@@ -1,0 +1,203 @@
+"""A/B thumbnail (Test & Compare) trên YouTube Studio bằng Playwright, hồ sơ Chrome đăng nhập sẵn.
+
+    python -m webauto studio abtest <profile> <video_id> <thumb2.jpg> [thumb3.jpg]          # chạy thử: điền, chụp, đóng không lưu
+    python -m webauto studio abtest <profile> <video_id> <thumb2.jpg> [thumb3.jpg] --go     # Set test + Save + đọc lại
+    python -m webauto studio abtest-login <profile>                                         # mở cửa sổ để đăng nhập 1 lần
+
+Hồ sơ ở ~/.webauto_profiles/<profile> (Lead 01/12/2026: `studio` = Phong Thuỷ, `studio_bud` = Phật Giáo; mỗi kênh
+một hồ sơ, không chuyển tài khoản). Đo trên Studio thật 01/12/2026:
+- Nút #ab-test-button -> chip "Thumbnail only" / "Chỉ hình thu nhỏ" (giao diện theo ngôn ngữ tài khoản).
+- Ô trống "Add thumbnail" / "Thêm hình thu nhỏ": bấm rồi bắt hộp chọn file (không đoán thứ tự input[type=file]:
+  ô 0 là trình sửa thumbnail chính, ô 1 là thumbnail 1 của hộp A/B -> gắn nhầm là thay bản đang chạy).
+- "Set test" / "Thiết lập thử nghiệm" chỉ nạp vào trang; PHẢI bấm #save, không thì thử nghiệm mất khi rời trang.
+- Headless chạy được nếu đặt user-agent Chrome thường (UA "HeadlessChrome" -> Studio không dựng giao diện).
+Thumbnail 1 luôn là bản đang chạy; công cụ không đổi thumbnail chính.
+"""
+import re
+import time
+from pathlib import Path
+
+PROFILES = Path.home() / ".webauto_profiles"
+UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
+      "Chrome/143.0.0.0 Safari/537.36")
+VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+PROFILE = re.compile(r"^[A-Za-z0-9_-]+$")
+DIALOG = re.compile(r"Test and compare your thumbnails|Thử nghiệm và so sánh hình thu nhỏ")
+THUMB_ONLY = re.compile(r"^(Thumbnail only|Chỉ hình thu nhỏ)$")
+ADD = re.compile(r"^(Add thumbnail|Thêm hình thu nhỏ)$")
+RUNNING = re.compile(r"Test running|Thử nghiệm đang chạy")
+CLOSE = '[aria-label="Close"], [aria-label="Đóng"]'
+
+
+def check_args(profile, video, files):
+    """Kiểm đầu vào trước khi mở trình duyệt; trả danh sách Path tuyệt đối."""
+    if not PROFILE.fullmatch(profile or ""):
+        raise ValueError(f"profile không hợp lệ: {profile!r}")
+    if not VIDEO_ID.fullmatch(video or ""):
+        raise ValueError(f"video id không hợp lệ: {video!r}")
+    if not 1 <= len(files) <= 2:
+        raise ValueError("cần 1 hoặc 2 thumbnail thử (ô 2 và 3); ô 1 luôn là bản đang chạy")
+    out = []
+    for f in files:
+        p = Path(f).expanduser().resolve()
+        if not p.is_file() or p.suffix.lower() not in (".jpg", ".jpeg", ".png"):
+            raise ValueError(f"thumbnail không tồn tại hoặc sai định dạng: {f}")
+        if p.stat().st_size == 0:
+            raise ValueError(f"thumbnail rỗng: {f}")
+        if p.stat().st_size > 2 * 1024 * 1024:
+            raise ValueError(f"thumbnail > 2 MB (YouTube từ chối): {f}")
+        out.append(p)
+    if len({p.read_bytes() for p in out}) != len(out):
+        raise ValueError("hai thumbnail thử giống hệt nhau")
+    return out
+
+
+def is_running(text):
+    return bool(RUNNING.search(text or ""))
+
+
+def check_profile(profile):
+    d = PROFILES / profile
+    if not d.is_dir():
+        raise ValueError(f"chưa có hồ sơ {d}: chạy `webauto studio abtest-login {profile}` trước")
+    return d
+
+
+def _wait(cond, timeout=20.0, step=0.5):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        if cond():
+            return True
+        time.sleep(step)
+    return bool(cond())  # lần kiểm cuối đúng lúc hết giờ
+
+
+def _running_shown(page, timeout=6.0):
+    """Chỉ tin dòng 'Test running' đang HIỆN (báo cáo A/B), không quét chữ toàn trang."""
+    loc = page.get_by_text(RUNNING).locator("visible=true")
+    return _wait(lambda: loc.count() > 0, timeout)
+
+
+def _close(page):
+    btn = page.locator(CLOSE).locator("visible=true")
+    if btn.count():
+        btn.first.click()
+    else:
+        page.keyboard.press("Escape")
+
+
+def _context(p, profile, headless):
+    return p.chromium.launch_persistent_context(
+        str(PROFILES / profile), channel="chrome", headless=headless, user_agent=UA,
+        viewport={"width": 1400, "height": 950}, args=["--disable-blink-features=AutomationControlled"])
+
+
+def _visible(locator):
+    return locator.locator("visible=true").first
+
+
+def run_abtest(profile, video, files, go=False, headless=True, shots=None):
+    """Trả "running" (đã có thử nghiệm, không làm gì), "dry" (điền xong, đóng không lưu) hoặc "set"."""
+    paths = check_args(profile, video, files)
+    check_profile(profile)
+    from playwright.sync_api import sync_playwright
+    shots = Path(shots or Path("output") / "studio_abtest")
+    shots.mkdir(parents=True, exist_ok=True)
+
+    def shot(page, tag):
+        page.screenshot(path=str(shots / f"{video}_{tag}.png"))
+
+    with sync_playwright() as p:
+        ctx = _context(p, profile, headless)
+        try:
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.goto(f"https://studio.youtube.com/video/{video}/edit", wait_until="domcontentloaded")
+            ab = page.locator("#ab-test-button button").first
+            ab.wait_for(timeout=45000)
+            time.sleep(3)
+            ab.click()
+            time.sleep(4)
+            if _running_shown(page):
+                shot(page, "already")
+                return "running"
+            _visible(page.get_by_text(DIALOG)).wait_for(timeout=20000)
+            _visible(page.get_by_text(THUMB_ONLY)).click()
+            time.sleep(1.5)
+            adds = page.get_by_text(ADD).locator("visible=true")
+            for path in paths:
+                before = adds.count()
+                if before == 0:
+                    raise RuntimeError("không còn ô 'Add thumbnail' trống")
+                with page.expect_file_chooser(timeout=15000) as fc:
+                    adds.first.click()
+                fc.value.set_files(str(path))
+                # chờ ô vừa chọn nhận ảnh (bớt một ô trống) rồi mới tải ảnh kế: không ghi đè cùng một ô
+                if not _wait(lambda: adds.count() < before, 30):
+                    raise RuntimeError(f"ô thumbnail chưa nhận {path.name} sau 30 s")
+            shot(page, "filled")
+            set_test = _visible(page.locator("#set-test-button button"))
+            if not set_test.is_enabled():
+                raise RuntimeError("Set test vẫn khoá sau khi tải thumbnail (xem ảnh filled)")
+            if not go:
+                _close(page)
+                return "dry"
+            set_test.click()
+            time.sleep(4)
+            save = page.locator("#save button").first
+            if not save.is_enabled():
+                raise RuntimeError("Set test xong nhưng nút Save không bật")
+            save.click()
+            # chỉ tải lại khi Studio đã lưu xong (Save khoá lại); tải lại sớm là mất thử nghiệm
+            if not _wait(lambda: not save.is_enabled(), 30):
+                raise RuntimeError("Save chưa xong sau 30 s")
+            time.sleep(2)
+            page.reload()
+            ab = page.locator("#ab-test-button button").first
+            ab.wait_for(timeout=45000)
+            time.sleep(4)
+            ab.click()
+            time.sleep(5)
+            shot(page, "verify")
+            if not _running_shown(page, 15):
+                raise RuntimeError("Đã Save nhưng mở lại không thấy thử nghiệm đang chạy (xem ảnh verify)")
+            return "set"
+        finally:
+            ctx.close()
+
+
+def login(profile):
+    """Mở cửa sổ có giao diện để chủ kênh đăng nhập; đóng cửa sổ là lưu."""
+    from playwright.sync_api import sync_playwright
+    if not PROFILE.fullmatch(profile or ""):
+        raise ValueError(f"profile không hợp lệ: {profile!r}")
+    (PROFILES / profile).mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as p:
+        ctx = _context(p, profile, headless=False)
+        try:
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.goto("https://studio.youtube.com/")
+            page.wait_for_event("close", timeout=0)
+        finally:
+            ctx.close()
+
+
+def _cmd_abtest(args):
+    state = run_abtest(args.profile, args.video, args.thumbs, go=args.go, headless=not args.headed)
+    print(f"{state} {args.video}")
+
+
+def _cmd_login(args):
+    login(args.profile)
+
+
+def add_parser(sub):
+    p = sub.add_parser("abtest", help="A/B thumbnail (Test & Compare) cho một video; mặc định chạy thử không lưu")
+    p.add_argument("profile", help="thư mục hồ sơ trong ~/.webauto_profiles (vd studio, studio_bud)")
+    p.add_argument("video")
+    p.add_argument("thumbs", nargs="+", help="1–2 ảnh cho ô thumbnail 2 và 3")
+    p.add_argument("--go", action="store_true", help="bấm Set test + Save (mặc định chỉ điền rồi đóng)")
+    p.add_argument("--headed", action="store_true", help="hiện cửa sổ (mặc định headless)")
+    p.set_defaults(func=_cmd_abtest)
+    lg = sub.add_parser("abtest-login", help="mở cửa sổ để đăng nhập hồ sơ Studio một lần")
+    lg.add_argument("profile")
+    lg.set_defaults(func=_cmd_login)
