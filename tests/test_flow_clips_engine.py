@@ -1,5 +1,6 @@
 """flow_clips.sh: ENGINE auto|flow|grok với Flow/Grok giả (không trình duyệt, không mạng)."""
 import os
+import shutil
 import sys
 import subprocess
 from pathlib import Path
@@ -7,6 +8,8 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "tools/long/flow_clips.sh"
+# flow_clips.sh là script zsh (máy dựng macOS); CI Ubuntu không cài zsh
+pytestmark = pytest.mark.skipif(shutil.which("zsh") is None, reason="không có zsh")
 
 FLOW_STUB = """#!/bin/sh
 # giả `python -m webauto flow generate ... --out DIR`: STUB_FLOW=ok|credit|fail|unusual|lowbanner
