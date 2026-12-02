@@ -61,6 +61,37 @@ FOOTER = {"law": "Phổ biến kiến thức pháp luật",
           "tale": "Truyện hư cấu — nhân vật và tình tiết do tưởng tượng",
           "bud": "Nội dung suy ngẫm — không thay cho việc học Phật pháp trực tiếp",
           "fs": "Kiến thức truyền thống — để tham khảo"}
+# Chân trang xoay theo video (PO 02/12/2026): một câu cố định trên mọi video làm kênh trông như in từ một khuôn.
+# Mỗi video lấy một câu theo mã video (cố định khi render lại); plan ghi "footer" thì dùng đúng câu đó.
+# BUD giữ vài câu mang ý cũ (học trọn thì tìm thầy). FS: "tham khảo" chỉ nằm ở câu đầu (luật giọng thầy 28/11).
+FOOTER_VARIANTS = {
+    "bud": ("Nội dung suy ngẫm — không thay cho việc học Phật pháp trực tiếp",
+            "Lời kể để suy ngẫm — muốn học trọn, xin tìm đến thầy và tăng đoàn",
+            "Nghe chậm, nghĩ sâu — rồi tự mình nghiệm lại",
+            "Ngón tay chỉ trăng, đâu phải là trăng",
+            "Mỗi câu chuyện là một tấm gương để soi lại lòng mình",
+            "Đọc kinh nơi sách, hiểu kinh nơi tâm",
+            "Lắng lòng lại — điều cần thấy sẽ tự hiện ra"),
+    "fs": ("Kiến thức truyền thống — để tham khảo",
+           "Nhân định thắng Thiên — con người mới là gốc",
+           "Biết vận để liệu việc, không để sợ hãi",
+           "Lịch xưa để hiểu mình, không để trói mình",
+           "Đức năng thắng số",
+           "Tuổi là một phần, cách sống là phần lớn hơn"),
+}
+
+
+def footer_for(row: dict) -> str:
+    """Chân trang của một video: `row["footer"]` nếu có, không thì xoay theo mã video (ổn định), kênh khác giữ FOOTER."""
+    if row.get("footer"):
+        return str(row["footer"])
+    series = row.get("series")
+    variants = FOOTER_VARIANTS.get(series)
+    if not variants:
+        return FOOTER.get(series, "")
+    import hashlib  # noqa: PLC0415
+    h = int(hashlib.sha1(str(row.get("id") or "").encode("utf-8")).hexdigest(), 16)
+    return variants[h % len(variants)]
 
 PLACEHOLDER_SCRIPT = ["(đã render trước, giữ nguyên file)"]
 MAX_TTS_ATTEMPTS = 3
@@ -996,7 +1027,7 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
     cmd = [sys.executable, "hyperframes_bridge.py",
            "--script", str(txt), "--wav", str(wav), "--series", row["series"],
            "--style", row["style"], "--badge", row.get("badge", ""),
-           "--footer", FOOTER[row["series"]], "--bgm", bgm, "--bgm-gain", str(gain),
+           "--footer", footer_for(row), "--bgm", bgm, "--bgm-gain", str(gain),
            "--output", str(mp4), "--quality", quality]
     if row.get("lane"):
         cmd += ["--lane", row["lane"]]
@@ -2259,6 +2290,8 @@ def chapter_key(row: dict, a: int, b: int, t0: float, t1: float, quality: str,
                                    + ([{"cut_clock": cut_clock}] if cut_clock is not None else [])
                                    + ([True] if row.get("kinetic") else [])
                                    + ([{"kicker": row["kicker"]}] if row.get("kicker") else [])
+                                   # chân trang xoay (02/12): khác câu mặc định thì vào khoá, chương cũ không lẫn câu cũ
+                                   + ([{"footer": footer_for(row)}] if footer_for(row) != FOOTER.get(row.get("series")) else [])
                                    + ([{"theme": row["theme"]}] if row.get("theme") else [])
                                    + ([{"subs": row["subs"]}] if row.get("subs") and row.get("subs") != "off" else [])
                                    + ([layout_sig] if layout_sig else []),
@@ -2324,7 +2357,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
                     segments=[_shift_word_segment(sg, t0) for sg in segs[a:b]])
         cwav.with_suffix(".json").write_text(json.dumps(cman, ensure_ascii=False), encoding="utf-8")
         cmd = [sys.executable, "hyperframes_bridge.py", "--script", str(ctxt), "--wav", str(cwav), "--series", row["series"],
-               "--style", row["style"], "--badge", row.get("badge", ""), "--footer", FOOTER[row["series"]],
+               "--style", row["style"], "--badge", row.get("badge", ""), "--footer", footer_for(row),
                "--bgm", bgm, "--bgm-gain", "0", "--output", str(mp4), "--quality", quality, "--lane", "long"]
         if row.get("kicker"):   # nhãn góc riêng của video (mặc định theo lane: "12 CON GIÁP · 2027" chỉ hợp F2/F3)
             cmd += ["--kicker", row["kicker"]]
