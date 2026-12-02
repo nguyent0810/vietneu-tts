@@ -309,12 +309,12 @@ def parse_todo(text):
 
 def images(todo_rows, media_root, profile=DEFAULT_PROFILE, headless=True, per_chat=1, pause_s=3):
     """Tạo lần lượt các ảnh còn thiếu; hết lượt -> dừng và trả mã LIMIT_EXIT. Trả (ok, lỗi, mã thoát)."""
-    sync_playwright = _sync_playwright()
     todo = [(k, n, pr) for k, n, pr in todo_rows if not (Path(media_root) / k / f"{n}.png").is_file()]
     ok = fail = 0
     code = 0
     if not todo:
         return ok, fail, code
+    sync_playwright = _sync_playwright()
     with sync_playwright() as p:
         ctx = _launch(p, profile, headless)
         try:
