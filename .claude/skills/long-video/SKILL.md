@@ -194,6 +194,34 @@ Id `L_<key>`: ảnh ở `research/ai_media/<key>/`, prompt `output/cl_staging/gr
 5. Lead mở `out/<id>.qa_sheet.jpg`, duyệt `qa_gate.py <id> --approve`, rồi mới `upload_long.py --only <id> --confirm`.
 Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá cắt cảnh, mượn ảnh, đăng không QA).
 
+### 5c. AI cạn: cân lại nguồn, không dừng (02/12, `docs/research/2026-12-02-director-rebalance-design.md`)
+- Sổ hạn mức: `tools/long/source_capacity.py status --channel fs|bud` (file `output/cl_staging/long/source_capacity.json`).
+  `flow_clips.sh` tự ghi; công cụ ảnh bọc bằng `source_capacity.py run gemini_image:fs -- <lệnh>` (đếm dòng ` OK`,
+  exit 5 = hết lượt, 402/balance = hết tiền). Chặn/hết tiền xoá tay bằng `clear <khoá>`.
+- Thứ tự: relink → clean → **`media_plan.py rebalance <id> [--ai-images N] [--clips N] --write`** → mix → fill → todo
+  → clips → check. Không thiếu ảnh/clip thì shotlist giữ nguyên; không chạy `rebalance` thì mọi bước như cũ.
+- **Nguồn cộng đồng TRƯỚC (PO 02/12, mặc định `PRIORITY = "community_first"`):** beat chưa có ảnh thử Pexels ảnh/video,
+  ảnh bảo tàng/Commons (BUD cổ: CHAR được dùng tranh/phù điêu Ajanta, Gandhara), pdvideo trong trần loại; 0–40 s chỉ
+  nguồn có chuyển động thật. Chỉ beat còn thiếu mới cần AI (`todo`). `fill` không tìm được asset hợp thì trả beat về AI
+  (nếu còn lượt) và ghi `community_miss`. `--priority ai_first` = thứ tự cũ.
+- Bài AI thấp vẫn tự render + đăng. Vòng học thay cho duyệt: thấy asset cộng đồng xấu (cờ, thuốc lá, phố hiện đại trong
+  truyện cổ, chữ giả) thì `media_plan.py blocklist add <all|fs|bud|bud_ancient> "<query | pexels:id>" --why "..."`
+  (`library/media_blocklist.json`, đọc bởi chọn Pexels/Commons/pdvideo).
+- Giữ AI theo hạng: 0–40 s + khung đầu clip → ESTAB đầu chương → REACT → CHAR lần đầu → CHAR dài → INSERT → SYMBOL/CALLBACK.
+  Beat còn lại đi bảng thay theo vai (reuse crop mới của ảnh chính bài, Pexels, công cộng, cảnh HF chỉ câu có dữ liệu),
+  chốt cuối reuse ESTAB gần nhất. Vai không đổi; không hạ sang chữ.
+- Nguồn thay: Pexels/ reuse/ pano/ parallax chạy ngoại tuyến; ảnh/video công cộng chỉ từ
+  `output/cl_staging/long/public_catalog.json` hoặc `fill --online` (không có thì lùi về reuse).
+- Clip hết lượt (CHỈ id đã cân lại; id chưa cân lại chạy y như cũ): `flow_clips.sh` bỏ nguồn sổ báo cạn/hết cap, Flow
+  bất thường/Grok ZDR chỉ bỏ nguồn đó (không dừng lô), rồi in `CLIP_FALLBACK <id> <clip>` → `clips --write` gắn Pexels video (beat ≤ 7,5 s; BUD chỉ
+  thiên nhiên) → pdvideo → pano ghép 2 ảnh cùng cảnh → parallax (chỉ khi tách lớp được). Câu 1 chỉ pano/parallax ảnh mở bài.
+  `check` (plan đã cân lại) chặn mp4 trong ai_media mà `<clip>.src.json` không xác minh được (engine gemini/flow/grok +
+  sha256 mp4 + khung đầu), mp4 đứng hình, mp4 chỉ phóng/lia cứng một ảnh (zoompan/Ken Burns).
+- Trần (chỉnh MỘT chỗ: `tools/long/rebalance_config.py`): Pexels FS .28 / BUD .25 / BUD cổ .22 (video ≤ .15), công cộng
+  FS .15 / BUD .20 (pdvideo ≤ .05), HF .25, chữ .09, reuse .20 (≤ 3 lần/ảnh, cách ≥ 8 câu, crop khác), sàn mềm AI .25
+  (dưới sàn vẫn render + đăng, chỉ ghi `degraded`). Cùng file: registry nguồn AI + cap/ngày (chưa đo), giờ đặt lại 07:00,
+  `PRIORITY`, `COMMUNITY_FIRST`, `BUD_CHAR_MAY_USE_MUSEUM`.
+
 ## 6. Render + soát
 
 - Trước render, xem bảng `visual_mix`: `video_share` = giây clip + pano + parallax / tổng giây; in riêng số clip, pano và parallax.
