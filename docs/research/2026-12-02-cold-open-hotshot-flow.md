@@ -155,3 +155,9 @@ cd creator_v2 && .venv/bin/python -m webauto flow generate --mode video \
 **Nhiều clip cho một Long:** viết `output/cl_staging/grokbot/<key>/clips.md` (mỗi mục `## clip_0N`, tên ảnh `ai_xxx.png`, dòng `Prompt: ...`) rồi `IDS="L_<key>" CLIP=clip_01 tools/long/flow_clips.sh` (giãn cách 90–180 s, trần 20 clip/ngày, dừng khi Flow báo bất thường). Hoặc `webauto flow shots` với file shots.
 
 **Khi credit thấp** (banner "running low on Google Flow credits", reset hằng tháng): chỉ làm clip mở đầu (0–8 s) của Long sắp đăng gần nhất; mốc 50%/75% và Short dùng ảnh lia/parallax thay.
+
+### Dự phòng khi Flow hết credit: Grok `image_to_video` (02/12/2026)
+- `tools/long/grok_clip.py --image <khung đầu> --prompt "<chuyển động EN>" --out <clip.mp4> [--duration 6]`: Grok CLI dựng clip từ ảnh (~736×400, có tiếng), script bỏ tiếng và phóng cover 1920×1080. Đo thật: 6 s, chuyển động và khói giữ đúng khung đầu; độ nét kém Flow 720p một bậc, hợp cho cảnh nền/hot shot hơn cận mặt.
+- `flow_clips.sh` mặc định `ENGINE=auto`: Flow trước; Flow lỗi thì thử Grok; Flow báo hết credit/giới hạn thì các clip còn lại chạy Grok. `ENGINE=grok` chạy thẳng Grok, `ENGINE=flow` chỉ Flow.
+- Grok cần tắt Zero Data Retention: mở `grok` trong Terminal thật (TTY) → `/privacy` → Opt in. Bật ZDR thì script dừng (exit 3). Opt in nghĩa là xAI được lưu/dùng dữ liệu phiên Grok trên máy.
+- Muse: `muse-cli send` chỉ gửi chữ (không đính ảnh khung đầu) và VM hay 502; chưa đưa vào luồng.
