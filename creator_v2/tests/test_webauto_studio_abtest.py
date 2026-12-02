@@ -37,6 +37,8 @@ def test_check_args_rejects_missing_dup_and_big(tmp_path):
 def test_running_text_both_languages():
     assert ab.is_running("A/B Test report\nTest running...")
     assert ab.is_running("Báo cáo Thử nghiệm A/B\nThử nghiệm đang chạy...")
+    assert ab.is_running("Báo cáo Thử nghiệm A/B\nThử nghiệm chưa bắt đầu")
+    assert ab.is_running("A/B Test report\nTest hasn't started")
     assert not ab.is_running("Test and compare your thumbnails and titles")
 
 

@@ -27,7 +27,8 @@ THUMB_ONLY = re.compile(r"^(Thumbnail only|Chỉ hình thu nhỏ)$")
 TITLE_ONLY = re.compile(r"^(Title only|Chỉ tiêu đề)$")
 BOTH = re.compile(r"^(Title and thumbnail|Tiêu đề và hình thu nhỏ)$")
 ADD = re.compile(r"^(Add thumbnail|Thêm hình thu nhỏ)$")
-RUNNING = re.compile(r"Test running|Thử nghiệm đang chạy")
+# video hẹn giờ/riêng tư: thử nghiệm đã lưu nhưng "chưa bắt đầu" tới khi video công khai
+RUNNING = re.compile(r"Test running|Thử nghiệm đang chạy|Test hasn't started|Test not started|Thử nghiệm chưa bắt đầu")
 NEW_TEST = re.compile(r"^(New test|Thử nghiệm mới)$")   # video đã có thử nghiệm KẾT THÚC: Studio mở báo cáo cũ trước
 CONFIRM_NEW = re.compile(r"^(Continue|Tiếp tục)$")   # "Bắt đầu thử nghiệm mới? … sẽ xoá thử nghiệm hiện tại"
 CANCEL = re.compile(r"^(Cancel|Huỷ|Hủy)$")
