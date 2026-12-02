@@ -98,8 +98,7 @@ class _CM:
 
 
 def _patch(monkeypatch, mode=None, one=None):
-    import playwright.sync_api as pw
-    monkeypatch.setattr(pw, "sync_playwright", lambda: _CM())
+    monkeypatch.setattr(G, "_sync_playwright", lambda: (lambda: _CM()))
     monkeypatch.setattr(G, "_launch", lambda p, prof, h: _Ctx())
     monkeypatch.setattr(G, "_image_mode", mode or (lambda page: None))
     monkeypatch.setattr(G, "_one_image", one or (lambda page, pr, out: out.parent.mkdir(parents=True, exist_ok=True) or out.write_bytes(b"x")))

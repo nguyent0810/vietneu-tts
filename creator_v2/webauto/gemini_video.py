@@ -285,6 +285,12 @@ def _one_image(page, prompt, out, timeout_s=240):
     return Path(out)
 
 
+def _sync_playwright():
+    """Import trễ (CI creator_v2 không cài playwright; test thay hàm này)."""
+    from playwright.sync_api import sync_playwright
+    return sync_playwright
+
+
 def parse_todo(text):
     """Dòng `<key>/<name> | prompt` (định dạng todo của media_plan.py) -> [(key, name, prompt)]; key là 1 thư mục."""
     rows = []
@@ -303,7 +309,7 @@ def parse_todo(text):
 
 def images(todo_rows, media_root, profile=DEFAULT_PROFILE, headless=True, per_chat=1, pause_s=3):
     """Tạo lần lượt các ảnh còn thiếu; hết lượt -> dừng và trả mã LIMIT_EXIT. Trả (ok, lỗi, mã thoát)."""
-    from playwright.sync_api import sync_playwright
+    sync_playwright = _sync_playwright()
     todo = [(k, n, pr) for k, n, pr in todo_rows if not (Path(media_root) / k / f"{n}.png").is_file()]
     ok = fail = 0
     code = 0
