@@ -32,6 +32,9 @@ RUNNING = re.compile(r"Test running|Thử nghiệm đang chạy|Test hasn't star
 NEW_TEST = re.compile(r"^(New test|Thử nghiệm mới)$")   # video đã có thử nghiệm KẾT THÚC: Studio mở báo cáo cũ trước
 CONFIRM_NEW = re.compile(r"^(Continue|Tiếp tục)$")   # "Bắt đầu thử nghiệm mới? … sẽ xoá thử nghiệm hiện tại"
 CANCEL = re.compile(r"^(Cancel|Huỷ|Hủy)$")
+# Studio tiếng Anh, video hẹn giờ có thử nghiệm chưa bắt đầu: bấm A/B Testing hiện ngay hộp
+# "Start a new experiment? This deletes your current experiment." thay cho báo cáo.
+PENDING = re.compile(r"Start a new experiment\?|Bắt đầu thử nghiệm mới\?")
 CLOSE = '[aria-label="Close"], [aria-label="Đóng"]'
 
 
@@ -118,6 +121,19 @@ def _running_shown(page, timeout=6.0):
     return _wait(lambda: loc.count() > 0, timeout)
 
 
+def is_pending(text):
+    return bool(PENDING.search(text or ""))
+
+
+def _pending_shown(page, timeout=3.0):
+    """Hộp hỏi xoá thử nghiệm hiện ra NGAY khi bấm A/B = đã có thử nghiệm (chưa bắt đầu). Bấm Huỷ để giữ."""
+    loc = page.get_by_text(PENDING).locator("visible=true")
+    if not _wait(lambda: loc.count() > 0, timeout):
+        return False
+    page.get_by_role("button", name=CANCEL).locator("visible=true").first.click()
+    return True
+
+
 def _close(page):
     btn = page.locator(CLOSE).locator("visible=true")
     if btn.count():
@@ -161,6 +177,9 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None, title
             ab.click()
             time.sleep(4)
             if _running_shown(page):
+                shot(page, "already")
+                return "running"
+            if _pending_shown(page):
                 shot(page, "already")
                 return "running"
             new = page.get_by_role("button", name=NEW_TEST).locator("visible=true")
@@ -225,7 +244,7 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None, title
             ab.click()
             time.sleep(5)
             shot(page, "verify")
-            if not _running_shown(page, 15):
+            if not (_running_shown(page, 15) or _pending_shown(page)):
                 raise RuntimeError("Đã Save nhưng mở lại không thấy thử nghiệm đang chạy (xem ảnh verify)")
             return "set"
         finally:
