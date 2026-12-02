@@ -786,13 +786,14 @@ def test_resolve_model_info():
 
 
 def test_validate_duration():
-    # Slider model (Omni 1.2 Flash): 3 < d <= 15
-    with pytest.raises(ValueError, match="3 < d <= 15"):
-        flow.validate_duration(3, has_slider=True)
+    # Slider model (Omni 1.2 Flash): 3 <= d <= 15 (composer 12/2026 có 3 s)
+    with pytest.raises(ValueError, match="3 <= d <= 15"):
+        flow.validate_duration(2, has_slider=True)
+    assert flow.validate_duration(3, has_slider=True) == 3
     assert flow.validate_duration(4, has_slider=True) == 4
     assert flow.validate_duration(8, has_slider=True) == 8
     assert flow.validate_duration(15, has_slider=True) == 15
-    with pytest.raises(ValueError, match="3 < d <= 15"):
+    with pytest.raises(ValueError, match="3 <= d <= 15"):
         flow.validate_duration(16, has_slider=True)
     with pytest.raises(ValueError):
         flow.validate_duration("invalid", has_slider=True)
@@ -1164,7 +1165,8 @@ class _SettingsPage:
         pass
 
     def locator(self, sel):
-        return _Loc(self.log, sel)
+        # giao diện agent (23/11): không có chip "Settings trigger" của giao diện composer 12/2026
+        return _Loc(self.log, sel, 0 if sel == flow.COMPOSER else 1)
 
     def get_by_role(self, role, name=None, **kw):
         return _Loc(self.log, f"role:{role}:{getattr(name, 'pattern', name)}")
@@ -1215,6 +1217,8 @@ def test_verify_start_frame_chip_uses_ingredient_button():
             self.n = n
 
         def locator(self, sel):
+            if sel == flow.COMPOSER:  # giao diện agent: không có chip Settings trigger
+                return _Loc([], sel, 0)
             assert "Ingredient" in sel
             return _Loc([], sel, self.n)
 
