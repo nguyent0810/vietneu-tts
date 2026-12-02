@@ -167,3 +167,8 @@ cd creator_v2 && .venv/bin/python -m webauto flow generate --mode video \
 - **Giới hạn:** gói Pro ~**5 clip/ngày/tài khoản** (đo 02/12). Hết lượt thì mục "Create video" mờ (`aria-disabled`) → exit 5. "Something went wrong" là lỗi lần đó (không tính lượt) → nguồn kế tiếp.
 - **Hồ sơ theo kênh:** FS `~/creator_v2/gemini_profile` (cũng dùng viết lời), BUD `~/.webauto_profiles/gemini_bud`. Đăng nhập: `python -m webauto gemini-video login --profile <hồ sơ>`. Lần đầu mỗi tài khoản có hộp "Create videos with Gemini Omni" (Try it) và "Creating content from images and files" (Agree) — code tự bấm.
 - `tools/long/flow_clips.sh` mặc định đi **Gemini → Flow → Grok**; `ENGINE=gemini|flow|grok` ép một nguồn.
+
+### Ảnh Long bằng Gemini web (02/12/2026, khi Grok cạn)
+- `cd creator_v2 && .venv/bin/python -m webauto gemini-video images --todo <todo_<key>.txt> --media-root ../output/cl_staging/long/research/ai_media --profile <hồ sơ kênh> --headless`
+- Đọc đúng file todo của `media_plan.py todo` (`<key>/<name> | prompt`), bỏ ảnh đã có; mỗi ảnh một chat mới (ảnh thứ 2 cùng chat từng kẹt ở nút tải). Đo: ~25–40 s/ảnh, bản đầy đủ 2752×1536, cắt bỏ logo ✦ (giữ 93% từ góc trên trái, 16:9) → 1920×1080.
+- Hết lượt ("Create image" khoá hoặc câu báo hết lượt) → dừng, exit 5. Thứ tự nguồn ảnh khi Grok cạn (PO 02/12, Lead tự điều phối): Gemini → ChatGPT (`webauto chatgpt images`) → Cloudflare FLUX (~50/ngày).
