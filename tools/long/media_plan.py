@@ -13,7 +13,12 @@ không mượn ảnh "ít dùng nhất" của câu khác (nguồn ảnh lạc ng
     .venv/bin/python tools/long/media_plan.py clips L_fs_d25_c27thin [--write]  # gắn clip_todo đã có file
     .venv/bin/python tools/long/media_plan.py reshoot L_fs_d25_c27thin [--write] # xử lý ảnh gần giống
 
-Thứ tự: relink -> clean -> mix -> fill -> todo -> clips -> check.
+    .venv/bin/python tools/long/media_plan.py rebalance L_bw_c1_axathe [--ai-images 60] [--clips 0] [--promote] [--write]
+        # nguồn cộng đồng TRƯỚC (PO 02/12), AI chỉ lấp phần thiếu; `--priority ai_first` = thứ tự cũ
+    .venv/bin/python tools/long/media_plan.py blocklist add <all|fs|bud|bud_ancient> "<query|pexels:id>" --why "..."
+
+Thứ tự: relink -> clean -> rebalance -> mix -> fill -> todo -> clips -> check (rebalance chỉ khi sổ báo AI cạn;
+không chạy thì mọi bước như cũ).
 
 Không `--write` thì chỉ in. Có `--write` thì giữ bản cũ `plan_<id>.json.bak<giờ>`.
 Thư mục: id `L_<key>` -> ảnh `research/ai_media/<key>/`, prompt `grokbot/<key>/prompt.md`.
@@ -38,6 +43,8 @@ CAMS = ["push_in", "pan_left", "pull_out", "pan_right"]
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp")
 TRASH_ROOT = Path.home() / ".Trash"
 DATA_VISUAL_TYPES = {"elements", "years", "timeline", "wheel", "list"}
+
+from tools.long import rebalance_config as RC  # noqa: E402  (trần/hạn mức cân lại: một chỗ)
 
 
 def key_of(pid: str) -> str:
@@ -198,6 +205,126 @@ def problems(pid: str, row: dict) -> list[str]:
     if missing:
         out.insert(0, f"thiếu file media ở {len(missing)} câu: {missing[:12]} -> `media_plan.py relink` "
                       f"(file nằm thư mục khác) hoặc `todo` (chưa tạo)")
+    try:
+        rebal = bool((load_shotlist(pid) or {}).get("rebalance"))
+    except (OSError, ValueError):
+        rebal = False
+    if rebal:   # cân lại (02/12): cấm lách cổng cảnh động bằng mp4 dựng từ ảnh tĩnh
+        out.extend(clip_provenance_problems(row))
+    return out
+
+
+FRAME_W, FRAME_H = 96, 54
+
+
+def _frames(mp4: Path):
+    """3 khung xám 96×54 (float) ở 20/50/80 % thời lượng (ffprobe + ffmpeg cục bộ). Không đo được -> None."""
+    if FRAMES is not None:
+        return FRAMES(mp4)
+    import io
+    import subprocess
+    import numpy as np
+    from PIL import Image
+    try:
+        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp4)],
+                                   capture_output=True, text=True, timeout=60).stdout.strip() or 0)
+        if dur <= 0:
+            return None
+        out = []
+        for frac in (.2, .5, .8):
+            png = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{dur * frac:.3f}", "-i", str(mp4), "-frames:v", "1",
+                                  "-f", "image2pipe", "-vcodec", "png", "-"], capture_output=True, timeout=60).stdout
+            out.append(np.asarray(Image.open(io.BytesIO(png)).convert("L").resize((FRAME_W, FRAME_H)), dtype=np.float32))
+        return out
+    except Exception:  # noqa: BLE001  không có ffmpeg / file hỏng
+        return None
+
+
+def _dhash_arr(a) -> int:
+    from PIL import Image
+    import numpy as np
+    im = Image.fromarray(np.clip(a, 0, 255).astype("uint8")).resize((9, 8))
+    px = list(im.getdata())
+    return sum((px[y * 9 + x] > px[y * 9 + x + 1]) << (y * 8 + x) for y in range(8) for x in range(8))
+
+
+def rigid_fit(a, b) -> tuple[float, float, float]:
+    """Khớp khung b bằng phép phóng/lia CỨNG khung a (mô hình zoompan/Ken Burns từ ảnh tĩnh): tìm thô tỉ lệ 0,8–1,25 ×
+    dịch ±8 px rồi tinh chỉnh. -> (sai khác gốc, sai khác còn lại sau khớp, độ tương phản) trên vùng giữa 70 %."""
+    import numpy as np
+    from PIL import Image
+    W, H = a.shape[1], a.shape[0]
+    A, cx, cy = Image.fromarray(a.astype(np.float32)), W / 2, H / 2
+    m = (slice(int(H * .15), int(H * .85)), slice(int(W * .15), int(W * .85)))
+    def err(s, dx, dy):
+        T = A.transform((W, H), Image.AFFINE, (1 / s, 0, cx - (cx + dx) / s, 0, 1 / s, cy - (cy + dy) / s), resample=Image.BILINEAR)
+        return float(np.abs(b - np.asarray(T))[m].mean())
+    best = min((err(s, dx, dy), s, dx, dy) for s in np.geomspace(.8, 1.25, 31) for dx in range(-8, 9, 2) for dy in range(-6, 7, 2))
+    _, s0, x0, y0 = best
+    best = min([best] + [(err(s0 * ds, x0 + ex, y0 + ey), 0, 0, 0) for ds in np.geomspace(.985, 1.015, 7)
+                         for ex in np.arange(-1.5, 1.6, .5) for ey in np.arange(-1.5, 1.6, .5)])
+    return float(np.abs(b - a)[m].mean()), best[0], float(b[m].std())
+
+
+def motion_verdict(frames) -> str | None:
+    """'frozen' (3 khung gần như y hệt), 'rigid' (mọi cặp khung là phóng/lia cứng của nhau = mp4 dựng từ ảnh tĩnh) hoặc None."""
+    if not frames or len(frames) < 3:
+        return None
+    hs = [_dhash_arr(f) for f in frames]
+    if all((x ^ y).bit_count() <= RC.FROZEN_MAX_BITS for x in hs for y in hs):
+        return "frozen"
+    fits = [rigid_fit(frames[i], frames[i + 1]) for i in range(len(frames) - 1)]
+    if all(base > 0 and rest <= RC.RIGID_MAX_RATIO * base and rest <= RC.RIGID_MAX_REL_STD * max(std, 1.0)
+           for base, rest, std in fits):
+        return "rigid"
+    return None
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def clip_provenance_problems(row: dict) -> list[str]:
+    """Mỗi mp4 trong ai_media mà plan dùng (plan đã cân lại) phải có `<clip>.src.json` do flow_clips.sh ghi: engine thuộc
+    RC.CLIP_ENGINES, `sha256` khớp chính file mp4, khung đầu `ref` có trong cùng thư mục và `ref_sha256` khớp. Và không
+    đứng hình / không phải phóng-lia cứng của một ảnh (mô hình zoompan). Thiết kế 02/12 §4 "cấm lách cổng"."""
+    out, seen = [], set()
+    for k, spec in sorted((row.get("media") or {}).items(), key=lambda kv: int(kv[0]) if str(kv[0]).isdigit() else 0):
+        if not isinstance(spec, dict):
+            continue
+        for x in shots(spec):
+            path = str(x.get("path", ""))
+            if x.get("kind") != "local" or not path.lower().endswith(".mp4") or "/ai_media/" not in "/" + path:
+                continue
+            f = ROOT / path
+            if f in seen or not f.is_file():
+                continue
+            seen.add(f)
+            side = f.with_suffix(".src.json")
+            try:
+                meta = json.loads(side.read_text(encoding="utf-8")) if side.is_file() else None
+            except ValueError:
+                meta = None
+            why = None
+            if not isinstance(meta, dict):
+                why = f"thiếu {side.name}"
+            elif meta.get("engine") not in RC.CLIP_ENGINES:
+                why = f"engine {meta.get('engine')!r} không phải nguồn tạo clip thật {sorted(RC.CLIP_ENGINES)}"
+            elif meta.get("sha256") != _sha256(f):
+                why = f"{side.name}: sha256 không khớp file mp4 (file bị thay sau khi tạo)"
+            else:
+                ref = f.parent / str(meta.get("ref") or "")
+                if not meta.get("ref") or not ref.is_file():
+                    why = f"{side.name}: không thấy khung đầu {meta.get('ref')!r}"
+                elif meta.get("ref_sha256") != _sha256(ref):
+                    why = f"{side.name}: ref_sha256 không khớp {ref.name}"
+            if why:
+                out.append(f"câu {k}: {f.name} {why} -> clip phải do flow_clips.sh (Gemini/Flow/Grok) tạo; cấm mp4 dựng từ ảnh tĩnh")
+            verdict = motion_verdict(_frames(f))
+            if verdict == "frozen":
+                out.append(f"câu {k}: {f.name} đứng hình (3 khung 20/50/80 % lệch dHash ≤ {RC.FROZEN_MAX_BITS} bit) -> không tính là cảnh động")
+            elif verdict == "rigid":
+                out.append(f"câu {k}: {f.name} chỉ phóng/lia cứng một ảnh (khớp mô hình zoompan/Ken Burns) -> không tính là cảnh động")
     return out
 
 
@@ -281,6 +408,8 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
              and 0 < b["lines"][0] <= len(script) and not is_heading(script[b["lines"][0] - 1])]
     filled, missing, changed = [], [], False
     plan_changed = False
+    rebal = bool(sl.get("rebalance"))   # cân lại (02/12): beat bị hạ đi FALLBACK, không đổi ngược source -> ai
+    R = Realiser(pid, row, sl) if rebal else None
 
     def protected(i: int) -> bool:
         spec = media.get(str(i))
@@ -306,13 +435,55 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
     for i, text in enumerate(script, 1):
         starts[i] = t; t += est_duration(text)
     opening = {i for i, t0 in starts.items() if t0 < OPENING_SOLO_S}   # O3: 40 s đầu mỗi câu một hình, không tỉa
+    unrealised: list[str] = []
+    ai_slack = int((sl.get("rebalance") or {}).get("ai_slack") or 0)
     for b in beats:
         first = b["lines"][0]
         given = False
+        if rebal and is_demoted(b):
+            cur = media.get(str(first))
+            if protected(first) or (isinstance(cur, dict) and cur.get("rebalance")):
+                continue   # đã có Pexels/visual/media cân lại: giữ (không tự nâng lại)
+            if b.get("community"):   # cộng đồng trước: chỉ nguồn cộng đồng; không có asset hợp -> về AI nếu còn lượt
+                got = R.realise(b, only=("pexels", "public"))
+                if not got and ai_slack > 0:
+                    ai_slack -= 1
+                    sl["rebalance"]["ai_slack"] = ai_slack   # lượt AI dư đã tiêu: ghi lại, chạy lại fill không tiêu lần hai
+                    R.moved(b, "ai")
+                    for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of"):
+                        b.pop(k, None)
+                    b["source"], b["community_miss"] = b["source_plan"], True
+                    b["fill_note"] = "cộng đồng không có asset hợp -> AI"
+                    changed = True
+                    give(b)   # chưa có file -> vào danh sách thiếu (todo)
+                    continue
+                if not got:
+                    b["community_miss"] = True; changed = True
+                    got = R.realise(b)
+            else:
+                got = R.realise(b)
+            if got:
+                if got != (b["source"], b.get("via")):
+                    b["fill_note"] = f"{b['source']}/{b.get('via')} không gắn được -> {got[0]}/{got[1]}"
+                    b["source"], b["via"] = got; changed = True
+                filled.append(f"{first}->{got[0]}/{got[1]}"); plan_changed = True
+            else:   # không nguồn thay nào vừa trần/luật: beat ở lại AI (cần ảnh ngoài lượt), degraded — KHÔNG vượt trần
+                unrealised.append(f"{first}(beat {b['b']} {b['source']}/{b.get('via')})")
+                R.moved(b, "ai")
+                for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of"):
+                    b.pop(k, None)
+                b["source"] = b["source_plan"]
+                b["fill_note"] = "không nguồn thay nào vừa trần/luật -> vẫn cần ảnh AI (degraded)"
+                sl["rebalance"]["degraded"] = True
+                changed = True
+                give(b)
+            continue
         if (b["source"] in ("ai", "flow") or (first in opening and str(first) not in media)) and not protected(first):
             given = give(b)
-            if given and b["source"] not in ("ai", "flow"):
+            if given and b["source"] not in ("ai", "flow") and not rebal:
                 b["source"] = "ai"; changed = True
+            if given and rebal and b.get("motion") == "parallax" and R.parallax(b):
+                filled.append(f"{first}:parallax")
         if not given:
             continue   # ảnh beat chưa gán được thì giữ nguyên ảnh các câu sau (không tạo câu trần)
         for n in b["lines"][1:]:   # ảnh theo câu cũ bên trong beat: bỏ để ảnh beat giữ qua
@@ -327,9 +498,16 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
         if not b or protected(i) or str(i) in media:
             continue
         name = PB.image_name(b)
+        if rebal and (is_demoted(b) or b["source"] not in ("ai", "flow")) and i not in opening:
+            got = R.realise(b, line=i)   # câu trần của beat không phải AI: theo FALLBACK, không đổi source -> ai
+            if got:
+                filled.append(f"{i}->{got[0]}/{got[1]}"); plan_changed = True
+            else:
+                unrealised.append(f"{i}(beat {b['b']})")
+            continue
         if name not in used and give(b, at=i):
             used.add(name)
-            if b["source"] not in ("ai", "flow"):
+            if b["source"] not in ("ai", "flow") and not rebal:
                 b["source"] = "ai"; changed = True
         else:   # ảnh beat đã đặt ở câu trước nhưng bị media cũ `hold: false` cùng beat chặn -> cho giữ (cùng beat = cùng cảnh)
             prev = media.get(str(i - 1))
@@ -379,7 +557,455 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
         if (isinstance(spec, dict) and spec.get("kind") == "local" and re.search(r"/ai_\d+\.png$", str(spec.get("path", "")))
                 and isinstance(spec.get("cine"), dict) and set(spec["cine"]) == {"cam"} and spec["cine"]["cam"] in CAMS):
             spec.pop("cine"); plan_changed = True
+    if rebal:
+        for note in R.notes:
+            print(f"  ! {note}")
+        if unrealised:
+            print(f"  !! {len(unrealised)} beat hạ chưa gắn được nguồn thay: {unrealised[:12]}")
+            missing.extend(f"{u} chưa có nguồn" for u in unrealised if u not in missing)   # cmd_fill trả 1
+        # Nguồn thay hỏng lúc gắn (công cộng không có catalog/mạng...) thì lùi về reuse: có thể vượt trần -> báo + degraded
+        secs: dict[str, float] = {}
+        for b in sl.get("beats", []):
+            secs[b["source"]] = secs.get(b["source"], 0.0) + float(b.get("hold_s") or 0)
+        total = sum(secs.values()) or 1.0
+        over = {k: round(v / total, 4) for k, v in secs.items() if k in R.caps and v / total > R.caps[k] + .005}   # .5 điểm: làm tròn hold
+        rb = sl["rebalance"]
+        if over != rb.get("over_cap_after_fill", {}):
+            rb["over_cap_after_fill"] = over
+            rb["degraded"] = bool(rb.get("degraded") or over)
+            changed = True
+        for k, v in over.items():
+            print(f"  !! sau khi gắn: {k} {v:.0%} > trần {R.caps[k]:.0%} (nguồn thay hỏng lùi về reuse) -> degraded")
     return filled, missing, plan_changed, changed
+
+
+# ---------------- cân lại nguồn khi AI cạn (thiết kế 02/12): hiện thực hoá beat bị hạ ----------------
+# Các hàm có I/O nặng hoặc mạng đều thay được (test, chạy ngoại tuyến): None = dùng mặc định.
+PUBLIC_RESOLVER = None   # callable(beat, text, profile, via, used_refs) -> media spec | None
+DEPTH_READY = None       # callable(Path) -> bool: tách lớp chiều sâu thành công (Apple Vision; lùi im lặng)
+PANO_MAKER = None        # callable(left: Path, right: Path, out: Path) -> bool
+FRAMES = None            # callable(Path mp4) -> [3 khung xám numpy 96×54] | None (20/50/80 %)
+ONLINE = False           # `fill --online` / `clips --online`: tìm ảnh/video công cộng qua mạng
+PUBLIC_CATALOG = "public_catalog.json"   # DATA/<file>: ảnh/video công cộng đã duyệt tay (không mạng)
+
+
+def is_demoted(b: dict) -> bool:
+    return bool(b.get("source_plan")) and b.get("source") != b.get("source_plan")
+
+
+def have_names(pid: str) -> set[str]:
+    d = ROOT / media_rel(pid)
+    return {f.stem for f in d.iterdir() if f.is_file() and f.suffix.lower() in (*IMG_EXT, ".mp4")} if d.is_dir() else set()
+
+
+def clip_lines(row: dict) -> dict[str, str]:
+    out = {}
+    for ref, clip in (row.get("clip_todo") or {}).items():
+        i = _line_of(row, ref)
+        if i is not None:
+            out[str(i)] = str(clip)
+    return out
+
+
+def _profile(row: dict, sl: dict) -> str:
+    from tools.long import shotlist as S
+    return (sl.get("rebalance") or {}).get("profile") or S.rebalance_profile(row.get("series") or "fs", (sl.get("bible") or {}).get("world_en", ""))
+
+
+def _realised(row: dict, b: dict) -> bool:
+    first = str(b["lines"][0])
+    spec, vis = (row.get("media") or {}).get(first), (row.get("visuals") or {}).get(first)
+    if b.get("source") == "hf":
+        return isinstance(vis, dict) and bool(vis.get("type"))
+    if b.get("source") == "pexels":
+        return isinstance(spec, dict) and spec.get("provider") == "pexels"
+    if b.get("via") == "hold":
+        return True
+    return isinstance(spec, dict) and str(spec.get("rebalance", "")).startswith(str(b.get("source")))
+
+
+def _dhash_file(path: Path, cache: dict) -> int | None:
+    if path not in cache:
+        try:
+            cache[path] = _dhash(path)
+        except Exception:  # noqa: BLE001  ảnh đọc không được: không chặn ở đây (check báo thiếu file)
+            cache[path] = None
+    return cache[path]
+
+
+def dhash_clear(row: dict, line: int, path: Path, cache: dict) -> bool:
+    """Ảnh sắp gắn ở `line` không gần giống (dHash ≤ 10 bit) ảnh local nào trong ±3 câu (cổng ANH_GAN_GIONG)."""
+    h = _dhash_file(path, cache)
+    if h is None:
+        return True
+    media = row.get("media") or {}
+    for n in range(line - RC.DHASH_NEAR_LINES, line + RC.DHASH_NEAR_LINES + 1):
+        spec = media.get(str(n))
+        if n == line or not isinstance(spec, dict) or spec.get("kind") != "local" or spec.get("provider"):
+            continue
+        other = ROOT / str(spec.get("path", ""))
+        if other.suffix.lower() not in IMG_EXT or not other.is_file():
+            continue
+        if other.resolve() == path.resolve():
+            return False   # cùng một file trong ±3 câu
+        h2 = _dhash_file(other, cache)
+        if h2 is not None and (h ^ h2).bit_count() <= RC.DHASH_NEAR_BITS:
+            return False
+    return True
+
+
+def plan_uses(row: dict) -> dict[str, list[tuple[int, object]]]:
+    """{ai_bNNN: [(câu, crop)]} theo media thật của plan (lần gốc crop None)."""
+    out: dict[str, list] = {}
+    for k, spec in (row.get("media") or {}).items():
+        if not str(k).isdigit() or not isinstance(spec, dict):
+            continue
+        for x in shots(spec):
+            m = re.search(r"(ai_b\d+)\.png$", str(x.get("path", "")))
+            if x.get("kind") == "local" and m:
+                out.setdefault(m.group(1), []).append((int(k), x.get("crop")))
+            for name in x.get("pano_of") or []:
+                out.setdefault(str(name), []).append((int(k), "pano"))
+    return out
+
+
+def _depth_ready(path: Path) -> bool:
+    if DEPTH_READY is not None:
+        return bool(DEPTH_READY(path))
+    try:
+        import hf_depth
+        return hf_depth.split_depth(path) is not None
+    except Exception:  # noqa: BLE001  không tách được lớp (Linux, Vision lỗi) -> không tính parallax
+        return False
+
+
+def _make_pano(left: Path, right: Path, out: Path) -> bool:
+    if PANO_MAKER is not None:
+        return bool(PANO_MAKER(left, right, out))
+    try:
+        from tools.long import pano_stitch
+        pano_stitch.stitch_panorama(left, right, out)
+        return out.is_file()
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! pano {out.name}: {e}")
+        return False
+
+
+def _catalog(profile: str, role: str, kind: str, used: set) -> dict | None:
+    p = DATA / PUBLIC_CATALOG
+    if not p.is_file():
+        return None
+    try:
+        items = json.loads(p.read_text(encoding="utf-8"))
+    except ValueError:
+        return None
+    for it in items if isinstance(items, list) else []:
+        ref = it.get("ref") or it.get("file")
+        if (not ref or ref in used or (it.get("profiles") and profile not in it["profiles"])
+                or (it.get("roles") and role not in it["roles"]) or ((it.get("kind") == "pdvideo") != (kind == "pdvideo"))):
+            continue
+        return {k: v for k, v in it.items() if k not in ("profiles", "roles", "note")}
+    return None
+
+
+def _public_online(beat: dict, profile: str, via: str, used: set) -> dict | None:
+    from tools.long import media_blocklist as MB
+    role, hold = beat.get("role"), float(beat.get("hold_s") or 0)
+    channel = "bud" if profile.startswith("bud") else "fs"
+    try:
+        if via == "pdvideo":
+            import hf_pdvideo
+            for q in RC.PDVIDEO_QUERIES.get(profile, ()):
+                for r in hf_pdvideo.search(q, "commons", 20):
+                    if MB.caption_blocked(f"{r.get('title', '')} {r.get('desc', '')}", channel, profile):
+                        continue
+                    if (r.get("ok") and not r.get("risk") and r["ref"] not in used and float(r.get("dur") or 0) >= hold
+                            and int(r.get("w") or 0) >= RC.CLIP_MIN_W and int(r.get("h") or 0) >= RC.CLIP_MIN_H):
+                        return {"kind": "pdvideo", "ref": r["ref"], "start": 0, "dur": round(min(RC.PDVIDEO_MAX_S, hold + 1), 1), "fit": "cover"}
+            return None
+        import hf_museum
+        for q in (RC.PUBLIC_QUERIES.get(profile) or {}).get(role, ()):
+            for r in hf_museum.search(q, 6):
+                if r.get("ref") and r["ref"] not in used and not MB.caption_blocked(r.get("title", ""), channel, profile):
+                    return {"kind": "museum", "ref": r["ref"]}
+    except Exception as e:  # noqa: BLE001  mạng lỗi -> nguồn kế
+        print(f"  ! tìm ảnh công cộng lỗi ({e}) -> nguồn kế")
+    return None
+
+
+def resolve_public(beat: dict, text: str, profile: str, via: str, used: set) -> dict | None:
+    """Ảnh/video công cộng cho beat; id trong thư viện chặn (library/media_blocklist.json) coi như đã dùng."""
+    from tools.long import media_blocklist as MB
+    channel = "bud" if profile.startswith("bud") else "fs"
+    avoid = set(used) | MB.ids(channel, profile)
+    if PUBLIC_RESOLVER is not None:
+        spec = PUBLIC_RESOLVER(beat, text, profile, via, avoid)
+    else:
+        spec = _catalog(profile, beat.get("role", ""), via, avoid) or (_public_online(beat, profile, via, avoid) if ONLINE else None)
+    if spec and (str(spec.get("ref") or spec.get("file")) in avoid
+                 or MB.caption_blocked(" ".join(str(spec.get(k) or "") for k in ("title", "label", "file", "note")), channel, profile)):
+        return None
+    return spec
+
+
+def _hf_scene(text: str, profile: str) -> str:
+    low = text.lower()
+    return next((scene for scene, pat in RC.HF_SCENES if re.search(pat, low)), RC.HF_SCENE_DEFAULT.get(profile, "road"))
+
+
+def _line_starts(script: list[str]) -> dict[int, float]:
+    from tools.long.shotlist import est_duration
+    out, t = {}, 0.0
+    for i, text in enumerate(script, 1):
+        out[i] = t; t += est_duration(text)
+    return out
+
+
+class Realiser:
+    """Gắn media/visual thật cho beat bị hạ theo `source/via` của shotlist; không được thì đi tiếp FALLBACK của vai,
+    chốt cuối reuse ảnh ESTAB gần nhất. Mọi lần gắn đều qua: file tồn tại, ≤ REUSE_MAX_USES lần/ảnh, cách ≥ 8 câu,
+    crop khác, dHash ±3 câu, 0–40 s cấm reuse/HF, nhịp 120 s (beat dài phải có máy quay)."""
+
+    def __init__(self, pid: str, row: dict, sl: dict):
+        from tools.long import shotlist as S
+        self.S, self.pid, self.row, self.sl = S, pid, row, sl
+        self.rel = media_rel(pid)
+        self.script = [str(x) for x in row.get("script") or []]
+        self.profile = _profile(row, sl)
+        self.channel = "bud" if self.profile.startswith("bud") else "fs"
+        self.beats = [b for b in sl.get("beats", []) if b.get("lines")]
+        self.have = have_names(pid)
+        self.starts = _line_starts(self.script)
+        self.total = sum(float(b.get("hold_s") or 0) for b in self.beats) or 1.0
+        self.caps = (sl.get("rebalance") or {}).get("caps") or S.REBALANCE_CAPS.get(self.profile, S.REBALANCE_CAPS["fs"])
+        self.cache: dict = {}
+        self.public_used = {str(v.get("ref") or v.get("file")) for v in (row.get("media") or {}).values()
+                            if isinstance(v, dict) and v.get("kind") in ("museum", "commons", "pdvideo")}
+        self.secs: dict[str, float] = {}   # giây theo loại nguồn của shotlist: mọi lần đổi nguồn lúc gắn vẫn trong trần
+        for b in self.beats:
+            c = self.S._cat(b["source"])
+            self.secs[c] = self.secs.get(c, 0.0) + float(b.get("hold_s") or 0)
+        self.notes: list[str] = []
+
+    def fits(self, b: dict, src: str) -> bool:
+        cur = self.S._cat(b.get("source", ""))
+        cap = self.caps.get(src)
+        return src == cur or cap is None or self.secs.get(src, 0.0) + float(b.get("hold_s") or 0) <= cap * self.total + 1e-6
+
+    def moved(self, b: dict, src: str) -> None:
+        cur, hold = self.S._cat(b.get("source", "")), float(b.get("hold_s") or 0)
+        if src != cur:
+            self.secs[cur] = self.secs.get(cur, 0.0) - hold
+            self.secs[src] = self.secs.get(src, 0.0) + hold
+
+    def _ctx(self):
+        """Lượt dùng ảnh = ảnh gốc của MỌI beat AI đã có file (kể cả beat phía sau chưa gắn) + mọi lần dùng thật trong plan."""
+        ctx = self.S._Ctx(self.beats, self.have, self.profile, self.caps, self.script)
+        for name, uses in plan_uses(self.row).items():
+            have = ctx.uses.setdefault(name, [])
+            for u in uses:
+                if u not in have and not (u[1] is None and any(ln == u[0] for ln, _ in have)):
+                    have.append(u)
+        return ctx
+
+    def _base(self, b: dict, src: str, via: str) -> dict:
+        return {"role": b["role"], "beat": b["b"], "transition_in": b.get("transition_in", "cut"), "rebalance": f"{src}/{via}"}
+
+    def _moving(self, line: int, b: dict) -> bool:
+        return self.starts.get(line, 1e9) < RC.PACE_WINDOW_S and float(b.get("hold_s") or 0) > RC.PACE_STATIC_MAX_S
+
+    def _reuse(self, b: dict, line: int, via: str, preset: dict | None) -> dict | None:
+        if self.starts.get(line, 0) < RC.OPENING_S:
+            return None
+        ctx = self._ctx()
+        tries = []
+        if preset and preset.get("reuse_of"):
+            tries.append(preset)
+        r = self.S.pick_reuse(ctx, {**b, "lines": [line, *b["lines"][1:]]}, via)
+        if r:
+            tries.append(r)
+        for t in tries:
+            path = ROOT / self.rel / f"{t['reuse_of']}.png"
+            if not path.is_file() or not ctx.reuse_ok(t["reuse_of"], line, t["crop"]) or not dhash_clear(self.row, line, path, self.cache):
+                continue
+            return {"kind": "local", "path": f"{self.rel}{t['reuse_of']}.png", "crop": list(t["crop"]), "layout": "full",
+                    "cine": {"cam": t.get("cam") or RC.REUSE_CAMS[int(b["b"]) % len(RC.REUSE_CAMS)]}}
+        return None
+
+    def _pano(self, b: dict, line: int, pair: list[str] | None) -> dict | None:
+        if not pair or len(pair) < 2:
+            return None
+        left, right = (ROOT / self.rel / f"{n}.png" for n in pair[:2])
+        if not (left.is_file() and right.is_file()):
+            return None
+        out = ROOT / self.rel / f"pano_b{int(b['b']):03d}.jpg"
+        if not out.is_file() and not _make_pano(left, right, out):
+            return None
+        try:
+            from PIL import Image
+            with Image.open(out) as im:
+                if im.width < RC.PANO_MIN_RATIO * im.height:
+                    return None
+        except Exception:  # noqa: BLE001
+            return None
+        if not dhash_clear(self.row, line, out, self.cache):
+            return None
+        lines = [n for n in b["lines"] if n >= line] or [line]
+        xs = [round(k / (len(lines) - 1), 3) for k in range(len(lines))] if len(lines) > 1 else [0.0]
+        return {"kind": "local", "path": f"{self.rel}{out.name}", "layout": "full", "pano_of": list(pair[:2]),
+                "pan": {"dir": "ltr", "stops": [{"line": n, "x": x} for n, x in zip(lines, xs)], "ease": "inOut"}}
+
+    def _pexels(self, b: dict, line: int, via: str) -> dict | None:
+        from tools.long_media_mix import beat_query
+        if self.profile == "bud_ancient" and b["role"] in ("CHAR", "INSERT"):
+            return None
+        q = beat_query(" ".join(self.script[n - 1] for n in b["lines"] if 0 < n <= len(self.script)), b,
+                       self.sl.get("bible") or {}, self.channel)
+        if not q:
+            return None
+        kind = "video" if via == "video" else "image"
+        spec = {"kind": kind, "provider": "pexels", "query": q, "mix_auto": True, "layout": "full", "hold": True}
+        if kind == "image" and self._moving(line, b):
+            spec["cine"] = {"cam": RC.REUSE_CAMS[int(b["b"]) % len(RC.REUSE_CAMS)]}
+        return spec
+
+    def _public(self, b: dict, line: int, via: str) -> dict | None:
+        text = " ".join(self.script[n - 1] for n in b["lines"] if 0 < n <= len(self.script))
+        spec = resolve_public(b, text, self.profile, via, self.public_used)
+        if not spec:
+            return None
+        if via == "pdvideo" and spec.get("kind") != "pdvideo":
+            return None
+        self.public_used.add(str(spec.get("ref") or spec.get("file")))
+        spec = {**spec, "layout": "full"}
+        if spec.get("kind") != "pdvideo":
+            spec["cine"] = {"cam": RC.REUSE_CAMS[int(b["b"]) % len(RC.REUSE_CAMS)]}
+        return spec
+
+    def _hf(self, b: dict, line: int) -> bool:
+        visuals = self.row.setdefault("visuals", {})
+        if self.starts.get(line, 0) < RC.OPENING_S or self._moving(line, b):
+            return False
+        text = " ".join(self.script[n - 1] for n in b["lines"] if 0 < n <= len(self.script))
+        if not (b.get("fact_terms") or self.S._DATA.search(text)):
+            return False
+        last = max(b["lines"])
+        span = range(line, last + 1)
+        taken = visual_covered(self.row)
+        if any(abs(k - t) <= 2 for k in span for t in taken):
+            return False
+        spec = {"type": "illus", "scene": _hf_scene(" ".join([text, *(b.get("fact_terms") or [])]), self.profile)}
+        if last > line:
+            spec["until"] = last
+        visuals[str(line)] = spec
+        for n in span:
+            (self.row.get("media") or {}).pop(str(n), None)
+        return True
+
+    def options(self, b: dict, start_after: tuple | None = None) -> list[tuple[str, str]]:
+        chain = list(self.S.FALLBACK.get(b["role"], [])) + list(RC.FINAL_CHAIN)
+        cur = (b.get("source"), b.get("via"))
+        if cur in chain:
+            chain = chain[chain.index(cur):]
+        elif cur[0] in ("reuse", "public", "hf", "pexels"):
+            chain = [cur] + chain
+        if start_after in chain:
+            chain = chain[chain.index(start_after) + 1:]
+        return list(dict.fromkeys(chain))
+
+    def realise(self, b: dict, line: int | None = None, start_after: tuple | None = None,
+                only: tuple | None = None) -> tuple[str, str] | None:
+        """Gắn beat ở câu `line` (mặc định câu đầu). `only`: chỉ thử các nguồn này (cộng đồng trước). -> (source, via) | None."""
+        line = line or b["lines"][0]
+        media = self.row.setdefault("media", {})
+        opts = self.options(b, start_after)
+        if only is not None:
+            opts = [(b.get("source"), b.get("via"))] + [o for o in RC.COMMUNITY_FIRST.get(b["role"], []) if o[0] in only]
+            opts = [o for o in dict.fromkeys(opts) if o[0] in only]
+            if self.starts.get(line, 0) < RC.OPENING_S:   # 0–40 s: chỉ nguồn cộng đồng có chuyển động thật
+                opts = [o for o in opts if o in RC.COMMUNITY_OPENING]
+        for src, via in opts:
+            if not self.fits(b, src):   # đổi nguồn lúc gắn cũng không được vượt trần loại
+                continue
+            preset = b if (src, via) == (b.get("source"), b.get("via")) else None
+            spec = None
+            if src == "reuse" and via == "hold":
+                if line == b["lines"][0] and line not in set(bare_lines(self.row)):
+                    self.moved(b, src)
+                    return src, via
+                continue
+            if src == "reuse" and via == "pano":
+                spec = self._pano(b, line, (preset or {}).get("pano_of") or self._pano_pair(b, line))
+            elif src == "reuse":
+                spec = self._reuse(b, line, via, preset)
+            elif src == "pexels":
+                spec = self._pexels(b, line, via)
+            elif src == "public":
+                spec = self._public(b, line, via)
+            elif src == "hf":
+                if self._hf(b, line):
+                    self.moved(b, src)
+                    return src, via
+                continue
+            if spec:
+                media[str(line)] = {**spec, **self._base(b, src, via)}
+                self.moved(b, src)
+                return src, via
+        return None
+
+    def _pano_pair(self, b: dict, line: int) -> list[str] | None:
+        ctx = self._ctx()
+        return self.S._pick_pano(ctx, b)
+
+    def parallax(self, b: dict) -> bool:
+        """Beat `motion: parallax`: ảnh riêng của beat ở câu đầu + tách lớp được -> layout depth + dolly_parallax."""
+        spec = (self.row.get("media") or {}).get(str(b["lines"][0]))
+        name = self.S.beat_image(b)
+        if not (isinstance(spec, dict) and spec.get("kind") == "local" and Path(str(spec.get("path", ""))).stem == name):
+            return False
+        path = ROOT / str(spec["path"])
+        if not path.is_file() or not _depth_ready(path):
+            self.notes.append(f"beat {b['b']}: không tách lớp được {name} -> không tính parallax")
+            return False
+        if spec.get("layout") == "depth":
+            return False
+        spec.update(layout="depth", cine={"cam": "dolly_parallax", "depth": True}, rebalance="motion/parallax")
+        return True
+
+
+def keep_realised(row: dict, sl: dict) -> dict[int, dict]:
+    """Beat đã hạ mà đã có media/visual tương ứng trong plan -> rebalance giữ nguyên (không tự nâng lại)."""
+    return {b["b"]: {} for b in sl.get("beats", []) if b.get("lines") and is_demoted(b) and _realised(row, b)}
+
+
+def cmd_rebalance(pid: str, write: bool, ai_images: int | None = None, clips: int | None = None, promote: bool = False,
+                  priority: str | None = None) -> int:
+    """Đọc sổ hạn mức + ảnh đã có, gọi `shotlist.rebalance`, in báo cáo trước/sau; `--write` ghi shotlist v2."""
+    from tools.long import shotlist as S, source_capacity as SC
+    _, row = load(pid)
+    sl = load_shotlist(pid)
+    if not sl:
+        print(f"{pid}: chưa có shotlist -> `media_plan.py shotlist {pid} --write` trước")
+        return 1
+    cap = SC.capacity(SC.channel_of(key_of(pid)))
+    if ai_images is not None:
+        cap["images"] = ai_images
+    if clips is not None:
+        cap["clips"] = clips
+    profile = S.rebalance_profile(row.get("series") or "fs", (sl.get("bible") or {}).get("world_en", ""))
+    out = S.rebalance(sl, have=have_names(pid), capacity=cap, profile=profile, script=[str(x) for x in row.get("script") or []],
+                      clips=clip_lines(row), keep=keep_realised(row, sl), promote=promote, priority=priority)
+    if out == sl:
+        print(f"{pid}: không thiếu ảnh/clip hoặc đủ lượt (ảnh {cap['images']}, clip {cap['clips']}) -> không cần cân lại, shotlist giữ nguyên")
+        return 0
+    for x in S.report(out):
+        print(x)
+    errs = S.validate(out)
+    for e in errs:
+        print(f"  !! schema: {e}")
+    if write and not errs:
+        print(f"-> {S.write(out, DATA)}")
+    return 1 if errs else 0
 
 
 def cmd_fill(pid: str, write: bool) -> int:
@@ -726,8 +1352,15 @@ def cmd_mix(pid: str, write: bool) -> int:
     spans, timing = line_spans(row)
     defaults = {"enabled":True,"stock_video_share":.08,"stock_image_share":.07,"concept_broll":True,"max_stock_run":2}
     row["media_mix"] = {**defaults, **(row.get("media_mix") or {})}
+    # Cân lại có hạ beat: Pexels đi theo beat nguồn pexels (kể cả beat bị hạ) + beat vai STOCK_ROLES không bị hạ (như cũ).
+    # Cân lại chỉ vì thiếu clip (không hạ beat nào) -> mix giữ nguyên đường cũ.
+    rebal = bool(sl and sl.get("rebalance") and any(is_demoted(b) for b in beats))
+    stock_beats = ([b for b in beats if b.get("lines") and (b.get("source") == "pexels"
+                                                             or (b.get("role") in STOCK_ROLES and not is_demoted(b)))]
+                   if rebal else None)
     if sl:   # PR4: Pexels chỉ ở beat PLACE/SYMBOL/BREATH; Pexels máy cũ ngoài vai -> hoàn ảnh gốc (hoặc bỏ, fill lo)
-        allowed = {b["lines"][0] for b in beats if b.get("role") in STOCK_ROLES and b.get("lines")}
+        allowed = ({b["lines"][0] for b in stock_beats} if rebal   # cân lại: beat nguồn pexels (kể cả beat bị hạ)
+                   else {b["lines"][0] for b in beats if b.get("role") in STOCK_ROLES and b.get("lines")})
         for k in list(row.get("media") or {}):
             spec = row["media"][k]
             if not str(k).isdigit():
@@ -737,8 +1370,23 @@ def cmd_mix(pid: str, write: bool) -> int:
                     row["media"][k] = spec["replaced_media"]
                 else:
                     del row["media"][k]
-        enrich_stock(row, row.get("series", "fs"), spans, beats=beats, bible=sl.get("bible") or {})
-        _cap_stock_share(row, STOCK_MAX_SHARE)
+        if rebal:   # trần lấy từ quota.effective (≤ trần loại của profile), video ≤ trần con
+            eff = (sl.get("quota") or {}).get("effective") or {}
+            caps = (sl.get("rebalance") or {}).get("caps") or {}
+            share = min(max(STOCK_MAX_SHARE, float(eff.get("pexels", 0))), float(caps.get("pexels", STOCK_MAX_SHARE)))
+            video = min(float(caps.get("pexels_video", .15)), max(float(eff.get("pexels_video", 0)), share / 2))
+            enrich_stock(row, row.get("series", "fs"), spans, beats=beats, bible=sl.get("bible") or {},
+                         stock_beats=stock_beats, targets={"video": video, "image": max(0.0, share - video)})
+            _cap_stock_share(row, share)
+            for b in stock_beats:   # nhịp 120 s: Pexels ảnh của beat bị hạ dài > 8 s phải có máy quay
+                spec = row["media"].get(str(b["lines"][0]))
+                t0 = spans[b["lines"][0] - 1][0] if b["lines"][0] <= len(spans) else 1e9
+                if (isinstance(spec, dict) and spec.get("provider") == "pexels" and spec.get("kind") == "image" and is_demoted(b)
+                        and t0 < RC.PACE_WINDOW_S and float(b.get("hold_s") or 0) > RC.PACE_STATIC_MAX_S and not spec.get("cine")):
+                    spec["cine"] = {"cam": RC.REUSE_CAMS[int(b["b"]) % len(RC.REUSE_CAMS)]}
+        else:
+            enrich_stock(row, row.get("series", "fs"), spans, beats=beats, bible=sl.get("bible") or {})
+            _cap_stock_share(row, STOCK_MAX_SHARE)
         warn_q = set((sl.get("ledger") or {}).get("warn_pexels_queries") or [])   # PR6: query trùng sổ chỉ CẢNH BÁO; né theo id lúc render
         dup = sorted({str(v.get("query")) for v in row["media"].values() if isinstance(v, dict) and v.get("provider") == "pexels" and str(v.get("query")) in warn_q})
         if dup:
@@ -885,12 +1533,58 @@ def _line_of(row: dict, ref) -> int | None:
     return next((i for i, s in enumerate(row.get("script") or [], 1) if norm(s) == target), None)
 
 
+def clip_fallback(pid: str, row: dict, sl: dict, line: int, options) -> tuple[str, dict] | None:
+    """Mục 4: clip AI hết lượt -> Pexels video (FS đời sống, BUD thiên nhiên; beat ≤ 7,5 s) -> pdvideo -> pano ghép
+    2 ảnh AI cùng cảnh -> parallax (chỉ khi tách lớp được). Câu 1 chỉ pano/parallax của ảnh mở bài. Không tạo mp4 từ ảnh tĩnh."""
+    from tools.long import shotlist as S
+    from tools.long_media_mix import beat_query, NATURE_QUERY
+    R = Realiser(pid, row, sl)
+    b = next((x for x in R.beats if line in x["lines"]), None)
+    if b is None:
+        return None
+    hold = float(b.get("hold_s") or 0)
+    base = {"role": b["role"], "beat": b["b"], "transition_in": b.get("transition_in", "cut"), "layout": "full", "hold": True}
+    for via in (RC.CLIP_FALLBACK_LINE1 if line == 1 else options or RC.CLIP_FALLBACK_ORDER):
+        if via == "pexels_video" and line != 1 and hold <= RC.PEXELS_CLIP_MAX_S:
+            q = beat_query(" ".join(R.script[n - 1] for n in b["lines"]), {**b, "source_plan": "ai", "source": "pexels"},
+                           sl.get("bible") or {}, R.channel)
+            if q and (R.channel != "bud" or NATURE_QUERY.search(q)):
+                return via, {**base, "kind": "video", "provider": "pexels", "query": q, "mix_auto": True, "rebalance": "clip/pexels_video"}
+        elif via == "pdvideo" and line != 1 and hold <= RC.PDVIDEO_MAX_S:
+            spec = R._public({**b, "hold_s": hold}, line, "pdvideo")
+            if spec:
+                return via, {**base, **spec, "rebalance": "clip/pdvideo"}
+        elif via == "pano":
+            pair = None
+            if line == 1:   # pano của chính ảnh AI mở bài (ai_b001 + ảnh beat kế cùng chương)
+                nxt = [S.beat_image(x) for x in R.beats if x["role"] != "CHAPTER" and S.beat_image(x) in R.have and x is not b]
+                own = S.beat_image(b)
+                if own in R.have and nxt:
+                    for other in nxt[:4]:
+                        spec = R._pano(b, line, [own, other])
+                        if spec:
+                            return via, {**base, **spec, "rebalance": "clip/pano"}
+                continue
+            spec = R._pano(b, line, pair or R._pano_pair(b, line))
+            if spec:
+                return via, {**base, **spec, "rebalance": "clip/pano"}
+        elif via == "parallax":
+            name = S.beat_image(b)
+            path = ROOT / R.rel / f"{name}.png"
+            if path.is_file() and _depth_ready(path):
+                return via, {**base, "kind": "local", "path": f"{R.rel}{name}.png", "layout": "depth",
+                             "cine": {"cam": "dolly_parallax", "depth": True}, "rebalance": "clip/parallax"}
+    return None
+
+
 def cmd_clips(pid: str, write: bool) -> int:
     data, row = load(pid)
     rel = media_rel(pid)
     done, wait = [], []
     covered = visual_covered(row)
-    beats = (load_shotlist(pid) or {}).get("beats", [])
+    sl = load_shotlist(pid) or {}
+    beats = sl.get("beats", [])
+    fb_plan = (sl.get("rebalance") or {}).get("clip_fallback") or {}
     for ref, clip in (row.get("clip_todo") or {}).items():
         i = _line_of(row, ref)
         f = ROOT / rel / f"{clip}.mp4"
@@ -898,6 +1592,26 @@ def cmd_clips(pid: str, write: bool) -> int:
             wait.append(f"{clip}(không thấy câu)")
             continue
         if not f.is_file():
+            marker = GROK / key_of(pid) / "flow" / f"{clip}.fallback"   # flow_clips.sh: ba nguồn AI đều hỏng
+            if sl.get("rebalance") and (clip in fb_plan or marker.is_file()):
+                if i in covered:   # cổng PR4 như clip thật: không gắn dự phòng vào span sơ đồ; lấy câu ngoài span cùng beat
+                    beat = next((b for b in beats if i in (b.get("lines") or [])), None)
+                    alt = [n for n in (beat.get("lines") or [] if beat else []) if n not in covered and not is_heading(row["script"][n - 1])]
+                    if not alt:
+                        wait.append(f"{clip}(câu {i} nằm trong sơ đồ, không có câu ngoài span cùng beat)")
+                        continue
+                    i = min(alt, key=lambda n, i0=i: abs(n - i0))
+                cur = (row.get("media") or {}).get(str(i)) or {}
+                if str(cur.get("rebalance", "")).startswith("clip/"):
+                    continue   # đã gắn dự phòng (chạy lại idempotent)
+                got = clip_fallback(pid, row, sl, i, fb_plan.get(clip))
+                if got:
+                    row.setdefault("media", {})[str(i)] = got[1]
+                    row.setdefault("clip_fallback", {})[clip] = got[0]
+                    done.append(f"{clip}->câu {i} dự phòng {got[0]}")
+                    continue
+                wait.append(f"{clip}(câu {i}, hết lượt clip và không nguồn dự phòng nào đạt)")
+                continue
             wait.append(f"{clip}(câu {i}, chưa có file)")
             continue
         if i in covered:   # PR4: clip không được nằm trong span visual (2003: clip_02 câu 74 trong `years` câu 69)
@@ -933,7 +1647,12 @@ def todo_lines_from_shotlist(pid: str, row: dict, sl: dict) -> list[str]:
         print(f"  !! prompt: {e}")
     rel = ROOT / media_rel(pid)
     key = key_of(pid)
-    return [f"{key}/{n} | {p}" for n, p in prompts.items() if not (rel / f"{n}.png").is_file()]
+    names = [n for n in prompts if not (rel / f"{n}.png").is_file()]
+    kept = (sl.get("rebalance") or {}).get("kept")
+    if kept:   # cân lại: tạo theo thứ tự giữ AI (mở bài, ESTAB đầu chương, REACT...) để lượt cạn giữa chừng vẫn đúng ưu tiên
+        pos = {f"ai_b{int(b):03d}": k for k, b in enumerate(kept)}
+        names.sort(key=lambda n: (pos.get(n, len(pos)), n))
+    return [f"{key}/{n} | {prompts[n]}" for n in names]
 
 
 def todo_lines(pid: str, row: dict) -> list[str]:
@@ -1028,14 +1747,27 @@ def cmd_check(pid: str, write: bool) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args[:1] == ["blocklist"]:   # PO 02/12: thư viện chặn nguồn cộng đồng (học từ lỗi QA)
+        from tools.long import media_blocklist as MB
+        return MB.cli(args[1:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["check", "relink", "clean", "mix", "fill", "clips", "todo", "reshoot", "shotlist"])
+    ap.add_argument("cmd", choices=["check", "relink", "clean", "rebalance", "mix", "fill", "clips", "todo", "reshoot", "shotlist"])
     ap.add_argument("plan_id")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--regen", action="store_true", help="mix: sinh lại clips.md dù đã có (PR4)")
-    a = ap.parse_args(argv)
-    global REGEN
+    ap.add_argument("--ai-images", type=int, default=None, help="rebalance: ép số ảnh AI còn tạo được (bỏ qua sổ hạn mức)")
+    ap.add_argument("--clips", type=int, default=None, help="rebalance: ép số clip AI còn tạo được")
+    ap.add_argument("--promote", action="store_true", help="rebalance: nâng lại beat đã hạ dù đã có media thay")
+    ap.add_argument("--priority", choices=["community_first", "ai_first"], default=None,
+                    help="rebalance: thứ tự nguồn (mặc định rebalance_config.PRIORITY = community_first)")
+    ap.add_argument("--online", action="store_true", help="fill/clips: tìm ảnh/video công cộng qua mạng (bảo tàng CC0, Commons)")
+    a = ap.parse_args(args)
+    global REGEN, ONLINE
     REGEN = bool(a.regen)
+    ONLINE = bool(a.online)
+    if a.cmd == "rebalance":
+        return cmd_rebalance(a.plan_id, a.write, ai_images=a.ai_images, clips=a.clips, promote=a.promote, priority=a.priority)
     return {"check": cmd_check, "relink": cmd_relink, "clean": cmd_clean, "mix": cmd_mix, "fill": cmd_fill, "clips": cmd_clips,
             "todo": cmd_todo, "reshoot": cmd_reshoot, "shotlist": cmd_shotlist}[a.cmd](a.plan_id, a.write)
 

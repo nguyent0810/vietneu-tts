@@ -393,6 +393,30 @@ NATURE_QUERY = re.compile(r"\b(?:mist|misty|mountains?|forests?|rain|drops|leave
 _ANCIENT_ROLE_QUERY = {"PLACE": "misty mountain forest", "BREATH": "rain drops leaves", "SYMBOL": None}
 
 
+# Beat bị hạ khỏi AI (shotlist.rebalance, source_plan khác pexels): vai không có query mặc định cũ -> query thiên nhiên/nơi chốn
+# xoay theo số beat (không ép một query cho cả bài; diversify_queries vẫn chặn lặp > 3).
+_REBAL_ROLE_QUERY = {
+    "fs": {"ESTAB": ("vietnam traditional house exterior", "old wooden house window asia"),
+           "SYMBOL": ("night sky stars timelapse", "flowing river water close up", "moon behind clouds night",
+                      "tea cup steam wooden table", "candle flame dark", "rain on window night")},
+    "bud": {"ESTAB": ("vietnam buddhist temple exterior", "misty mountain forest"),
+            "SYMBOL": ("lotus pond", "misty mountain forest", "river water flowing", "moon night sky", "rain drops leaves")},
+    "ancient": {"ESTAB": ("misty mountain forest", "river valley mountains", "bamboo forest path"),
+                "SYMBOL": ("lotus pond", "misty mountain forest", "river water flowing", "moon night sky", "rain drops leaves",
+                           "bamboo forest wind", "sunrise over mountains", "clouds sky timelapse"),
+                "PLACE": ("misty mountain forest", "river valley mountains"), "BREATH": ("rain drops leaves", "lotus pond")},
+}
+
+
+def _rebalanced(beat) -> bool:
+    return bool(beat) and beat.get("source_plan") not in (None, beat.get("source"))
+
+
+def _rebal_default(beat, channel, ancient) -> str | None:
+    opts = _REBAL_ROLE_QUERY["ancient" if ancient else ("bud" if str(channel).lower() == "bud" else "fs")].get(beat.get("role"))
+    return opts[int(beat.get("b") or 0) % len(opts)] if opts else None
+
+
 def _ancient_ok(query) -> bool:
     q = str(query or "").lower()
     return bool(q) and "vietnam" not in q and "close up" not in q and bool(NATURE_QUERY.search(q))
@@ -409,23 +433,38 @@ def beat_query(text, beat, bible, channel):
         wp = [p for p in (bible or {}).get("props", []) if p in PROP_EN and re.search(rf"(?<!\w){re.escape(p)}(?!\w)", world)]
         query = concept_query(text, channel) or (f"{PROP_EN[wp[0]]} close up" if wp and beat.get("role") != "SYMBOL" else None)
     query = query or _ROLE_DEFAULT_QUERY.get(beat.get("role"))
-    if ANCIENT_WORLD.search(str((bible or {}).get("world_en") or "")):
+    ancient = bool(ANCIENT_WORLD.search(str((bible or {}).get("world_en") or "")))
+    if not query and _rebalanced(beat):
+        query = _rebal_default(beat, channel, ancient)
+    if ancient:
         # Đồ vật (luôn dạng "<prop> close up", vd "glass of water close up") bỏ hẳn; ưu tiên thiên nhiên đúng câu.
-        query = next((q for q in (concept_query(text, channel), query) if _ancient_ok(q)),
-                     _ANCIENT_ROLE_QUERY.get(beat.get("role")))
+        fallback = _ANCIENT_ROLE_QUERY.get(beat.get("role")) or (_rebal_default(beat, channel, True) if _rebalanced(beat) else None)
+        query = next((q for q in (concept_query(text, channel), query) if _ancient_ok(q)), fallback)
     if not query:
         return None
     if str(channel).lower() == "bud" and "no people" not in query:
         query += " no people"
     from hyperframes_bridge import sanitize_query
     query = sanitize_query(query, str(channel).upper())
+    if query and blocked(query, channel, bible):
+        return None
     return query if query and not OTHER_RELIGION.search(query) and not NOT_VIETNAM.search(query) else None
 
 
+def blocked(query, channel, bible=None) -> str | None:
+    """Thư viện chặn (library/media_blocklist.json): truy vấn chứa cụm bị cấm trong kênh/thế giới -> lý do."""
+    from tools.long import media_blocklist as MB
+    world = "bud_ancient" if str(channel).lower() == "bud" and ANCIENT_WORLD.search(str((bible or {}).get("world_en") or "")) else None
+    return MB.query_blocked(query, channel, world)
+
+
 def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=None, first_frames=(), beats=None, bible=None,
-                 avoid_queries=()):
+                 avoid_queries=(), stock_beats=None, targets=None):
     """Offline stock selection; never fetch, render, or change protected shots.
-    PR4: `beats` (shotlist) -> ứng viên CHỈ là câu đầu beat PLACE/SYMBOL/BREATH, query từ `beat_query`."""
+    PR4: `beats` (shotlist) -> ứng viên CHỈ là câu đầu beat PLACE/SYMBOL/BREATH, query từ `beat_query`.
+    Cân lại (02/12): `stock_beats` (beat có source == pexels sau rebalance) thay lọc cứng STOCK_ROLES; beat bị hạ khỏi AI
+    được bỏ chặn mở bài OPENING_GUARD_S (beat Pexels gốc vẫn giữ); `targets` {"video", "image"} ghi đè tỉ lệ mục tiêu
+    (lấy từ quota.effective); `via` video/image của beat là loại ưu tiên khi còn thiếu."""
     if "media_mix" not in row:
         return  # opt-in theo plan (review 537): plan cũ không khai báo giữ nguyên
     config = row.get("media_mix", {})
@@ -436,12 +475,16 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
     config = {**DEFAULTS, **config}
     if not config["enabled"] or str(channel).lower() not in {"fs", "bud"}:
         return
-    targets = {}
+    targets_init = {}
     for kind in ("video", "image"):
         value = float(config[f"stock_{kind}_share"])
         if not math.isfinite(value) or not 0 <= value <= 1:
             raise ValueError(f"media_mix.stock_{kind}_share phải trong [0,1]")
-        targets[kind] = value
+        targets_init[kind] = value
+    if targets_override := targets:
+        targets = {k: float(targets_override.get(k, 0.0)) for k in ("video", "image")}
+    else:
+        targets = targets_init
     if sum(targets.values()) > 1:
         raise ValueError("media_mix tổng mục tiêu phải ≤ 1")
     media = row.setdefault("media", {})
@@ -463,12 +506,15 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
         occupied.update(range(int(key), int(spec.get("until") or max([int(key), *ats])) + 1))
     candidates = []
     role_of = {}
+    rebal_lines = set()
     if beats is not None:
-        for bt in beats:
-            if bt.get("role") in STOCK_ROLES and bt.get("lines"):
+        for bt in (stock_beats if stock_beats is not None else beats):
+            if bt.get("lines") and (stock_beats is not None or bt.get("role") in STOCK_ROLES):
                 role_of[int(bt["lines"][0])] = bt
+                if _rebalanced(bt):
+                    rebal_lines.add(int(bt["lines"][0]))
     for i, (text, (a, b)) in enumerate(zip(script, spans), 1):
-        if a < OPENING_GUARD_S or str(text).strip().startswith("**") and str(text).strip().endswith("**"):
+        if (a < OPENING_GUARD_S and i not in rebal_lines) or str(text).strip().startswith("**") and str(text).strip().endswith("**"):
             continue
         if beats is not None:
             bt = role_of.get(i)
@@ -507,7 +553,9 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
                 query = concept_query(text, channel)   # câu trống (mix chạy trước fill) cũng nhận b-roll khái niệm
             if query:
                 candidates.append((i, None, query, None))
+    candidates = [c for c in candidates if not blocked(c[2], channel, bible)]   # PO 02/12: học từ lỗi QA
     candidates = diversify_queries(candidates, int(config.get("max_query_repeat", 3)))
+    candidates = [c for c in candidates if not blocked(c[2], channel, bible)]   # query thay thế cũng qua thư viện chặn
     # Measure every proposed shot through the actual hold/cut/visual adapter.
     # Marker paths exist only in this in-memory probe, never in exported plans.
     probe = copy.deepcopy(row)
@@ -555,6 +603,11 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
             if max_stock_run > 0 and cut is None and would_make_stock_run(line):
                 continue
             kind = max(targets, key=lambda k: targets[k] * total - used[k])
+            pref = (role_of.get(line) or {}).get("via") if beats is not None and cut is None else None
+            if pref in targets and targets[pref] * total - used[pref] > 0:
+                kind = pref   # beat cân lại: ESTAB muốn video, beat khác muốn ảnh, khi loại đó còn thiếu
+            elif pref == "video" and line in rebal_lines and spans[line - 1][0] < OPENING_GUARD_S:
+                continue   # beat hạ trong mở bài chỉ nhận video thật; hết chỗ video thì không tụt về ảnh tĩnh
             deficit = targets[kind] * total - used[kind]
             if deficit <= 0 or abs(deficit - seconds[index]) >= deficit:
                 continue

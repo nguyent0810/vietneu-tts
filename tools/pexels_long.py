@@ -79,9 +79,28 @@ def has_visible_text(path: Path, min_words: int = 2) -> bool:
     return found
 
 
-def fetch(kind, query, used, avoid_ids=()):
-    """`avoid_ids` (PR6, sổ cái hình): id Pexels 8 bài gần cùng kênh đã dùng -> coi như đã dùng, lấy kết quả kế."""
-    avoid = {str(x) for x in (avoid_ids or ())}
+def blocklist_world(row):
+    """`bud_ancient` khi bài BUD có thế giới cổ (row.world_en hoặc bible.world_en của shotlist) -> luật chặn riêng truyện cổ."""
+    if str(row.get("series", "")).lower() != "bud":
+        return None
+    world = str(row.get("world_en") or "")
+    if not world:
+        sl = Path(__file__).resolve().parents[1] / "output/cl_staging/long/shotlist" / f"{row.get('id')}.json"
+        try:
+            world = str((json.loads(sl.read_text(encoding="utf-8")).get("bible") or {}).get("world_en") or "")
+        except (OSError, ValueError):
+            world = ""
+    from tools.long_media_mix import ANCIENT_WORLD
+    return "bud_ancient" if ANCIENT_WORLD.search(world) else None
+
+
+def fetch(kind, query, used, avoid_ids=(), channel=None, world=None):
+    """`avoid_ids` (PR6, sổ cái hình): id Pexels 8 bài gần cùng kênh đã dùng -> coi như đã dùng, lấy kết quả kế.
+    `channel`: thư viện chặn (library/media_blocklist.json, PO 02/12) — id bị cấm và kết quả có alt/đường dẫn chứa từ cấm bị bỏ."""
+    from tools.long import media_blocklist as MB
+    avoid = {str(x) for x in (avoid_ids or ())} | MB.ids(channel, world)
+    def banned(entry):
+        return MB.caption_blocked(" ".join(str(entry.get(k) or "") for k in ("alt", "url", "page", "query_alt")), channel, world)
     key = hashlib.sha256(f"pexels|{kind}|{query}".encode()).hexdigest()[:20]
     folder = stock_image.CACHE_DIR / "pexels_long"
     folder.mkdir(parents=True, exist_ok=True)
@@ -90,7 +109,7 @@ def fetch(kind, query, used, avoid_ids=()):
     for meta in sorted(folder.glob(f"{key}_*.source.json")):
         data = json.loads(meta.read_text())
         path = folder / data["filename"]
-        if str(data.get("id")) in avoid:
+        if str(data.get("id")) in avoid or banned(data):
             continue
         if path.is_file():
             asset_safety.assert_asset_safe_for_assembly(path)
@@ -106,6 +125,8 @@ def fetch(kind, query, used, avoid_ids=()):
         payload = stock_image._get_json(url, headers={"Authorization": pexels_key})
         entries = payload.get("photos" if kind == "image" else "videos") or []
         for entry in entries:
+            if str(entry.get("id")) in avoid or banned(entry):
+                continue
             if kind == "image":
                 hit = stock_image.pick_pexels({"photos": [entry]})
                 if not hit:
@@ -195,7 +216,8 @@ def prepare(row, avoid_ids=()):
         if spec.get("stock_path"):
             continue
         query = sanitize_query(spec["query"], str(out.get("series", "fs")).upper())
-        path, meta = fetch(spec["kind"], query, used, avoid_ids)
+        path, meta = fetch(spec["kind"], query, used, avoid_ids, channel=str(out.get("series", "fs")).lower(),
+                           world=blocklist_world(out))
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest in used:
             raise ValueError("Pexels Long: file trùng (kể cả query khác)")

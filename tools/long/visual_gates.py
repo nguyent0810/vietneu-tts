@@ -64,7 +64,7 @@ def gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
         elif length > RUN_WARN and role != "DATA":
             out.append(("warn", "vai_run", f"{length} beat liên tiếp vai {role} từ beat {beats[i]['b']}"))
     for src, i, length in _runs([str(b.get("source")) for b in beats]):
-        if length > SOURCE_RUN_WARN and src in ("pexels", "text", "hf"):
+        if length > SOURCE_RUN_WARN and src in ("pexels", "text", "hf", "public", "reuse"):
             out.append(("warn", "nguon_run", f"{length} beat liên tiếp nguồn {src} từ beat {beats[i]['b']}"))
     # 3. câu factpack mang vai có người
     for b in beats:
@@ -80,13 +80,18 @@ def gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
             out.append(("warn", "giu_ngan", f"beat {b['b']} giữ {d:.1f} s < {HOLD_MIN_S} s"))
         elif d > HOLD_MOVING_MAX_S or (d > HOLD_STATIC_MAX_S and b["role"] not in moving and b.get("source") != "flow"):
             out.append(("warn", "giu_dai", f"beat {b['b']} vai {b['role']} giữ {d:.1f} s"))
-    # 5. tỉ lệ nguồn theo giây (đo bằng adapter runner) so mục tiêu shotlist
+    # 5. tỉ lệ nguồn theo giây (đo bằng adapter runner) so mục tiêu shotlist; đã cân lại thì so `quota.effective`
+    #    (ảnh reuse là ảnh AI local nên "AI tĩnh" so với ai + reuse hiệu lực)
     try:
         shares = M._mix_shares(row)
-        target = (sl.get("quota") or {}).get("target") or {}
+        q = sl.get("quota") or {}
+        eff = q.get("effective")
+        target = ({"pexels": eff.get("pexels", 0), "ai": eff.get("ai", 0) + eff.get("reuse", 0), "hf": eff.get("hf", 0)}
+                  if isinstance(eff, dict) else q.get("target") or {})
+        label = "mục tiêu hiệu lực" if isinstance(eff, dict) else "mục tiêu"
         for key, tk in (("Pexels", "pexels"), ("AI tĩnh", "ai"), ("cảnh HF", "hf")):
             if tk in target and abs(shares.get(key, 0) - target[tk]) > SHARE_TOL:
-                out.append(("warn", "nguon_lech", f"{key} {shares.get(key, 0):.0%} lệch mục tiêu {target[tk]:.0%} quá {SHARE_TOL:.0%}"))
+                out.append(("warn", "nguon_lech", f"{key} {shares.get(key, 0):.0%} lệch {label} {target[tk]:.0%} quá {SHARE_TOL:.0%}"))
     except Exception:  # noqa: BLE001
         pass
     # 6. dHash liền kề (ảnh local, ≤ 3 câu)

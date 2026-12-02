@@ -5,7 +5,7 @@
   "required": ["id", "version", "script_sha1", "factpack_sha1", "bible", "beats", "quota", "warnings"],
   "properties": {
     "id": {"type": "string", "minLength": 1},
-    "version": {"type": "integer", "const": 1},
+    "version": {"type": "integer", "enum": [1, 2], "description": "2 = đã chạy rebalance (source_plan/via/demoted + khối rebalance)"},
     "script_sha1": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
     "factpack_sha1": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
     "bible": {
@@ -32,7 +32,16 @@
           "b": {"type": "integer", "minimum": 1},
           "lines": {"type": "array", "minItems": 1, "maxItems": 3, "items": {"type": "integer", "minimum": 1}},
           "role": {"type": "string", "enum": ["ESTAB", "CHAR", "INSERT", "REACT", "DATA", "SYMBOL", "PLACE", "KEY", "QUOTE", "CHAPTER", "BREATH", "CALLBACK"]},
-          "source": {"type": "string", "enum": ["ai", "flow", "pexels", "hf", "text", "chapter"]},
+          "source": {"type": "string", "enum": ["ai", "flow", "pexels", "hf", "text", "chapter", "public", "reuse"]},
+          "source_plan": {"type": "string", "enum": ["ai", "flow", "pexels", "hf", "text", "chapter"], "description": "nguồn gốc do build() đặt, rebalance ghi một lần"},
+          "via": {"type": "string", "description": "loại con sau rebalance: crop/face/detail/motif/estab/hold/pano (reuse), image/video (pexels), image/pdvideo (public), scene (hf)"},
+          "demoted": {"type": "string", "description": "lý do bị hạ khỏi AI"},
+          "reuse_of": {"type": "string"}, "crop": {"type": "array", "items": {"type": "number"}}, "cam": {"type": "string"},
+          "pano_of": {"type": "array", "items": {"type": "string"}}, "clip_fallback": {"type": "array", "items": {"type": "string"}},
+          "motion": {"type": "string", "enum": ["parallax"]}, "keep_rank": {"type": "string"},
+          "community": {"type": "boolean", "description": "nhận nguồn cộng đồng trước AI (PO 02/12)"},
+          "community_miss": {"type": "boolean", "description": "fill không tìm được asset cộng đồng hợp -> lần sau đi AI"},
+          "fill_note": {"type": "string"},
           "hold_s": {"type": "number", "exclusiveMinimum": 0},
           "transition_in": {"type": "string", "enum": ["none", "cut", "dip_black", "fade", "iris", "zoom", "whip", "match_dissolve"]},
           "cast": {"type": "array", "items": {"type": "string"}},
@@ -54,6 +63,7 @@
       }
     },
     "roles": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "rebalance": {"type": "object", "description": "báo cáo cân lại (capacity đã dùng, trước/sau, degraded) — tools/long/shotlist.rebalance"},
     "warnings": {"type": "array", "items": {"type": "string"}}
   }
 }
