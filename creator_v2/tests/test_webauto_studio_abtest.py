@@ -121,3 +121,9 @@ def test_titles_reject_newline_and_boundaries():
         with pytest.raises(ValueError):
             ab.check_titles(bad)
     assert ab.TITLE_ONLY.fullmatch("Title only") and ab.BOTH.fullmatch("Tiêu đề và hình thu nhỏ")
+
+
+def test_pending_dialog_text():
+    assert ab.is_pending("Start a new experiment?\nThis deletes your current experiment.")
+    assert ab.is_pending("Bắt đầu thử nghiệm mới?")
+    assert not ab.is_pending("Test and compare your thumbnails and titles")
