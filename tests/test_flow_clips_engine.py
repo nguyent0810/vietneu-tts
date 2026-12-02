@@ -1,4 +1,4 @@
-"""flow_clips.sh: ENGINE auto|flow|grok với Flow/Grok giả (không trình duyệt, không mạng)."""
+"""flow_clips.sh: thứ tự Gemini -> Flow -> Grok (PO 02/12), ENGINE auto|gemini|flow|grok, với nguồn giả."""
 import os
 import shutil
 import sys
@@ -12,8 +12,15 @@ SCRIPT = Path(__file__).resolve().parents[1] / "tools/long/flow_clips.sh"
 pytestmark = pytest.mark.skipif(shutil.which("zsh") is None, reason="không có zsh")
 
 FLOW_STUB = """#!/bin/sh
-# giả `python -m webauto flow generate ... --out DIR`: STUB_FLOW=ok|credit|fail|unusual|lowbanner
-out=""; while [ $# -gt 0 ]; do [ "$1" = --out ] && out=$2; shift; done
+# giả `python -m webauto flow|gemini-video generate ... --out X`: STUB_FLOW=ok|credit|fail|unusual|lowbanner,
+# STUB_GEM=ok|limit|fail (gemini-video ghi thẳng --out); STUB_GEM_LIMIT_FOR=<hồ sơ> chỉ hồ sơ đó hết lượt
+tool=$3; out=""; prof=""
+while [ $# -gt 0 ]; do [ "$1" = --out ] && out=$2; [ "$1" = --profile ] && prof=$2; shift; done
+if [ "$tool" = gemini-video ]; then
+  echo "$prof" >> "$GEM_CALLS"
+  [ -n "$STUB_GEM_LIMIT_FOR" ] && [ "$prof" = "$STUB_GEM_LIMIT_FOR" ] && exit 5
+  case "$STUB_GEM" in ok) touch "$out"; exit 0;; limit) echo "reached your daily limit" >&2; exit 5;; *) exit 1;; esac
+fi
 case "$STUB_FLOW" in
   ok) touch "$out/clip_01_1_1080p.mp4"; echo "saved";;
   lowbanner) echo "You're running low on Google Flow credits"; touch "$out/clip_01_1_1080p.mp4";;
@@ -31,7 +38,7 @@ case "$STUB_GROK" in ok) touch "$out";; zdr) exit 3;; *) exit 1;; esac
 """
 
 
-def setup(tmp_path, keys=("k1", "k2")):
+def setup(tmp_path, keys=("k1", "k2"), gem_profile=False):
     g, m, wt = tmp_path / "g", tmp_path / "m", tmp_path / "wt"
     wt.mkdir()
     for k in keys:
@@ -43,7 +50,15 @@ def setup(tmp_path, keys=("k1", "k2")):
     grok = tmp_path / "grok.sh"; grok.write_text(GROK_STUB); grok.chmod(0o755)
     env = {**os.environ, "CLIPS_G": str(g), "CLIPS_M": str(m), "FLOW_WT": str(wt), "FLOW_PY": str(flow),
            "GROK_PY": "/bin/sh", "GROK_CLIP": str(grok), "CLIP_SLEEP": "0", "GROK_CALLS": str(tmp_path / "calls"),
-           "IDS": " ".join(f"L_{k}" for k in keys), "PARSE_PY": sys.executable}
+           "IDS": " ".join(f"L_{k}" for k in keys), "PARSE_PY": sys.executable,
+           "GEM_CALLS": str(tmp_path / "gem_calls"), "STUB_GEM": "fail"}
+    prof, bud = tmp_path / "gem_fs", tmp_path / "gem_bud"
+    if gem_profile:
+        prof.mkdir()
+    if gem_profile == "both":
+        bud.mkdir()
+    env["GEMINI_PROFILE_FS"] = str(prof)
+    env["GEMINI_PROFILE_BUD"] = str(bud)
     return env, m
 
 
@@ -52,8 +67,8 @@ def run(env, **kw):
     return subprocess.run(["zsh", str(SCRIPT)], env=e, capture_output=True, text=True, timeout=60)
 
 
-def calls(env):
-    p = Path(env["GROK_CALLS"])
+def calls(env, key="GROK_CALLS"):
+    p = Path(env[key])
     return len(p.read_text().split()) if p.exists() else 0
 
 
@@ -69,7 +84,7 @@ def test_auto_het_credit_dung_grok_cho_clip_hien_tai_va_cac_clip_sau(tmp_path):
     r = run(env, STUB_FLOW="credit", STUB_GROK="ok")
     assert r.returncode == 0, r.stdout + r.stderr
     assert (m / "k1/clip_01.mp4").exists() and (m / "k2/clip_01.mp4").exists()
-    assert calls(env) == 2 and "các clip còn lại chạy Grok" in r.stdout
+    assert calls(env) == 2 and "các clip sau bỏ Flow" in r.stdout
 
 
 def test_auto_flow_loi_thuong_thu_grok(tmp_path):
@@ -100,3 +115,49 @@ def test_grok_zdr_thi_dung(tmp_path, engine):
 def test_engine_sai_bao_loi(tmp_path):
     env, _ = setup(tmp_path)
     assert run(env, ENGINE="muse").returncode == 2
+
+
+def test_gemini_lam_truoc_khong_goi_flow_grok(tmp_path):
+    env, m = setup(tmp_path, ("fs_a", "fs_b"), gem_profile=True)
+    r = run(env, STUB_FLOW="unusual", STUB_GEM="ok", STUB_GROK="ok")  # gọi Flow là exit 4
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert calls(env, "GEM_CALLS") == 2 and calls(env) == 0
+    assert "OK gemini" in r.stdout
+    assert (m / "fs_a/clip_01.mp4").exists() and (m / "fs_b/clip_01.mp4").exists()
+
+
+def test_gemini_het_luot_xuong_flow(tmp_path):
+    env, m = setup(tmp_path, ("fs_a", "fs_b"), gem_profile=True)
+    r = run(env, STUB_FLOW="ok", STUB_GEM="limit", STUB_GROK="ok")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert calls(env, "GEM_CALLS") == 1 and calls(env) == 0   # clip 2 không thử Gemini nữa, Flow làm cả hai
+    assert "hết lượt hôm nay" in r.stdout and r.stdout.count("OK flow") == 2
+
+
+def test_gemini_va_flow_deu_het_thi_grok(tmp_path):
+    env, m = setup(tmp_path, ("fs_a", "fs_b"), gem_profile=True)
+    r = run(env, STUB_FLOW="credit", STUB_GEM="limit", STUB_GROK="ok")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert calls(env, "GEM_CALLS") == 1 and calls(env) == 2 and r.stdout.count("OK grok") == 2
+
+
+def test_kenh_khong_co_ho_so_gemini_thi_bo_qua(tmp_path):
+    env, m = setup(tmp_path, ("bud_a",))
+    r = run(env, STUB_FLOW="fail", STUB_GEM="ok", STUB_GROK="ok")
+    assert r.returncode == 0 and calls(env, "GEM_CALLS") == 0 and calls(env) == 1
+
+
+def test_engine_gemini_het_luot_thi_dung(tmp_path):
+    env, _ = setup(tmp_path, ("fs_a", "fs_b"), gem_profile=True)
+    r = run(env, ENGINE="gemini", STUB_GEM="limit", STUB_GROK="ok")
+    assert r.returncode == 5 and calls(env) == 0
+
+
+def test_het_luot_tinh_rieng_tung_tai_khoan(tmp_path):
+    # FS hết lượt không được làm BUD bỏ Gemini (mỗi kênh một tài khoản)
+    env, m = setup(tmp_path, ("fs_a", "bud_b", "fs_c", "bud_d"), gem_profile="both")
+    r = run(env, STUB_FLOW="ok", STUB_GEM="ok", STUB_GROK="ok", STUB_GEM_LIMIT_FOR=env["GEMINI_PROFILE_FS"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    tried = Path(env["GEM_CALLS"]).read_text().split()
+    assert tried.count(env["GEMINI_PROFILE_FS"]) == 1 and tried.count(env["GEMINI_PROFILE_BUD"]) == 2
+    assert r.stdout.count("OK gemini") == 2 and r.stdout.count("OK flow") == 2
