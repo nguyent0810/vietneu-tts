@@ -288,10 +288,8 @@ def main() -> int:
             print(f"  (dừng) {r['id']} -- seo_check báo ERROR; sửa plan hoặc chạy lại với --seo-ok"); continue
         print(f'{"ĐĂNG " if args.confirm else "[DRY]"} {publish_at} | {mp4.stat().st_size/1e6:5.1f}MB | {r["title"]}')
         if args.playlist:
-            sys.path.insert(0, str(ROOT / "tools/publish"))
-            from playlist_apply import playlist_for_row
-            pl = playlist_for_row(r["series"], r)
-            print(f"       playlist: {pl['title'] if pl else '(chưa ánh xạ series)'}")
+            targets = playlist_targets(r)
+            print(f"       playlist: {', '.join(t['title'] for t in targets) if targets else '(chưa ánh xạ series)'}")
         print("       " + " | ".join(chapters(r)))
         if args.show:
             print(desc)
@@ -338,17 +336,50 @@ def add_playlists(row: dict, vid: str) -> None:
     xem tới giờ lên sóng, nên không cần ai quay lại bật playlist."""
     creds = CHANNEL[row["series"]]["creds"]
     sys.path.insert(0, str(ROOT / "tools/publish"))
-    from playlist_apply import playlist_for_row
-    pl = playlist_for_row(row["series"], row)
-    if not pl:
+    targets = playlist_targets(row)
+    if not targets:
         print(f"   (không có ánh xạ playlist cho {row['series']}/{row.get('lane')})")
         return
-    try:
-        from youtube_catalog import ensure_playlist_and_add
-        res = ensure_playlist_and_add(creds, pl["title"], vid, privacy_status="public")
-        print(f"   -> playlist {pl['title']!r}: {res.get('action')}")
-    except Exception as e:  # noqa: BLE001 -- chạy lại là thêm tiếp (hàm idempotent)
-        print(f"   !! playlist {pl['title']!r} lỗi: {e}")
+    from youtube_catalog import ensure_playlist_and_add
+    for pl in targets:
+        try:
+            res = ensure_playlist_and_add(creds, pl["title"], vid, description=pl.get("description", ""),
+                                          privacy_status="public", playlist_id_hint=pl.get("id"))
+            print(f"   -> playlist {pl['title']!r}: {res.get('action')}")
+        except Exception as e:  # noqa: BLE001 -- chạy lại là thêm tiếp (hàm idempotent)
+            print(f"   !! playlist {pl['title']!r} lỗi: {e}")
+
+
+def plan_playlists(row: dict) -> list[dict]:
+    """Playlist ghi trong plan (`playlists: [{title, id?, description?}]`) thắng ánh xạ theo lane/series.
+    03/12: plan FS 2027 ghi playlist chuỗi mà uploader bỏ qua, video vào nhầm "Tử vi trọn đời".
+    Ghi `id` khi tên playlist thật khác tên trong plan (tra theo tên CHÍNH XÁC, không có thì tạo mới)."""
+    raw = row.get("playlists")
+    if isinstance(raw, (str, dict)):
+        raw = [raw]
+    if not isinstance(raw, list):
+        return []
+    out = []
+    for p in raw:
+        if isinstance(p, str):
+            p = {"title": p}
+        if not isinstance(p, dict):
+            continue
+        item = {k: str(p[k]).strip() for k in ("title", "id", "description") if isinstance(p.get(k), str) and str(p[k]).strip()}
+        if item.get("title"):
+            out.append(item)
+    return out
+
+
+def playlist_targets(row: dict) -> list[dict]:
+    """Plan có `playlists` thì dùng; không có thì ánh xạ lane/series cũ (playlist_apply)."""
+    targets = plan_playlists(row)
+    if targets:
+        return targets
+    sys.path.insert(0, str(ROOT / "tools/publish"))
+    from playlist_apply import playlist_for_row
+    pl = playlist_for_row(row["series"], row)
+    return [{"title": pl["title"]}] if pl else []
 
 
 if __name__ == "__main__":
