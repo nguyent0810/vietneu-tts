@@ -2,9 +2,9 @@
 import argparse
 import sys
 
-from . import auth, chatgpt, flow, muse, studio, tiktok
+from . import auth, chatgpt, flow, gemini_video, muse, studio, tiktok
 
-TOOLS = (flow, chatgpt, muse, tiktok, studio)
+TOOLS = (flow, gemini_video, chatgpt, muse, tiktok, studio)
 
 
 def build_parser():

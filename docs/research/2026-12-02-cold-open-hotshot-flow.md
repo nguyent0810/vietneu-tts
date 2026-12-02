@@ -161,3 +161,9 @@ cd creator_v2 && .venv/bin/python -m webauto flow generate --mode video \
 - `flow_clips.sh` mặc định `ENGINE=auto`: Flow trước; Flow lỗi thì thử Grok; Flow báo hết credit/giới hạn thì các clip còn lại chạy Grok. `ENGINE=grok` chạy thẳng Grok, `ENGINE=flow` chỉ Flow.
 - Grok cần tắt Zero Data Retention: mở `grok` trong Terminal thật (TTY) → `/privacy` → Opt in. Bật ZDR thì script dừng (exit 3). Opt in nghĩa là xAI được lưu/dùng dữ liệu phiên Grok trên máy.
 - Muse: `muse-cli send` chỉ gửi chữ (không đính ảnh khung đầu) và VM hay 502; chưa đưa vào luồng.
+
+### Thứ tự nguồn clip (PO 02/12/2026): Gemini web → Flow → Grok
+- **Gemini web** (`python -m webauto gemini-video generate --profile <hồ sơ> --image <khung đầu> --prompt "..." --out <clip.mp4> --headless`): chế độ Videos (Gemini Omni), đính ảnh làm khung đầu. Đo thật: 60–125 s/clip, 1280×720, 10 s; hậu kỳ cắt logo ✦ (bỏ 12,5% phải/dưới, giữ 16:9), bỏ tiếng, phóng 1920×1080. Tài khoản free không có "Create video".
+- **Giới hạn:** gói Pro ~**5 clip/ngày/tài khoản** (đo 02/12). Hết lượt thì mục "Create video" mờ (`aria-disabled`) → exit 5. "Something went wrong" là lỗi lần đó (không tính lượt) → nguồn kế tiếp.
+- **Hồ sơ theo kênh:** FS `~/creator_v2/gemini_profile` (cũng dùng viết lời), BUD `~/.webauto_profiles/gemini_bud`. Đăng nhập: `python -m webauto gemini-video login --profile <hồ sơ>`. Lần đầu mỗi tài khoản có hộp "Create videos with Gemini Omni" (Try it) và "Creating content from images and files" (Agree) — code tự bấm.
+- `tools/long/flow_clips.sh` mặc định đi **Gemini → Flow → Grok**; `ENGINE=gemini|flow|grok` ép một nguồn.
