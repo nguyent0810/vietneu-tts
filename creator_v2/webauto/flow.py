@@ -184,7 +184,7 @@ def new_project(page, headless=False):
 
 def validate_duration(duration, has_slider=True):
     """Validate video duration.
-    For slider models (Omni 1.2 Flash): 3 < d <= 15 (integer 4..15).
+    For slider models (Omni 1.2 Flash): 3 <= d <= 15 (thanh Length của composer 12/2026 có 3 s).
     For radio models (Omni 1.1 Flash): integer > 0 (typically 4, 6, 8, 10).
     """
     if not isinstance(duration, int):
@@ -193,8 +193,8 @@ def validate_duration(duration, has_slider=True):
         except (ValueError, TypeError):
             raise ValueError(f"duration must be an integer, got {duration!r}")
     if has_slider:
-        if not (3 < duration <= 15):
-            raise ValueError(f"duration for slider models must be 4..15 seconds (3 < d <= 15), got {duration}")
+        if not (3 <= duration <= 15):
+            raise ValueError(f"duration for slider models must be 3..15 seconds (3 <= d <= 15), got {duration}")
     else:
         if duration <= 0:
             raise ValueError(f"duration must be positive, got {duration}")
@@ -272,6 +272,169 @@ AGENT_SETTINGS = "button[aria-label='Agent settings']"
 # prompt: the frame is an ingredient (+ > Upload media) and the length is written in the message.
 
 
+# 02/12/2026: Flow bỏ chat agent, quay về ô soạn có Start/End (khung đầu/cuối) và nút "Settings trigger"
+# (chip "Video · 720p · 6s · x1"): popover chọn Image/Video, Frames/Ingredients, 16:9/9:16, model, 360p/720p,
+# thanh Length (input range 0..12 = 3..15 giây) và x1..x4, có dòng "Generating will use N credits".
+COMPOSER = "button[aria-label='Settings trigger']"
+LENGTH_MIN_S, LENGTH_MAX_S = 3, 15
+COMPOSER_CREDITS_RE = re.compile(r"will use\s+(\d+)\s+credits", re.I)
+
+
+def is_composer_ui(page):
+    """True on the 12/2026 composer UI (Settings trigger chip), False on the 23/11 agent chat."""
+    try:
+        return page.locator(COMPOSER).count() > 0
+    except Exception:
+        return False
+
+
+def length_steps(duration):
+    """Arrow-key steps from the slider's minimum for `duration` seconds (slider 0..12 = 3..15 s)."""
+    d = int(round(float(duration)))
+    if not LENGTH_MIN_S <= d <= LENGTH_MAX_S:
+        raise ValueError(f"Flow: độ dài {duration}s ngoài khoảng {LENGTH_MIN_S}-{LENGTH_MAX_S}s")
+    return d - LENGTH_MIN_S
+
+
+def parse_composer_credits(text):
+    m = COMPOSER_CREDITS_RE.search(text or "")
+    return int(m.group(1)) if m else None
+
+
+def first_line(text):
+    """Model rows read 'Omni 1.2 Flash' or 'Veo 3.1 - Fast\\nLeaving Dec 5' (image rows may carry an emoji)."""
+    return re.sub(r"^[^\w]+", "", (text or "").strip().split("\n")[0]).strip()
+
+
+def pick_model_option(texts, model):
+    """Index of the row for `model`: exact name first, else the ONLY row that starts with it
+    ('Omni 1.2' -> 'Omni 1.2 Flash'). Ambiguous ('Veo 3.1' -> Lite/Fast/Quality) or missing -> None."""
+    want = model.strip().lower()
+    names = [first_line(t).lower() for t in texts]
+    exact = [i for i, n in enumerate(names) if n == want]
+    if exact:
+        return exact[0]
+    pref = [i for i, n in enumerate(names) if n.startswith(want + " ")]
+    return pref[0] if len(pref) == 1 else None
+
+
+def apply_composer_settings(page, mode, model=None, count=1, duration=8, ratio=None, res=None):
+    """Set mode / frames / ratio / model / resolution / length / count in the composer popover.
+    Returns the credits Flow says the generation will use (None if not shown)."""
+    target_model = model or DEFAULT_MODEL[mode]
+    close_overlays(page)
+    page.locator(COMPOSER).click(timeout=10000)
+    page.wait_for_timeout(1000)
+    ov = page.locator(".cdk-overlay-container")
+    ov.get_by_text("Video" if mode == "video" else "Image", exact=True).first.click(timeout=10000)
+    page.wait_for_timeout(500)
+    if mode == "video":
+        ov.get_by_text("Frames", exact=True).first.click(timeout=10000)
+    if ratio:
+        ov.get_by_text(ratio, exact=True).first.click(timeout=10000)
+    trigger = ov.locator("[aria-label='Select model family']").first
+    current = trigger.inner_text() if trigger.count() else ""
+    if first_line(current).lower() != target_model.strip().lower():  # tên rút gọn cũng mở danh sách để đối chiếu
+        (trigger if trigger.count() else ov.get_by_text(re.compile(r"Omni|Veo|Nano|Imagen")).first).click(timeout=10000)
+        page.wait_for_timeout(800)
+        opts = page.locator("[role=option], [role=menuitem], [role=menuitemradio], mat-option")
+        texts = opts.all_inner_texts()
+        i = pick_model_option(texts, target_model)
+        if i is None:
+            raise SystemExit(f"webauto flow: không chọn được model {target_model!r} (không có hoặc trùng nhiều dòng) "
+                             f"trong Flow: {[first_line(t) for t in texts]}")
+        opts.nth(i).click(timeout=10000)
+        page.wait_for_timeout(800)
+    if mode == "video":
+        if res:
+            ov.get_by_text(res, exact=True).first.click(timeout=10000)
+        if duration:
+            slider = ov.locator("input[type=range][aria-label='Length']").first
+            slider.focus()
+            page.keyboard.press("Home")
+            for _ in range(length_steps(duration)):
+                page.keyboard.press("ArrowRight")
+            page.wait_for_timeout(500)
+            shown = ov.inner_text()
+            if not re.search(rf"\b{int(round(float(duration)))}\s*Sec", shown):
+                raise RuntimeError(f"Flow: thanh Length không về {duration} giây")
+    ov.get_by_text(f"x{count}", exact=True).first.click(timeout=10000)
+    page.wait_for_timeout(500)
+    credits = parse_composer_credits(ov.inner_text())
+    print(f"settings (composer): {mode} | {target_model} | {ratio or 'default ratio'} | {res or 'default res'} | "
+          f"{duration if mode == 'video' else '-'}s | x{count} | Flow báo {credits} credits")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(500)
+    return credits
+
+
+COMPOSER_FRAME = "button[aria-label='Image ingredient'] img"
+
+
+def composer_frame_set(page):
+    """True when the Start slot holds an image: the slot turns into an 'Image ingredient' chip."""
+    return page.locator(COMPOSER_FRAME).count() > 0
+
+
+def composer_frame_src(page):
+    loc = page.locator(COMPOSER_FRAME)
+    return loc.first.get_attribute("src") if loc.count() else None
+
+
+def upload_option_re(name):
+    """The uploaded file's row in the picker, by exact file name (not 'Uploading\\n<name>')."""
+    return re.compile(rf"(?:^|\n)\s*{re.escape(name)}\s*$")
+
+
+def set_composer_start_frame(page, image):
+    """Start slot (or the current frame chip) > Upload media > pick the uploaded file > Add to prompt.
+    The previous clip's frame is removed first (and must be gone), so an image in the slot afterwards is ours."""
+    close_overlays(page)
+    image = Path(image).resolve()
+    chip = page.locator("button[aria-label='Image ingredient']")
+    if chip.count():  # khung của clip trước: bấm vào chip là gỡ nó, ô Start trống lại
+        chip.first.click(timeout=10000)
+        for _ in range(10):
+            page.wait_for_timeout(500)
+            if not composer_frame_set(page):
+                break
+        if composer_frame_set(page):
+            raise RuntimeError("Flow: không gỡ được khung đầu cũ — dừng để không dùng nhầm ảnh clip trước.")
+    page.get_by_role("button", name="Start", exact=True).click(timeout=10000)
+    page.wait_for_timeout(1200)
+    ov = page.locator(".cdk-overlay-container")
+    with page.expect_file_chooser(timeout=30000) as fc:
+        ov.get_by_role("button", name=re.compile("Upload media")).first.click()
+    fc.value.set_files(str(image))
+    agree = page.get_by_role("button", name="I agree")  # one-off "Rights to use this image" dialog
+    want = upload_option_re(image.name)
+    added = False
+    for _ in range(120):
+        page.wait_for_timeout(1000)
+        if agree.count():
+            agree.first.click()
+        rows = [o for o in ov.get_by_role("option").all() if want.search(o.inner_text() or "")]
+        if not rows:
+            continue  # still "Uploading" or not listed yet
+        if rows[0].get_attribute("aria-selected") != "true":
+            rows[0].click()
+            page.wait_for_timeout(800)
+        add = ov.get_by_role("button", name="Add to prompt")
+        if add.count() and add.first.is_enabled():
+            add.first.click()
+            added = True
+            break
+    ok = False
+    for _ in range(60 if added else 0):  # ô Start đã trống trước khi tải: có ảnh lúc này là ảnh mới
+        page.wait_for_timeout(1000)
+        if composer_frame_set(page):
+            ok = True
+            break
+    print("Start frame (composer) verified:", ok)
+    if not ok:
+        raise RuntimeError(f"Flow: không gắn được khung đầu {image} — dừng để không ra text-to-video.")
+
+
 def agent_prompt(prompt, duration=None, ratio=None, has_frame=False, mode="video", count=1):
     """The chat message sent to Flow's agent: ask for exactly one clip (or `count` images), state the
     length / ratio and say the attached ingredient is the first frame, so the agent does not ask
@@ -312,6 +475,8 @@ def apply_settings(page, mode, model=None, count=1, duration=8, ratio=None, res=
     outputs). The video duration cannot be set in the UI any more: it is written into the prompt
     (`agent_prompt`). Returns the estimated credits for video (the agent chat shows no cost before
     sending) and None for image (measured from the account balance instead, see `read_credits`)."""
+    if is_composer_ui(page):
+        return apply_composer_settings(page, mode, model, count, duration, ratio, res)
     if mode not in DEFAULTS_PANEL:
         raise SystemExit(f"webauto flow: mode {mode!r} không có trong Agent settings")
     target_model = model or DEFAULT_MODEL[mode]
@@ -389,6 +554,8 @@ def read_credits(page):
 
 def verify_start_frame_chip(page):
     """True if an ingredient (the start frame) is attached to the prompt box."""
+    if is_composer_ui(page):
+        return composer_frame_set(page)
     return page.locator(f"{INGREDIENT}, .frame-trigger flow-image-ingredient-chip").count() > 0
 
 
@@ -405,6 +572,8 @@ def clear_prompt_box(page):
 
 def set_start_frame(page, image):
     """Prompt box > + > Upload media: attach `image` as an ingredient (the agent uses it as first frame)."""
+    if is_composer_ui(page):
+        return set_composer_start_frame(page, image)
     close_overlays(page)
     clear_prompt_box(page)
     image_resolved = str(Path(image).resolve())
@@ -599,7 +768,10 @@ def generate_images(page, prompt, out, tag, timeout_s=240, strip_mark="crop", ke
     (`<tag>_2.png`, ... for the further outputs)."""
     out = Path(out)
     before = media_srcs(page)
-    submit_agent_prompt(page, agent_prompt(prompt, ratio=ratio, mode="image", count=count))
+    if is_composer_ui(page):  # composer: ratio/count are in the settings popover
+        submit_agent_prompt(page, prompt.strip())
+    else:
+        submit_agent_prompt(page, agent_prompt(prompt, ratio=ratio, mode="image", count=count))
     deadline = time.time() + timeout_s
     while time.time() < deadline:
         if any(v for k, v in media_srcs(page).items() if k not in before):
@@ -704,7 +876,10 @@ def generate_video(page, prompt, out, tag, quality="720p", timeout_s=900, strip_
     (720p is the original; 1080p is Flow's upscale)."""
     before = page.locator(VIDEO_DONE).count()
     failed_before = page.locator("flow-error-tile, .error-tile").count() + page.get_by_text(VIDEO_FAILED).count()
-    submit_agent_prompt(page, agent_prompt(prompt, duration, ratio, has_frame))
+    if is_composer_ui(page):  # composer: settings carry length/ratio; send the scene prompt as is
+        submit_agent_prompt(page, prompt.strip())
+    else:
+        submit_agent_prompt(page, agent_prompt(prompt, duration, ratio, has_frame))
     deadline = time.time() + timeout_s
     while page.locator(VIDEO_DONE).count() <= before:
         err_count = page.locator("flow-error-tile, .error-tile").count() + page.get_by_text(VIDEO_FAILED).count()
