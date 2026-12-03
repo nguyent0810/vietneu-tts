@@ -68,6 +68,8 @@ import img_sheet  # noqa: E402
 import sheet_stamp  # noqa: E402
 import channel_table  # noqa: E402
 import pdvideo  # noqa: E402
+import take_score  # noqa: E402  (chấm take: dùng chung với stt_takes.py)
+import tone_long  # noqa: E402  (spec "tone": true -> chỉnh tông ảnh/clip công cộng và stock, GH tone PR #631)
 
 # ffmpeg: FFMPEG_DIR, rồi bản vendor của máy sản xuất, rồi ffmpeg trong PATH (máy khác).
 _FF_VENDOR = r"C:\Tools\Youtuber\video-editor\vendor\ffmpeg"
@@ -543,22 +545,6 @@ def do_takes(topic, n=3, only=None):
     print(f"takes.json: {len(rows)} câu")
 
 
-def _chars(text: str, nz) -> str:
-    """So theo KÝ TỰ, bỏ khoảng trắng/dấu câu: tên Ý Whisper viết dính ("Capachy" ~ "Ca pa chi") chỉ lệch 1-2 ký tự,
-    còn đọc sai số ("hai mươi bảy" thay "năm mươi bảy") vẫn lệch rõ."""
-    return "".join(re.findall(r"[^\W_]+", nz.normalize(text).lower()))
-
-
-def _edit(a, b) -> int:
-    prev = list(range(len(b) + 1))
-    for i, x in enumerate(a, 1):
-        cur = [i]
-        for j, y in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
-        prev = cur
-    return prev[-1]
-
-
 def do_pick(topic):
     """Lỗi = khoảng cách sửa theo KÝ TỰ / độ dài (cả hai phía qua cùng bộ chuẩn hoá của vieneu: số -> chữ).
     Hoà thì chọn bản có độ dài gần trung vị nhất (tránh bản kéo lê / đọc vội)."""
@@ -571,12 +557,11 @@ def do_pick(topic):
     hyp = json.loads((cache / "transcripts.json").read_text(encoding="utf-8"))
     picks, bad, gain = _picks(cache), [], 0
     for r in rows:
-        ref = _chars(r["text"], nz)
         sc = []
         for k, f in enumerate(r["files"]):
-            if f not in hyp:
+            if f not in hyp:     # take chưa nghe (STT dừng sớm): coi như không được chọn
                 continue
-            e = _edit(ref, _chars(hyp[f], nz)) / max(1, len(ref))
+            e = take_score.line_error(r["text"], hyp[f], nz)
             sc.append((k, e, sf.info(str(cache / f)).duration))
         if not sc:
             continue
@@ -1562,6 +1547,15 @@ def do_html(topic, only=None, allow_opening=False):
     for key, file in spec.get("imgs", {}).items():
         wh = fetch_img(file, od / "img" / f"{key}.jpg", credits)
         imgs[key] = {"src": f"assets/long/{topic}/img/{key}.jpg", **wh}
+    tone_on = tone_long.enabled(spec)
+    if tone_on:   # opt-in: ảnh công cộng kéo về tông kênh; ảnh AI là tham chiếu, giữ nguyên
+        from PIL import Image
+        first_keys = tone_long.opening_keys((chs[0][1].get("scenes") if chs else None), _scene_image_keys)
+        for key, file in spec.get("imgs", {}).items():
+            tp = tone_long.tone_image(od, key, file, spec, opening=key in first_keys)
+            if tp:
+                with Image.open(tp) as im:
+                    imgs[key].update(src=f"assets/long/{topic}/tone/{key}.jpg", w=im.size[0], h=im.size[1])
     geo = {}
     for gname, g in (spec.get("geo") or {}).items():
         hf_geo.BOX = tuple(g.get("box", (180, 130, 1740, 850)))
@@ -1618,6 +1612,8 @@ def do_html(topic, only=None, allow_opening=False):
                     path, label = pdvideo.prepare(scene, od, credits)
                 except (ValueError, OSError, RuntimeError) as exc:
                     raise SystemExit(str(exc)) from exc
+                if tone_on:
+                    path = tone_long.tone_clip(od, path, spec, "pdvideo", opening=(name == chs[0][0] and scene["t0"] < tone_long.OPENING_S)) or path
                 pd_paths[k] = path
                 for key in ("pd", "start", "dur", "fit"):
                     scene.pop(key, None)
@@ -1654,7 +1650,7 @@ def do_html(topic, only=None, allow_opening=False):
                 s["vid"] = f"v{k}"
                 tone = {"bw": "bw", "noir": "noir", "color": "color", "night": "night", "dim": "dimbg", "sepia": "sepia"}[s.get("tone", "night")]
                 st = max(0.0, s["t0"] - 0.2)
-                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="assets/long/{topic}/pd/{src.name}" data-start="{st:.3f}" '
+                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="{tone_long.rel_src(od, topic, src, "pd")}" data-start="{st:.3f}" '
                             f'data-duration="{min(need, d - st):.3f}" data-media-start="0.00" muted playsinline data-track-index="1"></video>')
             if s.get("vid"):
                 if k in pd_paths:
@@ -1670,6 +1666,9 @@ def do_html(topic, only=None, allow_opening=False):
                     src, vid = fit, f"{vid}fit"
                 if vid not in vdur:
                     vdur[vid] = probe_dur(src)
+                stock = tone_long.stock_source(od, str(s["vid"])) if tone_on else None
+                if stock:
+                    src = tone_long.tone_clip(od, src, spec, stock) or src
                 ms = float(s.get("ms", 0))
                 need = s["t1"] - s["t0"] + 0.5
                 if ms + need > vdur[vid] + 0.05:
@@ -1677,7 +1676,7 @@ def do_html(topic, only=None, allow_opening=False):
                 s["vid"] = f"v{k}"
                 tone = {"bw": "bw", "noir": "noir", "color": "color", "night": "night", "dim": "dimbg", "sepia": "sepia"}[s.get("tone", "night")]
                 st = max(0.0, s["t0"] - 0.2)
-                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="assets/long/{topic}/broll/{vid}.mp4" data-start="{st:.3f}" '
+                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="{tone_long.rel_src(od, topic, src, "broll")}" data-start="{st:.3f}" '
                             f'data-duration="{min(need, d - st):.3f}" data-media-start="{ms:.2f}" muted playsinline data-track-index="1"></video>')
         bad = [c for k, sc in enumerate(scenes) for c in unresolved_cues(sc, f"{sc['type']}#{k}")]
         if bad:
@@ -2284,6 +2283,8 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
 if __name__ == "__main__":
     from factory.console import utf8_console  # noqa: E402
     utf8_console()  # console Windows cp1252 không in được tiếng Việt (retro 2 mục 7)
+    from factory.proc_tune import tune_process  # noqa: E402
+    tune_process()  # job nền: tắt EcoQoS, ưu tiên trên thường (03/12: takes 1,6 -> 4,4 nhân)
     topic, cmd, *rest = sys.argv[1:]
     only = only_arg(cmd, rest)
     if cmd in ("tts", "takes", "html", "render"):   # tên chương sai -> dừng, không còn lặng lẽ làm 0 chương (mã thoát 0)
