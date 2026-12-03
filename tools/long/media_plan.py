@@ -587,6 +587,10 @@ PANO_MAKER = None        # callable(left: Path, right: Path, out: Path) -> bool
 FRAMES = None            # callable(Path mp4) -> [3 khung xám numpy 96×54] | None (20/50/80 %)
 ONLINE = False           # `fill --online` / `clips --online`: tìm ảnh/video công cộng qua mạng
 PUBLIC_CATALOG = "public_catalog.json"   # DATA/<file>: ảnh/video công cộng đã duyệt tay (không mạng)
+# Ảnh tĩnh cộng đồng nhiều nguồn (thiết kế 03/12 §2.6). Thay được trong test; None = mặc định.
+PREFETCH = None          # callable(spec) -> Path | None: tải thử đúng fetch mà bridge sẽ gọi (ghi cache + evidence)
+VISUAL_LEDGER_REFS = None   # callable(channel, pid, day) -> set[str]: asset cộng đồng đã dùng ở các tập gần (sổ cái)
+_DOWN: set[str] = set()  # nguồn đã SourceDown/hỏng trong lượt chạy này: không thử lại
 
 
 def is_demoted(b: dict) -> bool:
@@ -691,58 +695,330 @@ def _make_pano(left: Path, right: Path, out: Path) -> bool:
         return False
 
 
-def _catalog(profile: str, role: str, kind: str, used: set) -> dict | None:
-    p = DATA / PUBLIC_CATALOG
-    if not p.is_file():
-        return None
-    try:
-        items = json.loads(p.read_text(encoding="utf-8"))
-    except ValueError:
-        return None
-    for it in items if isinstance(items, list) else []:
-        ref = it.get("ref") or it.get("file")
-        if (not ref or ref in used or (it.get("profiles") and profile not in it["profiles"])
-                or (it.get("roles") and role not in it["roles"]) or ((it.get("kind") == "pdvideo") != (kind == "pdvideo"))):
+_CATALOG_EXTRA = ("max_dur", "risk", "year", "title")   # khoá phụ của catalog trong repo: không ghi vào plan
+
+
+def _catalog(profile: str, role: str, kind: str, used: set, hold: float = 0.0) -> dict | None:
+    """Catalog tuyển tay: DATA/public_catalog.json (như cũ) rồi các file `RC.PUBLIC_CATALOGS` (tương đối gốc repo).
+    Mục có `max_dur`: bỏ khi `hold > max_dur`, `dur` = min(dur, max_dur, hold + 1). Mục có `risk`: bỏ trừ khi cho phép."""
+    from tools.long import media_blocklist as MB
+    channel = "bud" if profile.startswith("bud") else "fs"
+    files = [(DATA / PUBLIC_CATALOG, False)] + [(ROOT / f, True) for f in RC.PUBLIC_CATALOGS]
+    for p, in_repo in files:
+        if not p.is_file():
             continue
-        return {k: v for k, v in it.items() if k not in ("profiles", "roles", "note")}
+        try:
+            items = json.loads(p.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        for it in items if isinstance(items, list) else []:
+            ref = it.get("ref") or it.get("file")
+            if (not ref or ref in used or _spec_id(it) in used or (it.get("profiles") and profile not in it["profiles"])
+                    or (it.get("roles") and role not in it["roles"]) or ((it.get("kind") == "pdvideo") != (kind == "pdvideo"))):
+                continue
+            mx = float(it.get("max_dur") or 0)
+            if mx and hold > mx:
+                continue
+            if it.get("risk") and not RC.PDVIDEO_CURATED_ALLOW_RISK:
+                continue
+            # cùng phép thử của resolve_public, áp TRƯỚC khi trả: mục đã dùng/bị chặn nhường mục kế (không chặn cả --online)
+            if MB.caption_blocked(" ".join(str(it.get(k) or "") for k in ("title", "label", "file", "note")), channel, profile):
+                continue
+            drop = ("profiles", "roles", "note") + (_CATALOG_EXTRA if in_repo else ("max_dur", "risk"))
+            out = {k: v for k, v in it.items() if k not in drop}
+            if mx:
+                out["dur"] = round(min(float(it.get("dur") or mx), mx, hold + 1), 1)
+            return out
     return None
 
 
-def _public_online(beat: dict, profile: str, via: str, used: set) -> dict | None:
-    from tools.long import media_blocklist as MB
-    role, hold = beat.get("role"), float(beat.get("hold_s") or 0)
-    channel = "bud" if profile.startswith("bud") else "fs"
-    try:
-        if via == "pdvideo":
-            import hf_pdvideo
-            for q in RC.PDVIDEO_QUERIES.get(profile, ()):
-                for r in hf_pdvideo.search(q, "commons", 20):
-                    if MB.caption_blocked(f"{r.get('title', '')} {r.get('desc', '')}", channel, profile):
-                        continue
-                    if (r.get("ok") and not r.get("risk") and r["ref"] not in used and float(r.get("dur") or 0) >= hold
-                            and int(r.get("w") or 0) >= RC.CLIP_MIN_W and int(r.get("h") or 0) >= RC.CLIP_MIN_H):
-                        return {"kind": "pdvideo", "ref": r["ref"], "start": 0, "dur": round(min(RC.PDVIDEO_MAX_S, hold + 1), 1), "fit": "cover"}
-            return None
+# ---- ảnh tĩnh cộng đồng nhiều nguồn: adapter chuẩn hoá ứng viên ----
+_MUSEUM_SRC = {"met": "met", "cma": "cma", "si": "smithsonian", "jps": "japansearch", "rijks": "rijksmuseum", "aic": "aic"}
+_MUSEUM_CODE = {v: k for k, v in _MUSEUM_SRC.items()}
+
+
+def _spec_id(spec: dict) -> str:
+    """Id chuẩn cho used / sổ cái / thư viện chặn: "commons:File:X.jpg" cho commons, còn lại spec["ref"]."""
+    from tools.long import visual_ledger as VL
+    return VL._spec_id(spec)
+
+
+def _source_of(spec: dict) -> str:
+    kind, ref = spec.get("kind"), str(spec.get("ref") or "")
+    if kind == "museum":
+        return _MUSEUM_SRC.get(ref.split(":", 1)[0], ref.split(":", 1)[0])
+    if kind == "ext":
+        return ref.split(":", 1)[0]
+    return str(kind or "")
+
+
+def _museum_adapter(code: str):
+    def run(q: str, limit: int = 6) -> list[dict]:
         import hf_museum
-        for q in (RC.PUBLIC_QUERIES.get(profile) or {}).get(role, ()):
-            for r in hf_museum.search(q, 6):
-                if r.get("ref") and r["ref"] not in used and not MB.caption_blocked(r.get("title", ""), channel, profile):
-                    return {"kind": "museum", "ref": r["ref"]}
+        return [{"ref": r["ref"], "spec": {"kind": "museum", "ref": r["ref"]}, "title": r.get("title", ""),
+                 "caption": r.get("caption") or r.get("title", ""), "license": r.get("license", ""),
+                 "w": r.get("w"), "h": r.get("h")}
+                for r in hf_museum.search(q, limit, sources=(code,), strict=True) if r.get("ref")]
+    return run
+
+
+def _commons_adapter(q: str, limit: int = 30) -> list[dict]:
+    import hf_commons
+    out = []
+    for r in hf_commons.search(q, limit, allow_by=True):
+        spec = {"kind": "commons", "file": r["file"]}
+        if not hf_commons.PD.search(r.get("license") or ""):
+            spec["by"] = True
+        out.append({"ref": "commons:" + r["file"], "spec": spec, "title": r["file"], "caption": r["file"],
+                    "license": r.get("license", ""), "w": r.get("w"), "h": r.get("h")})
+    return out
+
+
+def _openverse_adapter(q: str, limit: int = 20) -> list[dict]:
+    import hf_openverse
+    return [{"ref": r["ref"], "spec": {"kind": "openverse", "ref": r["ref"]}, "title": r.get("title", ""),
+             "caption": f"{r.get('title', '')} {r.get('creator', '')}", "license": r.get("license", ""),
+             "w": r.get("w"), "h": r.get("h")} for r in hf_openverse.search(q, limit)]
+
+
+def _ext_adapter(name: str):
+    def run(q: str, limit: int = 15) -> list[dict]:
+        import hf_extmedia
+        return [{"ref": r["ref"], "spec": {"kind": "ext", "ref": r["ref"]}, "title": r.get("title", ""),
+                 "caption": f"{r.get('title', '')} {r.get('artist', '')}", "license": r.get("license", ""),
+                 "w": None, "h": None} for r in hf_extmedia.search(q, srcs=(name,), limit=limit, strict=True)]
+    return run
+
+
+STILL_ADAPTERS: dict = {   # tên nguồn (registry) -> fn(q, limit) -> [ứng viên chuẩn]; test thay từng mục
+    **{name: _museum_adapter(code) for name, code in
+       (("met", "met"), ("cma", "cma"), ("smithsonian", "si"), ("japansearch", "jps"), ("rijksmuseum", "rijks"))},
+    "commons": _commons_adapter, "openverse": _openverse_adapter,
+    "wellcome": _ext_adapter("wellcome"), "europeana": _ext_adapter("europeana"),
+}
+
+
+def _role_terms(table: dict, profile: str, role: str) -> tuple:
+    row = table.get(profile) or {}
+    return tuple(row.get(role) or row.get("*") or ())
+
+
+def _themes(text: str, profile: str) -> list[tuple]:
+    from tools.long.shotlist import fold
+    low = fold(text)
+    return [t for t in RC.PUBLIC_THEMES if profile in t[3] and re.search(rf"(?<!\w)(?:{t[0]})(?!\w)", low)]
+
+
+def _still_queries(src: str, beat: dict, text: str, profile: str) -> list[str]:
+    """Truy vấn cho một nguồn: chủ đề tuyển tay (`PUBLIC_THEMES` khớp lời) trước, rồi mặc định theo vai. Không LLM.
+    Japan Search: từ JA, trong phạm vi ColBase của profile (`JPS_SCOPE`); FS chỉ theo chủ đề."""
+    from tools.long import media_blocklist as MB
+    role = str(beat.get("role") or "")
+    style = RC.PUBLIC_QUERY_STYLE.get(src, "phrase")
+    themes = _themes(text, profile)
+    if style == "ja":
+        scope = RC.JPS_SCOPE.get(profile) or {}
+        if scope.get("roles") and role not in scope["roles"]:
+            return []
+        qs = [t[1] for t in themes if t[1]]
+        if not scope.get("themes_only"):
+            qs += list(_role_terms(RC.PUBLIC_QUERIES_JA, profile, role))
+        if scope.get("terms"):
+            qs = [q for q in qs if q in scope["terms"]]
+    else:
+        qs = [t[2] for t in themes]
+        qs += list(_role_terms(RC.PUBLIC_CORE_TERMS if style == "core" else RC.PUBLIC_QUERIES, profile, role))
+    channel = "bud" if profile.startswith("bud") else "fs"
+    return [q for q in dict.fromkeys(qs) if q and not MB.query_blocked(q, channel, profile)]
+
+
+def _search_dir() -> Path:
+    return ROOT / "chunks_cache" / "public_search"
+
+
+def _search_cached(src: str, q: str) -> list[dict]:
+    """Kết quả tìm có cache (`chunks_cache/public_search/<src>/<sha1(q)[:16]>.json`, TTL `PUBLIC_SEARCH_TTL_H`; rỗng cũng
+    cache). Mạng lỗi/nguồn cạn mà còn cache cũ (kể cả quá hạn) thì dùng cache cũ. Lệnh tìm đi qua `SC.guard`."""
+    import time
+    from tools.long import source_capacity as SC
+    p = _search_dir() / src / f"{hashlib.sha1(q.encode('utf-8')).hexdigest()[:16]}.json"
+    old = None
+    if p.is_file():
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            old = d.get("items")
+            if isinstance(old, list) and time.time() - float(d.get("t") or 0) < RC.PUBLIC_SEARCH_TTL_H * 3600:
+                return old
+        except (OSError, ValueError):
+            old = None
+    try:
+        items = SC.guard(f"{src}:shared", lambda: STILL_ADAPTERS[src](q))
+    except Exception:  # noqa: BLE001  SourceDown / lỗi mạng: cache cũ còn thì dùng
+        if isinstance(old, list):
+            return old
+        raise
+    items = [c for c in items or [] if isinstance(c, dict) and c.get("ref") and c.get("spec")]
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"t": time.time(), "src": src, "q": q, "items": items}, ensure_ascii=False), encoding="utf-8")
+    return items
+
+
+def _prefetch(spec: dict) -> Path | None:
+    """Tải thử ứng viên bằng đúng fetch mà bridge sẽ gọi (ghi cache + evidence). Lỗi -> None (chỉ bỏ ứng viên)."""
+    if PREFETCH is not None:
+        return PREFETCH(spec)
+    kind = spec.get("kind")
+    try:
+        if kind == "museum":
+            import hf_museum
+            path, _ = hf_museum.fetch(spec.get("ref") or "")
+        elif kind == "commons":
+            import hf_commons
+            path, _ = hf_commons.fetch(spec.get("file") or "", allow_by=bool(spec.get("by")), page=spec.get("page"))
+        elif kind == "openverse":
+            import hf_openverse
+            path, _ = hf_openverse.fetch(spec.get("ref") or "")
+        elif kind == "ext":
+            import hf_extmedia
+            path, _ = hf_extmedia.fetch(spec.get("ref") or "")
+        else:
+            return None
+        return Path(path)
+    except Exception as e:  # noqa: BLE001
+        import hf_evidence
+        print(f"  ! tải thử {_spec_id(spec)} lỗi ({hf_evidence.scrub(str(e))[:80]}) -> ứng viên kế")
+        return None
+
+
+def _still_ok(path: Path | None, beat: dict, moving: bool, hashes: set) -> tuple[bool, bool]:
+    """(đạt, ảnh_dọc). Cạnh dài ≥ PUBLIC_MIN_LONG_EDGE; ảnh dọc (h > 1.1 w) bị loại ở beat phải có chuyển động; dHash không
+    gần (≤ DHASH_NEAR_BITS) ảnh công cộng nào đã nhận trong bài (kể cả khác nguồn)."""
+    if path is None or not Path(path).is_file():
+        return False, False
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            w, h = im.size
+    except Exception:  # noqa: BLE001
+        return False, False
+    tall = h > 1.1 * w
+    if max(w, h) < RC.PUBLIC_MIN_LONG_EDGE or (tall and moving):
+        return False, tall
+    try:
+        hv = _dhash(path)
+    except Exception:  # noqa: BLE001
+        return False, tall
+    if any((hv ^ x).bit_count() <= RC.DHASH_NEAR_BITS for x in hashes):
+        return False, tall
+    hashes.add(hv)
+    return True, tall
+
+
+def _big_enough(path) -> bool:
+    """Ảnh tải thử đọc được và đủ cạnh dài (ảnh dọc ở beat động bị loại chỉ vì dọc, không phải hỏng/nhỏ)."""
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            return max(im.size) >= RC.PUBLIC_MIN_LONG_EDGE
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _still_order(profile: str, role: str, counts: dict[str, int]) -> list[str]:
+    """Thứ tự nguồn con: `PUBLIC_STILL_ORDER[profile][role]` (không có thì "*"); ba nguồn đầu xếp ổn định theo số lần đã
+    dùng trong bài (ít trước), đuôi giữ nguyên. Openverse không cho CHAR/INSERT."""
+    table = RC.PUBLIC_STILL_ORDER.get(profile) or RC.PUBLIC_STILL_ORDER["fs"]
+    order = [s for s in (table.get(role) or table.get("*") or ())
+             if not (s == "openverse" and role in RC.OPENVERSE_ROLES_DENY)]
+    head = sorted(order[:3], key=lambda s: int((counts or {}).get(s, 0)))
+    return head + order[3:]
+
+
+def _public_still(beat: dict, text: str, profile: str, used: set, ctx: dict) -> dict | None:
+    """Nhánh ảnh tĩnh nhiều nguồn (`fill --online`): theo thứ tự nguồn, tìm (cache + guard), lọc, tải thử, nhận ứng viên
+    đầu tiên đạt. Nguồn cạn -> nguồn kế; hết -> None (beat về FALLBACK/AI như #617). Không bao giờ ném."""
+    import hf_evidence
+    from tools.long import media_blocklist as MB, source_capacity as SC
+    role = str(beat.get("role") or "")
+    channel = "bud" if profile.startswith("bud") else "fs"
+    moving, hashes, counts = bool(ctx.get("moving")), ctx.setdefault("hashes", set()), ctx.get("counts") or {}
+    rejected = ctx.setdefault("rejected", set())   # ứng viên tải hỏng/nhỏ/trùng: không thử lại ở beat sau (Realiser giữ)
+    fetched = 0
+    for src in _still_order(profile, role, counts):
+        if src in _DOWN or src not in STILL_ADAPTERS:
+            continue
+        if not SC.ready(src):
+            _DOWN.add(src)
+            print(f"  ! nguồn {src} chưa sẵn sàng (thiếu khoá / tắt / sổ báo cạn) -> nguồn kế")
+            continue
+        for q in _still_queries(src, beat, text, profile)[:RC.PUBLIC_MAX_QUERIES_PER_BEAT]:
+            try:
+                cands = _search_cached(src, q)
+            except SC.SourceDown as e:
+                _DOWN.add(src)
+                print(f"  ! {src}: {e} -> nguồn kế")
+                break
+            except Exception as e:  # noqa: BLE001  lỗi lạ của nguồn: bỏ nguồn trong lượt này
+                _DOWN.add(src)
+                print(f"  ! {src} lỗi ({hf_evidence.scrub(str(e))[:80]}) -> nguồn kế")
+                break
+            for c in cands:
+                ref, cap = str(c.get("ref")), str(c.get("caption") or c.get("title") or "")
+                spec = dict(c.get("spec") or {})
+                if ref in used or ref in rejected or _spec_id(spec) in used or MB.caption_blocked(cap, channel, profile):
+                    continue
+                w, h = c.get("w"), c.get("h")
+                if w and h and max(int(w), int(h)) < RC.PUBLIC_MIN_LONG_EDGE:
+                    continue
+                if w and h and moving and int(h) > 1.1 * int(w):   # đã biết là ảnh dọc: beat cần chuyển động không tải thử
+                    continue
+                if src == "openverse" and re.search(RC.OPENVERSE_PERSON, cap, re.I):
+                    continue
+                fetched += 1
+                path = _prefetch(spec)
+                ok, tall = _still_ok(path, beat, moving, hashes)
+                if ok:
+                    return {**spec, "_tall": tall}
+                if not (tall and moving and _big_enough(path)):
+                    rejected.add(ref)   # hỏng/nhỏ/trùng; ảnh dọc chỉ bị loại ở beat động nên vẫn dùng được ở beat tĩnh
+                if fetched >= RC.PUBLIC_MAX_FETCH_PER_BEAT:
+                    return None   # hết lượt tải thử của beat: không tìm thêm nguồn/truy vấn
+    return None
+
+
+def _public_online(beat: dict, profile: str, via: str, used: set, text: str = "", ctx: dict | None = None) -> dict | None:
+    from tools.long import media_blocklist as MB
+    hold = float(beat.get("hold_s") or 0)
+    channel = "bud" if profile.startswith("bud") else "fs"
+    if via != "pdvideo":
+        return _public_still(beat, text, profile, used, ctx if ctx is not None else {})
+    try:
+        import hf_pdvideo
+        for q in RC.PDVIDEO_QUERIES.get(profile, ()):
+            for r in hf_pdvideo.search(q, "commons", 20):
+                if MB.caption_blocked(f"{r.get('title', '')} {r.get('desc', '')}", channel, profile):
+                    continue
+                if (r.get("ok") and not r.get("risk") and r["ref"] not in used and float(r.get("dur") or 0) >= hold
+                        and int(r.get("w") or 0) >= RC.CLIP_MIN_W and int(r.get("h") or 0) >= RC.CLIP_MIN_H):
+                    return {"kind": "pdvideo", "ref": r["ref"], "start": 0, "dur": round(min(RC.PDVIDEO_MAX_S, hold + 1), 1), "fit": "cover"}
+        return None
     except Exception as e:  # noqa: BLE001  mạng lỗi -> nguồn kế
         print(f"  ! tìm ảnh công cộng lỗi ({e}) -> nguồn kế")
     return None
 
 
-def resolve_public(beat: dict, text: str, profile: str, via: str, used: set) -> dict | None:
-    """Ảnh/video công cộng cho beat; id trong thư viện chặn (library/media_blocklist.json) coi như đã dùng."""
+def resolve_public(beat: dict, text: str, profile: str, via: str, used: set, ctx: dict | None = None) -> dict | None:
+    """Ảnh/video công cộng cho beat; id trong thư viện chặn (library/media_blocklist.json) coi như đã dùng.
+    `ctx` (Realiser): moving, hashes (dHash ảnh công cộng đã nhận), counts (số ảnh mỗi nguồn) cho nhánh online."""
     from tools.long import media_blocklist as MB
     channel = "bud" if profile.startswith("bud") else "fs"
     avoid = set(used) | MB.ids(channel, profile)
     if PUBLIC_RESOLVER is not None:
         spec = PUBLIC_RESOLVER(beat, text, profile, via, avoid)
     else:
-        spec = _catalog(profile, beat.get("role", ""), via, avoid) or (_public_online(beat, profile, via, avoid) if ONLINE else None)
-    if spec and (str(spec.get("ref") or spec.get("file")) in avoid
+        spec = (_catalog(profile, beat.get("role", ""), via, avoid, float(beat.get("hold_s") or 0))
+                or (_public_online(beat, profile, via, avoid, text, ctx) if ONLINE else None))
+    if spec and (str(spec.get("ref") or spec.get("file")) in avoid or _spec_id(spec) in avoid
                  or MB.caption_blocked(" ".join(str(spec.get(k) or "") for k in ("title", "label", "file", "note")), channel, profile)):
         return None
     return spec
@@ -779,13 +1055,45 @@ class Realiser:
         self.total = sum(float(b.get("hold_s") or 0) for b in self.beats) or 1.0
         self.caps = (sl.get("rebalance") or {}).get("caps") or S.REBALANCE_CAPS.get(self.profile, S.REBALANCE_CAPS["fs"])
         self.cache: dict = {}
-        self.public_used = {str(v.get("ref") or v.get("file")) for v in (row.get("media") or {}).values()
-                            if isinstance(v, dict) and v.get("kind") in ("museum", "commons", "pdvideo")}
+        community = [v for v in (row.get("media") or {}).values()
+                     if isinstance(v, dict) and v.get("kind") in ("museum", "commons", "pdvideo", "ext", "openverse")]
+        self.public_used = {str(v.get("ref") or v.get("file")) for v in community} | {_spec_id(v) for v in community}
+        self.public_used |= self._ledger_refs()   # asset cộng đồng đã dùng ở 40 tập gần cùng kênh (03/12)
+        self.public_counts: dict[str, int] = {}
+        for v in community:
+            self.public_counts[_source_of(v)] = self.public_counts.get(_source_of(v), 0) + 1
+        self.public_hashes: set | None = None   # dHash ảnh công cộng đã nhận; seed lười khi online
+        self.public_rejected: set[str] = set()
+        _DOWN.clear()
         self.secs: dict[str, float] = {}   # giây theo loại nguồn của shotlist: mọi lần đổi nguồn lúc gắn vẫn trong trần
         for b in self.beats:
             c = self.S._cat(b["source"])
             self.secs[c] = self.secs.get(c, 0.0) + float(b.get("hold_s") or 0)
         self.notes: list[str] = []
+
+    def _ledger_refs(self) -> set[str]:
+        try:
+            if VISUAL_LEDGER_REFS is not None:
+                return set(VISUAL_LEDGER_REFS(self.channel, self.pid, self.row.get("day")))
+            from tools.long import visual_ledger as VL
+            return VL.community_refs(self.channel, exclude=self.pid, day=self.row.get("day"))
+        except Exception as e:  # noqa: BLE001  sổ cái hỏng không chặn fill
+            print(f"  ! đọc sổ cái hình lỗi ({e}) -> không né asset cộng đồng giữa các tập")
+            return set()
+
+    def _seed_hashes(self) -> set:
+        """dHash các ảnh công cộng đã có trong plan (chỉ khi online, qua cache của fetcher)."""
+        if self.public_hashes is None:
+            self.public_hashes = set()
+            for v in (self.row.get("media") or {}).values():
+                if isinstance(v, dict) and v.get("kind") in ("museum", "commons", "ext", "openverse"):
+                    path = _prefetch(v)
+                    if path is not None and Path(path).is_file():
+                        try:
+                            self.public_hashes.add(_dhash(path))
+                        except Exception:  # noqa: BLE001
+                            pass
+        return self.public_hashes
 
     def fits(self, b: dict, src: str) -> bool:
         cur = self.S._cat(b.get("source", ""))
@@ -871,12 +1179,22 @@ class Realiser:
 
     def _public(self, b: dict, line: int, via: str) -> dict | None:
         text = " ".join(self.script[n - 1] for n in b["lines"] if 0 < n <= len(self.script))
-        spec = resolve_public(b, text, self.profile, via, self.public_used)
+        ctx = None
+        if ONLINE and PUBLIC_RESOLVER is None and via != "pdvideo":
+            ctx = {"moving": self._moving(line, b), "hashes": self._seed_hashes(), "counts": self.public_counts,
+                   "rejected": self.public_rejected}
+        spec = resolve_public(b, text, self.profile, via, self.public_used, ctx)
         if not spec:
             return None
         if via == "pdvideo" and spec.get("kind") != "pdvideo":
             return None
-        self.public_used.add(str(spec.get("ref") or spec.get("file")))
+        spec = dict(spec)
+        tall = bool(spec.pop("_tall", False))
+        self.public_used |= {str(spec.get("ref") or spec.get("file")), _spec_id(spec)}
+        src = _source_of(spec)
+        self.public_counts[src] = self.public_counts.get(src, 0) + 1
+        if tall:   # ảnh dọc: không ghi layout/cine -> bridge tự chọn `pinned` (motion_layout(tall=True))
+            return spec
         spec = {**spec, "layout": "full"}
         if spec.get("kind") != "pdvideo":
             spec["cine"] = {"cam": RC.REUSE_CAMS[int(b["b"]) % len(RC.REUSE_CAMS)]}
@@ -920,7 +1238,7 @@ class Realiser:
         media = self.row.setdefault("media", {})
         opts = self.options(b, start_after)
         if only is not None:
-            opts = [(b.get("source"), b.get("via"))] + [o for o in RC.COMMUNITY_FIRST.get(b["role"], []) if o[0] in only]
+            opts = [(b.get("source"), b.get("via"))] + [o for o in RC.community_first(self.profile, b["role"]) if o[0] in only]
             opts = [o for o in dict.fromkeys(opts) if o[0] in only]
             if self.starts.get(line, 0) < RC.OPENING_S:   # 0–40 s: chỉ nguồn cộng đồng có chuyển động thật
                 opts = [o for o in opts if o in RC.COMMUNITY_OPENING]

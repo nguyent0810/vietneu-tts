@@ -108,3 +108,18 @@ def test_pexels_long_suy_the_gioi_co_tu_shotlist(bl):
     from tools import pexels_long as P
     assert P.blocklist_world({"series": "bud", "world_en": "Ancient Magadha in the Buddha's time"}) == "bud_ancient"
     assert P.blocklist_world({"series": "fs", "world_en": "ancient"}) is None
+
+
+def test_caption_chu_nhat_so_chuoi_con(bl):
+    MB.add("fs", "春画", "tranh nhạy cảm", kind="caption")
+    assert MB.caption_blocked("浮世絵春画図", "fs")              # CJK: không có ranh giới \w -> so chuỗi con
+    assert not MB.caption_blocked("浮世絵美人図", "fs")
+    MB.add("fs", "chùa", "thử", kind="caption")
+    assert not MB.caption_blocked("chùakhác", "fs")            # chữ Việt có dấu: vẫn so theo từ như cũ
+
+
+def test_add_doan_kind_id_cho_nguon_moi(bl):
+    for v in ("si:ld1-1", "jps:cobas-1", "rijks:200", "ov:abc", "wellcome:x", "europeana:/1/a", "artic:1",
+              "pixabay:1", "coverr:1"):
+        assert MB.add("all", v, "thử")["kind"] == "id"
+    assert MB.add("all", "simple query", "thử")["kind"] == "query"

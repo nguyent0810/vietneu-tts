@@ -1,0 +1,1527 @@
+{
+ "date": "2026-12-03",
+ "method": "public keyless endpoints; strict = keyword match in returned titles",
+ "results": {
+  "commons_baseline": {
+   "buddhist monk": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=buddhist+monk+filetype%3Avideo&srnamespace=6&srlimit=50&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 117,
+    "sample": 50,
+    "strict_in_sample": 24,
+    "licence_filter": "none at search time; hf_pdvideo filters per file"
+   },
+   "temple incense": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=temple+incense+filetype%3Avideo&srnamespace=6&srlimit=50&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 3,
+    "sample": 3,
+    "strict_in_sample": 2,
+    "licence_filter": "none at search time; hf_pdvideo filters per file"
+   },
+   "lotus pond": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=lotus+pond+filetype%3Avideo&srnamespace=6&srlimit=50&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 2,
+    "sample": 2,
+    "strict_in_sample": 1,
+    "licence_filter": "none at search time; hf_pdvideo filters per file"
+   },
+   "misty mountain": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=misty+mountain+filetype%3Avideo&srnamespace=6&srlimit=50&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 4,
+    "sample": 4,
+    "strict_in_sample": 0,
+    "licence_filter": "none at search time; hf_pdvideo filters per file"
+   },
+   "vietnam village": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=vietnam+village+filetype%3Avideo&srnamespace=6&srlimit=50&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 3872,
+    "sample": 50,
+    "strict_in_sample": 29,
+    "licence_filter": "none at search time; hf_pdvideo filters per file"
+   },
+   "rice field vietnam": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=rice+field+vietnam+filetype%3Avideo&srnamespace=6&srlimit=50&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 1,
+    "sample": 1,
+    "strict_in_sample": 0,
+    "licence_filter": "none at search time; hf_pdvideo filters per file"
+   },
+   "roof tiles rain": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=roof+tiles+rain+filetype%3Avideo&srnamespace=6&srlimit=50&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 4,
+    "sample": 4,
+    "strict_in_sample": 1,
+    "licence_filter": "none at search time; hf_pdvideo filters per file"
+   },
+   "lunar new year": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=lunar+new+year+filetype%3Avideo&srnamespace=6&srlimit=50&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 528,
+    "sample": 50,
+    "strict_in_sample": 25,
+    "licence_filter": "none at search time; hf_pdvideo filters per file"
+   },
+   "calligraphy": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=calligraphy+filetype%3Avideo&srnamespace=6&srlimit=50&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 118975,
+    "sample": 50,
+    "strict_in_sample": 7,
+    "licence_filter": "none at search time; hf_pdvideo filters per file"
+   },
+   "candle flame": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=candle+flame+filetype%3Avideo&srnamespace=6&srlimit=50&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 135,
+    "sample": 50,
+    "strict_in_sample": 33,
+    "licence_filter": "none at search time; hf_pdvideo filters per file"
+   },
+   "Indochine 1900": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=Indochine%201900%20filetype%3Avideo&srnamespace=6&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 2,
+    "sample": 2,
+    "strict_in_sample": 2,
+    "note": "chạy lại thủ công sau 429; Tonkin phần lớn là Tonkin Highway (Úc)/Hà Nội hiện đại"
+   },
+   "Tonkin": {
+    "url": "https://commons.wikimedia.org/w/api.php?action=query&list=search&srsearch=Tonkin%20filetype%3Avideo&srnamespace=6&srinfo=totalhits&format=json",
+    "http": 200,
+    "total": 126,
+    "sample": 50,
+    "strict_in_sample": null,
+    "note": "chạy lại thủ công sau 429; Tonkin phần lớn là Tonkin Highway (Úc)/Hà Nội hiện đại"
+   }
+  },
+  "ia_licenseurl_pd_cc_not_prelinger": {
+   "buddhist monk": {
+    "url": "https://archive.org/advancedsearch.php?q=%28buddhist+monk%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 62,
+    "sample": 50,
+    "strict_in_sample": 12,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "temple incense": {
+    "url": "https://archive.org/advancedsearch.php?q=%28temple+incense%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 7,
+    "sample": 7,
+    "strict_in_sample": 1,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "lotus pond": {
+    "url": "https://archive.org/advancedsearch.php?q=%28lotus+pond%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 2,
+    "sample": 2,
+    "strict_in_sample": 1,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "misty mountain": {
+    "url": "https://archive.org/advancedsearch.php?q=%28misty+mountain%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 10,
+    "sample": 10,
+    "strict_in_sample": 1,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "vietnam village": {
+    "url": "https://archive.org/advancedsearch.php?q=%28vietnam+village%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 78,
+    "sample": 50,
+    "strict_in_sample": 15,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "rice field vietnam": {
+    "url": "https://archive.org/advancedsearch.php?q=%28rice+field+vietnam%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 15,
+    "sample": 15,
+    "strict_in_sample": 0,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "roof tiles rain": {
+    "url": "https://archive.org/advancedsearch.php?q=%28roof+tiles+rain%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 1,
+    "sample": 1,
+    "strict_in_sample": 1,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "lunar new year": {
+    "url": "https://archive.org/advancedsearch.php?q=%28lunar+new+year%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 127,
+    "sample": 50,
+    "strict_in_sample": 2,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "calligraphy": {
+    "url": "https://archive.org/advancedsearch.php?q=%28calligraphy%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 23,
+    "sample": 23,
+    "strict_in_sample": 5,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "candle flame": {
+    "url": "https://archive.org/advancedsearch.php?q=%28candle+flame%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 17,
+    "sample": 17,
+    "strict_in_sample": 14,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "Indochine 1900": {
+    "url": "https://archive.org/advancedsearch.php?q=%28Indochine+1900%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   },
+   "Tonkin": {
+    "url": "https://archive.org/advancedsearch.php?q=%28Tonkin%29+AND+mediatype%3Amovies+AND+%28licenseurl%3A%2Apublicdomain%2A+OR+licenseurl%3A%2Aby-sa%2A+OR+licenseurl%3A%2Alicenses%5C%2Fby%5C%2F%2A%29+AND+-collection%3Aprelinger&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 23,
+    "sample": 23,
+    "strict_in_sample": 2,
+    "licence_filter": "licenseurl PD/CC BY/BY-SA, trừ Prelinger (tự khai)"
+   }
+  },
+  "ia_universal_newsreels": {
+   "buddhist monk": {
+    "url": "https://archive.org/advancedsearch.php?q=%28buddhist+monk%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "temple incense": {
+    "url": "https://archive.org/advancedsearch.php?q=%28temple+incense%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "lotus pond": {
+    "url": "https://archive.org/advancedsearch.php?q=%28lotus+pond%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "misty mountain": {
+    "url": "https://archive.org/advancedsearch.php?q=%28misty+mountain%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "vietnam village": {
+    "url": "https://archive.org/advancedsearch.php?q=%28vietnam+village%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 3,
+    "sample": 3,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "rice field vietnam": {
+    "url": "https://archive.org/advancedsearch.php?q=%28rice+field+vietnam%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "roof tiles rain": {
+    "url": "https://archive.org/advancedsearch.php?q=%28roof+tiles+rain%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "lunar new year": {
+    "url": "https://archive.org/advancedsearch.php?q=%28lunar+new+year%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "calligraphy": {
+    "url": "https://archive.org/advancedsearch.php?q=%28calligraphy%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "candle flame": {
+    "url": "https://archive.org/advancedsearch.php?q=%28candle+flame%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "Indochine 1900": {
+    "url": "https://archive.org/advancedsearch.php?q=%28Indochine+1900%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   },
+   "Tonkin": {
+    "url": "https://archive.org/advancedsearch.php?q=%28Tonkin%29+AND+mediatype%3Amovies+AND+collection%3Auniversal_newsreels&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 1,
+    "sample": 1,
+    "strict_in_sample": 0,
+    "licence_filter": "PD (Universal tặng 1976)"
+   }
+  },
+  "ia_fedflix": {
+   "buddhist monk": {
+    "url": "https://archive.org/advancedsearch.php?q=%28buddhist+monk%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "temple incense": {
+    "url": "https://archive.org/advancedsearch.php?q=%28temple+incense%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "lotus pond": {
+    "url": "https://archive.org/advancedsearch.php?q=%28lotus+pond%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "misty mountain": {
+    "url": "https://archive.org/advancedsearch.php?q=%28misty+mountain%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 1,
+    "sample": 1,
+    "strict_in_sample": 0,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "vietnam village": {
+    "url": "https://archive.org/advancedsearch.php?q=%28vietnam+village%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 24,
+    "sample": 24,
+    "strict_in_sample": 7,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "rice field vietnam": {
+    "url": "https://archive.org/advancedsearch.php?q=%28rice+field+vietnam%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 6,
+    "sample": 6,
+    "strict_in_sample": 0,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "roof tiles rain": {
+    "url": "https://archive.org/advancedsearch.php?q=%28roof+tiles+rain%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "lunar new year": {
+    "url": "https://archive.org/advancedsearch.php?q=%28lunar+new+year%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 1,
+    "sample": 1,
+    "strict_in_sample": 1,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "calligraphy": {
+    "url": "https://archive.org/advancedsearch.php?q=%28calligraphy%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 1,
+    "sample": 1,
+    "strict_in_sample": 0,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "candle flame": {
+    "url": "https://archive.org/advancedsearch.php?q=%28candle+flame%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "Indochine 1900": {
+    "url": "https://archive.org/advancedsearch.php?q=%28Indochine+1900%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "US Gov works (FedFlix)"
+   },
+   "Tonkin": {
+    "url": "https://archive.org/advancedsearch.php?q=%28Tonkin%29+AND+mediatype%3Amovies+AND+collection%3AFedFlix&rows=50&output=json&fl%5B%5D=title&fl[]=licenseurl",
+    "http": 200,
+    "total": 14,
+    "sample": 14,
+    "strict_in_sample": 12,
+    "licence_filter": "US Gov works (FedFlix)"
+   }
+  },
+  "europeana_open_video": {
+   "buddhist monk": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=buddhist+monk&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "temple incense": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=temple+incense&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "lotus pond": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=lotus+pond&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "misty mountain": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=misty+mountain&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "vietnam village": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=vietnam+village&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "rice field vietnam": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=rice+field+vietnam&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "roof tiles rain": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=roof+tiles+rain&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "lunar new year": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=lunar+new+year&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "calligraphy": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=calligraphy&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 2,
+    "sample": 2,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "candle flame": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=candle+flame&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "Indochine 1900": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=Indochine+1900&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   },
+   "Tonkin": {
+    "url": "https://api.europeana.eu/record/v2/search.json?wskey=api2demo&query=Tonkin&qf=TYPE%3AVIDEO&reusability=open&rows=50",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "reusability=open (PD, CC0, CC BY, CC BY-SA)"
+   }
+  },
+  "mixkit": {
+   "buddhist monk": {
+    "url": "https://mixkit.co/free-stock-video/discover/buddhist-monk/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/buddhist-monk/",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "temple incense": {
+    "url": "https://mixkit.co/free-stock-video/discover/temple-incense/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/temple-incense/",
+    "http": 200,
+    "total": 1,
+    "sample": 1,
+    "strict_in_sample": 1,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "lotus pond": {
+    "url": "https://mixkit.co/free-stock-video/discover/lotus-pond/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/lotus-pond/",
+    "http": 200,
+    "total": 3,
+    "sample": 3,
+    "strict_in_sample": 2,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "misty mountain": {
+    "url": "https://mixkit.co/free-stock-video/discover/misty-mountain/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/misty-mountain/",
+    "http": 200,
+    "total": 20,
+    "sample": 20,
+    "strict_in_sample": 15,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "vietnam village": {
+    "url": "https://mixkit.co/free-stock-video/discover/vietnam-village/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/vietnam-village/",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "rice field vietnam": {
+    "url": "https://mixkit.co/free-stock-video/discover/rice-field-vietnam/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/rice-field-vietnam/",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "roof tiles rain": {
+    "url": "https://mixkit.co/free-stock-video/discover/roof-tiles-rain/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/roof-tiles-rain/",
+    "http": 200,
+    "total": 2,
+    "sample": 2,
+    "strict_in_sample": 1,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "lunar new year": {
+    "url": "https://mixkit.co/free-stock-video/discover/lunar-new-year/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/lunar-new-year/",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "calligraphy": {
+    "url": "https://mixkit.co/free-stock-video/discover/calligraphy/",
+    "resolved": "https://mixkit.co/free-stock-video/calligraphy/",
+    "http": 200,
+    "total": 22,
+    "sample": 22,
+    "strict_in_sample": 21,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "candle flame": {
+    "url": "https://mixkit.co/free-stock-video/discover/candle-flame/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/candle-flame/",
+    "http": 200,
+    "total": 34,
+    "sample": 34,
+    "strict_in_sample": 27,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "Indochine 1900": {
+    "url": "https://mixkit.co/free-stock-video/discover/indochine-1900/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/indochine-1900/",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   },
+   "Tonkin": {
+    "url": "https://mixkit.co/free-stock-video/discover/tonkin/",
+    "resolved": "https://mixkit.co/free-stock-video/discover/tonkin/",
+    "http": 200,
+    "total": 0,
+    "sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "all Mixkit Stock Video Free License"
+   }
+  },
+  "coverr": {
+   "buddhist monk": {
+    "url": "https://coverr.co/s?q=buddhist+monk",
+    "http": 200,
+    "total": 100,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 36,
+    "ai_in_sample": 2,
+    "premium_in_sample": 16,
+    "strict_in_sample": 0,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "temple incense": {
+    "url": "https://coverr.co/s?q=temple+incense",
+    "http": 200,
+    "total": 18,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 18,
+    "ai_in_sample": 0,
+    "premium_in_sample": 0,
+    "strict_in_sample": 4,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "lotus pond": {
+    "url": "https://coverr.co/s?q=lotus+pond",
+    "http": 200,
+    "total": 22,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 22,
+    "ai_in_sample": 1,
+    "premium_in_sample": 2,
+    "strict_in_sample": 3,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "misty mountain": {
+    "url": "https://coverr.co/s?q=misty+mountain",
+    "http": 200,
+    "total": 21,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 21,
+    "ai_in_sample": 0,
+    "premium_in_sample": 0,
+    "strict_in_sample": 21,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "vietnam village": {
+    "url": "https://coverr.co/s?q=vietnam+village",
+    "http": 200,
+    "total": 6,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 6,
+    "ai_in_sample": 0,
+    "premium_in_sample": 0,
+    "strict_in_sample": 1,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "rice field vietnam": {
+    "url": "https://coverr.co/s?q=rice+field+vietnam",
+    "http": 200,
+    "total": 3,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 3,
+    "ai_in_sample": 0,
+    "premium_in_sample": 0,
+    "strict_in_sample": 3,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "roof tiles rain": {
+    "url": "https://coverr.co/s?q=roof+tiles+rain",
+    "http": 200,
+    "total": 21,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 20,
+    "ai_in_sample": 1,
+    "premium_in_sample": 0,
+    "strict_in_sample": 2,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "lunar new year": {
+    "url": "https://coverr.co/s?q=lunar+new+year",
+    "http": 200,
+    "total": 1,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 1,
+    "ai_in_sample": 0,
+    "premium_in_sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "calligraphy": {
+    "url": "https://coverr.co/s?q=calligraphy",
+    "http": 200,
+    "total": 100,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 36,
+    "ai_in_sample": 0,
+    "premium_in_sample": 12,
+    "strict_in_sample": 0,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "candle flame": {
+    "url": "https://coverr.co/s?q=candle+flame",
+    "http": 200,
+    "total": 59,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 36,
+    "ai_in_sample": 1,
+    "premium_in_sample": 0,
+    "strict_in_sample": 15,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "Indochine 1900": {
+    "url": "https://coverr.co/s?q=Indochine+1900",
+    "http": 200,
+    "total": 0,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 0,
+    "ai_in_sample": 0,
+    "premium_in_sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   },
+   "Tonkin": {
+    "url": "https://coverr.co/s?q=Tonkin",
+    "http": 200,
+    "total": 0,
+    "total_note": "Algolia, 100 = trần hiển thị",
+    "sample": 0,
+    "ai_in_sample": 0,
+    "premium_in_sample": 0,
+    "strict_in_sample": 0,
+    "licence_filter": "non-AI, non-premium; strict = title+desc match"
+   }
+  },
+  "pixabay_web": {
+   "buddhist monk": {
+    "url": "https://pixabay.com/videos/search/buddhist%20monk/",
+    "http": 200,
+    "total_text": "214+",
+    "total": 214,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "temple incense": {
+    "url": "https://pixabay.com/videos/search/temple%20incense/",
+    "http": 200,
+    "total_text": "781+",
+    "total": 781,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "lotus pond": {
+    "url": "https://pixabay.com/videos/search/lotus%20pond/",
+    "http": 200,
+    "total_text": "2,111+",
+    "total": 2111,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "misty mountain": {
+    "url": "https://pixabay.com/videos/search/misty%20mountain/",
+    "http": 200,
+    "total_text": "11,579+",
+    "total": 11579,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "vietnam village": {
+    "url": "https://pixabay.com/videos/search/vietnam%20village/",
+    "http": 200,
+    "total_text": "2,409+",
+    "total": 2409,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "rice field vietnam": {
+    "url": "https://pixabay.com/videos/search/rice%20field%20vietnam/",
+    "http": 200,
+    "total_text": "5,684+",
+    "total": 5684,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "roof tiles rain": {
+    "url": "https://pixabay.com/videos/search/roof%20tiles%20rain/",
+    "http": 200,
+    "total_text": "4,006+",
+    "total": 4006,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "lunar new year": {
+    "url": "https://pixabay.com/videos/search/lunar%20new%20year/",
+    "http": 200,
+    "total_text": "2,131+",
+    "total": 2131,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "calligraphy": {
+    "url": "https://pixabay.com/videos/search/calligraphy/",
+    "http": 200,
+    "total_text": "183+",
+    "total": 183,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "candle flame": {
+    "url": "https://pixabay.com/videos/search/candle%20flame/",
+    "http": 200,
+    "total_text": "2,755+",
+    "total": 2755,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "Indochine 1900": {
+    "url": "https://pixabay.com/videos/search/Indochine%201900/",
+    "http": 200,
+    "total_text": "2+ (heading 'Indochina 1900')",
+    "total": 2,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   },
+   "Tonkin": {
+    "url": "https://pixabay.com/videos/search/Tonkin/",
+    "http": 200,
+    "total_text": "2+ (heading 'Tolkien' — tự sửa chính tả)",
+    "total": 2,
+    "method": "WebFetch heading (curl bị Cloudflare 403; API cần key miễn phí)"
+   }
+  },
+  "vecteezy_web": {
+   "buddhist monk": {
+    "url": "https://www.vecteezy.com/free-videos/buddhist-monk",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "temple incense": {
+    "url": "https://www.vecteezy.com/free-videos/temple-incense",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "lotus pond": {
+    "url": "https://www.vecteezy.com/free-videos/lotus-pond",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "misty mountain": {
+    "url": "https://www.vecteezy.com/free-videos/misty-mountain",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "vietnam village": {
+    "url": "https://www.vecteezy.com/free-videos/vietnam-village",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "rice field vietnam": {
+    "url": "https://www.vecteezy.com/free-videos/rice-field-vietnam",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "roof tiles rain": {
+    "url": "https://www.vecteezy.com/free-videos/roof-tiles-rain",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "lunar new year": {
+    "url": "https://www.vecteezy.com/free-videos/lunar-new-year",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "calligraphy": {
+    "url": "https://www.vecteezy.com/free-videos/calligraphy",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "candle flame": {
+    "url": "https://www.vecteezy.com/free-videos/candle-flame",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "Indochine 1900": {
+    "url": "https://www.vecteezy.com/free-videos/indochine-1900",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "Tonkin": {
+    "url": "https://www.vecteezy.com/free-videos/tonkin",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   }
+  },
+  "videezy_web": {
+   "buddhist monk": {
+    "url": "https://www.videezy.com/free-video/buddhist-monk",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "temple incense": {
+    "url": "https://www.videezy.com/free-video/temple-incense",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "lotus pond": {
+    "url": "https://www.videezy.com/free-video/lotus-pond",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "misty mountain": {
+    "url": "https://www.videezy.com/free-video/misty-mountain",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "vietnam village": {
+    "url": "https://www.videezy.com/free-video/vietnam-village",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "rice field vietnam": {
+    "url": "https://www.videezy.com/free-video/rice-field-vietnam",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "roof tiles rain": {
+    "url": "https://www.videezy.com/free-video/roof-tiles-rain",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "lunar new year": {
+    "url": "https://www.videezy.com/free-video/lunar-new-year",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "calligraphy": {
+    "url": "https://www.videezy.com/free-video/calligraphy",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "candle flame": {
+    "url": "https://www.videezy.com/free-video/candle-flame",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "Indochine 1900": {
+    "url": "https://www.videezy.com/free-video/indochine-1900",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "Tonkin": {
+    "url": "https://www.videezy.com/free-video/tonkin",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   }
+  },
+  "loc_film_and_videos": {
+   "buddhist monk": {
+    "url": "https://www.loc.gov/film-and-videos/?q=buddhist+monk",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "temple incense": {
+    "url": "https://www.loc.gov/film-and-videos/?q=temple+incense",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "lotus pond": {
+    "url": "https://www.loc.gov/film-and-videos/?q=lotus+pond",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "misty mountain": {
+    "url": "https://www.loc.gov/film-and-videos/?q=misty+mountain",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "vietnam village": {
+    "url": "https://www.loc.gov/film-and-videos/?q=vietnam+village",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "rice field vietnam": {
+    "url": "https://www.loc.gov/film-and-videos/?q=rice+field+vietnam",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "roof tiles rain": {
+    "url": "https://www.loc.gov/film-and-videos/?q=roof+tiles+rain",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "lunar new year": {
+    "url": "https://www.loc.gov/film-and-videos/?q=lunar+new+year",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "calligraphy": {
+    "url": "https://www.loc.gov/film-and-videos/?q=calligraphy",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "candle flame": {
+    "url": "https://www.loc.gov/film-and-videos/?q=candle+flame",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "Indochine 1900": {
+    "url": "https://www.loc.gov/film-and-videos/?q=Indochine+1900",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   },
+   "Tonkin": {
+    "url": "https://www.loc.gov/film-and-videos/?q=Tonkin",
+    "http": 403,
+    "total": null,
+    "note": "FAILED: Cloudflare/anti-bot 403 cho curl và WebFetch"
+   }
+  },
+  "videvo_web": {
+   "buddhist monk": {
+    "url": "https://www.videvo.net/search/?q=buddhist+monk",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "temple incense": {
+    "url": "https://www.videvo.net/search/?q=temple+incense",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "lotus pond": {
+    "url": "https://www.videvo.net/search/?q=lotus+pond",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "misty mountain": {
+    "url": "https://www.videvo.net/search/?q=misty+mountain",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "vietnam village": {
+    "url": "https://www.videvo.net/search/?q=vietnam+village",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "rice field vietnam": {
+    "url": "https://www.videvo.net/search/?q=rice+field+vietnam",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "roof tiles rain": {
+    "url": "https://www.videvo.net/search/?q=roof+tiles+rain",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "lunar new year": {
+    "url": "https://www.videvo.net/search/?q=lunar+new+year",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "calligraphy": {
+    "url": "https://www.videvo.net/search/?q=calligraphy",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "candle flame": {
+    "url": "https://www.videvo.net/search/?q=candle+flame",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "Indochine 1900": {
+    "url": "https://www.videvo.net/search/?q=Indochine+1900",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   },
+   "Tonkin": {
+    "url": "https://www.videvo.net/search/?q=Tonkin",
+    "http": 301,
+    "redirect": "https://www.freepik.com/videos",
+    "total": null,
+    "note": "Videvo đã chuyển hướng toàn bộ sang Freepik"
+   }
+  }
+ },
+ "mixkit_single_word_tags": {
+  "monk": {
+   "url": "https://mixkit.co/free-stock-video/discover/monk/",
+   "resolved": "https://mixkit.co/free-stock-video/monk/",
+   "total": 4,
+   "strict": 3
+  },
+  "buddha": {
+   "url": "https://mixkit.co/free-stock-video/discover/buddha/",
+   "resolved": "https://mixkit.co/free-stock-video/buddha/",
+   "total": 31,
+   "strict": 15
+  },
+  "temple": {
+   "url": "https://mixkit.co/free-stock-video/discover/temple/",
+   "resolved": "https://mixkit.co/free-stock-video/temple/",
+   "total": 164,
+   "strict": 79
+  },
+  "incense": {
+   "url": "https://mixkit.co/free-stock-video/discover/incense/",
+   "resolved": "https://mixkit.co/free-stock-video/discover/incense/",
+   "total": 141,
+   "strict": 7
+  },
+  "lotus": {
+   "url": "https://mixkit.co/free-stock-video/discover/lotus/",
+   "resolved": "https://mixkit.co/free-stock-video/lotus/",
+   "total": 16,
+   "strict": 10
+  },
+  "mist": {
+   "url": "https://mixkit.co/free-stock-video/discover/mist/",
+   "resolved": "https://mixkit.co/free-stock-video/mist/",
+   "total": 340,
+   "strict": 110
+  },
+  "fog": {
+   "url": "https://mixkit.co/free-stock-video/discover/fog/",
+   "resolved": "https://mixkit.co/free-stock-video/fog/",
+   "total": 215,
+   "strict": 87
+  },
+  "village": {
+   "url": "https://mixkit.co/free-stock-video/discover/village/",
+   "resolved": "https://mixkit.co/free-stock-video/village/",
+   "total": 157,
+   "strict": 112
+  },
+  "rice": {
+   "url": "https://mixkit.co/free-stock-video/discover/rice/",
+   "resolved": "https://mixkit.co/free-stock-video/rice/",
+   "total": 40,
+   "strict": 22
+  },
+  "rain": {
+   "url": "https://mixkit.co/free-stock-video/discover/rain/",
+   "resolved": "https://mixkit.co/free-stock-video/rain/",
+   "total": 335,
+   "strict": 229
+  },
+  "lantern": {
+   "url": "https://mixkit.co/free-stock-video/discover/lantern/",
+   "resolved": "https://mixkit.co/free-stock-video/lantern/",
+   "total": 60,
+   "strict": 47
+  },
+  "candle": {
+   "url": "https://mixkit.co/free-stock-video/discover/candle/",
+   "resolved": "https://mixkit.co/free-stock-video/candle/",
+   "total": 325,
+   "strict": 190
+  },
+  "river": {
+   "url": "https://mixkit.co/free-stock-video/discover/river/",
+   "resolved": "https://mixkit.co/free-stock-video/river/",
+   "total": 216,
+   "strict": 116
+  },
+  "mountain": {
+   "url": "https://mixkit.co/free-stock-video/discover/mountain/",
+   "resolved": "https://mixkit.co/free-stock-video/mountain/",
+   "total": 720,
+   "strict": 384
+  },
+  "forest": {
+   "url": "https://mixkit.co/free-stock-video/discover/forest/",
+   "resolved": "https://mixkit.co/free-stock-video/forest/",
+   "total": 720,
+   "strict": 322
+  }
+ },
+ "mixkit_licence_sample": {
+  "buddha": {
+   "n": 20,
+   "free": 0,
+   "restricted": 20,
+   "items": [
+    {
+     "slug": "buddha-carved-into-a-hill-13739",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/buddha-carved-into-a-hill-13739/"
+    },
+    {
+     "slug": "zoom-out-of-a-buddha-in-vietnam-46229",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/zoom-out-of-a-buddha-in-vietnam-46229/"
+    },
+    {
+     "slug": "slowly-rotating-buddha-statue-on-a-red-background-45391",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/slowly-rotating-buddha-statue-on-a-red-background-45391/"
+    },
+    {
+     "slug": "buddha-carved-into-the-mountain-17092",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/buddha-carved-into-the-mountain-17092/"
+    },
+    {
+     "slug": "stone-carved-buddha-god-in-cambodia-46231",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/stone-carved-buddha-god-in-cambodia-46231/"
+    },
+    {
+     "slug": "buddha-face-from-a-metal-statue-34632",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/buddha-face-from-a-metal-statue-34632/"
+    },
+    {
+     "slug": "buddhism-statues-in-a-lake-11188",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/buddhism-statues-in-a-lake-11188/"
+    },
+    {
+     "slug": "buddha-temple-in-the-middle-of-the-mountains-20187",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/buddha-temple-in-the-middle-of-the-mountains-20187/"
+    },
+    {
+     "slug": "man-praying-to-candle-lit-buddha-12906",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/man-praying-to-candle-lit-buddha-12906/"
+    },
+    {
+     "slug": "two-monks-kneeling-behind-golden-buddha-12905",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/two-monks-kneeling-behind-golden-buddha-12905/"
+    },
+    {
+     "slug": "headshot-of-a-buddha-statue-46112",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/headshot-of-a-buddha-statue-46112/"
+    },
+    {
+     "slug": "low-view-of-a-buddhist-temple-34606",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/low-view-of-a-buddhist-temple-34606/"
+    },
+    {
+     "slug": "buddha-statue-in-the-garden-of-a-japanese-temple-46230",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/buddha-statue-in-the-garden-of-a-japanese-temple-46230/"
+    },
+    {
+     "slug": "mature-asian-woman-posing-outside-a-buddhist-temple-47717",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/mature-asian-woman-posing-outside-a-buddhist-temple-47717/"
+    },
+    {
+     "slug": "woman-praying-at-the-entrance-of-a-buddhist-temple-46228",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/woman-praying-at-the-entrance-of-a-buddhist-temple-46228/"
+    },
+    {
+     "slug": "big-buddha-monument-with-flags-7388",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/big-buddha-monument-with-flags-7388/"
+    },
+    {
+     "slug": "buddha-monument-on-the-top-of-a-hill-7040",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/buddha-monument-on-the-top-of-a-hill-7040/"
+    },
+    {
+     "slug": "woman-performing-thai-buddhist-massage-12966",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/woman-performing-thai-buddhist-massage-12966/"
+    },
+    {
+     "slug": "woman-sitting-over-a-window-in-a-buddhist-temple-46390",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/woman-sitting-over-a-window-in-a-buddhist-temple-46390/"
+    },
+    {
+     "slug": "woman-outside-of-a-buddhist-temple-46227",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/woman-outside-of-a-buddhist-temple-46227/"
+    }
+   ]
+  },
+  "temple": {
+   "n": 20,
+   "free": 7,
+   "restricted": 13,
+   "items": [
+    {
+     "slug": "kyoto-buddhist-temple-and-tourism-20076",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/kyoto-buddhist-temple-and-tourism-20076/"
+    },
+    {
+     "slug": "ancient-temple-time-lapse-11072",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/ancient-temple-time-lapse-11072/"
+    },
+    {
+     "slug": "sensoji-shrine-in-tokyo-japan-4403",
+     "license": "free",
+     "page": "https://mixkit.co/free-stock-video/sensoji-shrine-in-tokyo-japan-4403/"
+    },
+    {
+     "slug": "facade-of-the-expiatory-temple-of-sagrat-cor-in-barcelona-4439",
+     "license": "free",
+     "page": "https://mixkit.co/free-stock-video/facade-of-the-expiatory-temple-of-sagrat-cor-in-barcelona-4439/"
+    },
+    {
+     "slug": "asian-temple-roof-decoration-11123",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/asian-temple-roof-decoration-11123/"
+    },
+    {
+     "slug": "entrance-of-the-senso-ji-shrine-in-tokyo-4404",
+     "license": "free",
+     "page": "https://mixkit.co/free-stock-video/entrance-of-the-senso-ji-shrine-in-tokyo-4404/"
+    },
+    {
+     "slug": "entrance-to-the-senso-ji-shrine-in-tokyo-japan-from-4405",
+     "license": "free",
+     "page": "https://mixkit.co/free-stock-video/entrance-to-the-senso-ji-shrine-in-tokyo-japan-from-4405/"
+    },
+    {
+     "slug": "great-hieroglyphics-on-a-temple-in-egypt-45400",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/great-hieroglyphics-on-a-temple-in-egypt-45400/"
+    },
+    {
+     "slug": "travelling-between-the-great-pillars-of-an-egyptian-temple-45397",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/travelling-between-the-great-pillars-of-an-egyptian-temple-45397/"
+    },
+    {
+     "slug": "ruins-of-the-temple-of-segesta-in-sicily-in-greece-4402",
+     "license": "free",
+     "page": "https://mixkit.co/free-stock-video/ruins-of-the-temple-of-segesta-in-sicily-in-greece-4402/"
+    },
+    {
+     "slug": "temple-in-madrid-4146",
+     "license": "free",
+     "page": "https://mixkit.co/free-stock-video/temple-in-madrid-4146/"
+    },
+    {
+     "slug": "towering-temple-ruins-of-egypt-against-a-blue-sky-45399",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/towering-temple-ruins-of-egypt-against-a-blue-sky-45399/"
+    },
+    {
+     "slug": "large-carvings-of-egyptian-gods-on-temple-ruins-45402",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/large-carvings-of-egyptian-gods-on-temple-ruins-45402/"
+    },
+    {
+     "slug": "kyoto-historic-temple-building-20164",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/kyoto-historic-temple-building-20164/"
+    },
+    {
+     "slug": "japanese-temple-entrance-time-lapse-20078",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/japanese-temple-entrance-time-lapse-20078/"
+    },
+    {
+     "slug": "ancient-ruins-of-an-excavated-temple-in-egypt-45021",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/ancient-ruins-of-an-excavated-temple-in-egypt-45021/"
+    },
+    {
+     "slug": "the-entrance-of-the-sagrat-cor-temple-in-barcelona-4441",
+     "license": "free",
+     "page": "https://mixkit.co/free-stock-video/the-entrance-of-the-sagrat-cor-temple-in-barcelona-4441/"
+    },
+    {
+     "slug": "old-temple-in-kyoto-with-tourist-on-the-stairs-20168",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/old-temple-in-kyoto-with-tourist-on-the-stairs-20168/"
+    },
+    {
+     "slug": "extravagant-ancient-temple-of-egypt-featuring-egyptian-gods-45022",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/extravagant-ancient-temple-of-egypt-featuring-egyptian-gods-45022/"
+    },
+    {
+     "slug": "buddha-temple-in-the-middle-of-the-mountains-20187",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/buddha-temple-in-the-middle-of-the-mountains-20187/"
+    }
+   ]
+  },
+  "lotus": {
+   "n": 10,
+   "free": 0,
+   "restricted": 10,
+   "items": [
+    {
+     "slug": "lotus-flowers-and-ducks-on-a-calm-lake-14003",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/lotus-flowers-and-ducks-on-a-calm-lake-14003/"
+    },
+    {
+     "slug": "bee-feeding-on-a-lotus-flower-12434",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/bee-feeding-on-a-lotus-flower-12434/"
+    },
+    {
+     "slug": "beautiful-lotus-flower-in-a-lake-12436",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/beautiful-lotus-flower-in-a-lake-12436/"
+    },
+    {
+     "slug": "pink-lotus-flower-in-a-lake-close-up-12440",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/pink-lotus-flower-in-a-lake-close-up-12440/"
+    },
+    {
+     "slug": "white-lotus-flower-in-a-pond-with-floating-leaves-18733",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/white-lotus-flower-in-a-pond-with-floating-leaves-18733/"
+    },
+    {
+     "slug": "lotus-flower-floating-in-a-pond-12435",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/lotus-flower-floating-in-a-pond-12435/"
+    },
+    {
+     "slug": "lotus-flowers-and-leaves-in-a-lake-19503",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/lotus-flowers-and-leaves-in-a-lake-19503/"
+    },
+    {
+     "slug": "lotus-flowers-on-a-lake-12441",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/lotus-flowers-on-a-lake-12441/"
+    },
+    {
+     "slug": "exotic-bird-swimming-among-lotus-flowers-in-a-lake-12437",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/exotic-bird-swimming-among-lotus-flowers-in-a-lake-12437/"
+    },
+    {
+     "slug": "lotus-flower-and-green-leaves-floating-12439",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/lotus-flower-and-green-leaves-floating-12439/"
+    }
+   ]
+  },
+  "monk": {
+   "n": 3,
+   "free": 1,
+   "restricted": 2,
+   "items": [
+    {
+     "slug": "monk-carrying-a-child-depicted-in-the-stained-glass-window-22719",
+     "license": "free",
+     "page": "https://mixkit.co/free-stock-video/monk-carrying-a-child-depicted-in-the-stained-glass-window-22719/"
+    },
+    {
+     "slug": "monks-walking-through-the-snow-20808",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/monks-walking-through-the-snow-20808/"
+    },
+    {
+     "slug": "two-monks-kneeling-behind-golden-buddha-12905",
+     "license": "restricted",
+     "page": "https://mixkit.co/free-stock-video/two-monks-kneeling-behind-golden-buddha-12905/"
+    }
+   ]
+  }
+ },
+ "notes": {
+  "strict": "số kết quả trong mẫu trả về (≤50, Mixkit = toàn bộ) có tiêu đề/slug khớp từ khoá chủ đề — thước đo độ đúng chủ đề, không phải số dùng được",
+  "coverr_total": "Algolia; 100 = trần hiển thị, độ khớp thấp (tìm theo nghĩa)",
+  "ia_selfdeclared": "licenseurl do người tải tự khai: mẫu 'buddhist monk' toàn phim kung fu 1984 gắn PD, bản rip mirrortube — KHÔNG tin được",
+  "europeana": "khoá api2demo là khoá demo công khai trong tài liệu Europeana; reusability=open"
+ }
+}

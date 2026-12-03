@@ -1,0 +1,301 @@
+{
+ "_note": "Sinh bởi media_plan.cmd_fill ở origin/main 6547a6e (trước PR ảnh tĩnh cộng đồng 03/12); test_media_plan_backcompat so khớp.",
+ "beats": [
+  {
+   "b": 10,
+   "community_miss": null,
+   "fill_note": null,
+   "source": "public",
+   "via": "image"
+  },
+  {
+   "b": 15,
+   "community_miss": null,
+   "fill_note": null,
+   "source": "hf",
+   "via": "scene"
+  },
+  {
+   "b": 20,
+   "community_miss": null,
+   "fill_note": null,
+   "source": "reuse",
+   "via": "crop"
+  },
+  {
+   "b": 24,
+   "community_miss": null,
+   "fill_note": null,
+   "source": "public",
+   "via": "image"
+  },
+  {
+   "b": 28,
+   "community_miss": null,
+   "fill_note": "public/image không gắn được -> reuse/estab",
+   "source": "reuse",
+   "via": "estab"
+  }
+ ],
+ "chapter_bg": null,
+ "media": {
+  "1": {
+   "beat": 1,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b001.png",
+   "role": "ESTAB",
+   "transition_in": "cut"
+  },
+  "10": {
+   "beat": 10,
+   "cine": {
+    "cam": "pan_right"
+   },
+   "kind": "museum",
+   "layout": "full",
+   "rebalance": "public/image",
+   "ref": "met:5",
+   "role": "INSERT",
+   "title": "Bình gốm",
+   "transition_in": "cut",
+   "year": 1700
+  },
+  "11": {
+   "beat": 11,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b011.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "12": {
+   "beat": 12,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b012.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "13": {
+   "beat": 13,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b013.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "14": {
+   "beat": 14,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b014.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "16": {
+   "beat": 16,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b016.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "17": {
+   "beat": 17,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b017.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "18": {
+   "beat": 18,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b018.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "19": {
+   "beat": 19,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b019.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "2": {
+   "beat": 2,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b002.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "20": {
+   "beat": 20,
+   "cine": {
+    "cam": "push_in"
+   },
+   "crop": [
+    0.5,
+    0.35,
+    0.62
+   ],
+   "kind": "local",
+   "layout": "full",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b002.png",
+   "rebalance": "reuse/crop",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "21": {
+   "beat": 21,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b021.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "22": {
+   "beat": 22,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b022.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "23": {
+   "beat": 23,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b023.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "24": {
+   "beat": 24,
+   "by": true,
+   "cine": {
+    "cam": "pan_left"
+   },
+   "file": "File:Hanoi 1900.jpg",
+   "kind": "commons",
+   "layout": "full",
+   "rebalance": "public/image",
+   "role": "INSERT",
+   "transition_in": "cut"
+  },
+  "25": {
+   "beat": 25,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b025.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "26": {
+   "beat": 26,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b026.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "27": {
+   "beat": 27,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b027.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "28": {
+   "beat": 28,
+   "cine": {
+    "cam": "pan_left"
+   },
+   "crop": [
+    0.5,
+    0.5,
+    0.7
+   ],
+   "kind": "local",
+   "layout": "full",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b001.png",
+   "rebalance": "reuse/estab",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "29": {
+   "beat": 29,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b029.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "3": {
+   "beat": 3,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b003.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "30": {
+   "beat": 30,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b030.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "4": {
+   "beat": 4,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b004.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "5": {
+   "beat": 5,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b005.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "6": {
+   "beat": 6,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b006.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "7": {
+   "beat": 7,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b007.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "8": {
+   "beat": 8,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b008.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  },
+  "9": {
+   "beat": 9,
+   "kind": "local",
+   "path": "output/cl_staging/long/research/ai_media/fs_bc/ai_b009.png",
+   "role": "CHAR",
+   "transition_in": "cut"
+  }
+ },
+ "rc": 0,
+ "rebalance": {
+  "ai_slack": 0,
+  "caps": {
+   "hf": 0.25,
+   "pdvideo": 0.05,
+   "pexels": 0.28,
+   "pexels_video": 0.15,
+   "public": 0.15,
+   "reuse": 0.2,
+   "text": 0.09
+  },
+  "clip_fallback": {},
+  "kept": [],
+  "profile": "fs"
+ },
+ "visuals": {
+  "15": {
+   "scene": "house",
+   "type": "illus"
+  }
+ }
+}

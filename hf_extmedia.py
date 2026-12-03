@@ -5,7 +5,7 @@ Port motion/long/media_search.py của Youtube_Creator_V2 (04/10/2026) — chỉ
 - wellcome  : tranh/ảnh Ấn Độ, Trung Hoa thế kỷ 18-19 (nghệ nhân, lễ hội, y học cổ) — IIIF.
 - artic     : Art Institute of Chicago, tác phẩm phạm vi công cộng (CC0) — tượng Phật, tranh Á Đông — IIIF.
 - europeana : bảo tàng/lưu trữ châu Âu (Tropenmuseum, KITLV...) — ảnh Đông Dương đầu thế kỷ 20. Khoá miễn phí
-              EUROPEANA_KEY (không có thì dùng khoá demo api2demo, giới hạn thấp).
+              EUROPEANA_KEY trong video_tool_clone/.env (stock_image.env_key; không có thì khoá demo api2demo).
 
     python hf_extmedia.py search "pagoda tonkin"            # in ứng viên (ref, giấy phép, tiêu đề)
     media trong plan: {"kind": "ext", "ref": "europeana:/2048128/618564", "tagged": true}
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import re
 import sys
 import time
@@ -42,6 +41,12 @@ def _get(url: str, tries: int = 4) -> bytes:
                 raise
             time.sleep(3 * (k + 1) + (6 if "429" in str(e) else 0))
     raise RuntimeError("unreachable")
+
+
+def _eu_key() -> str:
+    """Khoá Europeana: `EUROPEANA_KEY` trong video_tool_clone/.env (hoặc biến môi trường), không có thì khoá demo."""
+    import stock_image  # noqa: PLC0415
+    return stock_image.env_key("EUROPEANA_KEY") or "api2demo"
 
 
 def _json(url: str, **params) -> dict:
@@ -90,7 +95,9 @@ def _europeana(i: dict) -> dict | None:
             "full": full, "page": i.get("guid") or "", "provider": prov}
 
 
-def search(q: str, srcs: tuple[str, ...] = ("wellcome", "artic", "europeana"), limit: int = 15) -> list[dict]:
+def search(q: str, srcs: tuple[str, ...] = ("wellcome", "artic", "europeana"), limit: int = 15,
+           strict: bool = False) -> list[dict]:
+    """Gộp các kho. Mặc định nuốt lỗi từng kho (in ra); `strict=True` ném lỗi cho `source_capacity.guard`."""
     out = []
     for s in srcs:
         try:
@@ -101,11 +108,14 @@ def search(q: str, srcs: tuple[str, ...] = ("wellcome", "artic", "europeana"), l
                 d = _json("https://api.artic.edu/api/v1/artworks/search", q=q, limit=40, fields="id,title,image_id,artist_display,is_public_domain")
                 rows = [_artic(i) for i in d.get("data", [])]
             else:
-                d = _json("https://api.europeana.eu/record/v2/search.json", wskey=os.environ.get("EUROPEANA_KEY", "api2demo"), query=q,
+                d = _json("https://api.europeana.eu/record/v2/search.json", wskey=_eu_key(), query=q,
                           reusability="open", media="true", qf="TYPE:IMAGE", rows=40, profile="rich")
                 rows = [_europeana(i) for i in d.get("items", [])]
         except Exception as e:  # noqa: BLE001 -- một kho lỗi không chặn các kho khác
-            print(f"{s} lỗi: {e}")
+            if strict:
+                raise
+            import hf_evidence  # noqa: PLC0415
+            print(f"{s} lỗi: {hf_evidence.scrub(str(e))}")
             continue
         got = [r for r in rows if r]
         if s == "artic":   # AIC trả danh sách mặc định khi từ khoá không khớp -> chỉ giữ kết quả có từ khoá trong tiêu đề
@@ -121,9 +131,18 @@ def search(q: str, srcs: tuple[str, ...] = ("wellcome", "artic", "europeana"), l
     return out
 
 
-def _lookup(ref: str) -> dict:
+def licence_ok(name) -> bool:
+    """Cùng danh sách cho phép như lúc tìm/tải mới: PD / CC0 / CC BY / CC BY-SA (không NC/ND, không tên lạ)."""
+    import hf_evidence  # noqa: PLC0415
+    try:
+        return hf_evidence.licence(str(name or ""))["family"] in ("cc0", "pd", "pdm", "by", "by-sa")
+    except ValueError:
+        return False
+
+
+def _lookup(ref: str, fresh: bool = False) -> dict:
     idx = CACHE / "index.json"
-    known = json.loads(idx.read_text(encoding="utf-8")) if idx.exists() else {}
+    known = json.loads(idx.read_text(encoding="utf-8")) if idx.exists() and not fresh else {}
     if ref in known:
         return known[ref]
     src, oid = ref.split(":", 1)
@@ -132,7 +151,7 @@ def _lookup(ref: str) -> dict:
     elif src == "artic":
         r = _artic(_json(f"https://api.artic.edu/api/v1/artworks/{oid}", fields="id,title,image_id,artist_display,is_public_domain")["data"])
     elif src == "europeana":
-        rec = _json(f"https://api.europeana.eu/record/v2{oid}.json", wskey=os.environ.get("EUROPEANA_KEY", "api2demo"))["object"]
+        rec = _json(f"https://api.europeana.eu/record/v2{oid}.json", wskey=_eu_key())["object"]
         agg = (rec.get("aggregations") or [{}])[0]
         r = _europeana({"id": oid, "rights": [((agg.get("edmRights") or {}).get("def") or [""])[0]],
                         "edmIsShownBy": [agg.get("edmIsShownBy")], "title": [(rec.get("title") or {}).get("def", [""])[0]],
@@ -144,17 +163,27 @@ def _lookup(ref: str) -> dict:
     return r
 
 
-def fetch(ref: str) -> tuple[Path, str]:
-    """(đường dẫn jpg, dòng ghi công). Giấy phép không dùng được -> ValueError."""
+def fetch(ref: str):
+    """(đường dẫn jpg, Credit). Credit là str (dòng ghi công cũ) mang `.evidence` (cache cũ: None).
+    Giấy phép không dùng được -> ValueError."""
     from PIL import Image  # noqa: PLC0415
+    from hf_evidence import Credit  # noqa: PLC0415
     safe = re.sub(r"[^\w-]+", "_", ref)
     CACHE.mkdir(parents=True, exist_ok=True)
     dst, meta = CACHE / f"{safe}.jpg", CACHE / f"{safe}.json"
     if dst.exists() and meta.exists():
-        return dst, json.loads(meta.read_text(encoding="utf-8"))["credit"]
+        m = json.loads(meta.read_text(encoding="utf-8"))
+        if not m.get("license"):   # cache thiếu giấy phép: hỏi lại bản ghi quyền ở nguồn (bỏ chỉ mục), không tải lại ảnh
+            m["license"] = _lookup(ref, fresh=True)["license"]   # giấy phép không dùng được -> ValueError trong _lookup
+            if licence_ok(m["license"]):
+                meta.write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
+        if not licence_ok(m["license"]):
+            raise ValueError(f"{ref}: giấy phép trong cache '{m['license']}' không dùng được (cần PD/CC0/CC BY/CC BY-SA)")
+        return dst, Credit(m["credit"], m.get("evidence"))
     r = _lookup(ref)
     r["full"] = r["full"].replace("/full/1686,/", "/full/843,/")   # chỉ mục cũ: AIC tối đa 843px
-    im = Image.open(io.BytesIO(_get(r["full"])))
+    raw = _get(r["full"])
+    im = Image.open(io.BytesIO(raw))
     if im.mode in ("RGBA", "LA", "P"):
         bg = Image.new("RGB", im.size, (255, 255, 255))
         im = im.convert("RGBA")
@@ -167,8 +196,26 @@ def fetch(ref: str) -> tuple[Path, str]:
     src = SRC_NAME[ref.split(":", 1)[0]] + (f" ({r['provider']})" if r.get("provider") else "")
     title = re.sub(r"\s+", " ", r.get("title") or "").strip()[:80]
     credit = f"{title} — {r.get('artist') or 'không rõ tác giả'}, {r['license']}, {src}"
-    meta.write_text(json.dumps({**r, "credit": credit}, ensure_ascii=False, indent=1), encoding="utf-8")
-    return dst, credit
+    ev = _evidence(ref, r, raw, dst, credit, title)
+    meta.write_text(json.dumps({**r, "credit": credit, **({"evidence": ev} if ev else {})}, ensure_ascii=False, indent=1),
+                    encoding="utf-8")
+    return dst, Credit(credit, ev)
+
+
+def _evidence(ref: str, r: dict, raw: bytes, dst: Path, credit: str, title: str) -> dict | None:
+    """Bằng chứng từ bản ghi chỉ mục đã có (page, license); lỗi -> None, không chặn tải."""
+    import hf_evidence as E  # noqa: PLC0415
+    try:
+        src = ref.split(":", 1)[0]
+        lic = E.licence(r["license"], basis=f"{SRC_NAME.get(src, src)} API: {r['license']}")
+        snap = E.snapshot({k: v for k, v in r.items() if k != "credit"}, kind="api_record", url=r.get("page") or "")
+        return E.record(source=src, asset_id=ref, page_url=r.get("page") or "", licence=lic, snapshot=snap,
+                        source_url=r["full"], source_bytes=raw, local=dst, credit=credit, title=title,
+                        author=r.get("artist") or "", institution=r.get("provider") or SRC_NAME.get(src, ""),
+                        modifications=("resize",))
+    except Exception as e:  # noqa: BLE001
+        print(f"  (evidence {ref}: {E.scrub(str(e))[:80]})", file=sys.stderr)
+        return None
 
 
 if __name__ == "__main__":

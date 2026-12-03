@@ -62,9 +62,11 @@ def search(query: str, limit: int = 20) -> list[dict]:
     return out
 
 
-def fetch(ref: str) -> tuple[Path, str]:
-    """Tải (có cache) ảnh, trả (đường dẫn jpg, dòng ghi công). Giấy phép không dùng được -> ValueError."""
+def fetch(ref: str):
+    """Tải (có cache) ảnh, trả (đường dẫn jpg, Credit). Credit là str (dòng ghi công cũ) mang `.evidence` (cache cũ: None).
+    Giấy phép không dùng được -> ValueError."""
     from PIL import Image  # noqa: PLC0415
+    from hf_evidence import Credit  # noqa: PLC0415
     oid = ref.split(":", 1)[-1].strip()
     if not re.fullmatch(r"[0-9a-f-]{36}", oid):
         raise ValueError(f"{ref}: mã Openverse không hợp lệ (cần ov:<uuid>)")
@@ -72,14 +74,23 @@ def fetch(ref: str) -> tuple[Path, str]:
     dst, meta = CACHE / f"{oid}.jpg", CACHE / f"{oid}.json"
     if dst.exists() and meta.exists():
         m = json.loads(meta.read_text(encoding="utf-8"))
-        return dst, m["credit"]
+        fresh = not m.get("license")
+        if fresh:   # cache thiếu giấy phép: kiểm lại bản ghi quyền (không tải lại ảnh)
+            m["license"] = (json.loads(_get(f"{API}{oid}/")).get("license") or "")
+        if str(m["license"]).lower() not in OK:
+            raise ValueError(f"{ref}: giấy phép trong cache '{m['license']}' không dùng được (cần CC0/PD/CC BY/CC BY-SA)")
+        if fresh:
+            meta.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+        return dst, Credit(m["credit"], m.get("evidence"))
     r = json.loads(_get(f"{API}{oid}/"))
     if (r.get("license") or "").lower() not in OK:
         raise ValueError(f"{ref}: giấy phép '{r.get('license')}' không dùng được (cần CC0/PD/CC BY/CC BY-SA)")
+    src_url = r["url"]
     try:
-        raw = _get(r["url"])
+        raw = _get(src_url)
     except Exception:  # noqa: BLE001 -- ảnh gốc ở nguồn hỏng/chặn -> ảnh thu nhỏ của Openverse
-        raw = _get(r["thumbnail"])
+        src_url = r["thumbnail"]
+        raw = _get(src_url)
     im = Image.open(io.BytesIO(raw))
     if im.mode in ("RGBA", "LA", "P"):
         bg = Image.new("RGB", im.size, (255, 255, 255))
@@ -93,9 +104,26 @@ def fetch(ref: str) -> tuple[Path, str]:
     title = re.sub(r"\s+", " ", r.get("title") or "").strip()[:80]
     src = r.get("source") or r.get("provider") or "Openverse"
     credit = f"{title} — {(r.get('creator') or 'không rõ tác giả') + ', '}{_license(r)}, {src} via Openverse"
+    ev = _evidence(ref, r, src_url, raw, dst, credit, title)
     meta.write_text(json.dumps({"ref": ref, "license": r.get("license"), "credit": credit,
-                                "landing": r.get("foreign_landing_url")}, ensure_ascii=False), encoding="utf-8")
-    return dst, credit
+                                "landing": r.get("foreign_landing_url"), **({"evidence": ev} if ev else {})},
+                               ensure_ascii=False), encoding="utf-8")
+    return dst, Credit(credit, ev)
+
+
+def _evidence(ref: str, r: dict, src_url: str, raw: bytes, dst: Path, credit: str, title: str) -> dict | None:
+    """Bằng chứng từ bản ghi API Openverse (foreign_landing_url, license_url); lỗi -> None, không chặn tải."""
+    import hf_evidence as E  # noqa: PLC0415
+    try:
+        L = E.licence(_license(r), url=r.get("license_url") or "", basis=f"Openverse license = {r.get('license')}")
+        snap = E.snapshot(r, kind="api_record", url=f"{API}{ref.split(':', 1)[-1]}/")
+        return E.record(source="openverse", asset_id=ref, page_url=r.get("foreign_landing_url") or "", licence=L,
+                        snapshot=snap, source_url=src_url, source_bytes=raw, local=dst, credit=credit, title=title,
+                        author=r.get("creator") or "", institution=r.get("source") or r.get("provider") or "",
+                        modifications=("resize",))
+    except Exception as e:  # noqa: BLE001
+        print(f"  (evidence {ref}: {E.scrub(str(e))[:80]})", file=sys.stderr)
+        return None
 
 
 if __name__ == "__main__":

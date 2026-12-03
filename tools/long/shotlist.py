@@ -661,7 +661,7 @@ def _community_options(ctx: _Ctx, b: dict, clip_beats) -> list[tuple[str, str]]:
         return []
     if b["role"] == "CHAR" and not (ctx.profile in RC.COMMUNITY_CHAR_PROFILES and RC.BUD_CHAR_MAY_USE_MUSEUM):
         return []
-    opts = list(RC.COMMUNITY_FIRST.get(b["role"], []))
+    opts = RC.community_first(ctx.profile, b["role"])   # 03/12: ghi đè theo profile (bud_ancient SYMBOL: bảo tàng trước)
     if ctx.start[b["b"]] < RC.OPENING_S:
         opts = [o for o in opts if o in RC.COMMUNITY_OPENING]
     return opts

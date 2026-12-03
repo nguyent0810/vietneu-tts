@@ -94,10 +94,12 @@ def article_images(title: str, lang: str = "en", allow_by: bool = False) -> list
     return out
 
 
-def fetch(file: str, allow_by: bool = False, page: int | None = None) -> tuple[Path, str]:
-    """Tải (có cache) ảnh PD, trả (đường dẫn jpg, dòng ghi công). Không PD -> ValueError.
+def fetch(file: str, allow_by: bool = False, page: int | None = None):
+    """Tải (có cache) ảnh PD, trả (đường dẫn jpg, Credit). Credit là str (dòng ghi công cũ) mang `.evidence` (cache cũ:
+    None). Không PD -> ValueError.
     page: trang thứ N của file PDF/DjVu (vd trang sách cổ trên Wikisource) -- Commons trả ảnh trang ấy."""
     from PIL import Image  # noqa: PLC0415
+    from hf_evidence import Credit  # noqa: PLC0415
     CACHE.mkdir(parents=True, exist_ok=True)
     safe = re.sub(r"[^\w.-]+", "_", file.replace("File:", ""))[:120]
     dst = CACHE / (Path(safe).stem + (f"_p{int(page)}" if page else "") + ".jpg")
@@ -106,7 +108,7 @@ def fetch(file: str, allow_by: bool = False, page: int | None = None) -> tuple[P
         m = json.loads(meta.read_text(encoding="utf-8"))
         if not ok_license(m.get("license", ""), allow_by):
             raise ValueError(f"{file}: giấy phép '{m.get('license')}' cần allow_by")
-        return dst, m["credit"]
+        return dst, Credit(m["credit"], m.get("evidence"))
 
     def info(width=None):
         prm = {"action": "query", "prop": "imageinfo", "titles": file, "iiprop": "url|size|extmetadata"}
@@ -138,8 +140,29 @@ def fetch(file: str, allow_by: bool = False, page: int | None = None) -> tuple[P
     im.save(dst, quality=90)
     artist = re.sub(r"<[^>]+>", "", ii.get("extmetadata", {}).get("Artist", {}).get("value", "")).strip()
     credit = f"{file.replace('File:', '')}{f' (tr. {int(page)})' if page else ''} — {artist + ', ' if artist else ''}{lic}, Wikimedia Commons"
-    meta.write_text(json.dumps({"file": file, "license": lic, "credit": credit}, ensure_ascii=False), encoding="utf-8")
-    return dst, credit
+    ev = _evidence(file, ii, lic, raw, dst, credit, artist)
+    meta.write_text(json.dumps({"file": file, "license": lic, "credit": credit, **({"evidence": ev} if ev else {})},
+                               ensure_ascii=False), encoding="utf-8")
+    return dst, Credit(credit, ev)
+
+
+def _evidence(file: str, ii: dict, lic: str, raw: bytes, dst: Path, credit: str, artist: str) -> dict | None:
+    """Bằng chứng từ imageinfo đã có (descriptionurl + extmetadata); lỗi -> None, không chặn tải."""
+    import hf_evidence as E  # noqa: PLC0415
+    try:
+        ext = ii.get("extmetadata") or {}
+        name = "Public domain" if PD.search(lic) and not re.search(r"cc0", lic, re.I) else lic
+        lurl = (ext.get("LicenseUrl") or {}).get("value", "")
+        L = E.licence(name, url=lurl, basis=f"Commons extmetadata LicenseShortName = {lic}")
+        snap = E.snapshot(ii, kind="api_record", url=ii.get("descriptionurl") or "")
+        title = re.sub(r"<[^>]+>", "", (ext.get("ObjectName") or {}).get("value", "")).strip() or file.replace("File:", "")
+        return E.record(source="commons", asset_id="commons:" + file, licence=L, snapshot=snap, credit=credit,
+                        page_url=ii.get("descriptionurl") or f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(file.replace(' ', '_'))}",
+                        source_url=ii.get("thumburl") or ii.get("url") or "", source_bytes=raw, local=dst,
+                        title=title, author=artist, institution="Wikimedia Commons", modifications=("resize",))
+    except Exception as e:  # noqa: BLE001
+        print(f"  (evidence {file}: {E.scrub(str(e))[:80]})", file=sys.stderr)
+        return None
 
 
 if __name__ == "__main__":

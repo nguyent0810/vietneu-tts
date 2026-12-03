@@ -231,6 +231,91 @@ def capacity(channel: str, now: datetime | None = None, path: Path | str | None 
             "clips": sum(view(k, data, now)["left"] for k in keys_for(channel, C.CLIP_SOURCES))}
 
 
+# ---------------- nguồn cộng đồng (thiết kế 03/12 §2.5): bọc lệnh TÌM của từng nguồn ----------------
+class SourceDown(RuntimeError):
+    """Nguồn đang cạn/chặn/lỗi: caller nhường nguồn kế (không dừng `fill`)."""
+
+    def __init__(self, key: str, state: str, until: str | None = None):
+        super().__init__(f"{key} {state}" + (f" tới {until}" if until else ""))
+        self.key, self.state, self.until = key, state, until
+
+
+def _scrub(text) -> str:
+    try:
+        from hf_evidence import scrub   # gốc repo (sys.path khi chạy từ media_plan/test)
+    except ImportError:
+        sys.path.insert(0, str(ROOT))
+        from hf_evidence import scrub
+    return scrub(text)
+
+
+def classify_exc(exc: BaseException) -> str | None:
+    """HTTPError 429 -> "limited"; 403 có header cf-mitigated hoặc thân chứa "Just a moment" -> "limited";
+    401/403 khác -> "blocked"; 5xx -> "error"; URLError/timeout/ConnectionError -> "error"; còn lại (400, 404, ValueError) -> None."""
+    import socket
+    import urllib.error
+    if isinstance(exc, urllib.error.HTTPError):
+        code = int(exc.code or 0)
+        if code == 429:
+            return "limited"
+        if code in (401, 403):
+            cf = bool(exc.headers and exc.headers.get("cf-mitigated"))
+            if not cf:
+                try:
+                    body = exc.read() or b""
+                except Exception:  # noqa: BLE001
+                    body = b""
+                cf = b"Just a moment" in (body if isinstance(body, bytes) else str(body).encode())
+            return "limited" if cf else "blocked"
+        if code >= 500:
+            return "error"
+        return None
+    if isinstance(exc, (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError)):
+        return "error"
+    return None
+
+
+def guard(key: str, fn, *, path=None, now=None):
+    """Nguồn không ok -> SourceDown ngay, không gọi mạng. fn() ném lỗi phân loại được -> mark + SourceDown.
+    Lỗi không phân loại được ném nguyên. Thành công mà sổ đang có fails/trạng thái xấu -> mark ok (n=0)."""
+    data = load(path)
+    v = view(key, data, now)
+    if v["state"] != "ok":
+        raise SourceDown(key, v["state"], v["until"])
+    try:
+        out = fn()
+    except SourceDown:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        state = classify_exc(exc)
+        if state is None:
+            raise
+        e = mark(key, state, reason=_scrub(f"{type(exc).__name__}: {exc}")[:160], now=now, path=path)
+        after = view(key, load(path), now)
+        raise SourceDown(key, after["state"] if after["state"] != "ok" else state, e.get("until")) from None
+    raw = data.get(key) or {}
+    if int(raw.get("fails", 0)) or raw.get("state", "ok") != "ok":
+        mark(key, "ok", n=0, now=now, path=path)
+    return out
+
+
+def ready(src: str, channel: str = "shared", *, path=None, now=None) -> bool:
+    """Dòng registry có, enabled không False, khoá env (nếu có) tồn tại, sổ đang ok."""
+    reg = C.SOURCE_REGISTRY.get(src)
+    if not reg or reg.get("enabled") is False:
+        return False
+    if reg.get("env"):
+        try:
+            import stock_image
+        except ImportError:
+            sys.path.insert(0, str(ROOT))
+            import stock_image
+        if not stock_image.env_key(reg["env"]):
+            return False
+    key = f"{src}:{channel_of(channel)}" if src in C.PER_CHANNEL else f"{src}:shared"
+    return view(key, load(path), now)["state"] == "ok"
+
+
 _OK_LINE = re.compile(r" OK\b")
 
 
@@ -269,7 +354,7 @@ def run(key: str, cmd: list[str], path: Path | str | None = None) -> int:
 
 def _status(channel: str | None, path) -> list[str]:
     data, now = load(path), datetime.now()
-    keys = sorted(set(data) | set(keys_for(channel, C.IMAGE_SOURCES + C.CLIP_SOURCES) if channel else set(data)))
+    keys = sorted(set(data) | set(keys_for(channel, C.IMAGE_SOURCES + C.CLIP_SOURCES + C.COMMUNITY_SOURCES) if channel else set(data)))
     out = []
     for k in keys:
         v = view(k, data, now)

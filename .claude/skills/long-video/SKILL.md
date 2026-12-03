@@ -212,6 +212,15 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   chốt cuối reuse ESTAB gần nhất. Vai không đổi; không hạ sang chữ.
 - Nguồn thay: Pexels/ reuse/ pano/ parallax chạy ngoại tuyến; ảnh/video công cộng chỉ từ
   `output/cl_staging/long/public_catalog.json` hoặc `fill --online` (không có thì lùi về reuse).
+- `fill --online` (03/12): ảnh tĩnh công cộng đi nhiều nguồn theo `PUBLIC_STILL_ORDER[profile][vai]` — Smithsonian (CC0,
+  đơn vị nghệ thuật, khoá `SMITHSONIAN_API_KEY`), Japan Search/ColBase (từ khoá Nhật từ bảng `PUBLIC_THEMES`; FS chỉ vật
+  thể INSERT/SYMBOL, BUD tranh/tượng CHAR/SYMBOL, BUD cổ chỉ Gandhara/tháp), Rijksmuseum, Met, Cleveland, Commons,
+  Europeana (khoá `EUROPEANA_KEY`), Wellcome, Openverse (cuối, không CHAR/INSERT). Mỗi ứng viên được **tải thử** (ghi cache
+  + khối `evidence` giấy phép vào sidecar), loại khi cạnh dài < 1600 px, trùng dHash ảnh công cộng khác trong bài, hoặc ảnh
+  dọc ở beat cần chuyển động (ảnh dọc nhận thì để bridge tự `pinned`). Nguồn 429/Cloudflare/401 ghi sổ hạn mức
+  (`source_capacity.py status --channel fs` liệt kê) và nhường nguồn kế; hết nguồn thì beat về AI như #617. Asset cộng đồng
+  đã dùng trong 40 tập cùng kênh (`visual_ledger`, ghi khi QA duyệt) không lặp lại. Khoá đọc từ `video_tool_clone/.env`
+  (worktree tự trỏ về bản checkout chính; `VIETNEU_ENV_FILE` để đổi). Thử tay: `hf_museum.py search --src si|jps|rijks "…"`.
 - Clip hết lượt (CHỈ id đã cân lại; id chưa cân lại chạy y như cũ): `flow_clips.sh` bỏ nguồn sổ báo cạn/hết cap, Flow
   bất thường/Grok ZDR chỉ bỏ nguồn đó (không dừng lô), rồi in `CLIP_FALLBACK <id> <clip>` → `clips --write` gắn Pexels video (beat ≤ 7,5 s; BUD chỉ
   thiên nhiên) → pdvideo → pano ghép 2 ảnh cùng cảnh → parallax (chỉ khi tách lớp được). Câu 1 chỉ pano/parallax ảnh mở bài.

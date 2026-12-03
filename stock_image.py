@@ -28,7 +28,30 @@ from pathlib import Path
 import asset_safety
 
 PROJECT_ROOT = Path(__file__).parent
-ENV_FILE = PROJECT_ROOT / "video_tool_clone" / ".env"
+
+
+def _env_file() -> Path:
+    """`VIETNEU_ENV_FILE` nếu đặt; không thì `video_tool_clone/.env` của repo này; chạy trong git worktree (không có
+    clone) thì lấy `.env` của bản checkout chính (đọc từ file `.git` của worktree: `gitdir: <chính>/.git/worktrees/<tên>`)."""
+    env = os.environ.get("VIETNEU_ENV_FILE")
+    if env:
+        return Path(env)
+    own = PROJECT_ROOT / "video_tool_clone" / ".env"
+    if own.exists():
+        return own
+    try:
+        gitdir = (PROJECT_ROOT / ".git").read_text(encoding="utf-8").strip()
+    except OSError:
+        return own
+    if gitdir.startswith("gitdir:") and "/worktrees/" in gitdir:
+        main = Path(gitdir.split(":", 1)[1].strip().split("/worktrees/")[0]).parent
+        cand = main / "video_tool_clone" / ".env"
+        if cand.exists():
+            return cand
+    return own
+
+
+ENV_FILE = _env_file()
 CACHE_DIR = PROJECT_ROOT / "chunks_cache" / "beat_assets"
 TIMEOUT_S = 30
 USER_AGENT = "VieNeu-TTS/1.0 (stock image fetch)"
@@ -38,8 +61,7 @@ class StockImageError(RuntimeError):
     pass
 
 
-def load_keys(env_file: Path = ENV_FILE) -> tuple[str | None, str | None]:
-    """(pexels, pixabay). Đọc file .env, thiếu thì lấy biến môi trường; không có cả hai -> None, caller tự xử lý."""
+def _env_values(env_file: Path) -> dict[str, str]:
     values: dict[str, str] = {}
     try:
         for line in env_file.read_text(encoding="utf-8").splitlines():
@@ -50,10 +72,20 @@ def load_keys(env_file: Path = ENV_FILE) -> tuple[str | None, str | None]:
             values[k.strip()] = v.strip().strip('"').strip("'")
     except OSError:
         pass
+    return values
+
+
+def env_key(name: str, env_file: Path | None = None) -> str | None:
+    """Khoá API `name`: dòng NAME=... trong `video_tool_clone/.env` (file thắng, như `load_keys` từ #619), không có thì
+    biến môi trường. Không có cả hai -> None. KHÔNG in, KHÔNG log giá trị. `env_file=None` đọc `ENV_FILE` lúc gọi."""
+    v = _env_values(ENV_FILE if env_file is None else env_file).get(name) or os.environ.get(name, "").strip()
+    return v or None
+
+
+def load_keys(env_file: Path | None = None) -> tuple[str | None, str | None]:
+    """(pexels, pixabay). Đọc file .env, thiếu thì lấy biến môi trường; không có cả hai -> None, caller tự xử lý."""
     # 03/12/2026: khoá đặt ở biến môi trường user (máy sản xuất) cũng dùng được; file .env thắng nếu có.
-    pexels = values.get("PEXELS_API_KEY") or os.environ.get("PEXELS_API_KEY", "").strip() or None
-    pixabay = values.get("PIXABAY_API_KEY") or os.environ.get("PIXABAY_API_KEY", "").strip() or None
-    return pexels, pixabay
+    return env_key("PEXELS_API_KEY", env_file), env_key("PIXABAY_API_KEY", env_file)
 
 
 def _get_json(url: str, headers: dict | None = None) -> dict:
