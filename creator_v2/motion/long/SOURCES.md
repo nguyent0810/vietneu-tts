@@ -49,22 +49,25 @@ Các nguồn này cần đăng ký khóa API miễn phí, hoặc phải tìm b�
 | **Pexels** (đang dùng) | Giấy phép Pexels: thương mại, không bắt buộc ghi công | Kiểm tra HDR (`color_transfer`) trước khi render. Hiếm khi bị Content ID |
 | **Pixabay** (tích hợp 03/12/2026) | Content License: thương mại, không bắt buộc ghi công | `motion/long/pixabay.py` (xem cách dùng bên dưới). Một số clip/nhạc bị gắn Content ID; nếu bị claim thì dùng "License Certificate" của Pixabay để kháng nghị |
 | **Mixkit** | Chỉ những clip mang **Free License** | Có loại Restricted License chỉ cho dùng phi thương mại, nên phải xem từng clip |
-| **Coverr** | Miễn phí cho thương mại | Kho nhỏ, mạnh về cảnh thành phố |
+| **Coverr** (tích hợp 03/12/2026) | Miễn phí cho thương mại, không bắt buộc ghi công | `motion/long/coverr.py`. Kho nhỏ, mạnh cảnh thành phố, văn phòng, công nghệ (hợp MIM/CK). Tự bỏ clip premium và clip Coverr ghi là AI tạo |
 | **Prelinger Archives / phim thời sự trong NARA** (archive.org) | Phần lớn là PD | **Rủi ro Content ID:** nhiều công ty gắn Content ID lên phim PD (ví dụ Archive Farms). Chỉ dùng đoạn ngắn, bỏ tiếng gốc, giữ link nguồn để kháng nghị. Nhãn `licenseurl` trên archive.org không đáng tin vì có bản tải lại từ YouTube bị gắn nhầm "public domain" |
 | **NASA / DVIDS video** | PD | Cảnh không gian, quân sự |
 
-### Cách dùng nguồn b-roll (Pexels + Pixabay)
+### Cách dùng nguồn b-roll (Pexels + Pixabay + Coverr)
 
-Khóa đặt ở biến môi trường user trên máy sản xuất: `PEXELS_API_KEY`, `PIXABAY_API_KEY` (dự phòng: `../.local.env`). Không ghi khóa vào repo hay issue.
+Khóa đặt ở biến môi trường user trên máy sản xuất: `PEXELS_API_KEY`, `PIXABAY_API_KEY`, `COVERR_API_KEY` (dự phòng: `../.local.env`). Không ghi khóa vào repo hay issue.
 
-1. **Thêm ứng viên vào danh mục** của bài: chạy cả hai nguồn với **đúng câu query** của hồ cảnh trong `gen_scenes.py` (hồ chọn clip theo trường `q`):
-   `python motion/long/pexels.py search <topic> "candle flame dark" "fog forest"`
-   `python motion/long/pixabay.py search <topic> "candle flame dark" "fog forest"`
+**Chính sách (chủ kênh 03/12/2026):** tận dụng mọi khóa. Khi ảnh/clip công cộng hợp lời kể thì dùng nó thay ảnh AI để giảm sản xuất AI; **40 giây đầu vẫn phải SS-tier** (clip Flow, ảnh Nano Banana Pro được dùng ở đây).
+
+1. **Thêm ứng viên vào danh mục** của bài, một lệnh cho cả ba nguồn, lấy **đúng các câu query** trong `_Q` của `gen_scenes.py` (hồ chọn clip theo trường `q`):
+   `python motion/long/broll_search.py <topic> --pools`
+   hoặc chỉ vài câu: `python motion/long/broll_search.py <topic> "candle flame dark" "fog forest" [--src pexels,coverr]`.
+   Một nguồn lỗi (hết hạn mức, thiếu khóa) chỉ in `!!`, các nguồn khác vẫn chạy. Pixabay hay trả HTTP 429 thất thường: công cụ tự chờ lùi dần (tối đa ~2,5 phút mỗi lượt) rồi bỏ qua.
 2. `python data/long/<topic>/gen_scenes.py` → `python scripts/fetch_broll.py <topic>` tải các clip được chọn (cả hai nguồn, bản ngang ≤1920).
 3. **Soát tờ clip** (`motion/long/clip_sheet.py <topic>`): clip hiện đại, người phương Tây, logo, chữ đọc được → ghi id vào `data/long/<topic>/ban.txt`, dựng lại. Clip đã soát đạt có thể ghi vào `clips_ok.txt` cho bài sau.
-4. Mô tả: `describe.py` tự tách dòng ghi công Pexels và Pixabay theo trường `src` trong `broll/index.json`.
+4. Mô tả: `describe.py` tự tách dòng ghi công Pexels, Pixabay và Coverr theo trường `src` trong `broll/index.json`.
 
-Id Pixabay trong danh mục = `900000000 + id Pixabay` (chỉ chữ số, không trùng Pexels hay clip Flow `99xxxxxx`). Lấy một clip theo id trang Pixabay: `python motion/long/pixabay.py get <topic> 164360`.
+Id trong danh mục chỉ gồm chữ số: Pexels giữ id gốc, Pixabay = `900000000 + id`, Coverr = `800000000 + số đuôi tên file`; không trùng nhau hay clip Flow `99xxxxxx`. Lấy một clip theo id: `pixabay.py get <topic> 164360`, `coverr.py get <topic> aIWKDyCvD8` (id gốc Coverr).
 
 Mẹo: chủ đề lịch sử châu Á (nhà Thanh, Nhật cổ) ít clip đúng thời đại; ưu tiên cảnh không khí (sương, nến, khói hương, mái ngói, đèn lồng, mưa) và tránh query có "city", "street", "people".
 
