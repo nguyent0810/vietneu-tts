@@ -1,0 +1,267 @@
+[
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:La pagode du grand bouddha - AI12877.webm",
+  "start": 78,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Kahn: đền Quán Thánh (Chân Vũ) -- cổng tam quan có bậc thềm",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Hà Nội 1921; cổng ba cửa vòm, bậc đá, cây cổ thụ, vài người ngồi; đền Đạo giáo (Trấn Vũ) nên chỉ FS; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/la-pagode-du-grand-bouddha/617aa7e0cf8b8968b338ac68)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:La pagode du grand bouddha - AI12877.webm",
+  "start": 40,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "PLACE"
+  ],
+  "title": "Kahn: đền Quán Thánh -- đường bên cổng đền, hàng quán",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Hà Nội 1921; trụ cổng, người bán hàng đội nón, đường rợp bóng; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/la-pagode-du-grand-bouddha/617aa7e0cf8b8968b338ac68)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Cérémonie bouddhique du Làm-Chay - AI12889.webm",
+  "start": 38,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "PLACE",
+   "INSERT"
+  ],
+  "title": "Kahn: lễ chay đàn (Làm Chay) -- bàn thờ lễ ngoài trời",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, ngoại thành Hà Nội 1921; đàn lễ nhiều tầng đồ thờ, người áo dài đứng hai bên, cảnh trung; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/ceremonie-bouddhique-du-lam-chay/617aa7e0cf8b8968b338ac6b)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Cérémonie bouddhique du Làm-Chay - AI12889.webm",
+  "start": 214,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "PLACE"
+  ],
+  "title": "Kahn: lễ chay đàn -- thầy cúng áo mão hành lễ trước đàn",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Hà Nội 1921; người hành lễ cầm cờ phướn trước đàn, không cận mặt; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/ceremonie-bouddhique-du-lam-chay/617aa7e0cf8b8968b338ac6b)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Pèlerinage dans les grottes du Huong-Tich - AI12900.webm",
+  "start": 35,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Kahn: trẩy hội chùa Hương -- đò trên suối Yến",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Hương Tích (Hà Đông) 1921; người đội nón chống đò, núi đá vôi sau; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/pelerinage-dans-les-grottes-du-huong-tich/617aa7e0cf8b8968b338ac6e)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Pèlerinage dans les grottes du Huong-Tich - AI12900.webm",
+  "start": 128,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Kahn: chùa Hương -- bậc đá lên động giữa rừng",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Hương Tích 1921; bậc đá dốc, cây rừng, khách hành hương nhỏ trên bậc; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/pelerinage-dans-les-grottes-du-huong-tich/617aa7e0cf8b8968b338ac6e)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Le village du papier - AI12884.webm",
+  "start": 19,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Kahn: làng giấy Yên Thái -- đường làng, mái đình",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Yên Thái (Hà Nội) 1921; đường đất, mái ngói cong, nhà tranh, người gánh hàng; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/le-village-du-papier/617aa7e0cf8b8968b338ac6a)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Le village du papier - AI12884.webm",
+  "start": 5.5,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "PLACE"
+  ],
+  "title": "Kahn: làng giấy Yên Thái -- cổng làng, xe kéo",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Yên Thái 1921; đường làng dưới tán cây, xe kéo tay, nhà tranh; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/le-village-du-papier/617aa7e0cf8b8968b338ac6a)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Culture du riz - AI12923.webm",
+  "start": 10,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Kahn: trồng lúa -- trâu cày ruộng, hàng dừa",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Nam Kỳ 1921; đôi trâu kéo cày, người đội nón, hàng dừa chân trời; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/culture-du-riz/617aa7e0cf8b8968b338aecf)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Culture du riz - AI12923.webm",
+  "start": 240,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "PLACE"
+  ],
+  "title": "Kahn: trồng lúa -- cấy lúa ruộng nước",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Nam Kỳ 1921; nhóm phụ nữ đội nón cúi cấy, mặt nước loang; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/culture-du-riz/617aa7e0cf8b8968b338aecf)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Le Grand Lac - AI12881.webm",
+  "start": 4,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Kahn: Hồ Tây -- bờ hồ dưới gốc cây lớn",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Hà Nội 1921 (bộ ghi «Grand Lac», Hà-nôi); mái nhà, gốc cây, mặt hồ rộng, người xa; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/le-grand-lac/617aa7e0cf8b8968b338ac69)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Les canaux de Cho-Lon - AI12918.webm",
+  "start": 50,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Kahn: kênh Chợ Lớn -- dãy phố và ghe thuyền",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Chợ Lớn 1921; kênh dài, ghe mui, phố lầu hai bên; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/les-canaux-de-cho-lon/617aa7e0cf8b8968b338ac75)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Les canaux de Cho-Lon - AI12918.webm",
+  "start": 145,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "PLACE"
+  ],
+  "title": "Kahn: kênh Chợ Lớn -- người chống ghe dưới cầu",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Chợ Lớn 1921; cầu đá, ghe chở hàng, người đội nón chống sào; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/les-canaux-de-cho-lon/617aa7e0cf8b8968b338ac75)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Scènes de rue - AI12911.webm",
+  "start": 11,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Kahn: cảnh phố -- chợ có mái che",
+  "year": 1921,
+  "risk": "",
+  "note": "đen trắng, Sài Gòn 1921; nhà lồng chợ, đám đông mua bán, gánh hàng; Léon Busy (mission Indochine, Archives de la Planète); Commons CC0; trang gốc musée Albert-Kahn ghi «Licence d'utilisation : Librement réutilisable (CC-00) - Domaine Public», «Droits : Domaine public» (https://collections.albert-kahn.hauts-de-seine.fr/document/scenes-de-rue/617aa7e0cf8b8968b338ac72)"
+ }
+]

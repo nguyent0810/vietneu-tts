@@ -1,0 +1,231 @@
+[
+ {
+  "kind": "pdvideo",
+  "ref": "ia:fc-fc-2477",
+  "start": 42,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Cherry Blossom Time (Ford 1920) -- phố hội có kiệu rước, Nhật",
+  "year": 1920,
+  "risk": "",
+  "note": "đen trắng, Nhật Bản 1920; phố mái ngói chật người, kiệu/xe hoa tiến về phía máy, một shot liền (chớp nhoè do chuyển động, không phải cú cắt); căn cứ: Ford Film Collection (NARA, bộ usgovfilms/FedFlix), phát hành 1920 (<1931: hết bảo hộ ở Mỹ)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:fc-fc-2477",
+  "start": 360,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Cherry Blossom Time / Rice -- trâu bừa ruộng nước dưới chân núi",
+  "year": 1920,
+  "risk": "",
+  "note": "đen trắng, Nhật Bản 1920; nông dân cầm bừa sau trâu, ruộng ngập, núi xa; 10% đầu trâu đi sát máy hơi nhoè; căn cứ: Ford Film Collection (NARA, bộ usgovfilms/FedFlix), phát hành 1920 (<1931: hết bảo hộ ở Mỹ)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:fc-fc-2477",
+  "start": 395,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Cherry Blossom Time / Rice -- cấy lúa ruộng nước",
+  "year": 1920,
+  "risk": "",
+  "note": "đen trắng, Nhật Bản 1920; bốn người đội nón cúi cấy, hàng cây sau, một shot; căn cứ: Ford Film Collection (NARA, bộ usgovfilms/FedFlix), phát hành 1920 (<1931: hết bảo hộ ở Mỹ)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:armat-armat-140a",
+  "start": 162,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Japan, Egypt, etc. (~1900) -- kênh đầy thuyền nhỏ giữa phố",
+  "year": 1900,
+  "risk": "",
+  "note": "đen trắng, Nhật ~1900 (Osaka?); nhìn cao xuống kênh, thuyền chèo, nhà ven bờ; căn cứ: bộ Armat (NARA, usgovfilms/FedFlix), quay ~1900: hết bảo hộ theo tuổi"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:armat-armat-140a",
+  "start": 140,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "PLACE"
+  ],
+  "title": "Japan, Egypt, etc. -- dãy nhà gỗ ven sông",
+  "year": 1900,
+  "risk": "",
+  "note": "đen trắng, Nhật ~1900; máy tĩnh/trôi chậm theo bờ kè nhà gỗ hai tầng, mặt nước gợn; căn cứ: bộ Armat (NARA, usgovfilms/FedFlix), quay ~1900: hết bảo hộ theo tuổi"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:armat-armat-140a",
+  "start": 252,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Japan, Egypt, etc. -- đoàn rước xe kéo trên phố",
+  "year": 1900,
+  "risk": "đoàn xe kéo ~1900, có thể là khách Tây ngồi xe — Lead 04/12 không tự dùng (sắc thái thuộc địa)",
+  "note": "đen trắng, Nhật ~1900; đoàn xe kéo, cờ phướn, cây anh đào trụi lá, phố mái ngói; căn cứ: bộ Armat (NARA, usgovfilms/FedFlix), quay ~1900: hết bảo hộ theo tuổi"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:gov.archives.arc.36065.r4",
+  "start": 6,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Young Man's Journey Through Burma -- sư tử đá chinthe và tháp Shwedagon",
+  "year": null,
+  "risk": "bản 320×240 quá mờ khi phóng lên 1080 — Lead 04/12 không tự dùng",
+  "note": "đen trắng ~1945-55, Rangoon (Miến Điện); cổng chùa với tượng chinthe, chóp tháp vàng sau; bản IA 320×240 (mờ); một người đi ngang tiền cảnh lúc đầu; căn cứ: NARA ARC 36065 / 111-MSA-1157 (Department of the Army, Office of the Chief Signal Officer; IA ghi CC0), bộ usgovfilms"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:gov.archives.arc.36065.r4",
+  "start": 59,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Young Man's Journey Through Burma -- sân tháp Shwedagon",
+  "year": null,
+  "risk": "bản 320×240 quá mờ khi phóng lên 1080 — Lead 04/12 không tự dùng",
+  "note": "đen trắng ~1945-55, Rangoon; sân lát đá, các tháp nhọn, vài người đi chân trần; khung có viền tối hai bên; 320×240; căn cứ: NARA ARC 36065 / 111-MSA-1157 (Department of the Army, Office of the Chief Signal Officer; IA ghi CC0), bộ usgovfilms"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:gov.archives.arc.36065.r4",
+  "start": 135,
+  "dur": 7,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud"
+  ],
+  "roles": [
+   "INSERT"
+  ],
+  "title": "Young Man's Journey Through Burma -- chóp tháp chuông vàng ngược sáng",
+  "year": null,
+  "risk": "",
+  "note": "đen trắng ~1945-55, Shwedagon; máy ngước lên các chóp tháp, mây trắng; 320×240, cháy sáng; căn cứ: NARA ARC 36065 / 111-MSA-1157 (Department of the Army, Office of the Chief Signal Officer; IA ghi CC0), bộ usgovfilms"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:gov.archives.arc.1692903",
+  "start": 806,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Japan Today (1959) -- Kim Các Tự soi bóng hồ",
+  "year": 1959,
+  "risk": "RG 263 (hồ sơ CIA, NARA ARC 1692903) — nhà sản xuất không ghi, có thể là phim du lịch thương mại được lưu trữ chứ không phải tác phẩm liên bang; chưa kiểm chứng",
+  "note": "màu, Kyoto 1959; Kinkaku-ji bên hồ, cây thông, tĩnh, không người; căn cứ IA: bộ usgovfilms (CC0)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:gov.archives.arc.1692903",
+  "start": 1698,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "PLACE",
+   "INSERT"
+  ],
+  "title": "Japan Today -- nông dân cấy lúa",
+  "year": 1959,
+  "risk": "RG 263 (hồ sơ CIA, NARA ARC 1692903) — nhà sản xuất không ghi, có thể là phim du lịch thương mại được lưu trữ chứ không phải tác phẩm liên bang; chưa kiểm chứng",
+  "note": "màu, Nhật 1959; người đội mũ cấy mạ ruộng nước, bóng phản chiếu; căn cứ IA: bộ usgovfilms (CC0)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:gov.archives.arc.1692903",
+  "start": 2051,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud"
+  ],
+  "roles": [
+   "ESTAB",
+   "INSERT"
+  ],
+  "title": "Japan Today -- Đại Phật Kamakura",
+  "year": 1959,
+  "risk": "RG 263 (hồ sơ CIA, NARA ARC 1692903) — nhà sản xuất không ghi, có thể là phim du lịch thương mại được lưu trữ chứ không phải tác phẩm liên bang; chưa kiểm chứng",
+  "note": "màu, Kamakura 1959; tượng Phật A Di Đà ngồi giữa cây xanh, cuối shot lộ đám học sinh dưới chân tượng; căn cứ IA: bộ usgovfilms (CC0)"
+ }
+]
