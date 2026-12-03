@@ -2283,6 +2283,8 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
 if __name__ == "__main__":
     from factory.console import utf8_console  # noqa: E402
     utf8_console()  # console Windows cp1252 không in được tiếng Việt (retro 2 mục 7)
+    from factory.proc_tune import tune_process  # noqa: E402
+    tune_process()  # job nền: tắt EcoQoS, ưu tiên trên thường (03/12: takes 1,6 -> 4,4 nhân)
     topic, cmd, *rest = sys.argv[1:]
     only = only_arg(cmd, rest)
     if cmd in ("tts", "takes", "html", "render"):   # tên chương sai -> dừng, không còn lặng lẽ làm 0 chương (mã thoát 0)

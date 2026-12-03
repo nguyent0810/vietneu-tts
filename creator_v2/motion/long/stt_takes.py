@@ -26,26 +26,7 @@ DEFAULT_THREADS = 6
 DEFAULT_EARLY = 0.02
 
 
-def tune_process():
-    """Windows: tắt power throttling (EcoQoS) và đặt ưu tiên ABOVE_NORMAL. Nơi khác / lỗi: bỏ qua."""
-    if os.name != "nt":
-        return False
-    try:
-        import ctypes
-        from ctypes import wintypes
-        k32 = ctypes.windll.kernel32
-        k32.GetCurrentProcess.restype = wintypes.HANDLE
-        h = k32.GetCurrentProcess()
-
-        class PowerThrottling(ctypes.Structure):
-            _fields_ = [("Version", wintypes.ULONG), ("ControlMask", wintypes.ULONG), ("StateMask", wintypes.ULONG)]
-
-        st = PowerThrottling(1, 1, 0)     # ControlMask=EXECUTION_SPEED, StateMask=0 -> không throttle
-        ok = bool(k32.SetProcessInformation(h, 4, ctypes.byref(st), ctypes.sizeof(st)))   # 4 = ProcessPowerThrottling
-        k32.SetPriorityClass(h, 0x00008000)   # ABOVE_NORMAL_PRIORITY_CLASS
-        return ok
-    except Exception:
-        return False
+from factory.proc_tune import tune_process  # noqa: E402  (dùng chung với build_long)
 
 
 def patch_av():
