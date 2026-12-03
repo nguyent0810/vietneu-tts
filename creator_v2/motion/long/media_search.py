@@ -1,6 +1,7 @@
 """Tư liệu hình NGOÀI Wikimedia Commons cho video dài — chỉ các nguồn đã kiểm tra giấy phép dùng thương mại (04/10/2026).
 
-    python motion/long/media_search.py search <topic> "opium den" [--src met,openverse,wellcome,artic,europeana,nasa,smithsonian]
+    python motion/long/media_search.py search <topic> "opium den" [--src met,dpla,openverse,wellcome,artic,europeana,nasa,smithsonian]
+    python motion/long/media_search.py catalog saigon        # phim PD tuyển tay (Lumière, Kahn, chính phủ Mỹ, Prelinger) -> cảnh "pd"
     python motion/long/media_search.py get <topic> <key> X12          # tải ứng viên X12 thành ảnh <key>
     python motion/long/media_search.py sat <topic> <key> <minlon> <minlat> <maxlon> <maxlat> [2023-11-15/2024-01-31]   (mùa khô ít khói đốt nương: tháng 11–1)
 
@@ -136,6 +137,26 @@ def s_met(q, cap=30):
     return res
 
 
+def _extmedia():
+    """hf_extmedia ở gốc repo (BUD/FS, PR #628): DPLA đã có danh sách trắng quyền, chặn nhà cung cấp, tải ảnh cỡ lớn nhất."""
+    root = str(Path(__file__).resolve().parents[3])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    import hf_extmedia  # noqa: PLC0415
+    return hf_extmedia
+
+
+def s_dpla(q):
+    """DPLA (khoá DPLA_KEY, biến môi trường): chỉ 'Unlimited Re-Use' + quyền PD/CC0/CC BY/CC BY-SA/NoC-US.
+    Mạnh ở ảnh Lưu trữ Quốc gia Mỹ, NYPL, thư viện đại học: Sài Gòn/Hà Nội/Đông Dương, Nga Sa hoàng, máy tính, sàn chứng khoán."""
+    res = []
+    for c in _extmedia().search(q, srcs=("dpla",), limit=30):
+        res.append({"src": "dpla", "id": c["ref"].split(":", 1)[1], "title": c.get("title", ""), "license": c["license"],
+                    "artist": " · ".join(x for x in (c.get("artist"), c.get("provider")) if x)[:120],
+                    "thumb": c["thumb"], "full": c["full"], "w": 0, "h": 0, "page": c["page"]})
+    return res
+
+
 def s_europeana(q):
     key = os.environ.get("EUROPEANA_KEY", "api2demo")
     d = jget("https://api.europeana.eu/record/v2/search.json", params={"wskey": key, "query": q, "reusability": "open", "media": "true",
@@ -204,7 +225,7 @@ def s_smithsonian(q):
     return res
 
 
-SRC = {"met": s_met, "openverse": s_openverse, "wellcome": s_wellcome, "artic": s_artic, "europeana": s_europeana,
+SRC = {"met": s_met, "dpla": s_dpla, "openverse": s_openverse, "wellcome": s_wellcome, "artic": s_artic, "europeana": s_europeana,
        "nasa": s_nasa, "smithsonian": s_smithsonian}
 
 
@@ -294,7 +315,10 @@ def cmd_get(topic, key, x):
         r = jget(f"https://api.openverse.org/v1/images/{c['id']}/")
         if not OK_LIC.match((r.get("license") or "").lower()):
             raise SystemExit(f"{x}: giấy phép giờ là '{r.get('license')}' -- không dùng được (cần CC0/PDM/CC BY/CC BY-SA)")
-    raw = requests.get(c["full"], headers=AIC_H if c["src"] == "artic" else H, timeout=120).content
+    if c["src"] == "dpla":   # ảnh lớn nhất qua IIIF/isShownBy/mẫu nhà cung cấp, kiểm lại quyền (hf_extmedia.fetch)
+        raw = Path(_extmedia().fetch("dpla:" + c["id"])[0]).read_bytes()
+    else:
+        raw = requests.get(c["full"], headers=AIC_H if c["src"] == "artic" else H, timeout=120).content
     w, h = save_img(raw, od / "img" / f"{key}.jpg")
     ref = f"EXT:{c['src'].split(':')[0]}:{c['id']}"
     (od / "img" / f"{key}.json").write_text(json.dumps({"file": ref, "license": c["license"], "artist": c["artist"], "title": c["title"],
@@ -375,6 +399,14 @@ if __name__ == "__main__":
             pdvideo.checked_info(args.query)
             pdvideo.hf.CACHE = ROOT / "output" / "long" / "pd-search"
             print(pdvideo.hf.strip(args.query))
+    elif a[0] == "catalog":   # phim PD tuyển tay (library/public_catalog, PR #623/#625/#627): dùng cho cảnh "pd"
+        words = [w.lower() for w in a[1:]]
+        for f in sorted((ROOT.parent / "library" / "public_catalog").glob("*.json")):
+            for e in json.loads(f.read_text(encoding="utf-8")):
+                text = " ".join(str(e.get(k, "")) for k in ("title", "note", "ref", "year")).lower()
+                if all(w in text for w in words):
+                    print(f'{f.stem:26} {e["ref"][:60]:60} start={e.get("start", 0)} dur={e.get("dur")} '
+                          f'{e.get("year", "")} {e.get("title", "")[:70]}')
     elif a[0] == "search":
         srcs = a[a.index("--src") + 1].split(",") if "--src" in a else list(SRC)
         cmd_search(a[1], a[2], srcs)
