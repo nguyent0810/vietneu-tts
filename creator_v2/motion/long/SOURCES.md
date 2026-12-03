@@ -23,6 +23,7 @@
 | **Europeana** (`reusability=open`) | PDM / CC0 / CC BY / BY-SA | Ảnh thời thuộc địa ở châu Á (KITLV, Tropenmuseum, Nationaal Archief) | `--src europeana`. Khóa riêng ở biến môi trường `EUROPEANA_KEY` (đặt 03/12/2026); thiếu thì rơi về khóa demo |
 | **NASA Image and Video Library** (thêm 06/10/2026) | Ảnh NASA không có bản quyền ở Mỹ. **Không** dùng logo NASA, không gợi ý NASA bảo trợ; ảnh có bên thứ ba (xem mô tả) thì bỏ. [Hướng dẫn](https://www.nasa.gov/nasa-brand-center/images-and-media/) | Vệ tinh, GPS, không gian, máy tính thời Apollo, Trái Đất | `--src nasa` (không cần khóa) |
 | **Smithsonian Open Access** (thêm 06/10/2026) | Chỉ nhận media `usage.access = CC0` | Hiện vật công nghệ: máy tính, điện thoại, máy nghe nhạc (cho kênh MIM) | `--src smithsonian`. Khóa api.data.gov ở biến môi trường `DATA_GOV_API_KEY` (hoặc `SI_API_KEY`). **03/12/2026: API nhận khóa nhưng không trả link ảnh (`online_media` rỗng) nên tìm ra 0 ảnh**; khi cần thì lấy ảnh qua trang collections.si.edu |
+| **Met Museum Open Access** (thêm 03/12/2026) | CC0 (chỉ hiện vật `isPublicDomain`) | Tranh, ảnh chụp thế kỷ 19–20, hiện vật Trung Hoa, Nhật, Nga (vd Thái hậu Maria Feodorovna cho đề tài Rasputin) | `--src met`, không cần khóa. API `/v1/search` bị khai tử 01/10/2026, công cụ dùng `/v1.1/search` |
 | **Sentinel-2** qua Microsoft Planetary Computer | Dữ liệu Copernicus: dùng thương mại tự do, **bắt buộc** ghi "Contains modified Copernicus Sentinel data [năm]" | Ảnh vệ tinh 10 m làm cảnh định vị (ngã ba sông Mekong, đặc khu sòng bạc, một khu phố…) | `media_search.py sat` |
 
 **Lưu ý với Openverse:** ảnh từ Flickr có thể bị "rửa giấy phép" (người đăng không phải tác giả). Chỉ dùng khi tài khoản đăng ảnh là người chụp, hoặc là một tổ chức. Tuyệt đối không dùng ảnh người nổi tiếng chụp chuyên nghiệp lấy từ Flickr.
@@ -34,10 +35,11 @@ Các nguồn này cần đăng ký khóa API miễn phí, hoặc phải tìm b�
 | Nguồn | Giấy phép | Mạnh ở mảng | Ghi chú |
 |---|---|---|---|
 | **NARA**, Lưu trữ Quốc gia Mỹ | Tác phẩm của chính phủ liên bang Mỹ là public domain | Ảnh và phim của FBI, DEA, quân đội Mỹ, Chiến tranh Việt Nam, Tam Giác Vàng thời CIA | API cần khóa, phải gửi email xin |
-| **Library of Congress** (bộ "Free to Use and Reuse", "no known restrictions") | PD | Ảnh báo chí Mỹ, vụ án Mỹ đầu thế kỷ 20 | Trang chặn truy cập tự động (Cloudflare). Phần lớn ảnh đã có bản sao trên Commons, nên tìm qua Commons trước |
+| **Library of Congress** (bộ "Free to Use and Reuse", "no known restrictions") | PD | Ảnh báo chí Mỹ, vụ án Mỹ đầu thế kỷ 20 | Trang chặn truy cập tự động (Cloudflare, kiểm lại 03/12/2026: vẫn 403). Phần lớn ảnh đã có bản sao trên Commons, nên tìm qua Commons trước |
 | **DVIDS** (quân đội Mỹ) | PD, được dùng thương mại | Ảnh và video quân sự hiện đại, chống ma túy | API cần khóa miễn phí; vẫn có thể bị Content ID nhận nhầm |
 | **Smithsonian Open Access** | CC0 | Hiện vật, ảnh lịch sử Mỹ | Khóa api.data.gov miễn phí. Ít hợp chủ đề tội phạm, phần lớn là mẫu vật |
-| **Met Museum**, **Rijksmuseum**, **NYPL Public Domain** | CC0 / PD | Tranh, ảnh cổ, bản đồ | Rijksmuseum có nhiều ảnh Đông Nam Á thời thuộc địa |
+| **Rijksmuseum**, **NYPL Public Domain** | CC0 / PD | Tranh, ảnh cổ, bản đồ | Rijksmuseum có nhiều ảnh Đông Nam Á thời thuộc địa. (Met đã tích hợp, xem mục 1) |
+| **Paris Musées** | CC0 (phần lớn tác phẩm) | Paris thế kỷ 19, Carnavalet, ảnh Atget | Khóa ở biến môi trường `PARIS_MUSEES_API_KEY` (03/12/2026). **API trả "Accès refusé" với khóa này**: khóa cần được kích hoạt ở trang tài khoản Paris Musées trước khi tích hợp |
 | **NDL Image Bank**, Thư viện Quốc hội Nhật | PD, được dùng thương mại không cần xin phép (chỉ xin ghi nguồn) | Tranh ukiyo-e, ảnh Nhật thời Minh Trị, phù hợp chủ đề Yakuza | Tìm bằng tay |
 | **Lưu trữ Quốc gia Đài Loan**, **Bảo tàng Cố cung Đài Bắc** | Open Government Data License, tương đương CC BY | Quốc Dân Đảng, Đài Loan thế kỷ 20, rất hợp tập Tam Giác Vàng | Tìm bằng tay, ghi công đầy đủ |
 | **Flickr Commons** (NKCR, "No known copyright restrictions") | Các tổ chức tự xác nhận không còn bản quyền | Ảnh lưu trữ của các thư viện lớn | Nhiều ảnh đã có trên Commons |
