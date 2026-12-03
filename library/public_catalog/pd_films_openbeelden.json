@@ -1,0 +1,96 @@
+[
+ {
+  "kind": "pdvideo",
+  "ref": "ob:1450315",
+  "start": 177,
+  "dur": 6,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Indië-materiaal van Willy Mullens — Borobudur toàn cảnh",
+  "year": 1926,
+  "risk": "",
+  "note": "Haghefilm / Willy Mullens, B&W; toàn cảnh Borobudur, 1 cảnh liền; Public Domain Mark 1.0 (Open Beelden OAI oi:license https://creativecommons.org/publicdomain/mark/1.0/)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ob:1195140",
+  "start": 8,
+  "dur": 6,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Het wondereiland Bali — núi lửa và ruộng nước",
+  "year": 1946,
+  "risk": "",
+  "note": "Polygoon, B&W; Bali theo Hindu nên chỉ FS; tránh đoạn 48–56 s; Public Domain Mark 1.0 (Open Beelden OAI oi:license https://creativecommons.org/publicdomain/mark/1.0/)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ob:1195140",
+  "start": 28,
+  "dur": 7.5,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Het wondereiland Bali — đền meru, phụ nữ đội lễ",
+  "year": 1946,
+  "risk": "",
+  "note": "Polygoon, B&W; chỉ FS; tránh đoạn 48–56 s; Public Domain Mark 1.0 (Open Beelden OAI oi:license https://creativecommons.org/publicdomain/mark/1.0/)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ob:1480156",
+  "start": 421.5,
+  "dur": 6,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Indisch allerlei — hàng dừa ven biển",
+  "year": 1920,
+  "risk": "",
+  "note": "Willy Mullens, nhuộm sepia; bắt đầu sau chuyển cảnh mờ ở 419–421; Public Domain Mark 1.0 (Open Beelden OAI oi:license https://creativecommons.org/publicdomain/mark/1.0/)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ob:1480156",
+  "start": 406,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "PLACE"
+  ],
+  "title": "Indisch allerlei — đường làng, người gánh dừa",
+  "year": 1920,
+  "risk": "",
+  "note": "Willy Mullens, nhuộm sepia; 1 cảnh liền; Public Domain Mark 1.0 (Open Beelden OAI oi:license https://creativecommons.org/publicdomain/mark/1.0/)"
+ }
+]
