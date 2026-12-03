@@ -24,6 +24,21 @@ thư viện chặn chỉ so chuỗi con cho mục chữ Hán/Kana (chữ Việt 
 certifi khi lỗi chứng chỉ (ColBase dùng gốc SECOM ECC mà kho CA của Python macOS thiếu); (f) catalog cũ
 `DATA/public_catalog.json` vẫn chép `title`/`year` vào plan như trước, chỉ catalog trong repo mới bỏ các khoá phụ.
 
+**PR 3 (04/12, nhánh `feat/dpla-upscale`, PO duyệt):** (o) DPLA là nguồn ảnh tĩnh thứ 10 trong `hf_extmedia` (kind `ext`,
+ref `dpla:<id>`, khoá `DPLA_KEY`): luôn `rightsCategory="Unlimited Re-Use"` + danh sách trắng `DPLA_RIGHTS` (PDM, CC0, CC BY,
+CC BY-SA, NoC-US -> họ `pd` trong `hf_evidence.licence`), lọc chiến tranh `ARCHIVE_REJECT_TERMS`, ảnh lớn nhất trong các URL
+ứng viên (`dpla_candidates`: IIIF manifest, `isShownBy`, mẫu ContentDM/IIIF/ids.si.edu/Islandora/NYPL), UA riêng không "&"
+(tường lửa ids.si.edu); (p) phóng to 2× `hf_upscale.py` (Real-ESRGAN x2plus qua `spandrel`, MPS, trọng số ghim sha256 ở
+`chunks_cache/models/`): ảnh cạnh dài [800, 1600) ở vai không mặt người, plan ghi `"upscale": "2x"`, bridge dùng bản phóng
+và thêm `edits` vào bằng chứng, mô tả BY/BY-SA ghi "đã phóng to"; AIC vào thứ tự nguồn chỉ khi phóng được
+(`PUBLIC_UPSCALE_ONLY_SOURCES`); (q) Open Beelden (`hf_openbeelden.py`, ref `ob:<số>` trong `hf_pdvideo`): chỉ mục OAI-PMH
+cục bộ, bỏ EUscreen/NC/ND/chiến tranh, làn pdvideo fs/bud ≤ 10 s (`PDVIDEO_SOURCES`), file chọn bằng ffprobe (mp4 "hd" có khi
+404/moov cuối); (r) `PROVIDER_DENY` chặn Science Museum Group ở Openverse/Europeana/DPLA/Commons; (s) `PUBLIC_THEMES` nhận
+nhiều từ (JA/EN) và nguồn ưu tiên (la bàn -> Wellcome). Sửa sau review: bản phóng tạo lúc `fill` là asset (cache theo sha256 cạnh ảnh gốc),
+render không cần mô hình, thiếu bản phóng -> HyperFramesError; trọng số chỉ tải bằng `upscale_still.py --fetch-weights`;
+chỉ mục Open Beelden thiếu/cũ -> `fill` thu tiếp tối đa `OPENBEELDEN_PAGES_PER_RUN` trang, bản ghi cũ hơn 7 ngày kiểm lại
+GetRecord trước khi cắt.
+
 Người implement đọc kèm:
 
 - `docs/research/2026-12-02-director-rebalance-design.md` (PR #617, khung cân lại nguồn).

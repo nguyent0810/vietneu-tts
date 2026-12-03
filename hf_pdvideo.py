@@ -5,6 +5,8 @@ Nguồn (kênh bật kiếm tiền -> chỉ PD / PDM / CC0 / CC BY / CC BY-SA; K
 - ia      : Internet Archive -- chỉ nhận item có licenseurl PD/CC0/CC BY/BY-SA, hoặc thuộc bộ Prelinger
             (Prelinger Archives tuyên bố phạm vi công cộng) mà không ghi quyền hạn chế. Kiểm TỪNG item.
 - nasa    : NASA Image and Video Library (tác phẩm của chính phủ Mỹ = phạm vi công cộng; bỏ item ghi ©).
+- ob      : Open Beelden (openbeelden.nl, PO 04/12) -- chỉ mục OAI-PMH cục bộ của hf_openbeelden.py; giấy phép từng bản
+            ghi PDM/CC0/CC BY/CC BY-SA, bỏ bộ EUscreen và nội dung chiến tranh.
 
     python hf_pdvideo.py search "Gabriel Veyre" [--src commons|ia|nasa] [--n 20]
     python hf_pdvideo.py search "Category:Films by Gabriel Veyre"           # liệt kê video trong 1 thể loại Commons
@@ -14,7 +16,7 @@ Nguồn (kênh bật kiếm tiền -> chỉ PD / PDM / CC0 / CC BY / CC BY-SA; K
     media spec trong plan: {"kind": "pdvideo", "ref": "commons:File:X.webm", "start": 12, "dur": 15,
                             "fit": "cover", "label": "TƯ LIỆU 1900"}
 
-Tham chiếu (ref): commons:File:<tên>  |  ia:<identifier>[/<tên file>]  |  nasa:<nasa_id>
+Tham chiếu (ref): commons:File:<tên>  |  ia:<identifier>[/<tên file>]  |  nasa:<nasa_id>  |  ob:<số bản ghi>
 Đầu ra: chunks_cache/pdvideo/<ref>_<start>_<dur>_<fit>.mp4 (H.264, không tiếng, 1920x1080, 30 fps, tối đa 20 s)
         + .json cùng tên (tiêu đề, trang nguồn, tác giả, giấy phép, url gốc, đoạn cắt) -- GIỮ file .json (bằng chứng).
 ffmpeg đọc thẳng url với -ss trước -i (HTTP range) -> không tải cả phim 300 MB để lấy 15 giây.
@@ -37,7 +39,7 @@ UA_STR = "vietneu-tts/1.0 (educational documentaries; Buddhism & feng shui chann
 UA = {"User-Agent": UA_STR}
 MAX_DUR = 20.0
 FITS = ("cover", "pad", "blur")
-SRC_NAME = {"commons": "Wikimedia Commons", "ia": "Internet Archive", "nasa": "NASA"}
+SRC_NAME = {"commons": "Wikimedia Commons", "ia": "Internet Archive", "nasa": "NASA", "ob": "Open Beelden"}
 VIDEO_EXT = re.compile(r"\.(webm|ogv|ogg|mpe?g|mp4|m4v|mov|mkv|avi)$", re.I)
 # Bản phục chế/trích từ phim tài liệu mới (vd "from the film «Lumière, l'aventure continue» 2025") -> rủi ro Content ID.
 RISK = re.compile(r"restor|remaster|from the (?:film|documentary)|©|copyright|\b(?:19[89]\d|20[0-3]\d)\b.*\bfilm\b", re.I)
@@ -89,7 +91,11 @@ def parse_ref(ref: str) -> tuple[str, str, str | None]:
         if not re.fullmatch(r"[\w .,'()-]+", rest):     # nasa_id có thể chứa khoảng trắng
             raise ValueError(f"{ref}: nasa_id không hợp lệ")
         return "nasa", rest, None
-    raise ValueError(f"nguồn video lạ {src!r} (có: commons, ia, nasa)")
+    if src == "ob":
+        if not rest.isdigit():
+            raise ValueError(f"{ref}: id Open Beelden phải là số")
+        return "ob", rest, None
+    raise ValueError(f"nguồn video lạ {src!r} (có: commons, ia, nasa, ob)")
 
 
 def clip_window(start, dur, total: float | None = None) -> tuple[float, float]:
@@ -353,10 +359,15 @@ def _nasa_info(nid: str) -> dict:
     return row
 
 
+def _ob_search(q: str, n: int) -> list[dict]:
+    import hf_openbeelden  # noqa: PLC0415
+    return hf_openbeelden.search(q, n)
+
+
 # ---------------- API công khai ----------------
 def search(query: str, src: str = "commons", n: int = 20) -> list[dict]:
     """Ứng viên đã qua cửa giấy phép (commons: in cả item bị loại kèm cờ ok=False để thấy lý do)."""
-    fn = {"commons": _commons_search, "ia": _ia_search, "nasa": _nasa_search}[src]
+    fn = {"commons": _commons_search, "ia": _ia_search, "nasa": _nasa_search, "ob": _ob_search}[src]
     return fn(query, n)
 
 
@@ -367,6 +378,9 @@ def info(ref: str) -> dict:
         return _commons_info(ident)
     if src == "ia":
         return _ia_info(ident, file)
+    if src == "ob":
+        import hf_openbeelden  # noqa: PLC0415
+        return hf_openbeelden.info(ident)
     return _nasa_info(ident)
 
 

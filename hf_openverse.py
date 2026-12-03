@@ -56,10 +56,18 @@ def search(query: str, limit: int = 20) -> list[dict]:
     for r in d.get("results", []):
         if (r.get("license") or "").lower() not in OK:
             continue
+        if _provider_denied(r.get("source"), r.get("provider"), r.get("creator")):
+            continue
         out.append({"ref": "ov:" + r["id"], "title": (r.get("title") or "")[:90], "creator": r.get("creator") or "",
                     "license": _license(r), "source": r.get("source") or r.get("provider") or "",
                     "thumb": r.get("thumbnail"), "w": r.get("width"), "h": r.get("height")})
     return out
+
+
+def _provider_denied(*texts) -> bool:
+    """Nhà cung cấp bị chặn mọi nơi (rebalance_config.PROVIDER_DENY: Science Museum Group, PO 04/12)."""
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
+    return RC.provider_denied(*texts)
 
 
 def fetch(ref: str):
@@ -81,10 +89,14 @@ def fetch(ref: str):
             raise ValueError(f"{ref}: giấy phép trong cache '{m['license']}' không dùng được (cần CC0/PD/CC BY/CC BY-SA)")
         if fresh:
             meta.write_text(json.dumps(m, ensure_ascii=False), encoding="utf-8")
+        if _provider_denied(m.get("credit"), (m.get("evidence") or {}).get("institution")):
+            raise ValueError(f"{ref}: nhà cung cấp bị chặn (PROVIDER_DENY)")
         return dst, Credit(m["credit"], m.get("evidence"))
     r = json.loads(_get(f"{API}{oid}/"))
     if (r.get("license") or "").lower() not in OK:
         raise ValueError(f"{ref}: giấy phép '{r.get('license')}' không dùng được (cần CC0/PD/CC BY/CC BY-SA)")
+    if _provider_denied(r.get("source"), r.get("provider"), r.get("creator")):
+        raise ValueError(f"{ref}: nhà cung cấp bị chặn (PROVIDER_DENY)")
     src_url = r["url"]
     try:
         raw = _get(src_url)

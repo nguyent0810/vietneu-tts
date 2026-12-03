@@ -71,6 +71,9 @@ def licence(name: str, url: str = "", basis: str = "") -> dict:
         fam = "by-sa" if m.group(1) else "by"
         ver = m.group(2) or "4.0"
         url = url or f"https://creativecommons.org/licenses/{fam}/{ver}/"
+    elif "rightsstatements.org/vocab/noc-us" in low or low in ("no copyright - united states", "noc-us"):
+        # rightsstatements.org NoC-US (DPLA, 04/12): không còn bản quyền tại Mỹ -> họ "pd", không bắt buộc ghi công
+        fam, url = "pd", url or "http://rightsstatements.org/vocab/NoC-US/1.0/"
     elif low.startswith("attribution"):
         fam = "by-sa" if re.search(r"share-?alike", low) else "by"
         url = url or f"https://creativecommons.org/licenses/{fam}/4.0/"
@@ -171,9 +174,10 @@ _SOURCE_NAME = {"smithsonian": "Smithsonian", "japansearch": "ColBase / Japan Se
                 "met": "The Met", "cma": "Cleveland Museum of Art", "aic": "Art Institute of Chicago",
                 "commons": "Wikimedia Commons", "openverse": "Openverse", "wellcome": "Wellcome Collection",
                 "europeana": "Europeana", "artic": "Art Institute of Chicago", "pexels": "Pexels", "pixabay": "Pixabay",
-                "coverr": "Coverr", "pdvideo": "Phim tư liệu"}
+                "coverr": "Coverr", "pdvideo": "Phim tư liệu", "dpla": "Digital Public Library of America"}
 _MOD_VI = {"resize": "thu nhỏ", "cut": "cắt đoạn", "speed": "chỉnh tốc độ", "crop": "cắt khung", "scale": "đổi cỡ",
-           "audio_removed": "bỏ tiếng"}
+           "audio_removed": "bỏ tiếng", "upscale_2x_realesrgan": "phóng to"}
+UPSCALE_EDIT = "upscale_2x_realesrgan"   # hf_upscale: phóng to 2× bằng Real-ESRGAN (04/12)
 
 
 def _name(ev: dict) -> str:
@@ -201,6 +205,8 @@ def description_lines(evs: list[dict], compact: bool = False) -> list[str]:
             mods = [m for m in ev.get("modifications") or [] if m != "resize"] if fam == "by" else list(ev.get("modifications") or [])
             if mods and fam == "by-sa":
                 line += f" — đã {', '.join(_MOD_VI.get(m, m) for m in mods)}; phần đã chỉnh phát hành theo {lname}"
+            elif mods and UPSCALE_EDIT in mods:   # BY + phóng to AI: nói rõ bản đã chỉnh (04/12)
+                line += " — đã phóng to" + (", chỉnh sửa" if len(mods) > 1 else "")
             elif mods:
                 line += " — đã chỉnh sửa"
             out.append(line)

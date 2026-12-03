@@ -589,6 +589,7 @@ ONLINE = False           # `fill --online` / `clips --online`: tìm ảnh/video 
 PUBLIC_CATALOG = "public_catalog.json"   # DATA/<file>: ảnh/video công cộng đã duyệt tay (không mạng)
 # Ảnh tĩnh cộng đồng nhiều nguồn (thiết kế 03/12 §2.6). Thay được trong test; None = mặc định.
 PREFETCH = None          # callable(spec) -> Path | None: tải thử đúng fetch mà bridge sẽ gọi (ghi cache + evidence)
+UPSCALE = None           # callable(Path) -> Path | None: phóng to 2× (test thay; mặc định hf_upscale.upscale)
 VISUAL_LEDGER_REFS = None   # callable(channel, pid, day) -> set[str]: asset cộng đồng đã dùng ở các tập gần (sổ cái)
 _DOWN: set[str] = set()  # nguồn đã SourceDown/hỏng trong lượt chạy này: không thử lại
 
@@ -785,16 +786,16 @@ def _ext_adapter(name: str):
     def run(q: str, limit: int = 15) -> list[dict]:
         import hf_extmedia
         return [{"ref": r["ref"], "spec": {"kind": "ext", "ref": r["ref"]}, "title": r.get("title", ""),
-                 "caption": f"{r.get('title', '')} {r.get('artist', '')}", "license": r.get("license", ""),
+                 "caption": r.get("caption") or f"{r.get('title', '')} {r.get('artist', '')}", "license": r.get("license", ""),
                  "w": None, "h": None} for r in hf_extmedia.search(q, srcs=(name,), limit=limit, strict=True)]
     return run
 
 
 STILL_ADAPTERS: dict = {   # tên nguồn (registry) -> fn(q, limit) -> [ứng viên chuẩn]; test thay từng mục
     **{name: _museum_adapter(code) for name, code in
-       (("met", "met"), ("cma", "cma"), ("smithsonian", "si"), ("japansearch", "jps"), ("rijksmuseum", "rijks"))},
+       (("met", "met"), ("cma", "cma"), ("smithsonian", "si"), ("japansearch", "jps"), ("rijksmuseum", "rijks"), ("aic", "aic"))},
     "commons": _commons_adapter, "openverse": _openverse_adapter,
-    "wellcome": _ext_adapter("wellcome"), "europeana": _ext_adapter("europeana"),
+    "wellcome": _ext_adapter("wellcome"), "europeana": _ext_adapter("europeana"), "dpla": _ext_adapter("dpla"),
 }
 
 
@@ -809,6 +810,11 @@ def _themes(text: str, profile: str) -> list[tuple]:
     return [t for t in RC.PUBLIC_THEMES if profile in t[3] and re.search(rf"(?<!\w)(?:{t[0]})(?!\w)", low)]
 
 
+def _words(v) -> list[str]:
+    """Ô từ khoá của PUBLIC_THEMES: chuỗi | tuple nhiều từ | None."""
+    return [v] if isinstance(v, str) and v else [w for w in v or () if w] if isinstance(v, (tuple, list)) else []
+
+
 def _still_queries(src: str, beat: dict, text: str, profile: str) -> list[str]:
     """Truy vấn cho một nguồn: chủ đề tuyển tay (`PUBLIC_THEMES` khớp lời) trước, rồi mặc định theo vai. Không LLM.
     Japan Search: từ JA, trong phạm vi ColBase của profile (`JPS_SCOPE`); FS chỉ theo chủ đề."""
@@ -820,13 +826,13 @@ def _still_queries(src: str, beat: dict, text: str, profile: str) -> list[str]:
         scope = RC.JPS_SCOPE.get(profile) or {}
         if scope.get("roles") and role not in scope["roles"]:
             return []
-        qs = [t[1] for t in themes if t[1]]
+        qs = [w for t in themes for w in _words(t[1])]
         if not scope.get("themes_only"):
             qs += list(_role_terms(RC.PUBLIC_QUERIES_JA, profile, role))
         if scope.get("terms"):
             qs = [q for q in qs if q in scope["terms"]]
     else:
-        qs = [t[2] for t in themes]
+        qs = [w for t in themes for w in _words(t[2])]
         qs += list(_role_terms(RC.PUBLIC_CORE_TERMS if style == "core" else RC.PUBLIC_QUERIES, profile, role))
     channel = "bud" if profile.startswith("bud") else "fs"
     return [q for q in dict.fromkeys(qs) if q and not MB.query_blocked(q, channel, profile)]
@@ -914,24 +920,62 @@ def _still_ok(path: Path | None, beat: dict, moving: bool, hashes: set) -> tuple
     return True, tall
 
 
-def _big_enough(path) -> bool:
-    """Ảnh tải thử đọc được và đủ cạnh dài (ảnh dọc ở beat động bị loại chỉ vì dọc, không phải hỏng/nhỏ)."""
+def _upscale_ok(role: str) -> bool:
+    """Vai này được phóng to 2× (PUBLIC_UPSCALE bật, vai không có mặt người, bộ phóng sẵn sàng)."""
+    if not RC.PUBLIC_UPSCALE or role not in RC.PUBLIC_UPSCALE_ROLES:
+        return False
+    if UPSCALE is not None:
+        return True
     try:
-        from PIL import Image
-        with Image.open(path) as im:
-            return max(im.size) >= RC.PUBLIC_MIN_LONG_EDGE
+        import hf_upscale
+        return hf_upscale.available()
     except Exception:  # noqa: BLE001
         return False
 
 
-def _still_order(profile: str, role: str, counts: dict[str, int]) -> list[str]:
+def _upscaled(path: Path | None) -> Path | None:
+    """Ảnh tải thử có cạnh dài trong [PUBLIC_UPSCALE_MIN, PUBLIC_MIN_LONG_EDGE) -> bản phóng 2× (đã qua chốt nhoè); khác -> None."""
+    if path is None or not Path(path).is_file():
+        return None
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            edge = max(im.size)
+    except Exception:  # noqa: BLE001
+        return None
+    if not RC.PUBLIC_UPSCALE_MIN <= edge < RC.PUBLIC_MIN_LONG_EDGE:
+        return None
+    if UPSCALE is not None:
+        return UPSCALE(Path(path))
+    import hf_upscale
+    return hf_upscale.upscale(Path(path), min_sharpness=RC.PUBLIC_UPSCALE_MIN_SHARPNESS)
+
+
+def _big_enough(path, floor: int | None = None) -> bool:
+    """Ảnh tải thử đọc được và đủ cạnh dài (ảnh dọc ở beat động bị loại chỉ vì dọc, không phải hỏng/nhỏ). `floor`: sàn
+    đang áp (PUBLIC_UPSCALE_MIN khi vai được phóng to)."""
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            return max(im.size) >= (RC.PUBLIC_MIN_LONG_EDGE if floor is None else floor)
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _still_order(profile: str, role: str, counts: dict[str, int], text: str = "") -> list[str]:
     """Thứ tự nguồn con: `PUBLIC_STILL_ORDER[profile][role]` (không có thì "*"); ba nguồn đầu xếp ổn định theo số lần đã
-    dùng trong bài (ít trước), đuôi giữ nguyên. Openverse không cho CHAR/INSERT."""
+    dùng trong bài (ít trước), đuôi giữ nguyên. Openverse không cho CHAR/INSERT. Nguồn chỉ có ảnh nhỏ (AIC) chỉ giữ khi
+    vai được phóng to 2× và bộ phóng sẵn sàng. Chủ đề khớp lời có nguồn ưu tiên (phần tử 5 của PUBLIC_THEMES) -> lên đầu."""
     table = RC.PUBLIC_STILL_ORDER.get(profile) or RC.PUBLIC_STILL_ORDER["fs"]
     order = [s for s in (table.get(role) or table.get("*") or ())
-             if not (s == "openverse" and role in RC.OPENVERSE_ROLES_DENY)]
+             if not (s == "openverse" and role in RC.OPENVERSE_ROLES_DENY)
+             and not (s == "dpla" and role in RC.DPLA_ROLES_DENY)]
+    if any(s in RC.PUBLIC_UPSCALE_ONLY_SOURCES for s in order) and not _upscale_ok(role):
+        order = [s for s in order if s not in RC.PUBLIC_UPSCALE_ONLY_SOURCES]
     head = sorted(order[:3], key=lambda s: int((counts or {}).get(s, 0)))
-    return head + order[3:]
+    order = head + order[3:]
+    first = [s for t in (_themes(text, profile) if text else []) if len(t) > 4 for s in t[4] if s in order]
+    return list(dict.fromkeys(first + order))
 
 
 def _public_still(beat: dict, text: str, profile: str, used: set, ctx: dict) -> dict | None:
@@ -944,7 +988,9 @@ def _public_still(beat: dict, text: str, profile: str, used: set, ctx: dict) -> 
     moving, hashes, counts = bool(ctx.get("moving")), ctx.setdefault("hashes", set()), ctx.get("counts") or {}
     rejected = ctx.setdefault("rejected", set())   # ứng viên tải hỏng/nhỏ/trùng: không thử lại ở beat sau (Realiser giữ)
     fetched = 0
-    for src in _still_order(profile, role, counts):
+    up_ok = _upscale_ok(role)
+    floor = RC.PUBLIC_UPSCALE_MIN if up_ok else RC.PUBLIC_MIN_LONG_EDGE
+    for src in _still_order(profile, role, counts, text):
         if src in _DOWN or src not in STILL_ADAPTERS:
             continue
         if not SC.ready(src):
@@ -968,7 +1014,7 @@ def _public_still(beat: dict, text: str, profile: str, used: set, ctx: dict) -> 
                 if ref in used or ref in rejected or _spec_id(spec) in used or MB.caption_blocked(cap, channel, profile):
                     continue
                 w, h = c.get("w"), c.get("h")
-                if w and h and max(int(w), int(h)) < RC.PUBLIC_MIN_LONG_EDGE:
+                if w and h and max(int(w), int(h)) < floor:
                     continue
                 if w and h and moving and int(h) > 1.1 * int(w):   # đã biết là ảnh dọc: beat cần chuyển động không tải thử
                     continue
@@ -979,7 +1025,13 @@ def _public_still(beat: dict, text: str, profile: str, used: set, ctx: dict) -> 
                 ok, tall = _still_ok(path, beat, moving, hashes)
                 if ok:
                     return {**spec, "_tall": tall}
-                if not (tall and moving and _big_enough(path)):
+                # nhỏ nhưng ≥ PUBLIC_UPSCALE_MIN: phóng 2× rồi kiểm lại. Ảnh dọc ở beat động: phóng xong vẫn dọc -> không phóng
+                # (để dành cho beat tĩnh sau).
+                if up_ok and not (tall and moving) and (up := _upscaled(path)) is not None:
+                    ok, tall = _still_ok(up, beat, moving, hashes)
+                    if ok:
+                        return {**spec, "upscale": "2x", "_tall": tall}
+                if not (tall and moving and _big_enough(path, floor)):
                     rejected.add(ref)   # hỏng/nhỏ/trùng; ảnh dọc chỉ bị loại ở beat động nên vẫn dùng được ở beat tĩnh
                 if fetched >= RC.PUBLIC_MAX_FETCH_PER_BEAT:
                     return None   # hết lượt tải thử của beat: không tìm thêm nguồn/truy vấn
@@ -992,18 +1044,97 @@ def _public_online(beat: dict, profile: str, via: str, used: set, text: str = ""
     channel = "bud" if profile.startswith("bud") else "fs"
     if via != "pdvideo":
         return _public_still(beat, text, profile, used, ctx if ctx is not None else {})
-    try:
-        import hf_pdvideo
-        for q in RC.PDVIDEO_QUERIES.get(profile, ()):
-            for r in hf_pdvideo.search(q, "commons", 20):
-                if MB.caption_blocked(f"{r.get('title', '')} {r.get('desc', '')}", channel, profile):
-                    continue
-                if (r.get("ok") and not r.get("risk") and r["ref"] not in used and float(r.get("dur") or 0) >= hold
-                        and int(r.get("w") or 0) >= RC.CLIP_MIN_W and int(r.get("h") or 0) >= RC.CLIP_MIN_H):
-                    return {"kind": "pdvideo", "ref": r["ref"], "start": 0, "dur": round(min(RC.PDVIDEO_MAX_S, hold + 1), 1), "fit": "cover"}
+    for src in RC.PDVIDEO_SOURCES.get(profile, ("commons",)):
+        try:
+            got = (_pdvideo_commons(profile, hold, used, channel) if src == "commons"
+                   else _pdvideo_openbeelden(profile, hold, used, channel, ctx) if src == "openbeelden" else None)
+        except Exception as e:  # noqa: BLE001  mạng lỗi / nguồn cạn -> nguồn kế
+            import hf_evidence
+            print(f"  ! tìm video công cộng {src} lỗi ({hf_evidence.scrub(str(e))[:80]}) -> nguồn kế")
+            got = None
+        if got:
+            return got
+    return None
+
+
+def _pdvideo_commons(profile: str, hold: float, used: set, channel: str) -> dict | None:
+    import hf_pdvideo
+    from tools.long import media_blocklist as MB
+    for q in RC.PDVIDEO_QUERIES.get(profile, ()):
+        for r in hf_pdvideo.search(q, "commons", 20):
+            if MB.caption_blocked(f"{r.get('title', '')} {r.get('desc', '')}", channel, profile):
+                continue
+            if (r.get("ok") and not r.get("risk") and r["ref"] not in used and float(r.get("dur") or 0) >= hold
+                    and int(r.get("w") or 0) >= RC.CLIP_MIN_W and int(r.get("h") or 0) >= RC.CLIP_MIN_H):
+                return {"kind": "pdvideo", "ref": r["ref"], "start": 0, "dur": round(min(RC.PDVIDEO_MAX_S, hold + 1), 1), "fit": "cover"}
+    return None
+
+
+OB_PROBE = None          # callable(ref) -> {"w","h","dur"}: test thay (mặc định hf_pdvideo.info + ffprobe url)
+OB_MAX_PROBES = 3        # mỗi beat tối đa 3 lần ffprobe qua mạng
+
+
+def _ob_probe(ref: str) -> dict:
+    if OB_PROBE is not None:
+        return OB_PROBE(ref)
+    import hf_pdvideo
+    return hf_pdvideo.info(ref)   # hf_openbeelden.info đã ffprobe chọn file lớn nhất mở được -> w, h, dur
+
+
+def _ob_index_ready() -> bool:
+    """Chỉ mục Open Beelden: thiếu/cũ -> thu tiếp tối đa OPENBEELDEN_PAGES_PER_RUN trang (một lần mỗi tiến trình, làm tiếp
+    được). Vẫn trống -> báo to và trả False (làn Open Beelden rỗng)."""
+    import hf_openbeelden as OB
+    if "openbeelden" not in _OB_STEP:
+        _OB_STEP.add("openbeelden")
+        if not OB.fresh():
+            try:
+                st = OB.harvest(max_pages=RC.OPENBEELDEN_PAGES_PER_RUN)
+                if not st.get("skipped"):
+                    print(f"  · Open Beelden: thu thêm chỉ mục ({st.get('pages')} trang/{st.get('size') or '?'} bản ghi"
+                          f"{', xong' if st.get('finished') else ', còn tiếp lần sau'})")
+            except Exception as e:  # noqa: BLE001  mạng lỗi: dùng chỉ mục đang có
+                import hf_evidence
+                print(f"  ! Open Beelden: thu chỉ mục lỗi ({hf_evidence.scrub(str(e))[:80]})")
+    if not OB.load_index():
+        print("  !! Open Beelden: CHƯA có chỉ mục -> làn Open Beelden trống (chạy `hf_openbeelden.py harvest`)")
+        return False
+    return True
+
+
+_OB_STEP: set = set()
+
+
+def _pdvideo_openbeelden(profile: str, hold: float, used: set, channel: str, ctx: dict | None = None) -> dict | None:
+    """Open Beelden (PO 04/12): tìm trên chỉ mục cục bộ (không mạng), đoạn ≤ PDVIDEO_CURATED_MAX_S như catalog tuyển tay.
+    Cỡ thật lấy bằng ffprobe qua mạng trong `SC.guard("openbeelden:shared")` (lỗi mạng -> nguồn cạn; bản ghi hỏng -> ứng
+    viên kế), tối đa OB_MAX_PROBES lần/beat. Ứng viên hỏng/nhỏ nhớ trong `ctx["rejected"]` để beat sau không thử lại."""
+    import hf_pdvideo
+    from tools.long import media_blocklist as MB, source_capacity as SC
+    want = round(min(RC.PDVIDEO_CURATED_MAX_S, hold + 1), 1)
+    if hold > RC.PDVIDEO_CURATED_MAX_S or not SC.ready("openbeelden") or not _ob_index_ready():
         return None
-    except Exception as e:  # noqa: BLE001  mạng lỗi -> nguồn kế
-        print(f"  ! tìm ảnh công cộng lỗi ({e}) -> nguồn kế")
+    rejected = (ctx if ctx is not None else {}).setdefault("rejected", set())
+    probes = 0
+    for q in RC.OPENBEELDEN_QUERIES.get(profile, ()):
+        for r in hf_pdvideo.search(q, "ob", 20):
+            if (not r.get("ok") or r["ref"] in used or r["ref"] in rejected or float(r.get("dur") or 0) < want
+                    or MB.caption_blocked(f"{r.get('title', '')} {r.get('desc', '')}", channel, profile)):
+                continue
+            if probes >= OB_MAX_PROBES:
+                return None
+            probes += 1
+            try:
+                pr = SC.guard("openbeelden:shared", lambda ref=r["ref"]: _ob_probe(ref))
+            except SC.SourceDown:
+                raise
+            except Exception:  # noqa: BLE001  bản ghi hỏng (ValueError: giấy phép/không file mở được): ứng viên kế
+                rejected.add(r["ref"])
+                continue
+            if (int(pr.get("w") or 0) >= RC.CLIP_MIN_W and int(pr.get("h") or 0) >= RC.CLIP_MIN_H
+                    and float(pr.get("dur") or r.get("dur") or 0) >= want):
+                return {"kind": "pdvideo", "ref": r["ref"], "start": 0, "dur": want, "fit": "cover"}
+            rejected.add(r["ref"])
     return None
 
 
@@ -1183,6 +1314,8 @@ class Realiser:
         if ONLINE and PUBLIC_RESOLVER is None and via != "pdvideo":
             ctx = {"moving": self._moving(line, b), "hashes": self._seed_hashes(), "counts": self.public_counts,
                    "rejected": self.public_rejected}
+        elif ONLINE and PUBLIC_RESOLVER is None:   # pdvideo: chỉ cần nhớ ứng viên hỏng/nhỏ giữa các beat (Open Beelden)
+            ctx = {"rejected": self.public_rejected}
         spec = resolve_public(b, text, self.profile, via, self.public_used, ctx)
         if not spec:
             return None
