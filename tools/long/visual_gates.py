@@ -126,7 +126,8 @@ def gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
 
 
 def look_gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
-    """Cổng PR 1 của look: look_chua_tone, look_memory_le, look_gentle (block); look_lech_tong (warn). Đọc plan + sidecar
+    """Cổng look: look_chua_tone, look_memory_le, look_gentle (block); look_lech_tong, look_memory_nhieu, look_vibe (warn,
+    PR 2). Đọc plan + sidecar
     cache của hf_tone; không mạng, không mô hình. `media_plan fill --write` chạy lại là tự sửa được ba cổng block."""
     from tools.long import media_plan as M, rebalance_config as RC
     out: list[tuple[str, str, str]] = []
@@ -161,6 +162,39 @@ def look_gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
         if (gid is None or split or not RC.MEMORY_BLOCK_MIN <= len(idx) <= RC.MEMORY_BLOCK_MAX
                 or idx != list(range(idx[0], idx[0] + len(idx)))):
             out.append(("block", "look_memory_le", f"khối ký ức {gid}: câu {[ln for _, ln in items]} không là dãy 2–3 shot liền nhau"))
+    # look PR 2: số khối ký ức vượt trần / hai khối quá gần (warn)
+    from tools.long.shotlist import est_duration
+    total = sum(est_duration(t) for t in script)
+    spans = {}
+    beat_of = {n: b for b in sl.get("beats") or [] if b.get("lines") for n in b["lines"]}
+    for gid, items in groups.items():
+        if gid is None:
+            continue
+        lines = [ln for _, ln in items]
+        mx = max(lines)
+        last = max(beat_of.get(mx, {}).get("lines") or [mx])   # media chỉ khoá ở câu đầu beat: khối kết thúc ở câu cuối beat
+        spans[gid] = (starts.get(min(lines), 0.0),
+                      starts.get(last, 0.0) + (est_duration(script[last - 1]) if 0 < last <= len(script) else 0.0))
+    limit = max(1, int(total // RC.MEMORY_SECONDS_PER_BLOCK))
+    if len(spans) > limit:
+        out.append(("warn", "look_memory_nhieu", f"{len(spans)} khối ký ức > {limit} (tối đa 1 khối / "
+                                                 f"{RC.MEMORY_SECONDS_PER_BLOCK // 60} phút)"))
+    seq = sorted(spans.items(), key=lambda kv: kv[1][0])
+    close = [f"{a}–{b}" for (a, (_, ea)), (b, (sb, _)) in zip(seq, seq[1:]) if sb - ea < RC.MEMORY_MIN_GAP_S]
+    if close:
+        out.append(("warn", "look_memory_nhieu", f"khối ký ức cách nhau < {RC.MEMORY_MIN_GAP_S:.0f} s: {close}"))
+    # look PR 2: media có cảnh báo vibe (shadow: kể cả ảnh SẼ bị loại khi enforce)
+    warns = []
+    for line, s in shots:
+        vb = s.get("vibe") if isinstance(s.get("vibe"), dict) else None
+        if vb and vb.get("v") == "warn":
+            cul = vb.get("culture") or {}
+            warns.append(f"{line} ({vb.get('s') if vb.get('s') is not None else '?'}"
+                         f"{', SẼ LOẠI' if vb.get('would') == 'reject' else ''}"
+                         f"{', văn hoá ' + str(cul.get('o')) if cul else ''}"
+                         f"{': ' + str(vb.get('why'))[:60] if vb.get('why') else ''})")
+    if warns:
+        out.append(("warn", "look_vibe", f"{len(warns)} media lệch vibe (xem `look_sheet`): {warns[:10]}"))
     flags = M.gentle_flags(row, sl)   # cùng luật với assign_tone_modes (mọi kênh: ảnh Phật; BUD: hiện vật CHAR/INSERT/SYMBOL)
     for line, s in shots:
         if isinstance(s.get("tone"), str) and flags.get(id(s)) and (s.get("tone_mode") or "std") != "gentle":

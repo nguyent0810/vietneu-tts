@@ -49,6 +49,7 @@
           "fact_terms": {"type": "array", "items": {"type": "string"}},
           "role_reason": {"type": "string"},
           "adjusted_from": {"type": "string"},
+          "memory": {"type": "integer", "description": "look PR 2: id khối ký ức do rebalance(look=) chọn theo lời; fill chỉ lấy tư liệu công cộng"},
           "shot_en": {"type": "string", "description": "mô tả shot EN; code để rỗng, LLM điền ở PR7"}
         }
       }

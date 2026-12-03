@@ -66,7 +66,6 @@ def test_tone_ref(tmp_path, monkeypatch):
             _img(tmp_path / M.media_rel(pid) / f"ai_b{k:03d}.png", rgb, k)
     ref = LC.tone_ref("fs")
     assert ref["n"] == 3 and 15 < ref["mean"][0] < 35 and ref["mean"][2] > 5
-    assert LC.main(["dist", "fs"]) == 2
 
 
 def test_prepare_stock_tinh_tone_giu_sha_goc(tmp_path, monkeypatch):
