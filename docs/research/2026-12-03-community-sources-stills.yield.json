@@ -1,0 +1,2466 @@
+{
+ "generated": "2026-12-03",
+ "min_long_side_px": 1600,
+ "cell_semantics": {
+  "si/mia/smk": "licence_ok_ge1600 = bản ghi qua lọc giấy phép VÀ có ảnh cạnh dài >=1600px; licence_ok = qua lọc giấy phép; total_hits = tổng kết quả nguồn trả (si/mia quét tối đa 1000/500 bản ghi đầu)",
+  "rijks": "API tìm theo title + description (imageAvailable=true), hợp 2 trang đầu; kiểm mẫu tối đa 12 bản ghi (giấy phép VisualItem.subject_to + kích thước IIIF info.json) rồi ngoại suy licence_ok_ge1600_est",
+  "jps": "Japan Search jps-cross, f-rights=com (cho phép thương mại); licence_ok = có contentsUrl/iiifUrl trong 100 kết quả đầu; strict_match_in_top100 = số bản ghi chứa mọi từ khoá (đo độ liên quan, vì tìm EN rất nhiễu); kích thước không có trong API (ColBase ảnh gốc ~3000px, NDL IIIF ~4700px theo mẫu)"
+ },
+ "licence_filters": {
+  "si": "online_media.media[].usage.access == 'CC0'",
+  "rijks": "VisualItem.subject_to ∈ {PDM 1.0, CC0, CC BY, CC BY-SA}",
+  "mia": "rights_type == 'Public Domain' và image == 'valid'",
+  "smk": "filters=[has_image:true],[public_domain:true]",
+  "jps": "f-rights=com; nên whitelist thêm contentsRightsType ∈ {pdm, cc0, ccby}"
+ },
+ "not_measured": {
+  "loc": "HTTP 403 (Cloudflare 'Just a moment...') cho mọi endpoint ?fo=json từ máy này và WebFetch",
+  "yale_lux": "HTTP 202 + x-amzn-waf-action: challenge",
+  "nypl": "HTTP 401 — cần token miễn phí",
+  "harvard": "HTTP 401 — cần apikey; API chỉ phi thương mại",
+  "brooklyn": "HTTP 429/needs api_key",
+  "flickr": "Invalid API Key — cần key; key thương mại phải xin phép",
+  "pixabay": "HTTP 400 — cần key",
+  "unsplash": "HTTP 401 — cần key",
+  "gallica": "HTTP 403 (SRU)",
+  "walters": "HTTP 403",
+  "nga": "HTTP 403 site; dữ liệu CC0 trên GitHub, không có API tìm",
+  "npm_taiwan": "web form POST, không có API JSON công khai; openmuse.npm.gov.tw không phân giải DNS",
+  "museums_of_india": "www.museumsofindia.gov.in không kết nối (000)",
+  "albert_kahn": "đo riêng bằng Opendatasoft API, xem albert_kahn"
+ },
+ "results": {
+  "mia": {
+   "Gandhara relief": {
+    "url": "https://search.artsmia.org/Gandhara%20relief?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Ajanta": {
+    "url": "https://search.artsmia.org/Ajanta?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Jataka": {
+    "url": "https://search.artsmia.org/Jataka?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Buddha life relief": {
+    "url": "https://search.artsmia.org/Buddha%20life%20relief?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Borobudur relief": {
+    "url": "https://search.artsmia.org/Borobudur%20relief?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Bodhi tree": {
+    "url": "https://search.artsmia.org/Bodhi%20tree?size=500",
+    "http": 200,
+    "total_hits": 3,
+    "scanned": 3,
+    "licence_ok": 3,
+    "licence_ok_ge1600": 3,
+    "examples": [
+     "Enshrined Buddha",
+     "Buddha Stroking the Head of a Follower",
+     "Naga-enthroned Buddha"
+    ]
+   },
+   "Buddhist monk alms": {
+    "url": "https://search.artsmia.org/Buddhist%20monk%20alms?size=500",
+    "http": 200,
+    "total_hits": 2,
+    "scanned": 2,
+    "licence_ok": 2,
+    "licence_ok_ge1600": 2,
+    "examples": [
+     "Hotei Within his Sack",
+     "Buddhist Ritual Water Bottle"
+    ]
+   },
+   "compass geomancy": {
+    "url": "https://search.artsmia.org/compass%20geomancy?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "luopan": {
+    "url": "https://search.artsmia.org/luopan?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "bagua": {
+    "url": "https://search.artsmia.org/bagua?size=500",
+    "http": 200,
+    "total_hits": 1,
+    "scanned": 1,
+    "licence_ok": 1,
+    "licence_ok_ge1600": 1,
+    "examples": [
+     "Horse carrying the “River Diagram”"
+    ]
+   },
+   "Chinese almanac": {
+    "url": "https://search.artsmia.org/Chinese%20almanac?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "zodiac animal painting": {
+    "url": "https://search.artsmia.org/zodiac%20animal%20painting?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Tonkin": {
+    "url": "https://search.artsmia.org/Tonkin?size=500",
+    "http": 200,
+    "total_hits": 2,
+    "scanned": 2,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Annam": {
+    "url": "https://search.artsmia.org/Annam?size=500",
+    "http": 200,
+    "total_hits": 1,
+    "scanned": 1,
+    "licence_ok": 1,
+    "licence_ok_ge1600": 1,
+    "examples": [
+     "Processional image of a Large Swan (Velya Annam)"
+    ]
+   },
+   "Indochine": {
+    "url": "https://search.artsmia.org/Indochine?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Vietnamese village": {
+    "url": "https://search.artsmia.org/Vietnamese%20village?size=500",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "incense altar": {
+    "url": "https://search.artsmia.org/incense%20altar?size=500",
+    "http": 200,
+    "total_hits": 12,
+    "scanned": 12,
+    "licence_ok": 10,
+    "licence_ok_ge1600": 10,
+    "examples": [
+     "Incense burner, from a five-piece Buddhist altar set",
+     "Incense stand",
+     "Candlestick, from a five-piece Buddhist altar set"
+    ]
+   },
+   "Buddha": {
+    "url": "https://search.artsmia.org/Buddha?size=500",
+    "http": 200,
+    "total_hits": 161,
+    "scanned": 161,
+    "licence_ok": 138,
+    "licence_ok_ge1600": 138,
+    "examples": [
+     "Enshrined Buddha",
+     "Buddha Head",
+     "Standing Shakyamuni Buddha"
+    ]
+   },
+   "Gandhara": {
+    "url": "https://search.artsmia.org/Gandhara?size=500",
+    "http": 200,
+    "total_hits": 3,
+    "scanned": 3,
+    "licence_ok": 2,
+    "licence_ok_ge1600": 2,
+    "examples": [
+     "Buddha",
+     "Head of Buddha"
+    ]
+   },
+   "Borobudur": {
+    "url": "https://search.artsmia.org/Borobudur?size=500",
+    "http": 200,
+    "total_hits": 1,
+    "scanned": 1,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "zodiac": {
+    "url": "https://search.artsmia.org/zodiac?size=500",
+    "http": 200,
+    "total_hits": 65,
+    "scanned": 65,
+    "licence_ok": 45,
+    "licence_ok_ge1600": 44,
+    "examples": [
+     "Pig, from a set of zodiac figures",
+     "Horse, from a set of zodiac figures",
+     "Monkey from set of zodiac figures"
+    ]
+   },
+   "Vietnam": {
+    "url": "https://search.artsmia.org/Vietnam?size=500",
+    "http": 200,
+    "total_hits": 183,
+    "scanned": 183,
+    "licence_ok": 102,
+    "licence_ok_ge1600": 102,
+    "examples": [
+     "Pair of Earrings",
+     "Storage Jar",
+     "Model of a Farmstead"
+    ]
+   },
+   "Hanoi": {
+    "url": "https://search.artsmia.org/Hanoi?size=500",
+    "http": 200,
+    "total_hits": 2,
+    "scanned": 2,
+    "licence_ok": 1,
+    "licence_ok_ge1600": 1,
+    "examples": [
+     "Storage Jar"
+    ]
+   },
+   "compass": {
+    "url": "https://search.artsmia.org/compass?size=500",
+    "http": 200,
+    "total_hits": 12,
+    "scanned": 12,
+    "licence_ok": 10,
+    "licence_ok_ge1600": 10,
+    "examples": [
+     "Combination Clock-Compass-Thermometer-Barometer",
+     "Masonic punch bowl",
+     "Artes Resurgent Sacred Rome Preparing to Elevate the Genius of the Fin"
+    ]
+   }
+  },
+  "smk": {
+   "Gandhara relief": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Gandhara+relief&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Ajanta": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Ajanta&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Jataka": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Jataka&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Buddha life relief": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Buddha+life+relief&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Borobudur relief": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Borobudur+relief&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 5,
+    "scanned": 5,
+    "licence_ok": 5,
+    "licence_ok_ge1600": 5,
+    "examples": [
+     "\"Svævende kvinder\". Studieblad efter relieffer i Borobudur, Java.",
+     "Stående kvinde. Studieblad efter relieffer i Borobudur, Java",
+     "\"Slave med parasol\". Studieblad efter relieffer i Borobudur, Java."
+    ]
+   },
+   "Bodhi tree": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Bodhi+tree&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Buddhist monk alms": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Buddhist+monk+alms&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "compass geomancy": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=compass+geomancy&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "luopan": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=luopan&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "bagua": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=bagua&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Chinese almanac": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Chinese+almanac&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "zodiac animal painting": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=zodiac+animal+painting&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Tonkin": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Tonkin&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Annam": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Annam&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Indochine": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Indochine&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Vietnamese village": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Vietnamese+village&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "incense altar": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=incense+altar&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Buddha": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Buddha&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 40,
+    "scanned": 40,
+    "licence_ok": 40,
+    "licence_ok_ge1600": 37,
+    "examples": [
+     "Tropisk kystlandskab med palmer, skib og lille tempel (Buddha?)",
+     "Den bodfærdige Magdalene",
+     "Kvindeansigt i trekvart profil"
+    ]
+   },
+   "Gandhara": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Gandhara&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Borobudur": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Borobudur&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 5,
+    "scanned": 5,
+    "licence_ok": 5,
+    "licence_ok_ge1600": 5,
+    "examples": [
+     "\"Svævende kvinder\". Studieblad efter relieffer i Borobudur, Java.",
+     "Stående kvinde. Studieblad efter relieffer i Borobudur, Java",
+     "\"Slave med parasol\". Studieblad efter relieffer i Borobudur, Java."
+    ]
+   },
+   "zodiac": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=zodiac&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 2,
+    "scanned": 2,
+    "licence_ok": 2,
+    "licence_ok_ge1600": 2,
+    "examples": [
+     "Apollon tronende i skyerne over et åbent landskab med stjernetegnene b",
+     "Marmortrefod med en frise af stjernetegn, dedikeret til Apollon og fun"
+    ]
+   },
+   "Vietnam": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Vietnam&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Hanoi": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=Hanoi&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "compass": {
+    "url": "https://api.smk.dk/api/v1/art/search/?keys=compass&rows=2000&filters=%5Bhas_image%3Atrue%5D%2C%5Bpublic_domain%3Atrue%5D",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   }
+  },
+  "si": {
+   "Gandhara relief": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Gandhara+relief&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 5,
+    "scanned": 5,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Ajanta": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Ajanta&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 54,
+    "scanned": 54,
+    "licence_ok": 1,
+    "licence_ok_ge1600": 1,
+    "examples": [
+     "NMNHENTO: Casinaria ajanta"
+    ]
+   },
+   "Jataka": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Jataka&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 28,
+    "scanned": 28,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Buddha life relief": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Buddha+life+relief&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 7,
+    "scanned": 7,
+    "licence_ok": 1,
+    "licence_ok_ge1600": 1,
+    "examples": [
+     "NMAA: Head of the disciple Ananda"
+    ]
+   },
+   "Borobudur relief": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Borobudur+relief&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 8,
+    "scanned": 8,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Bodhi tree": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Bodhi+tree&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 7,
+    "scanned": 7,
+    "licence_ok": 3,
+    "licence_ok_ge1600": 3,
+    "examples": [
+     "NMAA: Standing bodhisattvas with monks, Pratyekabuddhas, lions, and apasaras",
+     "NMAA: Buddhist tablet: seated central figure flanked by monk and Bodhisattva",
+     "NMAA: Stele with Bodhisattva Maitreya (Mile); reverse with Buddha Vairochana"
+    ]
+   },
+   "Buddhist monk alms": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Buddhist+monk+alms&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 1,
+    "scanned": 1,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Buddha": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Buddha&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 1234,
+    "scanned": 1000,
+    "licence_ok": 125,
+    "licence_ok_ge1600": 124,
+    "examples": [
+     "NMAA: Buddha draped in robes portraying the Realms of Desire",
+     "SAAM: Seated Buddha",
+     "SAAM: Vairocana Buddha"
+    ]
+   },
+   "Gandhara": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Gandhara&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 115,
+    "scanned": 115,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "Borobudur": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Borobudur&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 54,
+    "scanned": 54,
+    "licence_ok": 1,
+    "licence_ok_ge1600": 1,
+    "examples": [
+     "NMAA: Head of the Buddha"
+    ]
+   },
+   "zodiac": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=zodiac&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 359,
+    "scanned": 359,
+    "licence_ok": 109,
+    "licence_ok_ge1600": 108,
+    "examples": [
+     "CHNDM: The Zodiac",
+     "CHNDM: Sampler",
+     "CHNDM: Design for a Painted Porcelain Plate, Le Capricorne (Capricorn) from l"
+    ]
+   },
+   "Vietnam": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Vietnam&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 25721,
+    "scanned": 1000,
+    "licence_ok": 5,
+    "licence_ok_ge1600": 5,
+    "examples": [
+     "NPM: Vietnam War audio correspondence",
+     "NMNHBOTANY: Boeica porosa C.B. Clarke",
+     "NMNHBOTANY: Boeica porosa C.B. Clarke"
+    ]
+   },
+   "Hanoi": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Hanoi&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 567,
+    "scanned": 567,
+    "licence_ok": 411,
+    "licence_ok_ge1600": 411,
+    "examples": [
+     "NMNHBOTANY: Chionachne massiei Balansa",
+     "NMNHBOTANY: Indigofera galegoides DC.",
+     "NMNHBOTANY: Gynostemma pentaphyllum f. pubescens (Gagnep.) W.J. de Wilde & Duyfjes"
+    ]
+   },
+   "compass": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=compass&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 2077,
+    "scanned": 1000,
+    "licence_ok": 33,
+    "licence_ok_ge1600": 33,
+    "examples": [
+     "NMAAHC: Drafting compass owned by Julian Abele Cook Sr.",
+     "NMAAHC: Drafting compass owned by Julian Abele Cook Sr.",
+     "NMAAHC: Drafting compass owned by Julian Abele Cook Sr."
+    ]
+   },
+   "compass geomancy": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=compass+geomancy&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "luopan": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=luopan&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 0,
+    "scanned": 0,
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "examples": []
+   },
+   "bagua": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=bagua&rows=1000&api_key=DEMO_KEY",
+    "http": 200,
+    "total_hits": 1829,
+    "scanned": 1000,
+    "licence_ok": 901,
+    "licence_ok_ge1600": 901,
+    "examples": [
+     "NMNHBOTANY: Amorimia amazonica (Nied.) W.R. Anderson",
+     "NMNHBOTANY: Amorimia amazonica (Nied.) W.R. Anderson",
+     "NMNHBOTANY: Croton sp."
+    ]
+   },
+   "Chinese almanac": {
+    "url": "https://api.si.edu/openaccess/api/v1.0/search?q=Chinese+almanac&rows=1000&api_key=DEMO_KEY",
+    "http": 429,
+    "error": "{'error': {'code': 'OVER_RATE_LIMIT', 'message': 'You have exceeded your rate limit. Try again later or contact us for assistance: https://api.si.edu:443'}}"
+   }
+  },
+  "rijks": {
+   "Gandhara relief": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Gandhara+relief&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Gandhara+relief&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     1
+    ],
+    "union_first_pages": 1,
+    "sample_checked": 1,
+    "sample_pass_licence_ge1600": 1,
+    "licence_ok_ge1600_est": 1,
+    "examples": [
+     "https://id.rijksmuseum.nl/20057058"
+    ]
+   },
+   "Ajanta": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Ajanta&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Ajanta&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     0
+    ],
+    "union_first_pages": 0,
+    "sample_checked": 0,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "Jataka": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Jataka&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Jataka&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     0
+    ],
+    "union_first_pages": 0,
+    "sample_checked": 0,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "Buddha life relief": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Buddha+life+relief&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Buddha+life+relief&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     0
+    ],
+    "union_first_pages": 0,
+    "sample_checked": 0,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "Borobudur relief": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Borobudur+relief&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Borobudur+relief&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     1,
+     2
+    ],
+    "union_first_pages": 3,
+    "sample_checked": 3,
+    "sample_pass_licence_ge1600": 3,
+    "licence_ok_ge1600_est": 3,
+    "examples": [
+     "https://id.rijksmuseum.nl/200482069",
+     "https://id.rijksmuseum.nl/200482319",
+     "https://id.rijksmuseum.nl/200492544"
+    ]
+   },
+   "Bodhi tree": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Bodhi+tree&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Bodhi+tree&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     1,
+     0
+    ],
+    "union_first_pages": 1,
+    "sample_checked": 1,
+    "sample_pass_licence_ge1600": 1,
+    "licence_ok_ge1600_est": 1,
+    "examples": [
+     "https://id.rijksmuseum.nl/200645185"
+    ]
+   },
+   "Buddhist monk alms": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Buddhist+monk+alms&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Buddhist+monk+alms&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     0
+    ],
+    "union_first_pages": 0,
+    "sample_checked": 0,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "compass geomancy": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=compass+geomancy&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=compass+geomancy&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     0
+    ],
+    "union_first_pages": 0,
+    "sample_checked": 0,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "luopan": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=luopan&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=luopan&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     0
+    ],
+    "union_first_pages": 0,
+    "sample_checked": 0,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "bagua": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=bagua&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=bagua&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     0
+    ],
+    "union_first_pages": 0,
+    "sample_checked": 0,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "Chinese almanac": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Chinese+almanac&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Chinese+almanac&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     0
+    ],
+    "union_first_pages": 0,
+    "sample_checked": 0,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "zodiac animal painting": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=zodiac+animal+painting&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=zodiac+animal+painting&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     0
+    ],
+    "union_first_pages": 0,
+    "sample_checked": 0,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "Tonkin": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Tonkin&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Tonkin&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     2,
+     2
+    ],
+    "union_first_pages": 3,
+    "sample_checked": 3,
+    "sample_pass_licence_ge1600": 3,
+    "licence_ok_ge1600_est": 3,
+    "examples": [
+     "https://id.rijksmuseum.nl/200475722",
+     "https://id.rijksmuseum.nl/20059156",
+     "https://id.rijksmuseum.nl/20024298"
+    ]
+   },
+   "Annam": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Annam&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Annam&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     6,
+     1
+    ],
+    "union_first_pages": 6,
+    "sample_checked": 6,
+    "sample_pass_licence_ge1600": 6,
+    "licence_ok_ge1600_est": 6,
+    "examples": [
+     "https://id.rijksmuseum.nl/200727854",
+     "https://id.rijksmuseum.nl/200889827",
+     "https://id.rijksmuseum.nl/20098848"
+    ]
+   },
+   "Indochine": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Indochine&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Indochine&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     4,
+     1
+    ],
+    "union_first_pages": 4,
+    "sample_checked": 4,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "Vietnamese village": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Vietnamese+village&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Vietnamese+village&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     1
+    ],
+    "union_first_pages": 1,
+    "sample_checked": 1,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "incense altar": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=incense+altar&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=incense+altar&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     0
+    ],
+    "union_first_pages": 0,
+    "sample_checked": 0,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "Buddha": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Buddha&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Buddha&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     36,
+     50
+    ],
+    "union_first_pages": 70,
+    "sample_checked": 12,
+    "sample_pass_licence_ge1600": 12,
+    "licence_ok_ge1600_est": 70,
+    "examples": [
+     "https://id.rijksmuseum.nl/200106513",
+     "https://id.rijksmuseum.nl/200106672",
+     "https://id.rijksmuseum.nl/200106673"
+    ]
+   },
+   "Gandhara": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Gandhara&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Gandhara&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     0,
+     4
+    ],
+    "union_first_pages": 4,
+    "sample_checked": 4,
+    "sample_pass_licence_ge1600": 4,
+    "licence_ok_ge1600_est": 4,
+    "examples": [
+     "https://id.rijksmuseum.nl/200106512",
+     "https://id.rijksmuseum.nl/200106513",
+     "https://id.rijksmuseum.nl/20023383"
+    ]
+   },
+   "Borobudur": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Borobudur&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Borobudur&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     126,
+     28
+    ],
+    "union_first_pages": 117,
+    "sample_checked": 12,
+    "sample_pass_licence_ge1600": 12,
+    "licence_ok_ge1600_est": 117,
+    "examples": [
+     "https://id.rijksmuseum.nl/200158985",
+     "https://id.rijksmuseum.nl/200158986",
+     "https://id.rijksmuseum.nl/200258129"
+    ]
+   },
+   "zodiac": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=zodiac&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=zodiac&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     6,
+     12
+    ],
+    "union_first_pages": 15,
+    "sample_checked": 12,
+    "sample_pass_licence_ge1600": 12,
+    "licence_ok_ge1600_est": 15,
+    "examples": [
+     "https://id.rijksmuseum.nl/200146212",
+     "https://id.rijksmuseum.nl/200203174",
+     "https://id.rijksmuseum.nl/200492185"
+    ]
+   },
+   "Vietnam": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Vietnam&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Vietnam&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     17,
+     16
+    ],
+    "union_first_pages": 32,
+    "sample_checked": 12,
+    "sample_pass_licence_ge1600": 0,
+    "licence_ok_ge1600_est": 0,
+    "examples": []
+   },
+   "Hanoi": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=Hanoi&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=Hanoi&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     8,
+     2
+    ],
+    "union_first_pages": 9,
+    "sample_checked": 9,
+    "sample_pass_licence_ge1600": 5,
+    "licence_ok_ge1600_est": 5,
+    "examples": [
+     "https://id.rijksmuseum.nl/200444681",
+     "https://id.rijksmuseum.nl/200475722",
+     "https://id.rijksmuseum.nl/200736742"
+    ]
+   },
+   "compass": {
+    "url": [
+     "https://data.rijksmuseum.nl/search/collection?title=compass&imageAvailable=true",
+     "https://data.rijksmuseum.nl/search/collection?description=compass&imageAvailable=true"
+    ],
+    "http": 200,
+    "total_hits_title_desc": [
+     21,
+     13
+    ],
+    "union_first_pages": 32,
+    "sample_checked": 12,
+    "sample_pass_licence_ge1600": 12,
+    "licence_ok_ge1600_est": 32,
+    "examples": [
+     "https://id.rijksmuseum.nl/200124141",
+     "https://id.rijksmuseum.nl/20018647",
+     "https://id.rijksmuseum.nl/200315939"
+    ]
+   }
+  },
+  "jps": {
+   "Gandhara relief": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Gandhara+relief&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 2067,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 100,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 100
+    },
+    "databases": {
+     "cobas": 92,
+     "keioobjecthub": 1,
+     "cb1": 7
+    },
+    "examples": [
+     "金銅獅子座火焔宝珠形舎利容器",
+     "十一面観音立像",
+     "春日神鹿舎利厨子"
+    ]
+   },
+   "Ajanta": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Ajanta&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 20437,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 100,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 21,
+     "ccby": 53,
+     "cc0": 26
+    },
+    "databases": {
+     "dignl": 20,
+     "cobas": 43,
+     "tfam_art_db": 25,
+     "kyudai": 1,
+     "cb1": 10,
+     "mmc_mingu": 1
+    },
+    "examples": [
+     "Development and Present Status of Romaji in Japan",
+     "Development and Present Status of Romaji in Japan",
+     "The Development and Present Status of Romaji in Japan"
+    ]
+   },
+   "Jataka": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Jataka&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 124509,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 95,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 59,
+     "ccby": 34,
+     "cc0": 2
+    },
+    "databases": {
+     "dignl": 59,
+     "cobas": 26,
+     "cb1": 4,
+     "tfam_art_db": 2,
+     "moco_od": 1,
+     "keioobjecthub": 3
+    },
+    "examples": [
+     "Court Exh. No. 3727: Affidavit of TAKAKURA, Tadashi, dated 7",
+     "Court Exh. No. 3724: Affidavit of KATAKURA, Tadashi, dated 7",
+     "676: Sakata, Honshu-Radar Site, Binder No. 1, 1 Jan - 31 Dec"
+    ]
+   },
+   "Buddha life relief": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Buddha+life+relief&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 1227,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 98,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 4,
+     "ccby": 94
+    },
+    "databases": {
+     "dignl": 4,
+     "cobas": 80,
+     "keioobjecthub": 3,
+     "cb1": 11
+    },
+    "examples": [
+     "Impressions of Mahayana Buddhism",
+     "Buddhist philosophy and its effects on the life and thought ",
+     "地蔵菩薩像"
+    ]
+   },
+   "Borobudur relief": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Borobudur+relief&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 2441,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 100,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 3,
+     "ccby": 94,
+     "cc0": 3
+    },
+    "databases": {
+     "dignl": 3,
+     "cobas": 77,
+     "keioobjecthub": 6,
+     "cb1": 10,
+     "tfam_art_db": 3,
+     "moco_od": 1
+    },
+    "examples": [
+     "Japan Student Relief - Japan Student Relief Committee",
+     "Student Relief Association (Ikueikai)",
+     "蓮唐草蒔絵経箱"
+    ]
+   },
+   "Bodhi tree": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Bodhi+tree&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 2346,
+    "scanned": 100,
+    "strict_match_in_top100": 10,
+    "strict_examples": [
+     "Nyoirin Kannon (Cintāmaṇicakra)",
+     "Shakyamuni Bodhisattva",
+     "Bodhisattva"
+    ],
+    "licence_ok": 99,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 99
+    },
+    "databases": {
+     "cobas": 88,
+     "cb1": 5,
+     "keioobjecthub": 6
+    },
+    "examples": [
+     "愛染明王坐像",
+     "三宝絵断簡（東大寺切）",
+     "押出仏（観音菩薩立像）"
+    ]
+   },
+   "Buddhist monk alms": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Buddhist+monk+alms&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 132,
+    "scanned": 100,
+    "strict_match_in_top100": 8,
+    "strict_examples": [
+     "Sutra of Passages on the Sufferings of the Five Realms /",
+     "The Bodhisattva Jizō",
+     "Iconographic Drawings of Manifestations of Kannon (Avalokite"
+    ],
+    "licence_ok": 85,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 2,
+     "ccby": 81,
+     "cc0": 2
+    },
+    "databases": {
+     "dignl": 2,
+     "cobas": 60,
+     "keioobjecthub": 12,
+     "cb1": 9,
+     "tfam_art_db": 2
+    },
+    "examples": [
+     "The training of the Zen Buddhist monk, by Daisetz Teitaro Su",
+     "Orientation, Screening of Films, Monthly Buddhist Meetings",
+     "五苦章句経"
+    ]
+   },
+   "Buddha": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Buddha&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 5547,
+    "scanned": 100,
+    "strict_match_in_top100": 79,
+    "strict_examples": [
+     "長谷の大佛 ＧＲＥＡＴ　ＢＵＤＤＨＡ　ＫＡＭＡＫＵＲＡ 「鎌倉の風光」",
+     "The Buddha Amida",
+     "The Buddha's First Sermon"
+    ],
+    "licence_ok": 95,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 5,
+     "ccby": 90
+    },
+    "databases": {
+     "dignl": 4,
+     "kamakura": 1,
+     "cobas": 80,
+     "adeac": 1,
+     "cb1": 6,
+     "keioobjecthub": 2,
+     "tokyomuseumcolection": 1
+    },
+    "examples": [
+     "Impressions of Mahayana Buddhism",
+     "長谷の大佛 ＧＲＥＡＴ　ＢＵＤＤＨＡ　ＫＡＭＡＫＵＲＡ 「鎌倉の風光」",
+     "Buddhist Sect - Byakuren Sha"
+    ]
+   },
+   "Gandhara": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Gandhara&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 4523,
+    "scanned": 100,
+    "strict_match_in_top100": 15,
+    "strict_examples": [
+     "Standing Bodhisattva",
+     "The Buddha's First Sermon",
+     "Head of Buddha"
+    ],
+    "licence_ok": 100,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 100
+    },
+    "databases": {
+     "cobas": 88,
+     "cb1": 7,
+     "keioobjecthub": 5
+    },
+    "examples": [
+     "石造菩薩立像",
+     "愛染明王坐像",
+     "仏伝「初転法輪」"
+    ]
+   },
+   "Borobudur": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Borobudur&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 30565,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 99,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 88,
+     "cc0": 9,
+     "pdm": 2
+    },
+    "databases": {
+     "cobas": 78,
+     "jiyugakuen_np": 2,
+     "tfam_art_db": 9,
+     "keioobjecthub": 6,
+     "moco_od": 1,
+     "niigata_banbi_db": 2,
+     "moco_cs": 1
+    },
+    "examples": [
+     "薬師如来坐像",
+     "The Gakuen Weekly 181号 1932年10月20日",
+     "釈迦如来立像（清凉寺式）"
+    ]
+   },
+   "zodiac": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=zodiac&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 8544,
+    "scanned": 100,
+    "strict_match_in_top100": 8,
+    "strict_examples": [
+     "Twelve Divine Generals",
+     "The Snake General, One of the Twelve Divine Generals",
+     "Inro Medicine Case in Maki-e Lacquer and Metal Inlay with De"
+    ],
+    "licence_ok": 83,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 79,
+     "cc0": 3,
+     "pdm": 1
+    },
+    "databases": {
+     "cobas": 69,
+     "tfam_art_db": 3,
+     "keioobjecthub": 5,
+     "cb1": 5,
+     "niigata_banbi_db": 1
+    },
+    "examples": [
+     "十二神将立像",
+     "多聞天立像",
+     "十王図"
+    ]
+   },
+   "Vietnam": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Vietnam&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 2075,
+    "scanned": 100,
+    "strict_match_in_top100": 55,
+    "strict_examples": [
+     "Naval Message - No. 4477 - JOINT WEEKA NO. 19 - 1. Upper Hou",
+     "Incoming Telegram - Embtel 1811 - Re: Embtels 1791, 1798 - V",
+     "Incoming Telegram - Embtel 1791 - Re: Embtels 1667, 1764 - V"
+    ],
+    "licence_ok": 100,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 10,
+     "ccby": 90
+    },
+    "databases": {
+     "dignl": 10,
+     "cobas": 90
+    },
+    "examples": [
+     "Naval Message - No. 4477 - JOINT WEEKA NO. 19 - 1. Upper Hou",
+     "Incoming Telegram - Embtel 1811 - Re: Embtels 1791, 1798 - V",
+     "Incoming Telegram - Embtel 1791 - Re: Embtels 1667, 1764 - V"
+    ]
+   },
+   "Hanoi": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Hanoi&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 321966,
+    "scanned": 100,
+    "strict_match_in_top100": 4,
+    "strict_examples": [
+     "Court Exh. No. 1187: Telegram from Japanese Ambassador at Ha",
+     "Court Exh. No. 1187: Telegram from Japanese Ambassador at Ha",
+     "Pros. Doc. No. 2666: Excerpt from Diary of HAMANAKA, Yoshita"
+    ],
+    "licence_ok": 95,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 29,
+     "ccby": 47,
+     "cc0": 19
+    },
+    "databases": {
+     "dignl": 29,
+     "cobas": 34,
+     "tfam_art_db": 19,
+     "cb1": 1,
+     "oitadigital_library": 3,
+     "nda01": 4,
+     "keioobjecthub": 3,
+     "ichigaya_letterpress": 2
+    },
+    "examples": [
+     "Exhibit No. 177-II: Photographs re DOIHARA, Kenji (TOJO and ",
+     "Change No. 1 to JANAP 114 (C)\" (The Joint Chiefs of Staff, J",
+     "Exhibit No. 147: Steno notes (DOIHARA, Kenji) interrogation,"
+    ]
+   },
+   "compass": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=compass&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 18824,
+    "scanned": 100,
+    "strict_match_in_top100": 1,
+    "strict_examples": [
+     "KEIAI DOJUN RENMEI (League of Love, Respect and Compassion)"
+    ],
+    "licence_ok": 99,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 99
+    },
+    "databases": {
+     "dignl": 99
+    },
+    "examples": [
+     "Completion of Mass Repatriation",
+     "Histoire de l'eglise du Japon / par le r.p. Crasset de la Co",
+     "Hodogaya Chemical Industry Company - Yokohama: Complete repo"
+    ]
+   },
+   "compass geomancy": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=compass+geomancy&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 646,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 72,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 71,
+     "pdm": 1
+    },
+    "databases": {
+     "cobas": 34,
+     "keioobjecthub": 15,
+     "cb1": 22,
+     "dignl": 1
+    },
+    "examples": [
+     "菊牡丹文彩色華鬘",
+     "墓誌断片（奈良県行基墓出土）",
+     "銅製瓔珞付経筒"
+    ]
+   },
+   "luopan": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=luopan&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 799,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 99,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 79,
+     "cc0": 19,
+     "pdm": 1
+    },
+    "databases": {
+     "cobas": 57,
+     "tfam_art_db": 19,
+     "cb1": 8,
+     "moco_od": 2,
+     "moco_cs": 2,
+     "dignl": 1,
+     "keioobjecthub": 10
+    },
+    "examples": [
+     "袁枚像 羅聘筆",
+     "絵因果経",
+     "十王図"
+    ]
+   },
+   "bagua": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=bagua&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 19215,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 100,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 97,
+     "pdm": 2,
+     "cc0": 1
+    },
+    "databases": {
+     "cobas": 81,
+     "dignl": 2,
+     "cb1": 2,
+     "keioobjecthub": 9,
+     "adeac": 1,
+     "tfam_art_db": 1,
+     "nda01": 2,
+     "moco_od": 1,
+     "moco_cs": 1
+    },
+    "examples": [
+     "詩（行書五絶二首 為雨山）",
+     "Tenri University (Tanbaichi, Nara) - 1. Tenri College of For",
+     "枝垂柳透鐔"
+    ]
+   },
+   "Chinese almanac": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Chinese+almanac&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 1646,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 98,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 6,
+     "ccby": 90,
+     "cc0": 2
+    },
+    "databases": {
+     "dignl": 6,
+     "cobas": 83,
+     "tfam_art_db": 2,
+     "keioobjecthub": 2,
+     "jiyugakuen_np": 4,
+     "musee_gsj": 1
+    },
+    "examples": [
+     "413.53: Photographic Machines & Equipment (Film, Camera, etc",
+     "Def. Doc. No. 1500O-3: Dispatch dated 14 Aug. 1941 from the ",
+     "Court Exh. No. 2855: Dispatch dated 14 Aug. 1941 from the Un"
+    ]
+   },
+   "zodiac animal painting": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=zodiac+animal+painting&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 6185,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 99,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 77,
+     "ccby": 21,
+     "cc0": 1
+    },
+    "databases": {
+     "dignl": 77,
+     "cobas": 19,
+     "cb1": 2,
+     "tfam_art_db": 1
+    },
+    "examples": [
+     "Court Exh. No. 93: Imperial Ordinance concerning the appoint",
+     "Miroshima Industrial Company: Plant report including: organi",
+     "Japan steel works, Ltd. - Hiroshima works (main office): Pla"
+    ]
+   },
+   "Tonkin": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Tonkin&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 585918,
+    "scanned": 100,
+    "strict_match_in_top100": 2,
+    "strict_examples": [
+     "French Resistance Operations in Tonkin",
+     "Objective data annex, Gulf of Tonkin area of French Indo-Chi"
+    ],
+    "licence_ok": 97,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 90,
+     "ccby": 7
+    },
+    "databases": {
+     "dignl": 90,
+     "cobas": 7
+    },
+    "examples": [
+     "Kyoto Workshop in Secondary Education (Kinki)",
+     "Shinto Sect - Kiso Mitake Honkyo",
+     "French Resistance Operations in Tonkin"
+    ]
+   },
+   "Annam": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Annam&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 118450,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 84,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 30,
+     "ccby": 53,
+     "cc0": 1
+    },
+    "databases": {
+     "dignl": 21,
+     "adeac": 1,
+     "cobas": 44,
+     "gakugei_archive": 9,
+     "keioobjecthub": 5,
+     "cb1": 1,
+     "jomon_archives": 2,
+     "tfam_art_db": 1
+    },
+    "examples": [
+     "Amatsuji kokyu K.K. - Sennan Plant",
+     "Amatsuji Kogyo - Sennan Plant",
+     "Examination Announcements"
+    ]
+   },
+   "Indochine": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Indochine&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 118331,
+    "scanned": 100,
+    "strict_match_in_top100": 1,
+    "strict_examples": [
+     "SCAPIN-334: APPOINTMENT OF THE BANK OF JAPAN TO TAKE CHARGE "
+    ],
+    "licence_ok": 99,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 99
+    },
+    "databases": {
+     "dignl": 99
+    },
+    "examples": [
+     "Pros. Doc. No. 788: Sealed Document, \"Protocol on the New Bo",
+     "Sinking of Doogo, Nanei, and Ryoochi Marus",
+     "The Nestorian documents and relics in China"
+    ]
+   },
+   "Vietnamese village": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=Vietnamese+village&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 1067,
+    "scanned": 100,
+    "strict_match_in_top100": 0,
+    "strict_examples": [],
+    "licence_ok": 94,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 91,
+     "cc0": 3
+    },
+    "databases": {
+     "cobas": 77,
+     "cb1": 14,
+     "tfam_art_db": 3
+    },
+    "examples": [
+     "六十余州名所圖会・因幡　加路小山",
+     "安南国副都堂福義侯阮書簡",
+     "徳川家康交趾渡海朱印状"
+    ]
+   },
+   "incense altar": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=incense+altar&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 11016,
+    "scanned": 100,
+    "strict_match_in_top100": 2,
+    "strict_examples": [
+     "Gilt-bronze Incense Burner (Kasha)",
+     "Rokki (Set of six bowls)"
+    ],
+    "licence_ok": 97,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 34,
+     "ccby": 62,
+     "cc0": 1
+    },
+    "databases": {
+     "dignl": 33,
+     "cobas": 33,
+     "meiji_u": 1,
+     "cb1": 18,
+     "moco_cs": 2,
+     "keioobjecthub": 2,
+     "jiyugakuen_np": 6,
+     "moco_od": 1,
+     "tfam_art_db": 1
+    },
+    "examples": [
+     "DONO KAGAKU KENKYU SHO (Humanitarian Agricultural Science Re",
+     "In-Service Education - Workshops for Elementary School Teach",
+     "SCAPIN-1725: APPLICATION OF JAPAN RADIO COMPANY, LTD. (NIPPO"
+    ]
+   }
+  },
+  "jps_ja": {
+   "ガンダーラ": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E3%82%AC%E3%83%B3%E3%83%80%E3%83%BC%E3%83%A9&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 91,
+    "scanned": 91,
+    "strict_match_in_top100": 60,
+    "strict_examples": [
+     "Atlas",
+     "石造釈迦坐像［ガンダーラ仏坐像］",
+     "Head of Buddha"
+    ],
+    "licence_ok": 86,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 57,
+     "pdm": 29
+    },
+    "databases": {
+     "cobas": 57,
+     "dignl": 29
+    },
+    "examples": [
+     "アトラ－ス像 ガンダーラ",
+     "石造釈迦坐像［ガンダーラ仏坐像］",
+     "仏頭"
+    ]
+   },
+   "ジャータカ": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E3%82%B8%E3%83%A3%E3%83%BC%E3%82%BF%E3%82%AB&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 57,
+    "scanned": 57,
+    "strict_match_in_top100": 1,
+    "strict_examples": [
+     "ヤマヤナ物語屏風"
+    ],
+    "licence_ok": 36,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 2,
+     "pdm": 34
+    },
+    "databases": {
+     "cobas": 2,
+     "dignl": 33,
+     "niigata_banbi_db": 1
+    },
+    "examples": [
+     "ヤマヤナ物語屏風",
+     "海国日本の英傑高田屋嘉兵衛翁伝",
+     "板倉勝重書状"
+    ]
+   },
+   "本生": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E6%9C%AC%E7%94%9F&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 475,
+    "scanned": 100,
+    "strict_match_in_top100": 71,
+    "strict_examples": [
+     "Maitreya, Buddha and Dipankara Jataka",
+     "Dīpankara Jātaka",
+     "Letter on Cut Paper by Okamoto Ubunao"
+    ],
+    "licence_ok": 71,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 19,
+     "ccbysa": 1,
+     "pdm": 51
+    },
+    "databases": {
+     "cobas": 7,
+     "nij21": 1,
+     "cb1": 8,
+     "dignl": 48,
+     "saga": 3,
+     "keioobjecthub": 1,
+     "ojiya_dna": 1,
+     "nda01": 2
+    },
+    "examples": [
+     "弥勒菩薩・禅定仏・燃燈仏本生",
+     "燃燈仏本生図",
+     "岡本生直消息（切紙）"
+    ]
+   },
+   "釈迦": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E9%87%88%E8%BF%A6&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 2439,
+    "scanned": 100,
+    "strict_match_in_top100": 98,
+    "strict_examples": [
+     "釈迦金棺出現図（釈迦再生説法図） 部分 釈迦半身",
+     "釈迦金棺出現図 部分 釈迦",
+     "釈迦金棺出現図（釈迦再生説法図）"
+    ],
+    "licence_ok": 100,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 100
+    },
+    "databases": {
+     "cobas": 95,
+     "keioobjecthub": 4,
+     "ojiya_dna": 1
+    },
+    "examples": [
+     "釈迦金棺出現図（釈迦再生説法図） 部分 釈迦半身",
+     "釈迦金棺出現図 部分 釈迦",
+     "釈迦金棺出現図（釈迦再生説法図）"
+    ]
+   },
+   "涅槃": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E6%B6%85%E6%A7%83&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 698,
+    "scanned": 100,
+    "strict_match_in_top100": 79,
+    "strict_examples": [
+     "涅槃図",
+     "The Buddha Entering Nirvana",
+     "The Buddha Entering Nirvana"
+    ],
+    "licence_ok": 79,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "cc0": 1,
+     "ccby": 43,
+     "pdm": 30,
+     "ccbysa": 5
+    },
+    "databases": {
+     "mmc_mingu": 1,
+     "cobas": 32,
+     "keioobjecthub": 7,
+     "kinpaku": 1,
+     "aokenshida_mat": 2,
+     "dignl": 28,
+     "adeac": 5,
+     "nij21": 2,
+     "ukansai": 1
+    },
+    "examples": [
+     "涅槃図",
+     "仏涅槃図",
+     "仏涅槃図"
+    ]
+   },
+   "菩提樹": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E8%8F%A9%E6%8F%90%E6%A8%B9&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 127,
+    "scanned": 100,
+    "strict_match_in_top100": 65,
+    "strict_examples": [
+     "菩提樹",
+     "Bodhi Tree and a Worshipper",
+     "菩提樹の蔭"
+    ],
+    "licence_ok": 65,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 5,
+     "pdm": 59,
+     "cc0": 1
+    },
+    "databases": {
+     "cobas": 5,
+     "dignl": 57,
+     "niigata_banbi_db": 1,
+     "kyudai": 1,
+     "ishikawa": 1
+    },
+    "examples": [
+     "菩提樹",
+     "菩提樹と供養者",
+     "菩提樹の蔭"
+    ]
+   },
+   "托鉢": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E6%89%98%E9%89%A2&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 148,
+    "scanned": 100,
+    "strict_match_in_top100": 69,
+    "strict_examples": [
+     "Collecting Alms on the Road",
+     "〔托鉢喜捨願状〕",
+     "養老員慈善托鉢修行"
+    ],
+    "licence_ok": 69,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 14,
+     "pdm": 55
+    },
+    "databases": {
+     "cobas": 11,
+     "saga": 3,
+     "keioobjecthub": 1,
+     "dignl": 52,
+     "tdc_muse": 1,
+     "adeac": 1
+    },
+    "examples": [
+     "路上托鉢図巻",
+     "〔托鉢喜捨願状〕",
+     "養老員慈善托鉢修行"
+    ]
+   },
+   "ボロブドゥール": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E3%83%9C%E3%83%AD%E3%83%96%E3%83%89%E3%82%A5%E3%83%BC%E3%83%AB&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 2,
+    "scanned": 2,
+    "strict_match_in_top100": 2,
+    "strict_examples": [
+     "Ritual Bell with Five-pronged Handle",
+     "東洋の古代芸術"
+    ],
+    "licence_ok": 2,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 1,
+     "pdm": 1
+    },
+    "databases": {
+     "cobas": 1,
+     "dignl": 1
+    },
+    "examples": [
+     "五鈷鈴",
+     "東洋の古代芸術"
+    ]
+   },
+   "羅盤": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E7%BE%85%E7%9B%A4&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 54,
+    "scanned": 54,
+    "strict_match_in_top100": 50,
+    "strict_examples": [
+     "羅盤全書",
+     "簡明測量製図",
+     "君島測量学"
+    ],
+    "licence_ok": 50,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 50
+    },
+    "databases": {
+     "dignl": 50
+    },
+    "examples": [
+     "羅盤全書",
+     "簡明測量製図",
+     "君島測量学"
+    ]
+   },
+   "八卦": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E5%85%AB%E5%8D%A6&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 308,
+    "scanned": 100,
+    "strict_match_in_top100": 95,
+    "strict_examples": [
+     "Mirror with eight divinations",
+     "男女一代八卦",
+     "Hanging Mirror with Eight Divination Symbols"
+    ],
+    "licence_ok": 95,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 11,
+     "pdm": 75,
+     "cc0": 2,
+     "ccbysa": 7
+    },
+    "databases": {
+     "keioobjecthub": 1,
+     "gakugei_archive": 4,
+     "cobas": 10,
+     "tfam_art_db": 1,
+     "dignl": 69,
+     "gunma": 1,
+     "nij21": 7,
+     "ukobe_s": 1,
+     "kyudai": 1
+    },
+    "examples": [
+     "八卦文鏡",
+     "男女一代八卦",
+     "八卦懸鏡"
+    ]
+   },
+   "暦": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E6%9A%A6&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 26107,
+    "scanned": 100,
+    "strict_match_in_top100": 100,
+    "strict_examples": [
+     "Man&#39;yo Shu Poetry Anthology，Genryaku version",
+     "Tengu Zoshi Emkai(narrative picture scroll of stories about ",
+     "Miniature Lighthouse, Gifted in Celebration of Fukuzawa Yuki"
+    ],
+    "licence_ok": 100,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 39,
+     "cc0": 61
+    },
+    "databases": {
+     "cobas": 25,
+     "keioobjecthub": 12,
+     "tfam_art_db": 61,
+     "cb1": 1,
+     "nda01": 1
+    },
+    "examples": [
+     "元暦校本万葉集",
+     "紙本著色天狗草紙（東寺･醍醐寺巻／延暦寺巻）",
+     "福澤諭吉還暦祝 灯台"
+    ]
+   },
+   "十二支": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E5%8D%81%E4%BA%8C%E6%94%AF&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 568,
+    "scanned": 100,
+    "strict_match_in_top100": 94,
+    "strict_examples": [
+     "Mirror with the Four Divine Creatures and Twelve Zodiac Anim",
+     "十二支盃",
+     "Mirror with Four Deities and the Twelve Zodiac Signs Motif"
+    ],
+    "licence_ok": 94,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 19,
+     "cc0": 3,
+     "pdm": 71,
+     "ccbysa": 1
+    },
+    "databases": {
+     "cobas": 17,
+     "minzoku": 2,
+     "keioobjecthub": 2,
+     "tfam_art_db": 1,
+     "tokyomuseumcolection": 14,
+     "dignl": 54,
+     "gakugei_archive": 1,
+     "kyudai": 1,
+     "ukobe_s": 1,
+     "adeac": 1
+    },
+    "examples": [
+     "四神十二支鏡",
+     "十二支盃",
+     "四神十二支文鏡"
+    ]
+   },
+   "安南": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E5%AE%89%E5%8D%97&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 703,
+    "scanned": 100,
+    "strict_match_in_top100": 48,
+    "strict_examples": [
+     "Ewer with the Characters for &quot;Long Life&quot; and Flowe",
+     "Tea Bowl with Vines",
+     "安南国清王鄭梉令旨"
+    ],
+    "licence_ok": 48,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "ccby": 18,
+     "pdm": 30
+    },
+    "databases": {
+     "cobas": 18,
+     "dignl": 30
+    },
+    "examples": [
+     "安南灰釉「寿」「命」貼花水注",
+     "紅安南唐草文茶碗",
+     "安南国清王鄭梉令旨"
+    ]
+   },
+   "仏印": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E4%BB%8F%E5%8D%B0&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 310,
+    "scanned": 100,
+    "strict_match_in_top100": 53,
+    "strict_examples": [
+     "仏印経済の変貌",
+     "仏印への途",
+     "旅行案内仏印事情"
+    ],
+    "licence_ok": 99,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "pdm": 96,
+     "ccby": 3
+    },
+    "databases": {
+     "dignl": 96,
+     "cobas": 1,
+     "nda01": 1,
+     "keioobjecthub": 1
+    },
+    "examples": [
+     "仏印経済の変貌",
+     "仏印への途",
+     "旅行案内仏印事情"
+    ]
+   },
+   "香炉": {
+    "url": "https://jpsearch.go.jp/api/item/search/jps-cross?keyword=%E9%A6%99%E7%82%89&f-rights=com&size=100",
+    "http": 200,
+    "total_hits": 939,
+    "scanned": 100,
+    "strict_match_in_top100": 100,
+    "strict_examples": [
+     "香炉",
+     "白磁香炉",
+     "Three-Legged Incense Burner with Fire Marks"
+    ],
+    "licence_ok": 100,
+    "licence_ok_ge1600": null,
+    "rights_types": {
+     "cc0": 12,
+     "ccby": 84,
+     "pdm": 4
+    },
+    "databases": {
+     "mmc_mingu": 1,
+     "cobas": 83,
+     "nda01": 1,
+     "minzoku": 2,
+     "kinpaku": 1,
+     "tfam_art_db": 1,
+     "niigata_banbi_db": 4,
+     "nakamura": 7
+    },
+    "examples": [
+     "香炉",
+     "白磁香炉",
+     "火襷三足香炉"
+    ]
+   }
+  },
+  "albert_kahn": {
+   "Gandhara": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22Gandhara%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [],
+    "licence_ok": 0,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "Bouddha": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22Bouddha%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-00) - Domaine Public",
+      "n": 38
+     }
+    ],
+    "licence_ok": 38,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "bouddh*": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22bouddh%2A%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-00) - Domaine Public",
+      "n": 186
+     },
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-BY-4.0)",
+      "n": 2
+     }
+    ],
+    "licence_ok": 188,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "pagode": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22pagode%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-00) - Domaine Public",
+      "n": 84
+     },
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-BY-4.0)",
+      "n": 5
+     },
+     {
+      "licence_reutilisation_1": "Non-librement réutilisable (droits réservés)",
+      "n": 1
+     },
+     {
+      "licence_reutilisation_1": "non-diffusable",
+      "n": 3
+     }
+    ],
+    "licence_ok": 89,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "Tonkin": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22Tonkin%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-00) - Domaine Public",
+      "n": 2
+     },
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-BY-4.0)",
+      "n": 18
+     }
+    ],
+    "licence_ok": 20,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "Annam": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22Annam%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-00) - Domaine Public",
+      "n": 1
+     },
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-BY-4.0)",
+      "n": 18
+     }
+    ],
+    "licence_ok": 19,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "Indochine": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22Indochine%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-00) - Domaine Public",
+      "n": 23
+     },
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-BY-4.0)",
+      "n": 19
+     }
+    ],
+    "licence_ok": 42,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "Viêt Nam": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22Vi%C3%AAt+Nam%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-00) - Domaine Public",
+      "n": 27
+     },
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-BY-4.0)",
+      "n": 42
+     }
+    ],
+    "licence_ok": 69,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "autel": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22autel%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-00) - Domaine Public",
+      "n": 224
+     },
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-BY-4.0)",
+      "n": 162
+     }
+    ],
+    "licence_ok": 386,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "encens": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22encens%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-00) - Domaine Public",
+      "n": 3
+     }
+    ],
+    "licence_ok": 3,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "Angkor": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22Angkor%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-BY-4.0)",
+      "n": 38
+     }
+    ],
+    "licence_ok": 38,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   },
+   "Inde": {
+    "url": "https://opendata.hauts-de-seine.fr/api/explore/v2.1/catalog/datasets/archives-de-la-planete/records?where=search%28%22Inde%22%29&group_by=licence_reutilisation_1&select=count%28%2A%29+as+n",
+    "http": 200,
+    "by_licence": [
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-00) - Domaine Public",
+      "n": 428
+     },
+     {
+      "licence_reutilisation_1": "Librement réutilisable (CC-BY-4.0)",
+      "n": 68
+     },
+     {
+      "licence_reutilisation_1": "Non-librement réutilisable (droits réservés)",
+      "n": 1
+     }
+    ],
+    "licence_ok": 496,
+    "licence_ok_ge1600": 0,
+    "note": "ảnh trong open data chỉ ~593x800 px (photo_ftp.width/height); bản lớn hơn trên site bảo tàng chưa xác minh"
+   }
+  }
+ }
+}

@@ -3,6 +3,10 @@
 Ghi một bản ghi khi `tools/long/qa_gate.py <id> --approve` (chỉ plan có shotlist): chữ ký cảnh mở, world, Pexels đã dùng
 (query + id nếu có), biểu tượng SYMBOL, mô-típ, kiểu thẻ chương, loại cảnh dữ liệu, kênh, ngày. `shotlist build` đọc 8 bản
 gần nhất cùng kênh (`avoid`) để cảnh báo cảnh mở trùng, xoay mô-típ và né query Pexels đã dùng (mix).
+
+03/12: thêm `community_refs` (id chuẩn mọi asset cộng đồng: `si:…`, `commons:File:…`, `ov:…`, `europeana:…`, `pdvideo`,
+`<nhà stock>:<id>`); `media_plan fill --online` né asset đã dùng trong `RC.COMMUNITY_REUSE_WINDOW` (40) tập cùng kênh.
+Bản ghi cũ không có khoá này = không có gì để né.
 """
 from __future__ import annotations
 
@@ -42,6 +46,36 @@ def stock_sidecar(pid: str) -> list[dict]:
         return []
 
 
+COMMUNITY_KINDS = ("museum", "commons", "openverse", "ext", "pdvideo")
+
+
+def _spec_id(spec: dict) -> str:
+    """Id chuẩn của media cộng đồng: "commons:File:X.jpg" cho commons, còn lại spec["ref"]."""
+    if spec.get("kind") == "commons":
+        f = str(spec.get("file") or "")
+        if not f:
+            return ""
+        return f if f.startswith("commons:") else f"commons:{f}"
+    return str(spec.get("ref") or "")
+
+
+def _community(row: dict, stock_ids: list[dict] | None) -> list[str]:
+    out = set()
+    for v in (row.get("media") or {}).values():
+        if not isinstance(v, dict):
+            continue
+        for x in [v, *[c for c in v.get("cuts") or [] if isinstance(c, dict)]]:
+            if isinstance(x, dict) and x.get("kind") in COMMUNITY_KINDS and _spec_id(x):
+                out.add(_spec_id(x))
+            src = (x.get("stock_source") or {}) if isinstance(x, dict) else {}
+            if src.get("id"):
+                out.add(f"{src.get('provider') or 'pexels'}:{src['id']}")
+    for x in stock_ids or []:
+        if x.get("id"):
+            out.add(f"{x.get('provider') or 'pexels'}:{x['id']}")
+    return sorted(out)
+
+
 def entry(row: dict, sl: dict, channel: str, day: str, stock_ids: list[dict] | None = None) -> dict:
     from tools.long import shotlist as S
     script = [str(x) for x in row.get("script") or []]
@@ -63,6 +97,7 @@ def entry(row: dict, sl: dict, channel: str, day: str, stock_ids: list[dict] | N
         "chapter_card": "image+title" if row.get("chapter_bg") else "text",
         "data_types": sorted({str(v.get("type")) for v in (row.get("visuals") or {}).values() if isinstance(v, dict)}),
         "roles": dict(Counter(b["role"] for b in beats)),
+        "community_refs": _community(row, stock_ids),
     }
 
 
@@ -99,4 +134,15 @@ def avoid(channel: str, exclude: str | None = None, day: str | None = None, n: i
         out["symbols"].update(v.get("symbols") or [])
         out["motifs"].update(v.get("motifs") or [])
         out["chapter_cards"][v.get("chapter_card", "text")] += 1
+    return out
+
+
+def community_refs(channel: str, exclude: str | None = None, day: str | None = None, n: int | None = None) -> set[str]:
+    """Mọi asset cộng đồng đã dùng trong n tập gần nhất cùng kênh (mặc định RC.COMMUNITY_REUSE_WINDOW = 40)."""
+    if n is None:
+        from tools.long import rebalance_config as RC
+        n = RC.COMMUNITY_REUSE_WINDOW
+    out: set[str] = set()
+    for _, v in recent(channel, n, exclude, day):
+        out.update(str(x) for x in (v.get("community_refs") or []))
     return out

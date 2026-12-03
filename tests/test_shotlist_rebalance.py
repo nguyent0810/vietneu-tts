@@ -277,3 +277,20 @@ def test_khong_nguon_nao_vua_tran_thi_o_lai_ai_khong_vuot_tran(monkeypatch):
     assert out["quota"]["effective"].get("reuse", 0) <= .03 + 1e-6
     assert all(b["source"] in ("ai", "flow") for b in out["beats"] if b["b"] in rb["unresolved"])
     assert rb["images_to_make"] == len(rb["unresolved"])
+
+
+def test_bud_ancient_symbol_thu_public_truoc():
+    assert RC.community_first("bud_ancient", "SYMBOL")[0] == ("public", "image")
+    sl = make_sl(chapters=4, per=20)
+    out = S.rebalance(sl, have=have_every(sl), capacity={"images": 999, "clips": 0}, profile="bud_ancient")
+    t0 = starts(out)
+    sym = [b for b in out["beats"] if b.get("community") and b["role"] == "SYMBOL" and t0[b["b"]] >= RC.OPENING_S]
+    assert sym and sym[0]["source"] == "public"
+
+
+def test_fs_va_bud_giu_thu_tu_cu():
+    for prof in ("fs", "bud"):
+        for role, opts in RC.COMMUNITY_FIRST.items():
+            assert RC.community_first(prof, role) == list(opts)
+    assert RC.community_first("bud_ancient", "CHAR") == list(RC.COMMUNITY_FIRST["CHAR"])
+    assert RC.community_first("fs", "REACT") == []

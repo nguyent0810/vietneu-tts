@@ -155,3 +155,96 @@ def test_nguon_chua_do_cap_khong_chan_va_khong_tinh(led):
     SC.mark("flow:shared", "ok", n=50, now=T0)
     v = SC.view("flow:shared", SC.load(), T0)
     assert v["state"] == "ok" and v["left"] == 0
+
+
+# ---------------- nguồn cộng đồng (thiết kế 03/12 §2.5) ----------------
+import urllib.error  # noqa: E402
+from email.message import Message  # noqa: E402
+
+
+def _http(code, headers=None, body=b""):
+    import io
+    msg = Message()
+    for k, v in (headers or {}).items():
+        msg[k] = v
+    return urllib.error.HTTPError("https://x/?api_key=SECRET-1", code, "err", msg, io.BytesIO(body))
+
+
+def test_nguon_cong_dong_khong_cong_vao_capacity_ai(led):
+    assert "smithsonian" not in C.IMAGE_SOURCES and "japansearch" not in C.CLIP_SOURCES
+    assert set(C.COMMUNITY_SOURCES) >= {"met", "cma", "commons", "openverse", "wellcome", "europeana", "smithsonian",
+                                       "japansearch", "rijksmuseum"}
+    assert SC.capacity("fs") == {"images": 20 + 10 + 50, "clips": 5}   # đúng số trước PR (gemini 20, chatgpt 10, cf 50; clip 5)
+
+
+def test_moi_nguon_cong_dong_co_dong_registry(led):
+    names = {s for prof in C.PUBLIC_STILL_ORDER.values() for row in prof.values() for s in row}
+    from tools.long import media_plan as M
+    assert names <= set(C.SOURCE_REGISTRY) and names <= set(M.STILL_ADAPTERS)
+    for s in names:
+        assert SC.view(f"{s}:shared", SC.load())["state"] == "ok"
+
+
+def test_guard_429_va_cloudflare_thanh_limited(led):
+    calls = []
+
+    def boom():
+        calls.append(1)
+        raise _http(429)
+    with pytest.raises(SC.SourceDown) as e:
+        SC.guard("smithsonian:shared", boom, now=T0)
+    assert e.value.state == "limited"
+    with pytest.raises(SC.SourceDown):
+        SC.guard("smithsonian:shared", boom, now=T0)
+    assert len(calls) == 1   # lần kế không gọi mạng
+    assert "SECRET" not in led.read_text(encoding="utf-8")
+
+    def cf():
+        raise _http(403, {"cf-mitigated": "challenge"})
+    with pytest.raises(SC.SourceDown) as e2:
+        SC.guard("commons:shared", cf, now=T0)
+    assert e2.value.state == "limited"
+
+    def cf_body():
+        raise _http(403, body=b"<title>Just a moment...</title>")
+    with pytest.raises(SC.SourceDown):
+        SC.guard("openverse:shared", cf_body, now=T0)
+    assert SC.view("openverse:shared", SC.load(), T0)["state"] == "limited"
+
+
+def test_guard_401_thanh_blocked_5xx_dem_3_lan(led):
+    with pytest.raises(SC.SourceDown) as e:
+        SC.guard("europeana:shared", lambda: (_ for _ in ()).throw(_http(401)), now=T0)
+    assert e.value.state == "blocked" and SC.view("europeana:shared", SC.load(), T0)["state"] == "blocked"
+    for k in range(3):
+        with pytest.raises(SC.SourceDown):
+            SC.guard("met:shared", lambda: (_ for _ in ()).throw(_http(503)), now=T0)
+        assert SC.view("met:shared", SC.load(), T0)["state"] == ("error" if k == 2 else "ok")
+    with pytest.raises(SC.SourceDown):   # đang error: không gọi fn
+        SC.guard("met:shared", lambda: pytest.fail("không được gọi"), now=T0)
+    SC.mark("cma:shared", "error", now=T0)
+    assert SC.guard("cma:shared", lambda: [1], now=T0) == [1]
+    assert SC.load()["cma:shared"]["fails"] == 0   # thành công xoá đếm lỗi
+
+
+def test_guard_valueerror_khong_ghi_so(led):
+    with pytest.raises(ValueError):
+        SC.guard("rijksmuseum:shared", lambda: (_ for _ in ()).throw(ValueError("x")), now=T0)
+    with pytest.raises(urllib.error.HTTPError):
+        SC.guard("rijksmuseum:shared", lambda: (_ for _ in ()).throw(_http(404)), now=T0)
+    assert "rijksmuseum:shared" not in SC.load()
+
+
+def test_ready_thieu_khoa_hoac_tat(led, tmp_path, monkeypatch):
+    import stock_image
+    monkeypatch.setattr(stock_image, "ENV_FILE", tmp_path / "khong-co.env")
+    monkeypatch.delenv("SMITHSONIAN_API_KEY", raising=False)
+    assert SC.ready("japansearch") and not SC.ready("smithsonian") and not SC.ready("khong_co_nguon")
+    env = tmp_path / ".env"
+    env.write_text("SMITHSONIAN_API_KEY=SECRET-x\n", encoding="utf-8")
+    monkeypatch.setattr(stock_image, "ENV_FILE", env)
+    assert SC.ready("smithsonian")
+    monkeypatch.setitem(C.SOURCE_REGISTRY, "coverr", {"kind": "community_clip", "per_channel": False, "cap": None, "enabled": False})
+    assert not SC.ready("coverr")
+    SC.mark("japansearch:shared", "blocked")
+    assert not SC.ready("japansearch")

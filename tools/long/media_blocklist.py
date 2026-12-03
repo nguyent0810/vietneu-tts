@@ -64,7 +64,10 @@ def _entries(kind: str, channel, world=None) -> list[dict]:
 
 
 def _has(text: str, term: str) -> bool:
-    return bool(re.search(rf"(?<![\w]){re.escape(term.lower())}(?![\w])", text.lower()))
+    t = term.lower()
+    if any(ord(ch) > 127 for ch in t) and not re.search(r"\s", t) and re.search(r"[\u3000-\u9fff\uf900-\ufaff]", t):
+        return t in text.lower()   # chữ Nhật/Hán: không có ranh giới \w -> so chuỗi con
+    return bool(re.search(rf"(?<![\w]){re.escape(t)}(?![\w])", text.lower()))
 
 
 def query_blocked(query, channel, world=None) -> str | None:
@@ -91,7 +94,7 @@ def ids(channel, world=None) -> set[str]:
 
 def add(scope: str, value: str, why: str, kind: str | None = None) -> dict:
     if kind is None:
-        kind = "id" if re.match(r"^(pexels|commons|aic|met|cma|ia|nasa|openverse):", value) else "query"
+        kind = "id" if re.match(r"^(pexels|commons|aic|met|cma|ia|nasa|openverse|si|jps|rijks|ov|wellcome|europeana|artic|pixabay|coverr):", value) else "query"
     if kind not in KINDS:
         raise ValueError(f"kind phải là {KINDS}")
     p = path()

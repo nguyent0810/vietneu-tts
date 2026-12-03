@@ -24,6 +24,21 @@ SOURCE_REGISTRY = {
     "flow":            {"kind": "clip",  "per_channel": False, "cap": None},
     "grok_clip":       {"kind": "clip",  "per_channel": False, "cap": None},
 }
+# Nguồn cộng đồng (thiết kế 03/12 §3): kind KHÁC "image"/"clip" để KHÔNG cộng vào capacity AI; cap None = không chặn theo
+# lượt, chỉ sổ trạng thái (`source_capacity.guard`: 429/Cloudflare -> limited, 401 -> blocked, 5xx -> error). `env` = tên
+# khoá trong video_tool_clone/.env (thiếu khoá -> nguồn chưa sẵn sàng). Dòng clip (pexels/pixabay/coverr) thêm ở PR 2.
+SOURCE_REGISTRY |= {
+    "met":          {"kind": "community_image", "per_channel": False, "cap": None},
+    "cma":          {"kind": "community_image", "per_channel": False, "cap": None},
+    "commons":      {"kind": "community_image", "per_channel": False, "cap": None},
+    "openverse":    {"kind": "community_image", "per_channel": False, "cap": None},
+    "wellcome":     {"kind": "community_image", "per_channel": False, "cap": None},
+    "europeana":    {"kind": "community_image", "per_channel": False, "cap": None, "env": "EUROPEANA_KEY"},
+    "smithsonian":  {"kind": "community_image", "per_channel": False, "cap": None, "env": "SMITHSONIAN_API_KEY"},   # 1.000 lệnh/giờ
+    "japansearch":  {"kind": "community_image", "per_channel": False, "cap": None},
+    "rijksmuseum":  {"kind": "community_image", "per_channel": False, "cap": None},
+}
+COMMUNITY_SOURCES = tuple(k for k, v in SOURCE_REGISTRY.items() if v["kind"].startswith("community_"))
 DEFAULT_CAPS = {(f"{k}:*" if v["per_channel"] else f"{k}:shared"): v["cap"] for k, v in SOURCE_REGISTRY.items()}
 IMAGE_SOURCES = tuple(k for k, v in SOURCE_REGISTRY.items() if v["kind"] == "image")
 CLIP_SOURCES = tuple(k for k, v in SOURCE_REGISTRY.items() if v["kind"] == "clip")
@@ -47,6 +62,18 @@ COMMUNITY_FIRST = {
     "PLACE":  [("pexels", "image"), ("pexels", "video"), ("public", "image")],
     "BREATH": [("pexels", "image"), ("pexels", "video")],
 }
+# Ghi đè COMMUNITY_FIRST theo profile (03/12): BUD Ấn Độ cổ SYMBOL thử tranh/phù điêu bảo tàng TRƯỚC Pexels (Pexels ở thế
+# giới cổ chỉ được truy vấn thiên nhiên). Tra qua `community_first(profile, role)` (shotlist + media_plan dùng chung).
+COMMUNITY_FIRST_BY_PROFILE = {
+    "bud_ancient": {"SYMBOL": [("public", "image"), ("pexels", "image"), ("pexels", "video")]},
+}
+
+
+def community_first(profile: str, role: str) -> list[tuple[str, str]]:
+    over = (COMMUNITY_FIRST_BY_PROFILE.get(profile) or {}).get(role)
+    return list(over if over is not None else COMMUNITY_FIRST.get(role, []))
+
+
 COMMUNITY_CHAR_PROFILES = {"bud", "bud_ancient"}   # FS: CHAR là người Việt hiện đại -> không lấy tranh bảo tàng
 COMMUNITY_OPENING = {("pexels", "video"), ("public", "pdvideo")}   # 0–40 s: chỉ nguồn cộng đồng CÓ chuyển động thật
 AI_SOFT_FLOOR = .25             # ai + flow dưới sàn: vẫn render + đăng (PO 02/12), chỉ ghi `rebalance.degraded`
@@ -139,3 +166,81 @@ HF_SCENES = (("house", r"kim lâu|hoang ốc|nhà|động thổ"), ("moon", r"\b
              ("sunrise", r"năm mới|tết|sáng|bình minh"), ("lotus", r"sen|phật|chùa|thiền"), ("road", r"đường|đi|hành trình"))
 HF_SCENE_DEFAULT = {"fs": "road", "bud": "lotus", "bud_ancient": "lotus"}
 BLOCKLIST_FILE = "library/media_blocklist.json"   # từ khoá/id nguồn cộng đồng bị cấm (học từ lỗi QA), xem media_blocklist.py
+
+# ---------------- ảnh tĩnh cộng đồng nhiều nguồn (`media_plan.py fill --online`, thiết kế 03/12 §2.6, §3, §5) ----------------
+# Thứ tự nguồn con theo profile/vai; vai không có dòng dùng "*". Trong một bài, ba nguồn đầu xoay theo số lần đã dùng (ít
+# trước). AIC không có trong thứ tự (ảnh tối đa 843 px < PUBLIC_MIN_LONG_EDGE). Openverse cuối, không cho CHAR/INSERT.
+PUBLIC_STILL_ORDER = {
+    "bud_ancient": {"CHAR":   ("met", "smithsonian", "japansearch", "cma", "rijksmuseum", "commons"),
+                    "INSERT": ("met", "smithsonian", "cma", "japansearch", "commons", "wellcome"),
+                    "SYMBOL": ("smithsonian", "met", "rijksmuseum", "japansearch", "cma", "commons"),
+                    "*":      ("met", "cma", "smithsonian", "rijksmuseum", "commons", "wellcome")},
+    "bud":         {"CHAR":   ("smithsonian", "japansearch", "met", "cma", "commons"),
+                    "INSERT": ("smithsonian", "japansearch", "met", "cma", "commons", "wellcome"),
+                    "SYMBOL": ("japansearch", "smithsonian", "met", "cma", "commons", "openverse"),
+                    "*":      ("smithsonian", "met", "cma", "japansearch", "commons", "openverse")},
+    "fs":          {"INSERT": ("japansearch", "met", "cma", "smithsonian", "commons", "wellcome"),
+                    "SYMBOL": ("japansearch", "commons", "met", "cma", "wellcome", "smithsonian"),
+                    "ESTAB":  ("commons", "europeana", "rijksmuseum", "openverse"),
+                    "PLACE":  ("commons", "europeana", "rijksmuseum", "openverse"),
+                    "*":      ("commons", "europeana", "met", "cma")},
+}
+OPENVERSE_ROLES_DENY = ("CHAR", "INSERT")
+PUBLIC_QUERY_STYLE = {"smithsonian": "core", "rijksmuseum": "core", "japansearch": "ja"}    # còn lại: cụm PUBLIC_QUERIES
+PUBLIC_CORE_TERMS = {
+    "bud_ancient": {"CHAR": ("Gandhara", "Buddha", "bodhisattva"), "INSERT": ("reliquary", "Gandhara", "stupa"),
+                    "SYMBOL": ("stupa", "lotus", "Borobudur"), "*": ("Buddha", "Borobudur")},
+    "bud": {"CHAR": ("Buddha", "bodhisattva", "arhat"), "INSERT": ("sutra", "Buddhist"), "SYMBOL": ("lotus", "mandala"), "*": ("Buddha",)},
+    "fs": {"INSERT": ("incense", "Vietnam", "zodiac"), "SYMBOL": ("zodiac", "almanac"), "ESTAB": ("Annam", "Tonkin", "Hanoi"),
+           "PLACE": ("Annam", "Tonkin", "Hanoi"), "*": ("Vietnam",)},
+}
+PUBLIC_QUERIES_JA = {       # mặc định theo vai cho Japan Search; FS không có (FS chỉ đi theo PUBLIC_THEMES)
+    "bud_ancient": {"CHAR": ("ガンダーラ", "仏塔"), "INSERT": ("ガンダーラ", "仏塔"), "SYMBOL": ("仏塔", "ガンダーラ")},
+    "bud": {"CHAR": ("釈迦", "羅漢", "観音"), "SYMBOL": ("蓮", "曼荼羅")},
+}
+# Phạm vi ColBase (Lead 03/12 duyệt đề xuất câu hỏi 3 của thiết kế): FS chỉ vật thể theo chủ đề ở INSERT/SYMBOL; BUD tranh,
+# tượng Phật cho CHAR/SYMBOL; BUD Ấn Độ cổ chỉ hiện vật Gandhara và tháp. Japan Search ngoài phạm vi -> không truy vấn.
+JPS_SCOPE = {
+    "fs":          {"roles": ("INSERT", "SYMBOL"), "terms": None, "themes_only": True},
+    "bud":         {"roles": ("CHAR", "SYMBOL"), "terms": None, "themes_only": False},
+    "bud_ancient": {"roles": None, "terms": ("ガンダーラ", "仏塔"), "themes_only": False},
+}
+PUBLIC_THEMES = (           # (regex trên lời đã fold, từ JA | None, từ lõi EN, profile áp dụng)
+    (r"gandhara|kien da la", "ガンダーラ", "Gandhara", ("bud", "bud_ancient")),
+    (r"cuoc doi duc phat|dan sinh|xuat gia|thanh dao", "仏伝", "Buddha life", ("bud", "bud_ancient")),
+    (r"thap|bao thap|xa loi", "仏塔", "stupa", ("bud", "bud_ancient")),
+    (r"tien than|ban sinh", "本生", "jataka", ("bud", "bud_ancient")),
+    (r"thich ca|duc phat|the ton", "釈迦", "Buddha", ("bud",)),
+    (r"niet ban", "涅槃", "parinirvana", ("bud",)),
+    (r"quan am|quan the am", "観音", "Guanyin", ("bud",)),
+    (r"a di da|tinh do", "阿弥陀", "Amitabha", ("bud",)),
+    (r"dia tang", "地蔵", "Ksitigarbha", ("bud",)),
+    (r"la han", "羅漢", "arhat", ("bud",)),
+    (r"man da la", "曼荼羅", "mandala", ("bud",)),
+    (r"hoa sen|dai sen", "蓮", "lotus", ("bud",)),
+    (r"khat thuc|binh bat", "托鉢", "alms bowl", ("bud",)),
+    (r"bo de", "菩提樹", "bodhi tree", ("bud",)),
+    (r"chep kinh|kinh dien|cuon kinh", "経典", "sutra", ("bud",)),
+    (r"bat quai|que dich|kinh dich", "八卦", "bagua", ("fs",)),
+    (r"con giap|muoi hai con giap|can chi", "十二支", "zodiac", ("fs",)),
+    (r"lich van nien|hoang lich|xem lich", "暦", "almanac", ("fs",)),
+    (r"lu huong|bat huong|nen huong|thap huong", "香炉", "incense burner", ("fs", "bud")),
+    (r"am duong", "陰陽", "yin yang", ("fs",)),
+    (r"ngu hanh", "五行", "five elements", ("fs",)),
+    (r"phuong hoang|chim phuong", "鳳凰", "phoenix", ("fs",)),
+    (r"trong dong|dong son", "銅鼓", "bronze drum", ("fs",)),
+    (r"gom co|gom chu dau|an nam", "安南", "Annam ceramics", ("fs",)),
+    (r"la ban|la kinh", None, "compass", ("fs",)),          # 羅盤 chỉ có ở NDL (sách), ColBase 0 -> không JA tự động
+)
+JPS_AUTO_DBS = ("cobas",)       # Japan Search tự động: chỉ ColBase; NDL (dignl) chỉ qua catalog tuyển tay kèm số trang
+JPS_TITLE_REJECT = ("春画", "裸婦", "遊女", "武士", "合戦", "甲冑", "刀", "神社", "鳥居")
+SI_TITLE_REJECT = r"skull|cranium|human remains|skeleton|scalp|mummy"
+OPENVERSE_PERSON = r"\b(?:portrait|selfie|face|man|woman|girl|boy|child|children|people|monk|nun)\b"
+PUBLIC_MIN_LONG_EDGE = 1600     # cạnh dài tối thiểu ảnh công cộng nhận tự động (AIC 843 px bị loại; dùng tay vẫn được)
+PUBLIC_MAX_QUERIES_PER_BEAT = 6
+PUBLIC_MAX_FETCH_PER_BEAT = 3
+PUBLIC_SEARCH_TTL_H = 168       # cache kết quả tìm (chunks_cache/public_search/), quá hạn vẫn dùng khi mạng lỗi
+PUBLIC_CATALOGS: tuple[str, ...] = ()   # catalog tuyển tay trong repo (tương đối gốc); PR 2 thêm pd_films_indochine.json
+PDVIDEO_CURATED_MAX_S = 10.0
+PDVIDEO_CURATED_ALLOW_RISK = False
+COMMUNITY_REUSE_WINDOW = 40     # số tập gần nhất cùng kênh không được lặp asset cộng đồng (visual_ledger.community_refs)
