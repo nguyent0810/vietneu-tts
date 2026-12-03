@@ -41,10 +41,17 @@ H = {"User-Agent": "Mozilla/5.0 (yt-factory b-roll)"}
 
 def api(params: dict) -> dict:
     """Gọi API; key nằm trong query nên lỗi chỉ báo mã HTTP, không in URL (URL chứa key)."""
-    try:
-        r = httpx.get(API, headers=H, timeout=30, params={"key": key(), **params})
-    except httpx.HTTPError as e:
-        raise SystemExit(f"Pixabay: lỗi mạng {type(e).__name__}") from None
+    import time
+    # 03/12/2026: Pixabay trả 429 thất thường dù X-RateLimit-Remaining còn 99 (đo được: 1 lượt qua rồi 429
+    # 5-10 s, qua lại sau ~20 s) -> chờ lùi dần rồi thử lại, tối đa ~2,5 phút mỗi lượt.
+    for wait in (20, 40, 90, None):
+        try:
+            r = httpx.get(API, headers=H, timeout=30, params={"key": key(), **params})
+        except httpx.HTTPError as e:
+            raise SystemExit(f"Pixabay: lỗi mạng {type(e).__name__}") from None
+        if r.status_code != 429 or wait is None:
+            break
+        time.sleep(wait)
     if r.status_code != 200:
         raise SystemExit(f"Pixabay: HTTP {r.status_code}" + (" (quá hạn mức 100 lượt/phút, chờ rồi chạy lại)" if r.status_code == 429 else ""))
     return r.json()

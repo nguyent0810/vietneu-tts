@@ -75,7 +75,8 @@ def broll_credit(vids, idx) -> list[str]:
     """Dòng ghi công b-roll: Pexels và Pixabay tách riêng (03/12/2026). Clip không có trong index
     (Flow tự đặt) vẫn giữ dòng Pexels như trước 23/10 để không đổi mô tả cũ."""
     pixa = {v for v in vids if (idx.get(str(v)) or {}).get("src") == "pixabay"}
-    pex = set(vids) - pixa
+    cov = {v for v in vids if (idx.get(str(v)) or {}).get("src") == "coverr"}
+    pex = set(vids) - pixa - cov
     L = []
     if pex:   # 23/10/2026: chỉ ghi dòng Pexels khi video thật sự có clip Pexels
         users = sorted({idx[v]["user"] for v in pex if v in idx})
@@ -83,6 +84,8 @@ def broll_credit(vids, idx) -> list[str]:
     if pixa:
         users = sorted({idx[str(v)]["user"] for v in pixa if idx[str(v)].get("user")})
         L += ["", "🎬 VIDEO: Pixabay (pixabay.com), giấy phép Pixabay Content License" + pexels_by(users)]
+    if cov:
+        L += ["", "🎬 VIDEO: Coverr (coverr.co), giấy phép Coverr"]
     return L
 
 
@@ -183,7 +186,7 @@ LIMIT = 4900   # YouTube cắt mô tả ở 5.000 byte; tiếng Việt có dấu
 def broll_lines(od, vids) -> list[str]:
     """Dòng ghi nguồn b-roll theo sidecar <vid>.json: clip AI (Grok Bot/Flow, kho chung) không phải Pexels.
     07/11/2026: Hòa Thân chỉ dùng clip AI mà mô tả vẫn ghi "Pexels"."""
-    ai = pex = pixa = 0
+    ai = pex = pixa = cov = 0
     ip = od / "broll" / "index.json"
     idx = json.loads(ip.read_text(encoding="utf-8")) if ip.exists() else {}
     for v in vids:
@@ -193,6 +196,8 @@ def broll_lines(od, vids) -> list[str]:
             ai += 1
         elif (idx.get(str(v)) or {}).get("src") == "pixabay":
             pixa += 1
+        elif (idx.get(str(v)) or {}).get("src") == "coverr":
+            cov += 1
         else:
             pex += 1
     out = []
@@ -200,6 +205,8 @@ def broll_lines(od, vids) -> list[str]:
         out.append("🎬 VIDEO B-ROLL: Pexels (pexels.com) — giấy phép Pexels, dùng tự do.")
     if pixa:
         out.append("🎬 VIDEO B-ROLL: Pixabay (pixabay.com) — giấy phép Pixabay Content License, dùng tự do.")
+    if cov:
+        out.append("🎬 VIDEO B-ROLL: Coverr (coverr.co) — giấy phép Coverr, dùng tự do.")
     if ai:
         out.append("🎬 Một số clip và hình bối cảnh là minh họa tạo bằng AI, không phải tư liệu gốc.")
     return out
