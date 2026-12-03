@@ -176,7 +176,8 @@ _SOURCE_NAME = {"smithsonian": "Smithsonian", "japansearch": "ColBase / Japan Se
                 "europeana": "Europeana", "artic": "Art Institute of Chicago", "pexels": "Pexels", "pixabay": "Pixabay",
                 "coverr": "Coverr", "pdvideo": "Phim tư liệu", "dpla": "Digital Public Library of America"}
 _MOD_VI = {"resize": "thu nhỏ", "cut": "cắt đoạn", "speed": "chỉnh tốc độ", "crop": "cắt khung", "scale": "đổi cỡ",
-           "audio_removed": "bỏ tiếng", "upscale_2x_realesrgan": "phóng to"}
+           "audio_removed": "bỏ tiếng", "upscale_2x_realesrgan": "phóng to",
+           "color": "chỉnh màu", "grain": "thêm hạt phim", "soften": "làm mềm"}   # hf_tone (look 04/12)
 UPSCALE_EDIT = "upscale_2x_realesrgan"   # hf_upscale: phóng to 2× bằng Real-ESRGAN (04/12)
 
 

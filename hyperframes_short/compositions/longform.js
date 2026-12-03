@@ -5097,6 +5097,30 @@
     visuals[k] = withCamera(visuals[k]);
   });
 
+  // Look (thiết kế 04/12, PO): media đã thống nhất tông mang data-look-vig (bridge, chỉ layout full/depth) -> một lớp
+  // vignette CSS TĨNH trong cảnh của câu (không nướng vào ảnh: reuse cắt khung / pano lia không lệch tâm; không timeline).
+  // Media không có data-look-vig: không thêm gì, cảnh dựng y như cũ.
+  // Lớp chèn ĐẦU `inner` (dưới chữ, nhãn, phụ đề của cảnh; trên media vì cảnh nằm trên media).
+  function addLookVignette(inner, ln, getClip, mk) {
+    const gid = ln.media_cont || (ln.media && ln.sentence_id);
+    const clip = gid ? getClip("mediaclip" + gid) : null;
+    const vig = clip && clip.dataset ? clip.dataset.lookVig : "";
+    if (!vig) return null;
+    const d = mk("div", "lf-look-vig");
+    d.style.setProperty("--vig", vig);
+    inner.insertBefore(d, inner.firstChild);
+    return d;
+  }
+  ["full", "depth"].forEach((name) => {
+    const layout = layouts[name];
+    if (!layout) return;
+    const baseBuild = layout.build;
+    layout.build = function (inner, ln, i, ctx) {
+      if (baseBuild) baseBuild.call(this, inner, ln, i, ctx);
+      if (typeof document !== "undefined") addLookVignette(inner, ln, (id) => document.getElementById(id), el);
+    };
+  });
+
   ["full", "split", "split_r", "polaroid", "card3d", "pinned", "depth"].forEach((name) => {
     const layout = layouts[name];
     if (!layout) return;

@@ -1,4 +1,6 @@
 """Dùng chung cho tests/: bằng chứng giấy phép (hf_evidence) ghi snapshot vào thư mục tạm, không vào chunks_cache thật."""
+from pathlib import Path
+
 import pytest
 
 
@@ -42,3 +44,22 @@ def _openbeelden_offline(tmp_path, monkeypatch):
         monkeypatch.setattr(media_plan, "_OB_STEP", set())
     except ImportError:
         pass
+
+
+@pytest.fixture(autouse=True)
+def _no_real_look(tmp_path, monkeypatch):
+    """Look (hf_tone, 04/12): cache bản chỉnh tông ở thư mục tạm; clip không bao giờ gọi ffmpeg thật (RUN_FFMPEG giả ghi
+    file đích, FRAMES giả trả khung xám) -> chạy được trên CI không ffmpeg. Test cần ffmpeg thật tự đặt lại hai hook."""
+    try:
+        import hf_tone
+    except ImportError:
+        return
+    from PIL import Image
+
+    def fake_ffmpeg(cmd):
+        Path(cmd[-1]).write_bytes(b"toned:" + Path(cmd[cmd.index("-i") + 1]).read_bytes()[:64])
+        return 0
+    monkeypatch.setattr(hf_tone, "CACHE", tmp_path / "tone_cache")
+    monkeypatch.setattr(hf_tone, "RUN_FFMPEG", fake_ffmpeg)
+    monkeypatch.setattr(hf_tone, "FRAMES", lambda path, fracs: [Image.new("RGB", (64, 36), (90, 90, 96)) for _ in fracs])
+    monkeypatch.setattr(hf_tone, "_MEASURE", {})

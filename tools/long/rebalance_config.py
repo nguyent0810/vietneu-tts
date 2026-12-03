@@ -359,3 +359,31 @@ STOCK_TAG_REJECT = {
     "bud_ancient": ("city", "street", "car", "traffic", "skyscraper", "building", "neon", "phone", "tourist", "road"),
 }
 STOCK_SEARCH_TTL_H = {"pixabay": 24}   # điều khoản API Pixabay buộc cache phản hồi 24 h; Coverr: tới 0 h UTC (URL tải có token)
+
+# ---------------- look: thống nhất tông (thiết kế 04/12, PR 1; vibe/CLIP vào PR 2) ----------------
+# Tắt mặc định (PO 04/12): bật theo tập bằng `media_plan.py look <id> --on --write`; PO duyệt tờ look_sheet của tập mẫu rồi
+# mới đổi LOOK_NEW_SHOTLISTS = True. Plan/shotlist không có `look` chạy y như trước.
+LOOK_NEW_SHOTLISTS = False        # True: `shotlist --write` thêm sl["look"] cho shotlist MỚI
+LOOK_PROFILES_FILE = "library/look/profiles.json"
+LOOK_DEFAULT = {"fs": {"tone": "fs.1", "vibe": "fs.1"}, "bud": {"tone": "bud.1", "vibe": "bud.1"},
+                "bud_ancient": {"tone": "bud.1", "vibe": "bud_ancient.1"}}   # vibe chỉ ghi khi id có trong profiles (PR 2)
+LOOK_TONE_SKIP_KINDS = ("asset",)                 # sơ đồ ngũ hành: màu là thông tin
+LOOK_GENTLE = {"bud": ("CHAR", "INSERT", "SYMBOL"), "bud_ancient": ("CHAR", "INSERT", "SYMBOL")}   # vai -> gentle (nguồn bảo tàng)
+LOOK_GENTLE_KINDS = ("museum", "commons", "ext", "openverse")
+# Ảnh Phật/Bồ Tát (PO 04/12: luôn gentle, không bao giờ đơn sắc/ký ức; MỌI kênh, mọi nguồn trừ asset). PR 1 nhận theo tên /
+# tiêu đề / chú thích asset (sidecar của fetcher), prompt EN của ảnh AI và lời beat; PR 2 thêm phép thử CLIP. So trên chuỗi
+# đã bỏ dấu (shotlist.fold), có ranh giới từ; KHÔNG có "phat" trần (phát triển, hình phạt...) -> "phật" xét trên chuỗi CÒN dấu.
+LOOK_BUDDHA_RE = (r"\b(?:buddha\w*|buddhis\w*|boeddha\w*|bouddha\w*|bodhisattva\w*|arhats?|luohans?|lohans?|tathagata|guanyin|"
+                  r"kwan ?yin|kannon|avalokite\w*|amitabha|amida|daibutsu|jizo|tara|vairocana|bhaisajyaguru|s?h?akyamuni|"
+                  r"maitreya|duc phat|tuong phat|phat thich ca|phat a di da|phat di lac|phat giao|bo tat|quan the am|"
+                  r"quan am|a la han|nhu lai|the ton(?! tai)|thich ca|a di da)\b|佛|仏|菩薩|菩萨|観音|观音|如来|羅漢|罗汉")
+LOOK_BUDDHA_RAW_RE = r"\bphật\b"   # trên chuỗi còn dấu (NFC, chữ thường)
+LOOK_BUDDHA_TEXT_ROLES = ("CHAR", "INSERT", "SYMBOL", "ESTAB")   # ảnh AI vẽ cho câu: lời beat nói tới Phật -> gentle
+LOOK_BUDDHA_TEXT_RE = r"\b(?:duc phat|the ton(?! tai)|nhu lai|bo tat|quan am|quan the am|tat dat da|thich ca|a di da|phat di lac)\b"
+LOOK_ARCHIVAL_KINDS = ("pdvideo", "museum", "commons", "ext", "openverse")   # chỉ nhóm này được coi là "tư liệu đen trắng"
+MEMORY_BLOCK_MIN, MEMORY_BLOCK_MAX = 2, 3
+MEMORY_SECONDS_PER_BLOCK = 600    # tối đa 1 khối / 10 phút
+MEMORY_MIN_GAP_S = 180
+OPENING_ARCHIVAL_MIN_H = 720      # 0–40 s: phim tư liệu phải ≥ 720 dòng gốc và có màu
+LOOK_OPENING_RETRIES = 3          # 0–40 s: số ứng viên công cộng thử lại khi ứng viên bị loại (đen trắng / < 720 dòng)
+LOOK_TONE_DRIFT = {"L": 22.0, "ab": 14.0}   # cổng look_lech_tong: |ΔL| hoặc hypot(Δa, Δb) sau tone so tham chiếu

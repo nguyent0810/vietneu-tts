@@ -295,6 +295,7 @@ def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None):
             raise ValueError("Pexels Long: file trùng (kể cả query khác)")
         used.add(digest)
         spec.update(stock_path=str(path.resolve()), stock_sha256=digest, stock_source=meta)
+    _tone_frozen(specs)
     if order is not None:   # chốt cuối của _degrade: bỏ media hỏng (beat giữ chữ/phụ đề như câu không có media)
         for key in [k2 for k2, v in (out.get("media") or {}).items() if isinstance(v, dict) and v.get("_drop")]:
             del out["media"][key]
@@ -302,6 +303,18 @@ def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None):
             if isinstance(v, dict) and v.get("cuts"):
                 v["cuts"] = [c for c in v["cuts"] if not c.get("_drop")]
     return out
+
+
+def _tone_frozen(specs):
+    """Look (thiết kế 04/12 §4.2): stock có `tone` -> tính sẵn bản chỉnh tông ngay sau khi đóng băng (hf_tone, cache theo
+    sha256 file gốc; `stock_sha256` vẫn là sha của file GỐC). Spec không có `tone` -> không làm gì (plan cũ y nguyên)."""
+    toned = [s for s in specs if isinstance(s.get("tone"), str) and s.get("stock_path") and not s.get("_drop")]
+    if not toned:
+        return
+    import hf_tone  # noqa: PLC0415
+    for s in toned:
+        src = str((s.get("stock_source") or {}).get("provider") or "pexels")
+        hf_tone.ensure(Path(s["stock_path"]), s["tone"], mode=s.get("tone_mode") or "std", source=src)
 
 
 def _degrade(spec, row, query, used, avoid_ids, channel, world, down, exc):
@@ -338,7 +351,9 @@ def _degrade(spec, row, query, used, avoid_ids, channel, world, down, exc):
             for x in [v, *[c for c in v.get("cuts") or [] if isinstance(c, dict)]] if x.get("stock_fallback") == "reuse")
     if stills and n < per * len(stills):
         src = stills[n // per]
-        keep = {k2: spec[k2] for k2 in ("at", "layout", "cuts") if k2 in spec}
+        keep = {k2: spec[k2] for k2 in ("at", "layout", "cuts", "tone") if k2 in spec}   # tone: tập bật look giữ dấu
+        if spec.get("tone_mode") == "gentle":   # ảnh AI thay chỗ: chỉ giữ gentle (memory/sepia là của tư liệu đen trắng)
+            keep["tone_mode"] = "gentle"
         spec.clear()
         spec.update({"kind": "local", "path": src["path"], "crop": list(crops[n % per]), "layout": "full",
                      "cine": {"cam": RC.REUSE_CAMS[n % len(RC.REUSE_CAMS)]}, **keep, "stock_fallback": "reuse"})

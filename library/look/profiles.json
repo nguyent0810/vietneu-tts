@@ -1,0 +1,27 @@
+{
+ "_doc": "Look Long BUD/FS (thiết kế docs/research/2026-12-04-vibe-filter-tone-unify-design.md). Chỉ THÊM id mới (fs.2...), không sửa số của id đã phát hành: plan đã bật look trỏ id cố định. PR 1 chỉ có phần tone; vibe/culture vào PR 2.",
+ "tone": {
+  "fs.1": {"algo": 1, "channel": "fs",
+           "ref": {"mean": [27.2, 3.9, 6.5], "std": [22.2, 6.7, 11.2], "n": 40, "from": "AI FS c27/2027, đo 03/12"},
+           "strength": {"L": 0.30, "ab": 0.50}, "gentle": {"L": 0.15, "ab": 0.25},
+           "clamp": {"shift": 6.0, "scale": [0.85, 1.15], "gentle_shift": 3.0, "gentle_scale": [0.95, 1.05]},
+           "mono": {"chroma_mean": 4.0, "chroma_p95": 8.0},
+           "sepia": {"ab": [3.0, 9.0], "amount": 0.8, "keep": 0.3},
+           "memory": {"ab": [1.5, 4.5], "amount": 0.8, "keep": 0.0, "grain": 4.0, "vignette": 0.34, "clip_grain": 8},
+           "grain": {"sigma": 2.5, "clip_sigma": 5},
+           "soften": {"sources": ["pexels", "pixabay", "coverr"], "above": 1500, "max_radius": 1.2},
+           "vignette": 0.22},
+  "bud.1": {"algo": 1, "channel": "bud",
+            "ref": {"mean": [29.1, 5.9, 14.2], "std": [18.8, 5.7, 9.8], "n": 40, "from": "AI BUD bw/nandiya, đo 03/12"},
+            "strength": {"L": 0.30, "ab": 0.50}, "gentle": {"L": 0.15, "ab": 0.25},
+            "clamp": {"shift": 6.0, "scale": [0.85, 1.15], "gentle_shift": 3.0, "gentle_scale": [0.95, 1.05]},
+            "mono": {"chroma_mean": 4.0, "chroma_p95": 8.0},
+            "sepia": {"ab": [4.0, 11.0], "amount": 0.8, "keep": 0.3},
+            "memory": {"ab": [1.5, 4.5], "amount": 0.8, "keep": 0.0, "grain": 4.0, "vignette": 0.34, "clip_grain": 8},
+            "grain": {"sigma": 2.5, "clip_sigma": 5},
+            "soften": {"sources": ["pexels", "pixabay", "coverr"], "above": 1500, "max_radius": 1.2},
+            "vignette": 0.22}
+ },
+ "vibe": {},
+ "culture": {}
+}

@@ -1507,6 +1507,30 @@ def _upscaled_media(src: Path, credit, media: dict, sentence_id: int = 0):
         raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
 
 
+def _toned_media(src: Path, credit, media: dict, source: str = ""):
+    """Plan có `"tone": "<id>"` (media_plan fill/look, PO 04/12) -> bản đã chỉnh tông của hf_tone (tính sẵn lúc fill, cache
+    theo sha256 file gốc) + Credit ghi edit; không có khoá -> y nguyên. Gọi SAU `_upscaled_media` (hạt vào sau Real-ESRGAN)."""
+    if not (media or {}).get("tone"):
+        return src, credit
+    import hf_tone  # noqa: PLC0415
+    return hf_tone.for_render(Path(src), credit, media, source)
+
+
+def _look_vig(spec: dict, layout: str) -> str:
+    """Vignette CSS tĩnh của media đã tone (PO 04/12: không nướng vào ảnh): chỉ layout full/depth; không tone -> rỗng."""
+    tone = (spec or {}).get("tone")
+    if not tone or not isinstance(tone, str) or layout not in LOOK_VIG_LAYOUTS:
+        return ""
+    import hf_tone  # noqa: PLC0415
+    v = hf_tone.vignette(tone, (spec or {}).get("tone_mode") or "std")
+    return f' data-look-vig="{v:g}"' if v > 0 else ""
+
+
+# Lớp vignette (longform.js dựng `.lf-look-vig` trong cảnh của câu) chỉ đúng khi ảnh phủ cả khung: split/split_r có xoay 3D
+# riêng nên lớp tĩnh của cảnh sẽ lệch khỏi ảnh -> chưa áp (thiết kế 04/12 §4.4 ghi full, depth, split, split_r).
+LOOK_VIG_LAYOUTS = ("full", "depth")
+
+
 def resolve_media(media: dict, sentence_id: int, stem: str,
                   domain: str = "CL", orientation: str = "portrait") -> tuple[Path, str, str, str]:
     """Lấy ảnh hoặc clip stock cho 1 câu.
@@ -1541,13 +1565,16 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
         if (lib not in src.parents and lib2 not in src.parents) or not src.is_file():
             raise HyperFramesError(f"câu {sentence_id}: media local phải là file trong {lib} hoặc {lib2} ({src})")
         HF_ASSETS.mkdir(parents=True, exist_ok=True)
+        name, credit = src.name, media.get("credit") or ""
+        if media.get("tone"):   # look 04/12: plan không tone -> không đụng
+            src, credit = _toned_media(src, credit, media, "local")
         if src.suffix.lower() in (".mp4", ".mov", ".webm"):
             local = HF_ASSETS / f"{stem}_s{sentence_id}{src.suffix.lower()}"
             shutil.copy2(src, local)
         else:
             local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
             _frame_local_image(src, local, media.get("crop"), landscape=orientation == "landscape")
-        return local, src.name, media.get("credit") or "", ""
+        return local, name, credit, ""
     if kind == "museum":
         # Hiện vật bảo tàng mở (The Met / AIC / Cleveland), CHỈ CC0 -- hf_museum kiểm giấy phép.
         import hf_museum  # noqa: PLC0415
@@ -1556,6 +1583,8 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
         except ValueError as exc:
             raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
         src, credit = _upscaled_media(src, credit, media, sentence_id)
+        if media.get("tone"):   # look 04/12: plan không tone -> không đụng
+            src, credit = _toned_media(src, credit, media, kind)
         HF_ASSETS.mkdir(parents=True, exist_ok=True)
         local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
         _shrink_image(src, local)
@@ -1568,6 +1597,8 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
         except ValueError as exc:
             raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
         src, credit = _upscaled_media(src, credit, media, sentence_id)
+        if media.get("tone"):   # look 04/12: plan không tone -> không đụng
+            src, credit = _toned_media(src, credit, media, kind)
         HF_ASSETS.mkdir(parents=True, exist_ok=True)
         local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
         _shrink_image(src, local)
@@ -1580,6 +1611,8 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
         except ValueError as exc:
             raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
         src, credit = _upscaled_media(src, credit, media, sentence_id)
+        if media.get("tone"):   # look 04/12: plan không tone -> không đụng
+            src, credit = _toned_media(src, credit, media, kind)
         HF_ASSETS.mkdir(parents=True, exist_ok=True)
         local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
         _shrink_image(src, local)
@@ -1597,6 +1630,8 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
                                            media.get("fit") or "cover")
         except ValueError as exc:
             raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
+        if media.get("tone"):   # look 04/12: plan không tone -> không đụng
+            src, credit = _toned_media(src, credit, media, "pdvideo")
         HF_ASSETS.mkdir(parents=True, exist_ok=True)
         local = HF_ASSETS / f"{stem}_s{sentence_id}.mp4"
         shutil.copy2(src, local)
@@ -1609,6 +1644,8 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
         except ValueError as exc:
             raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
         src, credit = _upscaled_media(src, credit, media, sentence_id)
+        if media.get("tone"):   # look 04/12: plan không tone -> không đụng
+            src, credit = _toned_media(src, credit, media, kind)
         HF_ASSETS.mkdir(parents=True, exist_ok=True)
         local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
         _shrink_image(src, local)
@@ -1638,6 +1675,10 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
         from hf_evidence import Credit  # noqa: PLC0415
         name = STOCK_PROVIDER_NAME.get(str(source.get("provider") or "pexels"), "Pexels")   # nhà thật (03/12): Pexels/Pixabay/Coverr
         credit = Credit(f"{name}: {source.get('author', '')} ({source.get('page', '')})", source.get("evidence"))
+        if media.get("tone"):   # look 04/12: plan không tone -> không đụng
+            toned, credit = _toned_media(found, credit, media, str(source.get("provider") or "pexels"))
+            if toned != found:   # đã chỉnh tông: không chồng HOUSE_GRADE (trừ treatment viết tay); lùi về gốc thì giữ grade
+                found, grade = toned, treatment
         if kind == "image":
             local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
             _shrink_image(found, local)
@@ -3185,13 +3226,14 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         layers_attr = ' data-layers="1"' if layers else ""
         pan_attr = ' data-pan="1"' if pan else ""
         pan_cls = (" media-pan media-pan-v" if pan.get("axis") == "v" else " media-pan") if pan else ""
+        vig_attr = _look_vig(spec, layout) if style in LONG_STYLES else ""   # media đã tone: vignette CSS tĩnh (PO 04/12)
         if asset.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
             fg_attr = f' data-fg="mediafg{sid}"' if depth_fg else ""
             cine_attr = ' data-cine="1"' if cine else ""
             media_tags.append(
                 f'  <img id="mediaclip{sid}" class="media-clip{diagram}{tall}{reveal}{pan_cls} clip" src="assets/{asset.name}" '
                 f'data-start="{line["start"]}" data-duration="{dur_media}" data-track-index="2"'
-                f'{fg_attr}{cine_attr}{pan_attr}{layers_attr}{style_attr} alt="" />')
+                f'{fg_attr}{cine_attr}{pan_attr}{layers_attr}{style_attr}{vig_attr} alt="" />')
             if depth_fg:
                 media_tags.append(
                     f'  <img id="mediafg{sid}" class="media-clip media-depth-fg{pan_cls} clip" src="assets/{depth_fg.name}" '
@@ -3202,7 +3244,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
                 f'  <video id="mediaclip{sid}" class="media-clip{reveal} clip" '
                 f'src="assets/{asset.name}" muted '
                 f'data-start="{line["start"]}" data-duration="{dur_media}" data-track-index="2"'
-                f'{style_attr}></video>')
+                f'{style_attr}{vig_attr}></video>')
         media_credits.append(credit)
         if (ev := evidence_of(credit, line.get("source_sentence_id", line["sentence_id"]))):
             media_evidence.append(ev)
