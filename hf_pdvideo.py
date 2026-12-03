@@ -207,7 +207,10 @@ def _commons_info(name: str) -> dict:
 #   1. bộ sưu tập tin cậy (Prelinger, FedFlix/NARA, phim chính phủ Mỹ) hoặc tác giả là cơ quan liên bang Mỹ;
 #   2. licenseurl PD/CC0 VÀ năm phát hành <= PD_YEAR (ở Mỹ, tác phẩm xuất bản trước 1931 đã hết bảo hộ năm 2026);
 #   3. item đã kiểm tay trong IA_VERIFIED (ghi lý do).
-IA_TRUSTED_COLLECTIONS = {"prelinger", "fedflix", "usgovfilms", "nasa", "national_archives", "usnationalarchives"}
+IA_TRUSTED_COLLECTIONS = {"prelinger", "fedflix", "usgovfilms", "nasa", "national_archives", "usnationalarchives",
+                          "universal_newsreels"}
+# Bộ của hãng bán lại footage: hay gắn Content ID lên phim PD, không nhận dù item ghi public domain (03/12/2026).
+IA_RESELLER_COLLECTIONS = {"periscopefilm"}
 IA_US_GOV = re.compile(r"united states\.|^u\.s\. |national archives|nasa\b|department of (?:the )?(?:army|navy|agriculture|interior|defense)"
                        r"|fish and wildlife|national park service", re.I)
 PD_YEAR = 1930
@@ -245,6 +248,8 @@ def ia_verdict(meta: dict) -> tuple[str, str]:
     creator = " ".join(meta.get("creator") if isinstance(meta.get("creator"), list) else [str(meta.get("creator") or "")])
     if ident in IA_VERIFIED:
         return (lic or "Public domain"), "kiểm tay: " + IA_VERIFIED[ident]
+    if cols & IA_RESELLER_COLLECTIONS:
+        return "", "bộ của hãng bán lại footage (rủi ro Content ID): " + ", ".join(sorted(cols & IA_RESELLER_COLLECTIONS))
     if "prelinger" in cols:
         return (lic or "Public domain (Prelinger Archives)"), "bộ Prelinger Archives"
     for col, basis in IA_PD_COLLECTIONS.items():
