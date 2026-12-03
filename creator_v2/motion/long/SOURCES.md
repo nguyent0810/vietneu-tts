@@ -20,9 +20,9 @@
 | **Wellcome Collection** | PDM / CC0 / CC BY 4.0 | Lịch sử thuốc phiện, y học, Trung Hoa và Ấn Độ thế kỷ 19 (tiệm hút, xưởng thuốc phiện Patna) | `media_search.py --src wellcome` |
 | **Openverse** (tổng hợp Flickr CC, bảo tàng, Commons) | Lọc sẵn CC0 / PDM / BY / BY-SA | Ảnh đời thường châu Á, địa điểm hiện nay | `--src openverse` |
 | **Art Institute of Chicago** | CC0 (tác phẩm public domain) | Ảnh và tranh thế kỷ 19 (Hồng Kông, Trung Hoa, Nhật). Tìm bằng từ khóa cụ thể, từ khóa chung trả kết quả nhiễu | `--src artic` |
-| **Europeana** (`reusability=open`) | PDM / CC0 / CC BY / BY-SA | Ảnh thời thuộc địa ở châu Á (KITLV, Tropenmuseum, Nationaal Archief) | `--src europeana`. Nên đăng ký khóa miễn phí (`EUROPEANA_KEY`), hiện đang dùng khóa demo |
+| **Europeana** (`reusability=open`) | PDM / CC0 / CC BY / BY-SA | Ảnh thời thuộc địa ở châu Á (KITLV, Tropenmuseum, Nationaal Archief) | `--src europeana`. Khóa riêng ở biến môi trường `EUROPEANA_KEY` (đặt 03/12/2026); thiếu thì rơi về khóa demo |
 | **NASA Image and Video Library** (thêm 06/10/2026) | Ảnh NASA không có bản quyền ở Mỹ. **Không** dùng logo NASA, không gợi ý NASA bảo trợ; ảnh có bên thứ ba (xem mô tả) thì bỏ. [Hướng dẫn](https://www.nasa.gov/nasa-brand-center/images-and-media/) | Vệ tinh, GPS, không gian, máy tính thời Apollo, Trái Đất | `--src nasa` (không cần khóa) |
-| **Smithsonian Open Access** (thêm 06/10/2026) | Chỉ nhận media `usage.access = CC0` | Hiện vật công nghệ: máy tính, điện thoại, máy nghe nhạc (cho kênh MIM) | `--src smithsonian`. Cần khóa miễn phí api.data.gov: `SI_API_KEY=` trong `.local.env` |
+| **Smithsonian Open Access** (thêm 06/10/2026) | Chỉ nhận media `usage.access = CC0` | Hiện vật công nghệ: máy tính, điện thoại, máy nghe nhạc (cho kênh MIM) | `--src smithsonian`. Khóa api.data.gov ở biến môi trường `DATA_GOV_API_KEY` (hoặc `SI_API_KEY`). **03/12/2026: API nhận khóa nhưng không trả link ảnh (`online_media` rỗng) nên tìm ra 0 ảnh**; khi cần thì lấy ảnh qua trang collections.si.edu |
 | **Sentinel-2** qua Microsoft Planetary Computer | Dữ liệu Copernicus: dùng thương mại tự do, **bắt buộc** ghi "Contains modified Copernicus Sentinel data [năm]" | Ảnh vệ tinh 10 m làm cảnh định vị (ngã ba sông Mekong, đặc khu sòng bạc, một khu phố…) | `media_search.py sat` |
 
 **Lưu ý với Openverse:** ảnh từ Flickr có thể bị "rửa giấy phép" (người đăng không phải tác giả). Chỉ dùng khi tài khoản đăng ảnh là người chụp, hoặc là một tổ chức. Tuyệt đối không dùng ảnh người nổi tiếng chụp chuyên nghiệp lấy từ Flickr.
@@ -47,11 +47,26 @@ Các nguồn này cần đăng ký khóa API miễn phí, hoặc phải tìm b�
 | Nguồn | Giấy phép | Ghi chú |
 |---|---|---|
 | **Pexels** (đang dùng) | Giấy phép Pexels: thương mại, không bắt buộc ghi công | Kiểm tra HDR (`color_transfer`) trước khi render. Hiếm khi bị Content ID |
-| **Pixabay** | Content License: thương mại, không bắt buộc ghi công | Cần khóa API miễn phí. Một số clip/nhạc bị gắn Content ID; nếu bị claim thì dùng "License Certificate" của Pixabay để kháng nghị |
+| **Pixabay** (tích hợp 03/12/2026) | Content License: thương mại, không bắt buộc ghi công | `motion/long/pixabay.py` (xem cách dùng bên dưới). Một số clip/nhạc bị gắn Content ID; nếu bị claim thì dùng "License Certificate" của Pixabay để kháng nghị |
 | **Mixkit** | Chỉ những clip mang **Free License** | Có loại Restricted License chỉ cho dùng phi thương mại, nên phải xem từng clip |
 | **Coverr** | Miễn phí cho thương mại | Kho nhỏ, mạnh về cảnh thành phố |
 | **Prelinger Archives / phim thời sự trong NARA** (archive.org) | Phần lớn là PD | **Rủi ro Content ID:** nhiều công ty gắn Content ID lên phim PD (ví dụ Archive Farms). Chỉ dùng đoạn ngắn, bỏ tiếng gốc, giữ link nguồn để kháng nghị. Nhãn `licenseurl` trên archive.org không đáng tin vì có bản tải lại từ YouTube bị gắn nhầm "public domain" |
 | **NASA / DVIDS video** | PD | Cảnh không gian, quân sự |
+
+### Cách dùng nguồn b-roll (Pexels + Pixabay)
+
+Khóa đặt ở biến môi trường user trên máy sản xuất: `PEXELS_API_KEY`, `PIXABAY_API_KEY` (dự phòng: `../.local.env`). Không ghi khóa vào repo hay issue.
+
+1. **Thêm ứng viên vào danh mục** của bài: chạy cả hai nguồn với **đúng câu query** của hồ cảnh trong `gen_scenes.py` (hồ chọn clip theo trường `q`):
+   `python motion/long/pexels.py search <topic> "candle flame dark" "fog forest"`
+   `python motion/long/pixabay.py search <topic> "candle flame dark" "fog forest"`
+2. `python data/long/<topic>/gen_scenes.py` → `python scripts/fetch_broll.py <topic>` tải các clip được chọn (cả hai nguồn, bản ngang ≤1920).
+3. **Soát tờ clip** (`motion/long/clip_sheet.py <topic>`): clip hiện đại, người phương Tây, logo, chữ đọc được → ghi id vào `data/long/<topic>/ban.txt`, dựng lại. Clip đã soát đạt có thể ghi vào `clips_ok.txt` cho bài sau.
+4. Mô tả: `describe.py` tự tách dòng ghi công Pexels và Pixabay theo trường `src` trong `broll/index.json`.
+
+Id Pixabay trong danh mục = `900000000 + id Pixabay` (chỉ chữ số, không trùng Pexels hay clip Flow `99xxxxxx`). Lấy một clip theo id trang Pixabay: `python motion/long/pixabay.py get <topic> 164360`.
+
+Mẹo: chủ đề lịch sử châu Á (nhà Thanh, Nhật cổ) ít clip đúng thời đại; ưu tiên cảnh không khí (sương, nến, khói hương, mái ngói, đèn lồng, mưa) và tránh query có "city", "street", "people".
 
 ## 4. Bản đồ, âm thanh, nhạc
 
