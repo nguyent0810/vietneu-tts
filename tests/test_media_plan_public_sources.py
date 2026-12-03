@@ -357,3 +357,24 @@ def test_adapter_that_va_prefetch_that_voi_module_gia(env, monkeypatch, tmp_path
     # đi trọn đường: fs PLACE -> commons (adapter thật + prefetch thật) -> spec có "by"
     got = M._public_still(bt("PLACE"), "phố cổ", "fs", {"commons:File:Pd.jpg"}, {})
     assert got == {"kind": "commons", "file": "File:By.jpg", "by": True, "_tall": False}
+
+
+def test_catalog_prelinger_chau_a_hop_le():
+    """04/12: phim Prelinger châu Á tuyển tay — đã đăng ký, đúng khuôn catalog, ≤ 10 s, không bud_ancient."""
+    rel = "library/public_catalog/pd_films_prelinger_asia.json"
+    assert rel in RC.PUBLIC_CATALOGS
+    items = json.loads((Path(__file__).resolve().parent.parent / rel).read_text(encoding="utf-8"))
+    assert len(items) >= 8
+    keys = set(json.loads((Path(__file__).resolve().parent.parent / "library/public_catalog/pd_films_indochine.json")
+                          .read_text(encoding="utf-8"))[0])
+    for it in items:
+        assert set(it) == keys and it["kind"] == "pdvideo" and it["ref"].startswith("ia:")
+        assert 0 < it["dur"] <= it["max_dur"] <= 10
+        assert it["profiles"] and set(it["profiles"]) <= {"fs", "bud"} and it["start"] >= 0
+        assert it["roles"] and set(it["roles"]) <= {"ESTAB", "PLACE", "INSERT"}
+    spans = {}
+    for it in items:   # không chồng đoạn trong cùng phim, ≤ 3 đoạn mỗi phim
+        spans.setdefault(it["ref"], []).append((it["start"], it["start"] + it["dur"]))
+    for ref, ss in spans.items():
+        ss.sort()
+        assert len(ss) <= 3 and all(a[1] <= b[0] for a, b in zip(ss, ss[1:])), ref

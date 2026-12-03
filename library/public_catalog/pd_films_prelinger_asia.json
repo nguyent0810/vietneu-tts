@@ -1,0 +1,193 @@
+[
+ {
+  "kind": "pdvideo",
+  "ref": "ia:6111_Siam_00_50_54_12",
+  "start": 86,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Siam (Travelcade) -- đầu hồi chùa Thái",
+  "year": 1941,
+  "risk": "",
+  "note": "màu, Bangkok ~1941; máy tilt chậm từ đầu hồi mạ vàng xuống mặt tiền chùa (giống Wat Benchamabophit); căn cứ: bộ Prelinger Archives"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:6111_Siam_00_50_54_12",
+  "start": 187,
+  "dur": 7.5,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Siam -- thuyền chợ nổi trên kênh",
+  "year": 1941,
+  "risk": "",
+  "note": "màu, Bangkok ~1941; người đội nón lá chèo xuồng chợ nổi, một shot liền; căn cứ: bộ Prelinger Archives"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:6111_Siam_00_50_54_12",
+  "start": 257.3,
+  "dur": 8.5,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Siam -- hành lang cột chùa Thái",
+  "year": 1941,
+  "risk": "",
+  "note": "màu, Bangkok ~1941; hành lang cột đỏ mái nhiều tầng (khu Wat Phra Kaew/Đại Hoàng Cung), một shot; căn cứ: bộ Prelinger Archives"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:0358_HM_Wathen_Collection_Asia_12_18_43_05",
+  "start": 84,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Home movie Wathen: Asia -- mái điện Hoàng cung Phnom Penh",
+  "year": null,
+  "risk": "",
+  "note": "màu, Phnom Penh (Campuchia) ~1960s; mái chóp nhọn ngược sáng, tĩnh; mép dưới có vạch phim đen mảnh; căn cứ: bộ Prelinger Archives"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:0358_HM_Wathen_Collection_Asia_12_18_43_05",
+  "start": 468.6,
+  "dur": 6,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Home movie Wathen: Asia -- bậc thềm đá có tượng sư tử, Angkor",
+  "year": null,
+  "risk": "",
+  "note": "màu, Angkor (Campuchia) ~1960s; bậc đá phù điêu giữa rừng cây, tĩnh, đúng 6 s giữa hai cú cắt; căn cứ: bộ Prelinger Archives"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:0358_HM_Wathen_Collection_Asia_12_18_43_05",
+  "start": 491.6,
+  "dur": 6,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "PLACE"
+  ],
+  "title": "Home movie Wathen: Asia -- hàng tượng đá Khmer ngồi",
+  "year": null,
+  "risk": "",
+  "note": "màu, Angkor ~1960s; hàng tượng đá ngồi phong hoá dưới tán cây, tĩnh, 6 s; căn cứ: bộ Prelinger Archives"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:0937_Seeing_the_World_Part_4_00_00_30_18",
+  "start": 386.5,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud"
+  ],
+  "roles": [
+   "INSERT"
+  ],
+  "title": "Seeing the World: Part 4 -- mặt tượng Phật",
+  "year": null,
+  "risk": "",
+  "note": "đen trắng, Xiêm ~1930s; cận mặt tượng Phật nhìn từ dưới, ánh sáng đèn, tĩnh; căn cứ: bộ Prelinger Archives"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:0937_Seeing_the_World_Part_4_00_00_30_18",
+  "start": 692.5,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Seeing the World: Part 4 -- tháp mặt người Bayon",
+  "year": null,
+  "risk": "",
+  "note": "đen trắng, Angkor Thom (Campuchia) ~1930s; máy lia chậm qua các tháp mặt Bayon; căn cứ: bộ Prelinger Archives"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:HMJapanHongKongB98650",
+  "start": 323,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Home movie 98650: Japan, Hong Kong, Bangkok, Philippines -- cày ruộng bằng trâu",
+  "year": 1957,
+  "risk": "",
+  "note": "màu, Đông Nam Á (Thái/Philippines) 1957; nông dân cày ruộng nước với trâu, núi xa, tĩnh; căn cứ: bộ Prelinger Archives (prelingerhomemovies)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "ia:204775_Sutta_Collection_005355",
+  "start": 510,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Home movie Sutta Collection -- tháp chuông đá Borobudur",
+  "year": null,
+  "risk": "bản quét lộ lỗ răng cưa/khung phim trắng hai bên — Lead 04/12 giữ cờ: không tự dùng, chỉ khi muốn chất 'cuộn phim cũ'",
+  "note": "đen trắng, Borobudur (Java) giữa thập niên 1930; tháp chuông đá đục lỗ, xa là các tháp nhỏ và đồng bằng; căn cứ: bộ Prelinger Archives (prelingerhomemovies)"
+ }
+]
