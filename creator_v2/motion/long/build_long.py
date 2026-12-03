@@ -68,6 +68,7 @@ import img_sheet  # noqa: E402
 import sheet_stamp  # noqa: E402
 import channel_table  # noqa: E402
 import pdvideo  # noqa: E402
+import tone_long  # noqa: E402  (spec "tone": true -> chỉnh tông ảnh/clip công cộng và stock, GH tone PR #631)
 
 # ffmpeg: FFMPEG_DIR, rồi bản vendor của máy sản xuất, rồi ffmpeg trong PATH (máy khác).
 _FF_VENDOR = r"C:\Tools\Youtuber\video-editor\vendor\ffmpeg"
@@ -1562,6 +1563,15 @@ def do_html(topic, only=None, allow_opening=False):
     for key, file in spec.get("imgs", {}).items():
         wh = fetch_img(file, od / "img" / f"{key}.jpg", credits)
         imgs[key] = {"src": f"assets/long/{topic}/img/{key}.jpg", **wh}
+    tone_on = tone_long.enabled(spec)
+    if tone_on:   # opt-in: ảnh công cộng kéo về tông kênh; ảnh AI là tham chiếu, giữ nguyên
+        from PIL import Image
+        first_keys = tone_long.opening_keys((chs[0][1].get("scenes") if chs else None), _scene_image_keys)
+        for key, file in spec.get("imgs", {}).items():
+            tp = tone_long.tone_image(od, key, file, spec, opening=key in first_keys)
+            if tp:
+                with Image.open(tp) as im:
+                    imgs[key].update(src=f"assets/long/{topic}/tone/{key}.jpg", w=im.size[0], h=im.size[1])
     geo = {}
     for gname, g in (spec.get("geo") or {}).items():
         hf_geo.BOX = tuple(g.get("box", (180, 130, 1740, 850)))
@@ -1618,6 +1628,8 @@ def do_html(topic, only=None, allow_opening=False):
                     path, label = pdvideo.prepare(scene, od, credits)
                 except (ValueError, OSError, RuntimeError) as exc:
                     raise SystemExit(str(exc)) from exc
+                if tone_on:
+                    path = tone_long.tone_clip(od, path, spec, "pdvideo", opening=(name == chs[0][0] and scene["t0"] < tone_long.OPENING_S)) or path
                 pd_paths[k] = path
                 for key in ("pd", "start", "dur", "fit"):
                     scene.pop(key, None)
@@ -1654,7 +1666,7 @@ def do_html(topic, only=None, allow_opening=False):
                 s["vid"] = f"v{k}"
                 tone = {"bw": "bw", "noir": "noir", "color": "color", "night": "night", "dim": "dimbg", "sepia": "sepia"}[s.get("tone", "night")]
                 st = max(0.0, s["t0"] - 0.2)
-                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="assets/long/{topic}/pd/{src.name}" data-start="{st:.3f}" '
+                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="{tone_long.rel_src(od, topic, src, 'pd')}" data-start="{st:.3f}" '
                             f'data-duration="{min(need, d - st):.3f}" data-media-start="0.00" muted playsinline data-track-index="1"></video>')
             if s.get("vid"):
                 if k in pd_paths:
@@ -1670,6 +1682,9 @@ def do_html(topic, only=None, allow_opening=False):
                     src, vid = fit, f"{vid}fit"
                 if vid not in vdur:
                     vdur[vid] = probe_dur(src)
+                stock = tone_long.stock_source(od, str(s["vid"])) if tone_on else None
+                if stock:
+                    src = tone_long.tone_clip(od, src, spec, stock) or src
                 ms = float(s.get("ms", 0))
                 need = s["t1"] - s["t0"] + 0.5
                 if ms + need > vdur[vid] + 0.05:
@@ -1677,7 +1692,7 @@ def do_html(topic, only=None, allow_opening=False):
                 s["vid"] = f"v{k}"
                 tone = {"bw": "bw", "noir": "noir", "color": "color", "night": "night", "dim": "dimbg", "sepia": "sepia"}[s.get("tone", "night")]
                 st = max(0.0, s["t0"] - 0.2)
-                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="assets/long/{topic}/broll/{vid}.mp4" data-start="{st:.3f}" '
+                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="{tone_long.rel_src(od, topic, src, 'broll')}" data-start="{st:.3f}" '
                             f'data-duration="{min(need, d - st):.3f}" data-media-start="{ms:.2f}" muted playsinline data-track-index="1"></video>')
         bad = [c for k, sc in enumerate(scenes) for c in unresolved_cues(sc, f"{sc['type']}#{k}")]
         if bad:
