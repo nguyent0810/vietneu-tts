@@ -96,6 +96,79 @@ def blocklist_world(row):
     return "bud_ancient" if ANCIENT_WORLD.search(world) else None
 
 
+# Look PR 2 (lọc vibe + lọc sáng/trời xanh cho stock, thiết kế 04/12 §3.5): hook trong lượt `prepare(look=...)`; None = tắt
+# (mọi plan không bật vibe chạy y như cũ). callable(path, kind, query) -> {"v": pass|warn|reject, ...}; reject -> ứng viên kế.
+VIBE = None
+_VIBE_SEEN: dict = {}     # đường dẫn -> phán quyết cuối (prepare ghi `vibe` vào spec khi warn)
+_VIBE_TEXT = {"text": "", "opening": False}  # lời + mở bài (0–40 s) của câu đang tìm stock (văn hoá FS, opening_strict)
+_VIBE_STATE = {"n": 0, "seen": {}, "force": None}   # theo từng spec: số lần loại, phán quyết bị loại, chế độ ép nhận
+
+
+class VibeCap(Exception):
+    """Đủ LOOK_MAX_FETCH_PER_BEAT lần loại cho một spec: dừng tìm, `_vibe_fetch` ép nhận ứng viên ít tệ nhất. Không là
+    ValueError/OSError để không bị vòng xoay nhà hiểu nhầm là "nhà hết clip"."""
+
+
+def vibe_reject(path, kind, query) -> bool:
+    """Ứng viên stock bị lọc vibe loại? Hook tắt / lỗi -> False (không bao giờ chặn vì lỗi). Chế độ ép (`_vibe_fetch`): nhận
+    đúng ứng viên ít tệ nhất (hoặc bất kỳ) và đánh dấu `forced`."""
+    if VIBE is None:
+        return False
+    st = _VIBE_STATE
+    if st["force"] is not None:
+        if st["force"] == "any" or str(path) == st["force"]:
+            _VIBE_SEEN[str(path)] = {**(st["seen"].get(str(path)) or {}), "v": "warn", "forced": True}
+            return False
+        return True
+    try:
+        vd = VIBE(Path(path), kind, query) or {}
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! vibe stock lỗi ({type(e).__name__}: {str(e)[:80]}) -> bỏ qua", flush=True)
+        return False
+    _VIBE_SEEN[str(path)] = vd
+    if vd.get("v") != "reject":
+        return False
+    st["n"] += 1
+    st["seen"][str(path)] = vd
+    print(f"  stock: vibe loại {Path(path).name} ({vd.get('why')}) -> ứng viên kế", flush=True)
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
+    if st["n"] >= RC.LOOK_MAX_FETCH_PER_BEAT:
+        raise VibeCap(f"đã loại {st['n']} ứng viên")
+    return True
+
+
+def _badness(vd: dict) -> tuple:
+    b = vd.get("bright") or {}
+    return (1 if b.get("bad") else 0, -(vd.get("s") if vd.get("s") is not None else 0.0), float(b.get("L") or 0))
+
+
+def _vibe_fetch(fn, vibe: bool):
+    """Một lần tìm stock cho một spec. Lọc vibe loại tới trần (VibeCap) hoặc loại hết ứng viên (ValueError) -> KHÔNG chết đói:
+    ép nhận ứng viên ít tệ nhất đã thấy (không sáng trước, điểm vibe cao trước), không được thì ứng viên bất kỳ; spec ghi
+    `vibe: {v: warn, forced: true}`. Không có lần loại nào -> lỗi gốc như cũ (render_one / _degrade xử lý như trước)."""
+    if not vibe:
+        return fn()
+    st = _VIBE_STATE
+    st.update(n=0, seen={}, force=None)
+    try:
+        try:
+            return fn()
+        except (VibeCap, ValueError) as exc:
+            if not st["seen"]:
+                raise
+            best = min(st["seen"], key=lambda p: _badness(st["seen"][p]))
+            print(f"  !! stock: lọc vibe loại {len(st['seen'])} ứng viên ({exc}) -> ép nhận ứng viên ít tệ nhất", flush=True)
+            for force in (best, "any"):
+                st["force"] = force
+                try:
+                    return fn()
+                except (VibeCap, ValueError):
+                    continue
+            raise ValueError(f"stock: hết ứng viên sau lọc vibe ({exc})") from None
+    finally:
+        st.update(n=0, seen={}, force=None)
+
+
 def fetch(kind, query, used, avoid_ids=(), channel=None, world=None):
     """`avoid_ids` (PR6, sổ cái hình): id Pexels 8 bài gần cùng kênh đã dùng -> coi như đã dùng, lấy kết quả kế.
     `channel`: thư viện chặn (library/media_blocklist.json, PO 02/12) — id bị cấm và kết quả có alt/đường dẫn chứa từ cấm bị bỏ."""
@@ -115,7 +188,8 @@ def fetch(kind, query, used, avoid_ids=(), channel=None, world=None):
             continue
         if path.is_file():
             asset_safety.assert_asset_safe_for_assembly(path)
-            if not has_visible_text(path) and hashlib.sha256(path.read_bytes()).hexdigest() not in used:
+            if (not has_visible_text(path) and hashlib.sha256(path.read_bytes()).hexdigest() not in used
+                    and not vibe_reject(path, kind, query)):
                 return path, data
     pexels_key, _ = stock_image.load_keys()
     if not pexels_key:
@@ -189,6 +263,8 @@ def fetch(kind, query, used, avoid_ids=(), channel=None, world=None):
             if has_visible_text(path):
                 continue  # dính chữ (OCR) -> lấy kết quả kế tiếp
             if hashlib.sha256(path.read_bytes()).hexdigest() not in used:
+                if vibe_reject(path, kind, query):
+                    continue  # look PR 2: trời xanh / quá sáng / lệch vibe (chỉ khi enforce hoặc ép) -> kết quả kế
                 return path, metadata
         if len(entries) < 80:
             break
@@ -243,13 +319,46 @@ def _est_total_s(row) -> float:
     return float(sum(S.est_duration(str(x)) for x in row.get("script") or []))
 
 
-def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None):
+def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, look=None):
     """Resolve once per whole Long; never reset used files at a chapter boundary.
 
     `stock_order=None` (mọi plan/test cũ): chỉ Pexels, y như trước. Có `stock_order` (shotlist có `rebalance.stock_order`,
     thiết kế 03/12 §2.8): clip video chưa đóng băng thứ k thử `stock_order` xoay trái k vị trí, rồi "pexels"; bỏ nhà chưa
     sẵn sàng (`source_capacity.ready`), nhà đã đủ trần giây (`per_source_cap` × tổng giây / PEXELS_CLIP_MAX_S) và nhà đã
-    SourceDown trong lượt. `spec["provider"]` giữ "pexels" (làn stock); nhà thật ở `stock_source.provider`."""
+    SourceDown trong lượt. `spec["provider"]` giữ "pexels" (làn stock); nhà thật ở `stock_source.provider`.
+
+    `look` (sl["look"], look PR 2): có `vibe` -> ứng viên stock CHƯA đóng băng qua lọc vibe + lọc sáng/trời xanh (shadow: chỉ
+    cảnh báo, ghi `vibe` vào spec); file đã đóng băng không chấm lại. None / vibe null -> y như cũ."""
+    global VIBE
+    hook = _stock_vibe_hook(look)
+    if hook is None:
+        return _prepare(row, avoid_ids, stock_order, per_source_cap)
+    old = VIBE
+    VIBE = hook
+    try:
+        return _prepare(row, avoid_ids, stock_order, per_source_cap, vibe=True)
+    finally:
+        VIBE = old
+        _VIBE_SEEN.clear()
+        _VIBE_TEXT.update(text="", opening=False)
+
+
+def _stock_vibe_hook(look):
+    """Hook thật cho prepare: hf_vibe.stock_verdict (CLIP + lọc sáng/trời xanh). look không vibe -> None. Hook test đã đặt
+    (VIBE khác None trước khi gọi prepare) được giữ."""
+    if not (isinstance(look, dict) and isinstance(look.get("vibe"), str) and look["vibe"]):
+        return None
+    if VIBE is not None:
+        return VIBE
+    import hf_vibe  # noqa: PLC0415
+
+    def run(path, kind, query):
+        return hf_vibe.stock_verdict(Path(path), look=look, query=query, text_vi=_VIBE_TEXT["text"],
+                                     opening=bool(_VIBE_TEXT["opening"]))
+    return run
+
+
+def _prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, vibe=False):
     from hyperframes_bridge import sanitize_query
     out, used = copy.deepcopy(row), set()
     # Include every cut, not just the first shot. Existing frozen files are
@@ -277,16 +386,31 @@ def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None):
     down: set[str] = set()
     k = 0
     channel, world = str(out.get("series", "fs")).lower(), blocklist_world(out)
+    texts, opens = {}, {}
+    if vibe:   # lời của câu mỗi spec (kiểm văn hoá FS) + câu bắt đầu trong 0–40 s (opening_strict)
+        from tools.long import rebalance_config as RC  # noqa: PLC0415
+        from tools.long import shotlist as S  # noqa: PLC0415
+        script = [str(x) for x in out.get("script") or []]
+        t, start = 0.0, {}
+        for i, line in enumerate(script, 1):
+            start[i] = t; t += S.est_duration(line)
+        for key, spec in (out.get("media") or {}).items():
+            if str(key).isdigit() and 0 < int(key) <= len(script):
+                for s2 in [spec, *spec.get("cuts", [])]:
+                    texts[id(s2)] = script[int(key) - 1]
+                    opens[id(s2)] = start[int(key)] < RC.OPENING_S
     for spec in specs:
         if spec.get("stock_path"):
             continue
+        _VIBE_TEXT.update(text=texts.get(id(spec), ""), opening=opens.get(id(spec), False))
         query = sanitize_query(spec["query"], str(out.get("series", "fs")).upper())
         if order is None or spec["kind"] != "video":
-            path, meta = fetch(spec["kind"], query, used, avoid_ids, channel=channel, world=world)
+            path, meta = _vibe_fetch(lambda: fetch(spec["kind"], query, used, avoid_ids, channel=channel, world=world), vibe)
         else:
             k += 1
             try:
-                path, meta = _fetch_rotating(order, k - 1, query, used, avoid_ids, channel, world, counts, cap_clips, down)
+                path, meta = _vibe_fetch(lambda: _fetch_rotating(order, k - 1, query, used, avoid_ids, channel, world, counts,
+                                                                 cap_clips, down), vibe)
             except ValueError as exc:   # plan đã cân lại: KHÔNG dừng render vì nguồn stock (PR 2, review 03/12)
                 _degrade(spec, out, query, used, avoid_ids, channel, world, down, exc)
                 continue
@@ -295,6 +419,15 @@ def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None):
             raise ValueError("Pexels Long: file trùng (kể cả query khác)")
         used.add(digest)
         spec.update(stock_path=str(path.resolve()), stock_sha256=digest, stock_source=meta)
+        vd = _VIBE_SEEN.get(str(path)) if vibe else None
+        if vd and vd.get("v") == "warn":   # §2.2: chỉ ghi khi warn (shadow: would=reject; ép nhận: forced)
+            mark = {k2: vd[k2] for k2 in ("s", "v", "would", "forced") if vd.get(k2) is not None}
+            if vd.get("why"):
+                mark["why"] = str(vd["why"])[:200]
+            cul = vd.get("culture") or {}
+            if cul.get("v") in ("warn", "reject"):
+                mark["culture"] = {k2: cul[k2] for k2 in ("set", "o", "p_o", "p_e") if k2 in cul}
+            spec["vibe"] = mark
     _tone_frozen(specs)
     if order is not None:   # chốt cuối của _degrade: bỏ media hỏng (beat giữ chữ/phụ đề như câu không có media)
         for key in [k2 for k2, v in (out.get("media") or {}).items() if isinstance(v, dict) and v.get("_drop")]:
@@ -326,7 +459,8 @@ def _degrade(spec, row, query, used, avoid_ids, channel, world, down, exc):
     print(f"!! STOCK: không có clip cho {query!r} ({exc}) -> hạ beat xuống ảnh tĩnh/reuse, KHÔNG dừng render", flush=True)
     if "pexels" not in down and SC.ready("pexels"):
         try:
-            path, meta = SC.guard("pexels:shared", lambda: fetch("image", query, used, avoid_ids, channel=channel, world=world))
+            path, meta = SC.guard("pexels:shared", lambda: _vibe_fetch(
+                lambda: fetch("image", query, used, avoid_ids, channel=channel, world=world), VIBE is not None))
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             if digest not in used:
                 used.add(digest)

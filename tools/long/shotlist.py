@@ -476,7 +476,8 @@ REBALANCE_CAPS = RC.REBALANCE_CAPS
 KEEP_ORDER = RC.KEEP_ORDER
 FALLBACK = RC.FALLBACK
 AI_SOURCES = ("ai", "flow")
-_REBAL_FIELDS = ("via", "demoted", "reuse_of", "crop", "cam", "pano_of", "clip_fallback", "motion", "keep_rank", "community")
+_REBAL_FIELDS = ("via", "demoted", "reuse_of", "crop", "cam", "pano_of", "clip_fallback", "motion", "keep_rank", "community",
+                 "memory")
 # `community_miss` (fill: nguồn cộng đồng không có asset hợp) KHÔNG bị xoá khi tính lại: lần sau beat đó đi thẳng AI.
 
 
@@ -667,8 +668,96 @@ def _community_options(ctx: _Ctx, b: dict, clip_beats) -> list[tuple[str, str]]:
     return opts
 
 
+def memory_cue(text: str) -> bool:
+    """Lời gợi ký ức (RC.MEMORY_CUES trên chuỗi NFC chữ thường CÒN dấu) hoặc năm trong khung lịch sử không đứng sau
+    sinh/tuổi/mệnh (RC.MEMORY_YEAR_CUE, RC.MEMORY_YEAR_BLOCK)."""
+    raw = unicodedata.normalize("NFC", plain(text)).lower()
+    if re.search(RC.MEMORY_CUES, raw):
+        return True
+    return any(not re.search(RC.MEMORY_YEAR_BLOCK, raw[:m.start()]) for m in re.finditer(RC.MEMORY_YEAR_CUE, raw))
+
+
+def _memory_groups(ctx: _Ctx, beats: list[dict], demand_ids: set, clip_beats, fixed,
+                   frozen_lines=frozenset()) -> list[list[tuple[dict, str]]]:
+    """Khối ký ức theo lời (look PR 2, thiết kế §4.5 bước A). Hạt giống: lời khớp MEMORY_CUES, sau 0–40 s, vai MEMORY_ROLES,
+    bảng cộng đồng của vai có ("public", ...). Mở rộng về sau tối đa MEMORY_BLOCK_MAX − 1 beat liền kề cùng chương (dừng ở
+    MEMORY_STOP_ROLES, beat có clip / cố định / đã có ảnh AI; beat Pexels theo kế hoạch được đổi sang tư liệu — fill vẫn giữ
+    Pexels đã đóng băng). Mỗi beat phải qua `_option` (trần public/pdvideo, chuỗi nguồn).
+    ≤ max(1, tổng giây // MEMORY_SECONDS_PER_BLOCK) khối, cách nhau ≥ MEMORY_MIN_GAP_S, hạt giống sớm trước.
+    Gán tạm vào ctx (giây + source) để các beat sau thấy; nhóm < MEMORY_BLOCK_MIN bị trả lại. -> [[(beat, via)]]."""
+    limit = max(1, int(ctx.total // RC.MEMORY_SECONDS_PER_BLOCK))
+    groups: list[list[tuple[dict, str]]] = []
+    last_end = -1e9
+
+    def free(b: dict) -> bool:
+        return ((b["b"] in demand_ids or b["source"] == "pexels") and b["b"] not in clip_beats
+                and not b.get("community_miss") and not any(n in frozen_lines for n in b["lines"]) and b["b"] not in fixed and b["role"] in RC.MEMORY_ROLES
+                and ctx.start[b["b"]] >= RC.OPENING_S
+                and any(src == "public" for src, _ in RC.community_first(ctx.profile, b["role"]) + list(FALLBACK.get(b["role"], []))))
+
+    def take(i: int, b: dict) -> str | None:
+        hold = float(b.get("hold_s") or 0)
+        vias = (["pdvideo"] if hold <= RC.PDVIDEO_CURATED_MAX_S else []) + ["image"]
+        for via in vias:
+            got, _ = _option(ctx, i, b, "public", via)
+            if got:
+                if b["b"] not in demand_ids:   # beat Pexels đã tính giây ở trên: chuyển giây sang public
+                    ctx.secs[_cat(b["source"])] -= hold
+                    if b["source"] == "pexels" and b.get("via") == "video":
+                        ctx.secs["pexels_video"] -= hold
+                    b["_mem_prev"] = (b["source"], b.get("via"))
+                b["source"], b["via"] = "public", via
+                ctx.add("public", via, hold)
+                return via
+        return None
+
+    def undo(grp):
+        for b, via in grp:
+            hold = float(b.get("hold_s") or 0)
+            ctx.secs["public"] -= hold
+            if via == "pdvideo":
+                ctx.secs["pdvideo"] -= hold
+            prev = b.pop("_mem_prev", None)
+            b["source"] = prev[0] if prev else b["source_plan"]
+            b.pop("via", None)
+            if prev:
+                ctx.add(_cat(prev[0]), prev[1], hold)
+                if prev[1]:
+                    b["via"] = prev[1]
+
+    i = 0
+    while i < len(beats) and len(groups) < limit:
+        b = beats[i]
+        if not (free(b) and memory_cue(ctx.text(b)) and ctx.start[b["b"]] - last_end >= RC.MEMORY_MIN_GAP_S):
+            i += 1
+            continue
+        grp: list[tuple[dict, str]] = []
+        j = i
+        while j < len(beats) and len(grp) < RC.MEMORY_BLOCK_MAX:
+            c = beats[j]
+            if grp and (c["role"] in RC.MEMORY_STOP_ROLES or ctx.chapter[c["b"]] != ctx.chapter[b["b"]] or not free(c)):
+                break
+            via = take(j, c)
+            if via is None:
+                break
+            grp.append((c, via))
+            j += 1
+        if len(grp) >= RC.MEMORY_BLOCK_MIN:
+            for c, _ in grp:
+                c.pop("_mem_prev", None)
+            groups.append(grp)
+            last = grp[-1][0]
+            last_end = ctx.start[last["b"]] + float(last.get("hold_s") or 0)
+            i = j
+        else:
+            undo(grp)
+            i += 1
+    return groups
+
+
 def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str] | None = None,
-              clips: dict | None = None, keep: dict | None = None, promote: bool = False, priority: str | None = None) -> dict:
+              clips: dict | None = None, keep: dict | None = None, promote: bool = False, priority: str | None = None,
+              look: dict | None = None, frozen_lines=None) -> dict:
     """Hàm thuần (không mạng, không đĩa). Mặc định (RC.PRIORITY = community_first, PO 02/12): beat chưa có ảnh thử NGUỒN
     CỘNG ĐỒNG trước (COMMUNITY_FIRST theo vai, trong trần loại, luật thế giới, cổng mở bài); chỉ beat còn thiếu mới cần AI,
     giữ AI theo KEEP_ORDER tới hết capacity, phần còn lại đi FALLBACK theo vai. `priority="ai_first"` = thứ tự cũ.
@@ -679,6 +768,9 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
     script   câu kịch bản (điều kiện cảnh HF: câu có dữ liệu)
     clips    {câu: clip_NN} (clip_todo của plan)
     keep     {b: {source, via, ...}} beat đã hạ mà đã có media -> giữ nguyên, trừ khi `promote`
+    look     sl["look"] khi tập bật lớp vibe (look PR 2): đạo diễn chọn khối ký ức 2–3 beat tư liệu theo lời (§4.5), ghi
+             `b["memory"]` + `look.memory`. None -> y như trước. Chỉ profile RC.MEMORY_PROFILES (bud_ancient: không).
+    frozen_lines câu đã có media được bảo vệ (Pexels đã gắn/đóng băng, clip, lock): không vào khối ký ức.
     Luôn tính từ `source_plan` nên cùng đầu vào cho JSON y hệt. Không cần cân (đủ lượt, không thiếu clip) -> trả bản sao y nguyên."""
     have = {str(x) for x in have}
     caps = _caps_for(profile)
@@ -708,7 +800,7 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
     if priority not in ("community_first", "ai_first"):
         raise ValueError(f"priority lạ {priority!r} (community_first | ai_first)")
     enough_ai = len(demand) <= capacity["images"] if priority == "ai_first" else not demand
-    if enough_ai and len(missing_clips) <= capacity["clips"] and not fixed and not sl.get("rebalance"):
+    if enough_ai and len(missing_clips) <= capacity["clips"] and not fixed and not sl.get("rebalance") and look is None:
         return copy.deepcopy(sl)
     plan_q = quota([{**b, "source": b["source_plan"]} for b in beats])["actual"]
     # hạng giữ AI
@@ -735,9 +827,22 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
             ctx.add(_cat(b["source"]), b.get("via"), float(b.get("hold_s") or 0))
     by_role: dict[str, Counter] = {}
     community: list[int] = []
+    if look is not None:   # lượt 0 (look PR 2): khối ký ức theo lời, trước nguồn cộng đồng thường
+        mem = []
+        groups = (_memory_groups(ctx, beats, demand_ids, clip_beats, fixed, set(frozen_lines or ()))
+                  if profile in RC.MEMORY_PROFILES else [])
+        for gid, grp in enumerate(groups, 1):
+            for b, via in grp:
+                b["memory"], b["community"] = gid, True
+                b["demoted"] = (f"khối ký ức {gid} (look, theo lời) -> public/{via}; fill chỉ lấy tư liệu công cộng, "
+                                "không có asset hợp thì về AI")
+                by_role.setdefault(b["role"], Counter())[f"public/{via} (ký ức)"] += 1
+                community.append(b["b"])
+            mem.append({"id": gid, "beats": [b["b"] for b, _ in grp]})
+        out.setdefault("look", copy.deepcopy(look))["memory"] = mem
     if priority == "community_first":   # lượt 1: nguồn cộng đồng trước, theo thời gian
         for i, b in enumerate(beats):
-            if b["b"] not in demand_ids:
+            if b["b"] not in demand_ids or b.get("memory"):
                 continue
             for src, via in _community_options(ctx, b, clip_beats):
                 got, _why = _option(ctx, i, b, src, via)

@@ -99,3 +99,41 @@ def test_look_memory_le_qua_chuong_hoac_visual():
     row, sl = row_sl(good)
     row["visuals"] = {"11": {"type": "illus", "scene": "road"}}
     assert ("block", "look_memory_le") in codes(row, sl)
+
+
+def test_look_memory_nhieu():
+    """PR 2: tập ngắn (40 câu ~5 phút) chỉ được 1 khối ký ức; hai khối cách nhau < 180 s -> warn."""
+    def blk(gid, lines):
+        return {str(n): {"kind": "pdvideo", "ref": f"r{n}", "tone": "fs.1", "tone_mode": "memory",
+                         "memory": {"id": gid, "pos": k, "n": len(lines)}} for k, n in enumerate(lines)}
+    row, sl = row_sl(blk(1, [10, 11]))
+    assert "look_memory_nhieu" not in [c for _, c in codes(row, sl)]
+    row, sl = row_sl({**blk(1, [10, 11]), **blk(2, [20, 21])})
+    got = [m for lvl, c, m in G.look_gates(row, sl) if c == "look_memory_nhieu"]
+    assert len(got) == 2 and all(lvl == "warn" for lvl, c in codes(row, sl) if c == "look_memory_nhieu")
+
+
+def test_look_vibe():
+    ok = {"10": {"kind": "museum", "ref": "m1", "tone": "fs.1"}}
+    row, sl = row_sl(ok)
+    assert "look_vibe" not in [c for _, c in codes(row, sl)]
+    bad = {**ok, "12": {"kind": "museum", "ref": "m2", "tone": "fs.1",
+                        "vibe": {"s": -0.08, "v": "warn", "would": "reject", "why": "vibe -0.080 < -0.06",
+                                 "culture": {"set": "worship_vn", "o": "th", "p_o": 0.9, "p_e": 0.05}}}}
+    row, sl = row_sl(bad)
+    msg = [m for lvl, c, m in G.look_gates(row, sl) if c == "look_vibe"]
+    assert msg and "12" in msg[0] and "SẼ LOẠI" in msg[0] and "th" in msg[0]
+    assert ("warn", "look_vibe") in codes(row, sl)
+
+
+def test_look_memory_nhieu_tinh_het_beat_nhieu_cau():
+    """agy #8: khối kết thúc ở câu cuối của BEAT chứa shot cuối (media chỉ khoá ở câu đầu beat)."""
+    def blk(gid, lines):
+        return {str(n): {"kind": "pdvideo", "ref": f"r{n}", "tone": "fs.1", "tone_mode": "memory",
+                         "memory": {"id": gid, "pos": k, "n": len(lines)}} for k, n in enumerate(lines)}
+    row, sl = row_sl({**blk(1, [10, 11]), **blk(2, [50, 51])}, n=160)
+    assert not [m for _, c, m in G.look_gates(row, sl) if c == "look_memory_nhieu"]
+    sl["beats"] = [b for b in sl["beats"] if not 12 <= b["b"] <= 40]
+    next(b for b in sl["beats"] if b["b"] == 11)["lines"] = list(range(11, 41))
+    got = [m for _, c, m in G.look_gates(row, sl) if c == "look_memory_nhieu"]
+    assert got and "cách nhau" in got[0]

@@ -994,6 +994,9 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
                 avoid_ids = set()
             stock_kw = stock_rotation_kw(sl_path, row, rid)
             avoid_ids |= stock_kw.pop("community_avoid", set())
+            look = shotlist_look(sl_path)
+            if look:   # look PR 2: tập bật vibe -> stock qua lọc vibe + lọc sáng/trời xanh (không có thì prepare như cũ)
+                stock_kw["look"] = look
         try:
             row = prepare(row, avoid_ids, **stock_kw)
         except (ValueError, OSError) as exc:
@@ -1098,6 +1101,15 @@ def dedupe_evidence(evs: list[dict]) -> list[dict]:
         seen.add(k)
         out.append(e)
     return out
+
+
+def shotlist_look(sl_path: Path) -> dict | None:
+    """sl["look"] khi tập bật lớp vibe (look PR 2); không có / vibe null / lỗi đọc -> None (prepare như cũ)."""
+    try:
+        lk = json.loads(sl_path.read_text(encoding="utf-8")).get("look")
+    except (OSError, ValueError):
+        return None
+    return lk if isinstance(lk, dict) and isinstance(lk.get("vibe"), str) and lk["vibe"] else None
 
 
 def stock_rotation_kw(sl_path: Path, row: dict, rid: str) -> dict:

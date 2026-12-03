@@ -294,7 +294,8 @@ def fetch(provider: str, query: str, used: set, avoid_ids=(), channel=None, worl
         if not path.is_file() or acceptable({**data, "provider": provider}, channel, world, avoid):
             continue
         asset_safety.assert_asset_safe_for_assembly(path)
-        if not PL.has_visible_text(path) and hashlib.sha256(path.read_bytes()).hexdigest() not in used:
+        if (not PL.has_visible_text(path) and hashlib.sha256(path.read_bytes()).hexdigest() not in used
+                and not PL.vibe_reject(path, "video", query)):
             return path, data
     cands = SC.guard(gkey, lambda: search(provider, query))
     for c in cands:
@@ -341,6 +342,8 @@ def fetch(provider: str, query: str, used: set, avoid_ids=(), channel=None, worl
         if PL.has_visible_text(path):
             continue                                             # dính chữ (OCR) -> ứng viên kế
         if hashlib.sha256(path.read_bytes()).hexdigest() not in used:
+            if PL.vibe_reject(path, "video", query):
+                continue                                         # look PR 2: trời xanh / quá sáng / lệch vibe -> ứng viên kế
             return path, meta
     raise ValueError(f"{provider}: hết clip khác nhau cho {query!r}")
 

@@ -10,6 +10,8 @@ Bốn nhóm, mỗi nhóm một luật an toàn riêng:
   3. Cache giọng đọc từng câu (chunks_cache/voice_lines): hf_voice đánh dấu lần dùng -> dọn file > 30 ngày không dùng.
   4. Cache ảnh/clip stock (chunks_cache/beat_assets): bridge đánh dấu lần dùng -> dọn file > 45 ngày không dùng.
   5. Bản chỉnh tông (chunks_cache/tone/<tone>/<sha[:2]>/, hf_tone đánh dấu lần dùng): dọn file > 45 ngày không dùng.
+  6. Vector CLIP của lọc vibe (chunks_cache/vibe/<tag>/, hf_vibe đánh dấu lần dùng): dọn file > 45 ngày không dùng; GIỮ
+     log hiệu chỉnh `*.jsonl` (dữ liệu để đặt ngưỡng enforce).
      chunks_cache/models (trọng số mô hình) không bao giờ dọn.
 KHÔNG đụng: kênh Hình Sự (hyperframes_oct/sept, reel, *_video.mp4 rời), registry/ledger, video chưa đăng.
 
@@ -45,7 +47,8 @@ HF_ASSET_RE = re.compile(r"_(s\d+|v\d+_(bg|fg|sketch)|s\d+_(bg|fg))\.(jpg|jpeg|p
 VOICE_CACHE = ROOT / "chunks_cache" / "voice_lines"
 STOCK_CACHE = ROOT / "chunks_cache" / "beat_assets"
 TONE_CACHE = ROOT / "chunks_cache" / "tone"   # bản chỉnh tông (hf_tone, look 04/12): dẫn xuất, mất chỉ tốn thời gian tính lại
-DAYS = {"hf_assets": 2, "voice": 30, "stock": 45, "tone": 45}
+VIBE_CACHE = ROOT / "chunks_cache" / "vibe"   # vector CLIP (hf_vibe, look PR 2): dẫn xuất; log *.jsonl thì giữ
+DAYS = {"hf_assets": 2, "voice": 30, "stock": 45, "tone": 45, "vibe": 45}
 # 23/10/2026: short BUD còn có thể lên TikTok @hanhtrinhgiaithoat (chọn 2 bài/ngày theo số 48 giờ YouTube).
 # Giữ file cho tới khi đã hẹn TikTok (plan_tiktok_bud.json, status "đã hẹn") hoặc quá TIKTOK_WINDOW_H giờ sau giờ phát.
 TIKTOK_PLAN = STAGING / "tiktok" / "plan_tiktok_bud.json"
@@ -163,6 +166,8 @@ def plan() -> tuple[list[tuple[Path, str]], list[str]]:
     todo += [(f, f"cache giọng > {DAYS['voice']} ngày không dùng") for f in stale(VOICE_CACHE, DAYS["voice"])]
     todo += [(f, f"cache stock > {DAYS['stock']} ngày không dùng") for f in stale(STOCK_CACHE, DAYS["stock"])]
     todo += [(f, f"bản chỉnh tông > {DAYS['tone']} ngày không dùng") for f in stale_tree(TONE_CACHE, DAYS["tone"])]
+    todo += [(f, f"vector vibe > {DAYS['vibe']} ngày không dùng") for f in stale_tree(VIBE_CACHE, DAYS["vibe"])
+             if f.suffix != ".jsonl"]
     return todo, notes
 
 

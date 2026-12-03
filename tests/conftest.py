@@ -63,3 +63,19 @@ def _no_real_look(tmp_path, monkeypatch):
     monkeypatch.setattr(hf_tone, "RUN_FFMPEG", fake_ffmpeg)
     monkeypatch.setattr(hf_tone, "FRAMES", lambda path, fracs: [Image.new("RGB", (64, 36), (90, 90, 96)) for _ in fracs])
     monkeypatch.setattr(hf_tone, "_MEASURE", {})
+
+
+@pytest.fixture(autouse=True)
+def _no_real_vibe(tmp_path, monkeypatch):
+    """Look PR 2 (hf_vibe): không torch, không trọng số, không mạng trong test. Cache vector + log hiệu chỉnh ở thư mục tạm;
+    `weights_dir` luôn None -> `available()` False trừ khi test đặt `hf_vibe.SCORER` (scorer giả, tests/look_fakes.py)."""
+    try:
+        import hf_vibe
+    except ImportError:
+        return
+    monkeypatch.setattr(hf_vibe, "CACHE", tmp_path / "vibe_cache")
+    monkeypatch.setattr(hf_vibe, "MODEL_DIR", tmp_path / "models_empty")
+    monkeypatch.setattr(hf_vibe, "weights_dir", lambda download=False: None)
+    monkeypatch.setattr(hf_vibe, "_STATE", {})
+    monkeypatch.setattr(hf_vibe, "_TEXT", {})
+    monkeypatch.setattr(hf_vibe, "SCORER", None)

@@ -389,3 +389,30 @@ MEMORY_MIN_GAP_S = 180
 OPENING_ARCHIVAL_MIN_H = 720      # 0–40 s: phim tư liệu phải ≥ 720 dòng gốc và có màu
 LOOK_OPENING_RETRIES = 3          # 0–40 s: số ứng viên công cộng thử lại khi ứng viên bị loại (đen trắng / < 720 dòng)
 LOOK_TONE_DRIFT = {"L": 22.0, "ab": 14.0}   # cổng look_lech_tong: |ΔL| hoặc hypot(Δa, Δb) sau tone so tham chiếu
+
+# ---------------- look PR 2: lọc vibe (CLIP) + đạo diễn khối ký ức (thiết kế 04/12 §2.4, §3, §4.5) ----------------
+# Chỉ chạy khi shotlist có `look.vibe` (id trong library/look/profiles.json "vibe"); look không vibe / không look -> như cũ.
+# PO 04/12: vibe chạy SHADOW (chấm + cảnh báo, không loại) 3 tập đầu mỗi kênh; enforce chỉ bằng sửa cấu hình (id vibe mới
+# `mode: enforce`) khi ≤ 2 % ảnh tốt bị loại oan trên ~200 ảnh có nhãn/kênh (`look_calibrate.py dist`).
+LOOK_MAX_FETCH_PER_BEAT = 5       # thay PUBLIC_MAX_FETCH_PER_BEAT (3) khi vibe ở chế độ enforce (ứng viên bị loại tốn lượt)
+LOOK_VIBE_SKIP_ROLES = ("DATA", "KEY", "QUOTE", "CHAPTER")   # không chấm
+# Lead 04/12 (nghiên cứu "look-strength": stock trời xanh ban ngày / quá sáng loại ở khâu chọn, không cố grade): lọc tất
+# định cho ứng viên stock (Pexels/Pixabay/Coverr, ảnh + clip) khi tập bật vibe. None = theo `look.vibe_mode` (enforce ->
+# loại, shadow -> chỉ cảnh báo để PO xem trước); True/False = ép bất kể vibe_mode.
+LOOK_STOCK_BRIGHT_REJECT = None
+LOOK_STOCK_BRIGHT = {"L": 55.0,          # L* trung bình (thu 256 px; clip: trung vị khung 20/50/80 %) > 55 -> quá sáng
+                     "sky_frac": 0.30,   # ≥ 30 % điểm 1/3 trên là "trời xanh ban ngày" -> loại
+                     "sky_b": -12.0, "sky_L": 45.0}   # điểm trời xanh: b* ≤ −12, L* ≥ 45, |a*| ≤ 20
+# Ảnh Phật theo CLIP (PO 04/12: luôn gentle): chỉ THÊM gentle, regex PR 1 vẫn là chốt chính. Mọi kênh; mọi nguồn trừ asset.
+LOOK_BUDDHA_CLIP = True
+# Khối ký ức do đạo diễn chọn theo LỜI (shotlist.rebalance(look=...), §4.5 bước A). Khớp trên lời NFC chữ thường CÒN DẤU
+# (review 04/12, 12.669 câu thật: bản bỏ dấu khớp nhầm "có nhận/có nhãn" -> cổ nhân, "câu hỏi ấy/sám hối ấy" -> hồi ấy,
+# "chào đời trước" -> đời trước, và ~450 năm sinh FS "sinh năm 1991"). Năm chỉ tính trong khung lịch sử ("những năm 1930",
+# "thập niên 1940"), 1800–1979, và KHÔNG khi ngay trước là sinh/tuổi/mệnh/mạng/nam/nữ (MEMORY_YEAR_BLOCK).
+MEMORY_CUES = (r"(?<!\w)(?:ngày xưa|thuở xưa|thuở ấy|thuở trước|xưa kia|hồi ấy|hồi đó|thời pháp thuộc|ông bà ta|cổ nhân|"
+               r"tương truyền|(?<!chào )(?<!ra )đời trước|thế kỷ trước)(?!\w)")
+MEMORY_YEAR_CUE = r"(?<!\w)(?:những năm|thập niên|thập kỷ)\s+(?:18\d\d|19[0-7]\d)(?!\w)"
+MEMORY_YEAR_BLOCK = r"(?:sinh|tuổi|mệnh|mạng|nam|nữ)\W*(?:\w+\W+){0,2}$"   # 3 từ ngay trước cụm năm
+MEMORY_PROFILES = ("fs", "bud")   # bud_ancient: không khối ký ức (phim tư liệu thế kỷ 20 lệch thời Ấn Độ cổ)
+MEMORY_ROLES = ("ESTAB", "PLACE", "BREATH", "SYMBOL", "INSERT")
+MEMORY_STOP_ROLES = ("DATA", "KEY", "QUOTE", "CHAPTER", "REACT", "CALLBACK", "CHAR")   # mở rộng nhóm dừng ở các vai này

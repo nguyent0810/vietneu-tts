@@ -179,7 +179,7 @@ def test_lenh_look_on_off(env):
     _write(env, row, sl)
     assert M.main(["look", PID, "--on", "--write"]) == 0
     sl2 = json.loads((env.data / "shotlist" / f"{PID}.json").read_text(encoding="utf-8"))
-    assert sl2["look"] == {"v": 1, "profile": "fs", "tone": "fs.2", "vibe": None, "vibe_mode": None, "memory": []}
+    assert sl2["look"] == {"v": 1, "profile": "fs", "tone": "fs.2", "vibe": "fs.1", "vibe_mode": "shadow", "memory": []}
     assert set(S._schema()["properties"]["look"]["required"]) <= set(sl2["look"])
     row2 = json.loads((env.data / f"plan_{PID}.json").read_text(encoding="utf-8"))[0]
     assert row2["media"]["8"]["tone"] == "fs.2" and "tone" not in row2["media"]["9"]
@@ -292,3 +292,65 @@ def test_phat_dang_nfd_van_nhan_gentle(env):
     spec = {"kind": "local", "path": "output/cl_staging/long/research/ai_media/x/ai_b001.png"}
     nfd = unicodedata.normalize("NFD", "Ngài nhìn tượng Phật trong chùa")
     assert M._gentle(spec, "INSERT", "fs", nfd)
+
+
+def test_clip_anh_phat_chi_them_gentle(env, monkeypatch):
+    """PR 2: tập bật vibe -> CLIP nhận ảnh Phật THÊM gentle (mọi kênh); không bao giờ bỏ gentle mà luật chữ đã cho; vibe null
+    -> không gọi CLIP."""
+    calls = []
+    monkeypatch.setattr(M, "BUDDHA", lambda p: calls.append(p.stem) or p.stem.endswith("_10"))
+    media = {"10": env.add("museum", "x:10"), "11": env.add("museum", "x:11"),
+             "12": {**env.add("museum", "x:12"), "title": "Gandhara Buddha"}}
+    row = {"id": PID, "script": script(), "media": media}
+    sl = sl_for(row)
+    M.stamp_tone(row, sl)
+    M.assign_tone_modes(row, sl)
+    assert calls == [] and [row["media"][k].get("tone_mode") for k in ("10", "11", "12")] == [None, None, "gentle"]
+    sl["look"]["vibe"], sl["look"]["vibe_mode"] = "fs.1", "shadow"
+    M.assign_tone_modes(row, sl)
+    assert [row["media"][k].get("tone_mode") for k in ("10", "11", "12")] == ["gentle", None, "gentle"]
+    assert "x_12" not in calls   # luật chữ đã đủ: CLIP không được hỏi (không thể bỏ gentle)
+
+
+def test_look_on_ghi_vibe_mac_dinh(env):
+    media = {"8": env.add("museum", "met:8")}
+    row = {"id": PID, "series": "fs", "script": script(10), "media": media}
+    sl = sl_for(row)
+    sl.pop("look")
+    _write(env, row, sl)
+    assert M.main(["look", PID, "--on", "--write"]) == 0
+    lk = json.loads((env.data / "shotlist" / f"{PID}.json").read_text(encoding="utf-8"))["look"]
+    assert lk["vibe"] == "fs.1" and lk["vibe_mode"] == "shadow"
+
+
+def test_clip_anh_phat_dinh_vinh_vien(env, monkeypatch):
+    """Review 04/12: lần 1 CLIP nhận ảnh Phật -> spec `buddha_clip: true`; lần 2 CLIP vắng (không torch/trọng số, vibe tắt)
+    vẫn gentle, không bao giờ memory/sepia dù đo ra đen trắng; cổng look_gentle tôn trọng."""
+    from tools.long import visual_gates as G
+    monkeypatch.setattr(M, "BUDDHA", lambda p: True)
+    media = {str(i): env.add("museum", f"z:{i}", is_mono=True) for i in (10, 11, 12)}
+    row = {"id": PID, "script": script(), "media": media}
+    sl = sl_for(row)
+    sl["look"].update(vibe="fs.1", vibe_mode="shadow")
+    M.stamp_tone(row, sl)
+    assert M.assign_tone_modes(row, sl)[0] is True
+    assert all(row["media"][k]["buddha_clip"] is True and row["media"][k]["tone_mode"] == "gentle" for k in media)
+    monkeypatch.setattr(M, "BUDDHA", lambda p: pytest.fail("đã dính thì không cần hỏi lại"))
+    sl["look"].update(vibe=None, vibe_mode=None)
+    assert M.assign_tone_modes(row, sl) == (False, False)
+    assert {row["media"][k]["tone_mode"] for k in media} == {"gentle"}
+    row["media"]["11"]["tone_mode"] = "memory"
+    assert any(c == "look_gentle" for _, c, _ in G.look_gates(row, sl))
+
+
+def test_look_vibe_go_nham_dung_to_va_off(env):
+    media = {"8": env.add("museum", "met:8")}
+    row = {"id": PID, "series": "fs", "script": script(10), "media": media}
+    sl = sl_for(row)
+    sl.pop("look")
+    _write(env, row, sl)
+    with pytest.raises(ValueError):
+        M.main(["look", PID, "--on", "--vibe", "fs.99"])
+    assert M.main(["look", PID, "--on", "--vibe", "off", "--write"]) == 0
+    lk = json.loads((env.data / "shotlist" / f"{PID}.json").read_text(encoding="utf-8"))["look"]
+    assert lk["vibe"] is None and lk["vibe_mode"] is None
