@@ -68,6 +68,7 @@ import img_sheet  # noqa: E402
 import sheet_stamp  # noqa: E402
 import channel_table  # noqa: E402
 import pdvideo  # noqa: E402
+import take_score  # noqa: E402  (chấm take: dùng chung với stt_takes.py)
 
 # ffmpeg: FFMPEG_DIR, rồi bản vendor của máy sản xuất, rồi ffmpeg trong PATH (máy khác).
 _FF_VENDOR = r"C:\Tools\Youtuber\video-editor\vendor\ffmpeg"
@@ -543,22 +544,6 @@ def do_takes(topic, n=3, only=None):
     print(f"takes.json: {len(rows)} câu")
 
 
-def _chars(text: str, nz) -> str:
-    """So theo KÝ TỰ, bỏ khoảng trắng/dấu câu: tên Ý Whisper viết dính ("Capachy" ~ "Ca pa chi") chỉ lệch 1-2 ký tự,
-    còn đọc sai số ("hai mươi bảy" thay "năm mươi bảy") vẫn lệch rõ."""
-    return "".join(re.findall(r"[^\W_]+", nz.normalize(text).lower()))
-
-
-def _edit(a, b) -> int:
-    prev = list(range(len(b) + 1))
-    for i, x in enumerate(a, 1):
-        cur = [i]
-        for j, y in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
-        prev = cur
-    return prev[-1]
-
-
 def do_pick(topic):
     """Lỗi = khoảng cách sửa theo KÝ TỰ / độ dài (cả hai phía qua cùng bộ chuẩn hoá của vieneu: số -> chữ).
     Hoà thì chọn bản có độ dài gần trung vị nhất (tránh bản kéo lê / đọc vội)."""
@@ -571,12 +556,11 @@ def do_pick(topic):
     hyp = json.loads((cache / "transcripts.json").read_text(encoding="utf-8"))
     picks, bad, gain = _picks(cache), [], 0
     for r in rows:
-        ref = _chars(r["text"], nz)
         sc = []
         for k, f in enumerate(r["files"]):
-            if f not in hyp:
+            if f not in hyp:     # take chưa nghe (STT dừng sớm): coi như không được chọn
                 continue
-            e = _edit(ref, _chars(hyp[f], nz)) / max(1, len(ref))
+            e = take_score.line_error(r["text"], hyp[f], nz)
             sc.append((k, e, sf.info(str(cache / f)).duration))
         if not sc:
             continue
