@@ -85,7 +85,8 @@ def test_axathe_ai_can_60_anh_render_duoc(env, monkeypatch, catalog):
     rb = M.load_shotlist(pid)["rebalance"]
     if rb["demand"] <= 60:
         pytest.skip(f"dữ liệu thật đã đổi: chỉ còn thiếu {rb['demand']} ảnh")
-    assert rb["community"] > 0 and rb["ai_needed"] < rb["demand"] and len(rb["kept"]) == 60
+    assert rb["community"] > 0 and rb["ai_needed"] < rb["demand"]
+    assert len(rb["kept"]) == min(60, rb["ai_needed"])   # cộng đồng lấp nhiều hơn (trần 04/12) -> AI chỉ giữ phần cần
     assert M.main(["mix", pid, "--write"]) == 0
     M.main(["fill", pid, "--write"])
     M.main(["todo", pid])
@@ -94,7 +95,7 @@ def test_axathe_ai_can_60_anh_render_duoc(env, monkeypatch, catalog):
     rb = sl["rebalance"]
     assert not rb.get("over_cap_after_fill")                       # không loại nào vượt trần, kể cả sau khi gắn
     if catalog:
-        assert len(todo) == 60                                      # đúng số lượt AI
+        assert len(todo) == min(60, rb["ai_needed"])                # đúng số lượt AI thật cần
     else:   # công cộng không có: beat không nguồn nào vừa trần ở lại AI (cần thêm ảnh), báo degraded — không vượt trần
         assert len(todo) > 60 and rb["degraded"]
     assert len(todo) == sum(1 for b in sl["beats"] if b["source"] in ("ai", "flow") and not (md / f"ai_b{b['b']:03d}.png").exists())

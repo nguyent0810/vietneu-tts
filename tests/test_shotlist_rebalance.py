@@ -298,13 +298,24 @@ def test_fs_va_bud_giu_thu_tu_cu():
 
 # ---------------- PR 2 (03/12): bộ trần chờ PO + thứ tự xoay nhà video stock ----------------
 def test_caps_set_current_bang_so_cu():
-    assert RC.CAPS_SET == "current"
-    assert RC.REBALANCE_CAPS == {
+    assert RC._CAPS["current"] == {
         "fs":          {"pexels": .28, "pexels_video": .15, "public": .15, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
         "bud":         {"pexels": .25, "pexels_video": .15, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
         "bud_ancient": {"pexels": .22, "pexels_video": .15, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
     }
-    assert S.REBALANCE_CAPS is RC.REBALANCE_CAPS
+
+
+def test_caps_community_1204_dang_chay():
+    """PO 04/12: trần là mức tối đa; nâng stock + bảo tàng, không trần riêng từng nhà."""
+    assert RC.CAPS_SET == "community_1204"
+    assert RC.REBALANCE_CAPS is RC._CAPS["community_1204"] and S.REBALANCE_CAPS is RC.REBALANCE_CAPS
+    c, cur = RC.REBALANCE_CAPS, RC._CAPS["current"]
+    for prof in c:
+        assert "stock_video_per_source" not in c[prof]
+        assert c[prof]["pexels_video"] <= c[prof]["pexels"]                 # trần con ≤ trần tổng stock
+        assert c[prof]["pexels"] >= cur[prof]["pexels"] and c[prof]["public"] >= cur[prof]["public"]
+        assert {k: c[prof][k] for k in ("hf", "text", "reuse")} == {k: cur[prof][k] for k in ("hf", "text", "reuse")}
+    assert c["fs"]["pdvideo"] == .08 and c["bud_ancient"]["public"] > c["bud_ancient"]["pexels_video"]
 
 
 def test_caps_proposed_1203():

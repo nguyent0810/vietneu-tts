@@ -9,6 +9,7 @@ from PIL import Image
 
 import long_script_lint  # noqa: F401  (nạp bản repo trước khi đổi ROOT)
 from tools.long import media_plan as M
+from tools.long import rebalance_config as RC
 from tools.long import shotlist as S
 
 GOLDEN = Path(__file__).parent / "fixtures/media_plan_fill_backcompat.json"
@@ -63,7 +64,7 @@ def test_plan_cu_fill_khong_online_y_nhu_truoc_pr(repo):
     sl = {"id": PID, "version": 2, "script_sha1": S.sha1_lines(scr), "factpack_sha1": "0" * 40,
           "bible": {"world": "", "world_en": "", "cast": {}, "props": [], "palette": {}, "negative": [], "motifs": [], "llm_todo": []},
           "beats": beats, "warnings": [],
-          "rebalance": {"profile": "fs", "caps": S.REBALANCE_CAPS["fs"], "kept": [], "clip_fallback": {}, "ai_slack": 0}}
+          "rebalance": {"profile": "fs", "caps": RC._CAPS["current"]["fs"], "kept": [], "clip_fallback": {}, "ai_slack": 0}}
     sl["quota"] = S.quota(beats)
     (repo / "shotlist" / f"{PID}.json").write_text(json.dumps(sl, ensure_ascii=False), encoding="utf-8")
     (repo / f"plan_{PID}.json").write_text(json.dumps([{"id": PID, "series": "fs", "script": scr, "media": {}, "visuals": {}}],
