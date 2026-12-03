@@ -1666,7 +1666,7 @@ def do_html(topic, only=None, allow_opening=False):
                 s["vid"] = f"v{k}"
                 tone = {"bw": "bw", "noir": "noir", "color": "color", "night": "night", "dim": "dimbg", "sepia": "sepia"}[s.get("tone", "night")]
                 st = max(0.0, s["t0"] - 0.2)
-                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="{tone_long.rel_src(od, topic, src, 'pd')}" data-start="{st:.3f}" '
+                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="{tone_long.rel_src(od, topic, src, "pd")}" data-start="{st:.3f}" '
                             f'data-duration="{min(need, d - st):.3f}" data-media-start="0.00" muted playsinline data-track-index="1"></video>')
             if s.get("vid"):
                 if k in pd_paths:
@@ -1692,7 +1692,7 @@ def do_html(topic, only=None, allow_opening=False):
                 s["vid"] = f"v{k}"
                 tone = {"bw": "bw", "noir": "noir", "color": "color", "night": "night", "dim": "dimbg", "sepia": "sepia"}[s.get("tone", "night")]
                 st = max(0.0, s["t0"] - 0.2)
-                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="{tone_long.rel_src(od, topic, src, 'broll')}" data-start="{st:.3f}" '
+                vids.append(f'  <video id="v{k}" class="clip bv {tone}" src="{tone_long.rel_src(od, topic, src, "broll")}" data-start="{st:.3f}" '
                             f'data-duration="{min(need, d - st):.3f}" data-media-start="{ms:.2f}" muted playsinline data-track-index="1"></video>')
         bad = [c for k, sc in enumerate(scenes) for c in unresolved_cues(sc, f"{sc['type']}#{k}")]
         if bad:
