@@ -59,6 +59,26 @@ def license_of(ii: dict) -> str:
     return ii.get("extmetadata", {}).get("LicenseShortName", {}).get("value", "")
 
 
+def _provider_denied(*texts) -> bool:
+    """Nhà cung cấp bị chặn mọi nơi (rebalance_config.PROVIDER_DENY: Science Museum Group, PO 04/12)."""
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
+    return RC.provider_denied(*texts)
+
+
+_SOURCE_KEYS = ("Credit", "Artist", "Attribution", "ImageDescription")
+
+
+def _ii_source_text(ii: dict) -> str:
+    """Credit / Artist / Attribution / ImageDescription của extmetadata (bỏ thẻ HTML) -> lưu vào sidecar để nhánh cache kiểm."""
+    em = (ii or {}).get("extmetadata") or {}
+    return " | ".join(re.sub(r"<[^>]+>", " ", str((em.get(k) or {}).get("value", "")))[:300] for k in _SOURCE_KEYS)
+
+
+def _ii_denied(ii: dict) -> bool:
+    """Credit / Artist / nguồn trong extmetadata nêu nhà cung cấp bị chặn."""
+    return _provider_denied(_ii_source_text(ii))
+
+
 def search(query: str, limit: int = 30, allow_by: bool = False) -> list[dict]:
     """Ứng viên ảnh PD/CC0: [{file, w, h, license, thumb}]."""
     d = _api(action="query", generator="search", gsrnamespace=6, gsrsearch=query, gsrlimit=limit,
@@ -66,7 +86,7 @@ def search(query: str, limit: int = 30, allow_by: bool = False) -> list[dict]:
     out = []
     for p in (d.get("query") or {}).get("pages", []):
         ii = (p.get("imageinfo") or [{}])[0]
-        if SKIP.search(p["title"]) or not ok_license(license_of(ii), allow_by):
+        if SKIP.search(p["title"]) or not ok_license(license_of(ii), allow_by) or _ii_denied(ii):
             continue
         out.append({"file": p["title"], "w": ii.get("width"), "h": ii.get("height"),
                     "license": license_of(ii), "thumb": ii.get("thumburl")})
@@ -108,6 +128,9 @@ def fetch(file: str, allow_by: bool = False, page: int | None = None):
         m = json.loads(meta.read_text(encoding="utf-8"))
         if not ok_license(m.get("license", ""), allow_by):
             raise ValueError(f"{file}: giấy phép '{m.get('license')}' cần allow_by")
+        ev = m.get("evidence") or {}
+        if _provider_denied(m.get("credit"), m.get("source_credit"), ev.get("institution"), ev.get("author")):
+            raise ValueError(f"{file}: nhà cung cấp bị chặn (PROVIDER_DENY)")
         return dst, Credit(m["credit"], m.get("evidence"))
 
     def info(width=None):
@@ -127,6 +150,8 @@ def fetch(file: str, allow_by: bool = False, page: int | None = None):
     lic = license_of(ii)
     if not ok_license(lic, allow_by):
         raise ValueError(f"{file}: giấy phép '{lic}' không dùng được (cần PD/CC0, hoặc CC BY/BY-SA khi allow_by)")
+    if _ii_denied(ii):
+        raise ValueError(f"{file}: nhà cung cấp bị chặn (PROVIDER_DENY)")
     raw = _get(ii.get("thumburl") or ii["url"])
     im = Image.open(io.BytesIO(raw))
     if im.mode in ("RGBA", "LA", "P"):
@@ -141,7 +166,8 @@ def fetch(file: str, allow_by: bool = False, page: int | None = None):
     artist = re.sub(r"<[^>]+>", "", ii.get("extmetadata", {}).get("Artist", {}).get("value", "")).strip()
     credit = f"{file.replace('File:', '')}{f' (tr. {int(page)})' if page else ''} — {artist + ', ' if artist else ''}{lic}, Wikimedia Commons"
     ev = _evidence(file, ii, lic, raw, dst, credit, artist)
-    meta.write_text(json.dumps({"file": file, "license": lic, "credit": credit, **({"evidence": ev} if ev else {})},
+    meta.write_text(json.dumps({"file": file, "license": lic, "credit": credit, "source_credit": _ii_source_text(ii),
+                                **({"evidence": ev} if ev else {})},
                                ensure_ascii=False), encoding="utf-8")
     return dst, Credit(credit, ev)
 

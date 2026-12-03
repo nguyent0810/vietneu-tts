@@ -142,6 +142,8 @@ gpu = [
     "accelerate; sys_platform == 'darwin'",
     "trafilatura>=2.0.0",
     "llama-cpp-python==0.3.19",
+    # hf_upscale.py (PO 04/12): Real-ESRGAN x2 cho ảnh công cộng nhỏ; thiếu thì bỏ qua phóng to. Kéo theo torchvision.
+    "spandrel>=0.4.2",
 ]
 
 [tool.pytest.ini_options]

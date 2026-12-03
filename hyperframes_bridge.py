@@ -1489,6 +1489,24 @@ def evidence_of(credit, line: int) -> dict | None:
     return {**ev, "credit": str(credit), "line": int(line)}
 
 
+def _upscaled_media(src: Path, credit, media: dict, sentence_id: int = 0):
+    """Plan có `"upscale": "2x"` (media_plan fill, PO 04/12) -> bản phóng 2× đã tạo lúc fill (hf_upscale) + Credit ghi edit;
+    thiếu bản phóng mà không phóng lại được -> HyperFramesError (không lặng lẽ render ảnh < 1600 px). Plan cũ -> y nguyên."""
+    if not (media or {}).get("upscale"):
+        return src, credit
+    import hf_upscale  # noqa: PLC0415
+    try:
+        from tools.long import rebalance_config as RC  # noqa: PLC0415
+        lim = {"min_edge": RC.PUBLIC_UPSCALE_MIN, "max_edge": RC.PUBLIC_MIN_LONG_EDGE,
+               "min_sharpness": RC.PUBLIC_UPSCALE_MIN_SHARPNESS}
+    except ImportError:   # bridge chạy ngoài gốc repo: mặc định của hf_upscale (800, 1600)
+        lim = {}
+    try:
+        return hf_upscale.for_render(Path(src), credit, media, **lim)
+    except hf_upscale.UpscaleMissing as exc:
+        raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
+
+
 def resolve_media(media: dict, sentence_id: int, stem: str,
                   domain: str = "CL", orientation: str = "portrait") -> tuple[Path, str, str, str]:
     """Lấy ảnh hoặc clip stock cho 1 câu.
@@ -1537,6 +1555,7 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
             src, credit = hf_museum.fetch(media.get("ref") or "")
         except ValueError as exc:
             raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
+        src, credit = _upscaled_media(src, credit, media, sentence_id)
         HF_ASSETS.mkdir(parents=True, exist_ok=True)
         local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
         _shrink_image(src, local)
@@ -1548,6 +1567,7 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
             src, credit = hf_extmedia.fetch(media.get("ref") or "")
         except ValueError as exc:
             raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
+        src, credit = _upscaled_media(src, credit, media, sentence_id)
         HF_ASSETS.mkdir(parents=True, exist_ok=True)
         local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
         _shrink_image(src, local)
@@ -1559,6 +1579,7 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
             src, credit = hf_openverse.fetch(media.get("ref") or "")
         except ValueError as exc:
             raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
+        src, credit = _upscaled_media(src, credit, media, sentence_id)
         HF_ASSETS.mkdir(parents=True, exist_ok=True)
         local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
         _shrink_image(src, local)
@@ -1587,6 +1608,7 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
             src, credit = hf_commons.fetch(media.get("file") or "", allow_by=bool(media.get("by")), page=media.get("page"))
         except ValueError as exc:
             raise HyperFramesError(f"câu {sentence_id}: {exc}") from exc
+        src, credit = _upscaled_media(src, credit, media, sentence_id)
         HF_ASSETS.mkdir(parents=True, exist_ok=True)
         local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
         _shrink_image(src, local)

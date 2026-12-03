@@ -37,13 +37,20 @@ SOURCE_REGISTRY |= {
     "smithsonian":  {"kind": "community_image", "per_channel": False, "cap": None, "env": "SMITHSONIAN_API_KEY"},   # 1.000 lệnh/giờ
     "japansearch":  {"kind": "community_image", "per_channel": False, "cap": None},
     "rijksmuseum":  {"kind": "community_image", "per_channel": False, "cap": None},
+    # DPLA (PO 04/12): kho gộp thư viện Mỹ; chỉ rightsCategory "Unlimited Re-Use" + danh sách trắng URL quyền (DPLA_RIGHTS)
+    "dpla":         {"kind": "community_image", "per_channel": False, "cap": None, "env": "DPLA_KEY"},
     # clip stock (PR 2): `pexels_long.prepare` xoay nhà theo `rebalance.stock_order` của shotlist
     "pexels":       {"kind": "community_clip",  "per_channel": False, "cap": None, "env": "PEXELS_API_KEY"},
     "pixabay":      {"kind": "community_clip",  "per_channel": False, "cap": None, "env": "PIXABAY_API_KEY"},       # 100 lệnh/60 s
+    # Open Beelden (PO 04/12): phim tư liệu Hà Lan qua OAI-PMH (không có API tìm -> chỉ mục cục bộ), làn pdvideo
+    "openbeelden":  {"kind": "community_clip",  "per_channel": False, "cap": None},
     # Coverr: CHỜ PO (thiết kế 03/12 câu hỏi 2) — trang API ghi "free as long as you don't… use the videos for commercial
     # use", trái trang licence. Có thư Coverr xác nhận dùng cho kênh bật kiếm tiền thì đổi thành True.
     "coverr":       {"kind": "community_clip",  "per_channel": False, "cap": None, "env": "COVERR_API_KEY", "enabled": False},
 }
+# AIC (PO 04/12): IIIF công khai tối đa 843 px -> chỉ vào đường tự động khi phóng to 2× sẵn sàng (PUBLIC_UPSCALE + mô hình
+# nạp được) và vai được phóng (PUBLIC_UPSCALE_ROLES); không thì bị bỏ khỏi PUBLIC_STILL_ORDER y như trước.
+SOURCE_REGISTRY["aic"] = {"kind": "community_image", "per_channel": False, "cap": None}
 COMMUNITY_SOURCES = tuple(k for k, v in SOURCE_REGISTRY.items() if v["kind"].startswith("community_"))
 DEFAULT_CAPS = {(f"{k}:*" if v["per_channel"] else f"{k}:shared"): v["cap"] for k, v in SOURCE_REGISTRY.items()}
 IMAGE_SOURCES = tuple(k for k, v in SOURCE_REGISTRY.items() if v["kind"] == "image")
@@ -197,22 +204,23 @@ BLOCKLIST_FILE = "library/media_blocklist.json"   # từ khoá/id nguồn cộng
 # Thứ tự nguồn con theo profile/vai; vai không có dòng dùng "*". Trong một bài, ba nguồn đầu xoay theo số lần đã dùng (ít
 # trước). AIC không có trong thứ tự (ảnh tối đa 843 px < PUBLIC_MIN_LONG_EDGE). Openverse cuối, không cho CHAR/INSERT.
 PUBLIC_STILL_ORDER = {
-    "bud_ancient": {"CHAR":   ("met", "smithsonian", "japansearch", "cma", "rijksmuseum", "commons"),
-                    "INSERT": ("met", "smithsonian", "cma", "japansearch", "commons", "wellcome"),
-                    "SYMBOL": ("smithsonian", "met", "rijksmuseum", "japansearch", "cma", "commons"),
-                    "*":      ("met", "cma", "smithsonian", "rijksmuseum", "commons", "wellcome")},
+    "bud_ancient": {"CHAR":   ("met", "smithsonian", "japansearch", "cma", "rijksmuseum", "commons"),   # CHAR: không DPLA (ảnh người hiện đại)
+                    "INSERT": ("met", "smithsonian", "cma", "japansearch", "aic", "dpla", "commons", "wellcome"),
+                    "SYMBOL": ("smithsonian", "met", "rijksmuseum", "japansearch", "cma", "aic", "dpla", "commons"),
+                    "*":      ("met", "cma", "smithsonian", "rijksmuseum", "dpla", "commons", "wellcome")},
     "bud":         {"CHAR":   ("smithsonian", "japansearch", "met", "cma", "commons"),
-                    "INSERT": ("smithsonian", "japansearch", "met", "cma", "commons", "wellcome"),
-                    "SYMBOL": ("japansearch", "smithsonian", "met", "cma", "commons", "openverse"),
-                    "*":      ("smithsonian", "met", "cma", "japansearch", "commons", "openverse")},
-    "fs":          {"INSERT": ("japansearch", "met", "cma", "smithsonian", "commons", "wellcome"),
-                    "SYMBOL": ("japansearch", "commons", "met", "cma", "wellcome", "smithsonian"),
-                    "ESTAB":  ("commons", "europeana", "rijksmuseum", "openverse"),
-                    "PLACE":  ("commons", "europeana", "rijksmuseum", "openverse"),
-                    "*":      ("commons", "europeana", "met", "cma")},
+                    "INSERT": ("smithsonian", "japansearch", "met", "cma", "aic", "dpla", "commons", "wellcome"),
+                    "SYMBOL": ("japansearch", "smithsonian", "met", "cma", "aic", "dpla", "commons", "openverse"),
+                    "*":      ("smithsonian", "met", "cma", "japansearch", "dpla", "commons", "openverse")},
+    "fs":          {"INSERT": ("japansearch", "met", "cma", "smithsonian", "aic", "dpla", "commons", "wellcome"),
+                    "SYMBOL": ("japansearch", "commons", "met", "cma", "wellcome", "smithsonian", "aic", "dpla"),
+                    "ESTAB":  ("commons", "europeana", "rijksmuseum", "dpla", "openverse"),
+                    "PLACE":  ("commons", "europeana", "rijksmuseum", "dpla", "openverse"),
+                    "*":      ("commons", "europeana", "met", "cma")},          # FS "*" = REACT/BREATH: không DPLA
 }
 OPENVERSE_ROLES_DENY = ("CHAR", "INSERT")
-PUBLIC_QUERY_STYLE = {"smithsonian": "core", "rijksmuseum": "core", "japansearch": "ja"}    # còn lại: cụm PUBLIC_QUERIES
+DPLA_ROLES_DENY = ("CHAR", "REACT")     # DPLA: ảnh người hiện đại/tư liệu Mỹ -> không cho vai có mặt người (cả khi rơi về "*")
+PUBLIC_QUERY_STYLE = {"smithsonian": "core", "rijksmuseum": "core", "dpla": "core", "japansearch": "ja"}    # còn lại: cụm PUBLIC_QUERIES
 PUBLIC_CORE_TERMS = {
     "bud_ancient": {"CHAR": ("Gandhara", "Buddha", "bodhisattva"), "INSERT": ("reliquary", "Gandhara", "stupa"),
                     "SYMBOL": ("stupa", "lotus", "Borobudur"), "*": ("Buddha", "Borobudur")},
@@ -231,14 +239,20 @@ JPS_SCOPE = {
     "bud":         {"roles": ("CHAR", "SYMBOL"), "terms": None, "themes_only": False},
     "bud_ancient": {"roles": None, "terms": ("ガンダーラ", "仏塔"), "themes_only": False},
 }
-PUBLIC_THEMES = (           # (regex trên lời đã fold, từ JA | None, từ lõi EN, profile áp dụng)
+# (regex trên lời đã fold, từ JA | (nhiều từ) | None, từ lõi EN | (nhiều từ), profile áp dụng[, nguồn thử TRƯỚC])
+# Nhiều từ (PO 04/12, đa ngôn ngữ): mỗi từ là một truy vấn. Phần tử thứ 5 (tuỳ chọn) = nguồn được đưa lên đầu thứ tự khi
+# chủ đề khớp (vd la bàn phong thuỷ -> Wellcome "Feng shui geometric compass", CC BY 4.0).
+PUBLIC_THEMES = (
     (r"gandhara|kien da la", "ガンダーラ", "Gandhara", ("bud", "bud_ancient")),
     (r"cuoc doi duc phat|dan sinh|xuat gia|thanh dao", "仏伝", "Buddha life", ("bud", "bud_ancient")),
     (r"thap|bao thap|xa loi", "仏塔", "stupa", ("bud", "bud_ancient")),
     (r"tien than|ban sinh", "本生", "jataka", ("bud", "bud_ancient")),
-    (r"thich ca|duc phat|the ton", "釈迦", "Buddha", ("bud",)),
+    (r"thich ca|duc phat|the ton", ("釈迦", "佛"), "Buddha", ("bud",)),
+    (r"tuong phat|pho tuong", "仏像", ("Buddha statue", "Buddha"), ("bud",)),
+    (r"bo tat", "菩薩", "bodhisattva", ("bud",)),
+    (r"ngoi chua|chua chien|danh lam|tu vien", None, "Buddhist temple", ("bud",)),
     (r"niet ban", "涅槃", "parinirvana", ("bud",)),
-    (r"quan am|quan the am", "観音", "Guanyin", ("bud",)),
+    (r"quan am|quan the am", ("観音", "觀音"), ("Guanyin", "Avalokiteshvara"), ("bud",)),
     (r"a di da|tinh do", "阿弥陀", "Amitabha", ("bud",)),
     (r"dia tang", "地蔵", "Ksitigarbha", ("bud",)),
     (r"la han", "羅漢", "arhat", ("bud",)),
@@ -246,7 +260,7 @@ PUBLIC_THEMES = (           # (regex trên lời đã fold, từ JA | None, từ
     (r"hoa sen|dai sen", "蓮", "lotus", ("bud",)),
     (r"khat thuc|binh bat", "托鉢", "alms bowl", ("bud",)),
     (r"bo de", "菩提樹", "bodhi tree", ("bud",)),
-    (r"chep kinh|kinh dien|cuon kinh", "経典", "sutra", ("bud",)),
+    (r"chep kinh|kinh dien|cuon kinh|kinh sach", ("経典", "佛經"), "sutra", ("bud",)),
     (r"bat quai|que dich|kinh dich", "八卦", "bagua", ("fs",)),
     (r"con giap|muoi hai con giap|can chi", "十二支", "zodiac", ("fs",)),
     (r"lich van nien|hoang lich|xem lich", "暦", "almanac", ("fs",)),
@@ -256,13 +270,34 @@ PUBLIC_THEMES = (           # (regex trên lời đã fold, từ JA | None, từ
     (r"phuong hoang|chim phuong", "鳳凰", "phoenix", ("fs",)),
     (r"trong dong|dong son", "銅鼓", "bronze drum", ("fs",)),
     (r"gom co|gom chu dau|an nam", "安南", "Annam ceramics", ("fs",)),
-    (r"la ban|la kinh", None, "compass", ("fs",)),          # 羅盤 chỉ có ở NDL (sách), ColBase 0 -> không JA tự động
+    (r"la ban|la kinh", None, ("feng shui compass", "luopan", "geomantic compass"), ("fs",), ("wellcome",)),   # 羅盤: ColBase 0 (chỉ NDL) -> không JA tự động
+    (r"phong thuy", "風水", ("feng shui", "geomancy"), ("fs",)),     # khớp rất nhiều câu FS: không đẩy nguồn lên đầu
+    (r"kham du|dia ly phong thuy|thay dia ly", "堪輿", ("geomancy", "feng shui"), ("fs",), ("wellcome",)),
 )
 JPS_AUTO_DBS = ("cobas",)       # Japan Search tự động: chỉ ColBase; NDL (dignl) chỉ qua catalog tuyển tay kèm số trang
 JPS_TITLE_REJECT = ("春画", "裸婦", "遊女", "武士", "合戦", "甲冑", "刀", "神社", "鳥居")
 SI_TITLE_REJECT = r"skull|cranium|human remains|skeleton|scalp|mummy"
 OPENVERSE_PERSON = r"\b(?:portrait|selfie|face|man|woman|girl|boy|child|children|people|monk|nun)\b"
 PUBLIC_MIN_LONG_EDGE = 1600     # cạnh dài tối thiểu ảnh công cộng nhận tự động (AIC 843 px bị loại; dùng tay vẫn được)
+# Phóng to 2× bằng AI (PO 04/12): ảnh công cộng có cạnh dài trong [PUBLIC_UPSCALE_MIN, PUBLIC_MIN_LONG_EDGE) được phóng
+# đúng 2× (Real-ESRGAN x2plus cục bộ, hf_upscale.py) rồi kiểm lại như ảnh thường (cỡ, dHash). KHÔNG cho vai có mặt người
+# (CHAR/REACT: AI bịa nét mặt). Thiếu spandrel/torch/trọng số -> bỏ qua phóng to, sàn 1600 như cũ.
+PUBLIC_UPSCALE = True
+PUBLIC_UPSCALE_MIN = 800
+PUBLIC_UPSCALE_ROLES = ("ESTAB", "PLACE", "INSERT", "SYMBOL", "BREATH")
+# Chặn bản phóng to bị nhoè: phương sai Laplace (xám 0–255, đo trên ảnh thu về cạnh dài 1024) dưới ngưỡng -> bỏ ứng viên.
+# Ảnh rõ nét đo 04/12 thường > 100; ảnh mờ/nền trơn < 20.
+PUBLIC_UPSCALE_MIN_SHARPNESS = 20.0
+PUBLIC_UPSCALE_ONLY_SOURCES = ("aic",)   # nguồn chỉ có ảnh nhỏ: không phóng được thì bỏ khỏi thứ tự nguồn
+# Nhà cung cấp bị chặn MỌI nơi (PO 04/12): Science Museum Group (UK) -- hiện vật bộ Wellcome của họ (17 la bàn phong thuỷ)
+# là CC BY-NC-SA; cùng hiện vật do Wellcome Collection chụp là CC BY 4.0 (nguồn wellcome, dùng được). So regex không phân
+# hoa thường trên provider / dataProvider / source / credit (Openverse, Europeana, DPLA, Commons).
+PROVIDER_DENY = (r"science[\s_-]*museum",)   # "Science Museum Group", "sciencemuseum", "science_museum", "Science-Museum"
+
+
+def provider_denied(*texts) -> bool:
+    import re   # noqa: PLC0415  (chỉ stdlib)
+    return any(re.search(p, str(t or ""), re.I) for p in PROVIDER_DENY for t in texts)
 PUBLIC_MAX_QUERIES_PER_BEAT = 6
 PUBLIC_MAX_FETCH_PER_BEAT = 3
 PUBLIC_SEARCH_TTL_H = 168       # cache kết quả tìm (chunks_cache/public_search/), quá hạn vẫn dùng khi mạng lỗi
@@ -271,6 +306,35 @@ PUBLIC_CATALOGS: tuple[str, ...] = ("library/public_catalog/pd_films_indochine.j
                                    "library/public_catalog/commons_videos_temples.json")   # catalog tuyển tay trong repo (tương đối gốc)
 PDVIDEO_CURATED_MAX_S = 10.0
 PDVIDEO_CURATED_ALLOW_RISK = False
+# DPLA (PO 04/12): luôn gửi rightsCategory="Unlimited Re-Use" VÀ chỉ nhận URL quyền trong danh sách trắng dưới (so tiền tố,
+# bỏ http/https). NKC, InC, UND, NC/ND, chữ tự do -> loại.
+DPLA_RIGHTS = {
+    "creativecommons.org/publicdomain/mark/": "Public Domain Mark 1.0",
+    "creativecommons.org/publicdomain/zero/": "CC0",
+    "creativecommons.org/licenses/by/": "CC BY",
+    "creativecommons.org/licenses/by-sa/": "CC BY-SA",
+    "rightsstatements.org/vocab/noc-us/": "No Copyright - United States",
+}
+# Tư liệu lưu trữ (DPLA, Open Beelden): loại nội dung chiến tranh / quân sự / bạo lực thuộc địa (so regex nguyên từ, không
+# phân hoa thường, trên tiêu đề + chủ đề + mô tả + nhà cung cấp). Thêm mục ở đây; thư viện chặn (media_blocklist) vẫn áp.
+ARCHIVE_REJECT_TERMS = (
+    r"wars?", r"wartime", r"warships?", r"military", r"militar\w*", r"army", r"armies", r"navy", r"naval", r"marines?",
+    r"soldiers?", r"troops?", r"combat", r"battles?", r"battlefield", r"bomb\w*", r"weapons?", r"guns?", r"rifles?",
+    r"artillery", r"refugees?", r"viet ?cong", r"napalm", r"helicopters?", r"training bn", r"infantry", r"regiment",
+    r"airborne", r"veterans?", r"prisoners? of war", r"pow", r"casualt\w*", r"execution", r"massacre",
+    # tiếng Hà Lan (Open Beelden): oorlog, leger, soldaten, politionele acties, KNIL, bombardement, vluchtelingen...
+    r"\w*oorlog\w*", r"leger\w*", r"soldaten", r"militair\w*", r"politionele", r"knil", r"mariniers?", r"bombardement\w*",
+    r"wapens?", r"gevecht\w*", r"strijdkrachten", r"vluchteling\w*", r"bezetting", r"interneringskamp\w*", r"jappenkamp\w*",
+    r"troepen", r"vliegdekschip", r"oorlogsschip\w*", r"executie\w*",
+)
+# Open Beelden (PO 04/12, phim tư liệu, làn pdvideo): chỉ mục cục bộ từ OAI-PMH, làm mới tối đa mỗi tuần. Bộ EUscreen loại
+# (điều khoản phi thương mại). Chỉ PDM/CC0/CC BY/CC BY-SA. Profile bud_ancient không dùng (phim thế kỷ 20).
+OPENBEELDEN_REFRESH_DAYS = 7
+OPENBEELDEN_PAGES_PER_RUN = 5   # `fill --online`: chỉ mục thiếu/cũ -> thu tiếp tối đa 5 trang (~500 bản ghi, ~15 s) mỗi lần chạy
+OPENBEELDEN_DENY_SETS = ("euscreen",)
+PDVIDEO_SOURCES = {"fs": ("commons", "openbeelden"), "bud": ("commons", "openbeelden"), "bud_ancient": ("commons",)}
+OPENBEELDEN_QUERIES = {"fs": ("Indochina", "Java", "rijst", "Batavia", "China"),
+                       "bud": ("boeddha", "tempel", "Borobudur", "pagode", "Bali")}
 COMMUNITY_REUSE_WINDOW = 40     # số tập gần nhất cùng kênh không được lặp asset cộng đồng (visual_ledger.community_refs)
 
 # ---------------- video stock nhiều nhà (`pexels_long.prepare` + `hf_stockvideo`, thiết kế 03/12 §2.7, §2.8, §5) ----------------
