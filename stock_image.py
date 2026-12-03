@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 import urllib.parse
 import urllib.request
@@ -38,7 +39,7 @@ class StockImageError(RuntimeError):
 
 
 def load_keys(env_file: Path = ENV_FILE) -> tuple[str | None, str | None]:
-    """(pexels, pixabay). Không có file -> (None, None), caller tự xử lý."""
+    """(pexels, pixabay). Đọc file .env, thiếu thì lấy biến môi trường; không có cả hai -> None, caller tự xử lý."""
     values: dict[str, str] = {}
     try:
         for line in env_file.read_text(encoding="utf-8").splitlines():
@@ -48,8 +49,11 @@ def load_keys(env_file: Path = ENV_FILE) -> tuple[str | None, str | None]:
             k, v = line.split("=", 1)
             values[k.strip()] = v.strip().strip('"').strip("'")
     except OSError:
-        return None, None
-    return values.get("PEXELS_API_KEY") or None, values.get("PIXABAY_API_KEY") or None
+        pass
+    # 03/12/2026: khoá đặt ở biến môi trường user (máy sản xuất) cũng dùng được; file .env thắng nếu có.
+    pexels = values.get("PEXELS_API_KEY") or os.environ.get("PEXELS_API_KEY", "").strip() or None
+    pixabay = values.get("PIXABAY_API_KEY") or os.environ.get("PIXABAY_API_KEY", "").strip() or None
+    return pexels, pixabay
 
 
 def _get_json(url: str, headers: dict | None = None) -> dict:
