@@ -89,6 +89,14 @@ def broll_credit(vids, idx) -> list[str]:
     return L
 
 
+TONED_NOTE = "đã chỉnh màu"
+
+
+def toned_note(spec, m) -> str:
+    """Ảnh CC BY / BY-SA đã được tone_long chỉnh màu: ghi rõ đã sửa (spec "tone": true)."""
+    return f" · {TONED_NOTE}" if spec.get("tone") and isinstance(m, dict) and m.get("toned") else ""
+
+
 def mim_lines(spec, meta, chapters, used, vids, music, od):
     """Kênh MIM / CK: nguồn gốc (không phải Wikipedia), ảnh CC BY ghi đủ tác giả + giấy phép + link trang Commons, ghi tên
     người quay clip; kênh CK thêm nguồn dữ liệu biểu đồ (giấy phép Vnstock yêu cầu trích dẫn công cụ)."""
@@ -113,7 +121,7 @@ def mim_lines(spec, meta, chapters, used, vids, music, od):
         by = re.sub(r"^(.+?)\1$", r"\1", by).replace("Unknown author", "không rõ tác giả")   # Commons hay lặp "Unknown author"
         name = re.sub(r"\s*\(\d{6,}\)|\.(jpe?g|png|tif)$", "", f[5:], flags=re.I)[:80].strip()
         page = quote(f.replace(" ", "_"), safe=":()',")
-        L.append(f"• {name} — {by[:40].strip()} — {m['license']} {_lic_url(m['license'])} — "
+        L.append(f"• {name} — {by[:40].strip()} — {m['license']}{toned_note(spec, m)} {_lic_url(m['license'])} — "
                  f"https://commons.wikimedia.org/wiki/{page}")
     if pd:
         L.append(f"• Và {pd} ảnh thuộc phạm vi công cộng (Public domain / CC0).")
@@ -312,6 +320,7 @@ def main(topic, shrink=0):
             continue
         name = re.sub(r"\s*\(\d{6,}\)|\.(jpe?g|png|tif)$|, Sicily, Italy| - panoramio", "", m.get("title") or f[5:], flags=re.I)[:meta.get("credit_name_len", 48)]
         by = re.sub(r"^The original uploader was |No machine-readable author provided\. ", "", by)
+        src += toned_note(spec, m)
         bylic.setdefault(m["license"], []).append(by[:meta["credit_by_len"]].strip() + src if shrink else f"{name.strip()} ({by[:meta.get('credit_by_len', 40)].strip()}{src})")
     if not any(str(spec["imgs"][k]).startswith("EXT:") for k in used):   # chỉ Commons -> giữ tiêu đề cũ
         lines = [x.replace("🖼 ẢNH (Wikimedia Commons và các kho tư liệu mở)", "🖼 ẢNH (Wikimedia Commons)") if isinstance(x, str) else x for x in lines]   # SRC_SLOT là object, không phải chuỗi
