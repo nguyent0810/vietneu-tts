@@ -53,6 +53,8 @@ Các nguồn này cần đăng ký khóa API miễn phí, hoặc phải tìm b�
 | **Mixkit** | Chỉ những clip mang **Free License** | Có loại Restricted License chỉ cho dùng phi thương mại, nên phải xem từng clip |
 | **Coverr** (tích hợp 03/12/2026) | Miễn phí cho thương mại, không bắt buộc ghi công | `motion/long/coverr.py`. Kho nhỏ, mạnh cảnh thành phố, văn phòng, công nghệ (hợp MIM/CK). Tự bỏ clip premium và clip Coverr ghi là AI tạo |
 | **Prelinger Archives / phim thời sự trong NARA** (archive.org) | Phần lớn là PD | **Rủi ro Content ID:** nhiều công ty gắn Content ID lên phim PD (ví dụ Archive Farms). Chỉ dùng đoạn ngắn, bỏ tiếng gốc, giữ link nguồn để kháng nghị. Nhãn `licenseurl` trên archive.org không đáng tin vì có bản tải lại từ YouTube bị gắn nhầm "public domain" |
+| **Universal Newsreels** (archive.org, bộ `universal_newsreels`, thêm 03/12/2026) | PD (Universal tặng NARA) | 611 bản tin 1929–1967: Thế chiến II, Nhật, Trung Hoa, Hồng Kông, Liên Xô, Đại khủng hoảng, bom nguyên tử, tên lửa. Hợp CL (bối cảnh lịch sử), CK (khủng hoảng 1929, nhà máy), MIM (tên lửa, máy móc) | `python hf_pdvideo.py search "<từ khóa>" --src ia --n 10` (ở gốc vietneu-main, dùng `--n`), cảnh ghi `"pd": "ia:<id>"`. Như Prelinger: cắt ngắn, bỏ tiếng gốc, giữ link nguồn |
+| **Không dùng trên archive.org** | | `ephemera` (phần lớn không giấy phép), `PeriscopeFilm` (hãng bán lại, gắn Content ID; công cụ tự loại), `computerchronicles` (còn bản quyền), kết quả tìm chung (bản ghi TV, video YouTube tải lại) | Chỉ nhận item thuộc bộ tin cậy: Prelinger, Universal Newsreels, usgovfilms/FedFlix, NASA, gov.archives |
 | **NASA / DVIDS video** | PD | Cảnh không gian, quân sự |
 
 ### Cách dùng nguồn b-roll (Pexels + Pixabay + Coverr)
