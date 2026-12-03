@@ -1224,3 +1224,21 @@ def test_verify_start_frame_chip_uses_ingredient_button():
 
     assert flow.verify_start_frame_chip(P(1)) is True
     assert flow.verify_start_frame_chip(P(0)) is False
+
+
+def test_flow_disabled_1080p_counts_as_unavailable():
+    from webauto import flow
+
+    class Item:
+        def __init__(self, dis, attr=None):
+            self.dis, self.attr = dis, attr
+
+        def is_disabled(self):
+            return self.dis
+
+        def get_attribute(self, name):
+            return self.attr if name == "disabled" else None
+
+    assert flow._is_disabled(Item(True))
+    assert flow._is_disabled(Item(False, "true"))
+    assert not flow._is_disabled(Item(False))
