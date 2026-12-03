@@ -98,8 +98,11 @@ SECONDS_PER_MOTION_SCENE = 180       # = visual_mix.SECONDS_PER_VIDEO_SCENE (1 c
 # Trần theo loại (tỉ lệ giây) khi cân lại; `pexels_video`, `pdvideo` là trần con. `pexels` = mọi stock (ảnh + video, mọi
 # nhà); `pexels_video` = video stock chung MỌI nhà (tên khoá giữ vì đã nằm trong shotlist v2 trên đĩa, báo cáo, test);
 # `stock_video_per_source` = trần giây của MỖI nhà stock video (None/thiếu = không chặn; pexels_long.prepare đọc).
-# CHỜ PO DUYỆT (03/12, thiết kế câu hỏi 1): "current" = số đang chạy; duyệt thì đổi CAPS_SET thành "proposed_1203".
-CAPS_SET = "current"            # "current" | "proposed_1203"
+# PO 04/12: trần là MỨC TỐI ĐA, không phải chỉ tiêu; nguồn thật hay thì dùng nhiều, bớt AI -> "community_1204":
+# nâng trần stock + bảo tàng, BỎ trần riêng từng nhà (tìm được nhà nào nhiều thì dùng nhà đó). Giữ chống rập khuôn bằng
+# luật khác: ≤ 3 beat liền cùng nguồn (SOURCE_RUN_MAX), không dùng lại tư liệu trong 40 tập (COMMUNITY_REUSE_WINDOW),
+# 0–40 s chỉ chuyển động thật. bud_ancient: stock hiện đại ít hợp Ấn Độ cổ -> trần stock thấp hơn, bảo tàng cao hơn.
+CAPS_SET = "community_1204"     # "current" | "proposed_1203" | "community_1204"
 _CAPS = {
     "current": {    # đúng ba dòng trước PR 2 (không thêm khoá: shotlist mới ghi `caps` y như cũ)
         "fs":          {"pexels": .28, "pexels_video": .15, "public": .15, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
@@ -110,6 +113,11 @@ _CAPS = {
         "fs":          {"pexels": .28, "pexels_video": .22, "stock_video_per_source": .12, "public": .15, "pdvideo": .08, "hf": .25, "text": .09, "reuse": .20},
         "bud":         {"pexels": .25, "pexels_video": .22, "stock_video_per_source": .12, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
         "bud_ancient": {"pexels": .22, "pexels_video": .22, "stock_video_per_source": .12, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+    },
+    "community_1204": {
+        "fs":          {"pexels": .45, "pexels_video": .35, "public": .25, "pdvideo": .08, "hf": .25, "text": .09, "reuse": .20},
+        "bud":         {"pexels": .40, "pexels_video": .30, "public": .30, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+        "bud_ancient": {"pexels": .30, "pexels_video": .20, "public": .35, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
     },
 }
 REBALANCE_CAPS = _CAPS[CAPS_SET]
