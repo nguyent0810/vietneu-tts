@@ -258,3 +258,121 @@ def test_cache_theo_nguon(tmp_path):
     m = T._read_meta(out2)
     assert m["source"] == "pexels" and m["params"]["soften"] > 0
     assert "soften" in T.with_edit(Credit("x", {"modifications": []}), out2).evidence["modifications"]
+
+
+# ---------------- fs.2 / bud.2 (docs/research/2026-12-04-look-strength-research.md "Chốt") ----------------
+_COOL = {"mean": [70.0, -12.0, -25.0], "std": [20.0, 5.0, 8.0], "chroma_mean": 30.0, "chroma_p95": 40.0, "sharp": 100,
+         "mono": False}
+
+
+def test_lop_nguon():
+    assert [T.source_class(s) for s in ("pexels", "pixabay", "coverr", "museum", "commons", "ext", "openverse", "dpla",
+                                         "pdvideo", "local", "")] == ["stock"] * 3 + ["still"] * 5 + ["archival", "ai", "ai"]
+    assert T.spec_source({"provider": "pexels", "stock_source": {"provider": "coverr"}}) == "coverr"
+    assert T.spec_source({"kind": "museum"}) == "museum" and T.spec_source(None) == ""
+
+
+def test_fs2_tham_so_theo_lop():
+    fs1, fs2, bud2 = T.profile("fs.1"), T.profile("fs.2"), T.profile("bud.2")
+    ref = fs2["ref"]["mean"]
+    # stock: L 50 % kẹp ±12, màu 50 % kẹp ±6 (fs.2) / 35 % kẹp ±4 (bud.2)
+    assert T.params(_COOL, fs2, "std", "pexels")["shift"] == [-12.0, 6.0, 6.0]
+    assert T.params(_COOL, bud2, "std", "pixabay")["shift"] == [-12.0, 4.0, 4.0]
+    near = {**_COOL, "mean": [35.0, 2.0, 4.0]}
+    p = T.params(near, fs2, "std", "coverr")
+    assert p["shift"][0] == pytest.approx(.5 * (ref[0] - 35.0), abs=1e-3)
+    assert p["shift"][1] == pytest.approx(.5 * (ref[1] - 2.0), abs=1e-3)
+    q = T.params(near, bud2, "std", "pexels")
+    assert q["shift"][1] == pytest.approx(.35 * (bud2["ref"]["mean"][1] - 2.0), abs=1e-3)
+    wide = {**_COOL, "std": [60.0, 30.0, 40.0]}
+    assert T.params(wide, fs2, "std", "pexels")["scale"][0] == .8 and T.params(wide, fs1, "std", "pexels")["scale"][0] == .85
+    # ảnh màu cộng đồng: L 40 % ±10, màu 35 % kẹp ±3
+    assert T.params(_COOL, fs2, "std", "commons")["shift"] == [-10.0, 3.0, 3.0]
+    assert T.params(_COOL, bud2, "std", "museum")["shift"] == [-10.0, 3.0, 3.0]
+    s = T.params(near, fs2, "std", "commons")   # chưa chạm kẹp: L 40 %, màu 35 %
+    assert s["shift"][0] == pytest.approx(.40 * (ref[0] - 35.0), abs=1e-3)
+    assert s["shift"][1] == pytest.approx(.35 * (ref[1] - 2.0), abs=1e-3)
+    assert s["shift"][2] == pytest.approx(.35 * (ref[2] - 4.0), abs=1e-3)
+    # AI, phim tư liệu, ảnh cộng đồng đen trắng: như fs.1
+    for src in ("local", "pdvideo", ""):
+        assert T.params(_COOL, fs2, "std", src)["shift"] == T.params(_COOL, fs1, "std", src)["shift"] == [-6.0, 6.0, 6.0]
+    bw = {**_COOL, "mean": [60.0, 0.5, 1.0], "chroma_mean": 1.0, "chroma_p95": 2.0, "mono": True}
+    assert T.params(bw, fs2, "std", "museum") == T.params(bw, fs1, "std", "museum")
+    # sepia lẻ như .1; ký ức M3 (fs.2) / M2 (bud.2)
+    assert T.params(bw, fs2, "sepia", "pdvideo") == T.params(bw, fs1, "sepia", "pdvideo")
+    assert T.params(bw, fs2, "memory", "pdvideo")["tint"][:2] == [6.0, 16.0]
+    assert T.params(bw, bud2, "memory", "pdvideo")["tint"][:2] == [3.0, 9.0]
+    assert T.params(bw, fs1, "memory", "pdvideo")["tint"][:2] == [1.5, 4.5]
+
+
+def test_ban_1_dong_bang():
+    """fs.1/bud.1 giữ nguyên số (plan đã bật look trỏ id cố định); .2 chỉ khác ở classes, memory, _doc."""
+    for a, b in (("fs.1", "fs.2"), ("bud.1", "bud.2")):
+        p1, p2 = T.profile(a), T.profile(b)
+        assert "classes" not in p1
+        assert {k: v for k, v in p2.items() if k not in ("classes", "memory", "_doc")} == {k: v for k, v in p1.items()
+                                                                                         if k != "memory"}
+        assert {k: v for k, v in p2["memory"].items() if k != "ab"} == {k: v for k, v in p1["memory"].items() if k != "ab"}
+    assert T.profile("fs.1")["strength"] == {"L": .30, "ab": .50} and T.profile("fs.1")["clamp"]["shift"] == 6.0
+
+
+@pytest.mark.parametrize("src", ["museum", "commons", "local", "pexels", "pdvideo"])
+def test_gentle_2_giong_het_1_tung_byte(tmp_path, src):
+    """An toàn ảnh Phật: gentle của fs.2/bud.2 KHÔNG BAO GIỜ mạnh hơn .1 -> cùng ảnh, cùng byte ra."""
+    img = _img(tmp_path / "phat.jpg", (150, 120, 70), noise=14)
+    for a, b in (("fs.1", "fs.2"), ("bud.1", "bud.2")):
+        o1, o2 = T.ensure(img, a, mode="gentle", source=src), T.ensure(img, b, mode="gentle", source=src)
+        assert o1 != o2 and o1.read_bytes() == o2.read_bytes()
+
+
+# sha256 bản dẫn xuất fs.1/std/pexels của ảnh test dưới đây, tính bằng hf_tone origin/main 8221d79 (#631), Pillow 11.3.0.
+FS1_PEXELS_SHA = "c4a02a09e92b9793d87406c9bf60b24351da5df50ae75fa97eda7a9ec8ff6b03"
+
+
+def test_fs1_tham_so_nhu_truoc():
+    """fs.1 (shotlist cũ): tham số hàm màu đúng như #631 (số ghim, không phụ thuộc phiên bản Pillow)."""
+    st = {**_COOL, "sharp": 3000}
+    assert T.params(st, T.profile("fs.1"), "std", "pexels", seed=7) == {
+        "algo": 1, "mode": "std", "shift": [-6.0, 6.0, 6.0], "scale": [1.033, 1.15, 1.15], "mu": [70.0, -12.0, -25.0],
+        "tint": None, "soften": 1.1, "grain": 2.5, "clip_grain": 5, "seed": 7}
+
+
+def test_fs1_byte_nhu_truoc_va_khoa_cache(tmp_path):
+    """fs.1: đường dẫn cũ `<sha>_std.jpg` + byte không đổi (sha256 ghim từ #631); fs.2 khoá có lớp, không đụng fs.1."""
+    import PIL
+    img = _img(tmp_path / "a.jpg", (180, 140, 90), noise=12)
+    o1 = T.ensure(img, "fs.1", source="pexels")
+    assert o1.name.endswith("_std.jpg") and o1.parent.parent == T.CACHE / "fs.1"
+    if PIL.__version__ == "11.3.0":   # mã hoá JPEG phụ thuộc libjpeg của Pillow
+        assert hashlib.sha256(o1.read_bytes()).hexdigest() == FS1_PEXELS_SHA
+    o2 = T.ensure(img, "fs.2", source="pexels")
+    assert o2.name.endswith("_std_stock.jpg") and o2.parent.parent == T.CACHE / "fs.2"
+    assert T._read_meta(o2)["class"] == "stock" and o1.read_bytes() != o2.read_bytes()
+    o3 = T.ensure(img, "fs.2", source="museum")
+    assert o3.name.endswith("_std_still.jpg") and o3 != o2 and o2.is_file()
+    assert T.sidecar(img, "fs.2", "std", "pexels")["class"] == "stock" and T.sidecar(img, "fs.2", "std", "local") is None
+    assert T.sidecar(img, "fs.1", "std")["tone"] == "fs.1"
+
+
+def test_vignette_theo_lop():
+    assert [T.vignette("fs.2", "std", s) for s in ("local", "pexels", "museum", "pdvideo")] == [.22, .30, .30, .30]
+    assert [T.vignette("bud.2", "std", s) for s in ("local", "pexels", "museum", "pdvideo")] == [.22] * 4
+    assert [T.vignette("fs.1", "std", s) for s in ("local", "pexels", "museum")] == [.22] * 3
+    assert T.vignette("fs.2", "memory", "pdvideo") == .34 and T.vignette("khong_co") == 0.0
+    for a, b in (("fs.1", "fs.2"), ("bud.1", "bud.2")):   # gentle (ảnh Phật) + sepia lẻ: .2 y hệt .1, không theo lớp
+        for mode in ("gentle", "sepia", "memory"):
+            for s in ("museum", "pexels", "local", "pdvideo", "dpla"):
+                assert T.vignette(b, mode, s) == T.vignette(a, mode, s)
+    assert T.vignette("fs.2", "gentle", "museum") == T.vignette("fs.1", "gentle", "museum") == .22
+
+
+def test_dpla_la_tu_lieu_nhu_museum():
+    """dpla (ảnh tĩnh cộng đồng) cư xử như museum: ảnh đen trắng -> gentle nửa sepia, std lớp archival giữ scale ab."""
+    assert "dpla" in T.ARCHIVAL and set(T.STILL_SOURCES) <= set(T.ARCHIVAL)
+    bw = {"mean": [40.0, 0.5, 1.0], "std": [15.0, 1.0, 1.5], "chroma_mean": 1.0, "chroma_p95": 2.0, "sharp": 100,
+          "mono": True}
+    for tone in ("fs.1", "fs.2", "bud.1", "bud.2"):
+        prof = T.profile(tone)
+        for mode in ("gentle", "std"):
+            assert T.params(bw, prof, mode, "dpla") == T.params(bw, prof, mode, "museum")
+        assert T.params(bw, prof, "gentle", "dpla")["tint"]

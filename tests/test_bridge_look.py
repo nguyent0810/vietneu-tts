@@ -138,3 +138,17 @@ def test_tone_lui_ve_goc_thi_giu_house_grade(env, monkeypatch):
     import hf_tone
     monkeypatch.setattr(hf_tone, "ensure", lambda *a, **k: None)
     assert HB.resolve_media({**env["stock"], "tone": "fs.1"}, 4, "t", "FS", "landscape")[3] == HB.HOUSE_GRADE["FS"]
+
+
+@pytest.mark.parametrize("tone,want", [("fs.2", ["0.3", "0.3"]), ("bud.2", ["0.22", "0.22"]), ("fs.1", ["0.22", "0.22"])])
+def test_vignette_theo_lop_nguon(env, tone, want):
+    """Strength 04/12: fs.2 stock + cộng đồng .30 (AI .22); bud.2 .22 mọi nguồn; fs.1 như cũ. Vẫn chỉ layout full/depth."""
+    media = plain_media(env)
+    for k in media:
+        media[k]["tone"] = tone
+    got = compose(env, media)
+    vig = [re.search(r'data-look-vig="([0-9.]+)"', t).group(1) for t in got["tags"] if "data-look-vig" in t]
+    assert vig == want   # câu 1 stock clip, câu 2 museum; câu 3 pinned không có
+    assert HB._look_vig({"kind": "local", "path": "a.png", "tone": tone}, "full") == ' data-look-vig="0.22"'
+    for mode in ("gentle", "sepia"):   # ảnh Phật / sepia lẻ: số cấp profile (.22), không theo lớp nguồn
+        assert HB._look_vig({"kind": "museum", "ref": "met:a", "tone": tone, "tone_mode": mode}, "full") == ' data-look-vig="0.22"'

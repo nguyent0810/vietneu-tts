@@ -1517,12 +1517,13 @@ def _toned_media(src: Path, credit, media: dict, source: str = ""):
 
 
 def _look_vig(spec: dict, layout: str) -> str:
-    """Vignette CSS tĩnh của media đã tone (PO 04/12: không nướng vào ảnh): chỉ layout full/depth; không tone -> rỗng."""
+    """Vignette CSS tĩnh của media đã tone (PO 04/12: không nướng vào ảnh): chỉ layout full/depth; không tone -> rỗng.
+    Độ đậm do profile tone + lớp nguồn quyết (fs.2: AI .22, stock/cộng đồng .30; id .1: một số cho mọi nguồn)."""
     tone = (spec or {}).get("tone")
     if not tone or not isinstance(tone, str) or layout not in LOOK_VIG_LAYOUTS:
         return ""
     import hf_tone  # noqa: PLC0415
-    v = hf_tone.vignette(tone, (spec or {}).get("tone_mode") or "std")
+    v = hf_tone.vignette(tone, (spec or {}).get("tone_mode") or "std", hf_tone.spec_source(spec))
     return f' data-look-vig="{v:g}"' if v > 0 else ""
 
 
