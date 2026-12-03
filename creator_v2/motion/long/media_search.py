@@ -1,6 +1,6 @@
 """Tư liệu hình NGOÀI Wikimedia Commons cho video dài — chỉ các nguồn đã kiểm tra giấy phép dùng thương mại (04/10/2026).
 
-    python motion/long/media_search.py search <topic> "opium den" [--src openverse,wellcome,artic,europeana,nasa,smithsonian]
+    python motion/long/media_search.py search <topic> "opium den" [--src met,openverse,wellcome,artic,europeana,nasa,smithsonian]
     python motion/long/media_search.py get <topic> <key> X12          # tải ứng viên X12 thành ảnh <key>
     python motion/long/media_search.py sat <topic> <key> <minlon> <minlat> <maxlon> <maxlat> [2023-11-15/2024-01-31]   (mùa khô ít khói đốt nương: tháng 11–1)
 
@@ -116,6 +116,26 @@ def s_artic(q):
     return res
 
 
+def s_met(q, cap=30):
+    """Met Museum Open Access: chỉ hiện vật isPublicDomain (ảnh CC0). Không cần khóa.
+    03/12/2026: /v1/search bị khai tử 01/10/2026 (HTTP 410), dùng /v1.1/search; search chỉ trả id nên lấy chi tiết từng hiện vật."""
+    base = "https://collectionapi.metmuseum.org/public/collection"
+    ids = (jget(f"{base}/v1.1/search", params={"q": q, "hasImages": "true"}).get("objectIDs") or [])[:cap]
+    res = []
+    for i in ids:
+        try:
+            o = jget(f"{base}/v1/objects/{i}")
+        except Exception:  # noqa: BLE001 - một hiện vật lỗi không bỏ cả lượt
+            continue
+        if not o.get("isPublicDomain") or not o.get("primaryImage"):
+            continue
+        res.append({"src": "met", "id": str(i), "title": o.get("title", ""), "license": "CC0",
+                    "artist": o.get("artistDisplayName") or "The Metropolitan Museum of Art",
+                    "thumb": o.get("primaryImageSmall") or o["primaryImage"], "full": o["primaryImage"],
+                    "w": 0, "h": 0, "page": o.get("objectURL") or f"https://www.metmuseum.org/art/collection/search/{i}"})
+    return res
+
+
 def s_europeana(q):
     key = os.environ.get("EUROPEANA_KEY", "api2demo")
     d = jget("https://api.europeana.eu/record/v2/search.json", params={"wskey": key, "query": q, "reusability": "open", "media": "true",
@@ -184,7 +204,7 @@ def s_smithsonian(q):
     return res
 
 
-SRC = {"openverse": s_openverse, "wellcome": s_wellcome, "artic": s_artic, "europeana": s_europeana,
+SRC = {"met": s_met, "openverse": s_openverse, "wellcome": s_wellcome, "artic": s_artic, "europeana": s_europeana,
        "nasa": s_nasa, "smithsonian": s_smithsonian}
 
 
