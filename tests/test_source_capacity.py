@@ -248,3 +248,18 @@ def test_ready_thieu_khoa_hoac_tat(led, tmp_path, monkeypatch):
     assert not SC.ready("coverr")
     SC.mark("japansearch:shared", "blocked")
     assert not SC.ready("japansearch")
+
+
+def test_dong_registry_clip_stock_pr2(led, tmp_path, monkeypatch):
+    import stock_image
+    assert {"pexels", "pixabay", "coverr"} <= set(C.COMMUNITY_SOURCES)
+    assert all(C.SOURCE_REGISTRY[k]["kind"] == "community_clip" for k in ("pexels", "pixabay", "coverr"))
+    assert SC.capacity("fs") == {"images": 20 + 10 + 50, "clips": 5}     # không thổi phồng capacity AI
+    names = {s for order in C.STOCK_VIDEO_ORDER.values() for s in order}
+    assert names <= set(C.SOURCE_REGISTRY)
+    env = tmp_path / ".env"
+    env.write_text("PEXELS_API_KEY=SECRET-a\nPIXABAY_API_KEY=SECRET-b\nCOVERR_API_KEY=SECRET-c\n", encoding="utf-8")
+    monkeypatch.setattr(stock_image, "ENV_FILE", env)
+    monkeypatch.delenv("PIXABAY_API_KEY", raising=False)
+    assert SC.ready("pexels") and SC.ready("pixabay")
+    assert C.SOURCE_REGISTRY["coverr"]["enabled"] is False and not SC.ready("coverr")   # chờ PO

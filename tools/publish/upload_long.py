@@ -78,15 +78,36 @@ def chapters(row: dict) -> list[str]:
 
 
 def credits(rid: str, compact: bool = False) -> str:
-    """Ghi công gọn (mô tả chỉ 5000 byte): tư liệu Commons theo tên ngắn + giấy phép, ảnh Pexels theo tên
-    tác giả (giấy phép Pexels không bắt buộc ghi, ghi tên là lịch sự). Không bỏ sót nguồn nào."""
-    import re as _re
+    """Khối ghi công trong mô tả. Render có `media_evidence` (bằng chứng có cấu trúc, từ 03/12): "Tư liệu hình ảnh:" mỗi
+    dòng `• Nguồn — tiêu đề/tác giả (giấy phép): URL` (hf_evidence.description_lines), credit chưa có bằng chứng ghi theo
+    kiểu cũ ngay sau. Render cũ (không có `media_evidence`): y như trước (`_legacy_credits`)."""
     f = OUT / f"{rid}.render.json"
     if not f.exists():
         return ""
+    data = json.loads(f.read_text(encoding="utf-8"))
+    ev = [e for e in data.get("media_evidence") or [] if isinstance(e, dict)]
+    if not ev:
+        return _legacy_credits(data, compact)
+    import hf_evidence  # noqa: PLC0415
+    have = {str(e.get("credit")) for e in ev}
+    rest = [c for c in dict.fromkeys(data.get("media_credits") or []) if c and c not in have]
+    lines = hf_evidence.description_lines(ev, compact) + _legacy_parts(rest, compact, tail_note=False)
+    return "Tư liệu hình ảnh:\n" + "\n".join(lines) if lines else ""
+
+
+def _legacy_credits(data: dict, compact: bool = False) -> str:
+    """Ghi công gọn (mô tả chỉ 5000 byte): tư liệu Commons theo tên ngắn + giấy phép, ảnh Pexels theo tên
+    tác giả (giấy phép Pexels không bắt buộc ghi, ghi tên là lịch sự). Không bỏ sót nguồn nào."""
+    parts = _legacy_parts(data.get("media_credits") or [], compact)
+    return "Hình ảnh trong video:\n" + "\n".join(parts) if parts else ""
+
+
+def _legacy_parts(media_credits: list, compact: bool = False, tail_note: bool = True) -> list[str]:
+    """Thân `credits` trước 03/12, chuyển nguyên văn (trừ câu ghi chú bản gọn, xem cuối hàm)."""
+    import re as _re
     commons, pexels, other, openv = {}, [], [], []
     authors: dict[str, list[str]] = {}       # bản gọn: giấy phép -> tác giả (CC BY/BY-SA bắt buộc ghi tác giả)
-    for c in dict.fromkeys(json.loads(f.read_text(encoding="utf-8")).get("media_credits") or []):
+    for c in dict.fromkeys(media_credits or []):
         if not c:
             continue
         if c.endswith("Wikimedia Commons"):
@@ -139,10 +160,11 @@ def credits(rid: str, compact: bool = False) -> str:
             parts.append("Ảnh Pexels: " + ", ".join(px))
     if compact:
         parts += [c.split(" — ")[-1][:160] for c in dict.fromkeys(other)]
-        parts.append("Tác giả, giấy phép của từng tư liệu ghi ngay trên khung hình.")
+        if parts and tail_note:   # luật 04/11: credit KHÔNG lên hình -> không viết "ghi ngay trên khung hình" (sai)
+            parts.append("Giấy phép từng tư liệu lưu kèm hồ sơ video.")
     else:
         parts += other
-    return "Hình ảnh trong video:\n" + "\n".join(parts) if parts else ""
+    return parts
 
 
 AI_MEDIA_DIRS = ("output/cl_staging/long/research/ai_media/", "output/cl_staging/grokbot/")

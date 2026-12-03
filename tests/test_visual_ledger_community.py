@@ -26,7 +26,7 @@ def test_entry_ghi_community_refs(led):
     e = VL.entry(_row(media), SL, "bud", "2026-12-03", stock_ids=[{"id": 77, "query": "q"}, {"id": 5, "provider": "pixabay"}])
     assert e["community_refs"] == sorted({"si:ld1-a", "commons:File:A.jpg", "europeana:/1/b", "commons:File:V.webm",
                                           "ov:0000", "pixabay:9", "pexels:77", "pixabay:5"})
-    assert e["pexels_ids"] == ["5", "77", "9"]   # khoá cũ không đổi
+    assert e["pexels_ids"] == ["77"]   # PR 2: chỉ id Pexels (clip Pixabay/Coverr đi community_refs, không lẫn vào avoid Pexels)
 
 
 def test_community_refs_cua_so_40_tap_cung_kenh(led):
@@ -51,3 +51,11 @@ def test_spec_id_commons_rong_tra_chuoi_rong(led):
     assert VL._spec_id({"kind": "commons"}) == "" and VL._spec_id({"kind": "commons", "file": ""}) == ""
     assert VL._spec_id({"kind": "commons", "file": "File:A.jpg"}) == "commons:File:A.jpg"
     assert VL.entry(_row({"1": {"kind": "commons"}}), SL, "bud", "2026-12-03")["community_refs"] == []
+
+
+def test_stock_sidecar_provider_mac_dinh_pexels(led):
+    (led / "out").mkdir()
+    (led / "out/L_x.stock.json").write_text('[{"line": 1, "kind": "video", "query": "q", "id": "11"},'
+                                            ' {"line": 2, "kind": "video", "query": "r", "id": "12", "provider": "pixabay"}]')
+    e = VL.record("L_x", _row({}), SL, channel="bud", day="2026-12-03")
+    assert e["pexels_ids"] == ["11"] and {"pexels:11", "pixabay:12"} <= set(e["community_refs"])

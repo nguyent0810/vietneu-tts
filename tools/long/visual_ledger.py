@@ -82,9 +82,11 @@ def entry(row: dict, sl: dict, channel: str, day: str, stock_ids: list[dict] | N
     beats = sl.get("beats", [])
     role_of = {n: b["role"] for b in beats for n in b.get("lines", [])}
     stock = [(int(k), v) for k, v in (row.get("media") or {}).items() if str(k).isdigit() and isinstance(v, dict) and v.get("provider") == "pexels"]
+    # pexels_ids: CHỈ id Pexels (avoid_ids trần của pexels_long.fetch); clip Pixabay/Coverr (03/12) đi community_refs
     ids = {str(v.get("pexels_id") or v.get("id") or (v.get("stock_source") or {}).get("id")) for _, v in stock
-           if v.get("pexels_id") or v.get("id") or (v.get("stock_source") or {}).get("id")}
-    ids |= {str(x.get("id")) for x in (stock_ids or []) if x.get("id")}
+           if (v.get("pexels_id") or v.get("id") or (v.get("stock_source") or {}).get("id"))
+           and str((v.get("stock_source") or {}).get("provider") or "pexels") == "pexels"}
+    ids |= {str(x.get("id")) for x in (stock_ids or []) if x.get("id") and str(x.get("provider") or "pexels") == "pexels"}
     bible = sl.get("bible") or {}
     return {
         "channel": str(channel or row.get("series") or "").lower(), "day": str(day)[:10],

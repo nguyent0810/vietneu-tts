@@ -9,6 +9,7 @@ import copy
 import hashlib
 import json
 import subprocess
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -17,11 +18,12 @@ import asset_safety
 import stock_image
 
 
-def _slow_video(data: bytes, duration: float) -> bytes:
+def _slow_video(data: bytes, duration: float, max_h: int | None = None) -> bytes:
     """Freeze a deterministic 6s center excerpt at 0.8x, with audio removed.
 
     MP4 từ Pexels thường đặt moov ở cuối file -> không đọc được qua pipe (cần seek);
-    ghi ra file tạm rồi mới cắt (Lead 25/11, lỗi khi tải thật)."""
+    ghi ra file tạm rồi mới cắt (Lead 25/11, lỗi khi tải thật).
+    `max_h` (Pixabay/Coverr, 03/12): hạ về ≤ max_h dòng; None = lệnh ffmpeg cũ, không đổi một ký tự."""
     import tempfile
     source_duration = max(0.0, float(duration or 0))
     excerpt = min(6.0, source_duration) if source_duration else 6.0
@@ -30,7 +32,7 @@ def _slow_video(data: bytes, duration: float) -> bytes:
         src, dst = Path(tmp) / "in.mp4", Path(tmp) / "out.mp4"
         src.write_bytes(data)
         args = ["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.3f}", "-i", str(src), "-t", f"{excerpt:.3f}",
-                "-vf", "setpts=1.25*PTS", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                "-vf", "setpts=1.25*PTS" + (f",scale=-2:'min({int(max_h)},ih)'" if max_h else ""), "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
                 "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(dst)]
         result = subprocess.run(args, capture_output=True, check=False)
         out = dst.read_bytes() if dst.exists() else b""
@@ -144,10 +146,18 @@ def fetch(kind, query, used, avoid_ids=(), channel=None, world=None):
                 continue
             path = folder / f"{key}_{asset_id}.{'jpg' if kind == 'image' else 'mp4'}"
             asset_safety.assert_asset_safe_for_assembly(path)
+            fresh = None
             if not path.exists():
                 req = urllib.request.Request(src, headers={"User-Agent": stock_image.USER_AGENT})
-                with urllib.request.urlopen(req, timeout=stock_image.TIMEOUT_S) as response:
-                    data = response.read()
+                try:
+                    with urllib.request.urlopen(req, timeout=stock_image.TIMEOUT_S) as response:
+                        data = response.read()
+                except urllib.error.HTTPError as exc:
+                    from tools.long import source_capacity as SC  # noqa: PLC0415
+                    if SC.classify_exc(exc) is None:
+                        continue          # một file CDN hỏng (404/410...): bỏ ứng viên, lấy kết quả kế
+                    raise                 # 429/401/403/5xx: lỗi nguồn (guard phân loại khi đang xoay nhà)
+                fresh = data
                 if len(data) < 4096:
                     continue
                 if kind == "video":
@@ -161,6 +171,20 @@ def fetch(kind, query, used, avoid_ids=(), channel=None, world=None):
             asset_safety.assert_asset_safe_for_assembly(path)
             metadata = {"provider": "pexels", "id": asset_id, "page": entry.get("url", ""),
                         "author": author, "query": query, "filename": path.name}
+            if fresh is not None:   # tải mới (03/12): bằng chứng giấy phép; file cache cũ giữ sidecar như cũ
+                import hf_stockvideo  # noqa: PLC0415
+                ev = hf_stockvideo.evidence("pexels", {"id": asset_id, "page": metadata["page"], "author": author,
+                                                       "url": src, "duration": entry.get("duration") or 0,
+                                                       "title": entry.get("alt") or ""}, fresh, path, video=kind == "video")
+                if ev:
+                    metadata["evidence"] = ev
+            else:
+                try:
+                    old_ev = json.loads(path.with_suffix(".source.json").read_text()).get("evidence")
+                except (OSError, ValueError):
+                    old_ev = None
+                if old_ev:
+                    metadata["evidence"] = old_ev
             path.with_suffix(".source.json").write_text(json.dumps(metadata, ensure_ascii=False))
             if has_visible_text(path):
                 continue  # dính chữ (OCR) -> lấy kết quả kế tiếp
@@ -171,11 +195,16 @@ def fetch(kind, query, used, avoid_ids=(), channel=None, world=None):
     raise ValueError(f"Pexels {kind}: hết file khác nhau cho {query!r}; đổi query hoặc giảm media_mix")
 
 
+def _stock_roots() -> tuple[Path, ...]:
+    import hf_stockvideo  # noqa: PLC0415
+    return ((stock_image.CACHE_DIR / "pexels_long").resolve(), hf_stockvideo._cache().resolve())
+
+
 def frozen_asset(spec):
+    """File stock đã đóng băng: chỉ trong cache `beat_assets/pexels_long` hoặc `beat_assets/stock_video` (mọi cấp con)."""
     path = Path(spec["stock_path"]).resolve()
-    allowed = (stock_image.CACHE_DIR / "pexels_long").resolve()
-    if allowed not in path.parents or not path.is_file():
-        raise ValueError("stock_path phải là cache Pexels Long đã đóng băng")
+    if not any(root in path.parents for root in _stock_roots()) or not path.is_file():
+        raise ValueError("stock_path phải là cache Pexels Long / stock_video đã đóng băng")
     asset_safety.assert_asset_safe_for_assembly(path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     if digest != spec.get("stock_sha256"):
@@ -184,7 +213,8 @@ def frozen_asset(spec):
 
 
 def stock_sidecar(row):
-    """[{line, kind, query, id}] các shot Pexels đã đóng băng (ghi `out/<id>.stock.json` để sổ cái hình đọc khi duyệt)."""
+    """[{line, kind, query, id[, provider]}] các shot stock đã đóng băng (ghi `out/<id>.stock.json` để sổ cái hình đọc khi
+    duyệt). `provider` chỉ ghi khi nhà thật khác Pexels (Pixabay/Coverr); thiếu = "pexels" (visual_ledger đọc như vậy)."""
     out = []
     for key, spec in sorted(((k, v) for k, v in (row.get("media") or {}).items() if str(k).isdigit()), key=lambda kv: int(kv[0])):
         if not isinstance(spec, dict):
@@ -192,12 +222,34 @@ def stock_sidecar(row):
         for shot in [spec, *spec.get("cuts", [])]:
             src = shot.get("stock_source") if isinstance(shot, dict) else None
             if src and src.get("id"):
-                out.append({"line": int(key), "kind": shot.get("kind"), "query": shot.get("query"), "id": str(src["id"])})
+                item = {"line": int(key), "kind": shot.get("kind"), "query": shot.get("query"), "id": str(src["id"])}
+                if str(src.get("provider") or "pexels") != "pexels":   # Pexels: không thêm khoá -> .stock.json cũ y nguyên
+                    item["provider"] = str(src["provider"])
+                out.append(item)
     return out
 
 
-def prepare(row, avoid_ids=()):
-    """Resolve once per whole Long; never reset used files at a chapter boundary."""
+def _provider_of_path(path: Path) -> str:
+    import hf_stockvideo  # noqa: PLC0415
+    root = hf_stockvideo._cache().resolve()
+    p = Path(path).resolve()
+    if root in p.parents:
+        return p.relative_to(root).parts[0]
+    return "pexels"
+
+
+def _est_total_s(row) -> float:
+    from tools.long import shotlist as S  # noqa: PLC0415
+    return float(sum(S.est_duration(str(x)) for x in row.get("script") or []))
+
+
+def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None):
+    """Resolve once per whole Long; never reset used files at a chapter boundary.
+
+    `stock_order=None` (mọi plan/test cũ): chỉ Pexels, y như trước. Có `stock_order` (shotlist có `rebalance.stock_order`,
+    thiết kế 03/12 §2.8): clip video chưa đóng băng thứ k thử `stock_order` xoay trái k vị trí, rồi "pexels"; bỏ nhà chưa
+    sẵn sàng (`source_capacity.ready`), nhà đã đủ trần giây (`per_source_cap` × tổng giây / PEXELS_CLIP_MAX_S) và nhà đã
+    SourceDown trong lượt. `spec["provider"]` giữ "pexels" (làn stock); nhà thật ở `stock_source.provider`."""
     from hyperframes_bridge import sanitize_query
     out, used = copy.deepcopy(row), set()
     # Include every cut, not just the first shot. Existing frozen files are
@@ -206,21 +258,126 @@ def prepare(row, avoid_ids=()):
     for _, spec in sorted((out.get("media") or {}).items(), key=lambda kv: int(kv[0])):
         specs.extend([spec, *spec.get("cuts", [])])
     specs = [s for s in specs if s.get("provider") == "pexels" and s.get("kind") in {"image", "video"}]
+    counts: dict[str, int] = {}
     for spec in specs:
         if spec.get("stock_path"):
-            digest = hashlib.sha256(frozen_asset(spec).read_bytes()).hexdigest()
+            found = frozen_asset(spec)
+            digest = hashlib.sha256(found.read_bytes()).hexdigest()
             if digest in used:
                 raise ValueError("Pexels Long: file trùng giữa các câu/chương")
             used.add(digest)
+            if spec.get("kind") == "video":
+                prov = _provider_of_path(found)
+                counts[prov] = counts.get(prov, 0) + 1
+    order = tuple(stock_order) if stock_order else None
+    cap_clips = None
+    if order and per_source_cap:
+        from tools.long import rebalance_config as RC  # noqa: PLC0415
+        cap_clips = int(float(per_source_cap) * _est_total_s(out) // RC.PEXELS_CLIP_MAX_S)
+    down: set[str] = set()
+    k = 0
+    channel, world = str(out.get("series", "fs")).lower(), blocklist_world(out)
     for spec in specs:
         if spec.get("stock_path"):
             continue
         query = sanitize_query(spec["query"], str(out.get("series", "fs")).upper())
-        path, meta = fetch(spec["kind"], query, used, avoid_ids, channel=str(out.get("series", "fs")).lower(),
-                           world=blocklist_world(out))
+        if order is None or spec["kind"] != "video":
+            path, meta = fetch(spec["kind"], query, used, avoid_ids, channel=channel, world=world)
+        else:
+            k += 1
+            try:
+                path, meta = _fetch_rotating(order, k - 1, query, used, avoid_ids, channel, world, counts, cap_clips, down)
+            except ValueError as exc:   # plan đã cân lại: KHÔNG dừng render vì nguồn stock (PR 2, review 03/12)
+                _degrade(spec, out, query, used, avoid_ids, channel, world, down, exc)
+                continue
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest in used:
             raise ValueError("Pexels Long: file trùng (kể cả query khác)")
         used.add(digest)
         spec.update(stock_path=str(path.resolve()), stock_sha256=digest, stock_source=meta)
+    if order is not None:   # chốt cuối của _degrade: bỏ media hỏng (beat giữ chữ/phụ đề như câu không có media)
+        for key in [k2 for k2, v in (out.get("media") or {}).items() if isinstance(v, dict) and v.get("_drop")]:
+            del out["media"][key]
+        for v in (out.get("media") or {}).values():
+            if isinstance(v, dict) and v.get("cuts"):
+                v["cuts"] = [c for c in v["cuts"] if not c.get("_drop")]
     return out
+
+
+def _degrade(spec, row, query, used, avoid_ids, channel, world, down, exc):
+    """Mọi nhà video stock chết/hết clip cho một spec (chỉ plan có `stock_order`): theo chuỗi thay của thiết kế
+    (`FALLBACK`/`FINAL_FALLBACK`: ảnh stock, rồi reuse ảnh ESTAB gần nhất của bài), chốt cuối bỏ media của beat.
+    Plan cũ (không `stock_order`) vẫn dừng như trước PR 2 (origin/main: ValueError -> render_one báo lỗi)."""
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
+    from tools.long import source_capacity as SC  # noqa: PLC0415
+    print(f"!! STOCK: không có clip cho {query!r} ({exc}) -> hạ beat xuống ảnh tĩnh/reuse, KHÔNG dừng render", flush=True)
+    if "pexels" not in down and SC.ready("pexels"):
+        try:
+            path, meta = SC.guard("pexels:shared", lambda: fetch("image", query, used, avoid_ids, channel=channel, world=world))
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            if digest not in used:
+                used.add(digest)
+                spec.update(kind="image", stock_path=str(path.resolve()), stock_sha256=digest, stock_source=meta,
+                            stock_fallback="image")
+                print(f"   -> ảnh Pexels {meta.get('id')}", flush=True)
+                return
+        except SC.SourceDown:
+            down.add("pexels")
+        except (ValueError, OSError):
+            pass
+    stills = [v for _, v in sorted(((int(a), b) for a, b in (row.get("media") or {}).items() if str(a).isdigit()),
+                                   key=lambda kv: kv[0])
+              if isinstance(v, dict) and v.get("kind") == "local" and v.get("path")
+              and not str(v["path"]).lower().endswith((".mp4", ".mov", ".webm")) and v is not spec
+              and not v.get("stock_fallback")]          # chỉ ảnh gốc của bài, không lấy beat vừa hạ xuống reuse
+    seen: set[str] = set()
+    stills = [v for v in stills if not (str(v["path"]) in seen or seen.add(str(v["path"])))]   # khử trùng theo path, giữ lần đầu
+    crops = RC.REUSE_CROPS["estab"]
+    per = max(1, min(len(crops), RC.REUSE_MAX_USES - 1))   # mỗi ảnh ≤ REUSE_MAX_USES lần (tính lần gốc), crop khác nhau
+    n = sum(1 for v in (row.get("media") or {}).values() if isinstance(v, dict)
+            for x in [v, *[c for c in v.get("cuts") or [] if isinstance(c, dict)]] if x.get("stock_fallback") == "reuse")
+    if stills and n < per * len(stills):
+        src = stills[n // per]
+        keep = {k2: spec[k2] for k2 in ("at", "layout", "cuts") if k2 in spec}
+        spec.clear()
+        spec.update({"kind": "local", "path": src["path"], "crop": list(crops[n % per]), "layout": "full",
+                     "cine": {"cam": RC.REUSE_CAMS[n % len(RC.REUSE_CAMS)]}, **keep, "stock_fallback": "reuse"})
+        print(f"   -> reuse {src['path']} (crop {spec['crop']})", flush=True)
+        return
+    spec["_drop"] = True
+    print("   -> không có ảnh để reuse: bỏ media câu này", flush=True)
+
+
+def _fetch_rotating(order, k, query, used, avoid_ids, channel, world, counts, cap_clips, down):
+    """Một clip: nhà dưới trần theo thứ tự xoay, rồi nhà đã đủ trần; SourceDown/ValueError/HTTPError -> nhà kế; hết nhà ->
+    ValueError (prepare hạ beat bằng `_degrade`, không dừng render)."""
+    from tools.long import source_capacity as SC  # noqa: PLC0415
+    import hf_stockvideo  # noqa: PLC0415
+    n = len(order)
+    seq = list(order[k % n:] + order[:k % n]) if n else []
+    if "pexels" not in seq:
+        seq.append("pexels")
+    tried = []
+    live = [p for p in seq if p not in down and SC.ready(p)]
+    under = [p for p in live if cap_clips is None or counts.get(p, 0) < cap_clips]
+    over = [p for p in live if p not in under]   # trần mềm: nhà dưới trần trước, rồi nhà đã đủ trần (có cảnh báo)
+    for prov in under + over:
+        if prov in down:
+            continue
+        if prov in over:
+            print(f"  stock: {prov} đã đủ trần {cap_clips} clip/nhà -> vượt trần cho {query!r}", flush=True)
+        tried.append(prov)
+        try:
+            if prov == "pexels":   # bọc guard: Pexels 429/5xx cũng nhường nhà kế thay vì dừng render
+                path, meta = SC.guard("pexels:shared", lambda: fetch("video", query, used, avoid_ids, channel=channel, world=world))
+            else:
+                path, meta = hf_stockvideo.fetch(prov, query, used, avoid_ids, channel=channel, world=world)
+        except SC.SourceDown as exc:
+            down.add(prov)   # noqa: B909
+            print(f"  stock: {prov} tạm nghỉ ({exc}) -> nhà kế", flush=True)
+            continue
+        except (ValueError, OSError):   # hết clip, file trùng, HTTPError không phân loại (404 một file CDN)
+            continue
+        counts[prov] = counts.get(prov, 0) + 1
+        return path, meta
+    raise ValueError(f"Stock video: hết file cho {query!r}; đã thử {', '.join(tried) or 'không nhà nào sẵn sàng'}")

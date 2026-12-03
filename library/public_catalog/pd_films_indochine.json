@@ -1,0 +1,135 @@
+[
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Auguste & Louis Lumière - Le village de Namo - Panorama pris d'une chaise à porteurs (1900).webm",
+  "start": 8,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Le village de Namo, panorama pris d'une chaise à porteurs",
+  "year": 1900,
+  "risk": "",
+  "note": "bản quét gốc 640×480, 42 s (Gabriel Veyre, Lumière)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Auguste & Louis Lumière - Promenade du dragon à Cholon - I (1900).webm",
+  "start": 12,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Promenade du dragon à Cholon I",
+  "year": 1900,
+  "risk": "",
+  "note": "bản quét gốc 640×480, 48 s"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Auguste & Louis Lumière - Saigon. La sortie de l’arsenal (1899).webm",
+  "start": 12,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Saigon, la sortie de l'arsenal",
+  "year": 1899,
+  "risk": "",
+  "note": "bản quét gốc 640×480, 48 s"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Coolies à Saïgon - Court métrage 1897.webm",
+  "start": 10,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Coolies à Saïgon",
+  "year": 1897,
+  "risk": "",
+  "note": "1280×720, 46 s; hf_pdvideo info 03/12: nguồn ghi YouTube, không khớp RISK"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Auguste & Louis Lumière- Moulin à homme pour l’arrosage des rizières (1898).webm",
+  "start": 12,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Moulin à homme pour l'arrosage des rizières",
+  "year": 1898,
+  "risk": "",
+  "note": "bản quét gốc 640×480 của cùng phim với mục 'Human-powered waterwheel' (bản đó dính RISK)"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Human-powered waterwheel for rice paddies.webm",
+  "start": 12,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Human-powered waterwheel for rice paddies",
+  "year": 1898,
+  "risk": "from the film «Lumière, l’aventure continue» (Thierry Frémaux, 2025)",
+  "note": "1440×1080 trích phim 2025: rủi ro Content ID, không tự dùng"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:On board of the Tonkin passenger ship.webm",
+  "start": 12,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "On board of the Tonkin passenger ship",
+  "year": null,
+  "risk": "from the film «Lumière, l’aventure continue» (Thierry Frémaux, 2025)",
+  "note": "1440×1080 trích phim 2025: rủi ro Content ID, không tự dùng"
+ }
+]

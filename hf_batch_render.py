@@ -984,14 +984,18 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
     if _is_long_row(row) and row.get("series") in {"fs", "bud"}:
         from tools.pexels_long import prepare, stock_sidecar
         avoid_ids = set()
-        if (PROJECT_ROOT / "output/cl_staging/long/shotlist" / f"{rid}.json").is_file():   # PR6: plan có shotlist -> né id Pexels 8 bài gần
+        stock_kw = {}
+        sl_path = PROJECT_ROOT / "output/cl_staging/long/shotlist" / f"{rid}.json"
+        if sl_path.is_file():   # PR6: plan có shotlist -> né id Pexels 8 bài gần
             try:
                 from tools.long import visual_ledger as VL
                 avoid_ids = set(VL.avoid(str(row.get("series") or ""), exclude=rid, day=row.get("day")).get("pexels_ids") or ())
             except Exception:  # noqa: BLE001
                 avoid_ids = set()
+            stock_kw = stock_rotation_kw(sl_path, row, rid)
+            avoid_ids |= stock_kw.pop("community_avoid", set())
         try:
-            row = prepare(row, avoid_ids)
+            row = prepare(row, avoid_ids, **stock_kw)
         except (ValueError, OSError) as exc:
             return False, f"Pexels Long: {exc}"
         sidecar = stock_sidecar(row)
@@ -1073,6 +1077,47 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
                 pass
             break
     return True, "xong"
+
+
+def shift_evidence(evs, offset: int) -> list[dict]:
+    """`media_evidence` của một chương: số câu chương -> số câu cả video."""
+    out = []
+    for e in evs or []:
+        if isinstance(e, dict):
+            out.append({**e, "line": int(e.get("line") or 0) + int(offset)})
+    return out
+
+
+def dedupe_evidence(evs: list[dict]) -> list[dict]:
+    """Bỏ trùng theo asset_id + cut (cùng file, cùng đoạn cắt dùng ở nhiều câu -> một dòng, giữ câu đầu)."""
+    seen, out = set(), []
+    for e in evs:
+        k = (e.get("asset_id"), json.dumps(e.get("cut"), sort_keys=True))
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(e)
+    return out
+
+
+def stock_rotation_kw(sl_path: Path, row: dict, rid: str) -> dict:
+    """Shotlist có `rebalance.stock_order` (thiết kế 03/12 §2.8) -> {stock_order, per_source_cap, community_avoid}.
+    Không có khoá (mọi shotlist đã render trước PR 2) -> {} : prepare chạy y như cũ (chỉ Pexels)."""
+    try:
+        rb = json.loads(sl_path.read_text(encoding="utf-8")).get("rebalance") or {}
+    except (OSError, ValueError):
+        return {}
+    order = rb.get("stock_order")
+    if not order:
+        return {}
+    out = {"stock_order": tuple(order), "per_source_cap": (rb.get("caps") or {}).get("stock_video_per_source")}
+    try:
+        from tools.long import visual_ledger as VL
+        out["community_avoid"] = {r for r in VL.community_refs(str(row.get("series") or ""), exclude=rid, day=row.get("day"))
+                                  if r.startswith(("pixabay:", "coverr:"))}
+    except Exception:  # noqa: BLE001
+        out["community_avoid"] = set()
+    return out
 
 
 FPS = 30
@@ -2326,6 +2371,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         return False, "nhịp hình chưa đạt: " + "; ".join(blocking)
     silence = [int(x) for x in row.get("silence") or []]
     credits, parts = [], []
+    evidence: list[dict] = []     # 03/12: bằng chứng giấy phép có cấu trúc (bridge `media_evidence`), số câu theo cả video
     changed = False
     env = dict(os.environ, HF_CAPTURE_PARALLEL_STREAM="true")
     for c, (a, b, t0, t1) in enumerate(spans):
@@ -2347,6 +2393,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
             m0 = json.loads(meta.read_text(encoding="utf-8"))
             if m0.get("input_sha1") == key:
                 credits += m0.get("media_credits", [])
+                evidence += shift_evidence(m0.get("media_evidence"), a)
                 continue
             print(f"    {name}: nội dung/engine đã đổi -- render lại", flush=True)
         changed = True
@@ -2393,6 +2440,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
                 res["input_sha1"] = key
                 meta.write_text(json.dumps(res, ensure_ascii=False) + "\n", encoding="utf-8")
                 credits += res.get("media_credits", [])
+                evidence += shift_evidence(res.get("media_evidence"), a)
                 break
         print(f"    {name}: câu {a + 1}-{b}, {t1 - t0:.0f}s, render {time.time() - t:.0f}s", flush=True)
 
@@ -2460,7 +2508,8 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
             (out_dir / f"{rid}.render.json").write_text(json.dumps(
                 {"ok": True, "output": str(final_mp4), "duration_s": total, "style": row["style"], "chapters": len(spans),
                  "media_credits": list(dict.fromkeys(c for c in credits if c)), "bgm": str(PROJECT_ROOT / bgm) if bgm else "",
-                 "bgm_used": used, "sound": "foley-v1"}, ensure_ascii=False) + "\n", encoding="utf-8")
+                 "bgm_used": used, "sound": "foley-v1",
+                 **({"media_evidence": dedupe_evidence(evidence)} if evidence else {})}, ensure_ascii=False) + "\n", encoding="utf-8")
     except FinalMixLockTimeout as exc:
         return False, str(exc)
     return True, "xong"
