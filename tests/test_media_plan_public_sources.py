@@ -378,3 +378,22 @@ def test_catalog_prelinger_chau_a_hop_le():
     for ref, ss in spans.items():
         ss.sort()
         assert len(ss) <= 3 and all(a[1] <= b[0] for a, b in zip(ss, ss[1:])), ref
+
+
+@pytest.mark.parametrize("rel", [c for c in RC.PUBLIC_CATALOGS])
+def test_moi_catalog_tuyen_tay_dung_khuon(rel):
+    """04/12: mọi catalog tuyển tay đã đăng ký — đúng khuôn, ≤ 10 s, không chồng đoạn, ≤ 3 đoạn/phim, không bud_ancient."""
+    root = Path(__file__).resolve().parent.parent
+    items = json.loads((root / rel).read_text(encoding="utf-8"))
+    keys = set(json.loads((root / "library/public_catalog/pd_films_indochine.json").read_text(encoding="utf-8"))[0])
+    assert items
+    spans = {}
+    for it in items:
+        assert set(it) == keys and it["kind"] == "pdvideo" and it["ref"].startswith(("ia:", "commons:File:"))
+        assert 0 < it["dur"] <= it["max_dur"] <= 10 and it["start"] >= 0
+        assert it["profiles"] and set(it["profiles"]) <= {"fs", "bud"}
+        assert it["roles"] and set(it["roles"]) <= {"ESTAB", "PLACE", "INSERT"}
+        spans.setdefault(it["ref"], []).append((it["start"], it["start"] + it["dur"]))
+    for ref, ss in spans.items():
+        ss.sort()
+        assert len(ss) <= 3 and all(a[1] <= b[0] for a, b in zip(ss, ss[1:])), ref

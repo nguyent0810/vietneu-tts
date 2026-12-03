@@ -1,0 +1,193 @@
+[
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Buddhist Monuments - Sanchi Hill 2013-02-21 4508.ogv",
+  "start": 6.5,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "cover",
+  "profiles": [
+   "bud"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Sanchi -- máy lia qua tàn tích tu viện tới Đại tháp",
+  "year": 2013,
+  "risk": "",
+  "note": "màu 720p, Sanchi (Ấn Độ) 2013; lia chậm từ nền gạch cổ sang hàng cột đá và tháp Sanchi, du khách rất nhỏ ở xa; tác giả Biswarup Ganguly, giấy phép CC BY 3.0 (Commons, Own work); ghi công bắt buộc"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Chandavaram buddha stupa 360 degree view.webm",
+  "start": 8,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "cover",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Chandavaram -- nền tháp Phật cổ và đồng bằng sông",
+  "year": 2019,
+  "risk": "",
+  "note": "màu 720p, Andhra Pradesh (Ấn Độ) 2019; lia 360 qua nền bảo tháp gạch, đồng xanh, sông uốn khúc, không người; tác giả Arjunaraoc, giấy phép CC BY-SA 4.0 (Commons, Own work); ghi công bắt buộc"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Hong Kong Po Lin MVI 5632.ogv",
+  "start": 4,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "blur",
+  "profiles": [
+   "bud"
+  ],
+  "roles": [
+   "INSERT",
+   "PLACE"
+  ],
+  "title": "Po Lin (Hồng Kông) -- điện thờ ba tượng Phật vàng",
+  "year": 2010,
+  "risk": "",
+  "note": "màu 640×480, chùa Bảo Liên, Lantau 2010; máy cầm tay lia qua bàn thờ tượng Phật vàng, hoa sen, đèn lồng; cuối đoạn lộ cửa điện có người xa; tác giả deror_avi, giấy phép CC BY-SA 3.0 (Commons, Own work); ghi công bắt buộc"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Japan, Uji - Byodoin 2014.webm",
+  "start": 2,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "cover",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Byōdō-in (Uji) -- điện Phượng Hoàng soi bóng ao",
+  "year": 2014,
+  "risk": "",
+  "note": "màu 640×360, Uji (Nhật) 2014; lia chậm qua ao phản chiếu tới điện Phượng Hoàng, trời xanh, không người gần; tác giả ContributorQ, giấy phép CC BY 3.0 (Commons, Own work); ghi công bắt buộc"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Japan, Uji - Byodoin 2014.webm",
+  "start": 30,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "cover",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Byōdō-in -- điện Phượng Hoàng qua khung cây thông",
+  "year": 2014,
+  "risk": "",
+  "note": "màu 640×360, Uji 2014; tĩnh/trôi nhẹ, cây thông viền khung, mặt ao; tác giả ContributorQ, giấy phép CC BY 3.0 (Commons, Own work); ghi công bắt buộc"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Konkaikomyoji 05.ogv",
+  "start": 10,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "cover",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "INSERT"
+  ],
+  "title": "Konkai Kōmyō-ji (Kyoto) -- lầu chuông đêm",
+  "year": null,
+  "risk": "",
+  "note": "màu 720p, Kyoto; lầu chuông gỗ chiếu sáng trong đêm, lá đỏ tiền cảnh, tĩnh; tác giả Haruo.takagi, giấy phép CC BY-SA 4.0 (Commons, Own work); ghi công bắt buộc"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Sacred Serenity at Mahabodhi Temple, Bodhgaya, Bihar.webm",
+  "start": 2,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "cover",
+  "profiles": [
+   "bud"
+  ],
+  "roles": [
+   "ESTAB",
+   "PLACE"
+  ],
+  "title": "Bồ Đề Đạo Tràng -- tháp Mahabodhi",
+  "year": 2023,
+  "risk": "",
+  "note": "màu 1080p, Bodh Gaya (Ấn Độ) 2023; máy ngước dần từ cổng lên ba chóp tháp, trời xanh; vài sư áo cam nhỏ ở cổng; tác giả Rohit Sharma, giấy phép CC BY-SA 4.0 (Commons, Own work); ghi công bắt buộc"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Sacred Serenity at Mahabodhi Temple, Bodhgaya, Bihar.webm",
+  "start": 36,
+  "dur": 9,
+  "max_dur": 10,
+  "fit": "cover",
+  "profiles": [
+   "bud"
+  ],
+  "roles": [
+   "PLACE"
+  ],
+  "title": "Bồ Đề Đạo Tràng -- hàng tăng sĩ áo cam ngồi tụng",
+  "year": 2023,
+  "risk": "",
+  "note": "màu 1080p, Bodh Gaya 2023; dãy tăng sĩ ngồi tụng dọc lối đi lát đá, máy đi chậm; tác giả Rohit Sharma, giấy phép CC BY-SA 4.0 (Commons, Own work); ghi công bắt buộc"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:Temple of the Tooth Kandy.webm",
+  "start": 1,
+  "dur": 8,
+  "max_dur": 10,
+  "fit": "cover",
+  "profiles": [
+   "bud"
+  ],
+  "roles": [
+   "PLACE"
+  ],
+  "title": "Chùa Răng Phật (Kandy) -- hành lang cột gỗ, cờ Phật giáo",
+  "year": 2013,
+  "risk": "",
+  "note": "màu 720p, Kandy (Sri Lanka) 2013; sảnh cột gỗ chạm, cờ ngũ sắc, sư áo cam và người áo trắng đi xa; tác giả Cherubino, giấy phép CC BY-SA 3.0 (Commons, Own work); ghi công bắt buộc"
+ },
+ {
+  "kind": "pdvideo",
+  "ref": "commons:File:낙산사 5.webm",
+  "start": 0,
+  "dur": 6,
+  "max_dur": 6,
+  "fit": "cover",
+  "profiles": [
+   "bud",
+   "fs"
+  ],
+  "roles": [
+   "INSERT"
+  ],
+  "title": "Naksansa (Hàn Quốc) -- đầu đao mái chùa nhìn ra biển",
+  "year": 2024,
+  "risk": "",
+  "note": "màu 1080p, Yangyang (Hàn Quốc) 2024; góc mái ngói cong trước biển xanh, tĩnh, đúng 6 s cả file; tác giả 교육나무, giấy phép CC BY 4.0 (Commons, Own work); ghi công bắt buộc"
+ }
+]
