@@ -76,6 +76,19 @@ def test_look_lech_tong(tmp_path, monkeypatch):
     assert "10 (" in got[0][2] and "11 (" not in got[0][2]
 
 
+def test_look_lech_tong_fs2_doc_sidecar_theo_lop(tmp_path, monkeypatch):
+    """fs.2: sidecar có lớp trong tên (`_std_still`) -> cổng phải truyền nguồn của spec mới thấy được."""
+    bright = tmp_path / "b.jpg"
+    Image.fromarray(np.full((90, 160, 3), 245, np.uint8)).save(bright)
+    monkeypatch.setattr(M, "media_file", lambda spec, fetch=False, **_kw: tmp_path / spec["ref"])
+    row, sl = row_sl({"10": {"kind": "museum", "ref": "b.jpg", "tone": "fs.2"}}, tone="fs.2")
+    assert not codes(row, sl)
+    out = hf_tone.ensure(bright, "fs.2", source="museum")
+    assert out and out.name.endswith("_std_still.jpg")
+    got = G.look_gates(row, sl)
+    assert [(lvl, c) for lvl, c, _ in got] == [("warn", "look_lech_tong")] and "10 (" in got[0][2]
+
+
 def test_look_memory_le_qua_chuong_hoac_visual():
     good = {str(i): {"kind": "pdvideo", "ref": f"r{i}", "tone": "fs.1", "tone_mode": "memory",
                      "memory": {"id": 1, "pos": i - 10, "n": 2}} for i in (10, 12)}

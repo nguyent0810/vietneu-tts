@@ -15,7 +15,7 @@ không mượn ảnh "ít dùng nhất" của câu khác (nguồn ảnh lạc ng
 
     .venv/bin/python tools/long/media_plan.py rebalance L_bw_c1_axathe [--ai-images 60] [--clips 0] [--promote] [--write]
         # nguồn cộng đồng TRƯỚC (PO 02/12), AI chỉ lấp phần thiếu; `--priority ai_first` = thứ tự cũ
-    .venv/bin/python tools/long/media_plan.py look L_fs_2027_kichhinh --on|--off [--tone fs.1] [--write]
+    .venv/bin/python tools/long/media_plan.py look L_fs_2027_kichhinh --on|--off [--tone fs.2] [--write]
         # thống nhất tông (thiết kế 04/12): bật theo tập, đóng dấu `tone` cho media; xem trước bằng tools/long/look_sheet.py
     .venv/bin/python tools/long/media_plan.py blocklist add <all|fs|bud|bud_ancient> "<query|pexels:id>" --why "..."
 
@@ -1486,9 +1486,8 @@ def tone_eligible(spec) -> bool:
 
 def tone_source(spec: dict) -> str:
     """Nguồn cho hf_tone (làm mềm chỉ stock; tư liệu được nhuộm): pexels/pixabay/coverr, museum, commons, pdvideo, local..."""
-    if spec.get("provider") == "pexels":
-        return str((spec.get("stock_source") or {}).get("provider") or "pexels")
-    return str(spec.get("kind") or "")
+    import hf_tone
+    return hf_tone.spec_source(spec)
 
 
 def _cache_file(spec: dict) -> Path | None:
@@ -1840,12 +1839,13 @@ def cmd_look(pid: str, write: bool, on: bool = False, off: bool = False, tone: s
     else:
         import hf_tone
         profile = _profile(row, sl)
-        tone = tone or RC.LOOK_DEFAULT.get(profile, RC.LOOK_DEFAULT["fs"])["tone"]
+        old = sl.get("look") if isinstance(sl.get("look"), dict) else {}
+        # shotlist đã có look.tone (vd. fs.1) giữ id đó; tập mới -> LOOK_DEFAULT (fs.2/bud.2)
+        tone = tone or old.get("tone") or RC.LOOK_DEFAULT.get(profile, RC.LOOK_DEFAULT["fs"])["tone"]
         hf_tone.profile(tone)   # id lạ -> ValueError (dừng to)
         vibes = (json.loads(hf_tone.PROFILES.read_text(encoding="utf-8")).get("vibe") or {})   # PR 1: rỗng
         vibe = vibe or RC.LOOK_DEFAULT.get(profile, {}).get("vibe")
         vibe = vibe if vibe in vibes else None   # PR 1 chưa có profile vibe -> null (lớp vibe tắt)
-        old = sl.get("look") if isinstance(sl.get("look"), dict) else {}
         new = {"v": 1, "profile": profile, "tone": tone, "vibe": vibe,
                "vibe_mode": (vibes.get(vibe) or {}).get("mode", "shadow") if vibe else None,
                "memory": old.get("memory") or []}

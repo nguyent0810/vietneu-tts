@@ -178,7 +178,7 @@ def look_gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
             if not isinstance(s.get("tone"), str):
                 continue
             f = M.media_file(s)
-            sc = hf_tone.sidecar(f, s["tone"], s.get("tone_mode") or "std") if f is not None else None
+            sc = hf_tone.sidecar(f, s["tone"], s.get("tone_mode") or "std", M.tone_source(s)) if f is not None else None
             after = (sc or {}).get("stats_after") or {}
             if not after.get("mean"):
                 continue

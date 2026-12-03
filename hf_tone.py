@@ -5,7 +5,8 @@ Mỗi asset có MỘT hàm màu toàn cục `rgb -> rgb` (LAB kiểu Reinhard, k
 lệnh ffmpeg (`lut3d` + hạt `noise` có seed). Hạt (và làm mềm stock quá nét) nướng vào file dẫn xuất; vignette KHÔNG nướng mà
 là lớp CSS tĩnh trên khung media (bridge, PO 04/12).
 
-Bản đã chỉnh là file dẫn xuất `chunks_cache/tone/<tone_id>/<sha[:2]>/<sha nguồn>_<mode>.<jpg|mp4>` (+ `.json` cạnh nó),
+Bản đã chỉnh là file dẫn xuất `chunks_cache/tone/<tone_id>/<sha[:2]>/<sha nguồn>_<mode>[_<lớp>].<jpg|mp4>` (+ `.json` cạnh nó;
+`_<lớp>` chỉ với profile có `classes` như fs.2/bud.2),
 khoá theo sha256 nội dung file gốc. Plan vẫn trỏ file gốc + khoá `"tone"`; dHash, `stock_sha256`, sổ cái tính trên gốc.
 
 Mode: `std` (mặc định), `gentle` (tượng Phật / hiện vật BUD: nửa lực, kẹp chặt, không làm mềm, không bao giờ đơn sắc;
@@ -39,7 +40,12 @@ MAX_H = 2560             # như hyperframes_bridge._shrink_image: ảnh cao hơn
 VIDEO_EXT = (".mp4", ".mov", ".webm", ".m4v", ".ogv", ".mkv")
 # Nhóm "tư liệu" (= rebalance_config.LOOK_ARCHIVAL_KINDS): chỉ nhóm này được tăng tương phản màu khi gần đen trắng và được
 # nhuộm nửa sepia ở mode gentle. Ảnh AI/stock gần đen trắng (đêm, sương) chỉ được dịch màu, không khuếch đại nhiễu màu.
-ARCHIVAL = ("pdvideo", "museum", "commons", "ext", "openverse")
+ARCHIVAL = ("pdvideo", "museum", "commons", "ext", "openverse", "dpla")   # = pdvideo + STILL_SOURCES
+# Lớp nguồn (fs.2/bud.2, docs/research/2026-12-04-look-strength-research.md "Chốt"): profile có khoá `classes` chỉnh lực / kẹp /
+# vignette mode std theo lớp. Profile không có `classes` (fs.1, bud.1) chạy y như cũ từng byte.
+STOCK_SOURCES = ("pexels", "pixabay", "coverr")
+STILL_SOURCES = ("museum", "commons", "ext", "openverse", "dpla")
+CLASSES = ("ai", "stock", "still", "archival")
 _PROFILES: dict = {}
 _MEASURE: dict = {}
 
@@ -58,13 +64,43 @@ def profile(tone_id: str) -> dict:
     return prof
 
 
-def vignette(tone_id: str, mode: str = "std") -> float:
-    """Độ đậm vignette CSS của media đã tone (mode memory đậm hơn). id lạ -> 0."""
+def source_class(source: str) -> str:
+    """Lớp nguồn theo tên nguồn (chưa đo): stock | still (ảnh cộng đồng/bảo tàng) | archival (phim tư liệu) | ai (còn lại).
+    Ảnh tĩnh cộng đồng đo ra đen trắng được `params` xếp lại vào archival (cùng sha -> cùng kết quả, khoá cache vẫn đúng)."""
+    s = str(source or "")
+    if s in STOCK_SOURCES:
+        return "stock"
+    if s == "pdvideo":
+        return "archival"
+    return "still" if s in STILL_SOURCES else "ai"
+
+
+def spec_source(spec: dict) -> str:
+    """Nguồn của một spec media plan (như bridge truyền cho for_render): stock -> nhà stock; còn lại -> kind."""
+    spec = spec if isinstance(spec, dict) else {}
+    if spec.get("provider") == "pexels":
+        return str((spec.get("stock_source") or {}).get("provider") or "pexels")
+    return str(spec.get("kind") or "")
+
+
+def _cache_class(prof: dict, source: str) -> str | None:
+    """Lớp ghi vào tên file dẫn xuất: chỉ profile có `classes` (id .1 giữ đường dẫn cũ -> cache cũ vẫn trúng)."""
+    return source_class(source) if prof.get("classes") else None
+
+
+def vignette(tone_id: str, mode: str = "std", source: str = "") -> float:
+    """Độ đậm vignette CSS của media đã tone. memory: số riêng của khối ký ức; std + profile có `classes`: theo lớp nguồn;
+    gentle (ảnh Phật: .2 phải y hệt .1) và sepia lẻ: số cấp profile. id lạ -> 0."""
     try:
         prof = profile(tone_id)
     except (ValueError, OSError):
         return 0.0
-    return float((prof.get("memory") or {}).get("vignette", 0.34) if mode == "memory" else prof.get("vignette", 0.0))
+    if mode == "memory":
+        return float((prof.get("memory") or {}).get("vignette", 0.34))
+    if mode != "std":
+        return float(prof.get("vignette", 0.0))
+    cls = (prof.get("classes") or {}).get(source_class(source)) or {}
+    return float(cls.get("vignette", prof.get("vignette", 0.0)))
 
 
 # ---------------- màu ----------------
@@ -205,8 +241,19 @@ def params(stats: dict, prof: dict, mode: str = "std", source: str = "", seed: i
         st = prof["strength"] if mode == "std" else prof["gentle"]
         lim = float(cl["shift"] if mode == "std" else cl["gentle_shift"])
         lo, hi = cl["scale"] if mode == "std" else cl["gentle_scale"]
+        lim_ab = lim
+        if mode == "std" and prof.get("classes"):   # fs.2/bud.2: lực/kẹp theo lớp nguồn; gentle KHÔNG BAO GIỜ đổi (ảnh Phật)
+            name = source_class(source)
+            name = "archival" if name == "still" and mono else name
+            c = prof["classes"].get(name) or {}
+            st = c.get("strength") or st
+            ccl = c.get("clamp") or {}
+            lim = float(ccl.get("shift", lim))
+            lim_ab = float(ccl.get("ab_shift", lim))
+            lo, hi = ccl.get("scale") or (lo, hi)
         k = [float(st["L"]), float(st["ab"]), float(st["ab"])]
-        shift = [_clamp(k[c] * (float(ref["mean"][c]) - mu[c]), -lim, lim) for c in range(3)]
+        lims = [lim, lim_ab, lim_ab]
+        shift = [_clamp(k[c] * (float(ref["mean"][c]) - mu[c]), -lims[c], lims[c]) for c in range(3)]
         scale = [_clamp(1 + k[c] * (float(ref["std"][c]) / max(sd[c], 1e-3) - 1), float(lo), float(hi)) for c in range(3)]
         if stats["chroma_mean"] < float((prof.get("mono") or {}).get("chroma_mean", 4.0)) and not archival:
             scale[1] = scale[2] = 1.0   # ảnh đêm/sương gần xám (stock, AI): chỉ dịch, không khuếch đại nhiễu màu
@@ -263,8 +310,9 @@ def _sha(p: Path) -> str:
     return h.hexdigest()
 
 
-def derived_path(src_sha: str, tone_id: str, mode: str, ext: str) -> Path:
-    return CACHE / str(tone_id) / src_sha[:2] / f"{src_sha}_{mode}.{ext.lstrip('.')}"
+def derived_path(src_sha: str, tone_id: str, mode: str, ext: str, cls: str | None = None) -> Path:
+    """Khoá = tone id (thư mục) + sha nguồn + mode (+ lớp nguồn với profile có `classes`): fs.1 và fs.2 không bao giờ đụng nhau."""
+    return CACHE / str(tone_id) / src_sha[:2] / f"{src_sha}_{mode}{'_' + cls if cls else ''}.{ext.lstrip('.')}"
 
 
 def write_cube(path: Path, p: dict, n: int = LUT_N) -> Path:
@@ -362,7 +410,8 @@ def ensure(src: Path, tone_id: str, *, mode: str = "std", source: str = "") -> P
         prof = profile(tone_id)
         sha = _sha(src)
         video = src.suffix.lower() in VIDEO_EXT
-        out = derived_path(sha, tone_id, mode, "mp4" if video else "jpg")
+        cls = _cache_class(prof, source)
+        out = derived_path(sha, tone_id, mode, "mp4" if video else "jpg", cls)
         m = _read_meta(out)
         if (out.is_file() and m.get("algo") == ALGO and m.get("src_sha256") == sha and m.get("source", "") == source
                 and m.get("sha256") == _sha(out)):   # source đổi tham số (làm mềm stock, nửa sepia tư liệu) -> tính lại
@@ -377,7 +426,8 @@ def ensure(src: Path, tone_id: str, *, mode: str = "std", source: str = "") -> P
         t0 = time.time()
         (_tone_video(src, out, p, stats) if video else _tone_image(src, out, p))
         after = measure(out, prof) if not video or RUN_FFMPEG is None else None
-        meta = {"algo": ALGO, "tone": str(tone_id), "mode": mode, "source": source, "src": src.name, "src_sha256": sha,
+        meta = {"algo": ALGO, "tone": str(tone_id), "mode": mode, "source": source, **({"class": cls} if cls else {}),
+                "src": src.name, "src_sha256": sha,
                 "sha256": _sha(out), "stats_before": stats, "stats_after": after, "params": p,
                 "seconds": round(time.time() - t0, 2), "w": (after or stats).get("w"), "h": (after or stats).get("h")}
         out.with_suffix(".json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -388,11 +438,15 @@ def ensure(src: Path, tone_id: str, *, mode: str = "std", source: str = "") -> P
         return None
 
 
-def sidecar(src: Path, tone_id: str, mode: str = "std") -> dict | None:
+def sidecar(src: Path, tone_id: str, mode: str = "std", source: str = "") -> dict | None:
     """Sidecar của bản dẫn xuất đã có (không tính); không có -> None. Cổng `look_lech_tong` đọc ở đây."""
     try:
         src = Path(src)
-        out = derived_path(_sha(src), tone_id, mode, "mp4" if src.suffix.lower() in VIDEO_EXT else "jpg")
+        try:
+            cls = _cache_class(profile(tone_id), source)
+        except ValueError:
+            return None
+        out = derived_path(_sha(src), tone_id, mode, "mp4" if src.suffix.lower() in VIDEO_EXT else "jpg", cls)
         m = _read_meta(out)
         return m or None
     except OSError:

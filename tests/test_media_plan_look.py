@@ -8,6 +8,7 @@ from PIL import Image
 
 import long_script_lint  # noqa: F401  (nạp bản repo trước khi đổi ROOT)
 from tools.long import media_plan as M
+from tools.long import rebalance_config as RC
 from tools.long import shotlist as S
 
 WORDS = " ".join(["chữ"] * 20)   # ~7,6 s/câu: câu 1–6 nằm trong 0–40 s
@@ -178,17 +179,30 @@ def test_lenh_look_on_off(env):
     _write(env, row, sl)
     assert M.main(["look", PID, "--on", "--write"]) == 0
     sl2 = json.loads((env.data / "shotlist" / f"{PID}.json").read_text(encoding="utf-8"))
-    assert sl2["look"] == {"v": 1, "profile": "fs", "tone": "fs.1", "vibe": None, "vibe_mode": None, "memory": []}
+    assert sl2["look"] == {"v": 1, "profile": "fs", "tone": "fs.2", "vibe": None, "vibe_mode": None, "memory": []}
     assert set(S._schema()["properties"]["look"]["required"]) <= set(sl2["look"])
     row2 = json.loads((env.data / f"plan_{PID}.json").read_text(encoding="utf-8"))[0]
-    assert row2["media"]["8"]["tone"] == "fs.1" and "tone" not in row2["media"]["9"]
-    assert env.ensured and env.ensured[0][1:] == ("fs.1", "std", "museum")
+    assert row2["media"]["8"]["tone"] == "fs.2" and "tone" not in row2["media"]["9"]
+    assert env.ensured and env.ensured[0][1:] == ("fs.2", "std", "museum")
     assert M.main(["look", PID, "--off", "--write"]) == 0
     sl3 = json.loads((env.data / "shotlist" / f"{PID}.json").read_text(encoding="utf-8"))
     row3 = json.loads((env.data / f"plan_{PID}.json").read_text(encoding="utf-8"))[0]
     assert "look" not in sl3 and row3["media"] == {"8": {"kind": "museum", "ref": "met:8"}, "9": {"kind": "asset", "path": "x.png"}}
     with pytest.raises(ValueError):
         M.main(["look", PID, "--on", "--tone", "khong_co"])
+
+
+def test_look_on_giu_tone_cu_cua_shotlist(env):
+    """Strength 04/12: shotlist đã ghi look.tone = fs.1 -> `look --on` giữ fs.1 (không đổi sang mặc định fs.2/bud.2)."""
+    media = {"8": env.add("museum", "met:8")}
+    row = {"id": PID, "series": "fs", "script": script(10), "media": media}
+    _write(env, row, sl_for(row, "fs", "fs.1"))
+    assert M.main(["look", PID, "--on", "--write"]) == 0
+    sl2 = json.loads((env.data / "shotlist" / f"{PID}.json").read_text(encoding="utf-8"))
+    row2 = json.loads((env.data / f"plan_{PID}.json").read_text(encoding="utf-8"))[0]
+    assert sl2["look"]["tone"] == "fs.1" and row2["media"]["8"]["tone"] == "fs.1"
+    assert RC.LOOK_DEFAULT["fs"]["tone"] == "fs.2" and RC.LOOK_DEFAULT["bud"]["tone"] == "bud.2"
+    assert RC.LOOK_DEFAULT["bud_ancient"]["tone"] == "bud.2" and RC.LOOK_NEW_SHOTLISTS is False
 
 
 def test_fill_khong_look_khong_do_khong_tone(env, monkeypatch):

@@ -365,8 +365,10 @@ STOCK_SEARCH_TTL_H = {"pixabay": 24}   # điều khoản API Pixabay buộc cach
 # mới đổi LOOK_NEW_SHOTLISTS = True. Plan/shotlist không có `look` chạy y như trước.
 LOOK_NEW_SHOTLISTS = False        # True: `shotlist --write` thêm sl["look"] cho shotlist MỚI
 LOOK_PROFILES_FILE = "library/look/profiles.json"
-LOOK_DEFAULT = {"fs": {"tone": "fs.1", "vibe": "fs.1"}, "bud": {"tone": "bud.1", "vibe": "bud.1"},
-                "bud_ancient": {"tone": "bud.1", "vibe": "bud_ancient.1"}}   # vibe chỉ ghi khi id có trong profiles (PR 2)
+# Tone mặc định cho tập MỚI bật look (04/12 docs/research/2026-12-04-look-strength-research.md "Chốt"): fs.2/bud.2. Shotlist đã
+# ghi `look.tone` (fs.1/bud.1) giữ id đó khi chạy lại `look --on` (id đã phát hành không đổi số).
+LOOK_DEFAULT = {"fs": {"tone": "fs.2", "vibe": "fs.1"}, "bud": {"tone": "bud.2", "vibe": "bud.1"},
+                "bud_ancient": {"tone": "bud.2", "vibe": "bud_ancient.1"}}   # vibe chỉ ghi khi id có trong profiles (PR 2)
 LOOK_TONE_SKIP_KINDS = ("asset",)                 # sơ đồ ngũ hành: màu là thông tin
 LOOK_GENTLE = {"bud": ("CHAR", "INSERT", "SYMBOL"), "bud_ancient": ("CHAR", "INSERT", "SYMBOL")}   # vai -> gentle (nguồn bảo tàng)
 LOOK_GENTLE_KINDS = ("museum", "commons", "ext", "openverse")
