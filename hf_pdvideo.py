@@ -250,8 +250,6 @@ def ia_verdict(meta: dict) -> tuple[str, str]:
         return (lic or "Public domain"), "kiểm tay: " + IA_VERIFIED[ident]
     if cols & IA_RESELLER_COLLECTIONS:
         return "", "bộ của hãng bán lại footage (rủi ro Content ID): " + ", ".join(sorted(cols & IA_RESELLER_COLLECTIONS))
-    if "universal_newsreels" in cols:
-        return (lic or "Public domain (Universal Newsreel)"), "bộ Universal Newsreel 1929–1967 (Universal tặng Lưu trữ Quốc gia Mỹ, phạm vi công cộng)"
     if "prelinger" in cols:
         return (lic or "Public domain (Prelinger Archives)"), "bộ Prelinger Archives"
     for col, basis in IA_PD_COLLECTIONS.items():
