@@ -827,6 +827,14 @@ def quality_menu_item(page, quality):
     return None
 
 
+def _is_disabled(item):
+    """Flow 12/2026 shows "1080p" as a disabled menuitem (upscale unavailable) instead of hiding it."""
+    try:
+        return item.is_disabled() or (item.get_attribute("disabled") not in (None, "false"))             or item.get_attribute("aria-disabled") == "true"
+    except Exception:
+        return False
+
+
 def download_video_tile(page, tile, out_path, quality="720p", timeout_s=180):
     """Download a video tile via its More options menu > Download > quality (fallback to 720p if 1080p unavailable)."""
     tile.scroll_into_view_if_needed()
@@ -845,6 +853,9 @@ def download_video_tile(page, tile, out_path, quality="720p", timeout_s=180):
     page.wait_for_timeout(500)
 
     target_item = quality_menu_item(page, quality)
+    if target_item and quality == "1080p" and _is_disabled(target_item):
+        print("[download_video_tile] 1080p is disabled in the Flow download menu, falling back to 720p...")
+        target_item = None
     if not target_item and quality == "1080p":
         print("[download_video_tile] 1080p not found in Flow download menu, falling back to 720p...")
         target_item = quality_menu_item(page, "720p")
