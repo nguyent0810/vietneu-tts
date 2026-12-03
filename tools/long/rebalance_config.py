@@ -303,7 +303,8 @@ PUBLIC_MAX_FETCH_PER_BEAT = 3
 PUBLIC_SEARCH_TTL_H = 168       # cache kết quả tìm (chunks_cache/public_search/), quá hạn vẫn dùng khi mạng lỗi
 PUBLIC_CATALOGS: tuple[str, ...] = ("library/public_catalog/pd_films_indochine.json", "library/public_catalog/pd_films_prelinger_asia.json",
                                    "library/public_catalog/pd_films_kahn_openbeelden.json", "library/public_catalog/pd_films_usgov_asia.json",
-                                   "library/public_catalog/commons_videos_temples.json")   # catalog tuyển tay trong repo (tương đối gốc)
+                                   "library/public_catalog/commons_videos_temples.json",
+                                   "library/public_catalog/pd_films_openbeelden.json")   # catalog tuyển tay trong repo (tương đối gốc)
 PDVIDEO_CURATED_MAX_S = 10.0
 PDVIDEO_CURATED_ALLOW_RISK = False
 # DPLA (PO 04/12): luôn gửi rightsCategory="Unlimited Re-Use" VÀ chỉ nhận URL quyền trong danh sách trắng dưới (so tiền tố,

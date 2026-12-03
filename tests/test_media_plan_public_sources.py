@@ -389,7 +389,7 @@ def test_moi_catalog_tuyen_tay_dung_khuon(rel):
     assert items
     spans = {}
     for it in items:
-        assert set(it) == keys and it["kind"] == "pdvideo" and it["ref"].startswith(("ia:", "commons:File:"))
+        assert set(it) == keys and it["kind"] == "pdvideo" and it["ref"].startswith(("ia:", "commons:File:", "ob:"))
         assert 0 < it["dur"] <= it["max_dur"] <= 10 and it["start"] >= 0
         assert it["profiles"] and set(it["profiles"]) <= {"fs", "bud"}
         assert it["roles"] and set(it["roles"]) <= {"ESTAB", "PLACE", "INSERT"}
