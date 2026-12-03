@@ -294,3 +294,38 @@ def test_fs_va_bud_giu_thu_tu_cu():
             assert RC.community_first(prof, role) == list(opts)
     assert RC.community_first("bud_ancient", "CHAR") == list(RC.COMMUNITY_FIRST["CHAR"])
     assert RC.community_first("fs", "REACT") == []
+
+
+# ---------------- PR 2 (03/12): bộ trần chờ PO + thứ tự xoay nhà video stock ----------------
+def test_caps_set_current_bang_so_cu():
+    assert RC.CAPS_SET == "current"
+    assert RC.REBALANCE_CAPS == {
+        "fs":          {"pexels": .28, "pexels_video": .15, "public": .15, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+        "bud":         {"pexels": .25, "pexels_video": .15, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+        "bud_ancient": {"pexels": .22, "pexels_video": .15, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+    }
+    assert S.REBALANCE_CAPS is RC.REBALANCE_CAPS
+
+
+def test_caps_proposed_1203():
+    p = RC._CAPS["proposed_1203"]
+    assert all(p[k]["pexels_video"] == .22 and p[k]["stock_video_per_source"] == .12 for k in p)
+    assert p["fs"]["pdvideo"] == .08 and p["bud"]["pdvideo"] == .05
+    for prof in p:   # trần tổng stock không đổi
+        assert p[prof]["pexels"] == RC._CAPS["current"][prof]["pexels"]
+
+
+def test_rebalance_ghi_stock_order():
+    for prof, want in (("fs", ["pixabay", "pexels", "coverr"]), ("bud_ancient", ["pixabay", "coverr", "pexels"])):
+        sl = make_sl(chapters=2, per=10)
+        out = S.rebalance(sl, have=set(), capacity={"images": 0, "clips": 0}, profile=prof)
+        assert out["rebalance"]["stock_order"] == want
+        assert set(want) <= set(RC.SOURCE_REGISTRY)
+
+
+def test_shotlist_cu_khong_stock_order_van_validate():
+    from tools.long import media_plan as M  # noqa: F401  (đọc shotlist cũ không lỗi)
+    sl = make_sl(chapters=2, per=10)
+    out = S.rebalance(sl, have=set(), capacity={"images": 0, "clips": 0}, profile="fs")
+    out["rebalance"].pop("stock_order")
+    assert S.rebalance_report(out)

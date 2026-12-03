@@ -230,6 +230,17 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   FS .15 / BUD .20 (pdvideo ≤ .05), HF .25, chữ .09, reuse .20 (≤ 3 lần/ảnh, cách ≥ 8 câu, crop khác), sàn mềm AI .25
   (dưới sàn vẫn render + đăng, chỉ ghi `degraded`). Cùng file: registry nguồn AI + cap/ngày (chưa đo), giờ đặt lại 07:00,
   `PRIORITY`, `COMMUNITY_FIRST`, `BUD_CHAR_MAY_USE_MUSEUM`.
+- Video stock nhiều nhà (03/12, PR 2): plan vẫn ghi `provider: "pexels"` (= làn stock); lúc render `pexels_long.prepare`
+  xoay nhà theo `rebalance.stock_order` của shotlist (ghi khi `rebalance --write`; FS/BUD: Pixabay → Pexels → Coverr, BUD cổ:
+  Pixabay → Coverr → Pexels). Shotlist cũ không có khoá này → chỉ Pexels, y như trước. Nhà 429/Cloudflare/401 nhường nhà kế;
+  nhà thật ghi ở `stock_source.provider` và `<id>.stock.json`. Pixabay lọc AI, dọc, < 1920×1080, tag tôn giáo khác
+  (`STOCK_TAG_REJECT`), cache phản hồi 24 h. **Coverr đang tắt** (`enabled: False`, chờ Coverr xác nhận dùng thương mại).
+  Thử tay: `python hf_stockvideo.py pixabay "misty mountain"` (chỉ in số đếm). Trần mới `proposed_1203` (video stock .22,
+  mỗi nhà ≤ .12, pdvideo FS .08) đã có sẵn, **chưa bật**: `CAPS_SET = "current"` tới khi PO duyệt.
+- Phim Lumière/Veyre Đông Dương: catalog tuyển tay `library/public_catalog/pd_films_indochine.json` (chỉ FS ESTAB/PLACE,
+  đoạn ≤ 10 s, bản quét gốc); bản trích phim 2025 có `risk` được liệt kê nhưng không tự dùng. IA bộ `universal_newsreels` là PD.
+- Mô tả: render có `media_evidence` (bằng chứng giấy phép từ sidecar) in khối "Tư liệu hình ảnh:" mỗi dòng
+  `• Nguồn — tiêu đề/tác giả (giấy phép): URL`, BY-SA đã cắt ghi thêm câu bản chỉnh sửa; render cũ in như trước.
 
 ## 6. Render + soát
 

@@ -1,0 +1,204 @@
+{
+ "_note": "sinh từ origin/main 1d57382 bằng harness trong tests/test_backcompat_stock_credits.py",
+ "stock_warm": {
+  "media": {
+   "1": {
+    "kind": "video",
+    "provider": "pexels",
+    "query": "misty mountain forest",
+    "stock_path": "<CACHE>/pexels_long/b3d7ced70206e4cd7177_1000.mp4",
+    "stock_sha256": "eb27e61c5412e9200d6da46e13ffa9e916c1e7b7e534504ecc6503f23d39f127",
+    "stock_source": {
+     "author": "Cũ 0",
+     "filename": "b3d7ced70206e4cd7177_1000.mp4",
+     "id": "1000",
+     "page": "https://www.pexels.com/x/0/",
+     "provider": "pexels",
+     "query": "misty mountain forest"
+    }
+   },
+   "2": {
+    "kind": "image",
+    "provider": "pexels",
+    "query": "lotus pond morning",
+    "stock_path": "<CACHE>/pexels_long/a73435328bf079a98265_2001.jpg",
+    "stock_sha256": "05b20c8fa6e01fb530085b838621188c70bcd43b43efec1dd12f5a6e42374bef",
+    "stock_source": {
+     "author": "Cũ 1",
+     "filename": "a73435328bf079a98265_2001.jpg",
+     "id": "2001",
+     "page": "https://www.pexels.com/x/1/",
+     "provider": "pexels",
+     "query": "lotus pond morning"
+    }
+   },
+   "3": {
+    "cuts": [
+     {
+      "at": 1.5,
+      "kind": "video",
+      "provider": "pexels",
+      "query": "river boat dawn",
+      "stock_path": "<CACHE>/pexels_long/78960edac927cad25002_1003.mp4",
+      "stock_sha256": "cfc1864a6ac64743347486609eb34cd6f42a4b9266789f893e434761ba4f498e",
+      "stock_source": {
+       "author": "Cũ 3",
+       "filename": "78960edac927cad25002_1003.mp4",
+       "id": "1003",
+       "page": "https://www.pexels.com/x/3/",
+       "provider": "pexels",
+       "query": "river boat dawn"
+      }
+     }
+    ],
+    "kind": "video",
+    "provider": "pexels",
+    "query": "incense smoke close",
+    "stock_path": "<CACHE>/pexels_long/2bb5d31e91bb72827666_1002.mp4",
+    "stock_sha256": "b48fcfa11271085e3e4b32f90fd1cbf823570a52593808c3b3eccd2d8625b98e",
+    "stock_source": {
+     "author": "Cũ 2",
+     "filename": "2bb5d31e91bb72827666_1002.mp4",
+     "id": "1002",
+     "page": "https://www.pexels.com/x/2/",
+     "provider": "pexels",
+     "query": "incense smoke close"
+    }
+   },
+   "4": {
+    "kind": "museum",
+    "ref": "met:5"
+   }
+  },
+  "net_calls": 0,
+  "sidecar": [
+   {
+    "id": "1000",
+    "kind": "video",
+    "line": 1,
+    "query": "misty mountain forest"
+   },
+   {
+    "id": "2001",
+    "kind": "image",
+    "line": 2,
+    "query": "lotus pond morning"
+   },
+   {
+    "id": "1002",
+    "kind": "video",
+    "line": 3,
+    "query": "incense smoke close"
+   },
+   {
+    "id": "1003",
+    "kind": "video",
+    "line": 3,
+    "query": "river boat dawn"
+   }
+  ]
+ },
+ "stock_cold": {
+  "media": {
+   "1": {
+    "kind": "video",
+    "provider": "pexels",
+    "query": "misty mountain forest",
+    "stock_path": "<CACHE>/pexels_long/b3d7ced70206e4cd7177_1000.mp4",
+    "stock_sha256": "53fdf6278537c966a6c36155430d59d7dc5baa51338343f9e5b9a49aa1919ed6",
+    "stock_source": {
+     "author": "Tác giả 0",
+     "filename": "b3d7ced70206e4cd7177_1000.mp4",
+     "id": "1000",
+     "page": "https://www.pexels.com/video/v-0/",
+     "provider": "pexels",
+     "query": "misty mountain forest"
+    }
+   },
+   "2": {
+    "kind": "image",
+    "provider": "pexels",
+    "query": "lotus pond morning",
+    "stock_path": "<CACHE>/pexels_long/a73435328bf079a98265_2001.jpg",
+    "stock_sha256": "0950c9af4695ae6307d3e174208e208eb8558b9d1b2c754354b93ae0cec11b3c",
+    "stock_source": {
+     "author": "Nhiếp ảnh 1",
+     "filename": "a73435328bf079a98265_2001.jpg",
+     "id": "2001",
+     "page": "https://www.pexels.com/photo/p-1/",
+     "provider": "pexels",
+     "query": "lotus pond morning"
+    }
+   },
+   "3": {
+    "cuts": [
+     {
+      "at": 1.5,
+      "kind": "video",
+      "provider": "pexels",
+      "query": "river boat dawn",
+      "stock_path": "<CACHE>/pexels_long/78960edac927cad25002_1003.mp4",
+      "stock_sha256": "fadca3a295886807cbe0f2d4f2a5673bc33791fd54cc70c7260fcf3e2478cb19",
+      "stock_source": {
+       "author": "Tác giả 3",
+       "filename": "78960edac927cad25002_1003.mp4",
+       "id": "1003",
+       "page": "https://www.pexels.com/video/v-3/",
+       "provider": "pexels",
+       "query": "river boat dawn"
+      }
+     }
+    ],
+    "kind": "video",
+    "provider": "pexels",
+    "query": "incense smoke close",
+    "stock_path": "<CACHE>/pexels_long/2bb5d31e91bb72827666_1002.mp4",
+    "stock_sha256": "43d115d2028a53457d272b5e2d487477c34cfcf3a3d792652f5ed49627ff8338",
+    "stock_source": {
+     "author": "Tác giả 2",
+     "filename": "2bb5d31e91bb72827666_1002.mp4",
+     "id": "1002",
+     "page": "https://www.pexels.com/video/v-2/",
+     "provider": "pexels",
+     "query": "incense smoke close"
+    }
+   },
+   "4": {
+    "kind": "museum",
+    "ref": "met:5"
+   }
+  },
+  "net_calls": 4,
+  "sidecar": [
+   {
+    "id": "1000",
+    "kind": "video",
+    "line": 1,
+    "query": "misty mountain forest"
+   },
+   {
+    "id": "2001",
+    "kind": "image",
+    "line": 2,
+    "query": "lotus pond morning"
+   },
+   {
+    "id": "1002",
+    "kind": "video",
+    "line": 3,
+    "query": "incense smoke close"
+   },
+   {
+    "id": "1003",
+    "kind": "video",
+    "line": 3,
+    "query": "river boat dawn"
+   }
+  ]
+ },
+ "credits": {
+  "full": "Hình ảnh trong video:\nTư liệu Wikimedia Commons (CC BY-SA 4.0): Hanoi Old Quarter (25, 12)\nTư liệu Wikimedia Commons (Public domain): Temple of Literature\nẢnh giấy phép mở qua Openverse: Jane Doe, CC BY 2.0\nẢnh Pexels: Tác giả 1, Tác giả 2\nBình gốm hoa lam — The Met, CC0\nSeated Buddha — Smithsonian National Museum of Asian Art, CC0",
+  "compact": "Hình ảnh trong video:\nTư liệu Wikimedia Commons (CC BY-SA 4.0): 2 tư liệu -- tác giả: Nguyen Van A\nTư liệu Wikimedia Commons (Public domain): 1 tư liệu\nẢnh giấy phép mở qua Openverse: Jane Doe, CC BY 2.0\nẢnh Pexels: Tác giả 1, Tác giả 2\nThe Met, CC0\nSmithsonian National Museum of Asian Art, CC0\nTác giả, giấy phép của từng tư liệu ghi ngay trên khung hình.",
+  "missing": ""
+ }
+}

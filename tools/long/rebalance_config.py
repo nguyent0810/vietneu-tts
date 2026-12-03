@@ -26,7 +26,7 @@ SOURCE_REGISTRY = {
 }
 # Nguồn cộng đồng (thiết kế 03/12 §3): kind KHÁC "image"/"clip" để KHÔNG cộng vào capacity AI; cap None = không chặn theo
 # lượt, chỉ sổ trạng thái (`source_capacity.guard`: 429/Cloudflare -> limited, 401 -> blocked, 5xx -> error). `env` = tên
-# khoá trong video_tool_clone/.env (thiếu khoá -> nguồn chưa sẵn sàng). Dòng clip (pexels/pixabay/coverr) thêm ở PR 2.
+# khoá trong video_tool_clone/.env (thiếu khoá -> nguồn chưa sẵn sàng). `enabled: False` = tắt (ready() trả False).
 SOURCE_REGISTRY |= {
     "met":          {"kind": "community_image", "per_channel": False, "cap": None},
     "cma":          {"kind": "community_image", "per_channel": False, "cap": None},
@@ -37,6 +37,12 @@ SOURCE_REGISTRY |= {
     "smithsonian":  {"kind": "community_image", "per_channel": False, "cap": None, "env": "SMITHSONIAN_API_KEY"},   # 1.000 lệnh/giờ
     "japansearch":  {"kind": "community_image", "per_channel": False, "cap": None},
     "rijksmuseum":  {"kind": "community_image", "per_channel": False, "cap": None},
+    # clip stock (PR 2): `pexels_long.prepare` xoay nhà theo `rebalance.stock_order` của shotlist
+    "pexels":       {"kind": "community_clip",  "per_channel": False, "cap": None, "env": "PEXELS_API_KEY"},
+    "pixabay":      {"kind": "community_clip",  "per_channel": False, "cap": None, "env": "PIXABAY_API_KEY"},       # 100 lệnh/60 s
+    # Coverr: CHỜ PO (thiết kế 03/12 câu hỏi 2) — trang API ghi "free as long as you don't… use the videos for commercial
+    # use", trái trang licence. Có thư Coverr xác nhận dùng cho kênh bật kiếm tiền thì đổi thành True.
+    "coverr":       {"kind": "community_clip",  "per_channel": False, "cap": None, "env": "COVERR_API_KEY", "enabled": False},
 }
 COMMUNITY_SOURCES = tuple(k for k, v in SOURCE_REGISTRY.items() if v["kind"].startswith("community_"))
 DEFAULT_CAPS = {(f"{k}:*" if v["per_channel"] else f"{k}:shared"): v["cap"] for k, v in SOURCE_REGISTRY.items()}
@@ -89,12 +95,24 @@ REUSE_CAP_NO_MUSEUM = .30       # nếu False: CHAR chỉ còn reuse -> trần r
 MIN_SECONDS_FOR_MOTION_FLOOR = 600   # = visual_mix.VIDEO_FLOOR_MIN_SECONDS
 SECONDS_PER_MOTION_SCENE = 180       # = visual_mix.SECONDS_PER_VIDEO_SCENE (1 cảnh động / 3 phút)
 
-# Trần theo loại (tỉ lệ giây) khi cân lại; `pexels_video`, `pdvideo` là trần con.
-REBALANCE_CAPS = {
-    "fs":          {"pexels": .28, "pexels_video": .15, "public": .15, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
-    "bud":         {"pexels": .25, "pexels_video": .15, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
-    "bud_ancient": {"pexels": .22, "pexels_video": .15, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+# Trần theo loại (tỉ lệ giây) khi cân lại; `pexels_video`, `pdvideo` là trần con. `pexels` = mọi stock (ảnh + video, mọi
+# nhà); `pexels_video` = video stock chung MỌI nhà (tên khoá giữ vì đã nằm trong shotlist v2 trên đĩa, báo cáo, test);
+# `stock_video_per_source` = trần giây của MỖI nhà stock video (None/thiếu = không chặn; pexels_long.prepare đọc).
+# CHỜ PO DUYỆT (03/12, thiết kế câu hỏi 1): "current" = số đang chạy; duyệt thì đổi CAPS_SET thành "proposed_1203".
+CAPS_SET = "current"            # "current" | "proposed_1203"
+_CAPS = {
+    "current": {    # đúng ba dòng trước PR 2 (không thêm khoá: shotlist mới ghi `caps` y như cũ)
+        "fs":          {"pexels": .28, "pexels_video": .15, "public": .15, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+        "bud":         {"pexels": .25, "pexels_video": .15, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+        "bud_ancient": {"pexels": .22, "pexels_video": .15, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+    },
+    "proposed_1203": {
+        "fs":          {"pexels": .28, "pexels_video": .22, "stock_video_per_source": .12, "public": .15, "pdvideo": .08, "hf": .25, "text": .09, "reuse": .20},
+        "bud":         {"pexels": .25, "pexels_video": .22, "stock_video_per_source": .12, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+        "bud_ancient": {"pexels": .22, "pexels_video": .22, "stock_video_per_source": .12, "public": .20, "pdvideo": .05, "hf": .25, "text": .09, "reuse": .20},
+    },
 }
+REBALANCE_CAPS = _CAPS[CAPS_SET]
 
 # Thứ tự GIỮ AI khi cầu > capacity (hạng nhỏ giữ trước). Tên hạng chỉ để báo cáo.
 KEEP_ORDER = ("opening_or_clip_frame", "estab_chapter_first", "react", "char_first_in_chapter", "char_other",
@@ -240,7 +258,29 @@ PUBLIC_MIN_LONG_EDGE = 1600     # cạnh dài tối thiểu ảnh công cộng n
 PUBLIC_MAX_QUERIES_PER_BEAT = 6
 PUBLIC_MAX_FETCH_PER_BEAT = 3
 PUBLIC_SEARCH_TTL_H = 168       # cache kết quả tìm (chunks_cache/public_search/), quá hạn vẫn dùng khi mạng lỗi
-PUBLIC_CATALOGS: tuple[str, ...] = ()   # catalog tuyển tay trong repo (tương đối gốc); PR 2 thêm pd_films_indochine.json
+PUBLIC_CATALOGS: tuple[str, ...] = ("library/public_catalog/pd_films_indochine.json",)   # catalog tuyển tay trong repo (tương đối gốc)
 PDVIDEO_CURATED_MAX_S = 10.0
 PDVIDEO_CURATED_ALLOW_RISK = False
 COMMUNITY_REUSE_WINDOW = 40     # số tập gần nhất cùng kênh không được lặp asset cộng đồng (visual_ledger.community_refs)
+
+# ---------------- video stock nhiều nhà (`pexels_long.prepare` + `hf_stockvideo`, thiết kế 03/12 §2.7, §2.8, §5) ----------------
+# Xoay nhà chỉ bật khi shotlist có `rebalance.stock_order` (ghi lúc `rebalance --write`): plan/shotlist đã render không có
+# khoá này -> chạy y như cũ (chỉ Pexels). Nhà nào chết (Pixabay bị Cloudflare chặn từ máy Lead 03/12) thì nhà kế.
+STOCK_PROVIDERS = ("pexels", "pixabay", "coverr")
+STOCK_VIDEO_ORDER = {"fs": ("pixabay", "pexels", "coverr"), "bud": ("pixabay", "pexels", "coverr"),
+                     "bud_ancient": ("pixabay", "coverr", "pexels")}
+STOCK_MIN_SRC_S = 6.0           # clip nguồn ngắn hơn không cắt được 6 s giữa clip
+STOCK_MIN_W, STOCK_MIN_H = 1920, 1080
+# Từ trong tags/tiêu đề/mô tả/đường dẫn của clip stock -> loại (so nguyên từ, không phân hoa thường). "all" cho mọi kênh,
+# rồi theo kênh (`fs`, `bud`), rồi theo thế giới (`bud_ancient`). Thư viện chặn (media_blocklist) vẫn áp trước.
+STOCK_TAG_REJECT = {
+    "all": ("hindu", "hinduism", "shiva", "krishna", "vishnu", "ganesha", "ganesh", "iskcon", "iskon", "jain", "jainism",
+            "church", "cathedral", "chapel", "mosque", "masjid", "islam", "islamic", "muslim", "christian", "christ", "jesus",
+            "crucifix", "bible", "sikh", "gurdwara", "synagogue", "shinto", "torii",
+            "ai generated", "portrait", "selfie", "model", "logo", "brand"),
+    "fs": ("china", "chinese", "japan", "japanese", "kyoto", "tokyo", "korea", "korean", "thailand", "thai", "india",
+           "indian", "bali", "indonesia", "nepal", "tibet", "myanmar", "cambodia"),
+    "bud": (),
+    "bud_ancient": ("city", "street", "car", "traffic", "skyscraper", "building", "neon", "phone", "tourist", "road"),
+}
+STOCK_SEARCH_TTL_H = {"pixabay": 24}   # điều khoản API Pixabay buộc cache phản hồi 24 h; Coverr: tới 0 h UTC (URL tải có token)

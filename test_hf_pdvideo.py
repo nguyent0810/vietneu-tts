@@ -1,5 +1,6 @@
 """hf_pdvideo: tham chiếu, cửa giấy phép, đoạn cắt, dòng ghi công + nhánh media "pdvideo" của bridge. Không gọi mạng."""
 import ast
+import re
 import shutil
 import sys
 import types
@@ -143,3 +144,63 @@ def test_bridge_pdvideo_giay_phep_hong_thanh_loi_cau(tmp_path, fake_pdvideo):
     ns = _bridge(tmp_path, None)
     with pytest.raises(ns["HyperFramesError"], match="câu 3"):
         ns["resolve_media"]({"kind": "pdvideo", "ref": "ia:bad"}, 3, "x", "BUD")
+
+
+# ---------------- PR 2 (03/12): universal_newsreels, bằng chứng, catalog Lumière ----------------
+def test_universal_newsreels_la_pd_co_can_cu():
+    lic, why = P.ia_verdict({"identifier": "1965-04-12_Saigon", "collection": ["universal_newsreels"], "year": "1965"})
+    assert lic == "Public domain" and "universal_newsreels" in why and "1976" in why
+    # NC trong rights vẫn bị chặn trước
+    assert P.ia_verdict({"identifier": "x", "collection": ["universal_newsreels"], "rights": "non-commercial"})[0] == ""
+
+
+def test_ia_tu_khai_van_bi_chan():
+    assert P.ia_verdict({"identifier": "kungfu-1984", "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+                         "collection": ["feature_films"], "year": "1984"})[0] == ""
+
+
+def test_fetch_cache_cu_tra_credit_khong_evidence(tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(P, "CACHE", tmp_path)
+    dst, meta = P.cache_paths("commons:File:A.webm", 4, 9, "blur")
+    dst.write_bytes(b"\0" * 20000)
+    meta.write_text(json.dumps({"license": "Public domain", "credit": "A — Public domain, Wikimedia Commons"}))
+    path, credit = P.fetch("commons:File:A.webm", 4, 9, "blur")
+    assert credit == "A — Public domain, Wikimedia Commons" and credit.evidence is None
+
+
+def test_evidence_pdvideo_commons_va_ia(tmp_path, monkeypatch):
+    import hf_evidence as E
+    monkeypatch.setattr(E, "SNAP_DIR", tmp_path / "snap")
+    src = tmp_path / "src.webm"
+    src.write_bytes(b"s" * 5000)
+    dst = tmp_path / "out.mp4"
+    dst.write_bytes(b"o" * 5000)
+    m = {"ref": "commons:File:A.webm", "ref_asked": "commons:File:A.webm", "src": "commons", "title": "A", "author": "Lumière",
+         "license": "Public domain", "page": "https://commons.wikimedia.org/wiki/File:A.webm", "original_url": "https://u/a.webm",
+         "start": 4, "dur": 9, "fit": "blur", "risk": True, "credit_note": "from the film X (2025)", "credit": "A — Public domain"}
+    ev = P._evidence(dict(m), m, src, dst)
+    assert E.validate(ev) == [] and ev["file"]["source_sha256"] and ev["flags"]["risk"] == "from the film X (2025)"
+    assert ev["cut"]["dur"] == 9 and "cut" in ev["modifications"] and ev["source"] == "pdvideo"
+    ia = dict(m, src="ia", ref="ia:x/y.mp4", ref_asked="ia:x", license="Public domain", risk=False)
+    row = dict(ia, basis="bộ universal_newsreels: Universal hiến 1976", license_url="https://archive.org/details/universal_newsreels")
+    ev = P._evidence(row, ia, "https://archive.org/download/x/y.mp4", dst)     # m (sidecar) không có basis/license_url
+    assert ev["licence"]["basis"].startswith("bộ universal_newsreels")
+    assert ev["licence"]["url"] == "https://archive.org/details/universal_newsreels"
+    assert ev["file"]["source_sha256"] is None and ev["file"]["local_sha256"] and E.validate(ev) == []
+    assert ev["asset_id"] == "ia:x" and ev["flags"]["risk"] == ""
+
+
+def test_pd_films_indochine_hop_le():
+    import json
+    items = json.loads((ROOT / "library/public_catalog/pd_films_indochine.json").read_text(encoding="utf-8"))
+    from tools.long import rebalance_config as RC
+    assert "library/public_catalog/pd_films_indochine.json" in RC.PUBLIC_CATALOGS
+    assert len(items) >= 4
+    for it in items:
+        assert it["kind"] == "pdvideo" and it["profiles"] == ["fs"] and it["dur"] <= 10 and it["max_dur"] <= RC.PDVIDEO_CURATED_MAX_S
+        assert P.parse_ref(it["ref"])[0] == "commons"
+        assert it["fit"] in P.FITS
+    flagged = [it for it in items if it["risk"]]
+    assert flagged and all("1440" in it["note"] for it in flagged)       # bản trích phim 2025: liệt kê nhưng không tự dùng
+    assert not any(re.search(r"opium|sapèque|sapeque", it["ref"], re.I) for it in items)

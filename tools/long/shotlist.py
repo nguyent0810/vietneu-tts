@@ -823,6 +823,8 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
         "demoted": len(demoted), "fixed": sorted(fixed), "by_role": {r: dict(sorted(c.items())) for r, c in sorted(by_role.items())},
         "before": plan_q, "after": effective, "ai_share": round(ai_share, 4), "ai_floor": RC.AI_SOFT_FLOOR,
         "degraded": degraded, "unresolved": unresolved, "over_cap": over_cap, "clip_fallback": clip_fb, "motion": motion,
+        # 03/12 PR 2: thứ tự xoay nhà video stock lúc render (pexels_long.prepare); shotlist cũ không có khoá -> chỉ Pexels
+        "stock_order": list(RC.STOCK_VIDEO_ORDER.get(profile, ("pexels",))),
     }
     return out
 

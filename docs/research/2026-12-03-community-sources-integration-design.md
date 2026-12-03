@@ -1,6 +1,21 @@
 # Thiết kế: nối thêm nguồn cộng đồng vào đạo diễn Long BUD/FS (03/12/2026)
 
-**Trạng thái (03/12):** PR 1 (ảnh tĩnh cộng đồng, mục 8) đã implement ở nhánh `feat/community-stills`; PR 2 chưa làm.
+**Trạng thái (03/12):** PR 1 (ảnh tĩnh cộng đồng, mục 8) đã merge (#622). PR 2 (video cộng đồng, bằng chứng tới mô tả,
+trần chờ duyệt) đã implement ở nhánh `feat/community-video`. Còn chờ PO: câu hỏi 1 (`CAPS_SET`) và câu hỏi 2 (Coverr).
+Lệch so với thiết kế ở PR 2: (g) bộ `current` của `_CAPS` KHÔNG thêm khoá `stock_video_per_source` (thiếu = không chặn),
+để `caps` ghi vào shotlist mới và golden hồi quy y như trước; (h) `stock_sidecar` chỉ ghi `provider` khi nhà khác Pexels
+(`.stock.json` của bài render lại không đổi byte nào; `visual_ledger` đọc thiếu = pexels); (i) `visual_ledger.pexels_ids`
+chỉ còn id Pexels (trước đó lẫn id của dòng `.stock.json` mọi nhà; test PR 1 sửa theo); (j) khi mọi nhà sống đều đã đủ
+`per_source_cap`, `prepare` thử nhà dưới trần trước rồi nhà đã đủ trần (cảnh báo) thay vì dừng render (trần mềm); Pexels
+trong chế độ xoay cũng bọc `guard("pexels:shared")`; HTTPError không phân loại (404 một file CDN) bỏ ứng viên/sang nhà kế;
+plan có `stock_order` mà mọi nhà chết/hết clip thì KHÔNG dừng render: hạ beat xuống ảnh Pexels cùng query, rồi reuse ảnh AI
+của bài (khung cắt `REUSE_CROPS["estab"]`, `stock_fallback` ghi vào spec), chốt cuối bỏ media câu đó, in "!! STOCK"; plan cũ
+vẫn dừng như origin/main; cache tìm của `hf_stockvideo` chỉ ghi trường đã chuẩn hoá, URL bỏ query string (token Coverr),
+lúc tải lấy URL mới qua `GET /videos/<id>?urls=true`; bản gọn của mô tả ghi thêm mã từng clip stock; (k) catalog Lumière thêm bản quét 640×480 "Moulin à homme pour l'arrosage des
+rizières (1898)" (cùng phim với bản 1440×1080 dính `risk`), năm của "On board of the Tonkin" để `null` (chưa kiểm);
+(l) `library/licences/pexels.md` là bản tóm tắt (hai bản nghiên cứu chưa chép nguyên văn trang Pexels); (m) skill
+`long-packaging` không sửa (chưa có mục ghi công), mẫu khối mới nằm trong skill `long-video`; (n) Pixabay ngày 03/12
+chiều đã gọi được từ máy Lead (smoke: 30 ứng viên, 1 clip cắt 1920×1080), Cloudflare chỉ chặn từng lúc — `guard` vẫn xử lý.
 Lệch so với thiết kế ở PR 1: (a) `env_key` giữ luật **file `.env` thắng biến môi trường** (như `load_keys` từ #619), không
 phải ngược lại như test mục 7 ghi; (b) phạm vi ColBase theo câu hỏi 3 được ép bằng `JPS_SCOPE` (FS: INSERT/SYMBOL chỉ theo
 chủ đề; BUD: CHAR/SYMBOL; BUD cổ: chỉ ガンダーラ/仏塔), nên `PUBLIC_QUERIES_JA` bỏ mục BUD INSERT/BREATH và 仏伝 của BUD cổ;

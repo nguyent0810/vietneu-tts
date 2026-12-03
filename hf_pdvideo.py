@@ -211,6 +211,10 @@ IA_TRUSTED_COLLECTIONS = {"prelinger", "fedflix", "usgovfilms", "nasa", "nationa
 IA_US_GOV = re.compile(r"united states\.|^u\.s\. |national archives|nasa\b|department of (?:the )?(?:army|navy|agriculture|interior|defense)"
                        r"|fish and wildlife|national park service", re.I)
 PD_YEAR = 1930
+# Bộ sưu tập IA mà CẢ bộ là phạm vi công cộng có căn cứ ngoài lời người tải (thiết kế 03/12 §2.10).
+IA_PD_COLLECTIONS = {
+    "universal_newsreels": "Universal City Studios hiến phim thời sự Universal Newsreel vào phạm vi công cộng năm 1976 (NARA)",
+}
 IA_VERIFIED: dict[str, str] = {
     # identifier: căn cứ (đã đọc trang item + tra luật). Thêm tay, kèm lý do.
 }
@@ -243,6 +247,9 @@ def ia_verdict(meta: dict) -> tuple[str, str]:
         return (lic or "Public domain"), "kiểm tay: " + IA_VERIFIED[ident]
     if "prelinger" in cols:
         return (lic or "Public domain (Prelinger Archives)"), "bộ Prelinger Archives"
+    for col, basis in IA_PD_COLLECTIONS.items():
+        if col in cols:
+            return "Public domain", f"bộ {col}: {basis}"
     if cols & IA_TRUSTED_COLLECTIONS or ident.startswith(("gov.archives.", "gov.dod.")):
         return (lic or "Public domain (US federal work)"), "bộ sưu tập chính phủ Mỹ (" + ", ".join(sorted(cols & IA_TRUSTED_COLLECTIONS) or ["gov"]) + ")"
     if lic and IA_US_GOV.search(creator) and ("public domain" in lic.lower() or lic.startswith("CC0")):
@@ -259,7 +266,8 @@ def ia_license(meta: dict) -> str:
 
 def _ia_search(q: str, n: int) -> list[dict]:
     d = _json("https://archive.org/advancedsearch.php",
-              q=f"({q}) AND mediatype:movies AND (licenseurl:*creativecommons* OR collection:prelinger OR collection:fedflix)",
+              q=f"({q}) AND mediatype:movies AND (licenseurl:*creativecommons* OR collection:prelinger OR collection:fedflix"
+                f"{''.join(' OR collection:' + c for c in IA_PD_COLLECTIONS)})",
               **{"fl[]": ["identifier", "title", "licenseurl", "collection", "year", "date", "creator", "rights"],
                  "sort[]": "downloads desc", "rows": n * 2, "output": "json"})
     out = []
@@ -429,11 +437,12 @@ def fetch(ref: str, start: float = 0, dur: float = 15, fit: str = "cover") -> tu
         raise ValueError(f"fit lạ {fit!r} (có: {', '.join(FITS)})")
     s0, d0 = clip_window(start, dur)
     dst, meta_p = cache_paths(ref, s0, d0, fit)
+    from hf_evidence import Credit  # noqa: PLC0415
     if dst.exists() and meta_p.exists():
         m = json.loads(meta_p.read_text(encoding="utf-8"))
         if not ok_license(m.get("license", "")):
             raise ValueError(f"{ref}: giấy phép '{m.get('license')}' không dùng được")
-        return dst, m["credit"]
+        return dst, Credit(m["credit"], m.get("evidence"))   # cache cũ: evidence None
     row = info(ref)
     if not ok_license(row.get("license", "")):
         raise ValueError(f"{ref}: giấy phép '{row.get('license') or 'không rõ'}' không dùng được "
@@ -474,10 +483,38 @@ def fetch(ref: str, start: float = 0, dur: float = 15, fit: str = "cover") -> tu
           "source_dur": total, "start": s, "dur": d, "fit": fit, "fetched": time.strftime("%Y-%m-%d"),
           "credit_note": row.get("credit_note", "")}
     m["credit"] = credit_line(m)
+    ev = _evidence(row, m, src_in, dst)
+    if ev:
+        m["evidence"] = ev
     meta_p.write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
     if m.get("risk"):
         print(f"  ! {ref}: có dấu hiệu bản phục chế/trích phim mới -> rủi ro Content ID ({m['credit_note'][:90]})", file=sys.stderr)
-    return dst, m["credit"]
+    return dst, Credit(m["credit"], ev)
+
+
+def _evidence(row: dict, m: dict, src_in, dst: Path) -> dict | None:
+    """Bằng chứng (thiết kế 03/12 §4): Commons tải cả file -> `source_sha256`; IA/NASA đọc HTTP range -> chỉ `local_sha256`.
+    Lỗi -> None (không chặn)."""
+    import hf_evidence as E  # noqa: PLC0415
+    try:
+        lic = str(m.get("license") or "")
+        L = E.licence(lic, url=str(row.get("license_url") or m.get("license_url") or ""),
+                      basis=str(row.get("basis") or m.get("basis") or f"{m.get('src')}: {lic}"))
+        rec = {k: row.get(k) for k in ("ref", "src", "title", "author", "license", "license_url", "basis", "date", "page", "desc",
+                                         "credit_note", "w", "h", "dur")}
+        snap = E.snapshot(rec, kind="api_record", url=str(m.get("page") or ""))
+        local_src = Path(src_in) if m.get("src") == "commons" and Path(str(src_in)).is_file() else None
+        raw = local_src.read_bytes() if local_src else None
+        cut = {"start": m.get("start"), "dur": m.get("dur"), "speed": 1.0, "fit": m.get("fit"), "audio": "removed"}
+        mods = ["cut", "audio_removed", "scale"] + (["crop"] if m.get("fit") == "cover" else [])
+        return E.record(source="pdvideo", asset_id=str(m.get("ref_asked") or m.get("ref") or ""), page_url=str(m.get("page") or ""),
+                        licence=L, snapshot=snap, source_url=str(m.get("original_url") or ""), source_bytes=raw, local=dst,
+                        credit=m["credit"], title=str(m.get("title") or ""), author=str(m.get("author") or ""),
+                        institution=SRC_NAME.get(m.get("src"), str(m.get("src") or "")), cut=cut, modifications=tuple(mods),
+                        flags={"risk": str(m.get("credit_note") or "") if m.get("risk") else ""})
+    except Exception as e:  # noqa: BLE001
+        print(f"  (evidence {m.get('ref')}: {E.scrub(str(e))[:80]})", file=sys.stderr)
+        return None
 
 
 def _thumb(url: str) -> "Image.Image | None":

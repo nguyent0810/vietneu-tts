@@ -225,6 +225,24 @@ def test_catalog_trong_repo_ton_trong_max_dur_va_risk(env, monkeypatch):
     assert M._catalog("fs", "ESTAB", "pdvideo", set(), hold=5)["ref"] == "commons:File:R.webm"
 
 
+
+def test_catalog_lumiere_that_trong_repo(env):
+    """PR 2: library/public_catalog/pd_films_indochine.json (cấu hình mặc định) chỉ cho FS, ≤ 10 s, bỏ bản dính cờ risk."""
+    import shutil
+    real = Path(__file__).resolve().parent.parent / "library/public_catalog/pd_films_indochine.json"
+    dst = env.root / "library/public_catalog/pd_films_indochine.json"
+    dst.parent.mkdir(parents=True)
+    shutil.copy(real, dst)
+    risky = {it["ref"] for it in json.loads(real.read_text(encoding="utf-8")) if it["risk"]}
+    used, seen = set(), []
+    while (got := M._catalog("fs", "PLACE", "pdvideo", used, hold=8)):
+        assert got["dur"] <= 9 and got["ref"] not in risky and set(got) <= {"kind", "ref", "start", "dur", "fit"}
+        seen.append(got["ref"])
+        used.add(got["ref"])
+    assert len(seen) >= 4
+    assert M._catalog("bud", "PLACE", "pdvideo", set(), hold=8) is None
+    assert M._catalog("fs", "PLACE", "pdvideo", set(), hold=12) is None
+
 def test_catalog_cu_trong_data_giu_nguyen_khoa(env):
     (env.root / "output/cl_staging/long/public_catalog.json").write_text(json.dumps(
         [{"kind": "museum", "ref": "met:1", "title": "Tượng", "year": 300, "profiles": ["bud"], "note": "x"}]), encoding="utf-8")

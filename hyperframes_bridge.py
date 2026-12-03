@@ -1473,6 +1473,22 @@ def _short_credit(credit: str, kind: str) -> str:
     return c
 
 
+STOCK_PROVIDER_NAME = {"pexels": "Pexels", "pixabay": "Pixabay", "coverr": "Coverr"}
+
+
+def _evidence_key(evs: list[dict]) -> dict:
+    """{"media_evidence": [...]} khi có; rỗng -> {} (kết quả render cũ không thêm khoá nào)."""
+    return {"media_evidence": evs} if evs else {}
+
+
+def evidence_of(credit, line: int) -> dict | None:
+    """Bằng chứng có cấu trúc của một credit (`hf_evidence.Credit`) -> phần tử `media_evidence` (thêm `credit`, `line`)."""
+    ev = getattr(credit, "evidence", None)
+    if not isinstance(ev, dict):
+        return None
+    return {**ev, "credit": str(credit), "line": int(line)}
+
+
 def resolve_media(media: dict, sentence_id: int, stem: str,
                   domain: str = "CL", orientation: str = "portrait") -> tuple[Path, str, str, str]:
     """Lấy ảnh hoặc clip stock cho 1 câu.
@@ -1597,7 +1613,9 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
             {"series": domain.lower(), "media": {"1": media}})["media"]["1"]
         found = frozen_asset(spec)
         source = spec.get("stock_source") or {}
-        credit = f"Pexels: {source.get('author', '')} ({source.get('page', '')})"
+        from hf_evidence import Credit  # noqa: PLC0415
+        name = STOCK_PROVIDER_NAME.get(str(source.get("provider") or "pexels"), "Pexels")   # nhà thật (03/12): Pexels/Pixabay/Coverr
+        credit = Credit(f"{name}: {source.get('author', '')} ({source.get('page', '')})", source.get("evidence"))
         if kind == "image":
             local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
             _shrink_image(found, local)
@@ -2888,6 +2906,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
 
     media_tags: list[str] = []
     media_credits: list[str] = []
+    media_evidence: list[dict] = []   # 03/12: song song media_credits, chỉ credit có `.evidence` (render cũ: rỗng, không ghi khoá)
     seen_assets: dict[str, object] = {}
     if any((v or {}).get("type") == "map" for v in (visuals or {}).values()):
         import hf_geo  # noqa: PLC0415 -- nướng biên giới + toạ độ trước, render không cần mạng
@@ -2946,11 +2965,15 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
                 spec["outline"], spec["w"], spec["h"] = rel["outline"], rel["w"], rel["h"]
                 spec["src"] = spec["fg"]
                 visual_credits.append(credit)
+                if (ev := evidence_of(credit, int(key))):
+                    media_evidence.append(ev)
                 continue
         with Image.open(asset) as im:
             spec["w"], spec["h"] = im.size
         spec["src"] = f"assets/{asset.name}"
         visual_credits.append(credit)
+        if (ev := evidence_of(credit, int(key))):
+            media_evidence.append(ev)
     apply_visuals(lines, visuals or {}, media or {})
     if lane == "long":
         chap = int(opts.get("chapter_base") or 0)   # render theo chương: đánh số tiếp theo cả video
@@ -3159,6 +3182,8 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
                 f'data-start="{line["start"]}" data-duration="{dur_media}" data-track-index="2"'
                 f'{style_attr}></video>')
         media_credits.append(credit)
+        if (ev := evidence_of(credit, line.get("source_sentence_id", line["sentence_id"]))):
+            media_evidence.append(ev)
         line["media"] = {"query": used_query, "reveal": (spec.get("reveal") or ""), "layout": layout}
         tag = _media_tag(spec)
         if tag:
@@ -3285,7 +3310,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
     if opts.get("prepare_only"):
         return {"prepared": True, "composition": str(comp_path), "variables": str(vars_path),
                 "duration_s": duration, "n_lines": len(lines),
-                "media_credits": [c for c in media_credits + visual_credits if c]}
+                "media_credits": [c for c in media_credits + visual_credits if c], **_evidence_key(media_evidence)}
 
     output.parent.mkdir(parents=True, exist_ok=True)
     if os.environ.get("HF_QA"):
@@ -3334,7 +3359,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         # Render theo chương: chỉ hình; tiếng trộn MỘT lần cho cả video (hf_batch_render).
         silent_out.replace(output)
         return {"ok": True, "output": str(output), "duration_s": duration, "n_lines": len(lines), "style": style,
-                "media_credits": [c for c in media_credits + visual_credits if c], "log_tail": tail}
+                "media_credits": [c for c in media_credits + visual_credits if c], **_evidence_key(media_evidence), "log_tail": tail}
     if opts.get("sound"):
         # Âm thanh 4 lớp (hf_foley): giọng + vang, không khí nơi chốn, nhạc nén theo giọng,
         # tiếng động chất liệu -- trộn sẵn một file rồi chỉ chuẩn hoá độ to (LOUD_TARGET) khi ghép.
@@ -3347,7 +3372,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         silent_out.unlink(missing_ok=True)
         mixed.unlink(missing_ok=True)
         return {"ok": True, "output": str(output), "duration_s": duration, "n_lines": len(lines),
-                "style": style, "media_credits": [c for c in media_credits + visual_credits if c],
+                "style": style, "media_credits": [c for c in media_credits + visual_credits if c], **_evidence_key(media_evidence),
                 "bgm": str(bgm) if bgm else "", "bgm_gain": 0, "sound": "foley-v1", "log_tail": tail}
     sfx_path = None
     if opts.get("sfx"):
@@ -3360,7 +3385,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
     if sfx_path:
         sfx_path.unlink(missing_ok=True)
     return {"ok": True, "output": str(output), "duration_s": duration, "n_lines": len(lines),
-            "style": style, "media_credits": [c for c in media_credits + visual_credits if c],
+            "style": style, "media_credits": [c for c in media_credits + visual_credits if c], **_evidence_key(media_evidence),
             "bgm": str(bgm) if bgm else "", "bgm_gain": bgm_gain, "log_tail": tail}
 
 
