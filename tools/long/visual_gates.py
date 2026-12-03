@@ -116,6 +116,78 @@ def gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
     # 9. cảnh báo của chính shotlist (sổ cái, quota)
     for w in sl.get("warnings") or []:
         out.append(("warn", "shotlist", str(w)))
+    # 10. look (thiết kế 04/12 §6.3): chỉ khi shotlist có `look`; plan/shotlist cũ không có mã look_* nào
+    if sl.get("look"):
+        try:
+            out += look_gates(row, sl)
+        except Exception as e:  # noqa: BLE001
+            out.append(("warn", "look_loi", f"không đo được cổng look ({type(e).__name__}: {e})"))
+    return out
+
+
+def look_gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
+    """Cổng PR 1 của look: look_chua_tone, look_memory_le, look_gentle (block); look_lech_tong (warn). Đọc plan + sidecar
+    cache của hf_tone; không mạng, không mô hình. `media_plan fill --write` chạy lại là tự sửa được ba cổng block."""
+    from tools.long import media_plan as M, rebalance_config as RC
+    out: list[tuple[str, str, str]] = []
+    lk = sl.get("look") or {}
+    tone = lk.get("tone")
+    script = [str(x) for x in row.get("script") or []]
+    starts = M._line_starts(script)
+    opening = lambda line: starts.get(line, 0.0) < RC.OPENING_S  # noqa: E731
+    shots = M._tone_shots(row)
+    if tone:
+        miss = sorted({line for line, s in shots if M.tone_eligible(s) and s.get("tone") != tone})
+        if miss:
+            out.append(("block", "look_chua_tone", f"{len(miss)} câu có media chưa đóng dấu tone {tone} (tập nửa chỉnh nửa "
+                                                  f"không): {miss[:12]} -> `media_plan.py fill --write`"))
+        off = sorted({line for line, s in shots if s.get("tone") is False})
+        if [x for x in off if opening(x)]:
+            out.append(("block", "look_chua_tone", f"`tone: false` trong 0–40 s ở câu {[x for x in off if opening(x)]}"))
+        if [x for x in off if not opening(x)]:
+            out.append(("warn", "look_chua_tone", f"`tone: false` (Lead tắt tay) ở câu {[x for x in off if not opening(x)][:12]}"))
+    groups: dict = {}
+    for i, (line, s) in enumerate(shots):
+        if s.get("tone_mode") in ("memory", "sepia") and opening(line):
+            out.append(("block", "look_memory_le", f"câu {line}: {s['tone_mode']} trong 0–40 s"))
+        if s.get("tone_mode") == "memory":
+            groups.setdefault((s.get("memory") or {}).get("id"), []).append((i, line))
+    chap = M.chapter_of(row)
+    vis_lines = {int(k) for k in (row.get("visuals") or {}) if str(k).isdigit()} | M.visual_covered(row)
+    for gid, items in groups.items():
+        idx = [i for i, _ in items]
+        lines = [ln for _, ln in items]
+        split = len({chap.get(ln) for ln in lines}) > 1 or any(lines[0] < v < lines[-1] for v in vis_lines)
+        if (gid is None or split or not RC.MEMORY_BLOCK_MIN <= len(idx) <= RC.MEMORY_BLOCK_MAX
+                or idx != list(range(idx[0], idx[0] + len(idx)))):
+            out.append(("block", "look_memory_le", f"khối ký ức {gid}: câu {[ln for _, ln in items]} không là dãy 2–3 shot liền nhau"))
+    flags = M.gentle_flags(row, sl)   # cùng luật với assign_tone_modes (mọi kênh: ảnh Phật; BUD: hiện vật CHAR/INSERT/SYMBOL)
+    for line, s in shots:
+        if isinstance(s.get("tone"), str) and flags.get(id(s)) and (s.get("tone_mode") or "std") != "gentle":
+            out.append(("block", "look_gentle", f"câu {line}: ảnh Phật / hiện vật phải tone_mode gentle (đang "
+                                                f"{s.get('tone_mode') or 'std'}; không bao giờ đơn sắc/ký ức)"))
+    if tone:
+        import math
+        import hf_tone
+        try:
+            ref = hf_tone.profile(tone)["ref"]["mean"]
+        except (ValueError, OSError, KeyError):
+            ref = None
+        drift = []
+        for line, s in shots if ref else []:
+            if not isinstance(s.get("tone"), str):
+                continue
+            f = M.media_file(s)
+            sc = hf_tone.sidecar(f, s["tone"], s.get("tone_mode") or "std") if f is not None else None
+            after = (sc or {}).get("stats_after") or {}
+            if not after.get("mean"):
+                continue
+            dl = after["mean"][0] - ref[0]
+            dab = math.hypot(after["mean"][1] - ref[1], after["mean"][2] - ref[2])
+            if abs(dl) > RC.LOOK_TONE_DRIFT["L"] or dab > RC.LOOK_TONE_DRIFT["ab"]:
+                drift.append(f"{line} (ΔL {dl:+.0f}, Δab {dab:.0f})")
+        if drift:
+            out.append(("warn", "look_lech_tong", f"{len(drift)} media sau tone vẫn lệch tham chiếu xa: {drift[:10]}"))
     return out
 
 

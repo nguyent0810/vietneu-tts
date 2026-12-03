@@ -1,0 +1,31 @@
+{
+ "tags": [
+  "  <video id=\"mediaclip1\" class=\"media-clip media-layout-full clip\" src=\"assets/o_UID_s1.mp4\" muted data-start=\"0.0\" data-duration=\"4.6\" data-track-index=\"2\" style=\"filter: saturate(0.9) contrast(1.06) sepia(0.1) brightness(1.02)\"></video>",
+  "  <img id=\"mediaclip2\" class=\"media-clip media-layout-full clip\" src=\"assets/o_UID_s2.jpg\" data-start=\"4.0\" data-duration=\"4.6\" data-track-index=\"2\" alt=\"\" />",
+  "  <img id=\"mediaclip3\" class=\"media-clip media-layout-pinned clip\" src=\"assets/o_UID_s3.jpg\" data-start=\"8.0\" data-duration=\"4.6\" data-track-index=\"2\" alt=\"\" />"
+ ],
+ "lines": [
+  {
+   "query": "mist river",
+   "reveal": "",
+   "layout": "full"
+  },
+  {
+   "query": "met:a",
+   "reveal": "",
+   "layout": "full",
+   "src": "assets/o_UID_s2.jpg"
+  },
+  {
+   "query": "met:b",
+   "reveal": "",
+   "layout": "pinned",
+   "src": "assets/o_UID_s3.jpg"
+  }
+ ],
+ "credits": [
+  "Pexels: An (https://www.pexels.com/video/a-1/)",
+  "Vật a — The Met, CC BY-SA 4.0",
+  "Vật b — The Met, CC BY-SA 4.0"
+ ]
+}

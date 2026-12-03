@@ -19,6 +19,9 @@
 .lf-full-shade { position: absolute; inset: 0;
   background: linear-gradient(to top, rgba(var(--lf-shade), .9) 0%, rgba(var(--lf-shade), .35) 26%, rgba(var(--lf-shade), 0) 46%),
               radial-gradient(130% 100% at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(var(--lf-shade), .55) 100%); }
+/* Look (04/12): vignette tĩnh của media đã thống nhất tông (longform.js dựng khi media có data-look-vig) */
+.lf-look-vig { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, var(--vig, 0)) 100%); }
 .lf-split { position: absolute; left: 160px; top: 150px; width: 700px; height: 560px;
   display: flex; flex-direction: column; justify-content: center; }
 .lf-split-no { font-family: 'JetBrains Mono', monospace; font-size: 24px; letter-spacing: .22em;

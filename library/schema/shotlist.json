@@ -64,6 +64,16 @@
     },
     "roles": {"type": "object", "additionalProperties": {"type": "integer"}},
     "rebalance": {"type": "object", "description": "báo cáo cân lại (capacity đã dùng, trước/sau, degraded) — tools/long/shotlist.rebalance"},
+    "look": {"type": "object", "description": "tuỳ chọn, thiết kế 04/12: thống nhất tông (+ lọc vibe ở PR 2); không có khoá -> mọi bước như cũ. Ghi bằng `media_plan.py look <id> --on`",
+             "required": ["v", "profile", "tone"],
+             "properties": {"v": {"type": "integer", "enum": [1]},
+                            "profile": {"type": "string", "enum": ["fs", "bud", "bud_ancient"]},
+                            "tone": {"type": ["string", "null"], "description": "id trong library/look/profiles.json (tone); null = tắt lớp"},
+                            "vibe": {"type": ["string", "null"], "description": "id vibe (PR 2); null = tắt lớp"},
+                            "vibe_mode": {"type": ["string", "null"], "enum": ["shadow", "enforce", null]},
+                            "memory": {"type": "array", "items": {"type": "object", "required": ["id", "beats"],
+                                       "properties": {"id": {"type": "integer"}, "beats": {"type": "array", "items": {"type": "integer"}},
+                                                      "failed": {"type": "boolean"}}}}}},
     "warnings": {"type": "array", "items": {"type": "string"}}
   }
 }

@@ -9,6 +9,8 @@ Bốn nhóm, mỗi nhóm một luật an toàn riêng:
      render nào cũng tự chép lại -> dọn file không đụng tới quá 2 ngày.
   3. Cache giọng đọc từng câu (chunks_cache/voice_lines): hf_voice đánh dấu lần dùng -> dọn file > 30 ngày không dùng.
   4. Cache ảnh/clip stock (chunks_cache/beat_assets): bridge đánh dấu lần dùng -> dọn file > 45 ngày không dùng.
+  5. Bản chỉnh tông (chunks_cache/tone/<tone>/<sha[:2]>/, hf_tone đánh dấu lần dùng): dọn file > 45 ngày không dùng.
+     chunks_cache/models (trọng số mô hình) không bao giờ dọn.
 KHÔNG đụng: kênh Hình Sự (hyperframes_oct/sept, reel, *_video.mp4 rời), registry/ledger, video chưa đăng.
 
 Chế độ: mặc định chỉ liệt kê (dry-run). --apply: chuyển vào Thùng rác (~/.Trash/vieneu_tu_don/<ngày>/)
@@ -42,7 +44,8 @@ HF_ASSETS = ROOT / "hyperframes_short" / "assets"
 HF_ASSET_RE = re.compile(r"_(s\d+|v\d+_(bg|fg|sketch)|s\d+_(bg|fg))\.(jpg|jpeg|png|webp|mp4|webm|mov)$")
 VOICE_CACHE = ROOT / "chunks_cache" / "voice_lines"
 STOCK_CACHE = ROOT / "chunks_cache" / "beat_assets"
-DAYS = {"hf_assets": 2, "voice": 30, "stock": 45}
+TONE_CACHE = ROOT / "chunks_cache" / "tone"   # bản chỉnh tông (hf_tone, look 04/12): dẫn xuất, mất chỉ tốn thời gian tính lại
+DAYS = {"hf_assets": 2, "voice": 30, "stock": 45, "tone": 45}
 # 23/10/2026: short BUD còn có thể lên TikTok @hanhtrinhgiaithoat (chọn 2 bài/ngày theo số 48 giờ YouTube).
 # Giữ file cho tới khi đã hẹn TikTok (plan_tiktok_bud.json, status "đã hẹn") hoặc quá TIKTOK_WINDOW_H giờ sau giờ phát.
 TIKTOK_PLAN = STAGING / "tiktok" / "plan_tiktok_bud.json"
@@ -146,11 +149,20 @@ def stale(folder: Path, days: int, pattern: re.Pattern | None = None) -> list[Pa
     return [f for f in folder.iterdir() if f.is_file() and f.stat().st_mtime < cut and (pattern is None or pattern.search(f.name))]
 
 
+def stale_tree(folder: Path, days: int) -> list[Path]:
+    """Như `stale` nhưng mọi cấp con (cache tone chia thư mục theo id + 2 ký tự sha)."""
+    if not folder.is_dir():
+        return []
+    cut = time.time() - days * 86400
+    return sorted(f for f in folder.rglob("*") if f.is_file() and f.stat().st_mtime < cut)
+
+
 def plan() -> tuple[list[tuple[Path, str]], list[str]]:
     todo, notes = published_candidates()
     todo += [(f, f"asset render > {DAYS['hf_assets']} ngày") for f in stale(HF_ASSETS, DAYS["hf_assets"], HF_ASSET_RE)]
     todo += [(f, f"cache giọng > {DAYS['voice']} ngày không dùng") for f in stale(VOICE_CACHE, DAYS["voice"])]
     todo += [(f, f"cache stock > {DAYS['stock']} ngày không dùng") for f in stale(STOCK_CACHE, DAYS["stock"])]
+    todo += [(f, f"bản chỉnh tông > {DAYS['tone']} ngày không dùng") for f in stale_tree(TONE_CACHE, DAYS["tone"])]
     return todo, notes
 
 

@@ -178,6 +178,8 @@ và dựng contact sheet. Loại: tôn giáo khác (Hindu, Hồi giáo…) trên
 nước ngoài khi câu nói về người Việt, chữ/logo/năm sai ("2024", "SALE"), trâu bò Ấn/Phi
 cho tuổi Sửu (dùng trâu nước), cây "sala" là cây đầu lân (không phải Shorea). Hai query có
 thể về cùng một ảnh → bridge chặn trùng.
+Tập bật look (`media_plan.py look <id> --on --write`, thống nhất tông, thiết kế 04/12): chạy
+`.venv/bin/python tools/long/look_sheet.py <id>` xem tờ trước/sau tone TRƯỚC render.
 
 ## 5b. Dây chuyền ảnh → render → QA (28/11, thay script vá ngoài git)
 Id `L_<key>`: ảnh ở `research/ai_media/<key>/`, prompt `output/cl_staging/grokbot/<key>/prompt.md`

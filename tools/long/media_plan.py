@@ -15,6 +15,8 @@ không mượn ảnh "ít dùng nhất" của câu khác (nguồn ảnh lạc ng
 
     .venv/bin/python tools/long/media_plan.py rebalance L_bw_c1_axathe [--ai-images 60] [--clips 0] [--promote] [--write]
         # nguồn cộng đồng TRƯỚC (PO 02/12), AI chỉ lấp phần thiếu; `--priority ai_first` = thứ tự cũ
+    .venv/bin/python tools/long/media_plan.py look L_fs_2027_kichhinh --on|--off [--tone fs.1] [--write]
+        # thống nhất tông (thiết kế 04/12): bật theo tập, đóng dấu `tone` cho media; xem trước bằng tools/long/look_sheet.py
     .venv/bin/python tools/long/media_plan.py blocklist add <all|fs|bud|bud_ancient> "<query|pexels:id>" --why "..."
 
 Thứ tự: relink -> clean -> rebalance -> mix -> fill -> todo -> clips -> check (rebalance chỉ khi sổ báo AI cạn;
@@ -29,6 +31,7 @@ import argparse
 import hashlib
 import json
 import re
+import unicodedata
 import shutil
 import sys
 from datetime import datetime
@@ -576,6 +579,10 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
             changed = True
         for k, v in over.items():
             print(f"  !! sau khi gắn: {k} {v:.0%} > trần {R.caps[k]:.0%} (nguồn thay hỏng lùi về reuse) -> degraded")
+    if look_of(sl):   # look (04/12): đóng dấu tone + tone_mode; không có `look` -> không chạy (plan cũ y nguyên từng byte)
+        plan_changed = stamp_tone(row, sl) or plan_changed
+        pc, sc = assign_tone_modes(row, sl, fetch=ONLINE)
+        plan_changed, changed = plan_changed or pc, changed or sc
     return filled, missing, plan_changed, changed
 
 
@@ -1024,13 +1031,13 @@ def _public_still(beat: dict, text: str, profile: str, used: set, ctx: dict) -> 
                 path = _prefetch(spec)
                 ok, tall = _still_ok(path, beat, moving, hashes)
                 if ok:
-                    return {**spec, "_tall": tall}
+                    return {**spec, "_tall": tall, **({"_hint": f"{cap} | {q}"} if ctx.get("look") else {})}
                 # nhỏ nhưng ≥ PUBLIC_UPSCALE_MIN: phóng 2× rồi kiểm lại. Ảnh dọc ở beat động: phóng xong vẫn dọc -> không phóng
                 # (để dành cho beat tĩnh sau).
                 if up_ok and not (tall and moving) and (up := _upscaled(path)) is not None:
                     ok, tall = _still_ok(up, beat, moving, hashes)
                     if ok:
-                        return {**spec, "upscale": "2x", "_tall": tall}
+                        return {**spec, "upscale": "2x", "_tall": tall, **({"_hint": f"{cap} | {q}"} if ctx.get("look") else {})}
                 if not (tall and moving and _big_enough(path, floor)):
                     rejected.add(ref)   # hỏng/nhỏ/trùng; ảnh dọc chỉ bị loại ở beat động nên vẫn dùng được ở beat tĩnh
                 if fetched >= RC.PUBLIC_MAX_FETCH_PER_BEAT:
@@ -1314,15 +1321,22 @@ class Realiser:
         if ONLINE and PUBLIC_RESOLVER is None and via != "pdvideo":
             ctx = {"moving": self._moving(line, b), "hashes": self._seed_hashes(), "counts": self.public_counts,
                    "rejected": self.public_rejected}
+            if look_of(self.sl):
+                ctx["look"] = True
         elif ONLINE and PUBLIC_RESOLVER is None:   # pdvideo: chỉ cần nhớ ứng viên hỏng/nhỏ giữa các beat (Open Beelden)
             ctx = {"rejected": self.public_rejected}
         spec = resolve_public(b, text, self.profile, via, self.public_used, ctx)
+        if spec and look_of(self.sl) and self.starts.get(line, 0) < RC.OPENING_S:
+            spec = self._look_opening(b, line, via, text, spec, ctx)
         if not spec:
             return None
         if via == "pdvideo" and spec.get("kind") != "pdvideo":
             return None
         spec = dict(spec)
         tall = bool(spec.pop("_tall", False))
+        hint = spec.pop("_hint", None)
+        if hint and look_of(self.sl) and not spec.get("look_hint"):   # look: chú thích + truy vấn để nhận ảnh Phật (gentle)
+            spec["look_hint"] = str(hint)[:200]
         self.public_used |= {str(spec.get("ref") or spec.get("file")), _spec_id(spec)}
         src = _source_of(spec)
         self.public_counts[src] = self.public_counts.get(src, 0) + 1
@@ -1332,6 +1346,22 @@ class Realiser:
         if spec.get("kind") != "pdvideo":
             spec["cine"] = {"cam": RC.REUSE_CAMS[int(b["b"]) % len(RC.REUSE_CAMS)]}
         return spec
+
+    def _look_opening(self, b: dict, line: int, via: str, text: str, spec: dict, ctx: dict | None) -> dict | None:
+        """0–40 s khi tập bật look: ứng viên đen trắng / phim < 720 dòng bị loại, thử ứng viên kế (tối đa LOOK_OPENING_RETRIES)."""
+        avoid = set(self.public_used)
+        for _ in range(RC.LOOK_OPENING_RETRIES):
+            why = _opening_reject(spec)
+            if not why:
+                return spec
+            ref = str(spec.get("ref") or spec.get("file"))
+            self.notes.append(f"câu {line}: {_spec_id(spec)} {why} -> không mở bài (look)")
+            avoid |= {ref, _spec_id(spec)}
+            self.public_rejected.add(ref)
+            spec = resolve_public(b, text, self.profile, via, avoid, ctx)
+            if not spec:
+                return None
+        return None if _opening_reject(spec) else spec
 
     def _hf(self, b: dict, line: int) -> bool:
         visuals = self.row.setdefault("visuals", {})
@@ -1429,6 +1459,420 @@ def keep_realised(row: dict, sl: dict) -> dict[int, dict]:
     return {b["b"]: {} for b in sl.get("beats", []) if b.get("lines") and is_demoted(b) and _realised(row, b)}
 
 
+# ---------------- look: thống nhất tông (thiết kế 04/12 §2, §4, PR 1) ----------------
+# Chỉ chạy khi shotlist có `look.tone` (bật bằng `media_plan.py look <id> --on`); không có thì mọi đường code như cũ.
+MEASURE = None       # test: callable(Path) -> dict | None (thay hf_tone.measure)
+TONE_ENSURE = None   # test: callable(Path, tone_id, mode, source) -> Path | None (thay hf_tone.ensure)
+_TONE_KINDS = ("local", "museum", "commons", "ext", "openverse", "pdvideo")
+
+
+def look_of(sl: dict | None) -> dict | None:
+    lk = (sl or {}).get("look")
+    return lk if isinstance(lk, dict) and lk.get("tone") else None
+
+
+def tone_eligible(spec) -> bool:
+    """Media được thống nhất tông (bảng §4.2): AI local, bảo tàng/Commons/ext/Openverse, pdvideo, stock `provider: pexels`.
+    Không: `kind: asset` (màu là thông tin), `treatment` viết tay, `tone: false` (lối thoát của Lead)."""
+    if not isinstance(spec, dict) or spec.get("tone") is False or str(spec.get("treatment") or "").strip():
+        return False
+    kind = str(spec.get("kind") or "video").lower()
+    if kind in RC.LOOK_TONE_SKIP_KINDS:
+        return False
+    if kind == "local":
+        return bool(spec.get("path"))
+    return kind in _TONE_KINDS or (spec.get("provider") == "pexels" and kind in ("image", "video"))
+
+
+def tone_source(spec: dict) -> str:
+    """Nguồn cho hf_tone (làm mềm chỉ stock; tư liệu được nhuộm): pexels/pixabay/coverr, museum, commons, pdvideo, local..."""
+    if spec.get("provider") == "pexels":
+        return str((spec.get("stock_source") or {}).get("provider") or "pexels")
+    return str(spec.get("kind") or "")
+
+
+def _cache_file(spec: dict) -> Path | None:
+    """File gốc trong cache của fetcher (không mạng); chưa tải -> None."""
+    kind = spec.get("kind")
+    try:
+        if kind == "museum":
+            import hf_museum
+            safe = re.sub(r"[^\w]+", "_", str(spec.get("ref") or ""))
+            p = hf_museum.CACHE / f"{safe}.jpg"
+        elif kind == "commons":
+            import hf_commons
+            safe = re.sub(r"[^\w.-]+", "_", str(spec.get("file") or "").replace("File:", ""))[:120]
+            p = hf_commons.CACHE / (Path(safe).stem + (f"_p{int(spec['page'])}" if spec.get("page") else "") + ".jpg")
+        elif kind == "openverse":
+            import hf_openverse
+            p = hf_openverse.CACHE / f"{str(spec.get('ref') or '').split(':', 1)[-1].strip()}.jpg"
+        elif kind == "ext":
+            import hf_extmedia
+            safe = re.sub(r"[^\w-]+", "_", str(spec.get("ref") or ""))
+            p = hf_extmedia.CACHE / f"{safe}.jpg"
+        elif kind == "pdvideo":
+            import hf_pdvideo
+            s, d = hf_pdvideo.clip_window(spec.get("start", 0), spec.get("dur", 15))
+            p = hf_pdvideo.cache_paths(str(spec.get("ref") or ""), s, d, (spec.get("fit") or "cover").lower())[0]
+        else:
+            return None
+    except Exception:  # noqa: BLE001
+        return None
+    return p if p.is_file() else None
+
+
+def media_file(spec: dict, fetch: bool = False, upscaled: bool = True) -> Path | None:
+    """File mà bridge sẽ chỉnh tông cho spec này (bản phóng 2× nếu spec có `upscale`); chưa có trên đĩa -> None.
+    `fetch=True` (fill --online): ảnh cộng đồng chưa có thì tải thử bằng đúng fetch của bridge."""
+    if not isinstance(spec, dict):
+        return None
+    kind = spec.get("kind")
+    if kind == "local":
+        p = Path(str(spec.get("path") or ""))
+        p = p if p.is_absolute() else ROOT / p
+        return p if p.is_file() else None
+    if spec.get("provider") == "pexels":
+        p = Path(str(spec.get("stock_path") or ""))
+        return p if spec.get("stock_path") and p.is_file() else None
+    p = _cache_file(spec)
+    if p is None and fetch and kind in ("museum", "commons", "ext", "openverse"):
+        p = _prefetch(spec)
+    if p is not None and upscaled and spec.get("upscale"):
+        try:
+            import hf_upscale
+            p = hf_upscale.ready_upscaled(p) or p
+        except Exception:  # noqa: BLE001
+            pass
+    return p
+
+
+def _measure(path: Path | None, tone_id: str | None = None) -> dict | None:
+    if path is None:
+        return None
+    if MEASURE is not None:
+        return MEASURE(Path(path))
+    import hf_tone
+    try:
+        prof = hf_tone.profile(tone_id) if tone_id else None
+    except ValueError:
+        prof = None
+    return hf_tone.measure(Path(path), prof)
+
+
+def _tone_shots(row: dict) -> list[tuple[int, dict]]:
+    """[(câu, shot)] theo thứ tự câu: spec + từng cut."""
+    out = []
+    for k, spec in sorted(((int(k), v) for k, v in (row.get("media") or {}).items() if str(k).isdigit()), key=lambda kv: kv[0]):
+        if isinstance(spec, dict):
+            out += [(k, s) for s in shots(spec)]
+    return out
+
+
+def stamp_tone(row: dict, sl: dict) -> bool:
+    """Đóng dấu `tone: <id>` cho mọi media đủ điều kiện (§4.2). Idempotent; chỉ ghi khi khác; không đè `tone: false`."""
+    lk = look_of(sl)
+    if not lk:
+        return False
+    changed = False
+    for _, s in _tone_shots(row):
+        if tone_eligible(s) and s.get("tone") != lk["tone"]:
+            s["tone"] = lk["tone"]
+            changed = True
+    return changed
+
+
+def _beat_index(sl: dict) -> dict[int, dict]:
+    return {n: b for b in sl.get("beats", []) if b.get("lines") for n in b["lines"]}
+
+
+def buddha_match(text: str) -> bool:
+    """Tên/tiêu đề/prompt/lời có nói tới Phật, Bồ Tát, La Hán... (RC.LOOK_BUDDHA_RE trên chuỗi bỏ dấu, ranh giới từ; "phật"
+    trên chuỗi còn dấu để không nhầm "phát triển", "hình phạt")."""
+    import unicodedata
+    from tools.long.shotlist import fold
+    raw = unicodedata.normalize("NFC", str(text or "")).lower()
+    words = re.sub(r"[\W_]+", " ", fold(raw))
+    return bool(re.search(RC.LOOK_BUDDHA_RE, words) or re.search(RC.LOOK_BUDDHA_RAW_RE, re.sub(r"[_\-.]+", " ", raw)))
+
+
+def asset_text(spec: dict, fetch: bool = False) -> str:
+    """Chữ nhận diện của asset: khoá trong spec (title, label, file, ref, query, look_hint) + sidecar của fetcher (tiêu đề,
+    mô tả, ghi công, evidence) + sidecar stock (`.source.json`)."""
+    parts = [str(spec.get(k) or "") for k in ("title", "label", "file", "ref", "query", "look_hint", "path")]
+    src = spec.get("stock_source") or {}
+    parts += [str(src.get(k) or "") for k in ("alt", "title", "query", "tags")]
+    f = media_file(spec, fetch=fetch, upscaled=False) if spec.get("kind") != "local" else None   # sidecar nằm cạnh file gốc
+    for side in ([f.with_suffix(".json"), f.with_name(f.stem + ".source.json")] if f is not None else []):
+        try:
+            d = json.loads(side.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        ev = d.get("evidence") if isinstance(d.get("evidence"), dict) else {}
+        parts += [str(x or "") for x in (d.get("title"), d.get("desc"), d.get("caption"), d.get("credit"), d.get("query"),
+                                         d.get("alt"), ev.get("title"), ev.get("description"))]
+    return " ".join(p for p in parts if p)
+
+
+def _gentle(spec: dict, role: str, profile: str, text: str, fetch: bool = False) -> bool:
+    """gentle (PO 04/12): (a) BUD: hiện vật bảo tàng vai CHAR/INSERT/SYMBOL; (b) MỌI kênh: ảnh Phật/Bồ Tát -- nhận theo chữ
+    của asset, hoặc (ảnh AI vai CHAR/INSERT/SYMBOL/ESTAB) lời beat nói tới Phật. Không dùng prompt AI: prompt mang câu
+    thế giới của bible ("in the Buddha's time") nên ảnh nào cũng khớp (pilot 04/12: 11/11 ảnh AI BUD)."""
+    from tools.long.shotlist import fold
+    if spec.get("kind") in RC.LOOK_GENTLE_KINDS and role in RC.LOOK_GENTLE.get(profile, ()):
+        return True
+    if buddha_match(asset_text(spec, fetch)):
+        return True
+    if spec.get("kind") == "local":
+        if role in RC.LOOK_BUDDHA_TEXT_ROLES and (re.search(RC.LOOK_BUDDHA_TEXT_RE, re.sub(r"[\W_]+", " ", fold(text)))
+                                                   or re.search(RC.LOOK_BUDDHA_RAW_RE, unicodedata.normalize("NFC", str(text or "")).lower())):
+            return True
+    return False
+
+
+def gentle_flags(row: dict, sl: dict, fetch: bool = False) -> dict[int, bool]:
+    """{id(shot): gentle} cho mọi shot media (dùng chung cho assign_tone_modes và cổng look_gentle)."""
+    lk = look_of(sl) or {}
+    profile = lk.get("profile") or _profile(row, sl)
+    script = [str(x) for x in row.get("script") or []]
+    beat_of = _beat_index(sl)
+    out = {}
+    for line, s in _tone_shots(row):
+        b = beat_of.get(line) or {}
+        role = str(s.get("role") or b.get("role") or "")
+        text = " ".join(script[n - 1] for n in (b.get("lines") or [line]) if 0 < n <= len(script))
+        out[id(s)] = _gentle(s, role, profile, text, fetch)
+    return out
+
+
+def assign_tone_modes(row: dict, sl: dict, fetch: bool = False) -> tuple[bool, bool]:
+    """`tone_mode` cho media đã đóng dấu (§4.3, §4.5 bước B): gentle (BUD tượng/hiện vật), memory (khối 2–3 shot tư liệu
+    đen trắng liền nhau, cùng chương, sau 0–40 s, ≤ 1 khối / 10 phút, cách nhau ≥ 180 s), sepia (tư liệu đen trắng lẻ),
+    còn lại std (không ghi khoá). Khối do đạo diễn chọn (`sl.look.memory`, PR 2) xét trước; không đủ 2 shot -> `failed`.
+    -> (plan đổi, shotlist đổi)."""
+    lk = look_of(sl)
+    if not lk:
+        return False, False
+    from tools.long.shotlist import est_duration
+    tone_id = lk["tone"]
+    script = [str(x) for x in row.get("script") or []]
+    starts = _line_starts(script)
+    total = sum(est_duration(t) for t in script)
+    chap = chapter_of(row)
+    vis_lines = {int(k) for k in (row.get("visuals") or {}) if str(k).isdigit()} | visual_covered(row)
+    flags = gentle_flags(row, sl, fetch)
+    entries = []   # [(câu, shot, mono, gentle)] mọi shot media theo thứ tự (shot không tone vẫn cắt dãy liền nhau)
+    for line, s in _tone_shots(row):
+        toned = isinstance(s.get("tone"), str)
+        gentle = toned and flags.get(id(s), False)
+        mono = False
+        if toned and s.get("kind") in RC.LOOK_ARCHIVAL_KINDS:
+            st = _measure(media_file(s, fetch=fetch), tone_id)
+            mono = bool(st and st.get("mono"))
+        entries.append((line, s, mono, gentle))
+    opening = lambda line: starts.get(line, 0.0) < RC.OPENING_S  # noqa: E731
+
+    def adjacent(i: int, j: int) -> bool:
+        (a, *_), (c, *_) = entries[i], entries[j]
+        return chap.get(a) == chap.get(c) and not any(a < v < c for v in vis_lines)
+
+    def ok(i: int) -> bool:
+        _, s, mono, gentle = entries[i]
+        return mono and not gentle and isinstance(s.get("tone"), str) and not opening(entries[i][0])
+
+    def runs(idx: list[int]) -> list[list[int]]:
+        out, cur = [], []
+        for i in idx:
+            if ok(i) and cur and cur[-1] == i - 1 and adjacent(cur[-1], i):
+                cur.append(i)
+            elif ok(i):
+                if len(cur) >= RC.MEMORY_BLOCK_MIN:
+                    out.append(cur)
+                cur = [i]
+            else:
+                if len(cur) >= RC.MEMORY_BLOCK_MIN:
+                    out.append(cur)
+                cur = []
+        if len(cur) >= RC.MEMORY_BLOCK_MIN:
+            out.append(cur)
+        return out
+
+    limit = max(1, int(total // RC.MEMORY_SECONDS_PER_BLOCK))
+    blocks: list[tuple[int, list[int]]] = []   # (id, chỉ số entries)
+
+    def t0(i: int) -> float:
+        return starts.get(entries[i][0], 0.0)
+
+    def fits(cand: list[int]) -> bool:
+        if len(blocks) >= limit:
+            return False
+        for _, blk in blocks:
+            if blk[0] <= cand[-1] and cand[0] <= blk[-1]:
+                return False
+            if min(abs(t0(cand[0]) - t0(blk[-1])), abs(t0(blk[0]) - t0(cand[-1]))) < RC.MEMORY_MIN_GAP_S:
+                return False
+        return True
+
+    sl_changed = False
+    for grp in lk.get("memory") or []:   # khối do đạo diễn chọn (PR 2 ghi): dãy mono dài nhất trong nhóm
+        lines = {n for b in sl.get("beats", []) if b.get("b") in set(grp.get("beats") or []) for n in b.get("lines") or []}
+        idx = [i for i, e in enumerate(entries) if e[0] in lines]
+        best = max(runs(idx), key=len, default=[])[:RC.MEMORY_BLOCK_MAX]
+        failed = not (len(best) >= RC.MEMORY_BLOCK_MIN and fits(best))
+        if failed:
+            best = []
+        else:
+            blocks.append((int(grp["id"]) if grp.get("id") is not None else len(blocks) + 1, best))
+        if failed and not grp.get("failed"):
+            grp["failed"] = True; sl_changed = True
+        elif not failed and "failed" in grp:
+            grp.pop("failed"); sl_changed = True
+    next_id = max([bid for bid, _ in blocks] + [int(g.get("id") or 0) for g in lk.get("memory") or []] + [0]) + 1
+    taken = {i for _, blk in blocks for i in blk}
+    for run in runs([i for i in range(len(entries)) if i not in taken]):   # khối "tình cờ" (đạo diễn không chọn)
+        while len(run) >= RC.MEMORY_BLOCK_MIN:
+            cand = run[:RC.MEMORY_BLOCK_MAX]   # dãy dài hơn 3: 3 shot đầu là khối, phần dư xét lại (dư 1 -> sepia)
+            if fits(cand):
+                blocks.append((next_id, cand)); next_id += 1
+            run = run[len(cand):]
+    in_block = {i: (bid, pos, len(blk)) for bid, blk in blocks for pos, i in enumerate(blk)}
+    changed = False
+    for i, (line, s, mono, gentle) in enumerate(entries):
+        if not isinstance(s.get("tone"), str):
+            continue
+        mem = None
+        if i in in_block:
+            mode = "memory"
+            bid, pos, n = in_block[i]
+            mem = {"id": bid, "pos": pos, "n": n}
+        elif gentle:
+            mode = "gentle"
+        elif mono and not opening(line):
+            mode = "sepia"
+        else:
+            mode = "std"
+            if mono:
+                print(f"  ! look: câu {line} tư liệu đen trắng trong 0–40 s -> để std (nên thay media có màu)")
+        if (s.get("tone_mode") or "std") != mode:
+            if mode == "std":
+                s.pop("tone_mode", None)
+            else:
+                s["tone_mode"] = mode
+            changed = True
+        if s.get("memory") != mem:
+            if mem is None:
+                s.pop("memory", None)
+            else:
+                s["memory"] = mem
+            changed = True
+        if mem and mem["pos"] == 0 and s.get("kind") == "pdvideo" and not s.get("tag"):
+            s["tag"] = "TƯ LIỆU"   # nhãn nhận diện sẵn có của bridge (`media.tag`), không phải credit
+            changed = True
+    return changed, sl_changed
+
+
+def ensure_tone(row: dict, sl: dict, fetch: bool = False) -> dict[str, int]:
+    """Tính sẵn bản dẫn xuất cho mọi media đã đóng dấu mà file đã có trên đĩa (lúc render chỉ còn tra cache)."""
+    lk = look_of(sl)
+    n = {"ok": 0, "fail": 0, "chua_co_file": 0}
+    if not lk:
+        return n
+    todo = [(line, s) for line, s in _tone_shots(row) if isinstance(s.get("tone"), str)]
+    for k, (line, s) in enumerate(todo, 1):
+        f = media_file(s, fetch=fetch)
+        if f is None:
+            n["chua_co_file"] += 1
+            continue
+        mode = s.get("tone_mode") or "std"
+        if TONE_ENSURE is not None:
+            out = TONE_ENSURE(f, s["tone"], mode, tone_source(s))
+        else:
+            import hf_tone
+            out = hf_tone.ensure(f, s["tone"], mode=mode, source=tone_source(s))
+        n["ok" if out else "fail"] += 1
+        if k % 25 == 0 or k == len(todo):
+            print(f"  · tone {k}/{len(todo)} (đạt {n['ok']}, lỗi {n['fail']}, chưa có file {n['chua_co_file']})")
+    return n
+
+
+def _opening_reject(spec: dict) -> str | None:
+    """0–40 s khi có look (§4.5): tư liệu đen trắng không mở bài; phim tư liệu < OPENING_ARCHIVAL_MIN_H dòng gốc không mở bài."""
+    if spec.get("kind") == "pdvideo":
+        h = spec.get("source_h")
+        if h is None:
+            f = _cache_file(spec)
+            if f is not None:
+                try:
+                    h = json.loads(f.with_suffix(".json").read_text(encoding="utf-8")).get("source_h")
+                except (OSError, ValueError):
+                    h = None
+        if h and int(h) < RC.OPENING_ARCHIVAL_MIN_H:
+            return f"phim gốc {h} dòng < {RC.OPENING_ARCHIVAL_MIN_H}"
+    if spec.get("kind") in RC.LOOK_ARCHIVAL_KINDS:
+        st = _measure(media_file(spec, fetch=ONLINE))
+        if st and st.get("mono"):
+            return "đen trắng"
+    return None
+
+
+def cmd_look(pid: str, write: bool, on: bool = False, off: bool = False, tone: str | None = None,
+             vibe: str | None = None) -> int:
+    """Bật/tắt look cho một tập: `--on` ghi sl["look"], đóng dấu tone + tone_mode cho media đã có (và `--write` tính sẵn
+    bản dẫn xuất); `--off` gỡ look và mọi khoá tone/tone_mode/memory."""
+    from tools.long import shotlist as S
+    data, row = load(pid)
+    sl = load_shotlist(pid)
+    if not sl:
+        print(f"{pid}: chưa có shotlist (chạy `media_plan.py shotlist {pid} --write` trước)")
+        return 1
+    if on == off:
+        print("chọn đúng một trong --on / --off")
+        return 2
+    plan_changed = sl_changed = False
+    if off:
+        sl_changed = sl.pop("look", None) is not None
+        for _, s in _tone_shots(row):
+            if s.get("tone_mode") == "memory" and s.get("kind") == "pdvideo" and s.get("tag") == "TƯ LIỆU":
+                s.pop("tag")
+            for k in ("tone", "tone_mode", "memory"):
+                if k in s:
+                    s.pop(k); plan_changed = True
+        print(f"{pid}: tắt look ({'có' if sl_changed else 'không có'} look; media {'đã' if plan_changed else 'không'} gỡ khoá tone)")
+    else:
+        import hf_tone
+        profile = _profile(row, sl)
+        tone = tone or RC.LOOK_DEFAULT.get(profile, RC.LOOK_DEFAULT["fs"])["tone"]
+        hf_tone.profile(tone)   # id lạ -> ValueError (dừng to)
+        vibes = (json.loads(hf_tone.PROFILES.read_text(encoding="utf-8")).get("vibe") or {})   # PR 1: rỗng
+        vibe = vibe or RC.LOOK_DEFAULT.get(profile, {}).get("vibe")
+        vibe = vibe if vibe in vibes else None   # PR 1 chưa có profile vibe -> null (lớp vibe tắt)
+        old = sl.get("look") if isinstance(sl.get("look"), dict) else {}
+        new = {"v": 1, "profile": profile, "tone": tone, "vibe": vibe,
+               "vibe_mode": (vibes.get(vibe) or {}).get("mode", "shadow") if vibe else None,
+               "memory": old.get("memory") or []}
+        if sl.get("look") != new:
+            sl["look"] = new; sl_changed = True
+        plan_changed = stamp_tone(row, sl)
+        pc, sc = assign_tone_modes(row, sl, fetch=ONLINE)   # online: tải ảnh cộng đồng TRƯỚC khi quyết mode (đen trắng?)
+        plan_changed, sl_changed = plan_changed or pc, sl_changed or sc
+        modes: dict[str, int] = {}
+        for _, s in _tone_shots(row):
+            if isinstance(s.get("tone"), str):
+                m = s.get("tone_mode") or "std"
+                modes[m] = modes.get(m, 0) + 1
+        print(f"{pid}: look tone {tone} (profile {profile}); media đóng dấu theo mode {modes}")
+    if write:
+        if plan_changed:
+            save(pid, data)
+        if sl_changed:
+            S.write(sl, DATA)
+        if on:
+            ensure_tone(row, sl, fetch=ONLINE)
+            print(f"  -> xem trước: .venv/bin/python tools/long/look_sheet.py {pid}")
+    elif plan_changed or sl_changed:
+        print("  (chưa ghi: thêm --write)")
+    return 0
+
+
 def cmd_rebalance(pid: str, write: bool, ai_images: int | None = None, clips: int | None = None, promote: bool = False,
                   priority: str | None = None) -> int:
     """Đọc sổ hạn mức + ảnh đã có, gọi `shotlist.rebalance`, in báo cáo trước/sau; `--write` ghi shotlist v2."""
@@ -1473,6 +1917,8 @@ def cmd_fill(pid: str, write: bool) -> int:
             save(pid, data)
         if write and sl_changed:
             S.write(sl, DATA)
+        if write and look_of(sl):   # look: tính sẵn bản chỉnh tông cho file đã có (render chỉ còn tra cache)
+            ensure_tone(row, sl, fetch=ONLINE)
         return 1 if missing or left else 0
     pm = GROK / key_of(pid) / "prompt.md"
     by_line, _ = parse_prompts(pm.read_text(encoding="utf-8")) if pm.exists() else ({}, {})
@@ -2173,6 +2619,10 @@ def cmd_shotlist(pid: str, write: bool) -> int:
     for e in errs:
         print(f"  !! schema: {e}")
     if write and not errs:
+        if RC.LOOK_NEW_SHOTLISTS and not (DATA / "shotlist" / f"{pid}.json").is_file() and "look" not in sl:
+            prof = _profile(row, sl)   # look mặc định cho shotlist MỚI (tắt tới khi PO duyệt tập mẫu)
+            sl["look"] = {"v": 1, "profile": prof, "tone": RC.LOOK_DEFAULT.get(prof, RC.LOOK_DEFAULT["fs"])["tone"],
+                          "vibe": None, "vibe_mode": None, "memory": []}
         print(f"-> {S.write(sl, DATA)}")
     return 1 if errs else 0
 
@@ -2203,7 +2653,8 @@ def main(argv: list[str] | None = None) -> int:
         from tools.long import media_blocklist as MB
         return MB.cli(args[1:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["check", "relink", "clean", "rebalance", "mix", "fill", "clips", "todo", "reshoot", "shotlist"])
+    ap.add_argument("cmd", choices=["check", "relink", "clean", "rebalance", "mix", "fill", "clips", "todo", "reshoot", "shotlist",
+                                    "look"])
     ap.add_argument("plan_id")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--regen", action="store_true", help="mix: sinh lại clips.md dù đã có (PR4)")
@@ -2213,10 +2664,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--priority", choices=["community_first", "ai_first"], default=None,
                     help="rebalance: thứ tự nguồn (mặc định rebalance_config.PRIORITY = community_first)")
     ap.add_argument("--online", action="store_true", help="fill/clips: tìm ảnh/video công cộng qua mạng (bảo tàng CC0, Commons)")
+    ap.add_argument("--on", action="store_true", help="look: bật thống nhất tông cho tập (đóng dấu media đã có)")
+    ap.add_argument("--off", action="store_true", help="look: tắt, gỡ mọi khoá tone")
+    ap.add_argument("--tone", default=None, help="look: id tone trong library/look/profiles.json (mặc định theo kênh)")
+    ap.add_argument("--vibe", default=None, help="look: id vibe (PR 2; id chưa có thì bỏ qua)")
     a = ap.parse_args(args)
     global REGEN, ONLINE
     REGEN = bool(a.regen)
     ONLINE = bool(a.online)
+    if a.cmd == "look":
+        return cmd_look(a.plan_id, a.write, on=a.on, off=a.off, tone=a.tone, vibe=a.vibe)
     if a.cmd == "rebalance":
         return cmd_rebalance(a.plan_id, a.write, ai_images=a.ai_images, clips=a.clips, promote=a.promote, priority=a.priority)
     return {"check": cmd_check, "relink": cmd_relink, "clean": cmd_clean, "mix": cmd_mix, "fill": cmd_fill, "clips": cmd_clips,
