@@ -341,7 +341,34 @@ def main() -> int:
                 print(f"   !! phụ đề lỗi: {str(e)[:200]}")
         if args.playlist:
             add_playlists(r, vid)
+        mark_library_used(r)
     return 0
+
+
+def mark_library_used(row: dict) -> None:
+    """PO 04/12: đăng xong (đã qua cổng QA) thì (1) nạp vào kho tài sản ảnh/clip AI mà plan vừa đăng đang dùng — chỉ file
+    plan trỏ tới, không quét thư mục, không tính lại pHash cả kho (`media_plan.py ingest`, cờ RC.LIBRARY_AUTO_INGEST); (2) ghi
+    lần dùng (`video_da_dung`, như `assets.py mark-used`) cho ảnh kho gắn qua nguồn library (`asset_id` trong media) và ảnh
+    AI của tập (cờ RC.LIBRARY_MARK_USED). `find --exclude-used-days` và nguồn kho của rebalance đọc sổ này để không lặp ảnh
+    trên kênh. Lỗi chỉ in: video đã lên rồi. (Trước đây chỉ pipeline CL — creator_v2/motion/long/publish_long.py, #198.)"""
+    try:
+        from tools.long import asset_library as AL, media_plan as MP, rebalance_config as RC  # noqa: PLC0415
+        if not AL.manifest_path(ROOT).is_file():
+            return
+        if RC.LIBRARY_AUTO_INGEST:
+            try:
+                MP.cmd_ingest(row["id"], True, root=ROOT, row=row)   # ROOT + row của upload_long, không phải của media_plan
+            except BaseException as e:  # noqa: BLE001 -- nạp hỏng vẫn ghi lần dùng cho ảnh đã có trong kho
+                if isinstance(e, KeyboardInterrupt):
+                    raise
+                print(f"   !! nạp kho lỗi: {str(e)[:200]}")
+        if not RC.LIBRARY_MARK_USED:
+            return
+        res = AL.mark_plan_used(row, row["id"], public_day=str(row.get("day") or "")[:10] or None, root=ROOT)
+        print(f"   -> kho ảnh: ghi lần dùng {len(res['marked'])} tài sản"
+              + (f" ({len(res['not_in_library'])} file local chưa có trong kho)" if res["not_in_library"] else ""))
+    except Exception as e:  # noqa: BLE001
+        print(f"   !! ghi lần dùng kho ảnh lỗi: {str(e)[:200]}")
 
 
 def filter_only_ids(rows: list[dict], only: str) -> list[dict]:

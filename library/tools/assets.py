@@ -372,15 +372,28 @@ def _hashes(record: dict) -> list[str]:
     return [value] if isinstance(value, str) else (value or [])
 
 
-def near_match(hashes: list[str], records: list[dict], threshold: int, root: Path) -> dict | None:
+_PHASH_MEMO: dict[tuple, list[str]] = {}   # (đường dẫn, cỡ, mtime) -> pHash của bản ghi chưa có `phash` (nạp cả lô không tính lại)
+
+
+def near_match(hashes: list[str], records: list[dict], threshold: int, root: Path, compute_missing: bool = True) -> dict | None:
+    """`compute_missing=False`: bản ghi chưa có `phash` bị bỏ qua (không mở file cũ để tính) — nạp tự động lúc đăng không trả
+    chi phí tính lại cả kho; chạy `media_plan.py ingest <id> --backfill-phash --write` một lần để ghi hash cho bản ghi cũ."""
     for record in records:
         old = _hashes(record)
+        if not old and not compute_missing:
+            continue
         if not old:
             path = root / str(record.get("path") or "")
             if path.is_file():
-                try:
-                    old = media_phashes(path, record.get("kind", "img"), record.get("duration_s"))
-                except (OSError, ValueError, subprocess.SubprocessError):
+                st = path.stat()
+                memo = (str(path), st.st_size, st.st_mtime_ns)
+                if memo not in _PHASH_MEMO:
+                    try:
+                        _PHASH_MEMO[memo] = media_phashes(path, record.get("kind", "img"), record.get("duration_s"))
+                    except (OSError, ValueError, subprocess.SubprocessError):
+                        _PHASH_MEMO[memo] = []
+                old = _PHASH_MEMO[memo]
+                if not old:
                     continue
         if any((int(a, 16) ^ int(b, 16)).bit_count() <= threshold for a in hashes for b in old):
             return record
@@ -2100,6 +2113,7 @@ def add_asset(
     ai: bool | None = None,
     near_threshold: int = 8, allow_near: bool = False,
     reject_existing: bool = False,
+    compute_missing_phash: bool = True,
 ) -> dict:
     """Nhập 1 ảnh đã soát vào manifest; không copy/di chuyển file gốc.
 
@@ -2168,7 +2182,7 @@ def add_asset(
         raise NearDuplicateError(by_sha[sha]["asset_id"])
     hashes = media_phashes(src_res, kind, duration_s)
     if sha not in by_sha and not allow_near:
-        match = near_match(hashes, records, near_threshold, root)
+        match = near_match(hashes, records, near_threshold, root, compute_missing=compute_missing_phash)
         if match:
             raise NearDuplicateError(match["asset_id"])
 

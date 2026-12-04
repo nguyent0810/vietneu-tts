@@ -64,7 +64,7 @@ def gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
         elif length > RUN_WARN and role != "DATA":
             out.append(("warn", "vai_run", f"{length} beat liên tiếp vai {role} từ beat {beats[i]['b']}"))
     for src, i, length in _runs([str(b.get("source")) for b in beats]):
-        if length > SOURCE_RUN_WARN and src in ("pexels", "text", "hf", "public", "reuse"):
+        if length > SOURCE_RUN_WARN and src in ("pexels", "text", "hf", "public", "reuse", "library"):
             out.append(("warn", "nguon_run", f"{length} beat liên tiếp nguồn {src} từ beat {beats[i]['b']}"))
     # 3. câu factpack mang vai có người
     for b in beats:
@@ -86,7 +86,7 @@ def gates(row: dict, sl: dict) -> list[tuple[str, str, str]]:
         shares = M._mix_shares(row)
         q = sl.get("quota") or {}
         eff = q.get("effective")
-        target = ({"pexels": eff.get("pexels", 0), "ai": eff.get("ai", 0) + eff.get("reuse", 0), "hf": eff.get("hf", 0)}
+        target = ({"pexels": eff.get("pexels", 0), "ai": eff.get("ai", 0) + eff.get("reuse", 0) + eff.get("library", 0), "hf": eff.get("hf", 0)}
                   if isinstance(eff, dict) else q.get("target") or {})
         label = "mục tiêu hiệu lực" if isinstance(eff, dict) else "mục tiêu"
         for key, tk in (("Pexels", "pexels"), ("AI tĩnh", "ai"), ("cảnh HF", "hf")):
