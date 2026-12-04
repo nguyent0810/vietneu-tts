@@ -137,11 +137,11 @@ KEEP_ORDER = ("opening_or_clip_frame", "estab_chapter_first", "react", "char_fir
 # Chốt cuối cho mọi vai: reuse ảnh ESTAB gần nhất của chương (`("reuse", "estab")`) -> không có nhánh dừng.
 FALLBACK = {
     "ESTAB":    [("reuse", "pano"), ("pexels", "video"), ("public", "pdvideo"), ("public", "image")],
-    "CHAR":     [("reuse", "crop"), ("public", "image"), ("hf", "scene")],
-    "REACT":    [("reuse", "face"), ("reuse", "hold")],
-    "INSERT":   [("reuse", "detail"), ("pexels", "image"), ("public", "image")],
-    "SYMBOL":   [("pexels", "image"), ("public", "image"), ("hf", "scene"), ("reuse", "crop")],
-    "CALLBACK": [("reuse", "motif")],
+    "CHAR":     [("reuse", "crop"), ("reuse", "hold_move"), ("public", "image"), ("hf", "scene")],
+    "REACT":    [("reuse", "face"), ("reuse", "hold_move"), ("reuse", "hold")],
+    "INSERT":   [("reuse", "detail"), ("reuse", "hold_move"), ("pexels", "image"), ("public", "image")],
+    "SYMBOL":   [("pexels", "image"), ("public", "image"), ("hf", "scene"), ("reuse", "hold_move"), ("reuse", "crop")],
+    "CALLBACK": [("reuse", "motif"), ("reuse", "hold_move")],
     "PLACE":    [("pexels", "image"), ("public", "image"), ("reuse", "estab")],
     "BREATH":   [("pexels", "image"), ("public", "image"), ("reuse", "estab")],
 }
@@ -159,6 +159,46 @@ REUSE_CROPS = {
     "motif":  [[.5, .7, .55], [.3, .6, .6], [.7, .6, .6]],
 }
 REUSE_CAMS = ("pan_left", "push_in", "pan_right", "pull_out")
+
+# ---- reuse TRƯỚC cộng đồng cho vai cụ thể (PO 04/12; tập A3: stock/bảo tàng lệch nghĩa ở câu tả cảnh cụ thể) ----
+# CHỈ khi thiếu lượt AI (capacity ảnh < số beat thiếu ảnh; còn lượt thì beat xin ảnh AI mới như cũ, kết quả y như tắt cờ).
+# Beat thiếu ảnh có vai trong REUSE_FIRST_ROLES thử ảnh AI của CHÍNH tập (các mục reuse của FALLBACK, trừ hold/pano/estab)
+# TRƯỚC bảng COMMUNITY_FIRST. Chỉ đổi thứ tự so với cộng đồng: vai không có nguồn cộng đồng (REACT, CALLBACK, CHAR của FS)
+# vẫn xin AI trước rồi mới reuse như cũ. Mọi cổng cũ giữ nguyên (trần reuse, ≤ REUSE_MAX_USES, cách ≥ REUSE_MIN_GAP_LINES
+# câu, dHash lúc fill, cấm 0–40 s, SOURCE_RUN_MAX). `()` = tắt (thứ tự cũ: cộng đồng trước mọi vai).
+REUSE_FIRST_ROLES = ("CHAR", "REACT", "INSERT", "CALLBACK")
+# Vai trừu tượng (cộng đồng trước) nhưng câu TẢ VẬT/NGƯỜI CỤ THỂ — beat có cast, mô-típ, hoặc lời nhắc đạo cụ của bible —
+# cũng thử reuse trước. `()` = tắt.
+REUSE_FIRST_CONCRETE_ROLES = ("SYMBOL", "PLACE", "BREATH")
+REUSE_FIRST_CONCRETE_VIAS = (("reuse", "crop"), ("reuse", "hold_move"))
+# Từ điển "câu cụ thể" theo profile (Lead 04/12): beat vai CONCRETE_LEXICON_ROLES mà LỜI hoặc phần riêng của PROMPT ảnh
+# (grokbot/<key>/prompt.md) có một từ dưới đây thì coi là câu tả vật/nơi/người cụ thể -> reuse trước cộng đồng như INSERT.
+# "vi": khớp trên chữ còn dấu, biên từ; "en": từ tiếng Anh trong prompt (nhận cả số nhiều -s). Gắn tay `concrete: true|false`
+# trên beat thắng từ điển. Profile không có dòng = không dùng từ điển.
+CONCRETE_LEXICON_ROLES = ("SYMBOL",)
+CONCRETE_TERMS = {
+    "bud": {
+        "vi": ("chén", "bát", "mâm", "chạn", "bếp", "màn", "giường", "chăn", "gối", "đèn", "cửa", "cửa sổ", "phòng", "nhà",
+               "sân", "hiên", "bàn", "ghế", "chìa khoá", "chìa khóa", "áo", "tay", "con", "mẹ", "cha", "vợ", "chồng"),
+        "en": ("bowl", "kitchen", "mosquito net", "bed", "lamp", "door", "window", "room", "house", "key", "mother", "child"),
+    },
+}
+# Khung cắt theo HỘP CHỦ THỂ (tools/subject_box.py: mặt nạ Vision -> saliency, cache theo sha ảnh) thử trước REUSE_CROPS;
+# ảnh không có hộp (hoặc tắt cờ) dùng bảng REUSE_CROPS cũ. Zoom không nhỏ hơn REUSE_SUBJECT_MIN_ZOOM (cắt sâu hơn thì mềm).
+REUSE_SUBJECT_CROP = True
+REUSE_SUBJECT_MIN_ZOOM = .55
+REUSE_SUBJECT_MAX_ZOOM = .8
+REUSE_SUBJECT_MIN_EDGE = 720    # ảnh có cạnh ngắn < 720 px: không đo hộp (cắt cận sẽ vỡ) -> bảng cũ
+
+# ---- "giữ + đổi tư thế máy" (`reuse/hold_move`, PO 04/12) ----
+# Beat thiếu ảnh NGAY SAU một beat có ảnh AI gốc (cùng chương) giữ ảnh đó; máy đẩy qua các nấc zoom có dừng theo câu
+# (`pan.stops` của bridge — không tạo kiểu chuyển động mới). Tổng giây hai beat ≤ HOLD_MOVE_MAX_S, không nối hai lần giữ,
+# không trong 0–40 s, không trên clip/parallax. Không tính là một lượt dùng ảnh mới. 0 = tắt.
+HOLD_MOVE_MAX_S = 14.0          # ≤ visual_gates.HOLD_MOVING_MAX_S (15) và hyperframes_bridge.PAN_HOLD_MAX_S (20)
+HOLD_MOVE_ZOOMS = (1.0, 1.08, 1.16)   # nấc zoom: beat gốc, câu đầu beat giữ, cuối beat giữ (pan.stops nhận 1.0..1.6)
+HOLD_VIAS = ("hold", "hold_move")     # các kiểu giữ ảnh beat trước (không phải lượt dùng mới, không nối nhau)
+# Khoá trần được phép ghi đè cho MỘT tập (`media_plan.py rebalance <id> --cap pexels=.5`, hoặc `caps_override` trong shotlist)
+CAP_KEYS = ("pexels", "pexels_video", "stock_video_per_source", "public", "pdvideo", "hf", "text", "reuse")
 
 # Clip dự phòng (mục 4) cho beat động khi AI cạn; câu 1 không lấy video ngoài (dùng pano của ảnh mở bài).
 CLIP_FALLBACK_ORDER = ("pexels_video", "pdvideo", "pano", "parallax")
