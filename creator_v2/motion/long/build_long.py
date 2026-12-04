@@ -529,7 +529,37 @@ def _refuse_stale_voice(topic, chs, od: Path, only=None) -> None:
 #   1) build_long.py <topic> takes [N=3]      (venv vieneu)  -> tts/takes.json
 #   2) stt_takes.py <topic>                   (.venv-video, CUDA) -> tts/transcripts.json
 #   3) build_long.py <topic> pick             (venv vieneu)  -> tts/picks.json, rồi chạy lại `tts`
+def lines_stale(topic):
+    """Lý do chNN.json chưa dùng được cho TTS (thiếu, hoặc cũ hơn script.md), hoặc None khi ổn / không có script.md."""
+    sd = paths(topic)[0]
+    script, spec_path = sd / "script.md", sd / "spec.json"
+    if not script.exists() or not spec_path.exists():
+        return None
+    chapters = json.loads(spec_path.read_text(encoding="utf-8")).get("chapters") or []
+    files = [sd / f"{c}.json" for c in chapters]
+    missing = [f.name for f in files if not f.exists()]
+    if missing:
+        return f"thiếu {', '.join(missing)}"
+    newest = script.stat().st_mtime
+    old = [f.name for f in files if f.stat().st_mtime < newest]
+    return f"script.md mới hơn {', '.join(old)}" if old else None
+
+
+def ensure_lines(topic, runner=None):
+    """Chuỗi giọng (takes) chỉ đọc chNN.json: thiếu hoặc cũ hơn script.md thì sinh lại bằng script_lines.py trước (GH runner-robustness)."""
+    why = lines_stale(topic)
+    if not why:
+        return False
+    print(f"takes guard: {why} -> chạy script_lines.py {topic} trước", flush=True)
+    run = runner or (lambda cmd: subprocess.run(cmd, cwd=str(ROOT)).returncode)
+    rc = run([sys.executable, str(HERE / "script_lines.py"), topic])
+    if rc:
+        raise SystemExit(f"takes guard: script_lines.py {topic} lỗi (mã {rc}); sửa script.md rồi chạy lại takes")
+    return True
+
+
 def do_takes(topic, n=3, only=None):
+    ensure_lines(topic)
     spec, chs, od = load(topic)
     cache, rows, t0 = od / "tts", [], time.time()
     for name, ch in chs:

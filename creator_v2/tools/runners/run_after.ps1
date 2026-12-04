@@ -15,7 +15,8 @@ param(
   [int]$waitpid = 0,
   [int]$poll = 60,
   [string]$workdir = "",
-  [string]$python = ""
+  [string]$python = "",
+  [int]$first = 1
 )
 if (-not $waitlog -and $waitpid -le 0) {
   Write-Error "run_after: give -waitlog and/or -waitpid"
@@ -42,5 +43,6 @@ $pass = @{ name = $name; stepstr = $stepstr }
 if ($logdir) { $pass.logdir = $logdir }
 if ($workdir) { $pass.workdir = $workdir }
 if ($python) { $pass.python = $python }
+if ($first -gt 1) { $pass.first = $first }
 & (Join-Path $PSScriptRoot "run_seq.ps1") @pass
 exit $LASTEXITCODE
