@@ -1,14 +1,117 @@
 {
  "_doc": "Thư viện chặn nguồn cộng đồng (PO 02/12): QA/Lead thấy asset xấu thì THÊM vào đây (media_plan.py blocklist add), không duyệt tay từng bài. scope: all | fs | bud | bud_ancient. kind: query (cụm/từ trong truy vấn -> bỏ truy vấn), id (pexels:<id>, commons:File:..., aic:<id>... -> không dùng lại), caption (từ trong alt/tiêu đề/tag kết quả -> bỏ kết quả).",
  "entries": [
-  {"scope": "fs", "kind": "query", "value": "vietnam ocean waves", "why": "Pexels trả cờ Việt Nam (FS tập 2, 02/12)", "added": "2026-12-02"},
-  {"scope": "all", "kind": "query", "value": "paper notebook desk", "why": "Pexels video ra bàn tay cầm điếu thuốc (02/12)", "added": "2026-12-02"},
-  {"scope": "bud_ancient", "kind": "query", "value": "vietnam alley night lights", "why": "phố có cờ trong truyện Ấn Độ cổ (BUD A Xà Thế, 02/12)", "added": "2026-12-02"},
-  {"scope": "bud_ancient", "kind": "query", "value": "alley", "why": "phố/hẻm hiện đại trong thế giới cổ (02/12)", "added": "2026-12-02"},
-  {"scope": "bud_ancient", "kind": "query", "value": "street", "why": "phố hiện đại trong thế giới cổ (02/12)", "added": "2026-12-02"},
-  {"scope": "bud_ancient", "kind": "query", "value": "vietnam", "why": "truyện Ấn Độ cổ không lấy cảnh Việt Nam hiện đại (02/12)", "added": "2026-12-02"},
-  {"scope": "all", "kind": "caption", "value": "flag", "why": "cờ quốc gia lọt vào cảnh (02/12)", "added": "2026-12-02"},
-  {"scope": "all", "kind": "caption", "value": "cigarette", "why": "thuốc lá (02/12)", "added": "2026-12-02"},
-  {"scope": "all", "kind": "caption", "value": "smoking", "why": "thuốc lá (02/12)", "added": "2026-12-02"}
+  {
+   "scope": "fs",
+   "kind": "query",
+   "value": "vietnam ocean waves",
+   "why": "Pexels trả cờ Việt Nam (FS tập 2, 02/12)",
+   "added": "2026-12-02"
+  },
+  {
+   "scope": "all",
+   "kind": "query",
+   "value": "paper notebook desk",
+   "why": "Pexels video ra bàn tay cầm điếu thuốc (02/12)",
+   "added": "2026-12-02"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "query",
+   "value": "vietnam alley night lights",
+   "why": "phố có cờ trong truyện Ấn Độ cổ (BUD A Xà Thế, 02/12)",
+   "added": "2026-12-02"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "query",
+   "value": "alley",
+   "why": "phố/hẻm hiện đại trong thế giới cổ (02/12)",
+   "added": "2026-12-02"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "query",
+   "value": "street",
+   "why": "phố hiện đại trong thế giới cổ (02/12)",
+   "added": "2026-12-02"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "query",
+   "value": "vietnam",
+   "why": "truyện Ấn Độ cổ không lấy cảnh Việt Nam hiện đại (02/12)",
+   "added": "2026-12-02"
+  },
+  {
+   "scope": "all",
+   "kind": "caption",
+   "value": "flag",
+   "why": "cờ quốc gia lọt vào cảnh (02/12)",
+   "added": "2026-12-02"
+  },
+  {
+   "scope": "all",
+   "kind": "caption",
+   "value": "cigarette",
+   "why": "thuốc lá (02/12)",
+   "added": "2026-12-02"
+  },
+  {
+   "scope": "all",
+   "kind": "caption",
+   "value": "smoking",
+   "why": "thuốc lá (02/12)",
+   "added": "2026-12-02"
+  },
+  {
+   "scope": "fs",
+   "kind": "query",
+   "value": "vietnam traditional house exterior",
+   "why": "02/12 FS ep3: Pexels ra dây cờ đuôi nheo đỏ trên ban công",
+   "added": "2026-12-03"
+  },
+  {
+   "scope": "fs",
+   "kind": "query",
+   "value": "old wooden house courtyard tile roof no people",
+   "why": "03/12 FS ep3: Pexels ra ngõ làng Trung Quốc có chữ Hán trên tường + ô tô",
+   "added": "2026-12-03"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Sikh",
+   "why": "tôn giáo khác trên BUD (thử trần 04/12)",
+   "added": "2026-12-04"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Non-Buddhists",
+   "why": "tượng ngoại đạo (thử trần 04/12)",
+   "added": "2026-12-04"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "commons:File:HK 中環 Central 香港大會堂 City Hall High block building Exhibition Gallery art item 佛 Buddha painting July 2019 SSG 22.jpg",
+   "why": "ảnh chụp phòng triển lãm, lạc cảnh",
+   "added": "2026-12-04"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "commons:File:HK 中環 Central 香港大會堂 City Hall High block building Exhibition Gallery art item 佛 Buddha painting July 2019 SSG 52.jpg",
+   "why": "ảnh chụp phòng triển lãm, lạc cảnh",
+   "added": "2026-12-04"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "commons:File:Palace ladies by a lotus pond.png",
+   "why": "cung nữ, lạc nghĩa cảnh gia đình Việt",
+   "added": "2026-12-04"
+  }
  ]
 }
