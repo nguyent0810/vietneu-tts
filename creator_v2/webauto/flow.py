@@ -29,7 +29,8 @@ VIDEO_DONE = "flow-video-tile img[alt='Generated video thumbnail']"
 VIDEO_FAILED = "failed to generate"
 # 30/11/2026: Nano Banana Pro hết lượt trong ngày -> chat báo "You've reached your daily limit" và không ra ảnh
 # nào; cả 24 prompt còn lại FAIL. Gặp câu này thì đổi sang model dự phòng và làm lại đúng prompt đó.
-LIMIT_RE = re.compile(r"reached your (daily |usage )?limit", re.I)
+LIMIT_RE = re.compile(r"reached your (daily |usage )?limit|(daily|usage) limit (has been )?reached|"
+                      r"exceeded your (daily |usage )?(limit|quota)|not enough credits|out of credits", re.I)
 # Chủ kênh 30/11/2026: ảnh chỉ dùng Nano Banana Pro (chất lượng tốt nhất), không tự hạ model khi hết lượt.
 # Đổi model chỉ khi gọi rõ --fallback-model (tên đúng như panel Flow: "Nano Banana 2.1", "Nano Banana 2 Lite").
 IMAGE_FALLBACK_MODELS = ()
@@ -872,15 +873,68 @@ def download_video_tile(page, tile, out_path, quality="720p", timeout_s=180):
     return out_path
 
 
-def submit_agent_prompt(page, message):
-    """Type `message` into the agent chat box (replacing leftover text, keeping the attached ingredient)
-    and press Start generation."""
+class SubmitBlocked(RuntimeError):
+    """'Start generation' stayed disabled (nothing was sent, no credits spent). Safe to reload and retry."""
+
+
+SUBMIT_WAIT_S = 45
+
+
+def prompt_text(page):
+    """Text currently in the prompt box ('' when empty / not readable)."""
+    try:
+        return (page.locator(AGENT_BOX).first.inner_text() or "").strip()
+    except Exception:
+        return ""
+
+
+def frame_ready(page):
+    """The attached start frame chip finished loading (img decoded). True when no chip is expected/visible."""
+    try:
+        return bool(page.evaluate(
+            "() => { const i = document.querySelector(\"button[aria-label='Image ingredient'] img\");"
+            " return !i || (i.complete && i.naturalWidth > 0); }"))
+    except Exception:
+        return True
+
+
+def submit_diagnostics(page):
+    try:
+        return (f"prompt_chars={len(prompt_text(page))} frame_chip={page.locator(COMPOSER_FRAME).count()} "
+                f"frame_ready={frame_ready(page)} submit_buttons={page.locator(SUBMIT).count()}")
+    except Exception:
+        return "diagnostics unavailable"
+
+
+def submit_agent_prompt(page, message, wait_s=None):
+    """Type `message` into the prompt box and press Start generation.
+
+    Waits for the real preconditions instead of one blind click: the text is really in the box (the
+    editor can lose focus right after the frame upload, leaving the box empty and the button disabled),
+    the start frame finished loading, then the button enabled. A usage-limit message in the page raises
+    LimitReached; a button that stays disabled raises SubmitBlocked (nothing was sent)."""
+    wait_s = SUBMIT_WAIT_S if wait_s is None else wait_s
     box = page.locator(AGENT_BOX).first
-    box.click()
-    page.keyboard.press("Control+A")
-    page.keyboard.press("Delete")
-    page.keyboard.insert_text(message)
-    page.wait_for_selector(f"{SUBMIT}:not([disabled])", timeout=10000)
+    for _ in range(3):
+        box.click()
+        page.keyboard.press("Control+A")
+        page.keyboard.press("Delete")
+        page.keyboard.insert_text(message)
+        page.wait_for_timeout(500)
+        if prompt_text(page):
+            break
+    deadline = time.time() + wait_s
+    while True:
+        if limit_reached(page):
+            raise LimitReached("webauto flow: Flow reports the usage limit (no generation was started)")
+        if frame_ready(page) and page.locator(f"{SUBMIT}:not([disabled])").count() > 0:
+            break
+        if time.time() > deadline:
+            raise SubmitBlocked(f"Flow: Start generation stayed disabled for {wait_s}s ({submit_diagnostics(page)})")
+        if not prompt_text(page):  # emptied meanwhile (re-render): type it again
+            box.click()
+            page.keyboard.insert_text(message)
+        page.wait_for_timeout(1000)
     page.click(SUBMIT)
 
 
@@ -1145,6 +1199,38 @@ def resolve_model_info(model_str=None, duration=None):
     return "Omni 1.2 Flash", estimate_credits("Omni 1.2 Flash", dur), dur
 
 
+SHOT_RETRY_BACKOFF_S = (30, 60, 120)
+
+
+def save_fail_artifacts(page, out, name):
+    """fail_<name>.html / .png next to the clips (best effort)."""
+    try:
+        (Path(out) / f"fail_{name}.html").write_text(page.content(), encoding="utf-8")
+    except Exception:
+        pass
+    try:
+        page.screenshot(path=str(Path(out) / f"fail_{name}.png"), timeout=5000)
+    except Exception:
+        pass
+
+
+def generate_shot_with_retry(page, out, name, run, recover, backoff=SHOT_RETRY_BACKOFF_S):
+    """run() -> clips. On SubmitBlocked (nothing sent): save fail_<name>.png/.html, wait backoff[i],
+    recover() (reload + settings + start frame again) and retry; after the last wait, re-raise.
+    LimitReached propagates immediately."""
+    for attempt in range(len(backoff) + 1):
+        try:
+            return run()
+        except SubmitBlocked as e:
+            save_fail_artifacts(page, out, name)
+            if attempt == len(backoff):
+                raise
+            wait = backoff[attempt]
+            print(f"[shot] {name}: {e}; retry {attempt + 1}/{len(backoff)} after {wait}s (reload)", flush=True)
+            time.sleep(wait)
+            recover()
+
+
 def shots_generate(shots, out, ref=None, model="omni12", duration=None, ratio=None, res=None,
                    quality="1080p", timeout=None, headless=False, session=None,
                    strip_mark="crop", keep_raw=False, max_per_project=2, purpose="library",
@@ -1226,11 +1312,22 @@ def shots_generate(shots, out, ref=None, model="omni12", duration=None, ratio=No
                     )
                 print(f"[shot] {name}: start frame ref successfully attached -> {frame} (chip verified: True)")
 
+                def recover(name=name, frame=frame):
+                    page.reload()
+                    page.wait_for_selector(EDITOR, timeout=30000)
+                    apply_settings(page, "video", model_name, count=1, duration=dur, ratio=ratio, res=res)
+                    set_start_frame(page, Path(frame).resolve())
+                    if not verify_start_frame_chip(page):
+                        raise RuntimeError(f"UI failed to confirm start frame chip for shot '{name}' after reload")
+
                 try:
-                    got = generate_video(page, prompt, out, name, quality=quality,
-                                         timeout_s=timeout or 900, strip_mark=strip_mark,
-                                         keep_raw=keep_raw, duration=dur, ratio=ratio or "16:9",
-                                         has_frame=True)
+                    got = generate_shot_with_retry(
+                        page, out, name,
+                        lambda: generate_video(page, prompt, out, name, quality=quality,
+                                               timeout_s=timeout or 900, strip_mark=strip_mark,
+                                               keep_raw=keep_raw, duration=dur, ratio=ratio or "16:9",
+                                               has_frame=True),
+                        recover)
                     clips_in_project += len(got)
                 except TimeoutError as e:
                     (out / f"fail_{name}.html").write_text(page.content(), encoding="utf-8")
@@ -1431,7 +1528,11 @@ def _fallbacks(values):
 
 def _run_shots(a):
     shots = parse_shots_file(a.shots, a.ref)
-    shots_generate(shots, a.out, ref=a.ref, model=a.model, duration=a.duration, ratio=a.ratio, res=a.res,
-                   quality=a.quality, timeout=a.timeout, headless=a.headless, session=a.session,
-                   strip_mark=a.strip_mark, keep_raw=a.keep_raw, max_per_project=a.max_per_project,
-                   purpose=a.purpose, still_on_block=not a.no_still)
+    try:
+        shots_generate(shots, a.out, ref=a.ref, model=a.model, duration=a.duration, ratio=a.ratio, res=a.res,
+                       quality=a.quality, timeout=a.timeout, headless=a.headless, session=a.session,
+                       strip_mark=a.strip_mark, keep_raw=a.keep_raw, max_per_project=a.max_per_project,
+                       purpose=a.purpose, still_on_block=not a.no_still)
+    except LimitReached as e:
+        print(e, file=sys.stderr, flush=True)
+        raise SystemExit(LIMIT_EXIT)
