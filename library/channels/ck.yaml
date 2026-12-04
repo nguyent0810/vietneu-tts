@@ -16,5 +16,14 @@
     {"ten": "ck_short", "id": "ck_short", "dinh_dang": "short", "trang_thai": "active", "quyet_dinh": null}
   ],
   "cong": {"long": {"floor": {"ho_so": "mim_ck"}, "variety": true, "lint_html": true, "factcheck": true, "approved": true}, "short": {"preflight": true, "script_lint": true, "mix": {"max_chu_tron": 0.35}}},
-  "upload": {"duong": "factory", "pacing": [1, 90], "slot_short": ["07:00", "12:00", "17:30", "19:00", "22:00"]}
+  "upload": {"duong": "factory", "pacing": [1, 90], "slot_short": ["07:00", "12:00", "17:30", "19:00", "22:00"]},
+  "intel": {
+    "seeds": ["lãi suất", "giá vàng", "thuế thu nhập cá nhân", "bảo hiểm xã hội", "tiết kiệm", "tỷ giá", "lạm phát", "tài chính cá nhân"],
+    "niche_regex": ["(?i)lãi suất|giá vàng|tiết kiệm|thuế|bảo hiểm xã hội|bhxh|lạm phát|tỷ giá|tài chính cá nhân|quản lý tiền|thu nhập|lương hưu|ngân hàng|vay nợ"],
+    "deny_groups": ["tin_don", "ma_co_phieu", "khuyen_nghi_mua_ban"],
+    "competitors": {"fixed": [], "auto_discover": true, "discover_queries": ["tài chính cá nhân", "lãi suất tiết kiệm", "giá vàng", "quản lý tiền"]},
+    "feeds": ["fed_press_monetary", "bls_latest_rss", "sec_press_releases", "thanhnien_kinh_te", "wikipedia_pageviews", "google_trends_vn"],
+    "weights": {"V": 0.25, "A": 0.1, "S": 0.15, "W": 0.15, "T": 0.05, "N": 0.3, "C": 0.0},
+    "floors": {"ext_min_views": 2000}
+  }
 }

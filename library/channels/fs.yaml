@@ -669,5 +669,14 @@
       "chart_data": "cc_only",
       "map_labels": "cc_only"
     }
+  },
+  "intel": {
+    "seeds": ["phong thủy", "xem tuổi", "năm 2027", "xem ngày", "tử vi", "hợp tuổi", "mệnh", "phong thủy nhà ở", "tử vi 2027", "phong thủy tuổi hợp", "tết đinh mùi", "năm đinh mùi", "sao hạn 2027", "ngày tốt"],
+    "niche_regex": ["(?i)phong th[uủ]y|tử vi|tuổi (?:tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|tuất|hợi|hợp)|hợp tuổi|mệnh|ngũ hành|xem ngày|bát trạch|con giáp|năm 20\\d\\d|sinh năm|\\b(19|20)\\d\\d hợp|màu hợp|hướng nhà"],
+    "deny_groups": ["thien_tai", "tai_nan", "nguoi_chet", "chinh_tri", "toi_pham", "dich_benh", "tin_don", "doa_xui", "hua_tien", "chiem_tinh_tay"],
+    "competitors": {"fixed": [{"channel_id": "UCVBK2unmq0eiHTDVFatqbdA", "name": "Tử Vi Việt Nam"}], "auto_discover": true, "discover_queries": ["phong thủy", "tử vi 2027", "xem tuổi", "tâm linh việt nam"]},
+    "feeds": ["wikipedia_pageviews_vi", "google_trends_vn"],
+    "weights": {"V": 0.3, "A": 0.1, "S": 0.25, "W": 0.1, "T": 0.0, "N": 0.0, "C": 0.25},
+    "floors": {"ext_min_views": 2000, "hit_views": 10000, "stop_floor": 1000}
   }
 }
