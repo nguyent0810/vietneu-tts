@@ -121,3 +121,4 @@ tmp/
 library/assets/manifest.jsonl
 .playwright-mcp/
 /now
+creator_v2/gh516-test-*/
