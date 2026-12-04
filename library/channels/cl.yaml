@@ -16,5 +16,14 @@
     {"ten": "cl_short", "id": "cl_short", "dinh_dang": "short", "trang_thai": "active", "quyet_dinh": null}
   ],
   "cong": {"long": {"floor": {"ho_so": "cl"}, "variety": true, "lint_html": true, "factcheck": true, "approved": true}, "short": {"preflight": true, "script_lint": true, "mix": {"max_chu_tron": 0.35}}},
-  "upload": {"duong": "factory", "pacing": [180, 8], "slot_short": []}
+  "upload": {"duong": "factory", "pacing": [180, 8], "slot_short": []},
+  "intel": {
+    "seeds": ["ngoài đời thật", "vụ án", "trùm", "hồ sơ vụ án"],
+    "niche_regex": ["(?i)ngoài đời thật|vụ án|hình sự|bộ luật|tội phạm|tội danh|lừa đảo|trùm|hồ sơ|băng đảng|điều tra|phá án|tòa án|toà án|bản án"],
+    "deny_groups": ["dang_xet_xu", "nan_nhan_con_song", "vi_thanh_nien"],
+    "competitors": {"fixed": [], "auto_discover": true, "discover_queries": ["ngoài đời thật", "vụ án", "trùm", "hồ sơ vụ án"]},
+    "feeds": ["wikipedia_pageviews_vi", "wikipedia_pageviews", "google_trends_vn"],
+    "weights": {"V": 0.3, "A": 0.1, "S": 0.2, "W": 0.2, "T": 0.05, "N": 0.15, "C": 0.0},
+    "floors": {"ext_min_views": 2000}
+  }
 }

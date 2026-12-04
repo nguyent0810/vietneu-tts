@@ -617,5 +617,14 @@
       "chart_data": "cc_only",
       "map_labels": "cc_only"
     }
+  },
+  "intel": {
+    "seeds": ["lời phật dạy", "phật dạy", "kinh phật", "nghiệp", "buông bỏ", "phật pháp", "phật pháp ứng dụng", "kinh phật giảng giải", "chuyện tiền thân đức phật", "nghe pháp ngủ ngon"],
+    "niche_regex": ["(?i)phật|kinh|thiền|chùa|nghiệp|nhân quả|pháp|niệm|bồ tát|buông|tâm an|sân hận|giới|tu "],
+    "deny_groups": ["thien_tai", "tai_nan", "nguoi_chet", "chinh_tri", "toi_pham", "dich_benh", "tin_don", "doa_xui", "hua_tien", "drama_tu_si", "ton_giao_khac"],
+    "competitors": {"fixed": [{"channel_id": "UCzhBCBT_DFuxmL3GtB4A31g", "name": "Tịnh Tâm Nghe Pháp"}], "auto_discover": true, "discover_queries": ["lời phật dạy", "phật pháp", "chuyện phật giáo", "thiền sư"]},
+    "feeds": ["wikipedia_pageviews_vi", "google_trends_vn"],
+    "weights": {"V": 0.3, "A": 0.1, "S": 0.25, "W": 0.1, "T": 0.0, "N": 0.0, "C": 0.25},
+    "floors": {"ext_min_views": 2000, "hit_views": 10000}
   }
 }

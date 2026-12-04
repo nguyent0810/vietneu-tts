@@ -16,5 +16,14 @@
     {"ten": "mim_short", "id": "mim_short", "dinh_dang": "short", "trang_thai": "active", "quyet_dinh": null}
   ],
   "cong": {"long": {"floor": {"ho_so": "mim_ck"}, "variety": true, "lint_html": true, "factcheck": true, "approved": true}, "short": {"preflight": true, "script_lint": true, "mix": {"max_chu_tron": 0.35}}},
-  "upload": {"duong": "factory", "pacing": [1, 90], "slot_short": ["06:30", "11:30", "17:00", "19:00", "21:30"]}
+  "upload": {"duong": "factory", "pacing": [1, 90], "slot_short": ["06:30", "11:30", "17:00", "19:00", "21:30"]},
+  "intel": {
+    "seeds": ["ai", "trí tuệ nhân tạo", "chatgpt", "chip bán dẫn", "bảo mật", "robot", "openai", "nvidia"],
+    "niche_regex": ["(?i)\\bAI\\b|trí tuệ nhân tạo|chatgpt|gemini|openai|nvidia|mô hình ngôn ngữ|\\bLLM\\b|chip|bán dẫn|robot|công nghệ|bảo mật|dữ liệu"],
+    "deny_groups": ["tin_don"],
+    "competitors": {"fixed": [], "auto_discover": true, "discover_queries": ["trí tuệ nhân tạo", "ai giải thích", "công nghệ ai", "chip bán dẫn"]},
+    "feeds": ["hacker_news", "arxiv_cs_ai", "google_blog_rss", "nist_news_rss", "thanhnien_cong_nghe", "genk_tin_ict", "wikipedia_pageviews", "google_trends_vn"],
+    "weights": {"V": 0.25, "A": 0.1, "S": 0.15, "W": 0.15, "T": 0.05, "N": 0.3, "C": 0.0},
+    "floors": {"ext_min_views": 2000}
+  }
 }

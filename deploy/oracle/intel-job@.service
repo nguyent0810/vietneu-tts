@@ -1,0 +1,25 @@
+# MẪU unit HỆ THỐNG (chưa cài, chưa bật: T4 mới có install.sh và RUNBOOK; Lead tự cài sau khi PO duyệt).
+# Đặt tại /etc/systemd/system/intel-job@.service. Chạy một lệnh của intel dưới user Unix riêng `intel` (không sudo, plan 6.3):
+#   sudo systemctl start intel-job@selftest.service   ->   python -m intel selftest        (%i = tên lệnh)
+# Vì sao là unit hệ thống chứ không phải `systemctl --user`: ProtectSystem/ReadWritePaths/PrivateTmp cần mount namespace
+# (user unit báo 226/NAMESPACE trên Ubuntu 24.04) và network-online.target chỉ có ở systemd hệ thống.
+[Unit]
+Description=intel job %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=intel
+Group=intel
+# Bản clone thưa riêng của intel (plan mục 7.2), không dùng ~/vietneu-tts 15 GB của user ubuntu.
+WorkingDirectory=/home/intel/intel/repo
+EnvironmentFile=/home/intel/.config/intel/env
+ExecStart=/usr/bin/python3 -m intel %i
+TimeoutStartSec=30min
+Nice=10
+# Vệ sinh (plan mục 6.3): không leo quyền, hệ thống chỉ-đọc, chỉ ghi được thư mục dữ liệu (= INTEL_HOME trong env).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/home/intel/intel
+PrivateTmp=yes

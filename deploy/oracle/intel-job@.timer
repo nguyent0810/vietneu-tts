@@ -1,0 +1,13 @@
+# MẪU timer HỆ THỐNG cho intel-job@<lệnh>.service (chưa cài, chưa bật). Đặt tại /etc/systemd/system/intel-job@.timer.
+# Lịch thật từng job nằm ở plan mục 7.1 và do T4 chốt; dòng OnCalendar dưới đây chỉ minh hoạ cú pháp giờ Việt Nam
+# trên máy đặt múi giờ UTC.
+[Unit]
+Description=intel timer %i
+
+[Timer]
+OnCalendar=*-*-* 05:30:00 Asia/Ho_Chi_Minh
+RandomizedDelaySec=120
+Persistent=true
+
+[Install]
+WantedBy=timers.target
