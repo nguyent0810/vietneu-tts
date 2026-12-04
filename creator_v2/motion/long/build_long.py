@@ -62,6 +62,7 @@ import sfx_long  # noqa: E402
 import long_ambience as LAMB  # noqa: E402  (spec "ambience": lớp nền không gian dưới giọng + nhạc, trộn ở final)
 import chartdata  # noqa: E402
 import scene_params  # noqa: E402
+import autosplit  # noqa: E402
 import idcards  # noqa: E402
 import cine_auto  # noqa: E402
 import clip_sheet  # noqa: E402
@@ -681,7 +682,7 @@ def collect_html_lint(topic: str, only=None) -> list[str]:
             continue
         t = json.loads(tj.read_text(encoding="utf-8"))
         d = float(t["duration"])
-        scenes = plan(ch, word_lines(t, wav), d)
+        scenes = plan(ch, word_lines(t, wav), d, name)
         ec = spec.get("endcard", 0) if name == spec["chapters"][-1] else 0
         if ec:
             scenes.append({"type": "endcard", "t0": d, "t1": d + ec, "bg": spec.get("endcardBg"),
@@ -737,10 +738,23 @@ def assign_beats(sc: list[dict], ch: dict, lines: list[dict] | None = None) -> N
 
 
 # ---------------- kế hoạch cảnh ----------------
-def plan(ch: dict, lines: list[dict], dur: float) -> list[dict]:
+def aligned_source(ch: dict) -> list[dict]:
+    """Spec cảnh khớp chỉ số với kết quả plan() gần nhất (đã tính cảnh autosplit); chưa plan thì là ch["scenes"]."""
+    return ch.get("_aligned_scenes") or ch.get("scenes", [])
+
+
+def plan(ch: dict, lines: list[dict], dur: float, name: str | None = None) -> list[dict]:
     A = Anchors(lines)
+    # Cảnh dài hơn MAX_SHOT_S (giọng thật lâu hơn giờ ước lượng lúc viết bảng cắt) được tách tự động (autosplit.py).
+    # ch["scenes"] giữ nguyên (mọi lint khác đọc nó); danh sách đã tách đặt ở ch["_aligned_scenes"], khớp chỉ số với kết quả plan
+    # (dùng cho kinetic_style.apply qua aligned_source). Tính lại mỗi lần gọi từ spec gốc nên xác định và lặp lại không đổi.
+    new_specs, split_n = autosplit.apply(ch["scenes"], lines, dur, A)
+    ch["_aligned_scenes"] = new_specs
+    if split_n:
+        print(f"  autosplit {name or ch.get('title') or '?'}: {sum(split_n.values())} cảnh dài đã tách ("
+              + ", ".join(f"{k} {v}" for k, v in sorted(split_n.items())) + ")", flush=True)
     sc = []
-    for i, s in enumerate(ch["scenes"]):
+    for i, s in enumerate(new_specs):
         r = resolve({k: v for k, v in s.items() if k != "at"}, A)
         r["t0"] = 0.0 if i == 0 else A(s["at"])
         sc.append(r)
@@ -748,7 +762,7 @@ def plan(ch: dict, lines: list[dict], dur: float) -> list[dict]:
         r["t1"] = sc[i + 1]["t0"] if i + 1 < len(sc) else dur
         if r["t1"] <= r["t0"] + 0.6:
             if i + 1 < len(sc):     # lỗi nằm ở mốc "at" của cảnh SAU, không phải cảnh bị báo (retro 3 mục 13: "cảnh 0 (chapter) quá ngắn" ×3)
-                nxt = ch["scenes"][i + 1]
+                nxt = new_specs[i + 1]
                 why = (f" — cảnh {i + 1} ({nxt.get('type')}) neo at={nxt.get('at')!r} trùng mốc với cảnh {i}"
                        + (" (thẻ chương luôn bắt đầu ở 0): neo cảnh sau vào câu 1 hoặc một từ ≥ 0,6 s sau đầu câu 0" if i == 0 and r["type"] == "chapter" else ""))
             else:
@@ -1574,7 +1588,7 @@ def do_html(topic, only=None, allow_opening=False):
         t = json.loads((od / name / "timing.json").read_text(encoding="utf-8"))
         lines = word_lines(t, od / name / "voice.wav")
         try:
-            scenes = plan(ch, lines, d)
+            scenes = plan(ch, lines, d, name)
         except ValueError as exc:
             if "quá ngắn" not in str(exc):
                 raise
@@ -1593,13 +1607,13 @@ def do_html(topic, only=None, allow_opening=False):
         if not selected:
             continue
         if spec.get("kinetic_auto", not is_legacy_topic(topic)):
-            fx_dist, type_dist = kinetic_style.apply(topic, name, scenes, ch.get("scenes", []), lines,
+            fx_dist, type_dist = kinetic_style.apply(topic, name, scenes, aligned_source(ch), lines,
                                                      spec.get("look") or "classic")
             text_counts[0].update(fx_dist)
             text_counts[1].update(type_dist)
             print("  text fx:", json.dumps(dict(fx_dist), ensure_ascii=False, sort_keys=True), flush=True)
             print("  text style:", json.dumps(dict(type_dist), ensure_ascii=False, sort_keys=True), flush=True)
-            warning = kinetic_style.distribution_warning(scenes, ch.get("scenes", []), fx_dist)
+            warning = kinetic_style.distribution_warning(scenes, aligned_source(ch), fx_dist)
             if warning:
                 print("  ! WARNING text effects:", warning, flush=True)
         ec = spec.get("endcard", 0) if name == spec["chapters"][-1] else 0
