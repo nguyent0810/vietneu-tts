@@ -35,6 +35,9 @@ LIMIT_RE = re.compile(r"reached your (daily |usage )?limit", re.I)
 IMAGE_FALLBACK_MODELS = ()
 
 
+LIMIT_EXIT = 75   # distinct exit code: model usage limit hit and --wait-limit 0 (chains: scripts/ai_images.py reacts)
+
+
 class LimitReached(SystemExit):
     """Model ảnh hết lượt (ngày / gói): dừng cả lô, không đánh FAIL từng prompt còn lại."""
 # 30/11/2026: Flow chặn clip mở đầu Nguyễn Trãi ("might violate our policies") ba lần dù prompt vô hại.
@@ -1406,10 +1409,18 @@ def _run_generate(a):
             return
         except LimitReached as e:
             if time.time() + a.limit_poll * 60 > deadline:
-                raise
+                _exit_limit(e, prompts, a)
             # trình duyệt đã đóng (generate thoát khỏi with); chờ rồi chạy lại: ảnh đã có được bỏ qua
             print(f"{e}\nchờ {a.limit_poll} phút rồi thử lại...", flush=True)
             time.sleep(a.limit_poll * 60)
+
+
+def _exit_limit(e, prompts, a):
+    """Usage limit with no waiting left: print the stems still without an image and exit LIMIT_EXIT (not 1)."""
+    todo, _ = pending_prompts(prompts, a.out) if a.mode == "image" else (prompts, [])
+    print(e, file=sys.stderr, flush=True)
+    print("LIMIT_MISSING: " + " ".join(stem for stem, _ in todo), flush=True)
+    raise SystemExit(LIMIT_EXIT)
 
 
 def _fallbacks(values):

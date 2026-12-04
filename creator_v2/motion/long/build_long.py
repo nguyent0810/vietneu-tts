@@ -53,6 +53,7 @@ BLD.ANCHORS |= {"sumAt", "zeroAt", "titleAt", "hAt", "countAt", "hitAt", "typeAt
                 "truthAt", "sealAt", "litAt"}   # lab.js qr/flap (12/10/2026)      # mốc riêng của cảnh video dài (breadth/basket theme chart; strikeAt: fx strike)
 BLD.ANCHOR_LISTS |= {"flips", "readAt"}
 import floor  # noqa: E402
+import ai_remap  # noqa: E402  (khe AI hết hạn mức -> ảnh stk, data/long/<t>/ai_remap.json)
 import branch_gate  # noqa: E402
 import long_output as LO  # noqa: E402  (ghi nguyên tử + manifest final, GH-170)
 import lint_html  # noqa: E402
@@ -259,6 +260,7 @@ def load(topic):
     SAY_EXACT.clear()
     for k, v in (spec.get("say") or {}).items():   # "=Di": khớp ĐÚNG hoa/thường (tránh "di cư" thành "Đi cư")
         (SAY_EXACT.__setitem__(k[1:], v) if k.startswith("=") else SAY.__setitem__(k.lower(), v))
+    ai_remap.apply_loaded(topic, spec, chs, od)   # trước strip: ảnh stk không còn bị coi là AI
     strip_ai_illustration_labels(spec, chs, od)
     return spec, chs, od
 

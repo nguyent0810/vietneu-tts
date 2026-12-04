@@ -16,6 +16,7 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import variety  # noqa: E402
+import ai_remap  # noqa: E402
 
 
 def music_credit(music):
@@ -97,6 +98,9 @@ def toned_note(spec, m) -> str:
     return f" · {TONED_NOTE}" if spec.get("tone") and isinstance(m, dict) and m.get("toned") else ""
 
 
+EXT_STOCK = {"EXT:pexels:": "Pexels", "EXT:pixabay:": "Pixabay"}
+
+
 def mim_lines(spec, meta, chapters, used, vids, music, od):
     """Kênh MIM / CK: nguồn gốc (không phải Wikipedia), ảnh CC BY ghi đủ tác giả + giấy phép + link trang Commons, ghi tên
     người quay clip; kênh CK thêm nguồn dữ liệu biểu đồ (giấy phép Vnstock yêu cầu trích dẫn công cụ)."""
@@ -107,7 +111,8 @@ def mim_lines(spec, meta, chapters, used, vids, music, od):
          "Lời dẫn là bản viết mới dựa trên các nguồn trên; câu có nhãn TRÍCH DỊCH là bản dịch tiếng Việt của nguyên văn.",
          "Hình ảnh/video có nhãn MINH HỌA hoặc MÔ PHỎNG chỉ để minh họa, không phải tư liệu gốc của sự kiện."]
     if used:
-        L += ["", "🖼 ẢNH (Wikimedia Commons)"]
+        L += ["", "🖼 ẢNH (Wikimedia Commons" + "".join(", " + n for p, n in EXT_STOCK.items()
+                                              if any(str(spec["imgs"][k]).startswith(p) for k in used)) + ")"]
     pd = 0
     for k in sorted(used):
         f = spec["imgs"][k]
@@ -119,6 +124,10 @@ def mim_lines(spec, meta, chapters, used, vids, music, od):
             continue
         by = re.sub(r"\s*\d\d:\d\d, .*UTC\)", "", m["artist"].split("\n")[0]).strip() or "không rõ tác giả"
         by = re.sub(r"^(.+?)\1$", r"\1", by).replace("Unknown author", "không rõ tác giả")   # Commons hay lặp "Unknown author"
+        stock = next((n for p, n in EXT_STOCK.items() if str(f).startswith(p)), None)
+        if stock:   # ảnh Pexels / Pixabay (thay ảnh AI khi hết hạn mức): link trang gốc, không phải Commons
+            L.append(f"• {(m.get('title') or 'Ảnh ' + stock)[:60].strip()} — {by[:40].strip()} — {m['license']} — {m.get('page') or 'https://www.' + stock.lower() + '.com'}")
+            continue
         name = re.sub(r"\s*\(\d{6,}\)|\.(jpe?g|png|tif)$", "", f[5:], flags=re.I)[:80].strip()
         page = quote(f.replace(" ", "_"), safe=":()',")
         L.append(f"• {name} — {by[:40].strip()} — {m['license']}{toned_note(spec, m)} {_lic_url(m['license'])} — "
@@ -273,9 +282,12 @@ def main(topic, shrink=0):
     if shrink:   # mô tả quá dài (video nhiều ảnh): bỏ tên ảnh, ghi tác giả đầy đủ + số ảnh theo từng giấy phép (CC cần tác giả và giấy phép)
         meta["credit_by_len"] = max(16, 44 - 8 * shrink)
     used, music, chapters, t, vids = set(), [], [], 0.0, set()
+    remap = ai_remap.active(topic, od)   # khe AI đã đổi sang ảnh stk (hết hạn mức Flow)
+    ai_remap.remap_spec(spec, [], remap, od)
     mim = spec.get("channel") in FOOTER          # kênh MIM / CK: mô tả kiểu "nguồn gốc"
     for c in spec["chapters"]:
         ch = json.loads((sd / f"{c}.json").read_text(encoding="utf-8"))
+        ai_remap.remap_spec({}, [(c, ch)], remap, od)
         for s in ch["scenes"]:
             for k in (s.get("img"), s.get("bg"), (s.get("a") or {}).get("img"), (s.get("b") or {}).get("img"), *[q.get("img") for q in s.get("pins") or []]):
                 if k:
