@@ -206,6 +206,18 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   ảnh bảo tàng/Commons (BUD cổ: CHAR được dùng tranh/phù điêu Ajanta, Gandhara), pdvideo trong trần loại; 0–40 s chỉ
   nguồn có chuyển động thật. Chỉ beat còn thiếu mới cần AI (`todo`). `fill` không tìm được asset hợp thì trả beat về AI
   (nếu còn lượt) và ghi `community_miss`. `--priority ai_first` = thứ tự cũ.
+- **Reuse trước cộng đồng cho vai cụ thể (PO 04/12) — CHỈ khi thiếu lượt AI** (capacity ảnh < số beat thiếu ảnh; còn
+  lượt thì vẽ mới như cũ, lượt AI trống được trả lại cho beat reuse-trước): CHAR / REACT / INSERT / CALLBACK (và
+  SYMBOL/PLACE/BREATH có cast, mô-típ, lời nhắc đạo cụ của bible; SYMBOL có từ trong `CONCRETE_TERMS[profile]` ở lời hoặc
+  prompt ảnh — hiện chỉ `bud`; gắn tay `concrete: true|false` trên beat thắng từ điển) thử ảnh AI của CHÍNH tập trước Pexels/bảo tàng;
+  khung cắt theo hộp chủ thể (`tools/subject_box.py`, cache), không có hộp thì bảng `REUSE_CROPS`. Cổng cũ giữ nguyên
+  (trần reuse .20, ≤ 3 lần/ảnh, cách ≥ 8 câu, dHash, cấm 0–40 s, ≤ 3 beat liền cùng nguồn). Tắt: `REUSE_FIRST_ROLES = ()`.
+- **Giữ + đổi tư thế máy (`reuse/hold_move`):** beat thiếu ảnh ngay sau một beat có ảnh AI gốc giữ ảnh đó, máy đẩy qua
+  các nấc zoom có dừng theo câu (`pan.stops`); tổng ≤ 14 s (`HOLD_MOVE_MAX_S`, 0 = tắt), không nối hai lần giữ, không 0–40 s.
+  Báo cáo đếm ở dòng "giữ + đổi tư thế máy" và `rebalance.hold_move`.
+- **Trần riêng một tập:** `rebalance <id> --cap pexels=.5 --cap public=.4 --write` lưu `caps_override` trong shotlist (các
+  lần rebalance/fill sau tự dùng; `--cap reset` bỏ). Không đổi `CAPS_SET`. Chạm trần thì thử nâng cho tập đó, xem
+  `look_sheet`/QA: đạt thì giữ, xấu đi thì `--cap reset`. Báo cáo in "trần đang dùng" + nguồn.
 - Bài AI thấp vẫn tự render + đăng. Vòng học thay cho duyệt: thấy asset cộng đồng xấu (cờ, thuốc lá, phố hiện đại trong
   truyện cổ, chữ giả) thì `media_plan.py blocklist add <all|fs|bud|bud_ancient> "<query | pexels:id>" --why "..."`
   (`library/media_blocklist.json`, đọc bởi chọn Pexels/Commons/pdvideo).

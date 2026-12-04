@@ -72,7 +72,7 @@ def test_community_first_mac_dinh_lay_nguon_cong_dong_truoc_ai_chi_lap_phan_thie
     rb = out["rebalance"]
     com = [b for b in out["beats"] if b.get("community")]
     assert rb["priority"] == "community_first" and rb["community"] == len(com) > 0
-    assert rb["ai_needed"] == rb["demand"] - rb["community"] and rb["images_to_make"] == rb["ai_needed"]
+    assert rb["ai_needed"] == rb["demand"] - rb["community"] - rb["reuse_first"] and rb["images_to_make"] == rb["ai_needed"]
     assert {b["role"] for b in com} >= {"CHAR"}                        # BUD cổ: CHAR nhận tranh/phù điêu bảo tàng
     assert all(b["source"] in ("pexels", "public") for b in com)
     assert not [b for b in com if b["role"] in ("REACT", "CALLBACK")]   # mặt người / mô-típ riêng: vẫn AI
@@ -137,7 +137,7 @@ def _check_caps(out, profile="fs"):
 def test_khong_loai_nao_vuot_tran_va_khong_chuoi_qua_3_beat_ha():
     sl = make_sl(chapters=4, per=20)
     out = S.rebalance(sl, have=have_most(sl), capacity={"images": 2, "clips": 0}, profile="fs")
-    assert not out["rebalance"]["over_cap"] and out["rebalance"]["demoted"] + out["rebalance"]["community"] >= 15
+    assert not out["rebalance"]["over_cap"] and out["rebalance"]["demoted"] + out["rebalance"]["community"] + out["rebalance"]["reuse_first"] >= 15
     _check_caps(out)
     seq = [b["source"] for b in out["beats"]]
     dem = [b.get("source_plan") != b["source"] for b in out["beats"]]

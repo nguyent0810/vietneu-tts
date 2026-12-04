@@ -498,11 +498,29 @@ def _cat(src: str) -> str:
     return "ai" if src in AI_SOURCES else src
 
 
-def _caps_for(profile: str) -> dict:
+def _caps_for(profile: str, override: dict | None = None) -> dict:
+    """Trần của profile (RC.CAPS_SET) + ghi đè riêng một tập (`override`, đã qua `caps_override`)."""
     caps = dict(REBALANCE_CAPS.get(profile) or REBALANCE_CAPS["fs"])
     if profile.startswith("bud") and not RC.BUD_CHAR_MAY_USE_MUSEUM:
         caps["reuse"] = max(caps["reuse"], RC.REUSE_CAP_NO_MUSEUM)
+    caps.update(override or {})
     return caps
+
+
+def caps_override(raw) -> dict:
+    """Kiểm trần ghi đè của một tập: {khoá trong RC.CAP_KEYS: tỉ lệ giây 0..1}. Sai -> ValueError (không âm thầm bỏ qua)."""
+    if not raw:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError("caps_override phải là object {nguồn: tỉ lệ}")
+    out = {}
+    for k, v in raw.items():
+        if k not in RC.CAP_KEYS:
+            raise ValueError(f"caps_override: khoá lạ {k!r} (có: {', '.join(RC.CAP_KEYS)})")
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= float(v) <= 1:
+            raise ValueError(f"caps_override: {k}={v!r} phải là tỉ lệ 0..1")
+        out[k] = round(float(v), 4)
+    return dict(sorted(out.items()))
 
 
 class _Ctx:
@@ -524,6 +542,26 @@ class _Ctx:
         for b in beats:   # lần dùng gốc: ảnh beat có file hiện ở câu đầu beat
             if b["source"] in AI_SOURCES and beat_image(b) in have:
                 self.uses.setdefault(beat_image(b), []).append((b["lines"][0], None))
+        self.box_of = None            # callable(tên ảnh) -> [x, y, w, h] 0..1 | None (hộp chủ thể; None = bảng REUSE_CROPS)
+        self.clip_beats: set = set()  # beat khung đầu clip (không giữ + đổi tư thế trên clip)
+        self.bible_props: list[str] = []
+        self._props: dict[int, frozenset] = {}
+        self._terms: dict[int, frozenset] = {}
+        self.prompts: dict[str, str] = {}   # {ai_bNNN: phần riêng của prompt ảnh} (media_plan.beat_prompts)
+
+    def terms(self, b) -> frozenset:
+        """Từ cụ thể của RC.CONCRETE_TERMS trong lời + prompt ảnh của beat."""
+        if b["b"] not in self._terms:
+            raw = " ".join(self.script[n - 1] for n in b["lines"] if 0 < n <= len(self.script))
+            self._terms[b["b"]] = frozenset(concrete_terms(self.profile, raw, self.prompts.get(beat_image(b), "")))
+        return self._terms[b["b"]]
+
+    def props(self, b) -> frozenset:
+        """Đạo cụ của bible được nhắc trong lời beat (tín hiệu "câu tả vật cụ thể")."""
+        if b["b"] not in self._props:
+            raw = " ".join(self.script[n - 1] for n in b["lines"] if 0 < n <= len(self.script))
+            self._props[b["b"]] = frozenset(p for p in self.bible_props if has_prop(raw, p))
+        return self._props[b["b"]]
 
     def text(self, b) -> str:
         return " ".join(plain(self.script[n - 1]) for n in b["lines"] if 0 < n <= len(self.script))
@@ -544,8 +582,9 @@ class _Ctx:
         if cat == "public" and via == "pdvideo":
             self.secs["pdvideo"] += hold
 
-    def makes_run(self, i: int, src: str) -> bool:
-        seq = [b["source"] for b in self.beats]
+    def makes_run(self, i: int, src: str, also=frozenset()) -> bool:
+        """`also`: beat (số b) coi như đã mang nguồn `src` (chỗ để dành cho beat sẽ nhận nguồn đó ở lượt sau)."""
+        seq = [src if b["b"] in also else b["source"] for b in self.beats]
         seq[i] = src
         lo = i
         while lo > 0 and seq[lo - 1] == src:
@@ -562,8 +601,28 @@ class _Ctx:
                 and all(c != crop for _, c in used))
 
 
+def subject_crops(box, kind: str) -> list[list[float]]:
+    """Hộp chủ thể [x, y, w, h] (0..1) -> khung cắt [fx, fy, zoom] của `_frame_local_image`: `face` lấy phần trên hộp,
+    `detail` phần dưới, còn lại (crop/motif) trọn chủ thể; hai độ rộng (sát, lùi). `estab` là cảnh rộng -> không cắt theo hộp.
+    Zoom kẹp trong REUSE_SUBJECT_MIN_ZOOM..MAX_ZOOM. Tất định."""
+    if kind == "estab" or not (isinstance(box, (list, tuple)) and len(box) == 4):
+        return []
+    x, y, w, h = (float(v) for v in box)
+    cx = x + w / 2
+    cy, need = {"face": (y + .25 * h, max(w, .5 * h)), "detail": (y + .75 * h, max(w, .5 * h))}.get(kind, (y + h / 2, max(w, h)))
+    out: list[list[float]] = []
+    for pad in (1.15, 1.4):
+        z = min(RC.REUSE_SUBJECT_MAX_ZOOM, max(RC.REUSE_SUBJECT_MIN_ZOOM, need * pad))
+        fx, fy = ((c - z / 2) / (1 - z) for c in (cx, cy))
+        crop = [round(min(1.0, max(0.0, fx)), 3), round(min(1.0, max(0.0, fy)), 3), round(z, 3)]
+        if crop not in out:
+            out.append(crop)
+    return out
+
+
 def _crop_for(ctx: _Ctx, name: str, line: int, kind: str):
-    for crop in RC.REUSE_CROPS.get(kind, RC.REUSE_CROPS["crop"]):
+    box = ctx.box_of(name) if RC.REUSE_SUBJECT_CROP and ctx.box_of is not None else None
+    for crop in subject_crops(box, kind) + list(RC.REUSE_CROPS.get(kind, RC.REUSE_CROPS["crop"])):
         if ctx.reuse_ok(name, line, crop):
             return crop
     return None
@@ -577,6 +636,10 @@ def pick_reuse(ctx: _Ctx, b: dict, via: str) -> dict | None:
              "motif": ("CALLBACK", "INSERT"), "estab": ("ESTAB",)}.get(via, ("ESTAB",))
     tiers = []
     pool = [o for o in ctx.beats if o is not b and o["source"] in AI_SOURCES and beat_image(o) in ctx.have]
+    if via in ("crop", "detail", "motif") and ctx.props(b):   # câu nhắc đạo cụ của bible: ảnh của câu cùng đạo cụ trước
+        tiers.append([o for o in pool if ctx.props(o) & ctx.props(b)])
+    if via == "crop" and b["role"] in RC.CONCRETE_LEXICON_ROLES and ctx.terms(b):   # câu cụ thể theo từ điển: ảnh cùng từ trước
+        tiers.append([o for o in pool if ctx.terms(o) & ctx.terms(b)])
     if via in ("crop", "face") and cast:
         tiers.append([o for o in pool if set(o.get("cast") or []) & cast and o["role"] in roles])
     if via == "motif" and b.get("motif"):
@@ -626,13 +689,28 @@ def _option(ctx: _Ctx, i: int, b: dict, src: str, via: str) -> tuple[dict | None
     if src == "reuse":
         if via == "hold":
             prev = ctx.beats[i - 1] if i > 0 else None
-            if prev and prev.get("via") == "hold":
+            if prev and prev.get("via") in RC.HOLD_VIAS:
                 return None, "reuse/hold: beat trước cũng đang giữ ảnh (không nối hai lần giữ)"
             if not prev or prev["role"] == "CHAPTER" or float(prev.get("hold_s") or 0) + hold > RC.REACT_HOLD_MAX_S:
                 return None, f"reuse/hold: tổng > {RC.REACT_HOLD_MAX_S:.0f} s hoặc không có beat trước"
             if not (prev["source"] in AI_SOURCES and beat_image(prev) in ctx.have) and not prev.get("reuse_of"):
                 return None, "reuse/hold: beat trước không có ảnh"
             got["reuse_of"] = prev.get("reuse_of") or beat_image(prev)
+        elif via == "hold_move":
+            prev = ctx.beats[i - 1] if i > 0 else None
+            nxt = ctx.beats[i + 1] if i + 1 < len(ctx.beats) else None
+            if RC.HOLD_MOVE_MAX_S <= 0:
+                return None, "reuse/hold_move: tắt (HOLD_MOVE_MAX_S = 0)"
+            if not prev or prev["role"] == "CHAPTER" or ctx.start[prev["b"]] < RC.OPENING_S:
+                return None, f"reuse/hold_move: không có beat trước cùng chương ngoài 0–{RC.OPENING_S:.0f} s"
+            if prev.get("via") in RC.HOLD_VIAS or (nxt and nxt.get("via") in RC.HOLD_VIAS):
+                return None, "reuse/hold_move: beat liền kề đang giữ ảnh (không nối hai lần giữ)"
+            if (prev["source"] != "ai" or beat_image(prev) not in ctx.have or prev["b"] in ctx.clip_beats
+                    or prev.get("motion")):
+                return None, "reuse/hold_move: beat trước không có ảnh AI gốc (hoặc là clip/parallax)"
+            if float(prev.get("hold_s") or 0) + hold > RC.HOLD_MOVE_MAX_S:
+                return None, f"reuse/hold_move: tổng giữ > {RC.HOLD_MOVE_MAX_S:.0f} s"
+            got["reuse_of"] = beat_image(prev)
         elif via == "pano":
             pair = _pick_pano(ctx, b)
             if not pair:
@@ -644,6 +722,46 @@ def _option(ctx: _Ctx, i: int, b: dict, src: str, via: str) -> tuple[dict | None
                 return None, f"reuse/{via}: hết ảnh hợp lệ (≤ {RC.REUSE_MAX_USES} lần, cách ≥ {RC.REUSE_MIN_GAP_LINES} câu)"
             got.update(r)
     return got, ""
+
+
+def _note_use(ctx: _Ctx, b: dict, got: dict) -> None:
+    """Ghi lượt dùng ảnh của một lần gán reuse (giữ ảnh beat trước — HOLD_VIAS — không phải lượt dùng mới)."""
+    for name in [got.get("reuse_of"), *(got.get("pano_of") or [])]:
+        if name and got.get("via") not in RC.HOLD_VIAS:
+            ctx.uses.setdefault(name, []).append((b["lines"][0], got.get("crop") if got.get("reuse_of") == name else "pano"))
+
+
+def concrete_terms(profile: str, text: str, prompt: str = "") -> list[str]:
+    """Từ chỉ vật/nơi/người cụ thể (RC.CONCRETE_TERMS[profile]) có trong lời (tiếng Việt CÒN dấu, biên từ — "bát" không khớp
+    "bất") hoặc trong phần riêng của prompt ảnh (tiếng Việt như trên + từ tiếng Anh, biên từ, không phân hoa thường)."""
+    lex = RC.CONCRETE_TERMS.get(profile) or {}
+    vi = unicodedata.normalize("NFC", plain(text) + " \n " + (prompt or "")).lower()
+    out = [t for t in lex.get("vi", ()) if re.search(rf"(?<!\w){re.escape(unicodedata.normalize('NFC', t))}(?!\w)", vi)]
+    en = (prompt or "").lower()
+    out += [t for t in lex.get("en", ()) if re.search(rf"(?<![a-z]){re.escape(t)}s?(?![a-z])", en)]
+    return out
+
+
+def concrete_beat(ctx: _Ctx, b: dict) -> bool:
+    """Câu tả vật/người cụ thể ở vai trừu tượng. `concrete: true|false` gắn tay trong shotlist thắng mọi thứ; không có thì:
+    beat có cast, mô-típ, lời nhắc đạo cụ của bible; riêng vai RC.CONCRETE_LEXICON_ROLES (SYMBOL) còn xét từ điển
+    RC.CONCRETE_TERMS trên lời + prompt ảnh của beat (bộ phân vai xếp câu tả cảnh không đại từ, vd "hai chiếc chén úp trên
+    chạn", vào SYMBOL)."""
+    if isinstance(b.get("concrete"), bool):
+        return b["concrete"]
+    if b.get("cast") or b.get("motif") or ctx.props(b):
+        return True
+    return b["role"] in RC.CONCRETE_LEXICON_ROLES and bool(ctx.terms(b))
+
+
+def _reuse_first_options(ctx: _Ctx, b: dict) -> list[tuple[str, str]]:
+    """Mục reuse thử TRƯỚC nguồn cộng đồng (PO 04/12): vai RC.REUSE_FIRST_ROLES lấy các mục reuse trong FALLBACK của vai
+    (trừ hold/pano/estab — không phải ảnh đúng cảnh); câu cụ thể ở vai trừu tượng lấy RC.REUSE_FIRST_CONCRETE_VIAS."""
+    if b["role"] in RC.REUSE_FIRST_ROLES:
+        return [(s, v) for s, v in FALLBACK.get(b["role"], []) if s == "reuse" and v not in ("hold", "pano", "estab")]
+    if b["role"] in RC.REUSE_FIRST_CONCRETE_ROLES and concrete_beat(ctx, b):
+        return list(RC.REUSE_FIRST_CONCRETE_VIAS)
+    return []
 
 
 def _keep_rank(b: dict, ctx: _Ctx, estab_first: set, char_first: set, clip_beats: set) -> int:
@@ -757,7 +875,8 @@ def _memory_groups(ctx: _Ctx, beats: list[dict], demand_ids: set, clip_beats, fi
 
 def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str] | None = None,
               clips: dict | None = None, keep: dict | None = None, promote: bool = False, priority: str | None = None,
-              look: dict | None = None, frozen_lines=None) -> dict:
+              look: dict | None = None, frozen_lines=None, caps: dict | None = None, box_of=None,
+              prompts: dict | None = None) -> dict:
     """Hàm thuần (không mạng, không đĩa). Mặc định (RC.PRIORITY = community_first, PO 02/12): beat chưa có ảnh thử NGUỒN
     CỘNG ĐỒNG trước (COMMUNITY_FIRST theo vai, trong trần loại, luật thế giới, cổng mở bài); chỉ beat còn thiếu mới cần AI,
     giữ AI theo KEEP_ORDER tới hết capacity, phần còn lại đi FALLBACK theo vai. `priority="ai_first"` = thứ tự cũ.
@@ -771,9 +890,20 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
     look     sl["look"] khi tập bật lớp vibe (look PR 2): đạo diễn chọn khối ký ức 2–3 beat tư liệu theo lời (§4.5), ghi
              `b["memory"]` + `look.memory`. None -> y như trước. Chỉ profile RC.MEMORY_PROFILES (bud_ancient: không).
     frozen_lines câu đã có media được bảo vệ (Pexels đã gắn/đóng băng, clip, lock): không vào khối ký ức.
+    caps     trần ghi đè riêng tập này ({"pexels": .5, ...}, khoá RC.CAP_KEYS). None -> lấy `sl["caps_override"]` (được giữ
+             qua mọi lần ghi lại); `{}` -> bỏ ghi đè, về trần profile. Trần hiệu lực + nguồn của nó ghi ở
+             `rebalance.caps` / `rebalance.caps_source`.
+    box_of   callable(tên ảnh) -> hộp chủ thể [x, y, w, h] 0..1 | None: khung cắt reuse theo chủ thể (không có -> REUSE_CROPS).
+    prompts  {ai_bNNN: phần riêng của prompt ảnh} — thêm tín hiệu "câu cụ thể" cho SYMBOL (RC.CONCRETE_TERMS).
+    CHỈ KHI THIẾU LƯỢT AI (capacity ảnh < số beat thiếu ảnh): vai trong RC.REUSE_FIRST_ROLES (và câu tả vật/người cụ thể ở
+    vai trừu tượng) thử reuse ảnh AI của tập TRƯỚC cộng đồng; lượt AI còn trống sau đó được trả lại cho các beat reuse-trước
+    (hạng giữ cao trước) -> reuse-trước không bao giờ làm giảm số ảnh AI mới. Đủ lượt AI -> y như tắt cờ.
     Luôn tính từ `source_plan` nên cùng đầu vào cho JSON y hệt. Không cần cân (đủ lượt, không thiếu clip) -> trả bản sao y nguyên."""
     have = {str(x) for x in have}
-    caps = _caps_for(profile)
+    caps_arg = caps   # tham số gốc (None = không truyền --cap); `caps` bên dưới là trần đang dùng
+    over = caps_override(sl.get("caps_override") if caps_arg is None else caps_arg)
+    over_from = None if not over else ("shotlist.caps_override" if caps_arg is None else "tham số caps (--cap)")
+    caps = _caps_for(profile, over)
     capacity = {"images": max(0, int((capacity or {}).get("images", 0))), "clips": max(0, int((capacity or {}).get("clips", 0)))}
     out = copy.deepcopy(sl)
     beats = [b for b in out.get("beats", []) if b.get("lines")]
@@ -788,6 +918,9 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
         if b["b"] in keep and prev.get("source") != b["source_plan"]:
             fixed[b["b"]] = prev
     ctx = _Ctx(beats, have, profile, caps, script)
+    ctx.box_of = box_of
+    ctx.prompts = {str(k): str(v) for k, v in (prompts or {}).items()}
+    ctx.bible_props = [str(p) for p in (out.get("bible") or {}).get("props") or []]
     beat_of_line = {n: b for b in beats for n in b["lines"]}
     clip_beats: dict[int, str] = {}
     for line, clip in sorted(((int(k), str(v)) for k, v in (clips or {}).items() if str(k).isdigit()), key=lambda x: x[0]):
@@ -801,7 +934,17 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
         raise ValueError(f"priority lạ {priority!r} (community_first | ai_first)")
     enough_ai = len(demand) <= capacity["images"] if priority == "ai_first" else not demand
     if enough_ai and len(missing_clips) <= capacity["clips"] and not fixed and not sl.get("rebalance") and look is None:
-        return copy.deepcopy(sl)
+        same = copy.deepcopy(sl)
+        if caps_arg is not None:   # không cần cân nhưng trần riêng tập vẫn được ghi nhớ cho lần sau
+            same.pop("caps_override", None)
+            if over:
+                same["caps_override"] = over
+        return same
+    ctx.clip_beats = set(clip_beats)
+    if over:
+        out["caps_override"] = over
+    else:
+        out.pop("caps_override", None)
     plan_q = quota([{**b, "source": b["source_plan"]} for b in beats])["actual"]
     # hạng giữ AI
     estab_first, char_first, seen_estab, seen_cast = set(), set(), set(), {}
@@ -821,12 +964,13 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
         if b["b"] in fixed:
             b.update({k: v for k, v in fixed[b["b"]].items()})
             for name in [b.get("reuse_of"), *(b.get("pano_of") or [])]:
-                if name and b.get("via") != "hold":   # giữ ảnh beat trước không phải một lần dùng mới
+                if name and b.get("via") not in RC.HOLD_VIAS:   # giữ ảnh beat trước không phải một lần dùng mới
                     ctx.uses.setdefault(name, []).append((b["lines"][0], b.get("crop") if b.get("reuse_of") == name else "pano"))
         if b["b"] not in demand_ids:
             ctx.add(_cat(b["source"]), b.get("via"), float(b.get("hold_s") or 0))
     by_role: dict[str, Counter] = {}
     community: list[int] = []
+    reuse_first: list[int] = []
     if look is not None:   # lượt 0 (look PR 2): khối ký ức theo lời, trước nguồn cộng đồng thường
         mem = []
         groups = (_memory_groups(ctx, beats, demand_ids, clip_beats, fixed, set(frozen_lines or ()))
@@ -840,20 +984,60 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
                 community.append(b["b"])
             mem.append({"id": gid, "beats": [b["b"] for b, _ in grp]})
         out.setdefault("look", copy.deepcopy(look))["memory"] = mem
+    # reuse trước cộng đồng không được ăn phần trần reuse của beat KHÔNG có nguồn cộng đồng (REACT, CALLBACK, CHAR của FS,
+    # beat đã `community_miss`...) mà bảng FALLBACK của vai mở đầu bằng reuse: để dành đủ giây cho chúng (ước lượng trên:
+    # tính cả beat rồi sẽ được giữ AI khi còn lượt) và không xếp reuse sát chúng thành chuỗi > SOURCE_RUN_MAX; beat có nguồn
+    # cộng đồng thì nhường.
+    reserved = {b["b"]: float(b.get("hold_s") or 0) for b in demand
+                if not b.get("memory") and ctx.start[b["b"]] >= RC.OPENING_S   # 0–40 s cấm reuse; ký ức đi public
+                and (FALLBACK.get(b["role"]) or [("", "")])[0][0] == "reuse" and not _community_options(ctx, b, clip_beats)}
+    reuse_reserve = sum(reserved.values())
+    short_ai = capacity["images"] < len(demand)   # reuse trước cộng đồng CHỈ khi thiếu lượt AI (Lead 04/12: còn lượt thì vẽ mới)
     if priority == "community_first":   # lượt 1: nguồn cộng đồng trước, theo thời gian
         for i, b in enumerate(beats):
             if b["b"] not in demand_ids or b.get("memory"):
                 continue
-            for src, via in _community_options(ctx, b, clip_beats):
+            copts = _community_options(ctx, b, clip_beats)
+            for src, via in (_reuse_first_options(ctx, b) if copts and short_ai else []) + copts:
+                if src == "reuse" and (not ctx.share_ok("reuse", via, float(b.get("hold_s") or 0) + reuse_reserve)
+                                       or ctx.makes_run(i, "reuse", also=reserved)):   # không chắn chuỗi ≤ 3 của các beat đó
+                    continue   # phần trần reuse còn lại để dành cho beat không có nguồn cộng đồng -> beat này đi cộng đồng
                 got, _why = _option(ctx, i, b, src, via)
-                if got:
-                    b.update(got); b["community"] = True
+                if not got:
+                    continue
+                b.update(got)
+                ctx.add(_cat(src), via, float(b.get("hold_s") or 0))
+                if src == "reuse":   # PO 04/12: ảnh AI của chính tập trước nguồn cộng đồng (vai/câu cụ thể)
+                    _note_use(ctx, b, got)
+                    b["demoted"] = (f"reuse trước cộng đồng (PO 04/12) -> reuse/{via}; lúc fill không gắn được thì đi tiếp "
+                                    "bảng thay thế của vai")
+                    by_role.setdefault(b["role"], Counter())[f"reuse/{via} (reuse trước)"] += 1
+                    reuse_first.append(b["b"])
+                else:
+                    b["community"] = True
                     b["demoted"] = f"cộng đồng trước (PO 02/12) -> {src}/{via}; không có asset hợp thì fill trả về AI"
-                    ctx.add(_cat(src), via, float(b.get("hold_s") or 0))
                     by_role.setdefault(b["role"], Counter())[f"{src}/{via} (cộng đồng trước)"] += 1
                     community.append(b["b"])
-                    break
-    rest = [b for b in demand if b["b"] not in set(community)]
+                break
+    # Lượt AI còn trống (reuse-trước đã lấy bớt beat): trả beat reuse-trước về AI, hạng giữ cao trước -> dùng hết lượt AI.
+    spare = capacity["images"] - (len(demand) - len(community) - len(reuse_first))
+    if spare > 0 and reuse_first:
+        back = sorted((beats[ctx.idx[n]] for n in reuse_first), key=lambda b: (rank[b["b"]], b["b"]))[:spare]
+        for b in back:
+            hold, via = float(b.get("hold_s") or 0), b["via"]
+            ctx.secs["reuse"] -= hold
+            if via not in RC.HOLD_VIAS and (b["lines"][0], b.get("crop")) in ctx.uses.get(b.get("reuse_of"), []):
+                ctx.uses[b["reuse_of"]].remove((b["lines"][0], b.get("crop")))
+            c = by_role[b["role"]]
+            c[f"reuse/{via} (reuse trước)"] -= 1
+            by_role[b["role"]] = +c
+            if not by_role[b["role"]]:
+                del by_role[b["role"]]
+            for k in _REBAL_FIELDS:
+                b.pop(k, None)
+            b["source"] = b["source_plan"]
+            reuse_first.remove(b["b"])
+    rest = [b for b in demand if b["b"] not in set(community) | set(reuse_first)]
     ai_needed_s = sum(float(b.get("hold_s") or 0) for b in rest)
     order = sorted(rest, key=lambda b: (rank[b["b"]], -float(b.get("hold_s") or 0) if rank[b["b"]] == 4 else 0.0, b["b"]))
     kept = {b["b"] for b in order[:capacity["images"]]}
@@ -879,9 +1063,7 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
             b["demoted"] = "AI cạn nhưng không nguồn thay nào vừa trần/luật -> vẫn cần ảnh AI (degraded); " + "; ".join(skipped[-3:])
             continue
         b.update(got)
-        for name in [got.get("reuse_of"), *(got.get("pano_of") or [])]:
-            if name and got.get("via") != "hold":
-                ctx.uses.setdefault(name, []).append((b["lines"][0], got.get("crop") if got.get("reuse_of") == name else "pano"))
+        _note_use(ctx, b, got)
         ctx.add(_cat(b["source"]), b.get("via"), float(b.get("hold_s") or 0))
         b["demoted"] = (f"AI cạn: hạng {b['keep_rank']} ngoài {capacity['images']} ảnh còn lượt -> {b['source']}/{b['via']}"
                         + (f" (bỏ: {'; '.join(skipped)})" if skipped else ""))
@@ -898,7 +1080,9 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
         motion["required"] = math.ceil(ctx.total / RC.SECONDS_PER_MOTION_SCENE)
         planned = len(clip_beats) + sum(1 for b in beats if b.get("via") in ("pano", "video", "pdvideo") and b["b"] not in clip_beats)
         short = max(0, motion["required"] - planned)
+        moved = {b["reuse_of"] for b in beats if b.get("via") == "hold_move"}   # ảnh đang được giữ + đổi tư thế: không parallax
         base = [b for b in beats if b["b"] not in clip_beats and b["source"] in AI_SOURCES and beat_image(b) in have
+                and beat_image(b) not in moved
                 and ctx.start[b["b"]] >= RC.OPENING_S and float(b.get("hold_s") or 0) >= RC.PARALLAX_MIN_HOLD_S]
         for k in range(short):   # ESTAB giữa bài trước; hết ESTAB thì ảnh có chủ thể (CHAR/PLACE/BREATH/INSERT) để tách lớp
             target = ctx.total * (k + 1) / (short + 1)
@@ -921,6 +1105,8 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
     out["quota"] = quota(beats, effective)
     out["rebalance"] = {
         "capacity": capacity, "profile": profile, "caps": caps, "priority": priority,
+        "caps_source": {"set": RC.CAPS_SET, "profile": profile, "override": over, "override_from": over_from},
+        "reuse_first": len(reuse_first), "hold_move": sum(1 for b in beats if b.get("via") == "hold_move"),
         "community": len(community), "ai_needed": len(rest), "ai_needed_share": round(ai_needed_s / ctx.total, 4),
         "ai_slack": max(0, capacity["images"] - len(rest)),
         "demand": len(demand), "kept": [b["b"] for b in order[:capacity["images"]]],   # thứ tự ưu tiên tạo
@@ -940,9 +1126,18 @@ def rebalance_report(sl: dict) -> list[str]:
         return []
     caps = rb.get("caps") or {}
     out = [f"  cân lại ({rb['profile']}, {rb.get('priority', 'ai_first')}, capacity ảnh {rb['capacity']['images']} / clip "
-           f"{rb['capacity']['clips']}): beat thiếu ảnh {rb['demand']}, cộng đồng nhận {rb.get('community', 0)}, "
+           f"{rb['capacity']['clips']}): beat thiếu ảnh {rb['demand']}, reuse trước cộng đồng {rb.get('reuse_first', 0)}, "
+           f"cộng đồng nhận {rb.get('community', 0)}, "
            f"còn cần AI {rb.get('ai_needed', rb['demand'])} ({rb.get('ai_needed_share', 0):.0%} giây), giữ AI {len(rb['kept'])}, "
            f"hạ {rb['demoted']}, còn phải tạo {rb['images_to_make']} ảnh"]
+    cs = rb.get("caps_source") or {}
+    if cs:
+        over = cs.get("override") or {}
+        out.append(f"  trần đang dùng: bộ {cs.get('set')} / profile {cs.get('profile')}"
+                   + (" + ghi đè riêng tập (" + cs.get("override_from", "?") + "): "
+                      + ", ".join(f"{k}={v:.0%}" for k, v in over.items()) if over else " (không ghi đè riêng tập)"))
+    if "hold_move" in rb:
+        out.append(f"  giữ + đổi tư thế máy (hold_move): {rb['hold_move']} beat")
     keys = ["ai", "flow", "pexels", "public", "hf", "reuse", "text", "chapter"]
     out.append("  nguồn (giây) kế hoạch/hiệu lực/trần: " + " · ".join(
         f"{k} {rb['before'].get(k, 0):.0%}/{rb['after'].get(k, 0):.0%}" + (f"/{caps[k]:.0%}" if k in caps else "") for k in keys))
