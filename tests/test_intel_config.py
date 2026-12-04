@@ -74,7 +74,10 @@ def test_fs_bud_niche_regex_is_the_one_hf_brief_uses():
 
 def test_feeds_are_known_sources_with_tos_ok():
     """Plan 2.3: bản đầu chỉ bật nguồn `ok`; nguồn pending/blocked/chưa soát không được nằm trong hồ sơ."""
-    sources = {s["id"]: s for s in json.loads((V2_TREND / "sources.json").read_text(encoding="utf-8-sig"))}
+    from intel.sources import registry
+    v2 = {s["id"]: s for s in json.loads((V2_TREND / "sources.json").read_text(encoding="utf-8-sig"))}
+    sources = registry.feeds()                  # T2: sổ nguồn = V2 + intel/data/sources.json
+    assert set(v2) < set(sources) and all(sources[key] == value for key, value in v2.items())
     for kenh, cfg in config.load_all().items():
         for feed in cfg.feeds:
             assert feed in sources, (kenh, feed)
@@ -84,10 +87,15 @@ def test_feeds_are_known_sources_with_tos_ok():
 def test_deny_groups_resolve_or_fail_closed():
     groups = json.loads((V2_TREND / "deny.json").read_text(encoding="utf-8-sig"))["groups"]
     configs = config.load_all()
-    # Nhóm đã có định nghĩa ở V2 (FS/BUD dùng đủ 9 nhóm); nhóm còn lại T2 phải định nghĩa trong intel/data/deny.json.
+    # Nhóm đã có định nghĩa ở V2 (FS/BUD dùng đủ 9 nhóm); 11 nhóm còn lại T2 định nghĩa trong intel/data/deny.json.
+    from intel import deny
+    assert set(deny.groups()) == set(groups) | set(config.data_file("deny")["groups"])
+    for cfg in configs.values():
+        assert set(config.deny_terms(cfg, deny.groups())) == set(cfg.deny_groups)
     pending_t2 = {"chiem_tinh_tay", "drama_tu_si", "ton_giao_khac", "sau_1858", "tranh_chap_lanh_tho", "ky_thi_vung_mien",
                   "dang_xet_xu", "nan_nhan_con_song", "vi_thanh_nien", "ma_co_phieu", "khuyen_nghi_mua_ban"}
     used = {name for cfg in configs.values() for name in cfg.deny_groups}
+    assert pending_t2 == set(config.data_file("deny")["groups"])
     assert used <= set(groups) | pending_t2 and set(groups) <= set(configs["fs"].deny_groups) and set(groups) <= set(configs["bud"].deny_groups)
     with pytest.raises(config.ConfigError, match="chưa có từ khoá"):
         config.deny_terms(configs["fs"], groups)                               # chiem_tinh_tay chưa định nghĩa -> dừng, không bỏ qua
@@ -100,7 +108,8 @@ def test_deny_groups_resolve_or_fail_closed():
 def test_competitor_ids_are_well_formed():
     fs, vsd = config.load("fs"), config.load("vsd")
     assert fs.competitors.fixed == ({"channel_id": "UCVBK2unmq0eiHTDVFatqbdA", "name": "Tử Vi Việt Nam"},)
-    assert vsd.competitors.fixed[0]["handle"] == "@bandosuviet08"             # UC id chưa có: T2 dò bằng channels.list forHandle
+    assert vsd.competitors.fixed[0]["handle"] == "@bandosuviet08"
+    assert vsd.competitors.fixed[0]["channel_id"] == "UCh0yW3_8EFL9xjN1c0nXf7w"       # T2 xác minh trên trang kênh công khai 04/12
     assert config.load("cl").competitors.fixed == ()
     both = block("fs")
     both["competitors"]["fixed"] = [{"channel_id": "UCVBK2unmq0eiHTDVFatqbdA", "handle": "@tuvivietnam", "name": "Tử Vi Việt Nam"}]

@@ -1,0 +1,311 @@
+{
+ "_ghi_chu": "Nguồn của intel NGOÀI creator_v2/factory/trend/sources.json (file đó vẫn là gốc cho các feed đã audit ở V2). `feeds` cùng khuôn với file V2; chỉ nguồn tos_status = ok mới được quét. `blocked` là quyết định điều khoản/robots, không tự mở. Soát ngày 04/12/2026 (ticket 175).",
+ "endpoints": {
+  "yt_api": {
+   "name": "YouTube Data API v3 (dữ liệu công khai, API key)",
+   "url": "https://www.googleapis.com/youtube/v3",
+   "tos_status": "ok",
+   "tos_url": "https://developers.google.com/youtube/terms/api-services-terms-of-service",
+   "tos_note": "API chính thức; cần khoá $INTEL_YT_API_KEY của project GCP riêng. Chưa có khoá thì nguồn tự tắt. Mọi lượt gọi ghi sổ quota trước (intel/quota.py)."
+  },
+  "yt_rss": {
+   "name": "RSS kênh YouTube",
+   "url": "https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}",
+   "tos_status": "blocked",
+   "tos_url": "https://www.youtube.com/robots.txt",
+   "tos_note": "robots.txt của youtube.com (đọc 04/12/2026) có 'Disallow: /feeds/videos.xml' cho User-agent: *. Luật plan 2.5 là tôn trọng robots nên nguồn này TẮT; phát hiện video mới đi đường playlistItems.list (1 đơn vị/kênh). Parser vẫn có và có test, để dùng nếu PO quyết khác."
+  },
+  "suggest": {
+   "name": "Gợi ý tìm kiếm YouTube",
+   "url": "https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=vi&gl=VN&q={q}",
+   "tos_status": "ok",
+   "tos_url": "",
+   "tos_note": "Endpoint không chính thức, không có điều khoản riêng, không có robots.txt (404 ngày 04/12). Plan 2.1 cho dùng với giới hạn tự đặt: <= 300 truy vấn/ngày, >= 2 giây/truy vấn; hf_brief.py:296 đã dùng cùng endpoint. Hỏng thì bỏ tín hiệu S. PO nên xác nhận lại."
+  },
+  "calendar": {
+   "name": "Lịch âm + sự kiện tất định",
+   "url": "",
+   "tos_status": "ok",
+   "tos_url": "",
+   "tos_note": "Tính bằng fs_calendar/amlich.py + intel/data/calendar_events.json, không gọi mạng."
+  }
+ },
+ "feeds": [
+  {
+   "id": "thanhnien_phap_luat",
+   "name": "Báo Thanh Niên - Pháp luật RSS",
+   "url": "https://thanhnien.vn/rss/thoi-su/phap-luat.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Thanh Niên",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://thanhnien.vn/rss.html",
+   "tos_status": "ok",
+   "tos_note": "Trang RSS của báo (thanhnien.vn/rss.html, đọc 04/12/2026): RSS cho bạn đọc; 'Khi sử dụng lại các tin lấy từ Báo Thanh Niên, bạn phải ghi rõ nguồn'. robots.txt: Allow /, chỉ cấm /tim-kiem.htm. Cùng trang điều khoản với thanhnien_kinh_te/thanhnien_cong_nghe (đã ok ở V2, thử nội bộ): chỉ lưu tiêu đề + URL + tóm tắt <= 300 ký tự, không đăng lại nội dung.",
+   "role": "article",
+   "reviewed": "2026-12-04",
+   "trial": "internal",
+   "rate_limit": "<= 1 req/feed/3h; GET có điều kiện; User-Agent có liên hệ"
+  },
+  {
+   "id": "thanhnien_van_hoa",
+   "name": "Báo Thanh Niên - Văn hoá RSS",
+   "url": "https://thanhnien.vn/rss/van-hoa.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Thanh Niên",
+   "channels": [
+    "VSD"
+   ],
+   "is_primary": false,
+   "tos_url": "https://thanhnien.vn/rss.html",
+   "tos_status": "ok",
+   "tos_note": "Trang RSS của báo (thanhnien.vn/rss.html, đọc 04/12/2026): RSS cho bạn đọc; 'Khi sử dụng lại các tin lấy từ Báo Thanh Niên, bạn phải ghi rõ nguồn'. robots.txt: Allow /, chỉ cấm /tim-kiem.htm. Cùng trang điều khoản với thanhnien_kinh_te/thanhnien_cong_nghe (đã ok ở V2, thử nội bộ): chỉ lưu tiêu đề + URL + tóm tắt <= 300 ký tự, không đăng lại nội dung.",
+   "role": "article",
+   "reviewed": "2026-12-04",
+   "trial": "internal",
+   "rate_limit": "<= 1 req/feed/3h; GET có điều kiện; User-Agent có liên hệ"
+  },
+  {
+   "id": "vtcnews_phap_luat",
+   "name": "VTC News - Pháp luật RSS",
+   "url": "https://vtcnews.vn/rss/phap-luat.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "VTC",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://vtcnews.vn",
+   "tos_status": "pending",
+   "tos_note": "robots.txt (04/12): Allow /, không cấm /rss. KHÔNG tìm thấy trang điều khoản RSS (vtcnews.vn/rss.html trả 404) nên chưa có căn cứ cho phép dùng lại: chờ Lead/PO soát.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "znews_phap_luat",
+   "name": "Znews - Pháp luật RSS",
+   "url": "https://znews.vn/rss/phap-luat.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Znews",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://znews.vn",
+   "tos_status": "pending",
+   "tos_note": "robots.txt (04/12): Allow / (cấm /*.html? và trang tìm kiếm). Không tìm thấy trang điều khoản RSS (znews.vn/rss.html trả 404): chờ soát.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "tienphong_phap_luat",
+   "name": "Tiền Phong - Pháp luật RSS",
+   "url": "https://tienphong.vn/rss/phap-luat-12.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Tiền Phong",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://tienphong.vn/rss.html",
+   "tos_status": "pending",
+   "tos_note": "Trang tienphong.vn/rss.html (04/12) chỉ liệt kê feed, không nêu điều khoản dùng lại; robots.txt trả về dạng nén chưa đọc được: chờ soát.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "vietnamnet_phap_luat",
+   "name": "VietNamNet - Pháp luật RSS",
+   "url": "https://vietnamnet.vn/rss/phap-luat.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "VietNamNet",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://vietnamnet.vn/rss",
+   "tos_status": "pending",
+   "tos_note": "Cùng chủ báo với vietnamnet_kinh_doanh (pending ở V2); feed nặng ~1,1 MB (plan 2.3). Chưa soát.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "nld_phap_luat",
+   "name": "Người Lao Động - Pháp luật RSS",
+   "url": "https://nld.com.vn/rss/phap-luat.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Tuổi Trẻ",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://nld.com.vn/rss.htm",
+   "tos_status": "blocked",
+   "tos_note": "Trang nld.com.vn/rss.htm (04/12) là trang RSS của Báo điện tử Tuổi Trẻ, feed chuyển sang tuoitre.vn/nld/rss/…; Tuổi Trẻ đã bị đánh blocked ở đợt audit V2 nên nguồn này theo cùng quyết định. nld.com.vn/robots.txt trả 404.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "vnexpress_phap_luat",
+   "name": "VnExpress - Pháp luật RSS",
+   "url": "https://vnexpress.net/rss/phap-luat.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "VnExpress (FPT)",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://vnexpress.net/rss",
+   "tos_status": "blocked",
+   "tos_note": "Cùng chủ báo với vnexpress_kinh_doanh (blocked ở V2).",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "tuoitre_phap_luat",
+   "name": "Tuổi Trẻ - Pháp luật RSS",
+   "url": "https://tuoitre.vn/rss/phap-luat.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Tuổi Trẻ",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://tuoitre.vn/rss.htm",
+   "tos_status": "blocked",
+   "tos_note": "Cùng chủ báo với tuoitre_kinh_doanh (blocked ở V2).",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "dantri_phap_luat",
+   "name": "Dân Trí - Pháp luật RSS",
+   "url": "https://dantri.com.vn/rss/phap-luat.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Dân Trí",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://dantri.com.vn/rss.htm",
+   "tos_status": "blocked",
+   "tos_note": "Cùng chủ báo với dantri_kinh_doanh (blocked ở V2).",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "laodong_phap_luat",
+   "name": "Lao Động - Pháp luật RSS",
+   "url": "https://laodong.vn/rss/phap-luat.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Lao Động",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://laodong.vn",
+   "tos_status": "pending",
+   "tos_note": "Hỏng kỹ thuật: 04/12 từ Oracle trả trang HTML 177 byte thay vì RSS (plan 2.3). Chưa soát điều khoản.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "plo_home",
+   "name": "Pháp Luật TP.HCM RSS",
+   "url": "https://plo.vn/rss/home.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Pháp Luật TP.HCM",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://plo.vn",
+   "tos_status": "pending",
+   "tos_note": "Sai URL: 404 ngày 04/12 (plan 2.3). Chưa tìm URL đúng, chưa soát.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "baophapluat_home",
+   "name": "Báo Pháp luật Việt Nam RSS",
+   "url": "https://baophapluat.vn/rss/home.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Báo Pháp luật Việt Nam",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://baophapluat.vn",
+   "tos_status": "pending",
+   "tos_note": "Sai URL: 404 ngày 04/12 (plan 2.3). Chưa soát.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "vov_phap_luat",
+   "name": "VOV - Pháp luật RSS",
+   "url": "https://vov.vn/rss/phap-luat.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "VOV",
+   "channels": [
+    "CL"
+   ],
+   "is_primary": false,
+   "tos_url": "https://vov.vn",
+   "tos_status": "blocked",
+   "tos_note": "Máy chủ trả 403 cho client tự động (04/12, plan 2.3): coi là từ chối, không lách.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "phatgiao_org_vn",
+   "name": "Phật giáo (phatgiao.org.vn) RSS",
+   "url": "https://phatgiao.org.vn/rss/trang-chu.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Giáo hội Phật giáo Việt Nam",
+   "channels": [
+    "BUD"
+   ],
+   "is_primary": false,
+   "tos_url": "https://phatgiao.org.vn",
+   "tos_status": "blocked",
+   "tos_note": "Máy chủ trả 403 cho client tự động (04/12, plan 2.3): coi là từ chối, không lách.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  },
+  {
+   "id": "giacngo_home",
+   "name": "Giác Ngộ RSS",
+   "url": "https://giacngo.vn/rss/home.rss",
+   "kind": "rss",
+   "lang": "vi",
+   "owner_group": "Giác Ngộ",
+   "channels": [
+    "BUD"
+   ],
+   "is_primary": false,
+   "tos_url": "https://giacngo.vn",
+   "tos_status": "pending",
+   "tos_note": "Không kết nối được từ Oracle ngày 04/12 (plan 2.3). Chưa soát điều khoản.",
+   "role": "article",
+   "reviewed": "2026-12-04"
+  }
+ ]
+}

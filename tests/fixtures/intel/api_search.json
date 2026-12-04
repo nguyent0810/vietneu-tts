@@ -1,0 +1,265 @@
+{
+ "kind": "youtube#searchListResponse",
+ "items": [
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fxfac4b0281"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREMIM200000000000",
+    "channelTitle": "Kênh mẫu AI thứ hai",
+    "title": "Trí tuệ nhân tạo là gì? Giải thích trong 10 phút",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fxb421f03f5"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREMIM200000000000",
+    "channelTitle": "Kênh mẫu AI thứ hai",
+    "title": "Chip bán dẫn: cuộc đua nghìn tỉ đô",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx980e98317"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREMIM200000000000",
+    "channelTitle": "Kênh mẫu AI thứ hai",
+    "title": "Công nghệ AI tạo video hoạt động ra sao",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fxc34bce129"
+   },
+   "snippet": {
+    "channelId": "UCFIXTURECK2000000000000",
+    "channelTitle": "Kênh mẫu tiền bạc thứ hai",
+    "title": "Lãi suất tiết kiệm cuối năm: gửi đâu",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx03d267c78"
+   },
+   "snippet": {
+    "channelId": "UCFIXTURECK2000000000000",
+    "channelTitle": "Kênh mẫu tiền bạc thứ hai",
+    "title": "Quản lý tiền cho người mới đi làm",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx89bb2e352"
+   },
+   "snippet": {
+    "channelId": "UCFIXTURECK2000000000000",
+    "channelTitle": "Kênh mẫu tiền bạc thứ hai",
+    "title": "Giá vàng và lạm phát: mối quan hệ",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fxc683d2391"
+   },
+   "snippet": {
+    "channelId": "UCFIXTURECL2000000000000",
+    "channelTitle": "Kênh mẫu vụ án thứ hai",
+    "title": "Hồ sơ vụ án: băng cướp tàu hoả",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx4ad652497"
+   },
+   "snippet": {
+    "channelId": "UCFIXTURECL2000000000000",
+    "channelTitle": "Kênh mẫu vụ án thứ hai",
+    "title": "Trùm mafia New York ngoài đời thật",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx7cf8c6c1d"
+   },
+   "snippet": {
+    "channelId": "UCFIXTURECL2000000000000",
+    "channelTitle": "Kênh mẫu vụ án thứ hai",
+    "title": "Khởi tố vụ án lừa đảo qua mạng",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fxe58a2c6f6"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREVSD200000000000",
+    "channelTitle": "Kênh mẫu sử Việt thứ hai",
+    "title": "Lịch sử Việt Nam: nhà Lý dời đô",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fxcf0dded2e"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREVSD200000000000",
+    "channelTitle": "Kênh mẫu sử Việt thứ hai",
+    "title": "Bản đồ lịch sử: Đại Việt thời Lê Thánh Tông",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx7e50a3b11"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREVSD200000000000",
+    "channelTitle": "Kênh mẫu sử Việt thứ hai",
+    "title": "Sử Việt dễ hiểu: khởi nghĩa Lam Sơn",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx707ac534a"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREFS2000000000000",
+    "channelTitle": "Kênh mẫu phong thuỷ thứ hai",
+    "title": "Phong thủy nhà ở 2027: hướng nào hợp",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fxe9d2b3a08"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREFS2000000000000",
+    "channelTitle": "Kênh mẫu phong thuỷ thứ hai",
+    "title": "Tử vi 2027 tuổi Thìn",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx44d0a3a38"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREFS2000000000000",
+    "channelTitle": "Kênh mẫu phong thuỷ thứ hai",
+    "title": "Xem tuổi làm nhà năm 2027",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx082846d88"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREBUD200000000000",
+    "channelTitle": "Kênh mẫu Phật pháp thứ hai",
+    "title": "Lời Phật dạy về nhân quả",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx6b019194f"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREBUD200000000000",
+    "channelTitle": "Kênh mẫu Phật pháp thứ hai",
+    "title": "Phật pháp ứng dụng: sống chậm",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx2aef1a7ba"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREBUD200000000000",
+    "channelTitle": "Kênh mẫu Phật pháp thứ hai",
+    "title": "Chuyện Phật giáo: thiền sư và tên trộm",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fxd3f6cb74e"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREOFF000000000000",
+    "channelTitle": "Kênh ngoài ngách",
+    "title": "Review phim hành động mới",
+    "description": ""
+   }
+  },
+  {
+   "kind": "youtube#searchResult",
+   "id": {
+    "kind": "youtube#video",
+    "videoId": "fx98263cef0"
+   },
+   "snippet": {
+    "channelId": "UCFIXTUREOFF000000000000",
+    "channelTitle": "Kênh ngoài ngách",
+    "title": "Kết quả bóng đá đêm qua",
+    "description": ""
+   }
+  }
+ ]
+}

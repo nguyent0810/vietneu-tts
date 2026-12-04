@@ -671,7 +671,7 @@
     }
   },
   "intel": {
-    "seeds": ["phong thủy", "xem tuổi", "năm 2027", "xem ngày", "tử vi", "hợp tuổi", "mệnh", "phong thủy nhà ở", "tử vi 2027", "phong thủy tuổi hợp", "tết đinh mùi", "năm đinh mùi", "sao hạn 2027", "ngày tốt"],
+    "seeds": ["phong thủy", "xem tuổi", "năm 2027", "xem ngày", "tử vi", "hợp tuổi", "mệnh", "phong thủy nhà ở", "tử vi 2027", "phong thủy tuổi hợp", "tết đinh mùi", "năm đinh mùi", "sao hạn 2027", "ngày tốt", "tử vi tuổi tý 2027", "tử vi tuổi sửu 2027", "tử vi tuổi dần 2027", "tử vi tuổi mão 2027", "tử vi tuổi thìn 2027", "tử vi tuổi tỵ 2027", "tử vi tuổi ngọ 2027", "tử vi tuổi mùi 2027", "tử vi tuổi thân 2027", "tử vi tuổi dậu 2027", "tử vi tuổi tuất 2027", "tử vi tuổi hợi 2027"],
     "niche_regex": ["(?i)phong th[uủ]y|tử vi|tuổi (?:tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|tuất|hợi|hợp)|hợp tuổi|mệnh|ngũ hành|xem ngày|bát trạch|con giáp|năm 20\\d\\d|sinh năm|\\b(19|20)\\d\\d hợp|màu hợp|hướng nhà"],
     "deny_groups": ["thien_tai", "tai_nan", "nguoi_chet", "chinh_tri", "toi_pham", "dich_benh", "tin_don", "doa_xui", "hua_tien", "chiem_tinh_tay"],
     "competitors": {"fixed": [{"channel_id": "UCVBK2unmq0eiHTDVFatqbdA", "name": "Tử Vi Việt Nam"}], "auto_discover": true, "discover_queries": ["phong thủy", "tử vi 2027", "xem tuổi", "tâm linh việt nam"]},

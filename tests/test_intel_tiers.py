@@ -95,7 +95,7 @@ def test_public_export_from_sample_db_leaks_nothing_private(conn):
     assert dump["own_video_snapshot"][0] == {"video_id": "pubAAAAAAAA", "captured_at": T, "channel_id": "UCfs", "views": 1200,
                                              "likes": 1, "comments": 0}
     assert dump["ext_video_snapshot"] == [{"video_id": "extDDDDDDDD", "captured_at": T, "views": 5000, "likes": 10, "comments": 2}]
-    assert dump["job_run"] == [{"job": "snapshot", "started_at": T, "finished_at": T, "status": "failed"}]
+    assert dump["job_run"] == [{"job": "snapshot", "started_at": T, "finished_at": T, "status": "failed", "note": None}]   # note: mã lý do công khai (migration 0003)
     assert dump["news_item"][0]["title"] == "Tiêu đề báo" and "summary" not in dump["news_item"][0]
     for table, rows in dump.items():
         for row in rows:

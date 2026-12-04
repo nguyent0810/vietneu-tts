@@ -1,10 +1,13 @@
-"""`python -m intel <lệnh>`: selftest | migrate | status."""
+"""`python -m intel <lệnh>`: selftest | migrate | status | radar | corpus-import."""
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+import tempfile
 from pathlib import Path
+
+from datetime import datetime, timezone
 
 from . import __version__, config, quota, selftest, store
 
@@ -34,8 +37,49 @@ def _status(db: Path) -> dict:
     return info
 
 
+def _radar(args) -> int:
+    from . import radar
+    from .http import ContactMissing
+    now = None
+    if args.now:
+        now = datetime.fromisoformat(args.now.replace("Z", "+00:00"))
+        if now.tzinfo is None:
+            print("--now phải có múi giờ (vd 2026-12-04T16:00:00Z)", file=sys.stderr)
+            return 2
+    only = {name.strip() for name in args.only.split(",") if name.strip()} if args.only else None
+    known = {name for name, _ in radar.SOURCES}
+    if only and only - known:
+        print(f"nguồn lạ: {sorted(only - known)}; có: {sorted(known)}", file=sys.stderr)
+        return 2
+    if args.fixtures:
+        out = args.out or Path(tempfile.mkdtemp(prefix="intel_radar_"))
+        if only:
+            print("--only không dùng chung với --fixtures", file=sys.stderr)
+            return 2
+        report = radar.run_fixtures(args.fixtures, out, args.db, now)
+    else:
+        out = args.out or config.home() / "outbox"
+        conn = store.open_db(args.db or config.db_path())
+        try:
+            report = radar.run(radar.live_context(conn, now), out, only=only)
+        except ContactMissing as exc:
+            print(f"không chạy: {exc}", file=sys.stderr)
+            return 2
+        finally:
+            conn.close()
+    for result in report["results"]:
+        print(f"  {result.status:<8}{result.name}: {result.items} mục{' · ' + result.note if result.note else ''}")
+    for kenh, data in report["public"]["channels"].items():
+        print(f"  {kenh}: {len(data['candidates'])} đề ứng viên, {data['blocked']['count']} mục bị chặn, "
+              f"{len(data['already_on_channel'])} đề đã có trên kênh")
+    print(f"báo cáo {report['date']}: {report['paths']['md']}")
+    if args.show:
+        print(report["markdown"])
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m intel", description="Máy research + analytics (nền, T1).")
+    parser = argparse.ArgumentParser(prog="python -m intel", description="Máy research + analytics (T1 nền, T2 radar đề nóng).")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("selftest", help="tự kiểm ngoại tuyến (thư mục tạm, máy chủ giả cục bộ)")
     for name, text in (("migrate", "tạo/nâng cấp DB"), ("status", "trạng thái kho, không ghi gì")):
@@ -43,10 +87,34 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("--db", type=Path, default=None, help="mặc định $INTEL_HOME/db/intel.sqlite")
         if name == "status":
             cmd.add_argument("--json", action="store_true")
+    radar_cmd = sub.add_parser("radar", help="radar đề nóng: thu nguồn, chấm điểm, dựng báo cáo ngày")
+    radar_cmd.add_argument("--db", type=Path, default=None, help="mặc định $INTEL_HOME/db/intel.sqlite (với --fixtures: DB tạm)")
+    radar_cmd.add_argument("--fixtures", type=Path, default=None, help="chạy ngoại tuyến trên thư mục fixture (không gọi mạng)")
+    radar_cmd.add_argument("--out", type=Path, default=None, help="thư mục ghi báo cáo; mặc định $INTEL_HOME/outbox")
+    radar_cmd.add_argument("--now", default=None, help="thời điểm ISO-8601 có múi giờ (mặc định: bây giờ, hoặc mốc của fixture)")
+    radar_cmd.add_argument("--only", default=None, help="chỉ chạy các nguồn này, cách nhau dấu phẩy")
+    radar_cmd.add_argument("--print", action="store_true", dest="show", help="in báo cáo markdown ra màn hình")
+    corpus_cmd = sub.add_parser("corpus-import", help="nạp tiêu đề video của kênh mình (file kiểu hf_novelty) để chống trùng")
+    corpus_cmd.add_argument("--db", type=Path, default=None)
+    corpus_cmd.add_argument("--kenh", required=True)
+    corpus_cmd.add_argument("--json", type=Path, required=True, dest="source", help='file {"videos": [{"id", "title"}]}')
+    corpus_cmd.add_argument("--channel-id", default=None)
     args = parser.parse_args(argv)
 
     if args.cmd == "selftest":
         return selftest.run()
+    if args.cmd == "radar":
+        return _radar(args)
+    if args.cmd == "corpus-import":
+        from .score import novelty
+        conn = store.open_db(args.db or config.db_path())
+        try:
+            videos = json.loads(args.source.read_text(encoding="utf-8")).get("videos", [])
+            count = novelty.import_titles(conn, args.kenh, videos, datetime.now(timezone.utc), args.channel_id)
+        finally:
+            conn.close()
+        print(f"{args.kenh}: đã nạp {count} tiêu đề vào corpus chống trùng")
+        return 0
     db = args.db or config.db_path()
     if args.cmd == "migrate":
         conn = store.connect(db)

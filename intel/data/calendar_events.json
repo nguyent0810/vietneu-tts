@@ -1,0 +1,239 @@
+{
+ "_ghi_chu": "Sự kiện tất định (plan 2.2). `lunar`: ngày âm lịch lặp hằng năm, tính ngày dương bằng fs_calendar/amlich.py (month '*' = mọi tháng; tháng nhuận chỉ tính cho mục '*'). `solar`: ngày dương cố định. Tên có thể dùng {thang} (tên tháng âm), {canchi} (can chi năm âm), {nam} (năm dương của ngày đó). Bảng VSD chỉ gồm lễ/giỗ theo ngày âm của nhân vật trước 1858, soạn 04/12/2026: Lead cần soát lại từng dòng trước khi dựa vào (đánh dấu can_soat).",
+ "lunar": [
+  {
+   "key": "mung_1",
+   "day": 1,
+   "month": "*",
+   "name": "Mùng 1 tháng {thang} âm lịch",
+   "kind": "soc_vong",
+   "kenh": [
+    "fs",
+    "bud"
+   ]
+  },
+  {
+   "key": "ram",
+   "day": 15,
+   "month": "*",
+   "name": "Rằm tháng {thang} âm lịch",
+   "kind": "soc_vong",
+   "kenh": [
+    "fs",
+    "bud"
+   ]
+  },
+  {
+   "key": "tet_nguyen_dan",
+   "day": 1,
+   "month": 1,
+   "name": "Tết Nguyên Đán {canchi}",
+   "kind": "tet",
+   "kenh": [
+    "fs",
+    "bud",
+    "vsd"
+   ]
+  },
+  {
+   "key": "ong_cong_ong_tao",
+   "day": 23,
+   "month": 12,
+   "name": "Cúng ông Công ông Táo 23 tháng Chạp",
+   "kind": "le",
+   "kenh": [
+    "fs"
+   ]
+  },
+  {
+   "key": "via_than_tai",
+   "day": 10,
+   "month": 1,
+   "name": "Vía Thần Tài mùng 10 tháng Giêng",
+   "kind": "le",
+   "kenh": [
+    "fs"
+   ]
+  },
+  {
+   "key": "ram_thang_gieng",
+   "day": 15,
+   "month": 1,
+   "name": "Rằm tháng Giêng (Tết Nguyên Tiêu)",
+   "kind": "le",
+   "kenh": [
+    "fs",
+    "bud"
+   ]
+  },
+  {
+   "key": "tet_doan_ngo",
+   "day": 5,
+   "month": 5,
+   "name": "Tết Đoan Ngọ mùng 5 tháng Năm",
+   "kind": "le",
+   "kenh": [
+    "fs"
+   ]
+  },
+  {
+   "key": "vu_lan",
+   "day": 15,
+   "month": 7,
+   "name": "Lễ Vu Lan rằm tháng Bảy",
+   "kind": "le_phat",
+   "kenh": [
+    "bud",
+    "fs"
+   ]
+  },
+  {
+   "key": "trung_thu",
+   "day": 15,
+   "month": 8,
+   "name": "Tết Trung Thu rằm tháng Tám",
+   "kind": "le",
+   "kenh": [
+    "fs"
+   ]
+  },
+  {
+   "key": "phat_dan",
+   "day": 15,
+   "month": 4,
+   "name": "Đại lễ Phật đản rằm tháng Tư",
+   "kind": "le_phat",
+   "kenh": [
+    "bud"
+   ]
+  },
+  {
+   "key": "via_quan_am_19_2",
+   "day": 19,
+   "month": 2,
+   "name": "Vía Quán Thế Âm Bồ Tát 19 tháng Hai",
+   "kind": "le_phat",
+   "kenh": [
+    "bud"
+   ]
+  },
+  {
+   "key": "via_quan_am_19_6",
+   "day": 19,
+   "month": 6,
+   "name": "Vía Quán Thế Âm Bồ Tát 19 tháng Sáu",
+   "kind": "le_phat",
+   "kenh": [
+    "bud"
+   ]
+  },
+  {
+   "key": "via_quan_am_19_9",
+   "day": 19,
+   "month": 9,
+   "name": "Vía Quán Thế Âm Bồ Tát 19 tháng Chín",
+   "kind": "le_phat",
+   "kenh": [
+    "bud"
+   ]
+  },
+  {
+   "key": "via_a_di_da",
+   "day": 17,
+   "month": 11,
+   "name": "Vía Phật A Di Đà 17 tháng Mười Một",
+   "kind": "le_phat",
+   "kenh": [
+    "bud"
+   ]
+  },
+  {
+   "key": "phat_thanh_dao",
+   "day": 8,
+   "month": 12,
+   "name": "Ngày Phật thành đạo mùng 8 tháng Chạp",
+   "kind": "le_phat",
+   "kenh": [
+    "bud"
+   ]
+  },
+  {
+   "key": "gio_to_hung_vuong",
+   "day": 10,
+   "month": 3,
+   "name": "Giỗ Tổ Hùng Vương mùng 10 tháng Ba",
+   "kind": "ky_niem",
+   "kenh": [
+    "vsd"
+   ],
+   "can_soat": true
+  },
+  {
+   "key": "ngoc_hoi_dong_da",
+   "day": 5,
+   "month": 1,
+   "name": "Kỷ niệm chiến thắng Ngọc Hồi - Đống Đa mùng 5 tháng Giêng",
+   "kind": "ky_niem",
+   "kenh": [
+    "vsd"
+   ],
+   "can_soat": true
+  },
+  {
+   "key": "hai_ba_trung",
+   "day": 6,
+   "month": 1,
+   "name": "Lễ hội đền Hai Bà Trưng mùng 6 tháng Giêng",
+   "kind": "ky_niem",
+   "kenh": [
+    "vsd"
+   ],
+   "can_soat": true
+  },
+  {
+   "key": "khai_an_den_tran",
+   "day": 14,
+   "month": 1,
+   "name": "Lễ khai ấn đền Trần đêm 14 tháng Giêng",
+   "kind": "ky_niem",
+   "kenh": [
+    "vsd"
+   ],
+   "can_soat": true
+  },
+  {
+   "key": "hoi_giong",
+   "day": 9,
+   "month": 4,
+   "name": "Hội Gióng đền Phù Đổng mùng 9 tháng Tư",
+   "kind": "ky_niem",
+   "kenh": [
+    "vsd"
+   ],
+   "can_soat": true
+  },
+  {
+   "key": "gio_tran_hung_dao",
+   "day": 20,
+   "month": 8,
+   "name": "Giỗ Hưng Đạo Đại Vương Trần Quốc Tuấn 20 tháng Tám",
+   "kind": "ky_niem",
+   "kenh": [
+    "vsd"
+   ],
+   "can_soat": true
+  },
+  {
+   "key": "gio_le_loi",
+   "day": 22,
+   "month": 8,
+   "name": "Giỗ vua Lê Thái Tổ 22 tháng Tám (lễ hội Lam Kinh)",
+   "kind": "ky_niem",
+   "kenh": [
+    "vsd"
+   ],
+   "can_soat": true
+  }
+ ],
+ "solar": []
+}
