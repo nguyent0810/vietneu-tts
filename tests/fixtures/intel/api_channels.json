@@ -1,0 +1,12 @@
+{
+ "kind": "youtube#channelListResponse",
+ "items": [
+  {
+   "id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "snippet": {
+    "title": "Bản Đồ Sử Việt",
+    "customUrl": "@bandosuviet08"
+   }
+  }
+ ]
+}

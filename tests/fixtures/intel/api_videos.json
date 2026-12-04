@@ -1,0 +1,1373 @@
+{
+ "kind": "youtube#videoListResponse",
+ "items": [
+  {
+   "kind": "youtube#video",
+   "id": "fxf6d1aee7d",
+   "snippet": {
+    "publishedAt": "2026-11-30T13:00:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Kỷ Sửu 2009 Nam Mạng 2027: Bước Ngoặt Vượt Vũ Môn Cần Biết",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "2747",
+    "likeCount": "68",
+    "commentCount": "6"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx799185f4d",
+   "snippet": {
+    "publishedAt": "2026-11-28T20:12:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Tuổi Kỷ Sửu 2009 Nữ Mạng 2027: Vượt Vũ Môn Hóa Rồng",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3856",
+    "likeCount": "96",
+    "commentCount": "9"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxc3b096550",
+   "snippet": {
+    "publishedAt": "2026-11-27T03:24:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Tuổi Mậu Tý 2008 Nam Mạng 2027: Cả Nể Rước Họa",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4899",
+    "likeCount": "122",
+    "commentCount": "12"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx6343226f1",
+   "snippet": {
+    "publishedAt": "2026-11-25T10:36:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Tuổi Mậu Tý 2008 Nữ Mạng 2027: Cẩn Trọng Bệnh Tật Rình Rập",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5907",
+    "likeCount": "147",
+    "commentCount": "14"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx347d1be50",
+   "snippet": {
+    "publishedAt": "2026-11-23T17:48:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Tuổi Đinh Hợi 2007 Nam Mạng 2027: Coi Chừng Mắc Họa",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "6898",
+    "likeCount": "172",
+    "commentCount": "17"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx58e9d86cf",
+   "snippet": {
+    "publishedAt": "2026-11-22T01:00:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Tuổi Đinh Hợi 2007 Nữ Mạng 2027: Nhẹ Dạ Mắc Bẫy",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "7880",
+    "likeCount": "197",
+    "commentCount": "19"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx68c1db38a",
+   "snippet": {
+    "publishedAt": "2026-11-20T08:12:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Tuổi Bính Tuất 2006 Nữ Mạng 2027: Đề Phòng Té Ngã",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "8860",
+    "likeCount": "221",
+    "commentCount": "22"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx26b84f7a7",
+   "snippet": {
+    "publishedAt": "2026-11-18T15:24:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Tuổi Bính Tuất 2006 Nam Mạng 2027: Cả Tin Mất Hết",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3838",
+    "likeCount": "95",
+    "commentCount": "9"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxc06f94fd5",
+   "snippet": {
+    "publishedAt": "2026-11-16T22:36:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Tuổi Ất Dậu 2005 Nam Mạng 2027: Toán Tận Đến Bất Ngờ",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4815",
+    "likeCount": "120",
+    "commentCount": "12"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx70e417c1a",
+   "snippet": {
+    "publishedAt": "2026-12-03T13:00:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Tuổi Đinh Mùi 1967 Nam Mạng 2027: Năm Tuổi Cần Biết Điều Này",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "14725",
+    "likeCount": "368",
+    "commentCount": "36"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx0365a74bc",
+   "snippet": {
+    "publishedAt": "2026-12-03T09:00:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tử Vi Tuổi Kỷ Mùi 1979 Nữ Mạng 2027: Vận Trình Đổi Chiều",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4853",
+    "likeCount": "121",
+    "commentCount": "12"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxc10f42113",
+   "snippet": {
+    "publishedAt": "2026-12-02T12:00:00Z",
+    "channelId": "UCVBK2unmq0eiHTDVFatqbdA",
+    "title": "Tuổi Lợn năm 2027: tháng nào nên khởi sự?",
+    "channelTitle": "Tử Vi Việt Nam",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "2909",
+    "likeCount": "72",
+    "commentCount": "7"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx92e03a0d7",
+   "snippet": {
+    "publishedAt": "2026-11-30T13:00:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "CÔNG ƠN CHA MẸ Qua Lời Phật Dạy – Nghe Một Lần Đủ Khiến Lòng Rơi Lệ, Đừng Đợi Mất Mới Hối Hận#Hay",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3142",
+    "likeCount": "78",
+    "commentCount": "7"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx6b3b06ef6",
+   "snippet": {
+    "publishedAt": "2026-11-28T20:12:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "Phật Dạy Càng Chấp Cái Tôi Con Người Càng Khổ, Buông Được Mới Thật Sự An Nhiên",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4274",
+    "likeCount": "106",
+    "commentCount": "10"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx813f90950",
+   "snippet": {
+    "publishedAt": "2026-11-27T03:24:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "Khi Cuộc Đời Bế Tắc,Mất Phương Hướng Hãy Nghe Lời Phật Dạy Trước Khi Muốn Bỏ Cuộc",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5326",
+    "likeCount": "133",
+    "commentCount": "13"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx4741c1686",
+   "snippet": {
+    "publishedAt": "2026-11-25T10:36:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "PHẬTDẠY Có Loại Nghiệp Nhiều Người Vô Tình Mắc Phải Mỗi Ngày Mà Không Hề Biết Hiểu Sớm Để Chuyển Hóa",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "6336",
+    "likeCount": "158",
+    "commentCount": "15"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxb8a347995",
+   "snippet": {
+    "publishedAt": "2026-11-23T17:48:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "LỜI PHẬT DẠY SỐNG TRÊN ĐỜI VÌ TIỀN HAY VÌ BÌNH AN –Càng Thấu Hiểu Càng Biết Buông Bỏ#Hay",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "7328",
+    "likeCount": "183",
+    "commentCount": "18"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx40a84487e",
+   "snippet": {
+    "publishedAt": "2026-11-22T01:00:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "Phật Dạy Về Hạnh Phúc:Khi Tâm An,Không Còn Cố Giữ Những Điều Không Thuộc Về Mình,Cuộc Đời Sẽ BìnhYên",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "8311",
+    "likeCount": "207",
+    "commentCount": "20"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx4c202dd3f",
+   "snippet": {
+    "publishedAt": "2026-11-20T08:12:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "PHẬT DẠY: TÂM SINH TƯỚNG, TƯỚNG SINH MỆNH – Giữ Tâm Tốt, Đời Tự Khắc Bình An",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3292",
+    "likeCount": "82",
+    "commentCount": "8"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx6a10fe647",
+   "snippet": {
+    "publishedAt": "2026-11-18T15:24:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "ĐỜI LÀ BỂ KHỔ – Lời Phật Dạy Chỉ Ra Con Đường Vượt Qua Mọi Bế Tắc",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4269",
+    "likeCount": "106",
+    "commentCount": "10"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxba222105d",
+   "snippet": {
+    "publishedAt": "2026-11-16T22:36:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "Dù Thất Vọng, Chán Nản Cũng Đừng Gục Ngã – Lời Phật Dạy Giúp Vượt Qua Khổ Đau, Giữ Vững Niềm Tin",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5246",
+    "likeCount": "131",
+    "commentCount": "13"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx1c5445034",
+   "snippet": {
+    "publishedAt": "2026-12-03T13:00:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "Lời Phật Dạy Về Buông Bỏ: Buông Được Mới Thật Sự An Nhiên",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "14970",
+    "likeCount": "374",
+    "commentCount": "37"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxa5676437b",
+   "snippet": {
+    "publishedAt": "2026-12-03T09:00:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "Nghe Lời Phật Dạy Dễ Ngủ: Một Đêm An Giấc, Tâm Không Lo Nghĩ",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5123",
+    "likeCount": "128",
+    "commentCount": "12"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx3149c174f",
+   "snippet": {
+    "publishedAt": "2026-12-02T12:00:00Z",
+    "channelId": "UCzhBCBT_DFuxmL3GtB4A31g",
+    "title": "Phật Dạy Đạo Làm Con: Công Ơn Cha Mẹ Nặng Hơn Núi",
+    "channelTitle": "Tịnh Tâm Nghe Pháp",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3273",
+    "likeCount": "81",
+    "commentCount": "8"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx95c8fe47b",
+   "snippet": {
+    "publishedAt": "2026-11-30T13:00:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Kháng chiến chống Nguyên Mông: 3 lần bỏ trống Thăng Long mà vẫn thắng",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3536",
+    "likeCount": "88",
+    "commentCount": "8"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxe91f6eb41",
+   "snippet": {
+    "publishedAt": "2026-11-28T20:12:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Từ Cổ Loa đến Huế: Việt Nam từng có bao nhiêu kinh đô?",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4692",
+    "likeCount": "117",
+    "commentCount": "11"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxae73c01cf",
+   "snippet": {
+    "publishedAt": "2026-11-27T03:24:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Ai đã xóa Hoàng thành Thăng Long khỏi bản đồ Hà Nội?",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5752",
+    "likeCount": "143",
+    "commentCount": "14"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxb94864f10",
+   "snippet": {
+    "publishedAt": "2026-11-25T10:36:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Champa ở đâu trên bản đồ Việt Nam hôm nay? Vương quốc 1.600 năm từng đánh tới Thăng Long",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "6766",
+    "likeCount": "169",
+    "commentCount": "16"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxc476ab216",
+   "snippet": {
+    "publishedAt": "2026-11-23T17:48:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Thành Cổ Loa thật sự trông thế nào? 3 vòng thành ốc hơn 2.000 năm trên bản đồ",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "7758",
+    "likeCount": "193",
+    "commentCount": "19"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxe846936fb",
+   "snippet": {
+    "publishedAt": "2026-11-22T01:00:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Cuộc đời vua Quang Trung trên bản đồ: gần 8.000 km trong 21 năm",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "8742",
+    "likeCount": "218",
+    "commentCount": "21"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxfec10890b",
+   "snippet": {
+    "publishedAt": "2026-11-20T08:12:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Vì sao Gia Long bỏ Thăng Long, chọn Huế làm kinh đô?",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3723",
+    "likeCount": "93",
+    "commentCount": "9"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxb1b347830",
+   "snippet": {
+    "publishedAt": "2026-11-18T15:24:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Vì sao Việt Nam hình chữ S? 700 năm mở cõi phương Nam trên bản đồ",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4700",
+    "likeCount": "117",
+    "commentCount": "11"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx69196bf07",
+   "snippet": {
+    "publishedAt": "2026-11-16T22:36:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Ải Chi Lăng 1427: vì sao quân Minh biết là bẫy mà vẫn phải đi qua?",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5677",
+    "likeCount": "141",
+    "commentCount": "14"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxd0eae8906",
+   "snippet": {
+    "publishedAt": "2026-12-03T13:00:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Nhà Trần đánh quân Nguyên Mông: ba lần thắng trên bản đồ",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "15216",
+    "likeCount": "380",
+    "commentCount": "38"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx4fbb617d2",
+   "snippet": {
+    "publishedAt": "2026-12-03T09:00:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Nhà Trần sụp đổ thế nào? Từ đỉnh cao đến Hồ Quý Ly",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5392",
+    "likeCount": "134",
+    "commentCount": "13"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx0bf3d7dcf",
+   "snippet": {
+    "publishedAt": "2026-12-02T12:00:00Z",
+    "channelId": "UCh0yW3_8EFL9xjN1c0nXf7w",
+    "title": "Kinh đô Hoa Lư trên bản đồ: vì sao Đinh Bộ Lĩnh chọn núi đá?",
+    "channelTitle": "Bản Đồ Sử Việt",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3637",
+    "likeCount": "90",
+    "commentCount": "9"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxa48b72cfe",
+   "snippet": {
+    "publishedAt": "2026-11-30T13:00:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Ông trùm cartel ngoài đời thật: đế chế sụp đổ ra sao",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3931",
+    "likeCount": "98",
+    "commentCount": "9"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx29a8d4ac8",
+   "snippet": {
+    "publishedAt": "2026-11-28T20:12:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Vụ cướp ngân hàng thế kỷ: kế hoạch 15 phút",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5110",
+    "likeCount": "127",
+    "commentCount": "12"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx68a9e2162",
+   "snippet": {
+    "publishedAt": "2026-11-27T03:24:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Băng đảng yakuza ngoài đời thật khác phim thế nào",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "6178",
+    "likeCount": "154",
+    "commentCount": "15"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx0fe506a22",
+   "snippet": {
+    "publishedAt": "2026-11-25T10:36:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Thám tử ngoài đời thật phá án bằng cách nào",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "7195",
+    "likeCount": "179",
+    "commentCount": "17"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx412a2a0ed",
+   "snippet": {
+    "publishedAt": "2026-11-23T17:48:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Hồ sơ vụ án: kẻ lừa đảo bán tháp Eiffel hai lần",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "8189",
+    "likeCount": "204",
+    "commentCount": "20"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxf201abf0a",
+   "snippet": {
+    "publishedAt": "2026-11-22T01:00:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Vượt ngục Alcatraz: ba người biến mất trong đêm",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3176",
+    "likeCount": "79",
+    "commentCount": "7"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxe92c09986",
+   "snippet": {
+    "publishedAt": "2026-11-20T08:12:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Mafia Ý ngoài đời thật: luật im lặng omertà",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4154",
+    "likeCount": "103",
+    "commentCount": "10"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx3f4f33cf0",
+   "snippet": {
+    "publishedAt": "2026-11-18T15:24:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Gián điệp hai mang ngoài đời thật: cuộc đời sau tấm màn",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5131",
+    "likeCount": "128",
+    "commentCount": "12"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx269a779d9",
+   "snippet": {
+    "publishedAt": "2026-11-16T22:36:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Trùm buôn lậu rượu thời cấm rượu ở Mỹ",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "6108",
+    "likeCount": "152",
+    "commentCount": "15"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx3abbb637d",
+   "snippet": {
+    "publishedAt": "2026-12-03T13:00:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Peaky Blinders ngoài đời thật: băng đảng Birmingham có thật không",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "15461",
+    "likeCount": "386",
+    "commentCount": "38"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx1c832ec27",
+   "snippet": {
+    "publishedAt": "2026-12-03T09:00:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Hồ sơ vụ án: siêu lừa đảo Ponzi và cái kết",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5662",
+    "likeCount": "141",
+    "commentCount": "14"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxb6a746fb9",
+   "snippet": {
+    "publishedAt": "2026-12-02T12:00:00Z",
+    "channelId": "UCFIXTURECL0000000000000",
+    "title": "Trùm ma tuý Pablo Escobar ngoài đời thật",
+    "channelTitle": "Kênh mẫu hồ sơ tội phạm",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4001",
+    "likeCount": "100",
+    "commentCount": "10"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx8127cbb3c",
+   "snippet": {
+    "publishedAt": "2026-11-30T13:00:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "AI có thay thế lập trình viên không? Giải thích dễ hiểu",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4326",
+    "likeCount": "108",
+    "commentCount": "10"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxf07d12af1",
+   "snippet": {
+    "publishedAt": "2026-11-28T20:12:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "Chip bán dẫn 2 nm là gì và vì sao khó làm",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5527",
+    "likeCount": "138",
+    "commentCount": "13"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx7065464e5",
+   "snippet": {
+    "publishedAt": "2026-11-27T03:24:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "Mô hình ngôn ngữ lớn hoạt động thế nào",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "6604",
+    "likeCount": "165",
+    "commentCount": "16"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxcf198e2a6",
+   "snippet": {
+    "publishedAt": "2026-11-25T10:36:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "Robot hình người đã làm được gì trong nhà máy",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "7624",
+    "likeCount": "190",
+    "commentCount": "19"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx1fd77a8d3",
+   "snippet": {
+    "publishedAt": "2026-11-23T17:48:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "Trí tuệ nhân tạo trong giáo dục: được và mất",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "8619",
+    "likeCount": "215",
+    "commentCount": "21"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx884adbe7c",
+   "snippet": {
+    "publishedAt": "2026-11-22T01:00:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "Nvidia kiếm tiền từ AI ra sao",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3607",
+    "likeCount": "90",
+    "commentCount": "9"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx0152bb85e",
+   "snippet": {
+    "publishedAt": "2026-11-20T08:12:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "Bảo mật hậu lượng tử là gì",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4585",
+    "likeCount": "114",
+    "commentCount": "11"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx0e50b1b11",
+   "snippet": {
+    "publishedAt": "2026-11-18T15:24:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "Trung tâm dữ liệu ngốn điện cỡ nào",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5562",
+    "likeCount": "139",
+    "commentCount": "13"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxcc708def3",
+   "snippet": {
+    "publishedAt": "2026-11-16T22:36:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "ChatGPT ghi nhớ thế nào giữa các cuộc trò chuyện",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "6539",
+    "likeCount": "163",
+    "commentCount": "16"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxefa8156b2",
+   "snippet": {
+    "publishedAt": "2026-12-03T13:00:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "OpenAI siết người dùng ChatGPT miễn phí: chuyện gì đang xảy ra",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "15706",
+    "likeCount": "392",
+    "commentCount": "39"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx0e5d3febd",
+   "snippet": {
+    "publishedAt": "2026-12-03T09:00:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "AI và an ninh hậu lượng tử: vì sao thế giới lo",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5932",
+    "likeCount": "148",
+    "commentCount": "14"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxe14f4b1b7",
+   "snippet": {
+    "publishedAt": "2026-12-02T12:00:00Z",
+    "channelId": "UCFIXTUREMIM000000000000",
+    "title": "Robot hình người của Samsung: có gì mới",
+    "channelTitle": "Kênh mẫu công nghệ AI",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4364",
+    "likeCount": "109",
+    "commentCount": "10"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx530c05100",
+   "snippet": {
+    "publishedAt": "2026-11-30T13:00:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Lãi suất kép là gì? Ví dụ 10 năm",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4721",
+    "likeCount": "118",
+    "commentCount": "11"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx15305883d",
+   "snippet": {
+    "publishedAt": "2026-11-28T20:12:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Gửi tiết kiệm kỳ hạn nào lợi nhất",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5945",
+    "likeCount": "148",
+    "commentCount": "14"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx231f78216",
+   "snippet": {
+    "publishedAt": "2026-11-27T03:24:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Lạm phát ăn mòn tiền tiết kiệm ra sao",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "7031",
+    "likeCount": "175",
+    "commentCount": "17"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxb358891ac",
+   "snippet": {
+    "publishedAt": "2026-11-25T10:36:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Quản lý tiền lương theo quy tắc 50-30-20",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "8054",
+    "likeCount": "201",
+    "commentCount": "20"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx44d78b2dd",
+   "snippet": {
+    "publishedAt": "2026-11-23T17:48:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Bảo hiểm xã hội một lần: nên hay không",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "3058",
+    "likeCount": "76",
+    "commentCount": "7"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx8f6cd892d",
+   "snippet": {
+    "publishedAt": "2026-11-22T01:00:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Thuế thu nhập cá nhân tính thế nào",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4037",
+    "likeCount": "100",
+    "commentCount": "10"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxef43e9314",
+   "snippet": {
+    "publishedAt": "2026-11-20T08:12:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Tỷ giá ảnh hưởng gì tới túi tiền của bạn",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5016",
+    "likeCount": "125",
+    "commentCount": "12"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx42b9c2121",
+   "snippet": {
+    "publishedAt": "2026-11-18T15:24:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Quỹ khẩn cấp cần bao nhiêu tháng chi tiêu",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "5993",
+    "likeCount": "149",
+    "commentCount": "14"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx29656984b",
+   "snippet": {
+    "publishedAt": "2026-11-16T22:36:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Vay nợ tiêu dùng: lãi suất thực là bao nhiêu",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "6970",
+    "likeCount": "174",
+    "commentCount": "17"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxb11d16369",
+   "snippet": {
+    "publishedAt": "2026-12-03T13:00:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Giá vàng tăng mạnh: người gửi tiết kiệm nên hiểu gì",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "15952",
+    "likeCount": "398",
+    "commentCount": "39"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fxa35f26731",
+   "snippet": {
+    "publishedAt": "2026-12-03T09:00:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Lãi suất ngân hàng tháng 12: gửi kỳ hạn nào",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "6201",
+    "likeCount": "155",
+    "commentCount": "15"
+   }
+  },
+  {
+   "kind": "youtube#video",
+   "id": "fx26aefff4d",
+   "snippet": {
+    "publishedAt": "2026-12-02T12:00:00Z",
+    "channelId": "UCFIXTURECK0000000000000",
+    "title": "Giá USD lên cao nhất nhiều tháng: ảnh hưởng tới ai",
+    "channelTitle": "Kênh mẫu tài chính cá nhân",
+    "liveBroadcastContent": "none"
+   },
+   "contentDetails": {
+    "duration": "PT20M0S"
+   },
+   "statistics": {
+    "viewCount": "4728",
+    "likeCount": "118",
+    "commentCount": "11"
+   }
+  }
+ ]
+}

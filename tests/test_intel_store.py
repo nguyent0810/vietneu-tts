@@ -227,4 +227,4 @@ def test_cli_migrate_status_and_selftest(tmp_path, capsys):
     assert {"fs", "bud", "vsd", "cl", "mim", "ck"} <= set(info["channels"]) and info["circuit_open"] == []
     assert db.read_bytes() == before                                      # status chỉ đọc
     assert cli.main(["selftest"]) == 0
-    assert "selftest: 5/5 OK" in capsys.readouterr().out
+    assert "selftest: 6/6 OK" in capsys.readouterr().out

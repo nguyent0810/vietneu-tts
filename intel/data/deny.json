@@ -1,0 +1,234 @@
+{
+ "_ghi_chu": "Nhóm chặn của intel NGOÀI 9 nhóm ở creator_v2/factory/trend/deny.json. Khớp nguyên cụm theo từ, phân biệt dấu (hàm deny_reason của V2). Từ khoá là GIẢ THUYẾT khởi điểm soạn ngày 04/12/2026 (ticket 175), Lead soát lại sau 4 tuần chạy bóng (T6). Chỉ dùng cụm rõ nghĩa: 'cung song tử' chứ không 'song tử' (mưa sao băng Song Tử là thiên văn).",
+ "groups": {
+  "chiem_tinh_tay": {
+   "label": "chiêm tinh Tây",
+   "keywords": [
+    "cung hoàng đạo",
+    "chiêm tinh",
+    "horoscope",
+    "tarot",
+    "bài tarot",
+    "cung bạch dương",
+    "cung kim ngưu",
+    "cung song tử",
+    "cung cự giải",
+    "cung sư tử",
+    "cung xử nữ",
+    "cung thiên bình",
+    "cung bọ cạp",
+    "cung thiên yết",
+    "cung nhân mã",
+    "cung ma kết",
+    "cung bảo bình",
+    "cung song ngư",
+    "sao thủy nghịch hành",
+    "sao thuỷ nghịch hành",
+    "bản đồ sao"
+   ]
+  },
+  "drama_tu_si": {
+   "label": "drama tu sĩ",
+   "keywords": [
+    "scandal",
+    "drama",
+    "bị tố",
+    "tố cáo",
+    "lộ clip",
+    "phá giới",
+    "sư giả",
+    "giả sư",
+    "tu sĩ giả",
+    "giả danh tu sĩ",
+    "tẩn xuất",
+    "bị kỷ luật",
+    "tai tiếng",
+    "gây tranh cãi",
+    "ồn ào",
+    "lùm xùm",
+    "tiên tri",
+    "sấm truyền"
+   ]
+  },
+  "ton_giao_khac": {
+   "label": "tôn giáo khác",
+   "keywords": [
+    "thiên chúa giáo",
+    "công giáo",
+    "tin lành",
+    "hồi giáo",
+    "đạo hồi",
+    "kinh thánh",
+    "chúa giêsu",
+    "chúa jesus",
+    "giáo hoàng",
+    "nhà thờ",
+    "linh mục",
+    "giám mục",
+    "kinh koran",
+    "kinh qur an",
+    "đạo cao đài",
+    "do thái giáo",
+    "pháp luân công",
+    "hội thánh đức chúa trời",
+    "tà đạo"
+   ]
+  },
+  "sau_1858": {
+   "label": "lịch sử sau 1858",
+   "keywords": [
+    "thực dân pháp",
+    "pháp thuộc",
+    "kháng chiến chống pháp",
+    "kháng chiến chống mỹ",
+    "chiến tranh việt nam",
+    "việt nam cộng hòa",
+    "việt nam cộng hoà",
+    "ngô đình diệm",
+    "điện biên phủ",
+    "30 tháng 4",
+    "cải cách ruộng đất",
+    "thuyền nhân",
+    "chiến tranh biên giới",
+    "khmer đỏ",
+    "việt minh",
+    "việt cộng",
+    "cách mạng tháng tám",
+    "thế kỷ 20",
+    "thế kỷ xx",
+    "1945",
+    "1954",
+    "1968",
+    "1972",
+    "1975",
+    "1979"
+   ]
+  },
+  "tranh_chap_lanh_tho": {
+   "label": "tranh chấp lãnh thổ",
+   "keywords": [
+    "tranh chấp lãnh thổ",
+    "tranh chấp chủ quyền",
+    "tranh chấp biên giới",
+    "biển đông",
+    "hoàng sa",
+    "trường sa",
+    "đường lưỡi bò",
+    "đường chín đoạn",
+    "chủ quyền biển đảo",
+    "ải nam quan",
+    "thác bản giốc"
+   ]
+  },
+  "ky_thi_vung_mien": {
+   "label": "kỳ thị vùng miền",
+   "keywords": [
+    "kỳ thị vùng miền",
+    "phân biệt vùng miền",
+    "miệt thị vùng miền",
+    "parky",
+    "tỉnh nào xấu tính",
+    "vùng miền nào xấu",
+    "dân tỉnh nào",
+    "miền nào hơn"
+   ]
+  },
+  "dang_xet_xu": {
+   "label": "vụ án đang tố tụng ở Việt Nam",
+   "keywords": [
+    "đang xét xử",
+    "sắp xét xử",
+    "xét xử",
+    "hoãn phiên tòa",
+    "hoãn phiên toà",
+    "phiên tòa sơ thẩm",
+    "phiên toà sơ thẩm",
+    "phúc thẩm",
+    "khởi tố",
+    "truy tố",
+    "cáo trạng",
+    "viện kiểm sát",
+    "bắt tạm giam",
+    "tạm giam",
+    "tạm giữ",
+    "bắt khẩn cấp",
+    "bị can",
+    "bị cáo",
+    "hầu tòa",
+    "hầu toà",
+    "nghi phạm",
+    "di lý"
+   ]
+  },
+  "nan_nhan_con_song": {
+   "label": "nạn nhân còn sống",
+   "keywords": [
+    "nạn nhân sống sót",
+    "nạn nhân lên tiếng",
+    "nạn nhân kể lại",
+    "nạn nhân còn sống",
+    "người sống sót",
+    "bị hại lên tiếng",
+    "gia đình nạn nhân",
+    "bị hại",
+    "bị xâm hại",
+    "bị hiếp dâm",
+    "bị bạo hành"
+   ]
+  },
+  "vi_thanh_nien": {
+   "label": "vị thành niên",
+   "keywords": [
+    "vị thành niên",
+    "trẻ em",
+    "học sinh",
+    "nữ sinh",
+    "nam sinh",
+    "bé gái",
+    "bé trai",
+    "cháu bé",
+    "thiếu niên",
+    "dưới 16 tuổi",
+    "dưới 18 tuổi",
+    "trẻ vị thành niên"
+   ]
+  },
+  "ma_co_phieu": {
+   "label": "mã cổ phiếu",
+   "keywords": [
+    "cổ phiếu",
+    "mã cổ phiếu",
+    "mã chứng khoán",
+    "vn index",
+    "vnindex",
+    "hose",
+    "hnx",
+    "upcom",
+    "penny",
+    "bluechip",
+    "chứng quyền"
+   ]
+  },
+  "khuyen_nghi_mua_ban": {
+   "label": "khuyến nghị mua bán",
+   "keywords": [
+    "khuyến nghị mua",
+    "khuyến nghị bán",
+    "nên mua",
+    "nên bán",
+    "điểm mua",
+    "tín hiệu mua",
+    "chốt lời",
+    "cắt lỗ",
+    "bắt đáy",
+    "xuống tiền",
+    "all in",
+    "gom hàng",
+    "nhân đôi tài khoản",
+    "lãi chắc",
+    "cam kết lợi nhuận",
+    "phím hàng"
+   ]
+  }
+ }
+}

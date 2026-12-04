@@ -183,8 +183,24 @@ def _check_tiers(tmp: Path) -> str:
     return f"{sum(len(c) for c in tiers.PUBLIC.values())} cột công khai / {sum(len(c) for c in levels.values())} cột"
 
 
+def _check_radar(tmp: Path) -> str:
+    """Radar đầu-cuối trên fixture đã lưu (không mạng). Bản clone thưa không có tests/ thì bỏ qua, không tính là hỏng."""
+    from . import radar
+    directory = config.REPO / "tests" / "fixtures" / "intel"
+    if not (directory / "manifest.json").is_file():
+        return "bỏ qua (không có tests/fixtures/intel trong bản clone này)"
+    report = radar.run_fixtures(directory, tmp / "out")
+    channels = report["public"]["channels"]
+    assert sorted(channels) == sorted(config.channel_ids()), sorted(channels)
+    assert all(data["candidates"] for data in channels.values()), {k: len(v["candidates"]) for k, v in channels.items()}
+    assert report["paths"]["md"].is_file() and len(report["markdown"].splitlines()) <= 300
+    skipped = {r.name: r.note for r in report["results"] if r.status != "ok"}
+    assert skipped == {"yt_rss": "tos_blocked"}, skipped
+    return f"{sum(len(d['candidates']) for d in channels.values())} đề ứng viên cho {len(channels)} kênh từ fixture"
+
+
 CHECKS = (("store", _check_store), ("config", _check_config), ("quota", _check_quota), ("http", _check_http),
-          ("tiers", _check_tiers))
+          ("tiers", _check_tiers), ("radar", _check_radar))
 
 
 def run(out=None) -> int:

@@ -19,7 +19,7 @@
   "upload": {"duong": "factory", "pacing": [1, 90], "slot_short": ["07:00", "12:00", "17:30", "19:00", "22:00"]},
   "intel": {
     "seeds": ["lãi suất", "giá vàng", "thuế thu nhập cá nhân", "bảo hiểm xã hội", "tiết kiệm", "tỷ giá", "lạm phát", "tài chính cá nhân"],
-    "niche_regex": ["(?i)lãi suất|giá vàng|tiết kiệm|thuế|bảo hiểm xã hội|bhxh|lạm phát|tỷ giá|tài chính cá nhân|quản lý tiền|thu nhập|lương hưu|ngân hàng|vay nợ"],
+    "niche_regex": ["(?i)lãi suất|giá vàng|tiết kiệm|thuế|bảo hiểm xã hội|bhxh|lạm phát|tỷ giá|giá usd|giá đô|tài chính cá nhân|quản lý tiền|thu nhập|lương hưu|ngân hàng|vay nợ"],
     "deny_groups": ["tin_don", "ma_co_phieu", "khuyen_nghi_mua_ban"],
     "competitors": {"fixed": [], "auto_discover": true, "discover_queries": ["tài chính cá nhân", "lãi suất tiết kiệm", "giá vàng", "quản lý tiền"]},
     "feeds": ["fed_press_monetary", "bls_latest_rss", "sec_press_releases", "thanhnien_kinh_te", "wikipedia_pageviews", "google_trends_vn"],

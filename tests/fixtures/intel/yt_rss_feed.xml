@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCVBK2unmq0eiHTDVFatqbdA"/>
+ <id>yt:channel:VBK2unmq0eiHTDVFatqbdA</id>
+ <yt:channelId>VBK2unmq0eiHTDVFatqbdA</yt:channelId>
+ <title>Tử Vi Việt Nam</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCVBK2unmq0eiHTDVFatqbdA"/>
+ <published>2019-01-01T00:00:00+00:00</published>
+ <entry>
+  <id>yt:video:fxcaaba7744</id>
+  <yt:videoId>fxcaaba7744</yt:videoId>
+  <yt:channelId>UCVBK2unmq0eiHTDVFatqbdA</yt:channelId>
+  <title>Tử Vi Kỷ Sửu 2009 Nam Mạng 2027: Bước Ngoặt Vượt Vũ Môn Cần Biết</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=fxcaaba7744"/>
+  <author><name>Tử Vi Việt Nam</name><uri>https://www.youtube.com/channel/UCVBK2unmq0eiHTDVFatqbdA</uri></author>
+  <published>2026-12-04T14:00:00+00:00</published>
+  <updated>2026-12-04T16:00:00+00:00</updated>
+  <media:group>
+   <media:title>Tử Vi Kỷ Sửu 2009 Nam Mạng 2027: Bước Ngoặt Vượt Vũ Môn Cần Biết</media:title>
+   <media:description>mô tả mẫu</media:description>
+   <media:community>
+    <media:starRating count="120" average="5.00" min="1" max="5"/>
+    <media:statistics views="5321"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:fxcebd8179c</id>
+  <yt:videoId>fxcebd8179c</yt:videoId>
+  <yt:channelId>UCVBK2unmq0eiHTDVFatqbdA</yt:channelId>
+  <title>Tử Vi Tuổi Kỷ Sửu 2009 Nữ Mạng 2027: Vượt Vũ Môn Hóa Rồng</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=fxcebd8179c"/>
+  <author><name>Tử Vi Việt Nam</name><uri>https://www.youtube.com/channel/UCVBK2unmq0eiHTDVFatqbdA</uri></author>
+  <published>2026-12-03T14:00:00+00:00</published>
+  <updated>2026-12-03T16:00:00+00:00</updated>
+  <media:group>
+   <media:title>Tử Vi Tuổi Kỷ Sửu 2009 Nữ Mạng 2027: Vượt Vũ Môn Hóa Rồng</media:title>
+   <media:description>mô tả mẫu</media:description>
+   <media:community>
+    <media:starRating count="121" average="5.00" min="1" max="5"/>
+    <media:statistics views="18040"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:fx6056ebc44</id>
+  <yt:videoId>fx6056ebc44</yt:videoId>
+  <yt:channelId>UCVBK2unmq0eiHTDVFatqbdA</yt:channelId>
+  <title>Tử Vi Tuổi Mậu Tý 2008 Nam Mạng 2027: Cả Nể Rước Họa</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/fx6056ebc44"/>
+  <author><name>Tử Vi Việt Nam</name><uri>https://www.youtube.com/channel/UCVBK2unmq0eiHTDVFatqbdA</uri></author>
+  <published>2026-12-02T14:00:00+00:00</published>
+  <updated>2026-12-02T16:00:00+00:00</updated>
+  <media:group>
+   <media:title>Tử Vi Tuổi Mậu Tý 2008 Nam Mạng 2027: Cả Nể Rước Họa</media:title>
+   <media:description>mô tả mẫu</media:description>
+   <media:community>
+    <media:starRating count="122" average="5.00" min="1" max="5"/>
+    <media:statistics views="902"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

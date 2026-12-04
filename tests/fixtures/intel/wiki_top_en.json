@@ -1,0 +1,48 @@
+{
+ "items": [
+  {
+   "project": "en.wikipedia",
+   "access": "all-access",
+   "year": "2026",
+   "month": "12",
+   "day": "03",
+   "articles": [
+    {
+     "article": "Main_Page",
+     "views": 4100000,
+     "rank": 1
+    },
+    {
+     "article": "Special:Search",
+     "views": 900000,
+     "rank": 2
+    },
+    {
+     "article": "ChatGPT",
+     "views": 61000,
+     "rank": 3
+    },
+    {
+     "article": "Nvidia",
+     "views": 38000,
+     "rank": 4
+    },
+    {
+     "article": "Inflation",
+     "views": 9000,
+     "rank": 5
+    },
+    {
+     "article": "Pablo_Escobar",
+     "views": 52000,
+     "rank": 6
+    },
+    {
+     "article": "2026_FIFA_World_Cup",
+     "views": 120000,
+     "rank": 7
+    }
+   ]
+  }
+ ]
+}

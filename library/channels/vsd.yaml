@@ -13,10 +13,10 @@
     {"ten": "vsd_van", "dinh_dang": "short", "trang_thai": "pilot", "nguon": "pilot ban đầu"}
   ],
   "intel": {
-    "seeds": ["lịch sử việt nam", "sử việt", "vì sao", "bản đồ việt nam", "nhà trần", "nhà lê", "nhà nguyễn", "địa lý việt nam", "văn học việt nam"],
-    "niche_regex": ["(?i)lịch sử|sử việt|triều đại|(?:nhà|triều|thời) (?:đinh|lý|trần|hồ|lê|mạc|nguyễn|tây sơn)|hoàng đế|khởi nghĩa|trận đánh|bản đồ|địa lý|địa danh|văn học|nhà thơ|tác phẩm|truyện kiều"],
+    "seeds": ["lịch sử việt nam", "sử việt", "vì sao", "bản đồ việt nam", "lịch sử nhà trần", "lịch sử nhà lê", "lịch sử nhà nguyễn", "địa lý việt nam", "văn học việt nam"],
+    "niche_regex": ["(?i)lịch sử|sử việt|sử chép|triều đại|(?:triều|thời|vua|chúa|vương triều) (?:đinh|lý|trần|hồ|lê|mạc|nguyễn|trịnh|tây sơn)|nhà (?:đinh|tiền lê|hậu lê|lý|trần|hồ|mạc|nguyễn|tây sơn) (?:thành lập|sụp đổ|suy vong|suy tàn|đánh|chống|ba lần|mất|lên ngôi|tồn tại)|quân (?:nam hán|tống|nguyên|mông|minh|thanh|xiêm)|kháng chiến chống (?:tống|nguyên|mông|minh|thanh)|hoàng đế|kinh đô|kinh thành|hoàng thành|thăng long|cổ loa|đại việt|đại cồ việt|champa|chăm pa|phù nam|chân lạp|đàng trong|đàng ngoài|mở cõi|nam kỳ lục tỉnh|phân tranh|nước việt|gia định|vùng đất|lý thường kiệt|quang trung|gia long|minh mạng|khởi nghĩa|trận (?:đánh|bạch đằng|chi lăng|ngọc hồi|đống đa|rạch gầm)|bản đồ|địa lý|địa danh|văn học|nhà thơ|tác phẩm|truyện kiều"],
     "deny_groups": ["chinh_tri", "sau_1858", "tranh_chap_lanh_tho", "ky_thi_vung_mien"],
-    "competitors": {"fixed": [{"handle": "@bandosuviet08", "name": "Bản Đồ Sử Việt"}], "auto_discover": true, "discover_queries": ["lịch sử việt nam", "sử việt dễ hiểu", "bản đồ lịch sử", "địa lý việt nam"]},
+    "competitors": {"fixed": [{"channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w", "handle": "@bandosuviet08", "name": "Bản Đồ Sử Việt"}], "auto_discover": true, "discover_queries": ["lịch sử việt nam", "sử việt dễ hiểu", "bản đồ lịch sử", "địa lý việt nam"]},
     "feeds": ["wikipedia_pageviews_vi"],
     "weights": {"V": 0.3, "A": 0.1, "S": 0.2, "W": 0.2, "T": 0.0, "N": 0.0, "C": 0.2},
     "floors": {"ext_min_views": 2000}

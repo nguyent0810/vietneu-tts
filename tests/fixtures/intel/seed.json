@@ -1,0 +1,6483 @@
+{
+ "competitor": [
+  {
+   "kenh": "cl",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "name": "Kênh mẫu hồ sơ tội phạm",
+   "origin": "auto",
+   "status": "active",
+   "first_seen_at": "2026-11-14T16:00:00Z"
+  },
+  {
+   "kenh": "mim",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "name": "Kênh mẫu công nghệ AI",
+   "origin": "auto",
+   "status": "active",
+   "first_seen_at": "2026-11-14T16:00:00Z"
+  },
+  {
+   "kenh": "ck",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "name": "Kênh mẫu tài chính cá nhân",
+   "origin": "auto",
+   "status": "active",
+   "first_seen_at": "2026-11-14T16:00:00Z"
+  }
+ ],
+ "ext_video": [
+  {
+   "video_id": "fxf6d1aee7d",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Kỷ Sửu 2009 Nam Mạng 2027: Bước Ngoặt Vượt Vũ Môn Cần Biết",
+   "published_at": "2026-11-30T13:00:00Z",
+   "duration_seconds": 900,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-30T18:00:00Z"
+  },
+  {
+   "video_id": "fx799185f4d",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Tuổi Kỷ Sửu 2009 Nữ Mạng 2027: Vượt Vũ Môn Hóa Rồng",
+   "published_at": "2026-11-28T20:12:00Z",
+   "duration_seconds": 930,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-29T01:12:00Z"
+  },
+  {
+   "video_id": "fxc3b096550",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Tuổi Mậu Tý 2008 Nam Mạng 2027: Cả Nể Rước Họa",
+   "published_at": "2026-11-27T03:24:00Z",
+   "duration_seconds": 960,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-27T08:24:00Z"
+  },
+  {
+   "video_id": "fx6343226f1",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Tuổi Mậu Tý 2008 Nữ Mạng 2027: Cẩn Trọng Bệnh Tật Rình Rập",
+   "published_at": "2026-11-25T10:36:00Z",
+   "duration_seconds": 990,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-25T15:36:00Z"
+  },
+  {
+   "video_id": "fx347d1be50",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Tuổi Đinh Hợi 2007 Nam Mạng 2027: Coi Chừng Mắc Họa",
+   "published_at": "2026-11-23T17:48:00Z",
+   "duration_seconds": 1020,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-23T22:48:00Z"
+  },
+  {
+   "video_id": "fx58e9d86cf",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Tuổi Đinh Hợi 2007 Nữ Mạng 2027: Nhẹ Dạ Mắc Bẫy",
+   "published_at": "2026-11-22T01:00:00Z",
+   "duration_seconds": 1050,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-22T06:00:00Z"
+  },
+  {
+   "video_id": "fx68c1db38a",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Tuổi Bính Tuất 2006 Nữ Mạng 2027: Đề Phòng Té Ngã",
+   "published_at": "2026-11-20T08:12:00Z",
+   "duration_seconds": 1080,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-20T13:12:00Z"
+  },
+  {
+   "video_id": "fx26b84f7a7",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Tuổi Bính Tuất 2006 Nam Mạng 2027: Cả Tin Mất Hết",
+   "published_at": "2026-11-18T15:24:00Z",
+   "duration_seconds": 1110,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-18T20:24:00Z"
+  },
+  {
+   "video_id": "fxc06f94fd5",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Tuổi Ất Dậu 2005 Nam Mạng 2027: Toán Tận Đến Bất Ngờ",
+   "published_at": "2026-11-16T22:36:00Z",
+   "duration_seconds": 1140,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-17T03:36:00Z"
+  },
+  {
+   "video_id": "fx70e417c1a",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Tuổi Đinh Mùi 1967 Nam Mạng 2027: Năm Tuổi Cần Biết Điều Này",
+   "published_at": "2026-12-03T13:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T15:00:00Z"
+  },
+  {
+   "video_id": "fx0365a74bc",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tử Vi Tuổi Kỷ Mùi 1979 Nữ Mạng 2027: Vận Trình Đổi Chiều",
+   "published_at": "2026-12-03T09:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T11:00:00Z"
+  },
+  {
+   "video_id": "fxc10f42113",
+   "channel_id": "UCVBK2unmq0eiHTDVFatqbdA",
+   "title": "Tuổi Lợn năm 2027: tháng nào nên khởi sự?",
+   "published_at": "2026-12-02T12:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-02T14:00:00Z"
+  },
+  {
+   "video_id": "fx92e03a0d7",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "CÔNG ƠN CHA MẸ Qua Lời Phật Dạy – Nghe Một Lần Đủ Khiến Lòng Rơi Lệ, Đừng Đợi Mất Mới Hối Hận#Hay",
+   "published_at": "2026-11-30T13:00:00Z",
+   "duration_seconds": 900,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-30T18:00:00Z"
+  },
+  {
+   "video_id": "fx6b3b06ef6",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "Phật Dạy Càng Chấp Cái Tôi Con Người Càng Khổ, Buông Được Mới Thật Sự An Nhiên",
+   "published_at": "2026-11-28T20:12:00Z",
+   "duration_seconds": 930,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-29T01:12:00Z"
+  },
+  {
+   "video_id": "fx813f90950",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "Khi Cuộc Đời Bế Tắc,Mất Phương Hướng Hãy Nghe Lời Phật Dạy Trước Khi Muốn Bỏ Cuộc",
+   "published_at": "2026-11-27T03:24:00Z",
+   "duration_seconds": 960,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-27T08:24:00Z"
+  },
+  {
+   "video_id": "fx4741c1686",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "PHẬTDẠY Có Loại Nghiệp Nhiều Người Vô Tình Mắc Phải Mỗi Ngày Mà Không Hề Biết Hiểu Sớm Để Chuyển Hóa",
+   "published_at": "2026-11-25T10:36:00Z",
+   "duration_seconds": 990,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-25T15:36:00Z"
+  },
+  {
+   "video_id": "fxb8a347995",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "LỜI PHẬT DẠY SỐNG TRÊN ĐỜI VÌ TIỀN HAY VÌ BÌNH AN –Càng Thấu Hiểu Càng Biết Buông Bỏ#Hay",
+   "published_at": "2026-11-23T17:48:00Z",
+   "duration_seconds": 1020,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-23T22:48:00Z"
+  },
+  {
+   "video_id": "fx40a84487e",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "Phật Dạy Về Hạnh Phúc:Khi Tâm An,Không Còn Cố Giữ Những Điều Không Thuộc Về Mình,Cuộc Đời Sẽ BìnhYên",
+   "published_at": "2026-11-22T01:00:00Z",
+   "duration_seconds": 1050,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-22T06:00:00Z"
+  },
+  {
+   "video_id": "fx4c202dd3f",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "PHẬT DẠY: TÂM SINH TƯỚNG, TƯỚNG SINH MỆNH – Giữ Tâm Tốt, Đời Tự Khắc Bình An",
+   "published_at": "2026-11-20T08:12:00Z",
+   "duration_seconds": 1080,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-20T13:12:00Z"
+  },
+  {
+   "video_id": "fx6a10fe647",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "ĐỜI LÀ BỂ KHỔ – Lời Phật Dạy Chỉ Ra Con Đường Vượt Qua Mọi Bế Tắc",
+   "published_at": "2026-11-18T15:24:00Z",
+   "duration_seconds": 1110,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-18T20:24:00Z"
+  },
+  {
+   "video_id": "fxba222105d",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "Dù Thất Vọng, Chán Nản Cũng Đừng Gục Ngã – Lời Phật Dạy Giúp Vượt Qua Khổ Đau, Giữ Vững Niềm Tin",
+   "published_at": "2026-11-16T22:36:00Z",
+   "duration_seconds": 1140,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-17T03:36:00Z"
+  },
+  {
+   "video_id": "fx1c5445034",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "Lời Phật Dạy Về Buông Bỏ: Buông Được Mới Thật Sự An Nhiên",
+   "published_at": "2026-12-03T13:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T15:00:00Z"
+  },
+  {
+   "video_id": "fxa5676437b",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "Nghe Lời Phật Dạy Dễ Ngủ: Một Đêm An Giấc, Tâm Không Lo Nghĩ",
+   "published_at": "2026-12-03T09:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T11:00:00Z"
+  },
+  {
+   "video_id": "fx3149c174f",
+   "channel_id": "UCzhBCBT_DFuxmL3GtB4A31g",
+   "title": "Phật Dạy Đạo Làm Con: Công Ơn Cha Mẹ Nặng Hơn Núi",
+   "published_at": "2026-12-02T12:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-02T14:00:00Z"
+  },
+  {
+   "video_id": "fx95c8fe47b",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Kháng chiến chống Nguyên Mông: 3 lần bỏ trống Thăng Long mà vẫn thắng",
+   "published_at": "2026-11-30T13:00:00Z",
+   "duration_seconds": 900,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-30T18:00:00Z"
+  },
+  {
+   "video_id": "fxe91f6eb41",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Từ Cổ Loa đến Huế: Việt Nam từng có bao nhiêu kinh đô?",
+   "published_at": "2026-11-28T20:12:00Z",
+   "duration_seconds": 930,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-29T01:12:00Z"
+  },
+  {
+   "video_id": "fxae73c01cf",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Ai đã xóa Hoàng thành Thăng Long khỏi bản đồ Hà Nội?",
+   "published_at": "2026-11-27T03:24:00Z",
+   "duration_seconds": 960,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-27T08:24:00Z"
+  },
+  {
+   "video_id": "fxb94864f10",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Champa ở đâu trên bản đồ Việt Nam hôm nay? Vương quốc 1.600 năm từng đánh tới Thăng Long",
+   "published_at": "2026-11-25T10:36:00Z",
+   "duration_seconds": 990,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-25T15:36:00Z"
+  },
+  {
+   "video_id": "fxc476ab216",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Thành Cổ Loa thật sự trông thế nào? 3 vòng thành ốc hơn 2.000 năm trên bản đồ",
+   "published_at": "2026-11-23T17:48:00Z",
+   "duration_seconds": 1020,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-23T22:48:00Z"
+  },
+  {
+   "video_id": "fxe846936fb",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Cuộc đời vua Quang Trung trên bản đồ: gần 8.000 km trong 21 năm",
+   "published_at": "2026-11-22T01:00:00Z",
+   "duration_seconds": 1050,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-22T06:00:00Z"
+  },
+  {
+   "video_id": "fxfec10890b",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Vì sao Gia Long bỏ Thăng Long, chọn Huế làm kinh đô?",
+   "published_at": "2026-11-20T08:12:00Z",
+   "duration_seconds": 1080,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-20T13:12:00Z"
+  },
+  {
+   "video_id": "fxb1b347830",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Vì sao Việt Nam hình chữ S? 700 năm mở cõi phương Nam trên bản đồ",
+   "published_at": "2026-11-18T15:24:00Z",
+   "duration_seconds": 1110,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-18T20:24:00Z"
+  },
+  {
+   "video_id": "fx69196bf07",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Ải Chi Lăng 1427: vì sao quân Minh biết là bẫy mà vẫn phải đi qua?",
+   "published_at": "2026-11-16T22:36:00Z",
+   "duration_seconds": 1140,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-17T03:36:00Z"
+  },
+  {
+   "video_id": "fxd0eae8906",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Nhà Trần đánh quân Nguyên Mông: ba lần thắng trên bản đồ",
+   "published_at": "2026-12-03T13:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T15:00:00Z"
+  },
+  {
+   "video_id": "fx4fbb617d2",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Nhà Trần sụp đổ thế nào? Từ đỉnh cao đến Hồ Quý Ly",
+   "published_at": "2026-12-03T09:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T11:00:00Z"
+  },
+  {
+   "video_id": "fx0bf3d7dcf",
+   "channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w",
+   "title": "Kinh đô Hoa Lư trên bản đồ: vì sao Đinh Bộ Lĩnh chọn núi đá?",
+   "published_at": "2026-12-02T12:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-02T14:00:00Z"
+  },
+  {
+   "video_id": "fxa48b72cfe",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Ông trùm cartel ngoài đời thật: đế chế sụp đổ ra sao",
+   "published_at": "2026-11-30T13:00:00Z",
+   "duration_seconds": 900,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-30T18:00:00Z"
+  },
+  {
+   "video_id": "fx29a8d4ac8",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Vụ cướp ngân hàng thế kỷ: kế hoạch 15 phút",
+   "published_at": "2026-11-28T20:12:00Z",
+   "duration_seconds": 930,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-29T01:12:00Z"
+  },
+  {
+   "video_id": "fx68a9e2162",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Băng đảng yakuza ngoài đời thật khác phim thế nào",
+   "published_at": "2026-11-27T03:24:00Z",
+   "duration_seconds": 960,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-27T08:24:00Z"
+  },
+  {
+   "video_id": "fx0fe506a22",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Thám tử ngoài đời thật phá án bằng cách nào",
+   "published_at": "2026-11-25T10:36:00Z",
+   "duration_seconds": 990,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-25T15:36:00Z"
+  },
+  {
+   "video_id": "fx412a2a0ed",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Hồ sơ vụ án: kẻ lừa đảo bán tháp Eiffel hai lần",
+   "published_at": "2026-11-23T17:48:00Z",
+   "duration_seconds": 1020,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-23T22:48:00Z"
+  },
+  {
+   "video_id": "fxf201abf0a",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Vượt ngục Alcatraz: ba người biến mất trong đêm",
+   "published_at": "2026-11-22T01:00:00Z",
+   "duration_seconds": 1050,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-22T06:00:00Z"
+  },
+  {
+   "video_id": "fxe92c09986",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Mafia Ý ngoài đời thật: luật im lặng omertà",
+   "published_at": "2026-11-20T08:12:00Z",
+   "duration_seconds": 1080,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-20T13:12:00Z"
+  },
+  {
+   "video_id": "fx3f4f33cf0",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Gián điệp hai mang ngoài đời thật: cuộc đời sau tấm màn",
+   "published_at": "2026-11-18T15:24:00Z",
+   "duration_seconds": 1110,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-18T20:24:00Z"
+  },
+  {
+   "video_id": "fx269a779d9",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Trùm buôn lậu rượu thời cấm rượu ở Mỹ",
+   "published_at": "2026-11-16T22:36:00Z",
+   "duration_seconds": 1140,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-17T03:36:00Z"
+  },
+  {
+   "video_id": "fx3abbb637d",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Peaky Blinders ngoài đời thật: băng đảng Birmingham có thật không",
+   "published_at": "2026-12-03T13:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T15:00:00Z"
+  },
+  {
+   "video_id": "fx1c832ec27",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Hồ sơ vụ án: siêu lừa đảo Ponzi và cái kết",
+   "published_at": "2026-12-03T09:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T11:00:00Z"
+  },
+  {
+   "video_id": "fxb6a746fb9",
+   "channel_id": "UCFIXTURECL0000000000000",
+   "title": "Trùm ma tuý Pablo Escobar ngoài đời thật",
+   "published_at": "2026-12-02T12:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-02T14:00:00Z"
+  },
+  {
+   "video_id": "fx8127cbb3c",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "AI có thay thế lập trình viên không? Giải thích dễ hiểu",
+   "published_at": "2026-11-30T13:00:00Z",
+   "duration_seconds": 900,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-30T18:00:00Z"
+  },
+  {
+   "video_id": "fxf07d12af1",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "Chip bán dẫn 2 nm là gì và vì sao khó làm",
+   "published_at": "2026-11-28T20:12:00Z",
+   "duration_seconds": 930,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-29T01:12:00Z"
+  },
+  {
+   "video_id": "fx7065464e5",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "Mô hình ngôn ngữ lớn hoạt động thế nào",
+   "published_at": "2026-11-27T03:24:00Z",
+   "duration_seconds": 960,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-27T08:24:00Z"
+  },
+  {
+   "video_id": "fxcf198e2a6",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "Robot hình người đã làm được gì trong nhà máy",
+   "published_at": "2026-11-25T10:36:00Z",
+   "duration_seconds": 990,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-25T15:36:00Z"
+  },
+  {
+   "video_id": "fx1fd77a8d3",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "Trí tuệ nhân tạo trong giáo dục: được và mất",
+   "published_at": "2026-11-23T17:48:00Z",
+   "duration_seconds": 1020,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-23T22:48:00Z"
+  },
+  {
+   "video_id": "fx884adbe7c",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "Nvidia kiếm tiền từ AI ra sao",
+   "published_at": "2026-11-22T01:00:00Z",
+   "duration_seconds": 1050,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-22T06:00:00Z"
+  },
+  {
+   "video_id": "fx0152bb85e",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "Bảo mật hậu lượng tử là gì",
+   "published_at": "2026-11-20T08:12:00Z",
+   "duration_seconds": 1080,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-20T13:12:00Z"
+  },
+  {
+   "video_id": "fx0e50b1b11",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "Trung tâm dữ liệu ngốn điện cỡ nào",
+   "published_at": "2026-11-18T15:24:00Z",
+   "duration_seconds": 1110,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-18T20:24:00Z"
+  },
+  {
+   "video_id": "fxcc708def3",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "ChatGPT ghi nhớ thế nào giữa các cuộc trò chuyện",
+   "published_at": "2026-11-16T22:36:00Z",
+   "duration_seconds": 1140,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-17T03:36:00Z"
+  },
+  {
+   "video_id": "fxefa8156b2",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "OpenAI siết người dùng ChatGPT miễn phí: chuyện gì đang xảy ra",
+   "published_at": "2026-12-03T13:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T15:00:00Z"
+  },
+  {
+   "video_id": "fx0e5d3febd",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "AI và an ninh hậu lượng tử: vì sao thế giới lo",
+   "published_at": "2026-12-03T09:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T11:00:00Z"
+  },
+  {
+   "video_id": "fxe14f4b1b7",
+   "channel_id": "UCFIXTUREMIM000000000000",
+   "title": "Robot hình người của Samsung: có gì mới",
+   "published_at": "2026-12-02T12:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-02T14:00:00Z"
+  },
+  {
+   "video_id": "fx530c05100",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Lãi suất kép là gì? Ví dụ 10 năm",
+   "published_at": "2026-11-30T13:00:00Z",
+   "duration_seconds": 900,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-30T18:00:00Z"
+  },
+  {
+   "video_id": "fx15305883d",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Gửi tiết kiệm kỳ hạn nào lợi nhất",
+   "published_at": "2026-11-28T20:12:00Z",
+   "duration_seconds": 930,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-29T01:12:00Z"
+  },
+  {
+   "video_id": "fx231f78216",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Lạm phát ăn mòn tiền tiết kiệm ra sao",
+   "published_at": "2026-11-27T03:24:00Z",
+   "duration_seconds": 960,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-27T08:24:00Z"
+  },
+  {
+   "video_id": "fxb358891ac",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Quản lý tiền lương theo quy tắc 50-30-20",
+   "published_at": "2026-11-25T10:36:00Z",
+   "duration_seconds": 990,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-25T15:36:00Z"
+  },
+  {
+   "video_id": "fx44d78b2dd",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Bảo hiểm xã hội một lần: nên hay không",
+   "published_at": "2026-11-23T17:48:00Z",
+   "duration_seconds": 1020,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-23T22:48:00Z"
+  },
+  {
+   "video_id": "fx8f6cd892d",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Thuế thu nhập cá nhân tính thế nào",
+   "published_at": "2026-11-22T01:00:00Z",
+   "duration_seconds": 1050,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-22T06:00:00Z"
+  },
+  {
+   "video_id": "fxef43e9314",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Tỷ giá ảnh hưởng gì tới túi tiền của bạn",
+   "published_at": "2026-11-20T08:12:00Z",
+   "duration_seconds": 1080,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-20T13:12:00Z"
+  },
+  {
+   "video_id": "fx42b9c2121",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Quỹ khẩn cấp cần bao nhiêu tháng chi tiêu",
+   "published_at": "2026-11-18T15:24:00Z",
+   "duration_seconds": 1110,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-18T20:24:00Z"
+  },
+  {
+   "video_id": "fx29656984b",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Vay nợ tiêu dùng: lãi suất thực là bao nhiêu",
+   "published_at": "2026-11-16T22:36:00Z",
+   "duration_seconds": 1140,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-11-17T03:36:00Z"
+  },
+  {
+   "video_id": "fxb11d16369",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Giá vàng tăng mạnh: người gửi tiết kiệm nên hiểu gì",
+   "published_at": "2026-12-03T13:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T15:00:00Z"
+  },
+  {
+   "video_id": "fxa35f26731",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Lãi suất ngân hàng tháng 12: gửi kỳ hạn nào",
+   "published_at": "2026-12-03T09:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-03T11:00:00Z"
+  },
+  {
+   "video_id": "fx26aefff4d",
+   "channel_id": "UCFIXTURECK0000000000000",
+   "title": "Giá USD lên cao nhất nhiều tháng: ảnh hưởng tới ai",
+   "published_at": "2026-12-02T12:00:00Z",
+   "duration_seconds": 1200,
+   "format": "long",
+   "source": "yt_api",
+   "first_seen_at": "2026-12-02T14:00:00Z"
+  }
+ ],
+ "ext_video_snapshot": [
+  {
+   "video_id": "fxf6d1aee7d",
+   "captured_at": "2026-11-30T19:00:00Z",
+   "views": 417,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf6d1aee7d",
+   "captured_at": "2026-12-01T07:00:00Z",
+   "views": 1087,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf6d1aee7d",
+   "captured_at": "2026-12-01T19:00:00Z",
+   "views": 1582,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf6d1aee7d",
+   "captured_at": "2026-12-02T07:00:00Z",
+   "views": 1950,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf6d1aee7d",
+   "captured_at": "2026-12-03T07:00:00Z",
+   "views": 2423,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf6d1aee7d",
+   "captured_at": "2026-12-03T19:00:00Z",
+   "views": 2573,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx799185f4d",
+   "captured_at": "2026-11-29T02:12:00Z",
+   "views": 553,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx799185f4d",
+   "captured_at": "2026-11-29T14:12:00Z",
+   "views": 1441,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx799185f4d",
+   "captured_at": "2026-11-30T02:12:00Z",
+   "views": 2098,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx799185f4d",
+   "captured_at": "2026-11-30T14:12:00Z",
+   "views": 2585,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx799185f4d",
+   "captured_at": "2026-12-01T14:12:00Z",
+   "views": 3213,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx799185f4d",
+   "captured_at": "2026-12-02T02:12:00Z",
+   "views": 3411,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc3b096550",
+   "captured_at": "2026-11-27T09:24:00Z",
+   "views": 690,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc3b096550",
+   "captured_at": "2026-11-27T21:24:00Z",
+   "views": 1795,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc3b096550",
+   "captured_at": "2026-11-28T09:24:00Z",
+   "views": 2613,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc3b096550",
+   "captured_at": "2026-11-28T21:24:00Z",
+   "views": 3220,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc3b096550",
+   "captured_at": "2026-11-29T21:24:00Z",
+   "views": 4002,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc3b096550",
+   "captured_at": "2026-11-30T09:24:00Z",
+   "views": 4249,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc3b096550",
+   "captured_at": "2026-12-03T09:24:00Z",
+   "views": 4837,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc3b096550",
+   "captured_at": "2026-12-03T21:24:00Z",
+   "views": 4867,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc3b096550",
+   "captured_at": "2026-12-04T09:24:00Z",
+   "views": 4890,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6343226f1",
+   "captured_at": "2026-11-25T16:36:00Z",
+   "views": 826,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6343226f1",
+   "captured_at": "2026-11-26T04:36:00Z",
+   "views": 2149,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6343226f1",
+   "captured_at": "2026-11-26T16:36:00Z",
+   "views": 3129,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6343226f1",
+   "captured_at": "2026-11-27T04:36:00Z",
+   "views": 3855,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6343226f1",
+   "captured_at": "2026-11-28T04:36:00Z",
+   "views": 4791,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6343226f1",
+   "captured_at": "2026-11-28T16:36:00Z",
+   "views": 5087,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6343226f1",
+   "captured_at": "2026-12-01T16:36:00Z",
+   "views": 5791,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6343226f1",
+   "captured_at": "2026-12-02T04:36:00Z",
+   "views": 5827,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6343226f1",
+   "captured_at": "2026-12-02T16:36:00Z",
+   "views": 5854,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx347d1be50",
+   "captured_at": "2026-11-23T23:48:00Z",
+   "views": 962,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx347d1be50",
+   "captured_at": "2026-11-24T11:48:00Z",
+   "views": 2503,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx347d1be50",
+   "captured_at": "2026-11-24T23:48:00Z",
+   "views": 3644,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx347d1be50",
+   "captured_at": "2026-11-25T11:48:00Z",
+   "views": 4490,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx347d1be50",
+   "captured_at": "2026-11-26T11:48:00Z",
+   "views": 5581,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx347d1be50",
+   "captured_at": "2026-11-26T23:48:00Z",
+   "views": 5925,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx347d1be50",
+   "captured_at": "2026-11-29T23:48:00Z",
+   "views": 6745,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx347d1be50",
+   "captured_at": "2026-11-30T11:48:00Z",
+   "views": 6787,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx347d1be50",
+   "captured_at": "2026-11-30T23:48:00Z",
+   "views": 6818,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx58e9d86cf",
+   "captured_at": "2026-11-22T07:00:00Z",
+   "views": 1098,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx58e9d86cf",
+   "captured_at": "2026-11-22T19:00:00Z",
+   "views": 2857,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx58e9d86cf",
+   "captured_at": "2026-11-23T07:00:00Z",
+   "views": 4160,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx58e9d86cf",
+   "captured_at": "2026-11-23T19:00:00Z",
+   "views": 5125,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx58e9d86cf",
+   "captured_at": "2026-11-24T19:00:00Z",
+   "views": 6370,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx58e9d86cf",
+   "captured_at": "2026-11-25T07:00:00Z",
+   "views": 6763,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx58e9d86cf",
+   "captured_at": "2026-11-28T07:00:00Z",
+   "views": 7699,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx58e9d86cf",
+   "captured_at": "2026-11-28T19:00:00Z",
+   "views": 7747,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx58e9d86cf",
+   "captured_at": "2026-11-29T07:00:00Z",
+   "views": 7783,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68c1db38a",
+   "captured_at": "2026-11-20T14:12:00Z",
+   "views": 1234,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68c1db38a",
+   "captured_at": "2026-11-21T02:12:00Z",
+   "views": 3211,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68c1db38a",
+   "captured_at": "2026-11-21T14:12:00Z",
+   "views": 4675,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68c1db38a",
+   "captured_at": "2026-11-22T02:12:00Z",
+   "views": 5760,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68c1db38a",
+   "captured_at": "2026-11-23T02:12:00Z",
+   "views": 7160,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68c1db38a",
+   "captured_at": "2026-11-23T14:12:00Z",
+   "views": 7601,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68c1db38a",
+   "captured_at": "2026-11-26T14:12:00Z",
+   "views": 8653,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68c1db38a",
+   "captured_at": "2026-11-27T02:12:00Z",
+   "views": 8707,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68c1db38a",
+   "captured_at": "2026-11-27T14:12:00Z",
+   "views": 8747,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26b84f7a7",
+   "captured_at": "2026-11-18T21:24:00Z",
+   "views": 534,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26b84f7a7",
+   "captured_at": "2026-11-19T09:24:00Z",
+   "views": 1391,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26b84f7a7",
+   "captured_at": "2026-11-19T21:24:00Z",
+   "views": 2025,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26b84f7a7",
+   "captured_at": "2026-11-20T09:24:00Z",
+   "views": 2495,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26b84f7a7",
+   "captured_at": "2026-11-21T09:24:00Z",
+   "views": 3101,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26b84f7a7",
+   "captured_at": "2026-11-21T21:24:00Z",
+   "views": 3292,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26b84f7a7",
+   "captured_at": "2026-11-24T21:24:00Z",
+   "views": 3748,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26b84f7a7",
+   "captured_at": "2026-11-25T09:24:00Z",
+   "views": 3772,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26b84f7a7",
+   "captured_at": "2026-11-25T21:24:00Z",
+   "views": 3789,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc06f94fd5",
+   "captured_at": "2026-11-17T04:36:00Z",
+   "views": 670,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc06f94fd5",
+   "captured_at": "2026-11-17T16:36:00Z",
+   "views": 1745,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc06f94fd5",
+   "captured_at": "2026-11-18T04:36:00Z",
+   "views": 2541,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc06f94fd5",
+   "captured_at": "2026-11-18T16:36:00Z",
+   "views": 3130,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc06f94fd5",
+   "captured_at": "2026-11-19T16:36:00Z",
+   "views": 3891,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc06f94fd5",
+   "captured_at": "2026-11-20T04:36:00Z",
+   "views": 4130,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc06f94fd5",
+   "captured_at": "2026-11-23T04:36:00Z",
+   "views": 4702,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc06f94fd5",
+   "captured_at": "2026-11-23T16:36:00Z",
+   "views": 4732,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc06f94fd5",
+   "captured_at": "2026-11-24T04:36:00Z",
+   "views": 4753,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx70e417c1a",
+   "captured_at": "2026-12-03T16:00:00Z",
+   "views": 2167,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx70e417c1a",
+   "captured_at": "2026-12-03T22:00:00Z",
+   "views": 6044,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx70e417c1a",
+   "captured_at": "2026-12-04T04:00:00Z",
+   "views": 9381,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx70e417c1a",
+   "captured_at": "2026-12-04T10:00:00Z",
+   "views": 12253,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0365a74bc",
+   "captured_at": "2026-12-03T12:00:00Z",
+   "views": 650,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0365a74bc",
+   "captured_at": "2026-12-03T18:00:00Z",
+   "views": 1813,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0365a74bc",
+   "captured_at": "2026-12-04T00:00:00Z",
+   "views": 2814,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0365a74bc",
+   "captured_at": "2026-12-04T06:00:00Z",
+   "views": 3676,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc10f42113",
+   "captured_at": "2026-12-02T15:00:00Z",
+   "views": 289,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc10f42113",
+   "captured_at": "2026-12-02T21:00:00Z",
+   "views": 805,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc10f42113",
+   "captured_at": "2026-12-03T03:00:00Z",
+   "views": 1250,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc10f42113",
+   "captured_at": "2026-12-03T09:00:00Z",
+   "views": 1633,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc10f42113",
+   "captured_at": "2026-12-03T15:00:00Z",
+   "views": 1963,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc10f42113",
+   "captured_at": "2026-12-03T21:00:00Z",
+   "views": 2247,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc10f42113",
+   "captured_at": "2026-12-04T03:00:00Z",
+   "views": 2491,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc10f42113",
+   "captured_at": "2026-12-04T09:00:00Z",
+   "views": 2701,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx92e03a0d7",
+   "captured_at": "2026-11-30T19:00:00Z",
+   "views": 477,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx92e03a0d7",
+   "captured_at": "2026-12-01T07:00:00Z",
+   "views": 1243,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx92e03a0d7",
+   "captured_at": "2026-12-01T19:00:00Z",
+   "views": 1810,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx92e03a0d7",
+   "captured_at": "2026-12-02T07:00:00Z",
+   "views": 2230,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx92e03a0d7",
+   "captured_at": "2026-12-03T07:00:00Z",
+   "views": 2772,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx92e03a0d7",
+   "captured_at": "2026-12-03T19:00:00Z",
+   "views": 2942,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6b3b06ef6",
+   "captured_at": "2026-11-29T02:12:00Z",
+   "views": 613,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6b3b06ef6",
+   "captured_at": "2026-11-29T14:12:00Z",
+   "views": 1597,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6b3b06ef6",
+   "captured_at": "2026-11-30T02:12:00Z",
+   "views": 2325,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6b3b06ef6",
+   "captured_at": "2026-11-30T14:12:00Z",
+   "views": 2865,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6b3b06ef6",
+   "captured_at": "2026-12-01T14:12:00Z",
+   "views": 3561,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6b3b06ef6",
+   "captured_at": "2026-12-02T02:12:00Z",
+   "views": 3780,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx813f90950",
+   "captured_at": "2026-11-27T09:24:00Z",
+   "views": 750,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx813f90950",
+   "captured_at": "2026-11-27T21:24:00Z",
+   "views": 1951,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx813f90950",
+   "captured_at": "2026-11-28T09:24:00Z",
+   "views": 2841,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx813f90950",
+   "captured_at": "2026-11-28T21:24:00Z",
+   "views": 3500,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx813f90950",
+   "captured_at": "2026-11-29T21:24:00Z",
+   "views": 4350,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx813f90950",
+   "captured_at": "2026-11-30T09:24:00Z",
+   "views": 4618,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx813f90950",
+   "captured_at": "2026-12-03T09:24:00Z",
+   "views": 5258,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx813f90950",
+   "captured_at": "2026-12-03T21:24:00Z",
+   "views": 5291,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx813f90950",
+   "captured_at": "2026-12-04T09:24:00Z",
+   "views": 5315,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4741c1686",
+   "captured_at": "2026-11-25T16:36:00Z",
+   "views": 886,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4741c1686",
+   "captured_at": "2026-11-26T04:36:00Z",
+   "views": 2305,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4741c1686",
+   "captured_at": "2026-11-26T16:36:00Z",
+   "views": 3356,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4741c1686",
+   "captured_at": "2026-11-27T04:36:00Z",
+   "views": 4135,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4741c1686",
+   "captured_at": "2026-11-28T04:36:00Z",
+   "views": 5140,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4741c1686",
+   "captured_at": "2026-11-28T16:36:00Z",
+   "views": 5456,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4741c1686",
+   "captured_at": "2026-12-01T16:36:00Z",
+   "views": 6212,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4741c1686",
+   "captured_at": "2026-12-02T04:36:00Z",
+   "views": 6251,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4741c1686",
+   "captured_at": "2026-12-02T16:36:00Z",
+   "views": 6279,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb8a347995",
+   "captured_at": "2026-11-23T23:48:00Z",
+   "views": 1022,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb8a347995",
+   "captured_at": "2026-11-24T11:48:00Z",
+   "views": 2659,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb8a347995",
+   "captured_at": "2026-11-24T23:48:00Z",
+   "views": 3872,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb8a347995",
+   "captured_at": "2026-11-25T11:48:00Z",
+   "views": 4770,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb8a347995",
+   "captured_at": "2026-11-26T11:48:00Z",
+   "views": 5929,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb8a347995",
+   "captured_at": "2026-11-26T23:48:00Z",
+   "views": 6294,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb8a347995",
+   "captured_at": "2026-11-29T23:48:00Z",
+   "views": 7166,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb8a347995",
+   "captured_at": "2026-11-30T11:48:00Z",
+   "views": 7211,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb8a347995",
+   "captured_at": "2026-11-30T23:48:00Z",
+   "views": 7244,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx40a84487e",
+   "captured_at": "2026-11-22T07:00:00Z",
+   "views": 1158,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx40a84487e",
+   "captured_at": "2026-11-22T19:00:00Z",
+   "views": 3013,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx40a84487e",
+   "captured_at": "2026-11-23T07:00:00Z",
+   "views": 4387,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx40a84487e",
+   "captured_at": "2026-11-23T19:00:00Z",
+   "views": 5405,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx40a84487e",
+   "captured_at": "2026-11-24T19:00:00Z",
+   "views": 6718,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx40a84487e",
+   "captured_at": "2026-11-25T07:00:00Z",
+   "views": 7132,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx40a84487e",
+   "captured_at": "2026-11-28T07:00:00Z",
+   "views": 8120,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx40a84487e",
+   "captured_at": "2026-11-28T19:00:00Z",
+   "views": 8171,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx40a84487e",
+   "captured_at": "2026-11-29T07:00:00Z",
+   "views": 8208,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4c202dd3f",
+   "captured_at": "2026-11-20T14:12:00Z",
+   "views": 458,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4c202dd3f",
+   "captured_at": "2026-11-21T02:12:00Z",
+   "views": 1193,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4c202dd3f",
+   "captured_at": "2026-11-21T14:12:00Z",
+   "views": 1737,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4c202dd3f",
+   "captured_at": "2026-11-22T02:12:00Z",
+   "views": 2140,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4c202dd3f",
+   "captured_at": "2026-11-23T02:12:00Z",
+   "views": 2660,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4c202dd3f",
+   "captured_at": "2026-11-23T14:12:00Z",
+   "views": 2824,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4c202dd3f",
+   "captured_at": "2026-11-26T14:12:00Z",
+   "views": 3215,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4c202dd3f",
+   "captured_at": "2026-11-27T02:12:00Z",
+   "views": 3235,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4c202dd3f",
+   "captured_at": "2026-11-27T14:12:00Z",
+   "views": 3250,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6a10fe647",
+   "captured_at": "2026-11-18T21:24:00Z",
+   "views": 594,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6a10fe647",
+   "captured_at": "2026-11-19T09:24:00Z",
+   "views": 1547,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6a10fe647",
+   "captured_at": "2026-11-19T21:24:00Z",
+   "views": 2252,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6a10fe647",
+   "captured_at": "2026-11-20T09:24:00Z",
+   "views": 2775,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6a10fe647",
+   "captured_at": "2026-11-21T09:24:00Z",
+   "views": 3449,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6a10fe647",
+   "captured_at": "2026-11-21T21:24:00Z",
+   "views": 3662,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6a10fe647",
+   "captured_at": "2026-11-24T21:24:00Z",
+   "views": 4169,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6a10fe647",
+   "captured_at": "2026-11-25T09:24:00Z",
+   "views": 4195,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx6a10fe647",
+   "captured_at": "2026-11-25T21:24:00Z",
+   "views": 4214,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxba222105d",
+   "captured_at": "2026-11-17T04:36:00Z",
+   "views": 730,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxba222105d",
+   "captured_at": "2026-11-17T16:36:00Z",
+   "views": 1901,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxba222105d",
+   "captured_at": "2026-11-18T04:36:00Z",
+   "views": 2768,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxba222105d",
+   "captured_at": "2026-11-18T16:36:00Z",
+   "views": 3410,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxba222105d",
+   "captured_at": "2026-11-19T16:36:00Z",
+   "views": 4239,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxba222105d",
+   "captured_at": "2026-11-20T04:36:00Z",
+   "views": 4500,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxba222105d",
+   "captured_at": "2026-11-23T04:36:00Z",
+   "views": 5123,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxba222105d",
+   "captured_at": "2026-11-23T16:36:00Z",
+   "views": 5155,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxba222105d",
+   "captured_at": "2026-11-24T04:36:00Z",
+   "views": 5179,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1c5445034",
+   "captured_at": "2026-12-03T16:00:00Z",
+   "views": 2203,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1c5445034",
+   "captured_at": "2026-12-03T22:00:00Z",
+   "views": 6145,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1c5445034",
+   "captured_at": "2026-12-04T04:00:00Z",
+   "views": 9537,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1c5445034",
+   "captured_at": "2026-12-04T10:00:00Z",
+   "views": 12457,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa5676437b",
+   "captured_at": "2026-12-03T12:00:00Z",
+   "views": 686,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa5676437b",
+   "captured_at": "2026-12-03T18:00:00Z",
+   "views": 1914,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa5676437b",
+   "captured_at": "2026-12-04T00:00:00Z",
+   "views": 2970,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa5676437b",
+   "captured_at": "2026-12-04T06:00:00Z",
+   "views": 3880,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3149c174f",
+   "captured_at": "2026-12-02T15:00:00Z",
+   "views": 325,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3149c174f",
+   "captured_at": "2026-12-02T21:00:00Z",
+   "views": 906,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3149c174f",
+   "captured_at": "2026-12-03T03:00:00Z",
+   "views": 1407,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3149c174f",
+   "captured_at": "2026-12-03T09:00:00Z",
+   "views": 1838,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3149c174f",
+   "captured_at": "2026-12-03T15:00:00Z",
+   "views": 2208,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3149c174f",
+   "captured_at": "2026-12-03T21:00:00Z",
+   "views": 2527,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3149c174f",
+   "captured_at": "2026-12-04T03:00:00Z",
+   "views": 2802,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3149c174f",
+   "captured_at": "2026-12-04T09:00:00Z",
+   "views": 3039,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx95c8fe47b",
+   "captured_at": "2026-11-30T19:00:00Z",
+   "views": 537,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx95c8fe47b",
+   "captured_at": "2026-12-01T07:00:00Z",
+   "views": 1399,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx95c8fe47b",
+   "captured_at": "2026-12-01T19:00:00Z",
+   "views": 2037,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx95c8fe47b",
+   "captured_at": "2026-12-02T07:00:00Z",
+   "views": 2510,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx95c8fe47b",
+   "captured_at": "2026-12-03T07:00:00Z",
+   "views": 3120,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx95c8fe47b",
+   "captured_at": "2026-12-03T19:00:00Z",
+   "views": 3312,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe91f6eb41",
+   "captured_at": "2026-11-29T02:12:00Z",
+   "views": 674,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe91f6eb41",
+   "captured_at": "2026-11-29T14:12:00Z",
+   "views": 1753,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe91f6eb41",
+   "captured_at": "2026-11-30T02:12:00Z",
+   "views": 2553,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe91f6eb41",
+   "captured_at": "2026-11-30T14:12:00Z",
+   "views": 3145,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe91f6eb41",
+   "captured_at": "2026-12-01T14:12:00Z",
+   "views": 3909,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe91f6eb41",
+   "captured_at": "2026-12-02T02:12:00Z",
+   "views": 4150,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxae73c01cf",
+   "captured_at": "2026-11-27T09:24:00Z",
+   "views": 810,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxae73c01cf",
+   "captured_at": "2026-11-27T21:24:00Z",
+   "views": 2107,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxae73c01cf",
+   "captured_at": "2026-11-28T09:24:00Z",
+   "views": 3068,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxae73c01cf",
+   "captured_at": "2026-11-28T21:24:00Z",
+   "views": 3780,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxae73c01cf",
+   "captured_at": "2026-11-29T21:24:00Z",
+   "views": 4699,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxae73c01cf",
+   "captured_at": "2026-11-30T09:24:00Z",
+   "views": 4988,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxae73c01cf",
+   "captured_at": "2026-12-03T09:24:00Z",
+   "views": 5679,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxae73c01cf",
+   "captured_at": "2026-12-03T21:24:00Z",
+   "views": 5714,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxae73c01cf",
+   "captured_at": "2026-12-04T09:24:00Z",
+   "views": 5740,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb94864f10",
+   "captured_at": "2026-11-25T16:36:00Z",
+   "views": 946,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb94864f10",
+   "captured_at": "2026-11-26T04:36:00Z",
+   "views": 2461,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb94864f10",
+   "captured_at": "2026-11-26T16:36:00Z",
+   "views": 3584,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb94864f10",
+   "captured_at": "2026-11-27T04:36:00Z",
+   "views": 4415,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb94864f10",
+   "captured_at": "2026-11-28T04:36:00Z",
+   "views": 5488,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb94864f10",
+   "captured_at": "2026-11-28T16:36:00Z",
+   "views": 5826,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb94864f10",
+   "captured_at": "2026-12-01T16:36:00Z",
+   "views": 6633,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb94864f10",
+   "captured_at": "2026-12-02T04:36:00Z",
+   "views": 6674,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb94864f10",
+   "captured_at": "2026-12-02T16:36:00Z",
+   "views": 6705,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc476ab216",
+   "captured_at": "2026-11-23T23:48:00Z",
+   "views": 1082,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc476ab216",
+   "captured_at": "2026-11-24T11:48:00Z",
+   "views": 2815,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc476ab216",
+   "captured_at": "2026-11-24T23:48:00Z",
+   "views": 4099,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc476ab216",
+   "captured_at": "2026-11-25T11:48:00Z",
+   "views": 5050,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc476ab216",
+   "captured_at": "2026-11-26T11:48:00Z",
+   "views": 6277,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc476ab216",
+   "captured_at": "2026-11-26T23:48:00Z",
+   "views": 6664,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc476ab216",
+   "captured_at": "2026-11-29T23:48:00Z",
+   "views": 7587,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc476ab216",
+   "captured_at": "2026-11-30T11:48:00Z",
+   "views": 7634,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxc476ab216",
+   "captured_at": "2026-11-30T23:48:00Z",
+   "views": 7669,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe846936fb",
+   "captured_at": "2026-11-22T07:00:00Z",
+   "views": 1218,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe846936fb",
+   "captured_at": "2026-11-22T19:00:00Z",
+   "views": 3169,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe846936fb",
+   "captured_at": "2026-11-23T07:00:00Z",
+   "views": 4615,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe846936fb",
+   "captured_at": "2026-11-23T19:00:00Z",
+   "views": 5686,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe846936fb",
+   "captured_at": "2026-11-24T19:00:00Z",
+   "views": 7067,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe846936fb",
+   "captured_at": "2026-11-25T07:00:00Z",
+   "views": 7502,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe846936fb",
+   "captured_at": "2026-11-28T07:00:00Z",
+   "views": 8541,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe846936fb",
+   "captured_at": "2026-11-28T19:00:00Z",
+   "views": 8594,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe846936fb",
+   "captured_at": "2026-11-29T07:00:00Z",
+   "views": 8634,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxfec10890b",
+   "captured_at": "2026-11-20T14:12:00Z",
+   "views": 518,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxfec10890b",
+   "captured_at": "2026-11-21T02:12:00Z",
+   "views": 1349,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxfec10890b",
+   "captured_at": "2026-11-21T14:12:00Z",
+   "views": 1964,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxfec10890b",
+   "captured_at": "2026-11-22T02:12:00Z",
+   "views": 2420,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxfec10890b",
+   "captured_at": "2026-11-23T02:12:00Z",
+   "views": 3008,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxfec10890b",
+   "captured_at": "2026-11-23T14:12:00Z",
+   "views": 3194,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxfec10890b",
+   "captured_at": "2026-11-26T14:12:00Z",
+   "views": 3636,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxfec10890b",
+   "captured_at": "2026-11-27T02:12:00Z",
+   "views": 3659,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxfec10890b",
+   "captured_at": "2026-11-27T14:12:00Z",
+   "views": 3675,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb1b347830",
+   "captured_at": "2026-11-18T21:24:00Z",
+   "views": 654,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb1b347830",
+   "captured_at": "2026-11-19T09:24:00Z",
+   "views": 1703,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb1b347830",
+   "captured_at": "2026-11-19T21:24:00Z",
+   "views": 2480,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb1b347830",
+   "captured_at": "2026-11-20T09:24:00Z",
+   "views": 3055,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb1b347830",
+   "captured_at": "2026-11-21T09:24:00Z",
+   "views": 3798,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb1b347830",
+   "captured_at": "2026-11-21T21:24:00Z",
+   "views": 4032,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb1b347830",
+   "captured_at": "2026-11-24T21:24:00Z",
+   "views": 4590,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb1b347830",
+   "captured_at": "2026-11-25T09:24:00Z",
+   "views": 4619,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb1b347830",
+   "captured_at": "2026-11-25T21:24:00Z",
+   "views": 4640,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx69196bf07",
+   "captured_at": "2026-11-17T04:36:00Z",
+   "views": 790,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx69196bf07",
+   "captured_at": "2026-11-17T16:36:00Z",
+   "views": 2057,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx69196bf07",
+   "captured_at": "2026-11-18T04:36:00Z",
+   "views": 2995,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx69196bf07",
+   "captured_at": "2026-11-18T16:36:00Z",
+   "views": 3691,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx69196bf07",
+   "captured_at": "2026-11-19T16:36:00Z",
+   "views": 4587,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx69196bf07",
+   "captured_at": "2026-11-20T04:36:00Z",
+   "views": 4870,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx69196bf07",
+   "captured_at": "2026-11-23T04:36:00Z",
+   "views": 5544,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx69196bf07",
+   "captured_at": "2026-11-23T16:36:00Z",
+   "views": 5579,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx69196bf07",
+   "captured_at": "2026-11-24T04:36:00Z",
+   "views": 5604,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxd0eae8906",
+   "captured_at": "2026-12-03T16:00:00Z",
+   "views": 2239,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxd0eae8906",
+   "captured_at": "2026-12-03T22:00:00Z",
+   "views": 6245,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxd0eae8906",
+   "captured_at": "2026-12-04T04:00:00Z",
+   "views": 9694,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxd0eae8906",
+   "captured_at": "2026-12-04T10:00:00Z",
+   "views": 12661,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4fbb617d2",
+   "captured_at": "2026-12-03T12:00:00Z",
+   "views": 722,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4fbb617d2",
+   "captured_at": "2026-12-03T18:00:00Z",
+   "views": 2014,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4fbb617d2",
+   "captured_at": "2026-12-04T00:00:00Z",
+   "views": 3127,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx4fbb617d2",
+   "captured_at": "2026-12-04T06:00:00Z",
+   "views": 4084,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0bf3d7dcf",
+   "captured_at": "2026-12-02T15:00:00Z",
+   "views": 361,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0bf3d7dcf",
+   "captured_at": "2026-12-02T21:00:00Z",
+   "views": 1007,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0bf3d7dcf",
+   "captured_at": "2026-12-03T03:00:00Z",
+   "views": 1563,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0bf3d7dcf",
+   "captured_at": "2026-12-03T09:00:00Z",
+   "views": 2042,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0bf3d7dcf",
+   "captured_at": "2026-12-03T15:00:00Z",
+   "views": 2454,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0bf3d7dcf",
+   "captured_at": "2026-12-03T21:00:00Z",
+   "views": 2808,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0bf3d7dcf",
+   "captured_at": "2026-12-04T03:00:00Z",
+   "views": 3114,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0bf3d7dcf",
+   "captured_at": "2026-12-04T09:00:00Z",
+   "views": 3376,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa48b72cfe",
+   "captured_at": "2026-11-30T19:00:00Z",
+   "views": 597,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa48b72cfe",
+   "captured_at": "2026-12-01T07:00:00Z",
+   "views": 1555,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa48b72cfe",
+   "captured_at": "2026-12-01T19:00:00Z",
+   "views": 2265,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa48b72cfe",
+   "captured_at": "2026-12-02T07:00:00Z",
+   "views": 2790,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa48b72cfe",
+   "captured_at": "2026-12-03T07:00:00Z",
+   "views": 3468,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa48b72cfe",
+   "captured_at": "2026-12-03T19:00:00Z",
+   "views": 3682,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29a8d4ac8",
+   "captured_at": "2026-11-29T02:12:00Z",
+   "views": 734,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29a8d4ac8",
+   "captured_at": "2026-11-29T14:12:00Z",
+   "views": 1909,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29a8d4ac8",
+   "captured_at": "2026-11-30T02:12:00Z",
+   "views": 2780,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29a8d4ac8",
+   "captured_at": "2026-11-30T14:12:00Z",
+   "views": 3425,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29a8d4ac8",
+   "captured_at": "2026-12-01T14:12:00Z",
+   "views": 4257,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29a8d4ac8",
+   "captured_at": "2026-12-02T02:12:00Z",
+   "views": 4520,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68a9e2162",
+   "captured_at": "2026-11-27T09:24:00Z",
+   "views": 870,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68a9e2162",
+   "captured_at": "2026-11-27T21:24:00Z",
+   "views": 2263,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68a9e2162",
+   "captured_at": "2026-11-28T09:24:00Z",
+   "views": 3296,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68a9e2162",
+   "captured_at": "2026-11-28T21:24:00Z",
+   "views": 4060,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68a9e2162",
+   "captured_at": "2026-11-29T21:24:00Z",
+   "views": 5047,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68a9e2162",
+   "captured_at": "2026-11-30T09:24:00Z",
+   "views": 5358,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68a9e2162",
+   "captured_at": "2026-12-03T09:24:00Z",
+   "views": 6100,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68a9e2162",
+   "captured_at": "2026-12-03T21:24:00Z",
+   "views": 6138,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx68a9e2162",
+   "captured_at": "2026-12-04T09:24:00Z",
+   "views": 6166,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0fe506a22",
+   "captured_at": "2026-11-25T16:36:00Z",
+   "views": 1006,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0fe506a22",
+   "captured_at": "2026-11-26T04:36:00Z",
+   "views": 2617,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0fe506a22",
+   "captured_at": "2026-11-26T16:36:00Z",
+   "views": 3811,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0fe506a22",
+   "captured_at": "2026-11-27T04:36:00Z",
+   "views": 4696,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0fe506a22",
+   "captured_at": "2026-11-28T04:36:00Z",
+   "views": 5836,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0fe506a22",
+   "captured_at": "2026-11-28T16:36:00Z",
+   "views": 6196,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0fe506a22",
+   "captured_at": "2026-12-01T16:36:00Z",
+   "views": 7054,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0fe506a22",
+   "captured_at": "2026-12-02T04:36:00Z",
+   "views": 7098,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0fe506a22",
+   "captured_at": "2026-12-02T16:36:00Z",
+   "views": 7130,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx412a2a0ed",
+   "captured_at": "2026-11-23T23:48:00Z",
+   "views": 1142,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx412a2a0ed",
+   "captured_at": "2026-11-24T11:48:00Z",
+   "views": 2971,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx412a2a0ed",
+   "captured_at": "2026-11-24T23:48:00Z",
+   "views": 4327,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx412a2a0ed",
+   "captured_at": "2026-11-25T11:48:00Z",
+   "views": 5331,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx412a2a0ed",
+   "captured_at": "2026-11-26T11:48:00Z",
+   "views": 6625,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx412a2a0ed",
+   "captured_at": "2026-11-26T23:48:00Z",
+   "views": 7034,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx412a2a0ed",
+   "captured_at": "2026-11-29T23:48:00Z",
+   "views": 8008,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx412a2a0ed",
+   "captured_at": "2026-11-30T11:48:00Z",
+   "views": 8058,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx412a2a0ed",
+   "captured_at": "2026-11-30T23:48:00Z",
+   "views": 8095,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf201abf0a",
+   "captured_at": "2026-11-22T07:00:00Z",
+   "views": 442,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf201abf0a",
+   "captured_at": "2026-11-22T19:00:00Z",
+   "views": 1151,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf201abf0a",
+   "captured_at": "2026-11-23T07:00:00Z",
+   "views": 1676,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf201abf0a",
+   "captured_at": "2026-11-23T19:00:00Z",
+   "views": 2065,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf201abf0a",
+   "captured_at": "2026-11-24T19:00:00Z",
+   "views": 2567,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf201abf0a",
+   "captured_at": "2026-11-25T07:00:00Z",
+   "views": 2725,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf201abf0a",
+   "captured_at": "2026-11-28T07:00:00Z",
+   "views": 3103,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf201abf0a",
+   "captured_at": "2026-11-28T19:00:00Z",
+   "views": 3122,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf201abf0a",
+   "captured_at": "2026-11-29T07:00:00Z",
+   "views": 3136,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe92c09986",
+   "captured_at": "2026-11-20T14:12:00Z",
+   "views": 578,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe92c09986",
+   "captured_at": "2026-11-21T02:12:00Z",
+   "views": 1505,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe92c09986",
+   "captured_at": "2026-11-21T14:12:00Z",
+   "views": 2192,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe92c09986",
+   "captured_at": "2026-11-22T02:12:00Z",
+   "views": 2701,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe92c09986",
+   "captured_at": "2026-11-23T02:12:00Z",
+   "views": 3357,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe92c09986",
+   "captured_at": "2026-11-23T14:12:00Z",
+   "views": 3563,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe92c09986",
+   "captured_at": "2026-11-26T14:12:00Z",
+   "views": 4057,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe92c09986",
+   "captured_at": "2026-11-27T02:12:00Z",
+   "views": 4082,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe92c09986",
+   "captured_at": "2026-11-27T14:12:00Z",
+   "views": 4101,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3f4f33cf0",
+   "captured_at": "2026-11-18T21:24:00Z",
+   "views": 714,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3f4f33cf0",
+   "captured_at": "2026-11-19T09:24:00Z",
+   "views": 1859,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3f4f33cf0",
+   "captured_at": "2026-11-19T21:24:00Z",
+   "views": 2707,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3f4f33cf0",
+   "captured_at": "2026-11-20T09:24:00Z",
+   "views": 3336,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3f4f33cf0",
+   "captured_at": "2026-11-21T09:24:00Z",
+   "views": 4146,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3f4f33cf0",
+   "captured_at": "2026-11-21T21:24:00Z",
+   "views": 4401,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3f4f33cf0",
+   "captured_at": "2026-11-24T21:24:00Z",
+   "views": 5011,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3f4f33cf0",
+   "captured_at": "2026-11-25T09:24:00Z",
+   "views": 5042,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3f4f33cf0",
+   "captured_at": "2026-11-25T21:24:00Z",
+   "views": 5065,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx269a779d9",
+   "captured_at": "2026-11-17T04:36:00Z",
+   "views": 850,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx269a779d9",
+   "captured_at": "2026-11-17T16:36:00Z",
+   "views": 2213,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx269a779d9",
+   "captured_at": "2026-11-18T04:36:00Z",
+   "views": 3223,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx269a779d9",
+   "captured_at": "2026-11-18T16:36:00Z",
+   "views": 3971,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx269a779d9",
+   "captured_at": "2026-11-19T16:36:00Z",
+   "views": 4935,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx269a779d9",
+   "captured_at": "2026-11-20T04:36:00Z",
+   "views": 5239,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx269a779d9",
+   "captured_at": "2026-11-23T04:36:00Z",
+   "views": 5965,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx269a779d9",
+   "captured_at": "2026-11-23T16:36:00Z",
+   "views": 6002,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx269a779d9",
+   "captured_at": "2026-11-24T04:36:00Z",
+   "views": 6030,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3abbb637d",
+   "captured_at": "2026-12-03T16:00:00Z",
+   "views": 2276,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3abbb637d",
+   "captured_at": "2026-12-03T22:00:00Z",
+   "views": 6346,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3abbb637d",
+   "captured_at": "2026-12-04T04:00:00Z",
+   "views": 9850,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx3abbb637d",
+   "captured_at": "2026-12-04T10:00:00Z",
+   "views": 12866,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1c832ec27",
+   "captured_at": "2026-12-03T12:00:00Z",
+   "views": 758,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1c832ec27",
+   "captured_at": "2026-12-03T18:00:00Z",
+   "views": 2115,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1c832ec27",
+   "captured_at": "2026-12-04T00:00:00Z",
+   "views": 3283,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1c832ec27",
+   "captured_at": "2026-12-04T06:00:00Z",
+   "views": 4288,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb6a746fb9",
+   "captured_at": "2026-12-02T15:00:00Z",
+   "views": 397,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb6a746fb9",
+   "captured_at": "2026-12-02T21:00:00Z",
+   "views": 1108,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb6a746fb9",
+   "captured_at": "2026-12-03T03:00:00Z",
+   "views": 1719,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb6a746fb9",
+   "captured_at": "2026-12-03T09:00:00Z",
+   "views": 2246,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb6a746fb9",
+   "captured_at": "2026-12-03T15:00:00Z",
+   "views": 2699,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb6a746fb9",
+   "captured_at": "2026-12-03T21:00:00Z",
+   "views": 3089,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb6a746fb9",
+   "captured_at": "2026-12-04T03:00:00Z",
+   "views": 3425,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb6a746fb9",
+   "captured_at": "2026-12-04T09:00:00Z",
+   "views": 3714,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8127cbb3c",
+   "captured_at": "2026-11-30T19:00:00Z",
+   "views": 658,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8127cbb3c",
+   "captured_at": "2026-12-01T07:00:00Z",
+   "views": 1711,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8127cbb3c",
+   "captured_at": "2026-12-01T19:00:00Z",
+   "views": 2492,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8127cbb3c",
+   "captured_at": "2026-12-02T07:00:00Z",
+   "views": 3070,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8127cbb3c",
+   "captured_at": "2026-12-03T07:00:00Z",
+   "views": 3816,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8127cbb3c",
+   "captured_at": "2026-12-03T19:00:00Z",
+   "views": 4051,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf07d12af1",
+   "captured_at": "2026-11-29T02:12:00Z",
+   "views": 794,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf07d12af1",
+   "captured_at": "2026-11-29T14:12:00Z",
+   "views": 2065,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf07d12af1",
+   "captured_at": "2026-11-30T02:12:00Z",
+   "views": 3008,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf07d12af1",
+   "captured_at": "2026-11-30T14:12:00Z",
+   "views": 3706,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf07d12af1",
+   "captured_at": "2026-12-01T14:12:00Z",
+   "views": 4606,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxf07d12af1",
+   "captured_at": "2026-12-02T02:12:00Z",
+   "views": 4889,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx7065464e5",
+   "captured_at": "2026-11-27T09:24:00Z",
+   "views": 930,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx7065464e5",
+   "captured_at": "2026-11-27T21:24:00Z",
+   "views": 2419,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx7065464e5",
+   "captured_at": "2026-11-28T09:24:00Z",
+   "views": 3523,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx7065464e5",
+   "captured_at": "2026-11-28T21:24:00Z",
+   "views": 4341,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx7065464e5",
+   "captured_at": "2026-11-29T21:24:00Z",
+   "views": 5395,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx7065464e5",
+   "captured_at": "2026-11-30T09:24:00Z",
+   "views": 5727,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx7065464e5",
+   "captured_at": "2026-12-03T09:24:00Z",
+   "views": 6520,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx7065464e5",
+   "captured_at": "2026-12-03T21:24:00Z",
+   "views": 6561,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx7065464e5",
+   "captured_at": "2026-12-04T09:24:00Z",
+   "views": 6591,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcf198e2a6",
+   "captured_at": "2026-11-25T16:36:00Z",
+   "views": 1066,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcf198e2a6",
+   "captured_at": "2026-11-26T04:36:00Z",
+   "views": 2773,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcf198e2a6",
+   "captured_at": "2026-11-26T16:36:00Z",
+   "views": 4039,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcf198e2a6",
+   "captured_at": "2026-11-27T04:36:00Z",
+   "views": 4976,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcf198e2a6",
+   "captured_at": "2026-11-28T04:36:00Z",
+   "views": 6184,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcf198e2a6",
+   "captured_at": "2026-11-28T16:36:00Z",
+   "views": 6565,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcf198e2a6",
+   "captured_at": "2026-12-01T16:36:00Z",
+   "views": 7474,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcf198e2a6",
+   "captured_at": "2026-12-02T04:36:00Z",
+   "views": 7521,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcf198e2a6",
+   "captured_at": "2026-12-02T16:36:00Z",
+   "views": 7556,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1fd77a8d3",
+   "captured_at": "2026-11-23T23:48:00Z",
+   "views": 1202,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1fd77a8d3",
+   "captured_at": "2026-11-24T11:48:00Z",
+   "views": 3127,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1fd77a8d3",
+   "captured_at": "2026-11-24T23:48:00Z",
+   "views": 4554,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1fd77a8d3",
+   "captured_at": "2026-11-25T11:48:00Z",
+   "views": 5611,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1fd77a8d3",
+   "captured_at": "2026-11-26T11:48:00Z",
+   "views": 6974,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1fd77a8d3",
+   "captured_at": "2026-11-26T23:48:00Z",
+   "views": 7403,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1fd77a8d3",
+   "captured_at": "2026-11-29T23:48:00Z",
+   "views": 8428,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1fd77a8d3",
+   "captured_at": "2026-11-30T11:48:00Z",
+   "views": 8481,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx1fd77a8d3",
+   "captured_at": "2026-11-30T23:48:00Z",
+   "views": 8520,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx884adbe7c",
+   "captured_at": "2026-11-22T07:00:00Z",
+   "views": 502,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx884adbe7c",
+   "captured_at": "2026-11-22T19:00:00Z",
+   "views": 1307,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx884adbe7c",
+   "captured_at": "2026-11-23T07:00:00Z",
+   "views": 1904,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx884adbe7c",
+   "captured_at": "2026-11-23T19:00:00Z",
+   "views": 2346,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx884adbe7c",
+   "captured_at": "2026-11-24T19:00:00Z",
+   "views": 2915,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx884adbe7c",
+   "captured_at": "2026-11-25T07:00:00Z",
+   "views": 3095,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx884adbe7c",
+   "captured_at": "2026-11-28T07:00:00Z",
+   "views": 3524,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx884adbe7c",
+   "captured_at": "2026-11-28T19:00:00Z",
+   "views": 3546,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx884adbe7c",
+   "captured_at": "2026-11-29T07:00:00Z",
+   "views": 3562,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0152bb85e",
+   "captured_at": "2026-11-20T14:12:00Z",
+   "views": 638,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0152bb85e",
+   "captured_at": "2026-11-21T02:12:00Z",
+   "views": 1661,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0152bb85e",
+   "captured_at": "2026-11-21T14:12:00Z",
+   "views": 2419,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0152bb85e",
+   "captured_at": "2026-11-22T02:12:00Z",
+   "views": 2981,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0152bb85e",
+   "captured_at": "2026-11-23T02:12:00Z",
+   "views": 3705,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0152bb85e",
+   "captured_at": "2026-11-23T14:12:00Z",
+   "views": 3933,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0152bb85e",
+   "captured_at": "2026-11-26T14:12:00Z",
+   "views": 4478,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0152bb85e",
+   "captured_at": "2026-11-27T02:12:00Z",
+   "views": 4506,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0152bb85e",
+   "captured_at": "2026-11-27T14:12:00Z",
+   "views": 4526,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e50b1b11",
+   "captured_at": "2026-11-18T21:24:00Z",
+   "views": 774,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e50b1b11",
+   "captured_at": "2026-11-19T09:24:00Z",
+   "views": 2015,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e50b1b11",
+   "captured_at": "2026-11-19T21:24:00Z",
+   "views": 2935,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e50b1b11",
+   "captured_at": "2026-11-20T09:24:00Z",
+   "views": 3616,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e50b1b11",
+   "captured_at": "2026-11-21T09:24:00Z",
+   "views": 4494,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e50b1b11",
+   "captured_at": "2026-11-21T21:24:00Z",
+   "views": 4771,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e50b1b11",
+   "captured_at": "2026-11-24T21:24:00Z",
+   "views": 5432,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e50b1b11",
+   "captured_at": "2026-11-25T09:24:00Z",
+   "views": 5466,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e50b1b11",
+   "captured_at": "2026-11-25T21:24:00Z",
+   "views": 5491,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcc708def3",
+   "captured_at": "2026-11-17T04:36:00Z",
+   "views": 910,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcc708def3",
+   "captured_at": "2026-11-17T16:36:00Z",
+   "views": 2369,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcc708def3",
+   "captured_at": "2026-11-18T04:36:00Z",
+   "views": 3450,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcc708def3",
+   "captured_at": "2026-11-18T16:36:00Z",
+   "views": 4251,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcc708def3",
+   "captured_at": "2026-11-19T16:36:00Z",
+   "views": 5283,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcc708def3",
+   "captured_at": "2026-11-20T04:36:00Z",
+   "views": 5609,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcc708def3",
+   "captured_at": "2026-11-23T04:36:00Z",
+   "views": 6386,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcc708def3",
+   "captured_at": "2026-11-23T16:36:00Z",
+   "views": 6426,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxcc708def3",
+   "captured_at": "2026-11-24T04:36:00Z",
+   "views": 6455,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxefa8156b2",
+   "captured_at": "2026-12-03T16:00:00Z",
+   "views": 2312,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxefa8156b2",
+   "captured_at": "2026-12-03T22:00:00Z",
+   "views": 6447,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxefa8156b2",
+   "captured_at": "2026-12-04T04:00:00Z",
+   "views": 10006,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxefa8156b2",
+   "captured_at": "2026-12-04T10:00:00Z",
+   "views": 13070,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e5d3febd",
+   "captured_at": "2026-12-03T12:00:00Z",
+   "views": 794,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e5d3febd",
+   "captured_at": "2026-12-03T18:00:00Z",
+   "views": 2216,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e5d3febd",
+   "captured_at": "2026-12-04T00:00:00Z",
+   "views": 3439,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx0e5d3febd",
+   "captured_at": "2026-12-04T06:00:00Z",
+   "views": 4492,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe14f4b1b7",
+   "captured_at": "2026-12-02T15:00:00Z",
+   "views": 433,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe14f4b1b7",
+   "captured_at": "2026-12-02T21:00:00Z",
+   "views": 1208,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe14f4b1b7",
+   "captured_at": "2026-12-03T03:00:00Z",
+   "views": 1876,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe14f4b1b7",
+   "captured_at": "2026-12-03T09:00:00Z",
+   "views": 2450,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe14f4b1b7",
+   "captured_at": "2026-12-03T15:00:00Z",
+   "views": 2945,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe14f4b1b7",
+   "captured_at": "2026-12-03T21:00:00Z",
+   "views": 3370,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe14f4b1b7",
+   "captured_at": "2026-12-04T03:00:00Z",
+   "views": 3736,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxe14f4b1b7",
+   "captured_at": "2026-12-04T09:00:00Z",
+   "views": 4052,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx530c05100",
+   "captured_at": "2026-11-30T19:00:00Z",
+   "views": 718,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx530c05100",
+   "captured_at": "2026-12-01T07:00:00Z",
+   "views": 1868,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx530c05100",
+   "captured_at": "2026-12-01T19:00:00Z",
+   "views": 2719,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx530c05100",
+   "captured_at": "2026-12-02T07:00:00Z",
+   "views": 3351,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx530c05100",
+   "captured_at": "2026-12-03T07:00:00Z",
+   "views": 4164,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx530c05100",
+   "captured_at": "2026-12-03T19:00:00Z",
+   "views": 4421,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx15305883d",
+   "captured_at": "2026-11-29T02:12:00Z",
+   "views": 854,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx15305883d",
+   "captured_at": "2026-11-29T14:12:00Z",
+   "views": 2222,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx15305883d",
+   "captured_at": "2026-11-30T02:12:00Z",
+   "views": 3235,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx15305883d",
+   "captured_at": "2026-11-30T14:12:00Z",
+   "views": 3986,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx15305883d",
+   "captured_at": "2026-12-01T14:12:00Z",
+   "views": 4954,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx15305883d",
+   "captured_at": "2026-12-02T02:12:00Z",
+   "views": 5259,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx231f78216",
+   "captured_at": "2026-11-27T09:24:00Z",
+   "views": 990,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx231f78216",
+   "captured_at": "2026-11-27T21:24:00Z",
+   "views": 2576,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx231f78216",
+   "captured_at": "2026-11-28T09:24:00Z",
+   "views": 3750,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx231f78216",
+   "captured_at": "2026-11-28T21:24:00Z",
+   "views": 4621,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx231f78216",
+   "captured_at": "2026-11-29T21:24:00Z",
+   "views": 5743,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx231f78216",
+   "captured_at": "2026-11-30T09:24:00Z",
+   "views": 6097,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx231f78216",
+   "captured_at": "2026-12-03T09:24:00Z",
+   "views": 6941,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx231f78216",
+   "captured_at": "2026-12-03T21:24:00Z",
+   "views": 6985,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx231f78216",
+   "captured_at": "2026-12-04T09:24:00Z",
+   "views": 7017,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb358891ac",
+   "captured_at": "2026-11-25T16:36:00Z",
+   "views": 1126,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb358891ac",
+   "captured_at": "2026-11-26T04:36:00Z",
+   "views": 2930,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb358891ac",
+   "captured_at": "2026-11-26T16:36:00Z",
+   "views": 4266,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb358891ac",
+   "captured_at": "2026-11-27T04:36:00Z",
+   "views": 5256,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb358891ac",
+   "captured_at": "2026-11-28T04:36:00Z",
+   "views": 6533,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb358891ac",
+   "captured_at": "2026-11-28T16:36:00Z",
+   "views": 6935,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb358891ac",
+   "captured_at": "2026-12-01T16:36:00Z",
+   "views": 7895,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb358891ac",
+   "captured_at": "2026-12-02T04:36:00Z",
+   "views": 7945,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb358891ac",
+   "captured_at": "2026-12-02T16:36:00Z",
+   "views": 7981,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx44d78b2dd",
+   "captured_at": "2026-11-23T23:48:00Z",
+   "views": 426,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx44d78b2dd",
+   "captured_at": "2026-11-24T11:48:00Z",
+   "views": 1109,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx44d78b2dd",
+   "captured_at": "2026-11-24T23:48:00Z",
+   "views": 1616,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx44d78b2dd",
+   "captured_at": "2026-11-25T11:48:00Z",
+   "views": 1991,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx44d78b2dd",
+   "captured_at": "2026-11-26T11:48:00Z",
+   "views": 2474,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx44d78b2dd",
+   "captured_at": "2026-11-26T23:48:00Z",
+   "views": 2627,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx44d78b2dd",
+   "captured_at": "2026-11-29T23:48:00Z",
+   "views": 2990,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx44d78b2dd",
+   "captured_at": "2026-11-30T11:48:00Z",
+   "views": 3009,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx44d78b2dd",
+   "captured_at": "2026-11-30T23:48:00Z",
+   "views": 3023,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8f6cd892d",
+   "captured_at": "2026-11-22T07:00:00Z",
+   "views": 562,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8f6cd892d",
+   "captured_at": "2026-11-22T19:00:00Z",
+   "views": 1463,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8f6cd892d",
+   "captured_at": "2026-11-23T07:00:00Z",
+   "views": 2131,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8f6cd892d",
+   "captured_at": "2026-11-23T19:00:00Z",
+   "views": 2626,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8f6cd892d",
+   "captured_at": "2026-11-24T19:00:00Z",
+   "views": 3264,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8f6cd892d",
+   "captured_at": "2026-11-25T07:00:00Z",
+   "views": 3465,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8f6cd892d",
+   "captured_at": "2026-11-28T07:00:00Z",
+   "views": 3944,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8f6cd892d",
+   "captured_at": "2026-11-28T19:00:00Z",
+   "views": 3969,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx8f6cd892d",
+   "captured_at": "2026-11-29T07:00:00Z",
+   "views": 3987,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxef43e9314",
+   "captured_at": "2026-11-20T14:12:00Z",
+   "views": 698,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxef43e9314",
+   "captured_at": "2026-11-21T02:12:00Z",
+   "views": 1818,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxef43e9314",
+   "captured_at": "2026-11-21T14:12:00Z",
+   "views": 2647,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxef43e9314",
+   "captured_at": "2026-11-22T02:12:00Z",
+   "views": 3261,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxef43e9314",
+   "captured_at": "2026-11-23T02:12:00Z",
+   "views": 4053,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxef43e9314",
+   "captured_at": "2026-11-23T14:12:00Z",
+   "views": 4303,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxef43e9314",
+   "captured_at": "2026-11-26T14:12:00Z",
+   "views": 4899,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxef43e9314",
+   "captured_at": "2026-11-27T02:12:00Z",
+   "views": 4929,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxef43e9314",
+   "captured_at": "2026-11-27T14:12:00Z",
+   "views": 4952,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx42b9c2121",
+   "captured_at": "2026-11-18T21:24:00Z",
+   "views": 834,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx42b9c2121",
+   "captured_at": "2026-11-19T09:24:00Z",
+   "views": 2172,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx42b9c2121",
+   "captured_at": "2026-11-19T21:24:00Z",
+   "views": 3162,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx42b9c2121",
+   "captured_at": "2026-11-20T09:24:00Z",
+   "views": 3896,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx42b9c2121",
+   "captured_at": "2026-11-21T09:24:00Z",
+   "views": 4842,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx42b9c2121",
+   "captured_at": "2026-11-21T21:24:00Z",
+   "views": 5141,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx42b9c2121",
+   "captured_at": "2026-11-24T21:24:00Z",
+   "views": 5853,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx42b9c2121",
+   "captured_at": "2026-11-25T09:24:00Z",
+   "views": 5889,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx42b9c2121",
+   "captured_at": "2026-11-25T21:24:00Z",
+   "views": 5916,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29656984b",
+   "captured_at": "2026-11-17T04:36:00Z",
+   "views": 971,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29656984b",
+   "captured_at": "2026-11-17T16:36:00Z",
+   "views": 2526,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29656984b",
+   "captured_at": "2026-11-18T04:36:00Z",
+   "views": 3678,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29656984b",
+   "captured_at": "2026-11-18T16:36:00Z",
+   "views": 4531,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29656984b",
+   "captured_at": "2026-11-19T16:36:00Z",
+   "views": 5632,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29656984b",
+   "captured_at": "2026-11-20T04:36:00Z",
+   "views": 5979,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29656984b",
+   "captured_at": "2026-11-23T04:36:00Z",
+   "views": 6807,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29656984b",
+   "captured_at": "2026-11-23T16:36:00Z",
+   "views": 6849,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx29656984b",
+   "captured_at": "2026-11-24T04:36:00Z",
+   "views": 6881,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb11d16369",
+   "captured_at": "2026-12-03T16:00:00Z",
+   "views": 2348,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb11d16369",
+   "captured_at": "2026-12-03T22:00:00Z",
+   "views": 6548,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb11d16369",
+   "captured_at": "2026-12-04T04:00:00Z",
+   "views": 10163,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxb11d16369",
+   "captured_at": "2026-12-04T10:00:00Z",
+   "views": 13274,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa35f26731",
+   "captured_at": "2026-12-03T12:00:00Z",
+   "views": 830,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa35f26731",
+   "captured_at": "2026-12-03T18:00:00Z",
+   "views": 2317,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa35f26731",
+   "captured_at": "2026-12-04T00:00:00Z",
+   "views": 3596,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fxa35f26731",
+   "captured_at": "2026-12-04T06:00:00Z",
+   "views": 4697,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26aefff4d",
+   "captured_at": "2026-12-02T15:00:00Z",
+   "views": 469,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26aefff4d",
+   "captured_at": "2026-12-02T21:00:00Z",
+   "views": 1309,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26aefff4d",
+   "captured_at": "2026-12-03T03:00:00Z",
+   "views": 2032,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26aefff4d",
+   "captured_at": "2026-12-03T09:00:00Z",
+   "views": 2654,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26aefff4d",
+   "captured_at": "2026-12-03T15:00:00Z",
+   "views": 3190,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26aefff4d",
+   "captured_at": "2026-12-03T21:00:00Z",
+   "views": 3651,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26aefff4d",
+   "captured_at": "2026-12-04T03:00:00Z",
+   "views": 4048,
+   "source": "yt_api"
+  },
+  {
+   "video_id": "fx26aefff4d",
+   "captured_at": "2026-12-04T09:00:00Z",
+   "views": 4389,
+   "source": "yt_api"
+  }
+ ],
+ "video": [
+  {
+   "video_id": "fxfb3589a7d",
+   "channel_id": "UCFIXTUREOWNFS000000000a",
+   "title": "Tử vi tuổi Kỷ Mùi 1979 năm 2027: năm tuổi nên làm gì",
+   "duration_seconds": 600,
+   "format": "long",
+   "privacy_status": "public"
+  },
+  {
+   "video_id": "fxb73641b25",
+   "channel_id": "UCFIXTUREOWNFS000000000a",
+   "title": "Rằm tháng Mười Một 2026 cúng gì cho đúng",
+   "duration_seconds": 600,
+   "format": "long",
+   "privacy_status": "public"
+  },
+  {
+   "video_id": "fxabab913b3",
+   "channel_id": "UCFIXTUREOWNFS000000000a",
+   "title": "Mùng 1 tháng Chạp 2027: việc nên làm đầu tháng",
+   "duration_seconds": 600,
+   "format": "long",
+   "privacy_status": null
+  },
+  {
+   "video_id": "fx4c98bcf36",
+   "channel_id": "UCFIXTUREOWNBUD00000000a",
+   "title": "Lời Phật dạy đạo làm con: công ơn cha mẹ",
+   "duration_seconds": 600,
+   "format": "long",
+   "privacy_status": "public"
+  },
+  {
+   "video_id": "fx4a9fb4b4a",
+   "channel_id": "UCFIXTUREOWNBUD00000000a",
+   "title": "Phật dạy về buông bỏ để tâm an",
+   "duration_seconds": 600,
+   "format": "long",
+   "privacy_status": "public"
+  }
+ ],
+ "own_video_snapshot": [
+  {
+   "video_id": "fxfb3589a7d",
+   "captured_at": "2026-12-04T08:00:00Z",
+   "channel_id": "UCFIXTUREOWNFS000000000a",
+   "views": 25000,
+   "privacy_status": "public",
+   "source": "fixture"
+  },
+  {
+   "video_id": "fxb73641b25",
+   "captured_at": "2026-12-04T08:00:00Z",
+   "channel_id": "UCFIXTUREOWNFS000000000a",
+   "views": 800,
+   "privacy_status": "public",
+   "source": "fixture"
+  },
+  {
+   "video_id": "fx4c98bcf36",
+   "captured_at": "2026-12-04T08:00:00Z",
+   "channel_id": "UCFIXTUREOWNBUD00000000a",
+   "views": 31000,
+   "privacy_status": "public",
+   "source": "fixture"
+  },
+  {
+   "video_id": "fx4a9fb4b4a",
+   "captured_at": "2026-12-04T08:00:00Z",
+   "channel_id": "UCFIXTUREOWNBUD00000000a",
+   "views": 1200,
+   "privacy_status": "public",
+   "source": "fixture"
+  }
+ ],
+ "channel": [
+  {
+   "kenh": "fs",
+   "channel_id": "UCFIXTUREOWNFS000000000a",
+   "ten_hien_thi": "Kênh mẫu FS",
+   "handle": null,
+   "updated_at": "2026-12-04T16:00:00Z"
+  },
+  {
+   "kenh": "bud",
+   "channel_id": "UCFIXTUREOWNBUD00000000a",
+   "ten_hien_thi": "Kênh mẫu BUD",
+   "handle": null,
+   "updated_at": "2026-12-04T16:00:00Z"
+  }
+ ],
+ "suggest_obs": [
+  {
+   "kenh": "fs",
+   "seed": "tử vi 2027",
+   "phrase": "tử vi 2027",
+   "rank": 1,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi 2027",
+   "phrase": "tử vi năm 2027",
+   "rank": 2,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi 2027",
+   "phrase": "tử vi canh ngọ 2027",
+   "rank": 3,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi 2027",
+   "phrase": "tử vi đinh mùi 2027",
+   "rank": 4,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi 2027",
+   "phrase": "tử vi ất sửu 2027",
+   "rank": 5,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi 2027",
+   "phrase": "tử vi canh thân 2027",
+   "rank": 6,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi 2027",
+   "phrase": "tử vi giáp tý 2027",
+   "rank": 7,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "bud",
+   "seed": "lời phật dạy",
+   "phrase": "lời phật dạy",
+   "rank": 1,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "bud",
+   "seed": "lời phật dạy",
+   "phrase": "lời phật dạy dễ ngủ",
+   "rank": 2,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "bud",
+   "seed": "lời phật dạy",
+   "phrase": "lời phật dạy không quảng cáo",
+   "rank": 3,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "bud",
+   "seed": "lời phật dạy",
+   "phrase": "lời phật dạy buông bỏ",
+   "rank": 4,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "bud",
+   "seed": "lời phật dạy",
+   "phrase": "lời phật dạy trong cuộc sống",
+   "rank": 5,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "bud",
+   "seed": "lời phật dạy",
+   "phrase": "lời phật dạy hay nhất",
+   "rank": 6,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "bud",
+   "seed": "lời phật dạy",
+   "phrase": "lời phật dạy ngủ ngon",
+   "rank": 7,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "cl",
+   "seed": "ngoài đời thật",
+   "phrase": "ngoài đời thật",
+   "rank": 1,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "cl",
+   "seed": "ngoài đời thật",
+   "phrase": "ngoài đời thật không",
+   "rank": 2,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "cl",
+   "seed": "ngoài đời thật",
+   "phrase": "ngoài đời thật trong minecraft",
+   "rank": 3,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "cl",
+   "seed": "ngoài đời thật",
+   "phrase": "ngoài đời thật sẽ như thế nào",
+   "rank": 4,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "cl",
+   "seed": "ngoài đời thật",
+   "phrase": "ngoài đời thật có ma không",
+   "rank": 5,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "cl",
+   "seed": "ngoài đời thật",
+   "phrase": "ngoài đời thật ở việt nam",
+   "rank": 6,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "cl",
+   "seed": "ngoài đời thật",
+   "phrase": "minecraft ngoài đời thật",
+   "rank": 7,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "mim",
+   "seed": "trí tuệ nhân tạo",
+   "phrase": "trí tuệ nhân tạo",
+   "rank": 1,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "mim",
+   "seed": "trí tuệ nhân tạo",
+   "phrase": "trí tuệ nhân tạo ai",
+   "rank": 2,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "mim",
+   "seed": "trí tuệ nhân tạo",
+   "phrase": "trí tuệ nhân tạo là gì",
+   "rank": 3,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "mim",
+   "seed": "trí tuệ nhân tạo",
+   "phrase": "trí tuệ nhân tạo và ứng dụng",
+   "rank": 4,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "mim",
+   "seed": "trí tuệ nhân tạo",
+   "phrase": "trí tuệ nhân tạo trong giáo dục",
+   "rank": 5,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "mim",
+   "seed": "trí tuệ nhân tạo",
+   "phrase": "trí tuệ nhân tạo ai là gì",
+   "rank": 6,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "mim",
+   "seed": "trí tuệ nhân tạo",
+   "phrase": "trí tuệ nhân tạo trong khoa học và đời sống",
+   "rank": 7,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "ck",
+   "seed": "lãi suất",
+   "phrase": "lãi suất ngân hàng hôm nay",
+   "rank": 1,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "ck",
+   "seed": "lãi suất",
+   "phrase": "lãi suất ngân hàng",
+   "rank": 2,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "ck",
+   "seed": "lãi suất",
+   "phrase": "lãi suất ngân hàng agribank",
+   "rank": 3,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "ck",
+   "seed": "lãi suất",
+   "phrase": "lãi suất",
+   "rank": 4,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "ck",
+   "seed": "lãi suất",
+   "phrase": "lãi suất ngân hàng mới nhất",
+   "rank": 5,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "ck",
+   "seed": "lãi suất",
+   "phrase": "lãi suất ngân hàng agribank hôm nay",
+   "rank": 6,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "ck",
+   "seed": "lãi suất",
+   "phrase": "lãi suất toán 12",
+   "rank": 7,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "vsd",
+   "seed": "lịch sử nhà trần",
+   "phrase": "lịch sử nhà trần",
+   "rank": 1,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "vsd",
+   "seed": "lịch sử nhà trần",
+   "phrase": "lịch sử nhà trần phần 1",
+   "rank": 2,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "vsd",
+   "seed": "lịch sử nhà trần",
+   "phrase": "lịch sử nhà trần phần 2",
+   "rank": 3,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "vsd",
+   "seed": "lịch sử nhà trần",
+   "phrase": "lịch sử nhà trần full",
+   "rank": 4,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "vsd",
+   "seed": "lịch sử nhà trần",
+   "phrase": "lịch sử nhà trần phần 3",
+   "rank": 5,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "vsd",
+   "seed": "lịch sử nhà trần",
+   "phrase": "lịch sử nhà trần phần 6",
+   "rank": 6,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "vsd",
+   "seed": "lịch sử nhà trần",
+   "phrase": "lịch sử nhà trần phần 5",
+   "rank": 7,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi tuổi mùi 2027",
+   "phrase": "tử vi tuổi mùi 2027",
+   "rank": 1,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi tuổi mùi 2027",
+   "phrase": "tử vi tuổi mùi năm 2027",
+   "rank": 2,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi tuổi mùi 2027",
+   "phrase": "tử vi tuổi đinh mùi 2027",
+   "rank": 3,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi tuổi mùi 2027",
+   "phrase": "tử vi tuổi tân mùi 2027",
+   "rank": 4,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi tuổi mùi 2027",
+   "phrase": "tử vi tuổi kỷ mùi 2027",
+   "rank": 5,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi tuổi mùi 2027",
+   "phrase": "tử vi tuổi kỷ mùi năm 2027",
+   "rank": 6,
+   "observed_at": "2026-12-02T16:00:00Z"
+  },
+  {
+   "kenh": "fs",
+   "seed": "tử vi tuổi mùi 2027",
+   "phrase": "tử vi tuổi đinh mùi năm 2027",
+   "rank": 7,
+   "observed_at": "2026-12-02T16:00:00Z"
+  }
+ ],
+ "wiki_obs": [
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-12-02",
+   "views": 1552
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-12-01",
+   "views": 1586
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-30",
+   "views": 1620
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-29",
+   "views": 1653
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-28",
+   "views": 1687
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-27",
+   "views": 1721
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-26",
+   "views": 1518
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-25",
+   "views": 1552
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-24",
+   "views": 1586
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-23",
+   "views": 1620
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-22",
+   "views": 1653
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-21",
+   "views": 1687
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-20",
+   "views": 1721
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-19",
+   "views": 1518
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-18",
+   "views": 1552
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-17",
+   "views": 1586
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-16",
+   "views": 1620
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-15",
+   "views": 1653
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-14",
+   "views": 1687
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-13",
+   "views": 1721
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-12",
+   "views": 1518
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-11",
+   "views": 1552
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-10",
+   "views": 1586
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-09",
+   "views": 1620
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-08",
+   "views": 1653
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-07",
+   "views": 1687
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-06",
+   "views": 1721
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Nhà Trần",
+   "obs_date": "2026-11-05",
+   "views": 1518
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-12-02",
+   "views": 2616
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-12-01",
+   "views": 2673
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-30",
+   "views": 2730
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-29",
+   "views": 2786
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-28",
+   "views": 2843
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-27",
+   "views": 2900
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-26",
+   "views": 2559
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-25",
+   "views": 2616
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-24",
+   "views": 2673
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-23",
+   "views": 2730
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-22",
+   "views": 2786
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-21",
+   "views": 2843
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-20",
+   "views": 2900
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-19",
+   "views": 2559
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-18",
+   "views": 2616
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-17",
+   "views": 2673
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-16",
+   "views": 2730
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-15",
+   "views": 2786
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-14",
+   "views": 2843
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-13",
+   "views": 2900
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-12",
+   "views": 2559
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-11",
+   "views": 2616
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-10",
+   "views": 2673
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-09",
+   "views": 2730
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-08",
+   "views": 2786
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-07",
+   "views": 2843
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-06",
+   "views": 2900
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tết Nguyên Đán",
+   "obs_date": "2026-11-05",
+   "views": 2559
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-12-02",
+   "views": 2278
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-12-01",
+   "views": 2327
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-30",
+   "views": 2377
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-29",
+   "views": 2426
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-28",
+   "views": 2476
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-27",
+   "views": 2525
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-26",
+   "views": 2228
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-25",
+   "views": 2278
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-24",
+   "views": 2327
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-23",
+   "views": 2377
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-22",
+   "views": 2426
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-21",
+   "views": 2476
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-20",
+   "views": 2525
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-19",
+   "views": 2228
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-18",
+   "views": 2278
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-17",
+   "views": 2327
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-16",
+   "views": 2377
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-15",
+   "views": 2426
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-14",
+   "views": 2476
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-13",
+   "views": 2525
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-12",
+   "views": 2228
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-11",
+   "views": 2278
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-10",
+   "views": 2327
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-09",
+   "views": 2377
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-08",
+   "views": 2426
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-07",
+   "views": 2476
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-06",
+   "views": 2525
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Phật giáo",
+   "obs_date": "2026-11-05",
+   "views": 2228
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-12-02",
+   "views": 1840
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-12-01",
+   "views": 1880
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-30",
+   "views": 1920
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-29",
+   "views": 1960
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-28",
+   "views": 2000
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-27",
+   "views": 2040
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-26",
+   "views": 1800
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-25",
+   "views": 1840
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-24",
+   "views": 1880
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-23",
+   "views": 1920
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-22",
+   "views": 1960
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-21",
+   "views": 2000
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-20",
+   "views": 2040
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-19",
+   "views": 1800
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-18",
+   "views": 1840
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-17",
+   "views": 1880
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-16",
+   "views": 1920
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-15",
+   "views": 1960
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-14",
+   "views": 2000
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-13",
+   "views": 2040
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-12",
+   "views": 1800
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-11",
+   "views": 1840
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-10",
+   "views": 1880
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-09",
+   "views": 1920
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-08",
+   "views": 1960
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-07",
+   "views": 2000
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-06",
+   "views": 2040
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Truyện Kiều",
+   "obs_date": "2026-11-05",
+   "views": 1800
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-12-02",
+   "views": 1577
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-12-01",
+   "views": 1611
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-30",
+   "views": 1645
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-29",
+   "views": 1680
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-28",
+   "views": 1714
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-27",
+   "views": 1748
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-26",
+   "views": 1542
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-25",
+   "views": 1577
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-24",
+   "views": 1611
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-23",
+   "views": 1645
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-22",
+   "views": 1680
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-21",
+   "views": 1714
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-20",
+   "views": 1748
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-19",
+   "views": 1542
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-18",
+   "views": 1577
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-17",
+   "views": 1611
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-16",
+   "views": 1645
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-15",
+   "views": 1680
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-14",
+   "views": 1714
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-13",
+   "views": 1748
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-12",
+   "views": 1542
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-11",
+   "views": 1577
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-10",
+   "views": 1611
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-09",
+   "views": 1645
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-08",
+   "views": 1680
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-07",
+   "views": 1714
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-06",
+   "views": 1748
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Tử vi",
+   "obs_date": "2026-11-05",
+   "views": 1542
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-12-02",
+   "views": 1314
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-12-01",
+   "views": 1342
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-30",
+   "views": 1371
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-29",
+   "views": 1399
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-28",
+   "views": 1428
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-27",
+   "views": 1457
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-26",
+   "views": 1285
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-25",
+   "views": 1314
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-24",
+   "views": 1342
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-23",
+   "views": 1371
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-22",
+   "views": 1399
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-21",
+   "views": 1428
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-20",
+   "views": 1457
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-19",
+   "views": 1285
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-18",
+   "views": 1314
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-17",
+   "views": 1342
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-16",
+   "views": 1371
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-15",
+   "views": 1399
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-14",
+   "views": 1428
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-13",
+   "views": 1457
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-12",
+   "views": 1285
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-11",
+   "views": 1314
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-10",
+   "views": 1342
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-09",
+   "views": 1371
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-08",
+   "views": 1399
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-07",
+   "views": 1428
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-06",
+   "views": 1457
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Vụ án Lệ Chi viên",
+   "obs_date": "2026-11-05",
+   "views": 1285
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-12-02",
+   "views": 19276
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-12-01",
+   "views": 19695
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-30",
+   "views": 20114
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-29",
+   "views": 20533
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-28",
+   "views": 20952
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-27",
+   "views": 21371
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-26",
+   "views": 18857
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-25",
+   "views": 19276
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-24",
+   "views": 19695
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-23",
+   "views": 20114
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-22",
+   "views": 20533
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-21",
+   "views": 20952
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-20",
+   "views": 21371
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-19",
+   "views": 18857
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-18",
+   "views": 19276
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-17",
+   "views": 19695
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-16",
+   "views": 20114
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-15",
+   "views": 20533
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-14",
+   "views": 20952
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-13",
+   "views": 21371
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-12",
+   "views": 18857
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-11",
+   "views": 19276
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-10",
+   "views": 19695
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-09",
+   "views": 20114
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-08",
+   "views": 20533
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-07",
+   "views": 20952
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-06",
+   "views": 21371
+  },
+  {
+   "project": "vi.wikipedia",
+   "article": "Đội tuyển bóng đá quốc gia Việt Nam",
+   "obs_date": "2026-11-05",
+   "views": 18857
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-12-02",
+   "views": 17537
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-12-01",
+   "views": 17918
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-30",
+   "views": 18300
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-29",
+   "views": 18681
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-28",
+   "views": 19062
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-27",
+   "views": 19443
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-26",
+   "views": 17156
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-25",
+   "views": 17537
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-24",
+   "views": 17918
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-23",
+   "views": 18300
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-22",
+   "views": 18681
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-21",
+   "views": 19062
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-20",
+   "views": 19443
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-19",
+   "views": 17156
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-18",
+   "views": 17537
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-17",
+   "views": 17918
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-16",
+   "views": 18300
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-15",
+   "views": 18681
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-14",
+   "views": 19062
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-13",
+   "views": 19443
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-12",
+   "views": 17156
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-11",
+   "views": 17537
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-10",
+   "views": 17918
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-09",
+   "views": 18300
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-08",
+   "views": 18681
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-07",
+   "views": 19062
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-06",
+   "views": 19443
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "ChatGPT",
+   "obs_date": "2026-11-05",
+   "views": 17156
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-12-02",
+   "views": 33295
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-12-01",
+   "views": 34019
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-30",
+   "views": 34742
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-29",
+   "views": 35466
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-28",
+   "views": 36190
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-27",
+   "views": 36914
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-26",
+   "views": 32571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-25",
+   "views": 33295
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-24",
+   "views": 34019
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-23",
+   "views": 34742
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-22",
+   "views": 35466
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-21",
+   "views": 36190
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-20",
+   "views": 36914
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-19",
+   "views": 32571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-18",
+   "views": 33295
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-17",
+   "views": 34019
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-16",
+   "views": 34742
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-15",
+   "views": 35466
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-14",
+   "views": 36190
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-13",
+   "views": 36914
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-12",
+   "views": 32571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-11",
+   "views": 33295
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-10",
+   "views": 34019
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-09",
+   "views": 34742
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-08",
+   "views": 35466
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-07",
+   "views": 36190
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-06",
+   "views": 36914
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Nvidia",
+   "obs_date": "2026-11-05",
+   "views": 32571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-12-02",
+   "views": 7885
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-12-01",
+   "views": 8057
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-30",
+   "views": 8228
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-29",
+   "views": 8399
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-28",
+   "views": 8571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-27",
+   "views": 8742
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-26",
+   "views": 7714
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-25",
+   "views": 7885
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-24",
+   "views": 8057
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-23",
+   "views": 8228
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-22",
+   "views": 8399
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-21",
+   "views": 8571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-20",
+   "views": 8742
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-19",
+   "views": 7714
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-18",
+   "views": 7885
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-17",
+   "views": 8057
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-16",
+   "views": 8228
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-15",
+   "views": 8399
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-14",
+   "views": 8571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-13",
+   "views": 8742
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-12",
+   "views": 7714
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-11",
+   "views": 7885
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-10",
+   "views": 8057
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-09",
+   "views": 8228
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-08",
+   "views": 8399
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-07",
+   "views": 8571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-06",
+   "views": 8742
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Inflation",
+   "obs_date": "2026-11-05",
+   "views": 7714
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-12-02",
+   "views": 14950
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-12-01",
+   "views": 15275
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-30",
+   "views": 15600
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-29",
+   "views": 15925
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-28",
+   "views": 16250
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-27",
+   "views": 16575
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-26",
+   "views": 14625
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-25",
+   "views": 14950
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-24",
+   "views": 15275
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-23",
+   "views": 15600
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-22",
+   "views": 15925
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-21",
+   "views": 16250
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-20",
+   "views": 16575
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-19",
+   "views": 14625
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-18",
+   "views": 14950
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-17",
+   "views": 15275
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-16",
+   "views": 15600
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-15",
+   "views": 15925
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-14",
+   "views": 16250
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-13",
+   "views": 16575
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-12",
+   "views": 14625
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-11",
+   "views": 14950
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-10",
+   "views": 15275
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-09",
+   "views": 15600
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-08",
+   "views": 15925
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-07",
+   "views": 16250
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-06",
+   "views": 16575
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "Pablo Escobar",
+   "obs_date": "2026-11-05",
+   "views": 14625
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-12-02",
+   "views": 105142
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-12-01",
+   "views": 107428
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-30",
+   "views": 109714
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-29",
+   "views": 111999
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-28",
+   "views": 114285
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-27",
+   "views": 116571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-26",
+   "views": 102857
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-25",
+   "views": 105142
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-24",
+   "views": 107428
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-23",
+   "views": 109714
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-22",
+   "views": 111999
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-21",
+   "views": 114285
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-20",
+   "views": 116571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-19",
+   "views": 102857
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-18",
+   "views": 105142
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-17",
+   "views": 107428
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-16",
+   "views": 109714
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-15",
+   "views": 111999
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-14",
+   "views": 114285
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-13",
+   "views": 116571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-12",
+   "views": 102857
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-11",
+   "views": 105142
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-10",
+   "views": 107428
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-09",
+   "views": 109714
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-08",
+   "views": 111999
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-07",
+   "views": 114285
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-06",
+   "views": 116571
+  },
+  {
+   "project": "en.wikipedia",
+   "article": "2026 FIFA World Cup",
+   "obs_date": "2026-11-05",
+   "views": 102857
+  }
+ ]
+}

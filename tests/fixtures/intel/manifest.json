@@ -1,0 +1,173 @@
+{
+ "_ghi_chu": "Fixture ngoại tuyến của radar (ticket 175). Thật (trích 04/12/2026): suggest_*.json, trends_vn.xml (chỉ từ khoá + lượng tìm), news_thanhnien_{van_hoa,cong_nghe,kinh_te}.xml (chỉ tiêu đề + link, nguồn Báo Thanh Niên), robots_youtube.txt, titles_anon.json. news_thanhnien_phap_luat.xml là tin MẪU (không dùng tin pháp đình thật). Mẫu theo đúng khuôn API: api_*.json, yt_rss_feed.xml, hn_*.json, wiki_*.json, seed.json (kênh CL/MIM/CK và kênh của mình dùng id giả UCFIXTURE…). URL không có trong routes trả 503 để đóng vai nguồn hỏng.",
+ "now": "2026-12-04T16:00:00Z",
+ "env": {
+  "INTEL_YT_API_KEY": "fixture-key-not-real"
+ },
+ "robots": {
+  "www.youtube.com": "robots_youtube.txt"
+ },
+ "routes": [
+  {
+   "match": "/youtube/v3/playlistItems\\?.*playlistId=UUVBK2unmq0eiHTDVFatqbdA",
+   "file": "api_playlist_fs.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "/youtube/v3/playlistItems\\?.*playlistId=UUzhBCBT_DFuxmL3GtB4A31g",
+   "file": "api_playlist_bud.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "/youtube/v3/playlistItems\\?.*playlistId=UUh0yW3_8EFL9xjN1c0nXf7w",
+   "file": "api_playlist_vsd.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "/youtube/v3/playlistItems\\?.*playlistId=UUFIXTURECL0000000000000",
+   "file": "api_playlist_cl.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "/youtube/v3/playlistItems\\?.*playlistId=UUFIXTUREMIM000000000000",
+   "file": "api_playlist_mim.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "/youtube/v3/playlistItems\\?.*playlistId=UUFIXTURECK0000000000000",
+   "file": "api_playlist_ck.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "/youtube/v3/playlistItems\\?.*playlistId=UUFIXTURE(?:FS2|BUD2|VSD2|CL2|MIM2)",
+   "file": "api_playlist_empty.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "/youtube/v3/videos\\?",
+   "file": "api_videos.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "/youtube/v3/search\\?",
+   "file": "api_search.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "/youtube/v3/channels\\?",
+   "file": "api_channels.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "youtube\\.com/feeds/videos\\.xml",
+   "file": "yt_rss_feed.xml",
+   "content_type": "text/xml"
+  },
+  {
+   "match": "suggestqueries.*[?&]q=t%E1%BB%AD%20vi%202027$",
+   "file": "suggest_01.json",
+   "content_type": "text/javascript; charset=UTF-8"
+  },
+  {
+   "match": "suggestqueries.*[?&]q=l%E1%BB%9Di%20ph%E1%BA%ADt%20d%E1%BA%A1y$",
+   "file": "suggest_02.json",
+   "content_type": "text/javascript; charset=UTF-8"
+  },
+  {
+   "match": "suggestqueries.*[?&]q=nh%C3%A0%20tr%E1%BA%A7n$",
+   "file": "suggest_03.json",
+   "content_type": "text/javascript; charset=UTF-8"
+  },
+  {
+   "match": "suggestqueries.*[?&]q=ngo%C3%A0i%20%C4%91%E1%BB%9Di%20th%E1%BA%ADt$",
+   "file": "suggest_04.json",
+   "content_type": "text/javascript; charset=UTF-8"
+  },
+  {
+   "match": "suggestqueries.*[?&]q=tr%C3%AD%20tu%E1%BB%87%20nh%C3%A2n%20t%E1%BA%A1o$",
+   "file": "suggest_05.json",
+   "content_type": "text/javascript; charset=UTF-8"
+  },
+  {
+   "match": "suggestqueries.*[?&]q=l%C3%A3i%20su%E1%BA%A5t$",
+   "file": "suggest_06.json",
+   "content_type": "text/javascript; charset=UTF-8"
+  },
+  {
+   "match": "suggestqueries.*[?&]q=l%E1%BB%8Bch%20s%E1%BB%AD%20nh%C3%A0%20tr%E1%BA%A7n$",
+   "file": "suggest_07.json",
+   "content_type": "text/javascript; charset=UTF-8"
+  },
+  {
+   "match": "suggestqueries.*[?&]q=t%E1%BB%AD%20vi%20tu%E1%BB%95i%20m%C3%B9i%202027$",
+   "file": "suggest_10.json",
+   "content_type": "text/javascript; charset=UTF-8"
+  },
+  {
+   "match": "suggestqueries\\.google\\.com/complete/search",
+   "file": "suggest_empty.json",
+   "content_type": "text/javascript; charset=UTF-8"
+  },
+  {
+   "match": "trends\\.google\\.com/trending/rss",
+   "file": "trends_vn.xml",
+   "content_type": "application/rss+xml"
+  },
+  {
+   "match": "thanhnien\\.vn/rss/thoi-su/phap-luat\\.rss",
+   "file": "news_thanhnien_phap_luat.xml",
+   "content_type": "application/rss+xml"
+  },
+  {
+   "match": "thanhnien\\.vn/rss/van-hoa\\.rss",
+   "file": "news_thanhnien_van_hoa.xml",
+   "content_type": "application/rss+xml"
+  },
+  {
+   "match": "thanhnien\\.vn/rss/cong-nghe\\.rss",
+   "file": "news_thanhnien_cong_nghe.xml",
+   "content_type": "application/rss+xml"
+  },
+  {
+   "match": "thanhnien\\.vn/rss/kinh-te\\.rss",
+   "file": "news_thanhnien_kinh_te.xml",
+   "content_type": "application/rss+xml"
+  },
+  {
+   "match": "hacker-news\\.firebaseio\\.com/v0/item/9000001\\.json",
+   "file": "hn_item_9000001.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "hacker-news\\.firebaseio\\.com/v0/item/9000002\\.json",
+   "file": "hn_item_9000002.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "hacker-news\\.firebaseio\\.com/v0/item/9000003\\.json",
+   "file": "hn_item_9000003.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "hacker-news\\.firebaseio\\.com/v0/topstories\\.json",
+   "file": "hn_top.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "pageviews/top/vi\\.wikipedia/",
+   "file": "wiki_top_vi.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "pageviews/top/en\\.wikipedia/",
+   "file": "wiki_top_en.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "pageviews/per-article/",
+   "file": "wiki_per_article.json",
+   "content_type": "application/json"
+  }
+ ],
+ "seed": "seed.json"
+}

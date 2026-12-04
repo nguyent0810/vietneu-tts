@@ -1,0 +1,58 @@
+{
+ "items": [
+  {
+   "project": "vi.wikipedia",
+   "access": "all-access",
+   "year": "2026",
+   "month": "12",
+   "day": "03",
+   "articles": [
+    {
+     "article": "Trang_Chính",
+     "views": 310000,
+     "rank": 1
+    },
+    {
+     "article": "Đặc_biệt:Tìm_kiếm",
+     "views": 90000,
+     "rank": 2
+    },
+    {
+     "article": "Nhà_Trần",
+     "views": 5400,
+     "rank": 3
+    },
+    {
+     "article": "Tết_Nguyên_Đán",
+     "views": 9100,
+     "rank": 4
+    },
+    {
+     "article": "Phật_giáo",
+     "views": 2600,
+     "rank": 5
+    },
+    {
+     "article": "Truyện_Kiều",
+     "views": 2100,
+     "rank": 6
+    },
+    {
+     "article": "Tử_vi",
+     "views": 1800,
+     "rank": 7
+    },
+    {
+     "article": "Vụ_án_Lệ_Chi_viên",
+     "views": 1500,
+     "rank": 8
+    },
+    {
+     "article": "Đội_tuyển_bóng_đá_quốc_gia_Việt_Nam",
+     "views": 22000,
+     "rank": 9
+    }
+   ]
+  }
+ ]
+}

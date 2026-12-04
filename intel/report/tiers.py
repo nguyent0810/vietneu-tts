@@ -37,7 +37,7 @@ PUBLIC: dict[str, frozenset[str]] = {
                               "confidence", "weights_version"}),
     "decision": frozenset({"ngay", "kenh", "topic_id", "quyet", "ly_do"}),
     # vận hành: chỉ trạng thái, không thông điệp lỗi hay tên máy
-    "job_run": frozenset({"job", "started_at", "finished_at", "status"}),
+    "job_run": frozenset({"job", "started_at", "finished_at", "status", "note"}),
     "quota_ledger": frozenset({"api", "pt_date", "method", "units", "calls"}),
 }
 
