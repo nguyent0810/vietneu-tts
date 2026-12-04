@@ -38,10 +38,11 @@ def test_chan_theo_kenh_va_the_gioi(bl):
 
 def test_cli_add_id_va_query(bl, capsys):
     from tools.long import media_plan as M
+    bud_before = set(MB.ids("bud"))   # bản sao file thật có thể đã có id của bud
     assert M.main(["blocklist", "add", "fs", "pexels:123456", "--why", "có chữ giả"]) == 0
     assert M.main(["blocklist", "add", "bud_ancient", "neon sign", "--why", "đồ hiện đại"]) == 0
     assert M.main(["blocklist", "add", "fs", "pexels:123456", "--why", "lặp"]) == 0   # không ghi trùng
-    assert "123456" in MB.ids("fs") and "pexels:123456" in MB.ids("fs") and not MB.ids("bud")
+    assert "123456" in MB.ids("fs") and "pexels:123456" in MB.ids("fs") and set(MB.ids("bud")) == bud_before
     assert MB.query_blocked("neon sign night", "bud", "bud_ancient")
     data = json.loads(bl.read_text(encoding="utf-8"))
     assert sum(e["value"] == "pexels:123456" for e in data["entries"]) == 1

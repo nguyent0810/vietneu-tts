@@ -39,6 +39,9 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setattr(M, "DEPTH_READY", lambda p: False)
     monkeypatch.setattr(M, "FRAMES", lambda p: None)
     monkeypatch.setenv("SOURCE_CAPACITY", str(tmp_path / "source_capacity.json"))
+    blk = tmp_path / "media_blocklist.json"   # cô lập khỏi library/media_blocklist.json thật (dữ liệu QA thêm dần)
+    blk.write_text('{"entries": []}', encoding="utf-8")
+    monkeypatch.setenv("MEDIA_BLOCKLIST", str(blk))
     return tmp_path
 
 
