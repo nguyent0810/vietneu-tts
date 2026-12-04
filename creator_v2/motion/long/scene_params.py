@@ -21,6 +21,11 @@ from factory.console import utf8_console
 MIN_SHOT_S = 2.5
 MAX_SHOT_S = 9.0
 MAX_ENDCARD_S = 25.0
+# Thẻ chữ đọc-được (date, file, ledger, source, timeline, chapter...): hoạt cảnh chạy một lần rồi giữ nguyên khung để người xem đọc,
+# nên được dài hơn cảnh ảnh/clip. Tách đôi sẽ chạy lại hoạt cảnh lần hai (autosplit.py không tách thẻ <= MAX_CARD_S).
+# Không áp cho photo / broll / print / kinetic / slam / question: các loại đó bị autosplit tách khi vượt MAX_SHOT_S.
+MAX_CARD_S = 12.0
+NON_CARD_TYPES = frozenset({"photo", "broll", "print", "pano", "endcard", "kinetic", "slam", "question"})
 # pano (ảnh rộng lia theo lời): cảnh dài hơn cảnh thường vì máy cần thời gian đi giữa các điểm dừng.
 MIN_PANO_S = 8.0
 MAX_PANO_S = 20.0
@@ -239,6 +244,8 @@ def _validate_duration(ch: str, index: int, scene: dict[str, Any], errors: list[
     minimum = MIN_SHOT_S
     if scene.get("type") == "pano":
         minimum, maximum = MIN_PANO_S, MAX_PANO_S
+    elif scene.get("type") not in NON_CARD_TYPES:
+        maximum = MAX_CARD_S
     if duration < minimum or duration > maximum:
         errors.append(_issue(ch, index, scene, f"thời lượng {duration:.2f}s ngoài [{minimum:.1f}s, {maximum:.1f}s]"))
 

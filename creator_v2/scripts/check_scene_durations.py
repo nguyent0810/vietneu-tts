@@ -18,8 +18,8 @@ bad = 0
 for name, ch in chs:
     t = json.loads((od / name / "timing.json").read_text(encoding="utf-8"))
     lines = B.word_lines(t, od / name / "voice.wav")
-    scenes = B.plan(ch, lines, float(t["duration"]))
-    kinetic_style.apply(a.topic, name, scenes, ch.get("scenes", []), lines, spec.get("look") or "classic")
+    scenes = B.plan(ch, lines, float(t["duration"]), name)
+    kinetic_style.apply(a.topic, name, scenes, B.aligned_source(ch), lines, spec.get("look") or "classic")
     for e in scene_params.validate_topic([(name, scenes)], None, B.THEME["name"])["errors"]:
         print(e); bad += 1
     # Các kiểm tra viết thẳng trong do_html (nhãn biểu đồ, prefix counter, dấu ~, ledger tràn thẻ).
