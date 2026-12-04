@@ -22,6 +22,16 @@ không mượn ảnh "ít dùng nhất" của câu khác (nguồn ảnh lạc ng
     .venv/bin/python tools/long/media_plan.py rebalance L_bw_a3_giadinh --cap pexels=.5 --cap public=.4 [--write]
         # trần RIÊNG một tập (không đổi CAPS_SET): lưu ở `caps_override` của shotlist, các lần rebalance sau tự dùng lại;
         #   `--cap reset` bỏ. Báo cáo in dòng "trần đang dùng" + nguồn của nó.
+    .venv/bin/python tools/long/media_plan.py rebalance L_bw_a3_giadinh [--no-library]
+        # nguồn KHO (PO 04/12, tools/long/asset_library.py): CHỈ khi thiếu lượt AI, vai INSERT/SYMBOL/PLACE/BREATH thử ảnh AI
+        #   đã soát của tập/lô trước trong library/assets/manifest.jsonl (kênh trước rồi `chung`, khớp lời + prompt, chưa lên
+        #   kênh trong 60 ngày, không gần trùng ảnh của tập) SAU reuse của chính tập, TRƯỚC cộng đồng; trần riêng `library`
+        #   (`--cap library=.2`). fill chép ảnh vào research/ai_media/<key>/lib_<asset_id>.<ext>, media ghi `asset_id`.
+    .venv/bin/python tools/long/media_plan.py ingest L_bw_a3_giadinh [--write] [--disk] [--backfill-phash]
+        # nạp ảnh/clip AI mà plan đang dùng vào kho: pham_vi theo kênh, tag từ prompt, chống trùng sha + pHash.
+        #   upload_long tự gọi SAU KHI ĐĂNG (chỉ ảnh đã qua QA + đã đăng) rồi ghi lần dùng (mark-used). `--disk`: thêm ảnh
+        #   ai_bNNN trên đĩa mà plan không trỏ tới (chưa qua QA, chỉ chạy tay). `--backfill-phash`: ghi phash cho bản ghi kho
+        #   cũ (một lần, ~5 phút); không chạy thì bản ghi chưa có phash không tham gia so gần trùng.
     .venv/bin/python tools/long/media_plan.py look L_fs_2027_kichhinh --on|--off [--tone fs.2] [--write]
         # thống nhất tông (thiết kế 04/12): bật theo tập, đóng dấu `tone` cho media; xem trước bằng tools/long/look_sheet.py
     .venv/bin/python tools/long/media_plan.py blocklist add <all|fs|bud|bud_ancient> "<query|pexels:id>" --why "..."
@@ -473,7 +483,7 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
                     # beat Pexels (PLACE/BREATH) bị kéo vào khối ký ức mà không có tư liệu: về đúng nguồn kế hoạch, KHÔNG tiêu
                     # lượt AI; community_miss -> lần rebalance sau không kéo lại vào khối
                     R.moved(b, R.S._cat(b["source_plan"]))
-                    for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of", "memory"):
+                    for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of", "memory", "asset", "asset_why"):
                         b.pop(k, None)
                     b["source"], b["community_miss"] = b["source_plan"], True
                     b["fill_note"] = "khối ký ức không có tư liệu hợp -> về nguồn kế hoạch"
@@ -486,7 +496,7 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
                     ai_slack -= 1
                     sl["rebalance"]["ai_slack"] = ai_slack   # lượt AI dư đã tiêu: ghi lại, chạy lại fill không tiêu lần hai
                     R.moved(b, "ai")
-                    for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of", "memory"):
+                    for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of", "memory", "asset", "asset_why"):
                         b.pop(k, None)
                     b["source"], b["community_miss"] = b["source_plan"], True
                     b["fill_note"] = "cộng đồng không có asset hợp -> AI"
@@ -502,11 +512,13 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
                 if got != (b["source"], b.get("via")):
                     b["fill_note"] = f"{b['source']}/{b.get('via')} không gắn được -> {got[0]}/{got[1]}"
                     b["source"], b["via"] = got; changed = True
+                    if got[0] != "library":   # ảnh kho không gắn được (file mất, gần trùng): bỏ dấu asset khỏi beat
+                        b.pop("asset", None); b.pop("asset_why", None)
                 filled.append(f"{first}->{got[0]}/{got[1]}"); plan_changed = True
             else:   # không nguồn thay nào vừa trần/luật: beat ở lại AI (cần ảnh ngoài lượt), degraded — KHÔNG vượt trần
                 unrealised.append(f"{first}(beat {b['b']} {b['source']}/{b.get('via')})")
                 R.moved(b, "ai")
-                for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of", "memory"):
+                for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of", "memory", "asset", "asset_why"):
                     b.pop(k, None)
                 b["source"] = b["source_plan"]
                 b["fill_note"] = "không nguồn thay nào vừa trần/luật -> vẫn cần ảnh AI (degraded)"
@@ -645,6 +657,24 @@ _DOWN: set[str] = set()  # nguồn đã SourceDown/hỏng trong lượt chạy n
 # Look PR 2 (lọc vibe, thiết kế 04/12 §3.5): chỉ chạy khi shotlist có `look.vibe`. Thay được trong test; None = hf_vibe.
 VIBE = None              # callable(path, beat, text, text_en, opening) -> {"v": pass|warn|reject|skip, "s", "why"}
 BUDDHA = None            # callable(path) -> bool: CLIP nhận ảnh Phật (chỉ THÊM gentle)
+# Nguồn kho (PO 04/12, tools/long/asset_library.py). Thay được trong test; None = mở kho theo ROOT/library/assets/manifest.jsonl.
+LIBRARY = None           # callable(pid, profile) -> asset_library.Library | None
+NO_LIBRARY = False       # `rebalance --no-library`: lượt này không tra kho (RC.LIBRARY_SOURCE = False tắt hẳn)
+PLACE_LIBRARY = True     # fill chép ảnh kho vào ai_media/<key>/lib_<asset_id> (cmd_fill không --write -> False, chỉ in)
+
+
+def library_for(pid: str, profile: str):
+    """Bộ tìm ảnh kho của tập, hoặc None (tắt cờ, không manifest, kho không có ảnh hợp kênh). Lỗi đọc kho không chặn cân lại."""
+    if NO_LIBRARY or not RC.LIBRARY_SOURCE:
+        return None
+    try:
+        if LIBRARY is not None:
+            return LIBRARY(pid, profile)
+        from tools.long import asset_library as AL
+        return AL.open_library(pid, profile, root=ROOT)
+    except Exception as e:  # noqa: BLE001
+        print(f"  ! đọc kho ảnh lỗi ({e}) -> lượt này không dùng nguồn kho")
+        return None
 
 
 def is_demoted(b: dict) -> bool:
@@ -761,11 +791,11 @@ def _box_lookup(pid: str):
     return box
 
 
-def beat_prompts(pid: str) -> dict[str, str]:
+def beat_prompts(pid: str, grok: Path | None = None) -> dict[str, str]:
     """{ai_bNNN: phần RIÊNG của prompt ảnh} từ grokbot/<key>/prompt.md: bỏ đoạn mở chung của cả tập (tiền tố chung dài nhất
     — "Setting for this whole video: ...") và đuôi khuôn từ " Palette:" — chỉ còn mô tả shot + lời của beat. Không có file
     -> {}. Dùng làm tín hiệu "câu cụ thể" cho rebalance (RC.CONCRETE_TERMS)."""
-    pm = GROK / key_of(pid) / "prompt.md"
+    pm = (grok or GROK) / key_of(pid) / "prompt.md"
     if not pm.is_file():
         return {}
     _, prompts = parse_prompts(pm.read_text(encoding="utf-8"))
@@ -1334,6 +1364,7 @@ class Realiser:
         self.box_of = _box_lookup(pid)
         self.prompts = beat_prompts(pid)
         self.late = False   # True ở lượt cuối của fill (mọi beat khác đã gắn): chỉ khi đó mới ghi `hold_move`
+        self._lib = False   # bộ tìm ảnh kho: mở lười khi có beat nguồn library
         community = [v for v in (row.get("media") or {}).values()
                      if isinstance(v, dict) and v.get("kind") in ("museum", "commons", "pdvideo", "ext", "openverse")]
         self.public_used = {str(v.get("ref") or v.get("file")) for v in community} | {_spec_id(v) for v in community}
@@ -1421,6 +1452,41 @@ class Realiser:
             return {"kind": "local", "path": f"{self.rel}{t['reuse_of']}.png", "crop": list(t["crop"]), "layout": "full",
                     "cine": {"cam": t.get("cam") or RC.REUSE_CAMS[int(b["b"]) % len(RC.REUSE_CAMS)]}}
         return None
+
+    def _library(self, b: dict, line: int, preset: dict | None) -> dict | None:
+        """`library/image`: gắn ĐÚNG ảnh kho rebalance đã chọn (`asset`), nếu nó còn hợp lệ (còn trong kho + trên máy, chưa
+        lên kênh trong hạn, không bị chặn), chưa gắn ở câu khác của tập, pHash không gần ảnh đã có của tập, dHash ±3 câu.
+        Chép vào ai_media/<key>/lib_<asset_id>.<ext> (luật bridge: media local phải nằm trong ai_media/ hoặc grokbot/)."""
+        aid = str((preset or {}).get("asset") or "")
+        if not aid or self.starts.get(line, 0) < RC.OPENING_S:
+            return None
+        from tools.long import asset_library as AL
+        if self._lib is False:
+            self._lib = library_for(self.pid, self.profile)
+        lib = self._lib
+        c = lib.get(aid) if lib is not None else None
+        if c is None:
+            self.notes.append(f"beat {b['b']}: ảnh kho {aid} không còn hợp lệ -> đi tiếp bảng thay thế")
+            return None
+        placed = [str(x.get("asset_id")) for m in (self.row.get("media") or {}).values() if isinstance(m, dict)
+                  for x in shots(m) if x.get("asset_id")]
+        if placed.count(aid) >= RC.LIBRARY_MAX_PER_EPISODE:
+            return None
+        src = Path(c["file"])
+        # ảnh kho khác đã gắn trong tập (kể cả gắn ở beat trước trong CHÍNH lượt fill này, cách xa hơn ±3 câu của dHash)
+        others = [lib.asset_hash(a) for a in sorted(set(placed) - {aid})]
+        h = lib.record_hash(c)
+        if (AL._near(h, lib.episode_hashes(), RC.LIBRARY_PHASH_NEAR) or AL._near(h, others, RC.LIBRARY_PHASH_NEAR)
+                or not dhash_clear(self.row, line, src, self.cache)):
+            self.notes.append(f"beat {b['b']}: ảnh kho {aid} gần giống ảnh đã có của tập -> đi tiếp bảng thay thế")
+            return None
+        try:
+            rel = AL.place(ROOT, self.pid, aid, src) if PLACE_LIBRARY else AL.placed_rel(self.pid, aid, src)
+        except (ValueError, OSError) as e:   # id/đích không an toàn (symlink, ngoài repo) hoặc chép hỏng: không gắn
+            self.notes.append(f"beat {b['b']}: không chép được ảnh kho {aid} ({e}) -> đi tiếp bảng thay thế")
+            return None
+        # không ghi layout/cine: ảnh kho là ảnh trọn khung mới với tập này -> bridge xoay layout + cam như ảnh AI của beat
+        return {"kind": "local", "path": rel, "asset_id": aid}
 
     def _hold_move(self, b: dict, line: int) -> bool:
         """`reuse/hold_move`: ảnh AI gốc của beat liền trước giữ qua beat này, máy đẩy qua các nấc zoom có dừng theo câu
@@ -1588,7 +1654,7 @@ class Realiser:
         cur = (b.get("source"), b.get("via"))
         if cur in chain:
             chain = chain[chain.index(cur):]
-        elif cur[0] in ("reuse", "public", "hf", "pexels"):
+        elif cur[0] in ("reuse", "public", "hf", "pexels", "library"):
             chain = [cur] + chain
         if start_after in chain:
             chain = chain[chain.index(start_after) + 1:]
@@ -1628,6 +1694,8 @@ class Realiser:
                 spec = self._pexels(b, line, via)
             elif src == "public":
                 spec = self._public(b, line, via)
+            elif src == "library":
+                spec = self._library(b, line, preset)
             elif src == "hf":
                 if self._hf(b, line):
                     self.moved(b, src)
@@ -2236,7 +2304,7 @@ def parse_caps(items) -> dict | None:
 
 
 def cmd_rebalance(pid: str, write: bool, ai_images: int | None = None, clips: int | None = None, promote: bool = False,
-                  priority: str | None = None, cap_items=None) -> int:
+                  priority: str | None = None, cap_items=None, samples: int = 0) -> int:
     """Đọc sổ hạn mức + ảnh đã có, gọi `shotlist.rebalance`, in báo cáo trước/sau; `--write` ghi shotlist v2.
     `cap_items` (danh sách `nguồn=tỉ lệ` của `--cap`): trần riêng tập này, CỘNG vào `caps_override` đã lưu trong shotlist
     (`reset` xoá phần đã lưu trước khi cộng); ghi lại cùng shotlist khi `--write`."""
@@ -2262,10 +2330,12 @@ def cmd_rebalance(pid: str, write: bool, ai_images: int | None = None, clips: in
     except ValueError as e:
         print(f"{pid}: {e}")
         return 2
+    lib = library_for(pid, profile)   # nguồn kho (PO 04/12): None -> cân lại y như trước
     out = S.rebalance(sl, have=have_names(pid), capacity=cap, profile=profile, script=[str(x) for x in row.get("script") or []],
                       clips=clip_lines(row), keep=keep_realised(row, sl), promote=promote, priority=priority,
                       look=vibe_of(sl), frozen_lines=_frozen_lines(row) if vibe_of(sl) else None,
-                      caps=caps, box_of=_box_lookup(pid), prompts=beat_prompts(pid))
+                      caps=caps, box_of=_box_lookup(pid), prompts=beat_prompts(pid),
+                      library=lib.pick if lib is not None else None)
     # look PR 2: khối ký ức theo lời (chỉ tập bật vibe; không -> như cũ); câu có Pexels/clip/lock không vào khối
     if {k: v for k, v in out.items() if k != "caps_override"} == {k: v for k, v in sl.items() if k != "caps_override"}:
         print(f"{pid}: không thiếu ảnh/clip hoặc đủ lượt (ảnh {cap['images']}, clip {cap['clips']}) -> không cần cân lại, shotlist giữ nguyên")
@@ -2276,6 +2346,15 @@ def cmd_rebalance(pid: str, write: bool, ai_images: int | None = None, clips: in
         return 0
     for x in S.report(out):
         print(x)
+    if lib is not None:
+        print(f"  kho: {lib.n} ảnh hợp lệ cho kênh {lib.channel} (loại: {dict(sorted(lib.rejected.items()))})")
+        script = [str(x) for x in row.get("script") or []]
+        picked = [b for b in out.get("beats", []) if b.get("source") == "library"]
+        for b in picked[:max(0, samples)]:   # `--samples N`: câu + ảnh kho được chọn, để Lead soát nghĩa
+            c = lib.get(str(b.get("asset"))) or {}
+            text = " ".join(S.plain(script[n - 1]) for n in b["lines"] if 0 < n <= len(script))
+            print(f"    beat {b['b']} câu {b['lines'][0]} {b['role']}: {text[:110]}\n"
+                  f"      -> {b.get('asset')} {(c.get('rec') or {}).get('path', '?')} | {b.get('asset_why', '')}")
     errs = S.validate(out)
     for e in errs:
         print(f"  !! schema: {e}")
@@ -2284,12 +2363,53 @@ def cmd_rebalance(pid: str, write: bool, ai_images: int | None = None, clips: in
     return 1 if errs else 0
 
 
+def cmd_ingest(pid: str, write: bool, disk: bool = False, backfill: bool = False, *, root: Path | None = None,
+               row: dict | None = None) -> int:
+    """Nạp ảnh/clip AI mà plan của tập đang dùng vào kho tài sản (asset_library.ingest). Không `--write`: chạy thử trên bản
+    sao manifest, chỉ in. Chạy lại không nạp trùng (sha đã có -> bỏ qua). `upload_long` gọi sau khi đăng xong (chỉ ảnh của
+    bản đã qua QA + đã đăng). `disk=True` (`--disk`, chỉ lệnh tay): thêm ảnh `ai_bNNN` trên đĩa mà plan không trỏ tới.
+    `backfill=True` (`--backfill-phash`): trước khi nạp, ghi `phash` cho bản ghi kho cũ chưa có (một lần, ~5 phút với kho
+    hiện tại); không có cờ thì bản ghi chưa có `phash` chỉ bị bỏ qua khi so gần trùng.
+    `root` / `row` (upload_long): đọc shotlist + prompt.md và ghi manifest theo `root` của NGƯỜI GỌI, dùng đúng `row` vừa đăng
+    — không đọc lại plan / không dùng ROOT của module này (gọi từ chỗ khác không được ghi nhầm manifest thật)."""
+    from tools.long import asset_library as AL
+    if root is None:
+        root, data, grok = ROOT, DATA, GROK
+    else:
+        root = Path(root)
+        data, grok = root / DATA.relative_to(ROOT), root / GROK.relative_to(ROOT)
+    if row is None:
+        rows = json.loads((data / f"plan_{pid}.json").read_text(encoding="utf-8"))
+        row = next((r for r in (rows if isinstance(rows, list) else [rows]) if isinstance(r, dict) and r.get("id") == pid), None)
+        if row is None:
+            raise SystemExit(f"plan_{pid}.json không có id {pid}")
+    slp = data / "shotlist" / f"{pid}.json"
+    sl = json.loads(slp.read_text(encoding="utf-8")) if slp.is_file() else {}
+    pm = grok / key_of(pid) / "prompt.md"
+    full = parse_prompts(pm.read_text(encoding="utf-8"))[1] if pm.is_file() else {}
+    res = AL.ingest(pid, row, sl, prompts=beat_prompts(pid, grok=grok), full_prompts=full, root=root,
+                    manifest=AL.manifest_path(root), write=write, disk=disk, backfill=backfill)
+    if "phash_backfilled" in res:
+        print(f"{pid}: ghi phash cho {res['phash_backfilled']} bản ghi kho cũ" + ("" if write else " (chạy thử, không ghi)"))
+    print(f"{pid}: {res['files']} file AI {'của tập (plan + đĩa)' if disk else 'plan đang dùng'} -> nạp kho ({res['pham_vi']}) "
+          f"{len(res['added'])}, đã có {res['existing']}, gần trùng {len(res['near_duplicates'])}, lỗi {len(res['errors'])}"
+          + ("" if write else " (chạy thử: thêm --write để ghi)"))
+    for e in res["errors"][:8]:
+        print(f"  !! {e['path']}: {e['error']}")
+    return 1 if res["errors"] else 0
+
+
 def cmd_fill(pid: str, write: bool) -> int:
+    global PLACE_LIBRARY
     data, row = load(pid)
     sl = load_shotlist(pid)
     if sl:
         from tools.long import shotlist as S
-        filled, missing, plan_changed, sl_changed = fill_from_shotlist(pid, row, sl)
+        PLACE_LIBRARY = bool(write)   # không --write: không chép ảnh kho vào thư mục tập
+        try:
+            filled, missing, plan_changed, sl_changed = fill_from_shotlist(pid, row, sl)
+        finally:
+            PLACE_LIBRARY = True
         left = bare_lines(row)
         print(f"{pid}: gắn ảnh theo beat {len(filled)} {filled[:12]}; câu trần còn {len(left)} {left[:12]}")
         if missing:
@@ -3034,7 +3154,7 @@ def main(argv: list[str] | None = None) -> int:
         return MB.cli(args[1:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["check", "relink", "clean", "rebalance", "mix", "fill", "clips", "todo", "reshoot", "shotlist",
-                                    "look"])
+                                    "look", "ingest"])
     ap.add_argument("plan_id")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--regen", action="store_true", help="mix: sinh lại clips.md dù đã có (PR4)")
@@ -3046,20 +3166,27 @@ def main(argv: list[str] | None = None) -> int:
                          "đã lưu. Lưu ở `caps_override` của shotlist khi --write")
     ap.add_argument("--priority", choices=["community_first", "ai_first"], default=None,
                     help="rebalance: thứ tự nguồn (mặc định rebalance_config.PRIORITY = community_first)")
+    ap.add_argument("--no-library", action="store_true", help="rebalance/fill: lượt này không dùng nguồn kho ảnh (library)")
+    ap.add_argument("--disk", action="store_true", help="ingest: nạp cả ảnh ai_bNNN trên đĩa mà plan không trỏ tới (chưa qua QA)")
+    ap.add_argument("--backfill-phash", action="store_true", help="ingest: ghi phash cho bản ghi kho cũ chưa có (một lần, ~5 phút)")
+    ap.add_argument("--samples", type=int, default=0, help="rebalance: in N beat nhận ảnh kho (câu + asset + tín hiệu khớp)")
     ap.add_argument("--online", action="store_true", help="fill/clips: tìm ảnh/video công cộng qua mạng (bảo tàng CC0, Commons)")
     ap.add_argument("--on", action="store_true", help="look: bật thống nhất tông cho tập (đóng dấu media đã có)")
     ap.add_argument("--off", action="store_true", help="look: tắt, gỡ mọi khoá tone")
     ap.add_argument("--tone", default=None, help="look: id tone trong library/look/profiles.json (mặc định theo kênh)")
     ap.add_argument("--vibe", default=None, help="look: id vibe (PR 2; id chưa có thì bỏ qua)")
     a = ap.parse_args(args)
-    global REGEN, ONLINE
+    global REGEN, ONLINE, NO_LIBRARY
     REGEN = bool(a.regen)
     ONLINE = bool(a.online)
+    NO_LIBRARY = bool(a.no_library)
     if a.cmd == "look":
         return cmd_look(a.plan_id, a.write, on=a.on, off=a.off, tone=a.tone, vibe=a.vibe)
     if a.cmd == "rebalance":
         return cmd_rebalance(a.plan_id, a.write, ai_images=a.ai_images, clips=a.clips, promote=a.promote, priority=a.priority,
-                             cap_items=a.cap)
+                             cap_items=a.cap, samples=a.samples)
+    if a.cmd == "ingest":
+        return cmd_ingest(a.plan_id, a.write, disk=a.disk, backfill=a.backfill_phash)
     return {"check": cmd_check, "relink": cmd_relink, "clean": cmd_clean, "mix": cmd_mix, "fill": cmd_fill, "clips": cmd_clips,
             "todo": cmd_todo, "reshoot": cmd_reshoot, "shotlist": cmd_shotlist}[a.cmd](a.plan_id, a.write)
 

@@ -198,7 +198,86 @@ HOLD_MOVE_MAX_S = 14.0          # ≤ visual_gates.HOLD_MOVING_MAX_S (15) và hy
 HOLD_MOVE_ZOOMS = (1.0, 1.08, 1.16)   # nấc zoom: beat gốc, câu đầu beat giữ, cuối beat giữ (pan.stops nhận 1.0..1.6)
 HOLD_VIAS = ("hold", "hold_move")     # các kiểu giữ ảnh beat trước (không phải lượt dùng mới, không nối nhau)
 # Khoá trần được phép ghi đè cho MỘT tập (`media_plan.py rebalance <id> --cap pexels=.5`, hoặc `caps_override` trong shotlist)
-CAP_KEYS = ("pexels", "pexels_video", "stock_video_per_source", "public", "pdvideo", "hf", "text", "reuse")
+CAP_KEYS = ("pexels", "pexels_video", "stock_video_per_source", "public", "pdvideo", "hf", "text", "reuse", "library")
+
+# ---- nguồn "kho" (`library/image`, PO 04/12: "vừa dựng AI vừa nối vào kho") ----
+# Ảnh AI đã soát của các tập/lô TRƯỚC (library/assets/manifest.jsonl, `library/tools/assets.py`) dùng lại cho beat thiếu ảnh.
+# CHỈ khi thiếu lượt AI (như reuse-trước): xếp SAU reuse ảnh của chính tập và TRƯỚC nguồn cộng đồng (lượt cộng đồng-trước
+# và bảng FALLBACK của vai). Lượt AI còn trống thì beat kho được trả về AI như beat reuse-trước. Không manifest / tắt cờ /
+# `rebalance --no-library` -> shotlist y như trước (không có khoá `library` trong trần, không có `rebalance.library`).
+LIBRARY_SOURCE = True
+LIBRARY_ROLES = ("INSERT", "SYMBOL", "PLACE", "BREATH")   # CHAR/REACT: mặt người khác tập; CALLBACK: mô-típ của chính bài;
+#                                                          ESTAB: ưu tiên chuyển động thật (pexels video / pano) như cũ
+LIBRARY_CAP = {"fs": .15, "bud": .15, "bud_ancient": .12}   # trần giây RIÊNG của nguồn kho (không nằm trong CAPS_SET);
+#                                                            ghi đè một tập: `--cap library=.2`
+LIBRARY_EXCLUDE_USED_DAYS = 60    # = `assets.py find --exclude-used-days`: ảnh đã lên kênh trong N ngày không lấy lại
+LIBRARY_MAX_PER_EPISODE = 1       # một ảnh kho chỉ gắn một lần trong một tập
+LIBRARY_PHASH_NEAR = 8            # pHash (assets.image_phash) ≤ 8 bit so với ảnh đã có của tập / ảnh kho đã chọn -> bỏ
+LIBRARY_MIN_W = 1600              # ảnh kho nhỏ hơn phóng lên 1920 bị mềm
+LIBRARY_MIN_ASPECT = 1.3          # chỉ ảnh ngang (ảnh 9:16 của short không vào Long)
+LIBRARY_AI_ONLY = True            # True: chỉ ảnh `ai_generated` (không cần ghi công). False: thêm ảnh PD/CC0 trong kho;
+#                                   ảnh cần ghi công (CC BY, Pexels...) KHÔNG đi đường này (đường cộng đồng lo bằng chứng + credit)
+LIBRARY_FREE_LICENSES = ("PD", "CC0")
+LIBRARY_COMMON_SHARE = .15        # từ khoá có ở > 15 % ảnh kho (và > LIBRARY_COMMON_MIN ảnh) = chữ khuôn prompt, không tính
+LIBRARY_COMMON_MIN = 6
+LIBRARY_IDF_MIN = 1.5             # trọng số tối thiểu của một từ nội dung khớp (×2 cho từ khoá chủ thể = vừa đủ ngưỡng)
+LIBRARY_PATH_REJECT = ("thumb", "/samples/", "packaging", "flow_mark", "__c")   # nền thumbnail, ảnh thử, bản cắt `__cN`
+LIBRARY_MIN_SCORE = 3.0           # điểm khớp tối thiểu (asset_library.Library.rank); dưới ngưỡng -> beat đi nguồn kế
+LIBRARY_AUTO_INGEST = True        # upload_long: ĐĂNG xong (đã qua QA) thì nạp ảnh/clip AI plan đang dùng vào kho (lỗi không chặn)
+LIBRARY_MARK_USED = True          # upload_long: đăng xong ghi lần dùng (mark-used) cho ảnh kho + ảnh AI của tập
+# Từ trong prompt/tag/tên file của ảnh kho -> loại. "all": tôn giáo khác (BUD: luật kênh; FS cũng không cần); theo profile:
+# bud_ancient loại đồ/phố hiện đại. Thư viện chặn (media_blocklist: caption theo scope, id `library:<asset_id>`) vẫn áp.
+LIBRARY_TAG_REJECT = {
+    "all": ("hindu", "hinduism", "shiva", "krishna", "vishnu", "ganesha", "ganesh", "iskcon", "jain", "jainism", "church",
+            "cathedral", "chapel", "mosque", "masjid", "islam", "islamic", "muslim", "christian", "christ", "jesus", "crucifix",
+            "bible", "sikh", "gurdwara", "synagogue", "shinto", "torii", "thumbnail", "thumb"),
+    "fs": (), "bud": (),
+    "bud_ancient": ("city", "street", "car", "traffic", "skyscraper", "neon", "phone", "tourist", "apartment", "modern"),
+}
+# Ảnh vẽ cho thế giới Ấn Độ cổ (prompt/tag) không vào tập bối cảnh hiện đại, và ngược lại bud_ancient loại từ hiện đại ở trên.
+# So trên chữ đã bỏ dấu VÀ đổi "_" thành dấu cách (asset_library._record_text): tag `the_gioi_co` thành "the gioi co".
+LIBRARY_ANCIENT_RE = (r"\bancient\b|2500 years|buddha.s time|\bthe[_ ]gioi[_ ]co\b|\bindian? (?:prince|king|queen|palace|village|monk|ascetic)|"
+                      r"\b(?:prince|king|queen|palace|chariot|hermitage|ascetic|brahmin|loincloth|jataka\w*)\b")
+# Từ điển cầu nối lời Việt (CÒN dấu, biên từ) -> từ khoá tiếng Anh tìm trong prompt/tag/tên file của ảnh kho. Chỉ vật/nơi
+# nhìn thấy được, tránh âm tiết đa nghĩa ("con", "tay", "bàn", "cầu", "hương", "lịch" trần). Thêm chủ đề PUBLIC_THEMES (EN).
+LIBRARY_GLOSS = {
+    "chén": ("bowl", "cup"), "bát cơm": ("bowl",), "chiếc bát": ("bowl",), "cái bát": ("bowl",), "bình bát": ("alms bowl", "bowl"),
+    "mâm cơm": ("dinner tray", "meal", "family dinner"), "bữa cơm": ("meal", "dinner"), "đôi đũa": ("chopstick",), "ấm trà": ("teapot", "tea"),
+    "chén trà": ("tea", "cup"), "tách trà": ("tea", "cup"), "bếp": ("kitchen", "stove", "hearth"), "chạn": ("cupboard", "kitchen"),
+    "giường": ("bed", "bedroom"), "phòng ngủ": ("bedroom", "bed"), "gối": ("pillow",), "tấm chăn": ("blanket",), "chiếc chăn": ("blanket",),
+    "màn tuyn": ("mosquito net",), "chiếc màn": ("mosquito net",), "ngọn đèn": ("lamp", "lantern"), "cây đèn": ("lamp",), "đèn dầu": ("oil lamp", "lamp"),
+    "đèn ngủ": ("bedside lamp", "lamp"), "đèn lồng": ("lantern",), "ngọn nến": ("candle",), "ánh nến": ("candle", "candlelight"),
+    "cửa sổ": ("window",), "khe cửa": ("door",), "cánh cửa": ("door",), "then cửa": ("door",), "cửa gỗ": ("door",), "cổng": ("gate",),
+    "chìa khoá": ("key",), "chìa khóa": ("key",), "hiên": ("porch", "veranda"), "bậc thềm": ("step", "doorstep", "porch"),
+    "mái ngói": ("roof", "tile"), "sân nhà": ("courtyard", "yard"), "sân chùa": ("courtyard", "pagoda"), "khoảng sân": ("courtyard", "yard"), "ngõ": ("alley", "lane"), "con đường": ("road", "path"),
+    "đôi dép": ("sandal", "slipper"), "tấm áo": ("robe", "shirt"), "chiếc áo": ("robe", "shirt"), "cà sa": ("robe",), "y vàng": ("robe",),
+    "bàn thờ": ("altar",), "lư hương": ("incense burner", "incense"),
+    "nén hương": ("incense",), "khói hương": ("incense", "smoke"), "thắp hương": ("incense",), "nén nhang": ("incense",),
+    "chuông": ("bell",), "mõ": ("wooden fish",), "tràng hạt": ("prayer bead", "mala"), "kinh sách": ("sutra", "scripture", "book"),
+    "cuốn sách": ("book",), "trang sách": ("book", "page"), "cuốn sổ": ("notebook",), "bức thư": ("letter",), "tờ lịch": ("calendar", "almanac"),
+    "cuốn lịch": ("calendar", "almanac"), "đồng hồ": ("clock",), "tấm gương": ("mirror",), "chiếc gương": ("mirror",),
+    "hoa sen": ("lotus",), "đài sen": ("lotus",), "sen": ("lotus",), "bồ đề": ("bodhi",), "hoa đào": ("peach blossom",), "hoa mai": ("apricot blossom",),
+    "cây tre": ("bamboo",), "luỹ tre": ("bamboo",), "lũy tre": ("bamboo",), "ruộng lúa": ("rice field", "paddy"), "cánh đồng": ("field", "paddy"),
+    "chùa": ("pagoda", "temple"), "tượng phật": ("buddha statue", "buddha"), "đức phật": ("buddha",), "nhà sư": ("monk",), "vị sư": ("monk",),
+    "tăng đoàn": ("monk",), "bảo tháp": ("stupa",), "trăng": ("moon",), "vầng trăng": ("moon",), "sao trời": ("star",), "mưa": ("rain",),
+    "sương": ("mist", "fog"), "núi": ("mountain",), "sông": ("river",), "suối": ("stream",), "rừng": ("forest",), "biển": ("sea", "ocean"),
+    "hồ nước": ("lake", "pond"), "ao sen": ("pond", "lotus"), "thuyền": ("boat",), "bình minh": ("dawn", "sunrise"), "hoàng hôn": ("sunset", "dusk"),
+    "la bàn": ("compass", "luopan"), "la kinh": ("compass", "luopan"), "bát quái": ("bagua",), "đồng xu": ("coin",), "tiền xu": ("coin",),
+    "phong bao": ("red envelope",), "lì xì": ("red envelope",), "bánh chưng": ("banh chung", "rice cake"), "mâm ngũ quả": ("fruit tray", "fruit"),
+    "câu đối": ("couplet",), "con rồng": ("dragon",), "con hổ": ("tiger",), "con ngựa": ("horse",), "con trâu": ("buffalo",),
+    "con mèo": ("cat",), "con chó": ("dog",), "con gà": ("rooster", "chicken"), "con rắn": ("snake",), "con khỉ": ("monkey",),
+    "con dê": ("goat",), "con lợn": ("pig",), "con chuột": ("rat", "mouse"), "con nai": ("deer",), "con voi": ("elephant",), "đàn chim": ("bird",),
+    "cánh chim": ("bird",), "máy may": ("sewing machine",), "bản vẽ": ("blueprint", "drawing"), "công trường": ("construction",),
+    "ngôi nhà": ("house",), "mái nhà": ("house",), "nền nhà": ("floor",), "bức tường": ("wall",), "cầu thang": ("stair",),
+}
+# Âm tiết hư từ: bigram lời Việt có một âm tiết ở đây không tính là khớp nội dung.
+LIBRARY_VI_STOP = ("của", "một", "những", "các", "là", "và", "đã", "đang", "sẽ", "rất", "cũng", "vừa", "để", "lại", "trong", "ngoài",
+                   "trên", "dưới", "này", "ấy", "đó", "kia", "khi", "thì", "mà", "có", "không", "cho", "với", "như", "ra", "vào", "lên",
+                   "xuống", "cái", "chiếc", "người", "ta", "tôi", "mình", "họ", "nó", "bạn", "anh", "chị", "ông", "bà", "con", "được",
+                   "bị", "phải", "nên", "hay", "hoặc", "nhưng", "vì", "nếu", "rồi", "vẫn", "còn", "chỉ", "mới", "từ", "đến", "tới", "ở",
+                   "về", "theo", "bằng", "gì", "nào", "sao", "đâu", "ai", "bao", "nhiêu", "thế", "vậy", "đây", "lúc", "sau", "trước",
+                   "nhiều", "ít", "mỗi", "mọi", "cả", "chưa", "chẳng", "đừng", "hãy", "thật", "quá", "lắm", "hơn", "nhất", "điều", "việc",
+                   "năm", "ngày", "tháng", "tuổi", "hai", "ba", "bốn", "mười", "thứ", "lần", "đi", "làm", "nói", "biết", "thấy", "muốn")
 
 # Clip dự phòng (mục 4) cho beat động khi AI cạn; câu 1 không lấy video ngoài (dùng pano của ảnh mở bài).
 CLIP_FALLBACK_ORDER = ("pexels_video", "pdvideo", "pano", "parallax")
