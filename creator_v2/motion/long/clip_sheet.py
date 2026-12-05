@@ -16,6 +16,7 @@ from factory.console import utf8_console
 import sheet_stamp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
+PAGE_ROWS = 60   # 60 hàng x 360 px = 21.600 px, dưới trần JPEG 65.500 px
 
 
 def clip_uses(data: Path) -> list[dict]:
@@ -98,12 +99,20 @@ def render_sheet(topic: str, data: Path | None = None, out: Path | None = None) 
         subprocess.run(["ffmpeg", "-v", "error", "-y", *sum((["-i", str(c)] for c in cells), []), "-filter_complex", "hstack=3", str(row)], check=True)
         rows.append(row)
         print(f"{vid}: {dur:.1f}s  dùng ở {', '.join(f'{m:g}s' for m in starts)}")
-    sheet = out / "qa_clips.jpg"
-    args = sum((["-i", str(r)] for r in rows), [])
-    subprocess.run(["ffmpeg", "-v", "error", "-y", *args, "-filter_complex", f"vstack={len(rows)}" if len(rows) > 1 else "null", str(sheet)], check=True)
-    sheet_stamp.write_record(record_path(out), uses_hash(uses), assets_hash(data, out, uses), [sheet])
-    print(f"{sheet}  ({len(rows)} clip, thứ tự như trên) -- soát logo / mã cổ phiếu / tên công ty / chữ đọc được")
-    return sheet
+    # JPEG tối đa 65.500 px mỗi chiều (hàng 360 px -> ~181 hàng). Long nhiều clip chia trang PAGE_ROWS hàng:
+    # qa_clips.jpg, qa_clips_p2.jpg, ... (trang cũ dư từ lần trước bị xoá).
+    for old in out.glob("qa_clips_p*.jpg"):
+        old.unlink()
+    sheets = []
+    for n, i in enumerate(range(0, len(rows), PAGE_ROWS), 1):
+        page = rows[i:i + PAGE_ROWS]
+        sheet = out / ("qa_clips.jpg" if n == 1 else f"qa_clips_p{n}.jpg")
+        args = sum((["-i", str(r)] for r in page), [])
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *args, "-filter_complex", f"vstack={len(page)}" if len(page) > 1 else "null", str(sheet)], check=True)
+        sheets.append(sheet)
+    sheet_stamp.write_record(record_path(out), uses_hash(uses), assets_hash(data, out, uses), sheets)
+    print(f"{', '.join(s.name for s in sheets)}  ({len(rows)} clip, thứ tự như trên) -- soát logo / mã cổ phiếu / tên công ty / chữ đọc được")
+    return sheets[0]
 
 
 def main(argv=None):
