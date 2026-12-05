@@ -2355,6 +2355,13 @@ if __name__ == "__main__":
         for x in floor.problems(_chs, _spec["channel"], topic, bool(_spec.get("idcards"))):
             print("  ! floor:", x)
     elif cmd == "render":
+        if "--allow-published" not in rest:      # 05/12: topic đã công khai bị render lại -> chặn trước khi tốn render
+            sys.path.insert(0, str(ROOT / "scripts"))
+            import topic_live_check
+            _live = topic_live_check.check(topic)
+            if _live:
+                raise SystemExit("KHÔNG RENDER, topic đã đăng/trùng:\n  " + "\n  ".join(_live)
+                                 + "\nChủ kênh đã duyệt dựng lại thì thêm --allow-published.")
         cmd_render(topic, only, rest)
     elif cmd == "takes":
         nums = [x for x in rest if x.isdigit()]
