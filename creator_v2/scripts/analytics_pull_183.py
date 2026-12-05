@@ -32,6 +32,13 @@ VIDEOS = "https://www.googleapis.com/youtube/v3/videos"
 CHANNELS_URL = "https://www.googleapis.com/youtube/v3/channels"
 
 
+def windows(end: date) -> dict:
+    """Cửa sổ đo tính theo --end: d7/d28/d365 là 7/28/365 ngày kết thúc đúng ngày end (gồm cả hai đầu)."""
+    return {"d28": ((end - timedelta(days=27)).isoformat(), end.isoformat()),
+            "d7": ((end - timedelta(days=6)).isoformat(), end.isoformat()),
+            "d365": ((end - timedelta(days=364)).isoformat(), end.isoformat())}
+
+
 def rows_of(d: dict) -> list[dict]:
     names = [h["name"] for h in d.get("columnHeaders", [])]
     return [dict(zip(names, r)) for r in d.get("rows") or []]
@@ -125,9 +132,7 @@ def main():
     ap.add_argument("--out", default="data/analytics")
     args = ap.parse_args()
     end = date.fromisoformat(args.end)
-    W = {"d28": ("2026-10-07", "2026-11-03"),
-         "d7": ((end - timedelta(days=6)).isoformat(), end.isoformat()),
-         "d365": ((end - timedelta(days=364)).isoformat(), end.isoformat())}
+    W = windows(end)
     for ch in args.channel or ["MIM", "CK", "CL"]:
         P = Puller(ch, Path(args.out) / ch / "183")
         print(f"== {ch}", flush=True)
