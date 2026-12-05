@@ -1,6 +1,6 @@
 """Đăng video dài lên kênh: upload (private + publishAt) → thumbnail → phụ đề SRT → playlist mới.
 
-    python motion/long/publish_long.py <topic> <CH> <publishAt ISO UTC> [--wait] [--playlist "Tên" "mô tả" id1 id2 ...] [--add-to <playlistId>]
+    python motion/long/publish_long.py <topic> <CH> <publishAt ISO UTC> [--wait] [--playlist "Tên" "mô tả" id1 id2 ...] [--add-to <playlistId>] [--allow-edit-published]
 
 --wait (retro 2 mục 15): chưa tới lượt giãn nhịp thì NGỦ tới Channel.next_upload_at() (in mốc đích) rồi upload, thay vì
 ném PacingHold. Chuỗi tự động dùng cờ này, không viết vòng "thử lại N lần".
@@ -160,11 +160,37 @@ def preflight(od: Path, thumb: Path) -> list[str]:
     return [p.name for p in (od / "final.mp4", od / "description.txt", od / "captions.vi.srt", thumb) if not p.exists()]
 
 
+def live_guard(video_id: str, existing_publish_at: str | None, requested: str | None, *,
+               allow: bool = False, now=None) -> None:
+    """Dừng NGAY nếu video đã công khai (giờ hẹn của nó đã qua). Sự cố 05/12: Long đã lên sóng 01/12,
+    upload trả reused=True rồi publish_long vẫn set_thumbnail/captions/playlist trên video đã đăng.
+    allow=True (--allow-edit-published) chỉ khi chủ kênh đã duyệt sửa video đã đăng."""
+    at = store.norm_utc(existing_publish_at)
+    if allow or not at or not video_id:
+        return
+    from datetime import datetime, timezone
+    now_s = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if at > now_s:
+        return
+    diff = ""
+    if requested and store.norm_utc(requested) != at:
+        diff = f" (giờ hẹn yêu cầu {requested} khác giờ đã đăng {at})"
+    raise SystemExit(f"DỪNG: video {video_id} đã lên sóng {at[:10]}{diff}; không sửa video đã đăng khi chủ kênh "
+                     f"chưa duyệt. Không gọi thumbnail/edit/phụ đề/playlist. Đã duyệt thì thêm --allow-edit-published.")
+
+
+def logged_publish_at(conn, ch: str, video_id: str) -> str | None:
+    row = conn.execute("SELECT publish_at FROM upload_log WHERE channel = ? AND video_id = ? AND state = 'done'",
+                       (ch, video_id)).fetchone()
+    return row["publish_at"] if row else None
+
+
 def main():
     topic, ch, publish_at, *rest = sys.argv[1:]
     branch_gate.refuse(ROOT)
     wait = "--wait" in rest
-    rest = [x for x in rest if x != "--wait"]      # --playlist đọc các đối số SAU nó theo vị trí
+    allow_pub = "--allow-edit-published" in rest
+    rest = [x for x in rest if x not in ("--wait", "--allow-edit-published")]      # --playlist đọc các đối số SAU nó theo vị trí
     sd, od = ROOT / "data" / "long" / topic, ROOT / "output" / "long" / topic
     spec = json.loads((sd / "spec.json").read_text(encoding="utf-8"))
     y = spec["youtube"]
@@ -251,6 +277,9 @@ def main():
                 # tiếp phiên cũ, không upload lại). UploadInDoubt: xem Studio rồi
                 # `publish_batch.py resolve long-<topic> <video_id|none> --channel <CH>`.
                 raise SystemExit(f"{type(e).__name__}: {e}")
+            if up.reused:      # video đã có trong sổ: nếu đã lên sóng thì KHÔNG đụng vào nữa
+                live_guard(up.video_id, up.publish_at or logged_publish_at(conn, ch, up.video_id), publish_at,
+                           allow=allow_pub)
             res.update(video_id=up.video_id, publish_at=up.publish_at, meta_fixed=True)
             if up.thumbnail_error is None and not up.reused:
                 res["thumb"] = thumb.name
@@ -261,6 +290,8 @@ def main():
             print("video", res["video_id"], flush=True)
         else:
             chan = Channel.open(ch, conn)
+            live_guard(res["video_id"], logged_publish_at(conn, ch, res["video_id"]) or res.get("publish_at"),
+                       publish_at, allow=allow_pub)
         vid = res["video_id"]
 
         if not res.get("meta_fixed"):   # video upload trước khi có Channel: category còn là 22
