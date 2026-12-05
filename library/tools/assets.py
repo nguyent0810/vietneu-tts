@@ -9,6 +9,7 @@ Hỗ trợ các lệnh:
   - mark-used: ghi nhận đã dùng trên một kênh/ngày
   - merge-external: gộp manifest Mimck (remote, không chép file)
   - check: kiểm tra toàn vẹn (file mất, sha lệch, giấy phép unknown, ảnh AI chưa strip_mark)
+  - shared-import / shared-pull: kho ảnh AI chung 6 kênh (#650), danh mục + sổ đã dùng trong library/assets/shared/
   - manifest-for: xuất danh sách file + sha256 cho một plan (dùng cho rsync --files-from và sha256sum -c)
 """
 from __future__ import annotations
@@ -21,6 +22,7 @@ import re
 import struct
 import subprocess
 import io
+import shutil
 import sys
 import time
 import tempfile
@@ -1308,6 +1310,7 @@ def find_assets(
     channels_dir: Path | None = None,
     root: Path | None = None,
     max_uses: int | None = None, min_gap_days: int | None = None,
+    allow_reuse: bool = False,
 ) -> list[dict]:
     """Tìm kiếm: kênh trước, rồi chung (fallback). Áp kho_loc của kênh kể cả khi fallback."""
     records = load_manifest(manifest_path)
@@ -1328,6 +1331,7 @@ def find_assets(
     max_uses = loc.get("max_dung") if max_uses is None else max_uses
     min_gap_days = loc.get("cach_ngay") if min_gap_days is None else min_gap_days
     today_d = today or date.today()
+    shared_used = {} if allow_reuse else load_shared_used(shared_dir_for(manifest_path))
 
     # Mở rộng từ đồng nghĩa cho tag tìm kiếm
     search_tags: set[str] = {tag_norm} if tag_norm else set()
@@ -1381,6 +1385,9 @@ def find_assets(
                     used_ids.append(str(u["video_id"]))
             if chua_dung_trong in used_ids:
                 continue
+
+        if shared_used and shared_used_blocks(shared_used.get(r.get("asset_id")), usage_channel, today_d):
+            continue
 
         if exclude_used_days is not None and usage_channel:
             if usage_in_window(r, usage_channel, int(exclude_used_days), today_d):
@@ -2270,6 +2277,8 @@ def mark_used(
         used.append(entry)
     found["video_da_dung"] = used
     write_manifest(manifest_path, records)
+    if asset_id in shared_catalog_ids(shared_dir_for(manifest_path)):
+        shared_mark_used(asset_id, video_id, kenh, ngay, shared_dir_for(manifest_path))
     return found
 
 
@@ -2569,6 +2578,222 @@ def prune_assets(manifest_path: Path, root: Path, yes: bool = False, today: date
     return decisions
 
 
+# ---------------------------------------------------------------------------
+# Kho ảnh AI chung (#650): danh mục + sổ đã dùng trong git, ảnh lấy theo AIGEN_SRC
+# ---------------------------------------------------------------------------
+SHARED_REUSE_DAYS = 30
+SHARED_FIELDS = ("asset_id", "sha256", "kind", "byte", "w", "h", "pham_vi", "tags",
+                 "source", "license", "ai_generated", "prompt")
+
+
+def shared_dir_for(manifest_path: Path) -> Path:
+    """Thư mục danh mục chung nằm cạnh manifest local: library/assets/shared."""
+    return Path(manifest_path).parent / "shared"
+
+
+def _read_jsonl(path: Path) -> list[dict]:
+    out: list[dict] = []
+    if path.is_file():
+        with open(path, "r", encoding="utf-8") as fp:
+            for line in fp:
+                line = line.strip()
+                if line:
+                    out.append(json.loads(line))
+    return out
+
+
+def _write_jsonl(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as out:
+        for r in rows:
+            out.write(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+def shared_catalog_ids(shared_dir: Path) -> set[str]:
+    ids: set[str] = set()
+    if shared_dir.is_dir():
+        for f in sorted(shared_dir.glob("*.jsonl")):
+            ids.update(r.get("asset_id") for r in _read_jsonl(f))
+    return ids
+
+
+def load_shared_used(shared_dir: Path) -> dict[str, list[dict]]:
+    """asset_id -> các lần dùng (mọi kênh) từ shared/used/*.jsonl."""
+    used: dict[str, list[dict]] = {}
+    udir = shared_dir / "used"
+    if udir.is_dir():
+        for f in sorted(udir.glob("*.jsonl")):
+            for r in _read_jsonl(f):
+                if r.get("asset_id"):
+                    used.setdefault(r["asset_id"], []).append(r)
+    return used
+
+
+def shared_used_blocks(entries: list[dict] | None, channel: str | None, today: date,
+                       days: int = SHARED_REUSE_DAYS) -> bool:
+    """Loại nếu dùng ở kênh bất kỳ trong `days` ngày, hoặc ở cùng kênh bất kể ngày."""
+    for e in entries or []:
+        if channel and str(e.get("kenh") or "") == channel:
+            return True
+        d = parse_iso_date(str(e.get("ngay") or ""))
+        if d is None or d >= today - timedelta(days=days):
+            return True
+    return False
+
+
+def shared_mark_used(asset_id: str, video_id: str, kenh: str, ngay: str, shared_dir: Path) -> Path:
+    """Ghi vào shared/used/<kenh>.jsonl (mỗi kênh một file, PR không xung đột)."""
+    if not re.fullmatch(r"[a-z0-9_-]+", str(kenh)):
+        raise ValueError(f"Tên kênh không hợp lệ cho sổ chung: {kenh}")
+    path = shared_dir / "used" / f"{kenh}.jsonl"
+    rows = _read_jsonl(path)
+    row = {"asset_id": asset_id, "video": str(video_id), "kenh": kenh, "ngay": str(ngay)[:10]}
+    if not any(r.get("asset_id") == asset_id and r.get("video") == row["video"] for r in rows):
+        rows.append(row)
+        rows.sort(key=lambda r: (r.get("ngay", ""), r.get("asset_id", ""), r.get("video", "")))
+        _write_jsonl(path, rows)
+    return path
+
+
+def _local_record(rec: dict, rel_path: str) -> dict:
+    row = {k: v for k, v in rec.items() if k not in ("host", "path", "paths")}
+    row.update({"path": rel_path, "path_kind": "local", "host": None,
+                "schema_version": rec.get("schema_version") or SCHEMA_VERSION,
+                "hang_pham_vi": rec.get("hang_pham_vi") or "kenh"})
+    row.setdefault("strip_mark", None)
+    row.setdefault("video_da_dung", [])
+    return row
+
+
+def _merge_local(manifest_path: Path, new_records: list[dict]) -> dict:
+    """Nạp record vào manifest local, bỏ qua asset_id/sha256 đã có (không nhân đôi)."""
+    existing = load_manifest(manifest_path) if Path(manifest_path).is_file() else []
+    ids = {r.get("asset_id") for r in existing}
+    shas = {r.get("sha256") for r in existing}
+    added = skipped = 0
+    for r in new_records:
+        if r["asset_id"] in ids or r["sha256"] in shas:
+            skipped += 1
+            continue
+        existing.append(r)
+        ids.add(r["asset_id"])
+        shas.add(r["sha256"])
+        added += 1
+    if added:
+        write_manifest(manifest_path, existing)
+    return {"added": added, "skipped_existing": skipped, "total": len(existing)}
+
+
+def _shared_file_key(rec: dict) -> str:
+    """Khoá tương đối <kênh>/<tên file> của ảnh trong lô."""
+    parts = Path(str(rec.get("path") or rec.get("file") or "").replace("\\", "/")).parts
+    if len(parts) < 2:
+        raise ValueError(f"Thiếu đường dẫn <kênh>/<file> cho {rec.get('asset_id')}")
+    return parts[-2] + "/" + parts[-1]
+
+
+def _parse_pham_vi_filter(value: str | None) -> set[str] | None:
+    if not value:
+        return None
+    return {p.strip() for p in value.split(",") if p.strip()}
+
+
+def shared_import(batch_dir: Path, *, batch: str | None = None, drop: list[str] | None = None,
+                  root: Path = REPO_ROOT, manifest_path: Path = DEFAULT_MANIFEST) -> dict:
+    """Nhập lô của máy tạo ảnh: kiểm sha, ghi danh mục chung, chép ảnh, nạp manifest local."""
+    batch_dir = Path(batch_dir)
+    batch = batch or batch_dir.name
+    drop_set = set(drop or [])
+    src_records = _read_jsonl(batch_dir / "manifest.jsonl")
+    if not src_records:
+        raise ValueError(f"Không có manifest.jsonl trong lô {batch_dir}")
+    catalog: list[dict] = []
+    local: list[dict] = []
+    dropped: list[str] = []
+    errors: list[dict] = []
+    dest_root = Path(root) / "output" / "asset_library" / f"sdxl{batch}"
+    for rec in src_records:
+        ref = str((rec.get("source") or {}).get("ref") or "")
+        if ref in drop_set or rec.get("asset_id") in drop_set:
+            dropped.append(ref or rec.get("asset_id"))
+            continue
+        key = _shared_file_key(rec)
+        src = batch_dir / key
+        if not src.is_file():
+            errors.append({"asset_id": rec["asset_id"], "file": key, "error": "file_missing"})
+            continue
+        if sha256_file(src) != rec.get("sha256"):
+            errors.append({"asset_id": rec["asset_id"], "file": key, "error": "sha_mismatch"})
+            continue
+        entry = {k: rec[k] for k in SHARED_FIELDS if k in rec}
+        entry["file"] = key
+        catalog.append(entry)
+        dest = dest_root / key
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if not dest.is_file() or sha256_file(dest) != rec["sha256"]:
+            shutil.copyfile(src, dest)
+        rel = dest.relative_to(Path(root)).as_posix()
+        local.append(_local_record(rec, rel))
+    if errors:
+        return {"batch": batch, "errors": errors, "imported": 0, "dropped": dropped}
+    catalog.sort(key=lambda r: r["asset_id"])
+    _write_jsonl(shared_dir_for(manifest_path) / f"{batch}.jsonl", catalog)
+    merged = _merge_local(manifest_path, local)
+    return {"batch": batch, "imported": len(catalog), "dropped": dropped, "errors": [], **merged}
+
+
+def _fetch_from_source(source: str, batch: str, key: str, dest: Path) -> None:
+    """Lấy một file từ AIGEN_SRC (thư mục cục bộ/ổ mạng hoặc ssh:<host>:<path>)."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if source.startswith("ssh:"):
+        _, host, path = source.split(":", 2)
+        remote = f"{host}:{path.rstrip('/')}/{batch}/{key}"
+        subprocess.run(["scp", "-q", remote, str(dest)], check=True, capture_output=True)
+    else:
+        shutil.copyfile(Path(source) / batch / key, dest)
+
+
+def shared_pull(batch: str, pham_vi: str | None = None, *, root: Path = REPO_ROOT,
+                manifest_path: Path = DEFAULT_MANIFEST, source: str | None = None) -> dict:
+    """Lấy ảnh của lô theo danh mục chung trong git, kiểm sha256, nạp manifest local."""
+    source = (source or os.environ.get("AIGEN_SRC", "")).strip()
+    if not source:
+        raise ValueError("Thiếu biến môi trường AIGEN_SRC (thư mục lô hoặc ssh:<host>:<path>)")
+    catalog_path = shared_dir_for(manifest_path) / f"{batch}.jsonl"
+    catalog = _read_jsonl(catalog_path)
+    if not catalog:
+        raise ValueError(f"Chưa có danh mục chung cho lô {batch}; hãy git pull trước")
+    wanted = _parse_pham_vi_filter(pham_vi)
+    dest_root = Path(root) / "output" / "asset_library" / f"sdxl{batch}"
+    local: list[dict] = []
+    fetched = present = 0
+    errors: list[dict] = []
+    for rec in catalog:
+        if wanted and not (pham_vi_set(rec) & wanted):
+            continue
+        key = rec["file"]
+        dest = dest_root / key
+        if dest.is_file() and sha256_file(dest) == rec["sha256"]:
+            present += 1
+        else:
+            tmp = dest.with_name(dest.name + ".part")
+            try:
+                _fetch_from_source(source, batch, key, tmp)
+            except (OSError, subprocess.SubprocessError) as exc:
+                errors.append({"asset_id": rec["asset_id"], "file": key, "error": f"fetch: {type(exc).__name__}"})
+                tmp.unlink(missing_ok=True)
+                continue
+            if sha256_file(tmp) != rec["sha256"]:
+                tmp.unlink(missing_ok=True)
+                errors.append({"asset_id": rec["asset_id"], "file": key, "error": "sha_mismatch"})
+                continue
+            tmp.replace(dest)
+            fetched += 1
+        local.append(_local_record(rec, dest.relative_to(Path(root)).as_posix()))
+    merged = _merge_local(manifest_path, local)
+    return {"batch": batch, "fetched": fetched, "already_present": present, "errors": errors, **merged}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="VietNeu Asset Catalog Tool (#47, #95, #142)")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -2651,6 +2876,19 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--near-threshold", type=int, default=8)
         p.add_argument("--allow-near", action="store_true")
     find_p.add_argument("--max-uses", type=int)
+    find_p.add_argument("--allow-reuse", action="store_true",
+                        help="Tắt lọc sổ đã dùng chung (shared/used): cho phép ảnh đã dùng ở kênh khác trong 30 ngày hoặc ở cùng kênh")
+    simp_p = subparsers.add_parser("shared-import", help="Nhập lô ảnh AI của máy tạo ảnh vào kho chung (#650)")
+    simp_p.add_argument("directory", type=Path, help="Thư mục lô (có manifest.jsonl và <kênh>/<file>)")
+    simp_p.add_argument("--batch", help="Tên lô (mặc định: tên thư mục)")
+    simp_p.add_argument("--drop", default="", help="source.ref hoặc asset_id loại bỏ, phân cách bằng dấu phẩy")
+    simp_p.add_argument("--drop-file", type=Path, help="File mỗi dòng một ref cần loại")
+    spull_p = subparsers.add_parser("shared-pull", help="Lấy ảnh lô chung theo AIGEN_SRC (#650)")
+    spull_p.add_argument("--batch", required=True)
+    spull_p.add_argument("--pham-vi", default=None, help="vd bud,fs,chung")
+    for p in (simp_p, spull_p):
+        p.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+        p.add_argument("--root", type=Path, default=REPO_ROOT)
     find_p.add_argument("--min-gap-days", type=int)
     near_p = subparsers.add_parser("near-dups")
     near_p.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
@@ -2701,6 +2939,20 @@ def main(argv: list[str] | None = None) -> int:
         except (ValueError, OSError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 1
+    if args.command in ("shared-import", "shared-pull"):
+        try:
+            if args.command == "shared-import":
+                drop = [d.strip() for d in args.drop.split(",") if d.strip()]
+                if args.drop_file:
+                    drop += [ln.strip() for ln in args.drop_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
+                result = shared_import(args.directory, batch=args.batch, drop=drop, root=args.root, manifest_path=args.manifest)
+            else:
+                result = shared_pull(args.batch, args.pham_vi, root=args.root, manifest_path=args.manifest)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 1 if result["errors"] else 0
+        except (ValueError, OSError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
     if args.command == "near-dups":
         print(json.dumps(near_dups(load_manifest(args.manifest), args.near_threshold, args.root), ensure_ascii=False, indent=2))
         return 0
@@ -2738,6 +2990,7 @@ def main(argv: list[str] | None = None) -> int:
             channel=args.channel,
             root=args.root,
             max_uses=args.max_uses, min_gap_days=args.min_gap_days,
+            allow_reuse=args.allow_reuse,
         )
         if args.json:
             print(json.dumps(results, ensure_ascii=False, indent=2))

@@ -11,6 +11,28 @@ Thư viện sinh ra ở repo kênh FS và BUD. Trang này chỉ cho kênh khác 
 | Sinh prompt ảnh AI (#60) | `tools/prompt_builder.py`, `assets/lexicon/chung.json` | Tất định, không gọi LLM: khối phong cách của hồ sơ kênh + chủ thể từ điển + văn hoá kênh + ánh sáng + cụm cấm chữ/logo/mặt. Kênh mới khai khối phong cách và từ điển riêng trong `channels/<kenh>.yaml` (mẫu `lich_su.yaml`). Công cụ đọc plan Long theo đường dẫn của repo này (`output/cl_staging/long/`), kênh ngoài cần một lớp chuyển nhỏ. |
 | Lệnh tra cứu | `tools/lib.py find`, `rank`, `pick`, `register-cell` | Chỉ cần Python 3 chuẩn, chạy được trên Windows (đầu ra UTF-8). `pick` của kênh ngoài không ghi gì vào `channels/`; muốn sinh lại hồ sơ FS/BUD thì dùng `lib.py sync`. |
 
+## Lấy ảnh AI chung
+Máy tạo ảnh sinh theo lô (vd `20261205`, 6 kênh). Danh mục và sổ "đã dùng" nằm trong git (`library/assets/shared/`); file ảnh thì không. Chủ kênh cấp quyền đọc máy ảnh cho máy của bạn trước.
+1. **Đặt nguồn** (một lần, không ghi vào repo): biến môi trường `AIGEN_SRC` là thư mục chứa các thư mục lô (ổ mạng hoặc ổ cục bộ), hoặc `ssh:<host>:<path>` (dùng `scp`). Cấu trúc nguồn: `<AIGEN_SRC>/<lô>/<kênh>/<file>`.
+2. **Cập nhật danh mục:** `git pull`.
+3. **Lấy ảnh của kênh mình** (kiểm sha256, nạp vào manifest local, chạy lại không nhân đôi):
+   ```bash
+   python library/tools/assets.py shared-pull --batch 20261205 --pham-vi bud,chung
+   ```
+4. **Tra cứu:**
+   ```bash
+   python library/tools/assets.py find --pham-vi bud --channel bud --tag <từ khoá>
+   ```
+   Mặc định loại ảnh đã dùng ở kênh bất kỳ trong 30 ngày, và ảnh đã dùng ở chính kênh bạn bất kể ngày. `--allow-reuse` tắt lọc này.
+5. **Ghi đã dùng** khi ảnh vào video:
+   ```bash
+   python library/tools/assets.py mark-used <asset_id> <video_id> bud 2026-12-06
+   ```
+   Lệnh ghi thêm một dòng vào `library/assets/shared/used/<kênh>.jsonl`.
+6. **Mở PR** chỉ chứa file `used/<kênh>.jsonl` của kênh bạn, để các kênh khác thấy ảnh đã dùng.
+
+Phía máy Lead: `python library/tools/assets.py shared-import <thư mục lô> [--drop <ref,...>]` (kiểm sha, ghi `shared/<lô>.jsonl`, chép ảnh vào `output/asset_library/sdxl<lô>/<kênh>/`, nạp manifest local), rồi commit danh mục.
+
 ## Phần chỉ để tham khảo
 - **"Cách dựng" trỏ vào engine HyperFrames của repo này** (`longform.js`, `engine.js`, `studio/devices/*.js`). Nếu kênh bạn dùng engine khác, hãy lấy ý tưởng, đừng gọi thẳng code đó.
 - **Chọn cảnh (#70 `tools/scene_picker.py` + `scenes/catalog.json`) và motion ảnh tĩnh (#71 `tools/motion_picker.py`)** gắn engine `longform.js`. Kênh dùng engine khác: mượn luật (chọn cảnh theo nghĩa câu trước, không lặp cảnh liền kề, ảnh tĩnh chia shot), đừng gọi thẳng.
