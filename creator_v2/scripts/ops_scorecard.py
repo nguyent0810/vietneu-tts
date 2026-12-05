@@ -200,6 +200,9 @@ def render(reports: list[dict], end: date) -> str:
 
 
 def main(argv=None) -> int:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from factory.console import utf8_console  # noqa: E402
+    utf8_console()  # console Windows cp1252 không in được tiếng Việt
     ap = argparse.ArgumentParser()
     ap.add_argument("--channel", action="append")
     ap.add_argument("--end", default=(date.today() - timedelta(days=1)).isoformat())
