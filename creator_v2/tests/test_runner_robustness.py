@@ -237,3 +237,11 @@ def test_do_takes_calls_guard_first(monkeypatch):
     with pytest.raises(RuntimeError):
         bl.do_takes("tp")
     assert seen == ["tp"]
+
+
+def test_resolve_waitlog_bare_name_goes_to_logdir(tmp_path):
+    J = jobs
+    assert J.resolve_waitlog("job_a.log", tmp_path) == str(tmp_path / "job_a.log")
+    assert J.resolve_waitlog("a", tmp_path) == str(tmp_path / "job_a.log")
+    full = str(tmp_path / "x" / "job_b.log")
+    assert J.resolve_waitlog(full, tmp_path) == full
