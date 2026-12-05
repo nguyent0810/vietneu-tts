@@ -233,6 +233,17 @@ def _ps(script: str, *args: str) -> list[str]:
             "-File", str(HERE / script), *args]
 
 
+def resolve_waitlog(waitlog, logdir=None) -> str:
+    """Tên trần (job_x.log / x) -> đường dẫn trong thư mục log. run_after.ps1 đọc theo thư mục làm việc,
+    nên tên trần từng làm job sau chờ mãi (05/12)."""
+    w = Path(str(waitlog))
+    if w.is_absolute() or len(w.parts) > 1:
+        return str(w)
+    if not w.name.endswith(".log"):
+        w = Path(f"job_{w.name}.log")
+    return str(Path(logdir or logdir_default()) / w.name)
+
+
 def launch_cmd(name, steps=None, waitlog=None, brief=None, model=None, logdir=None, first=1):
     extra = ["-logdir", str(logdir)] if logdir else []
     if first > 1:
@@ -240,6 +251,7 @@ def launch_cmd(name, steps=None, waitlog=None, brief=None, model=None, logdir=No
     if brief:
         return _ps("run_agy.ps1", "-name", name, "-brief", brief, *(["-model", model] if model else []), *extra)
     if waitlog:
+        waitlog = resolve_waitlog(waitlog, logdir)
         return _ps("run_after.ps1", "-waitlog", waitlog, "-name", name, "-stepstr", steps, *extra)
     return _ps("run_seq.ps1", "-name", name, "-stepstr", steps, *extra)
 
