@@ -21,6 +21,7 @@ output/long/<topic>/bgm_picks.json để render lại vẫn ra đúng bài cũ.
 """
 import hashlib
 import json
+import math
 import shutil
 import sys
 from datetime import date, datetime, timedelta
@@ -223,7 +224,7 @@ MOOD_FALLBACK_DEFAULT = ("mystery", "curious", "calm")
 # Bật: spec "bgm_source": "gen" (mọi ô bgm có mood không có file/pick), hoặc ghi tay trong bgm_picks.json "gen:<mood>:<seed>".
 # File sinh bằng motion/bgm/gen.py vào output/music/gen_<mood>_<băm>.wav (cache); mỗi seed là một "bài" riêng với audit.
 GEN_PREFIX = "gen_"
-GEN_MOOD = {"tense": "dark_tension", "dark": "dark_tension", "epic": "dark_tension", "mystery": "investigative", "curious": "wonder",
+GEN_MOOD = {"tense": "dark_tension", "dark": "dark_tension", "epic": "epic_reveal", "mystery": "investigative", "curious": "wonder",
             "calm": "melancholy", "quiet": "melancholy", "sad": "melancholy", "warm": "warm", "upbeat": "warm"}
 GEN_SECONDS = 420     # đủ cho chương dài; chương ngắn hơn chỉ dùng đoạn đầu
 
@@ -233,16 +234,46 @@ def is_generated(file: str) -> bool:
 
 
 def gen_track(mood: str, seed: str, seconds: float = GEN_SECONDS) -> str:
-    """Sinh (nếu chưa có) và trả tên file nhạc tự tạo trong LIB. mood: mood gen hoặc mood chương (tense, mystery...)."""
+    """Sinh (nếu chưa có) và trả tên file nhạc tự tạo trong LIB. mood: mood gen hoặc mood chương (tense, mystery...).
+    Có thư viện mẫu -> phối khí nhạc cụ thật (tên file mang băm 'orch'); không có -> engine tổng hợp cũ (tên file như bản đầu)."""
     from bgm import gen
     gm = mood if mood in gen.MOODS else GEN_MOOD.get(mood, "investigative")
-    name = f"{GEN_PREFIX}{gm}_{hashlib.md5(f'{gm}|{seed}'.encode()).hexdigest()[:8]}.wav"
+    eng = gen.engine_for()
+    if eng == "synth" and gm == "epic_reveal":
+        gm = "dark_tension"
+    key = f"{gm}|{seed}" + ("|orch" if eng == "orch" else "")
+    name = f"{GEN_PREFIX}{gm}_{hashlib.md5(key.encode()).hexdigest()[:8]}.wav"
     dst = LIB / name
     if not dst.exists():
-        LIB.mkdir(parents=True, exist_ok=True)
-        print(f"  nhạc tự tạo: {gm} seed '{seed}' ({seconds:.0f}s) -> {name}", flush=True)
-        gen.write_wav(dst, gen.generate(gm, seconds, seed))
+        _gen_write(dst, gm, seed, seconds, eng)
     return name
+
+
+def _gen_write(dst: Path, gm: str, seed: str, seconds: float, eng: str) -> None:
+    from bgm import gen
+    LIB.mkdir(parents=True, exist_ok=True)
+    print(f"  nhạc tự tạo: {gm} seed '{seed}' ({seconds:.0f}s, {eng}) -> {dst.name}", flush=True)
+    gen.write_wav(dst, gen.generate(gm, seconds, seed, engine="orch" if eng == "orch" else "synth"))
+    dst.with_suffix(".gen.json").write_text(json.dumps({"mood": gm, "seed": seed, "engine": eng, "seconds": seconds}), encoding="utf-8")
+
+
+def ensure_gen_length(file: str, bgm_dir: Path, need: float) -> None:
+    """Chương dài hơn file đã sinh thì sinh lại ĐÚNG độ dài cần (cùng mood/seed/engine), ghi đè LIB và bản trong thư mục video.
+    Làm tròn lên bội 60 s để nhiều chương cùng bài không sinh lại liên tục."""
+    import soundfile as sf
+    src = LIB / file
+    meta_p = src.with_suffix(".gen.json")
+    if not (src.exists() and meta_p.exists()):
+        return
+    if sf.info(str(src)).duration >= need:
+        if not (bgm_dir / file).exists() or sf.info(str(bgm_dir / file)).duration < need:
+            shutil.copy2(src, bgm_dir / file)
+        return
+    m = json.loads(meta_p.read_text(encoding="utf-8"))
+    secs = math.ceil(need / 60.0) * 60.0
+    _gen_write(src, m["mood"], m["seed"], secs, m["engine"])
+    bgm_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, bgm_dir / file)
 
 
 def _gen_pick(val: str) -> str | None:

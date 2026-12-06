@@ -19,11 +19,19 @@ import variety  # noqa: E402
 import ai_remap  # noqa: E402
 
 
+def _sample_credits(music):
+    """Dòng credit thư viện mẫu cho nhạc tự tạo phối khí: ghi theo gen.SAMPLE_LIBS (VSCO-2 CE là CC0, Readme tác giả xin ghi công nên ghi)."""
+    from bgm import gen
+    return gen.sample_credit_lines(music, variety.LIB)
+
+
 def music_credit(music):
     """Ghi đủ tác giả, nguồn và từng giấy phép; giữ khuôn MacLeod cũ khi có thể."""
     tracks = {m["file"]: m for m in variety.catalog()["tracks"].values()}
     selected = [tracks[f] for f in music if f in tracks]
-    own = ["Nhạc nền: tự tạo"] if any(variety.is_generated(f) for f in music) else []
+    own = []
+    if any(variety.is_generated(f) for f in music):
+        own = ["Nhạc nền: tự tạo", *_sample_credits(music)]
     groups = {}
     sources = {"Kevin MacLeod": "incompetech.com", "Scott Buckley": "scottbuckley.com.au",
                "Chris Zabriskie": "chriszabriskie.com"}
