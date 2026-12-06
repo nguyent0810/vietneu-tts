@@ -191,6 +191,8 @@ def main():
     wait = "--wait" in rest
     allow_pub = "--allow-edit-published" in rest
     rest = [x for x in rest if x not in ("--wait", "--allow-edit-published")]      # --playlist đọc các đối số SAU nó theo vị trí
+    import prediction_gate
+    rest, no_pred = prediction_gate.pop_skip(rest)      # --no-prediction "<lý do>" (#672)
     sd, od = ROOT / "data" / "long" / topic, ROOT / "output" / "long" / topic
     spec = json.loads((sd / "spec.json").read_text(encoding="utf-8"))
     y = spec["youtube"]
@@ -230,6 +232,8 @@ def main():
             print(f"  ! WARNING {_w}", flush=True)
         if _sb:
             raise SystemExit(f"KHÔNG ĐĂNG {topic}: mô tả/thumbnail đã cũ:\n  " + "\n  ".join(_sb))
+    if not res.get("video_id"):
+        prediction_gate.gate(topic, ROOT, no_pred)      # #672: phải có dự đoán views_7d + ngày check trước khi upload
     if channels.upload_mode(ch) == "manual":
         # Kênh upload TAY (MIM): ghi kho (bundle + video + thumbnail), ghi sổ đa dạng, rồi xuất gói -- KHÔNG gọi API upload.
         b = long_bundle(topic, ch, publish_at, sd, od)
@@ -285,6 +289,7 @@ def main():
                 res["thumb"] = thumb.name
             save()
             if up.video_id:
+                prediction_gate.record_video_id(topic, up.video_id, ROOT)
                 mark_library_used(od / "img", up.video_id, ch, up.publish_at or publish_at)
             store.mark(conn, b.id, "published", video_id=up.video_id)
             print("video", res["video_id"], flush=True)

@@ -385,7 +385,7 @@ def _run_publish_main(monkeypatch, tmp_path):
     monkeypatch.setattr(PL.channels, "upload_mode", lambda ch: "manual")
     monkeypatch.setattr(PL, "long_bundle", _raise(_Reached()))      # qua cổng final thì tới đây: chưa chạm kho/mạng
     monkeypatch.setattr(PL, "register", _raise(AssertionError("không được vào kho")))
-    monkeypatch.setattr(sys, "argv", ["publish_long.py", "t", "MIM", "2026-12-01T12:00:00Z"])
+    monkeypatch.setattr(sys, "argv", ["publish_long.py", "t", "MIM", "2026-12-01T12:00:00Z", "--no-prediction", "test cổng final"])
     PL.main()
 
 
