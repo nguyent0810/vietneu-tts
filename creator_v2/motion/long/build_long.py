@@ -1916,8 +1916,10 @@ def mix_chapter(ch, cd: Path, dur: float, quiet=(), master=True, items=None, lev
     if items:
         tags = []
         for k, q in enumerate(items):
-            inputs += ["-ss", str(q.get("at", 0)), "-i", str(cd.parent / "bgm" / q["file"])]
             L = max(0.5, q["end"] - q["start"])
+            if variety.is_generated(q["file"]):   # nhạc tự tạo: chương dài hơn file thì sinh lại đủ dài (không để hết nhạc giữa chương)
+                variety.ensure_gen_length(q["file"], cd.parent / "bgm", float(q.get("at", 0)) + L + 4.0)
+            inputs += ["-ss", str(q.get("at", 0)), "-i", str(cd.parent / "bgm" / q["file"])]
             fi, fo = q.get("fin", 1.5), q.get("fout", 2.0)
             ms = int(q["start"] * 1000)
             gain = (calibrated_bgm_gain(cd / 'voice.wav', cd.parent / 'bgm' / q['file'], q, dur, levels, quiet, master, music_lift,

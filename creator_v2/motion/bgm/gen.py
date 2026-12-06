@@ -3,7 +3,8 @@
   python motion/bgm/gen.py --mood dark_tension --seconds 180 --seed <chuỗi> --out x.wav
   python motion/bgm/gen.py --measure x.wav          # in số đo (RMS, đỉnh, dao động RMS 5 s, năng lượng 1-4 kHz)
 
-Mood: dark_tension | wonder | melancholy | investigative | warm. Tất định theo (mood, seed, seconds).
+Mood: dark_tension | wonder | melancholy | investigative | warm | epic_reveal (mood cuối chỉ có ở engine nhạc cụ thật; engine cũ rơi về dark_tension).
+Có thư viện mẫu (fetch_samples.py) thì generate() dùng motion/bgm/orch.py (piano, sáo, dây, bộ gõ); không thì engine tổng hợp dưới đây. Tất định theo (mood, seed, seconds).
 Ra 48 kHz stereo 16-bit; loop được (đuôi reverb/pad gấp ngược vào đầu bài, không fade mặc định).
 
 Thiết kế cho nhạc NỀN dưới giọng đọc: pad nhiều lớp lệch cao độ + lowpass trôi chậm, drone theo gốc hợp âm,
@@ -21,7 +22,8 @@ import numpy as np
 from scipy import signal
 
 SR = 48000
-MOODS = ("dark_tension", "wonder", "melancholy", "investigative", "warm")
+MOODS = ("dark_tension", "wonder", "melancholy", "investigative", "warm", "epic_reveal")
+LEGACY_MOODS = MOODS[:5]
 TARGET_RMS_DB = -20.0     # mức RMS đầu ra; build_long tự hiệu chỉnh gain nhạc theo giọng nên mức tuyệt đối không quan trọng
 PEAK_LIMIT_DB = -1.5
 MAX_RMS_SWING_DB = 14.0
@@ -262,14 +264,34 @@ def _master(x: np.ndarray, fade: float) -> np.ndarray:
     return x
 
 
-def generate(mood: str, seconds: float = 180.0, seed: str = "0", fade: float = 0.0) -> np.ndarray:
+def generate(mood: str, seconds: float = 180.0, seed: str = "0", fade: float = 0.0, engine: str = "auto") -> np.ndarray:
     """Trả mảng float32 (2, N) ở 48 kHz. Tất định theo (mood, seconds, seed)."""
     if mood not in MOODS:
         raise ValueError(f"mood phải là một trong {MOODS}")
     if seconds < 20:
         raise ValueError("seconds >= 20")
-    mix, _ = _synth(mood, float(seconds), str(seed))
+    if engine in ("auto", "orch"):
+        try:
+            from . import orch
+        except ImportError:        # chạy trực tiếp motion/bgm/gen.py
+            import orch
+        if orch.available():
+            return orch.generate(mood, seconds, seed, fade)
+        if engine == "orch":
+            raise FileNotFoundError("thiếu thư viện mẫu: chạy motion/bgm/fetch_samples.py")
+    mix, _ = _synth("dark_tension" if mood == "epic_reveal" else mood, float(seconds), str(seed))
     return _master(mix, fade).astype(np.float32)
+
+
+def engine_for(engine: str = "auto") -> str:
+    """Engine thực dùng: 'orch' (nhạc cụ thật) nếu có mẫu, ngược lại 'synth' (engine cũ)."""
+    if engine == "synth":
+        return "synth"
+    try:
+        from . import orch
+    except ImportError:
+        import orch
+    return "orch" if orch.available() else "synth"
 
 
 def write_wav(path, audio: np.ndarray) -> None:
@@ -294,6 +316,28 @@ def measure(audio: np.ndarray, sr: int = SR) -> dict:
             "band_1_4k_db": round(float(10 * np.log10(band / tot + 1e-12)), 2)}
 
 
+# Thư viện mẫu dùng cho engine phối khí. credit = None khi không cần ghi công. VSCO-2 CE là CC0 (không bắt buộc) nhưng Readme của tác giả xin ghi công, nên ghi.
+# Thư viện CC BY (vd. Salamander Grand Piano) thì đặt credit="Piano: Salamander Grand Piano (Alexander Holm), CC BY 3.0".
+SAMPLE_LIBS = {"vsco2ce": {"credit": "Mẫu nhạc cụ: VSCO 2 Community Edition (Versilian Studios, CC0) — vis.versilstudios.net/vsco-community.html", "license": "CC0-1.0"}}
+
+
+def sample_credit_lines(files, lib_dir) -> list[str]:
+    """Credit bắt buộc cho các file nhạc tự tạo trong `files` (đọc engine từ file .gen.json cạnh file nhạc)."""
+    out = []
+    for f in files:
+        meta = Path(lib_dir) / (Path(f).stem + ".gen.json")
+        if not meta.exists():
+            continue
+        import json
+        if json.loads(meta.read_text(encoding="utf-8")).get("engine") != "orch":
+            continue
+        for lib in ("vsco2ce",):
+            c = SAMPLE_LIBS[lib]["credit"]
+            if c and c not in out:
+                out.append(c)
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--mood", choices=MOODS)
@@ -301,6 +345,7 @@ def main(argv=None):
     ap.add_argument("--seed", default="0")
     ap.add_argument("--out")
     ap.add_argument("--fade", type=float, default=0.0, help="giây fade đầu/cuối (mặc định 0 = loop liền mạch)")
+    ap.add_argument("--engine", choices=("auto", "orch", "synth"), default="auto", help="auto: nhạc cụ thật nếu có mẫu, không thì engine cũ")
     ap.add_argument("--measure", help="đo một file wav/mp3 rồi thoát")
     a = ap.parse_args(argv)
     if a.measure:
@@ -310,7 +355,7 @@ def main(argv=None):
         return 0
     if not (a.mood and a.out):
         ap.error("cần --mood và --out")
-    au = generate(a.mood, a.seconds, a.seed, a.fade)
+    au = generate(a.mood, a.seconds, a.seed, a.fade, a.engine)
     write_wav(a.out, au)
     print(a.out, measure(au))
     return 0
@@ -318,3 +363,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
