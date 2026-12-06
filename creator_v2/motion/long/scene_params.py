@@ -34,7 +34,7 @@ FRAME_W, FRAME_H = 1920, 1080
 # Tuỳ chọn điện ảnh trên photo/pano (casewide.js: CAM, CINE_FX, cineTrans). depth (2.5D) không port: cần macOS Vision.
 CINE_CAMS = {"dolly", "push_in", "pull_out", "pan", "tilt_up"}
 CINE_FX = {"fog", "dust", "rain", "god_rays", "candle_flicker", "embers", "mist_drift", "snow_ash"}
-CINE_TRANSITIONS = {"dip_black", "flash_white", "whip"}
+CINE_TRANSITIONS = {"dip_black", "flash_white", "whip", "light_leak", "match_dissolve"}   # hai tên cuối do hf_transitions.js (#674 P4)
 PANO_CAMS = {"push_in", "pull_out"}
 
 # These are read before casewide builds the scene, rather than by a B.<type>

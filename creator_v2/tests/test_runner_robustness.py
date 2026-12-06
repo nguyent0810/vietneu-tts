@@ -118,6 +118,7 @@ def test_watch_dedupes_via_state_file_and_realerts_on_restart(tmp_path):
 
 def test_cmd_watch_writes_alerts_and_calls_notifiers_once(tmp_path, monkeypatch):
     monkeypatch.setenv("JOBS_NTFY_TOPIC", "secret-topic")
+    monkeypatch.setattr(jobs.time, "time", lambda: NOW)   # đồng hồ cố định: HEAD/NOW là ngày cứng, quá 48h thì job bị lọc
     _job(tmp_path, "f", HEAD + "oops\nexit 1\nFAIL x\n", 5)
     args = jobs.argparse.Namespace(logdir=str(tmp_path), hours=48, stall_min=45, no_notify=False)
     calls = []
