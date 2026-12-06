@@ -203,6 +203,8 @@ def apply(topic: str, chapter: str, scenes: list, imgs: dict, local_path, cutter
 
 
 if __name__ == "__main__":   # xem trước mask: python motion/long/cinematic_v3.py <out_dir> <ảnh>...
+    from factory.console import utf8_console
+    utf8_console()
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     for arg in sys.argv[2:]:

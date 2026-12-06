@@ -13,6 +13,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from factory.console import utf8_console  # noqa: E402
+
+utf8_console()  # console Windows cp1252 không in được tiếng Việt
 
 
 def link(src: Path, dst: Path):
