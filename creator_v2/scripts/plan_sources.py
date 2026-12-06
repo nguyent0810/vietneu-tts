@@ -146,6 +146,12 @@ def render(rows):
     return '\n'.join(lines) + '\n'
 
 
+def missing_plan_fields(plan):
+    sys.path.insert(0, str(ROOT / 'motion' / 'long'))
+    import plan_fields
+    return plan_fields.missing(plan)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('topic')
@@ -158,6 +164,10 @@ def main(argv=None):
     rows = run(plan)
     report = render(rows)
     print(report, end='')
+    missing = missing_plan_fields(plan)
+    if missing:      # #672: chỉ báo, không đổi mã thoát (cổng thật nằm ở build_long.py render)
+        print('! plan.md thiếu trường bắt buộc: ' + ', '.join(f'`{f}:`' for f in missing)
+              + ' (Long mới cần đủ dạng / khuôn / cụm cầu / lăng kính / bằng chứng cầu)')
     if args.write:
         path.write_text('<!-- plan-sources:start -->\n' + report + '<!-- plan-sources:end -->\n\n' + plan, encoding='utf-8')
     return int(any(status in ('TRANG_LOI', 'KHONG_CHUA_SO', 'KHONG_MO_DUOC')

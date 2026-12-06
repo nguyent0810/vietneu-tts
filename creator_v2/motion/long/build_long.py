@@ -2332,6 +2332,10 @@ if __name__ == "__main__":
     from factory.proc_tune import tune_process  # noqa: E402
     tune_process()  # job nền: tắt EcoQoS, ưu tiên trên thường (03/12: takes 1,6 -> 4,4 nhân)
     topic, cmd, *rest = sys.argv[1:]
+    import plan_fields
+    _skip = None
+    if cmd == "render":      # `--skip-plan-fields "<lý do>"` mang một đối số: tách trước only_arg
+        rest, _skip = plan_fields.pop_skip(rest)
     only = only_arg(cmd, rest)
     if cmd in ("tts", "takes", "html", "render"):   # tên chương sai -> dừng, không còn lặng lẽ làm 0 chương (mã thoát 0)
         check_only(only, load(topic)[1])
@@ -2355,6 +2359,13 @@ if __name__ == "__main__":
         for x in floor.problems(_chs, _spec["channel"], topic, bool(_spec.get("idcards"))):
             print("  ! floor:", x)
     elif cmd == "render":
+        _pf_conn = None      # #672: Long mới phải có đủ 5 trường plan trước khi tốn render
+        try:
+            from factory import store as _store
+            _pf_conn = _store.connect()
+        except Exception:      # noqa: BLE001  # không mở được sổ thì chỉ dựa vào legacy/final.mp4
+            pass
+        plan_fields.gate(topic, ROOT, _skip, _pf_conn)
         if "--allow-published" not in rest:      # 05/12: topic đã công khai bị render lại -> chặn trước khi tốn render
             sys.path.insert(0, str(ROOT / "scripts"))
             import topic_live_check
