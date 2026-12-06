@@ -219,11 +219,46 @@ MOOD_FALLBACK = {
 MOOD_FALLBACK_DEFAULT = ("mystery", "curious", "calm")
 
 
+# ---------------- nhạc tự tạo (opt-in) ----------------
+# Bật: spec "bgm_source": "gen" (mọi ô bgm có mood không có file/pick), hoặc ghi tay trong bgm_picks.json "gen:<mood>:<seed>".
+# File sinh bằng motion/bgm/gen.py vào output/music/gen_<mood>_<băm>.wav (cache); mỗi seed là một "bài" riêng với audit.
+GEN_PREFIX = "gen_"
+GEN_MOOD = {"tense": "dark_tension", "dark": "dark_tension", "epic": "dark_tension", "mystery": "investigative", "curious": "wonder",
+            "calm": "melancholy", "quiet": "melancholy", "sad": "melancholy", "warm": "warm", "upbeat": "warm"}
+GEN_SECONDS = 420     # đủ cho chương dài; chương ngắn hơn chỉ dùng đoạn đầu
+
+
+def is_generated(file: str) -> bool:
+    return Path(file).name.startswith(GEN_PREFIX)
+
+
+def gen_track(mood: str, seed: str, seconds: float = GEN_SECONDS) -> str:
+    """Sinh (nếu chưa có) và trả tên file nhạc tự tạo trong LIB. mood: mood gen hoặc mood chương (tense, mystery...)."""
+    from bgm import gen
+    gm = mood if mood in gen.MOODS else GEN_MOOD.get(mood, "investigative")
+    name = f"{GEN_PREFIX}{gm}_{hashlib.md5(f'{gm}|{seed}'.encode()).hexdigest()[:8]}.wav"
+    dst = LIB / name
+    if not dst.exists():
+        LIB.mkdir(parents=True, exist_ok=True)
+        print(f"  nhạc tự tạo: {gm} seed '{seed}' ({seconds:.0f}s) -> {name}", flush=True)
+        gen.write_wav(dst, gen.generate(gm, seconds, seed))
+    return name
+
+
+def _gen_pick(val: str) -> str | None:
+    """"gen:<mood>:<seed>" -> tên file đã sinh; giá trị khác -> None."""
+    if not isinstance(val, str) or not val.startswith("gen:"):
+        return None
+    _, mood, seed = (val.split(":", 2) + ["", ""])[:3]
+    return gen_track(mood, seed or "0")
+
+
 def resolve_bgm(topic: str, spec: dict, chs, od: Path) -> None:
     """Điền "file" cho mọi đoạn bgm chỉ có "mood". Tất định + cache: chọn một lần, render lại vẫn giữ.
     bgm_picks.json là NGUỒN CHÍNH: ô đã có trong đó (chọn tay hoặc chọn trước) không bao giờ đổi -> video đã dựng giữ đúng nhạc.
     Ô còn thiếu được chọn CÙNG LÚC bằng optimise_picks (tối thiểu Jaccard lớn nhất với WINDOW video gần nhất của kênh)."""
     picks, cat = _picks(topic), None
+    gen_changed = False
     me = spec.get("channel", "CL")       # bài không gắn kênh = của kênh Hình Sự (Grok: lỗ hổng ở danh mục)
     prev = [set(r["bgm"]) for r in recent(me, topic, WINDOW)]
     recent_tracks, counts, cap = longterm_limits(me, topic)
@@ -234,6 +269,11 @@ def resolve_bgm(topic: str, spec: dict, chs, od: Path) -> None:
             if q.get("file") or not q.get("mood"):
                 continue
             key = f"{name}.{k}"
+            g = _gen_pick(picks.get(key)) if key in picks else (
+                gen_track(q["mood"], f"{topic}:{GEN_MOOD.get(q['mood'], q['mood'])}") if spec.get("bgm_source") == "gen" else None)
+            if g:
+                picks[key] = g
+                gen_changed = True
             if key in picks:
                 in_video.add(Path(picks[key]).stem)
                 continue
@@ -254,7 +294,7 @@ def resolve_bgm(topic: str, spec: dict, chs, od: Path) -> None:
                       "kiểm tra file, luật lặp hoặc chọn tay bgm_picks.json", flush=True)
                 continue
             slots.append((key, sorted(set(cands))))
-    changed = bool(slots)
+    changed = bool(slots) or gen_changed
     if slots:
         by_stem = {Path(m["file"]).stem: m["file"] for m in cat["tracks"].values()}
         got = optimise_picks(slots, in_video, prev, salt=topic)
