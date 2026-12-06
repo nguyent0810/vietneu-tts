@@ -300,6 +300,11 @@ def resolve_bgm(topic: str, spec: dict, chs, od: Path) -> None:
             if q.get("file") or not q.get("mood"):
                 continue
             key = f"{name}.{k}"
+            if spec.get("bgm_source") == "score" and key not in picks:
+                # "nhạc theo kịch bản": file sinh riêng từng ô lúc html (bgm/score.py), chưa sinh ở đây; không ghi picks
+                from bgm import gen, score
+                q["file"] = score.score_name(GEN_MOOD.get(q["mood"], q["mood"]) if q["mood"] not in gen.MOODS else q["mood"], topic, name, k)
+                continue
             g = _gen_pick(picks.get(key)) if key in picks else (
                 gen_track(q["mood"], f"{topic}:{GEN_MOOD.get(q['mood'], q['mood'])}") if spec.get("bgm_source") == "gen" else None)
             if g:
