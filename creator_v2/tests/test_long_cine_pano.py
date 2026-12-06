@@ -46,7 +46,7 @@ def test_other_scene_types_keep_2_5_to_9():
 def test_cine_option_values_are_validated_and_unknown_keys_still_blocked():
     ok = {"type": "photo", "t0": 0, "t1": 5, "img": "a", "cam": "dolly", "fx": ["rain", "fog"], "transition_in": "whip"}
     assert check([ok])["errors"] == []
-    for key, val in (("cam", "zoom"), ("fx", ["lightning"]), ("fx", "a"), ("transition_in", "match_dissolve"), ("fx", ["fog", "dust", "rain", "embers"])):
+    for key, val in (("cam", "zoom"), ("fx", ["lightning"]), ("fx", "a"), ("transition_in", "wipe_left"), ("fx", ["fog", "dust", "rain", "embers"])):
         assert check([{**ok, key: val}])["errors"], (key, val)
     assert check([{"type": "broll", "t0": 0, "t1": 5, "cam": "dolly"}])["errors"]       # cam chỉ đọc ở photo/pano
     assert check([pano(cam="dolly")])["errors"] and check([pano(cam="push_in")])["errors"] == []

@@ -214,8 +214,33 @@ def is_legacy_topic(topic):
     return topic in json.loads(path.read_text(encoding="utf-8"))
 
 
+def transitions_mode(topic, spec):
+    """"v2" = kỷ luật chuyển cảnh (#674 P4), "v1" = xoay vòng cũ. Thứ tự: khoá spec "transitions" > tệp quyết định đã ghi
+    (output/long/<t>/transitions.mode, để Long đang dựng dở không đổi giữa chừng) > Long mới (không thuộc _legacy_topics.json,
+    chưa có final.mp4 và chưa có chương nào render) = v2 > còn lại v1 (render_key chương cũ không đổi)."""
+    explicit = spec.get("transitions")
+    if explicit in ("v1", "v2"):
+        return explicit
+    if is_legacy_topic(topic):
+        return "v1"
+    od = paths(topic)[1]
+    mode_file = od / "transitions.mode"
+    if mode_file.is_file():
+        saved = mode_file.read_text(encoding="utf-8").strip()
+        if saved in ("v1", "v2"):
+            return saved
+    mode = "v1" if ((od / "final.mp4").exists() or any(od.glob("*/silent.key"))) else "v2"
+    od.mkdir(parents=True, exist_ok=True)
+    mode_file.write_text(mode, encoding="utf-8")
+    return mode
+
+
 def apply_long_defaults(topic, spec, chapters=()):
     """Apply new-topic defaults in memory, never rewrite an existing spec."""
+    mode = transitions_mode(topic, spec)
+    if mode == "v2":   # v1 không ghi gì: spec Long cũ giữ nguyên từng khoá
+        spec["transitions"] = "v2"
+        spec["autoTr"] = False   # chuyển cảnh tự xoay vòng của theme (pickTr) trái kỷ luật v2: cắt thẳng là mặc định
     if is_legacy_topic(topic):
         return spec
     channel = spec.get("channel", "CL")
@@ -1211,11 +1236,15 @@ STYLE_SNIP = (
 )
 
 
-def html_for(styles: bool = False) -> str:
+TX_SNIP = '<script src="assets/engine/hf_transitions.js"></script>\n'
+TX_NAMES = ("light_leak", "match_dissolve")
+
+
+def html_for(styles: bool = False, tx2: bool = False) -> str:
     """HTML của composition; beat2 bật -> thêm beat2.css (sau beat.css) + beat2.js (sau beat.js, trước casewide.js).
     styles bật -> nạp bộ style #258 ngay trước casewide.js.
     Cả hai tắt -> đúng HTML cũ từng byte (render_key của video cũ không đổi)."""
-    if not BEAT2["on"] and not styles:
+    if not BEAT2["on"] and not styles and not tx2:
         return HTML
     h = HTML
     if BEAT2["on"]:
@@ -1225,6 +1254,9 @@ def html_for(styles: bool = False) -> str:
         h = h.replace('<script src="assets/engine/casewide.js"></script>',
                       STYLE_SNIP + '<script src="assets/engine/casewide.js"></script>', 1)
         assert "longform_styles.js" in h and h.index("longform_styles.js") < h.index("casewide.js")
+    if tx2:   # chuyển cảnh light_leak / match_dissolve: chỉ nạp khi chương có dùng (chương cũ không đổi một byte)
+        h = h.replace('<script src="assets/engine/casewide.js"></script>', TX_SNIP + '<script src="assets/engine/casewide.js"></script>', 1)
+        assert "hf_transitions.js" in h
     return h
 
 
@@ -1564,7 +1596,7 @@ def do_html(topic, only=None, allow_opening=False):
     existing_panos = sum(s.get('type') == 'pano' for _, ch in chs for s in ch.get('scenes', []))
     # Each existing pano is at most 20 seconds; reserve that worst case so
     # auto-conversion cannot push the complete film above the duration floor.
-    director = cine_auto.Director(topic, sum(durs.values()), existing_panos, 20 * existing_panos)
+    director = cine_auto.Director(topic, sum(durs.values()), existing_panos, 20 * existing_panos, spec.get('transitions', 'v1'))
     cine_scenes = []
     cine_before = []
     from collections import Counter
@@ -1759,7 +1791,7 @@ def do_html(topic, only=None, allow_opening=False):
         comp = HF / "compositions" / "long" / f"{topic}_{name}.html"
         comp.parent.mkdir(parents=True, exist_ok=True)
         use_styles = any(str(s.get("type") or "") in STYLE_VISUAL_TYPES for s in scenes)
-        comp.write_text(html_for(use_styles).replace("{fonts}", variety.fonts_url(spec.get("look"))).replace("{data}", f"assets/long/{topic}/{name}/data.js").replace("{dur}", f"{d:.3f}")
+        comp.write_text(html_for(use_styles, any(s.get("transition_in") in TX_NAMES for s in scenes)).replace("{fonts}", variety.fonts_url(spec.get("look"))).replace("{data}", f"assets/long/{topic}/{name}/data.js").replace("{dur}", f"{d:.3f}")
                         .replace("{title}", spec["title"]).replace("{videos}", "\n".join(vids)), encoding="utf-8")
         sfx_long.build(case, od / name / "sfx.wav")
         quiet = [(s["t0"], s["t1"]) for s in scenes if s["type"] == "question"]
