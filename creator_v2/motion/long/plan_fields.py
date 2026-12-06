@@ -105,10 +105,9 @@ def pop_skip(rest) -> tuple[list, str | None]:
 
 
 if __name__ == "__main__":
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:   # noqa: BLE001
-        pass
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from factory.console import utf8_console  # noqa: E402
+    utf8_console()  # console Windows cp1252 không in được tiếng Việt
     t = sys.argv[1]
     bad = problems(t)
     print("\n".join(bad) if bad else f"{t}: plan đủ trường (hoặc được miễn: {exempt_reason(t)})")
