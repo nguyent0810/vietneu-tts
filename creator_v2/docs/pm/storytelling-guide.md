@@ -2,6 +2,8 @@
 
 ## 0. Phạm vi và tinh thần
 
+> Từ 06/12/2026 video mới không dùng nhân vật hư cấu: xem §16. Chỗ nào trong file này hoặc hồ sơ kênh nhắc nhân vật hư cấu/giả định chỉ áp dụng video đã làm trước 06/12.
+
 Viết lời kể hấp dẫn cho người nghe: có nhân vật, diễn tiến, chi tiết và nhịp; tránh liệt kê cứng, khô. Sự thật đúng nguồn, cách kể được sáng tạo. Hướng dẫn áp dụng cho lời đọc Short và Long CL, MIM, CK; luật riêng của ticket, kênh và các cổng hiện hành vẫn áp dụng. BUD theo hồ sơ nguồn riêng của chuẩn chung; FS và Văn Sử Địa chỉ áp dụng khi PO chỉ định.
 
 ## 1–8. Lời đọc dùng chuẩn chung
@@ -100,6 +102,63 @@ Chủ kênh: "cho phép phỏng tác hình ảnh nhân vật rõ mặt dựa the
 5. **Khai khi đăng:** bật khai báo nội dung chỉnh sửa/tổng hợp của YouTube (`status.containsSyntheticMedia`) cho video có ảnh loại này; luật AI Việt Nam cũng đòi gắn nhãn nội dung AI mô phỏng người thật.
 6. **Giới hạn giữ lại:** người còn sống (và người mất gần đây có thân nhân còn sống) không có ảnh AI rõ mặt: dùng thẻ chữ hoặc ảnh tự do. Không ảnh AI cảnh bạo lực, thi thể, nạn nhân. Không đặt nhân vật vào hành vi xấu mà nguồn không ghi.
 7. **Kho:** ảnh đạt lưu vào `library/tools/assets.py` với tag `phong_tac` + tên nhân vật, để giữ khuôn mặt nhất quán giữa các cảnh và các video sau. Lead soát bằng mắt từng ảnh trước khi nạp.
+
+
+## 16. Kể theo góc người xem, không cần nhân vật hư cấu (chủ kênh 06/12/2026)
+
+**Quyết định:** từ 06/12/2026, video MỚI của MIM, CK, CL **không dùng nhân vật hư cấu** (chị Hạnh, anh Khang...). Người xem chính là nhân vật. Video đã đăng hoặc đã hẹn giờ giữ nguyên, không sửa. Mọi chỗ khác trong repo nói về nhân vật hư cấu, nhân vật giả định xuyên suốt, nhãn "NHÂN VẬT HƯ CẤU", câu thú nhận hư cấu ở cuối bài, hồ sơ nhân vật để vẽ mặt, **chỉ áp dụng video đã làm trước 06/12**. Ví dụ tiền hoặc số tự đặt vẫn phải ghi rõ là ví dụ (nhãn VÍ DỤ GIẢ ĐỊNH trên thẻ số), nhưng không gắn vào một người có tên.
+
+### 16.1 Nguyên tắc chung (mọi kênh)
+
+1. **Ngôi "bạn".** Người kể nói với một người xem cụ thể: "bạn đang cầm điện thoại", "bạn vừa nhận lương". Không dựng một người thứ ba để thay bạn.
+2. **Số của chính người xem + bảng tự dò.** Mỗi ví dụ có con số để người xem thay bằng số của mình (lương, số dư, năm sinh, tuổi máy). Hình giữ một bảng/thẻ cho người xem dừng hình tự dò; lời nói cách tính bằng tiếng nói tự nhiên, số chính xác nằm trên hình.
+3. **Ca thật có nguồn thay người giả.** Cần một con người trong chuyện thì dùng ca thật có nguồn mở được (người đã mất hoặc đã được báo chí nêu tên; người còn sống chỉ theo bằng chứng đã kiểm, giữ giới hạn §15 mục 6). Không có ca thật thì để bạn là nhân vật, đừng bịa một người.
+4. **Kể theo điểm rẽ quyết định.** Mỗi chương dừng ở lúc bạn (hoặc người trong ca thật) phải chọn: bấm hay không bấm, bán hay giữ, tin nguồn nào. Kể hai nhánh, nói cái giá của mỗi nhánh, rồi mới đi tiếp. Nối bằng "nhưng" và "vì vậy".
+5. **Hứa gì trả nấy.** Tiêu đề, cold open và thumbnail dẫn bằng điều người xem được làm hoặc hiểu ngay, vẫn theo §14 và §15 về bi kịch, nghịch lý, nguồn.
+6. **Không rập khuôn.** Mỗi video có góc, dữ kiện và bài tập riêng; không dùng một khuôn câu chữ cho cả lô (chính sách nội dung lặp/sản xuất hàng loạt của YouTube). Hình AI vẫn theo §15, khai nội dung tổng hợp khi đăng.
+
+### 16.2 MIM: giải thích công nghệ dễ hiểu
+
+- **Phép so sánh đời thường Việt:** đặt cơ chế vào thứ ai cũng biết (chợ, xe buýt giờ cao điểm, sổ hộ khẩu, quán cơm chỉ có một bếp). Một phép so sánh dùng cho cả đoạn, đừng đổi giữa chừng; nói chỗ nó thôi đúng nếu có.
+- **"Chuyện gì xảy ra khi bạn bấm...":** theo một thao tác quen (gửi tin, quét mã, bấm "Cho phép") đi vào từng bước, mỗi bước là một nơi dữ liệu của bạn đi qua.
+- **Mổ sự cố thật rồi nối về điện thoại của bạn:** kể sự cố có nguồn theo đồng hồ (ai quyết định gì, lúc nào, vì sao lúc ấy tưởng đúng), rồi cuối chương hỏi "trên máy bạn có thứ này không, kiểm ở đâu".
+- Ví dụ câu mở (viết lại theo từng đề tài, không chép):
+  1. "Bạn vừa bấm Cho phép, và trong ba giây đó, điện thoại của bạn đã làm bảy việc mà bạn không nhìn thấy."
+  2. "Sáng hôm ấy cả hệ thống ngừng chạy chỉ vì một dòng cấu hình. Dòng đó, rất có thể, cũng đang nằm trong máy bạn."
+  3. "Hãy tưởng tượng một cái chợ chỉ có một cổng. Hôm nay tôi sẽ cho bạn thấy vì sao một cổng là đủ làm sập cả mạng."
+- **3 điều cấm:** (1) mở chương bằng định nghĩa hay thuật ngữ trước khi có tình huống; (2) dạy cách tấn công, tạo deepfake, qua mặt bảo mật, hoặc nêu tên nạn nhân sự cố; (3) bịa lời nói hay cảm xúc của người còn sống, hoặc đoán nguyên nhân sự cố khi báo cáo chính thức chưa nói.
+
+### 16.3 CK: thực hành cho người mới, làm được ngay
+
+Kênh dạy người mới biết cách làm, không dạy chọn mã. **TUYỆT ĐỐI không tư vấn đầu tư, không nói nên mua hay bán mã nào, không đưa mã cổ phiếu như một gợi ý, không hứa lãi.**
+
+- **Từng bước có màn hình mô phỏng:** mỗi bước là một ảnh giao diện mô phỏng (không đúng logo hay tên công ty chứng khoán), có mũi tên và số bước; người xem dừng hình làm theo. Màn hình ghi nhãn MÔ PHỎNG.
+- **Lỗi người mới hay mắc:** mỗi lỗi là một điểm rẽ: làm sai thì chuyện gì xảy ra với tiền, làm đúng thì sao; kể bằng phép tính, không doạ.
+- **Bài tập "dừng video tự tính":** mỗi video có ít nhất một phép tính người xem tự làm với số của mình (phí, thuế, tỷ lệ phân bổ, mức lỗ chịu được); hình dừng đủ lâu cho bảng, lời đọc kết quả mẫu bằng số ví dụ ghi rõ.
+- **Mổ lại tình huống thị trường thật đã qua có nguồn:** một phiên, một đợt giảm hay một sự kiện có ngày tháng và nguồn mở được; kể điều người ta thấy lúc đó, các lựa chọn, và điều đã xảy ra sau. Đây là bài học về quy trình, không phải "lẽ ra nên mua".
+- **Danh mục mô phỏng công khai, gắn nhãn:** nếu cần theo dõi một danh mục thì đó là danh mục mô phỏng, ghi nhãn MÔ PHỎNG, công bố cách chọn, ngày bắt đầu và kết quả kể cả lúc lỗ; không có chữ "nên".
+- **Câu chữ an toàn mẫu** (nói MỘT lần, ở cuối bài, khép bằng tinh thần tự chủ): "Đây là cách làm và cách tính để bạn hiểu, không phải lời khuyên mua hay bán thứ gì. Số trong video là ví dụ; tiền của bạn, rủi ro của bạn, cái cân của bạn." Mô tả: "Nội dung giáo dục, không phải tư vấn đầu tư."
+- Ví dụ câu mở:
+  1. "Bạn vừa mở tài khoản và màn hình đang hiện một ô tên là Giá trần. Nhập sai ô này, lệnh sẽ nằm im cả buổi."
+  2. "Hãy dừng video và lấy số dư của bạn. Bốn mươi giây nữa bạn sẽ biết mình chịu được mức lỗ bao nhiêu mà vẫn ngủ ngon."
+  3. "Hôm đó thị trường rơi sâu nhất năm. Tôi sẽ cho bạn xem màn hình của phiên ấy và từng lựa chọn người ta có trong ba mươi phút."
+- **3 điều cấm:** (1) nói hoặc ám chỉ nên mua/bán một mã, một quỹ, một sản phẩm; hứa lãi, "chắc thắng"; (2) bịa một người thứ ba để làm chứng (chị A lời, anh B lỗ), hay bịa lời trích nghiên cứu hoặc người thật; (3) nêu tên công ty chứng khoán, ngân hàng thương mại, mã cổ phiếu như một đề xuất, hoặc hô hào mở tài khoản.
+
+### 16.4 CL: sâu sắc, đổi điểm nhìn
+
+- **Đổi điểm nhìn:** kể cùng một vụ từ người ít được kể (nhân chứng, người điều tra, nạn nhân đã mất khi nguồn cho phép) và nói rõ mỗi điểm nhìn thấy gì mà điểm khác không thấy.
+- **Người xem tự phá án:** đưa manh mối theo thứ tự người ta tìm ra, dừng ở điểm rẽ "bạn sẽ truy ai", rồi mới cho thấy điều đã xảy ra; manh mối nào cũng có nguồn.
+- **Huyền thoại và sử liệu:** tách hai lớp: điều dân gian kể và điều tài liệu ghi; nói một lần ở chỗ hai lớp vênh nhau, rồi kể tiếp bằng niềm tin vào phần có nguồn.
+- **Câu hỏi đạo đức:** kết chương bằng một lựa chọn khó của người trong cuộc, hỏi "nếu là bạn", không gán đáp án; giữ giọng trung lập.
+- Ví dụ câu mở:
+  1. "Đêm ấy có bốn người nhìn thấy cùng một cánh cửa, và họ kể bốn câu chuyện khác nhau. Bạn sẽ tin ai?"
+  2. "Người ta kể rằng ông đã nói câu ấy trước khi bị xử. Nhưng biên bản phiên toà không có câu nào như vậy."
+  3. "Bạn là người cầm hồ sơ này sáng hôm sau. Trong tay bạn có ba manh mối, và một người đang chờ bạn quyết định."
+- **3 điều cấm:** (1) bịa lời nói, nội tâm hay hành vi của người còn sống, hoặc dựng người còn sống thành nghi phạm khi chưa có bằng chứng; (2) biến huyền thoại thành sự thật hoặc ngược lại mà không nói nguồn; (3) giật gân rẻ tiền, tả máu me chi tiết, đụng chính trị hiện đại hay tranh chấp lãnh thổ (đặc biệt ở thử nghiệm "lịch sử Việt").
+
+### 16.5 Liên quan
+
+Hồ sơ kênh: [CK](../../../docs/script/profiles/ck.md), [MIM](../../../docs/script/profiles/mim.md), [CL](../../../docs/script/profiles/cl.md); brief người viết lời: [kenh_luat.md](../../../docs/prompts/long-v3/kenh_luat.md). Quyết định gốc: issue #653 (06/12/2026).
 
 
 ## Ngân sách chữ & lặp ảnh (076, 18/11/2026)

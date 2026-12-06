@@ -12,7 +12,7 @@ trên chính kênh (analytics 20/10): Short thắng là "tiền của một ngư
 view, AVP 118%; `ck-vang-9-nam` 1.350, 49%; `ck-tiet-kiem-so-xanh` 1.288, 46%. Bài đọc thị trường chung thua (`ck-vnindex-mot-vong` 156, `ck-bitcoin-mat-nua`
 196). Áp cho Long:
 - **Tiêu đề** = câu người ta tự gõ + một con số tiền cụ thể (lương 25 triệu, 1,2 tỷ, 10 triệu năm 2016, 200 triệu) + mốc năm (2026, 2036, 2051).
-- **Kể qua một nhân vật VÍ DỤ GIẢ ĐỊNH xuyên suốt** (chị Thu, anh Khang, chị Hạnh, anh Tuấn) **hoặc sự kiện có thật có ngày** (10/2022 tin đồn rút tiền ở
+- (Từ 06/12/2026 không còn dùng nhân vật hư cấu, xem storytelling-guide §16; dòng sau chỉ áp dụng video trước 06/12.) **Kể qua một nhân vật VÍ DỤ GIẢ ĐỊNH xuyên suốt** (chị Thu, anh Khang, chị Hạnh, anh Tuấn) **hoặc sự kiện có thật có ngày** (10/2022 tin đồn rút tiền ở
   một ngân hàng TP.HCM; 9–12/03/2023 một ngân hàng ở California; 2008 lạm phát 23%; Zimbabwe 2008–2009). Không bịa người thật, không tên ngân hàng.
 - **Mỗi bài có một bảng / con số mang về** để người xem tự dò (bảng tra thuế E5; ba con số A2; ba câu tự hỏi ở mọi bài) — bản Long của "bảng tra tự dò".
 
