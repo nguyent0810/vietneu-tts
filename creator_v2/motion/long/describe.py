@@ -23,6 +23,7 @@ def music_credit(music):
     """Ghi đủ tác giả, nguồn và từng giấy phép; giữ khuôn MacLeod cũ khi có thể."""
     tracks = {m["file"]: m for m in variety.catalog()["tracks"].values()}
     selected = [tracks[f] for f in music if f in tracks]
+    own = ["Nhạc nền: tự tạo"] if any(variety.is_generated(f) for f in music) else []
     groups = {}
     sources = {"Kevin MacLeod": "incompetech.com", "Scott Buckley": "scottbuckley.com.au",
                "Chris Zabriskie": "chriszabriskie.com"}
@@ -48,7 +49,7 @@ def music_credit(music):
                           f"Licensed under Creative Commons: By Attribution {version} License — http://creativecommons.org/licenses/by/{version}/"])
         else:
             lines.append(f"{names} by {author} ({source}), licensed under {lic} ({url})")
-    return lines
+    return lines + own
 
 
 def _lic_url(lic):
