@@ -207,7 +207,10 @@ def plan_item(topic: str, mood: str, scenes: list, dur: float, start: float, end
     sel = [rebase(c) for c in cues if inside(c["t"])]
     skipped = [rebase(c) for c in skipped if inside(c["t"])]
     motifs = [round(t - start, 2) for t in motif_times(dur, index, count, offset, total, cues) if start <= t <= end - 8]
-    return {"topic": topic, "mood": mood, "seconds": round(L, 3), "cues": sel, "skipped": skipped, "drops": dropouts(sel),
+    drops = dropouts(sel)
+    # motif không được rơi vào chỗ nhạc im quanh câu đỉnh: dời sang ngay sau lúc nhạc vào lại
+    motifs = [next((round(z + .6, 2) for a, z in drops if a - .3 <= t <= z + .5), t) for t in motifs]
+    return {"topic": topic, "mood": mood, "seconds": round(L, 3), "cues": sel, "skipped": skipped, "drops": drops,
             "motif_at": motifs, "theme": theme(topic)}
 
 

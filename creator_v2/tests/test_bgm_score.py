@@ -64,6 +64,14 @@ def test_motif_times():
     assert t == [260.0]
 
 
+def test_motif_not_inside_dropout():
+    sc = [{"type": "photo", "t0": 2.5, "t1": 10, "transition_in": "flash_white"}]
+    plan = score.plan_item("t-m", "dark_tension", sc, 60, 0, 60, 0, 1, 0, 60)
+    assert plan["drops"] and plan["motif_at"]
+    for t in plan["motif_at"]:
+        assert all(not (a - .3 <= t <= z + .5) for a, z in plan["drops"])
+
+
 def test_synth_fallback_generate(monkeypatch):
     monkeypatch.setattr(orch, "available", lambda: False)
     sc = [{"type": "slam", "t0": 20, "t1": 24, "at": 22.0}]
