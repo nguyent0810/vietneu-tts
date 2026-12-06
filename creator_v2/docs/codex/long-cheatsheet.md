@@ -105,6 +105,8 @@ Mọi số liệu tính sẵn trong `gen_scenes` (lấy từ `results.json`). M�
 
 ## Long CK: ảnh nhân vật và ảnh tĩnh (27/10/2026)
 
+> Từ 06/12/2026 video CK mới không dùng nhân vật hư cấu (storytelling-guide §16); phần ảnh nhân vật giả định dưới đây chỉ áp dụng video đã làm trước 06/12. Video mới dùng màn hình mô phỏng, bảng tự dò, ảnh tư liệu.
+
 **Ảnh nhân vật VÍ DỤ GIẢ ĐỊNH** (chị Lan, anh Minh…) do Grok Bot vẽ. Ghi prompt vào `data/long/<topic>/ai_prompts.md`, mỗi mục một tiêu đề `## ai_NN.png — …`.
 - Tối đa 8 ảnh mỗi bài.
 - Nhân vật là người hư cấu nên **vẽ được mặt**.

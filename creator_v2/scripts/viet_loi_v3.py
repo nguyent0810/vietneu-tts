@@ -49,7 +49,7 @@ EXTRA = {
     "CAI_GIA_TUNG_BUOC": "Mỗi đoạn là một quyết định và một thứ nhân vật mất đi; nối bằng \"nhưng\" và \"vì vậy\".",
     "HAI_PHIA": "Kể song song kẻ gây án và người truy tìm rồi cho hai mạch gặp nhau.",
     "TAI_SAO_LAI_SAI": "Mở bằng kết quả hỏng, đi ngược từng quyết định tới gốc, mỗi lớp lật nghĩa lớp trước.",
-    "MOT_NGUOI_MOT_QUYET_DINH": "Một người giả định đứng trước một lựa chọn, mỗi lớp là một thứ phải cân; kết trả bằng câu \"cái cân của bạn nằm ở đâu\".",
+    "MOT_NGUOI_MOT_QUYET_DINH": "Chính người nghe (ngôi \"bạn\") đứng trước một lựa chọn, không dựng nhân vật hư cấu, mỗi lớp là một thứ phải cân; kết trả bằng câu \"cái cân của bạn nằm ở đâu\".",
     "DONG_HO_DEM_NGUOC": "Mở ở khoảnh khắc ngay trước thảm hoạ; lùi về những ngày, giờ trước đó theo đồng hồ đếm ngược, mỗi mốc là một cơ hội bị bỏ lỡ; cao trào quay lại đúng khoảnh khắc mở.",
 }
 RECENT_N = 5   # không lặp cách chính của 5 bài gần nhất cùng kênh

@@ -42,7 +42,7 @@ Muse (muse.ai) là agent AI cá nhân của chủ kênh. `muse-cli` cho phép g�
 ## Luật nội dung (giữ như ảnh AI khác)
 
 - Người còn sống: không ảnh AI rõ mặt. Nhân vật lịch sử đã mất: được phỏng dựng rõ mặt theo tư liệu, có nhãn PHỎNG DỰNG (storytelling-guide §15).
-- Nhân vật giả định (vd chị Hạnh của CK): giữ đúng một "hồ sơ nhân vật" trong mọi prompt để mặt nhất quán.
+- Nhân vật giả định (vd chị Hạnh của CK; chỉ video trước 06/12/2026, video mới không dùng nhân vật hư cấu, xem storytelling-guide §16): giữ đúng một "hồ sơ nhân vật" trong mọi prompt để mặt nhất quán.
 - Không chữ, số, logo, mã cổ phiếu trong ảnh. Mô tả video khai nội dung tổng hợp như mọi ảnh AI.
 
 ## Sự cố đã gặp
