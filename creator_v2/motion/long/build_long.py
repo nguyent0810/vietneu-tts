@@ -238,23 +238,17 @@ def transitions_mode(topic, spec):
 
 def cinematic_mode(topic, spec):
     """"v3" = nghệ thuật hoá Long (#674 P1/P2/P3/P8: HUD tự ẩn, letterbox cảnh phỏng dựng, 2.5D + rack focus), "v1" = như cũ.
-    Cùng cơ chế chọn với transitions_mode: khoá spec "cinematic" > Long cũ (legacy) hoặc đã ghim transitions v1 (Long đang dựng dở) = v1
-    > tệp quyết định đã ghi (output/long/<t>/cinematic.mode) > Long mới (chưa có final.mp4, chưa chương nào render) = v3."""
+    MẶC ĐỊNH TẮT cho tới khi chủ kênh duyệt chương mẫu: v3 chỉ khi spec ghi "cinematic": "v3" hoặc tệp
+    output/long/<t>/cinematic.mode ghi v3 (ghi tay). Không có gì thì v1, và không ghi tệp nào."""
     explicit = spec.get("cinematic")
     if explicit in ("v1", "v3"):
         return explicit
-    if is_legacy_topic(topic) or transitions_mode(topic, spec) == "v1":
+    if is_legacy_topic(topic):
         return "v1"
-    od = paths(topic)[1]
-    mode_file = od / "cinematic.mode"
-    if mode_file.is_file():
-        saved = mode_file.read_text(encoding="utf-8").strip()
-        if saved in ("v1", "v3"):
-            return saved
-    mode = "v1" if ((od / "final.mp4").exists() or any(od.glob("*/silent.key"))) else "v3"
-    od.mkdir(parents=True, exist_ok=True)
-    mode_file.write_text(mode, encoding="utf-8")
-    return mode
+    mode_file = paths(topic)[1] / "cinematic.mode"
+    if mode_file.is_file() and mode_file.read_text(encoding="utf-8").strip() == "v3":
+        return "v3"
+    return "v1"
 
 
 def apply_long_defaults(topic, spec, chapters=()):
@@ -1809,9 +1803,9 @@ def do_html(topic, only=None, allow_opening=False):
         if bc:
             raise SystemExit(f"{name}: tiêu đề biểu đồ đè chú thích (rút gọn một trong hai): " + "; ".join(bc))
         cv3 = None
-        if spec.get("cinematic") == "v3":
+        if spec.get("cinematic") == "v3" and name in (spec.get("cinematic_chapters") or [name]):   # cinematic_chapters: thử riêng vài chương
             cv3_run = cinematic_v3.apply(topic, name, scenes, imgs, lambda src: od / src.split(f"assets/long/{topic}/", 1)[1],
-                                         lambda path: cinematic_v3.cutout(path, od / "depth"), float(spec.get("depth_ratio", cinematic_v3.DEFAULT_RATIO)))
+                                         lambda path: cinematic_v3.cutout(path, od / "depth", fallback=cinematic_v3.run_general), float(spec.get("depth_ratio", cinematic_v3.DEFAULT_RATIO)))
             cv3 = cv3_run["cv3"]
             print(f"  cinematic v3 {name}: " + json.dumps(cv3_run["stats"], ensure_ascii=False, sort_keys=True), flush=True)
         seed = sum(ord(c) * (i + 1) for i, c in enumerate(topic + name)) % 100000 + 7

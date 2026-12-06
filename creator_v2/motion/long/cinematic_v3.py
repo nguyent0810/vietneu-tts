@@ -53,8 +53,47 @@ def run_remove_background(src: Path, dst: Path) -> bool:
     return proc.returncode == 0 and dst.is_file()
 
 
-def cutout(src: Path, cache_dir: Path, runner=run_remove_background) -> Path | None:
-    """PNG đã tách nền cho ảnh `src`, cache theo băm nội dung; None khi tách hỏng (kết quả hỏng cũng được nhớ)."""
+GENERAL_MODEL = Path.home() / ".cache" / "hyperframes" / "background-removal" / "models" / "isnet-general-use.onnx"
+_SESSION = {}
+
+
+def _threads(ort):
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 2   # máy đang render: giữ CPU nhẹ
+    return opts
+
+
+def run_general(src: Path, dst: Path) -> bool:
+    """Dự phòng cho vật thể (tàu, máy móc, đồ vật): isnet-general-use qua onnxruntime. Model người (u2net_human_seg) cho mask nhỏ
+    trên ảnh không có người; model này không có sẵn trong CLI nên đọc thẳng file .onnx trong cache của HyperFrames."""
+    if not GENERAL_MODEL.is_file():
+        return False
+    try:
+        import numpy as np
+        import onnxruntime as ort
+        from PIL import Image
+        if "s" not in _SESSION:
+            _SESSION["s"] = ort.InferenceSession(str(GENERAL_MODEL), _threads(ort), providers=["CPUExecutionProvider"])
+        sess = _SESSION["s"]
+        with Image.open(src) as im0:
+            im = im0.convert("RGB")
+        w, h = im.size
+        x = np.asarray(im.resize((1024, 1024), Image.BILINEAR), dtype=np.float32)
+        x = (x / max(float(x.max()), 1e-6) - 0.5).transpose(2, 0, 1)[None]
+        out = sess.run(None, {sess.get_inputs()[0].name: x})[0][0, 0]
+        m = (out - out.min()) / (out.max() - out.min() + 1e-8)
+        mask = Image.fromarray((m * 255).astype("uint8")).resize((w, h), Image.LANCZOS)
+        rgba = im.copy()
+        rgba.putalpha(mask)
+        rgba.save(dst)
+        return True
+    except Exception:   # model/onnxruntime hỏng: coi như không tách được, cảnh giữ nguyên
+        return False
+
+
+def cutout(src: Path, cache_dir: Path, runner=run_remove_background, fallback=None) -> Path | None:
+    """PNG đã tách nền cho ảnh `src`, cache theo băm nội dung; None khi tách hỏng (kết quả hỏng cũng được nhớ).
+    `fallback` (vd run_general) chạy khi mask của `runner` không đạt."""
     if not src.is_file():
         return None
     digest = hashlib.sha256(src.read_bytes()).hexdigest()[:16]
@@ -63,17 +102,25 @@ def cutout(src: Path, cache_dir: Path, runner=run_remove_background) -> Path | N
     if verdict.is_file():
         data = json.loads(verdict.read_text(encoding="utf-8"))
         return out if data.get("ok") and out.is_file() else None
-    ok, cov, hgt = False, 0.0, 0.0
-    if runner(src, out) and out.is_file():
+    from PIL import Image
+    ok, cov, hgt, used = False, 0.0, 0.0, ""
+    for name, run in (("human", runner), ("general", fallback)):
+        if run is None:
+            continue
+        if out.is_file():
+            out.unlink()
+        if not (run(src, out) and out.is_file()):
+            continue
         try:
-            from PIL import Image
             with Image.open(src) as a, Image.open(out) as b:
                 same = a.size == b.size
             cov, hgt = mask_stats(out)
-            ok = same and mask_ok(cov, hgt)
+            ok, used = same and mask_ok(cov, hgt), name
         except OSError:
             ok = False
-    verdict.write_text(json.dumps({"ok": ok, "coverage": round(cov, 4), "height": round(hgt, 4)}), encoding="utf-8")
+        if ok:
+            break
+    verdict.write_text(json.dumps({"ok": ok, "coverage": round(cov, 4), "height": round(hgt, 4), "model": used}), encoding="utf-8")
     if not ok and out.is_file():
         out.unlink()
     return out if ok else None

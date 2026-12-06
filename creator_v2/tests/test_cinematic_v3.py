@@ -23,21 +23,21 @@ def test_mode_selection(new_topic):
     assert build_long.cinematic_mode("legacy-x", {}) == "v1"
     assert build_long.cinematic_mode("legacy-x", {"cinematic": "v3"}) == "v3"      # ghim qua spec
     assert build_long.cinematic_mode("moi", {"cinematic": "v1"}) == "v1"
-    assert build_long.cinematic_mode("moi", {"transitions": "v1"}) == "v1"         # Long đang dựng (ghim v1) không đổi giữa chừng
-    assert build_long.cinematic_mode("moi", {}) == "v3"                            # Long mới
-    (new_topic / "out" / "moi" / "ch01").mkdir(parents=True)
-    (new_topic / "out" / "moi" / "ch01" / "silent.key").write_text("k", encoding="utf-8")
-    assert build_long.cinematic_mode("moi", {}) == "v3"                            # đã ghi quyết định, không đổi giữa chừng
-    (new_topic / "out" / "moi2" / "ch01").mkdir(parents=True)
-    (new_topic / "out" / "moi2" / "ch01" / "silent.key").write_text("k", encoding="utf-8")
-    assert build_long.cinematic_mode("moi2", {}) == "v1"                           # đã có chương render trước khi quyết định
-    (new_topic / "out" / "moi3").mkdir(parents=True)
-    (new_topic / "out" / "moi3" / "final.mp4").write_bytes(b"x")
-    assert build_long.cinematic_mode("moi3", {}) == "v1"
+    assert build_long.cinematic_mode("moi", {}) == "v1"                            # mặc định TẮT, kể cả Long mới
+    assert not (new_topic / "out" / "moi").exists()                                # và không ghi tệp nào
+    assert build_long.cinematic_mode("moi", {"transitions": "v2"}) == "v1"
+    assert build_long.cinematic_mode("moi", {"cinematic": "v3"}) == "v3"
+    (new_topic / "out" / "moi").mkdir(parents=True)
+    (new_topic / "out" / "moi" / "cinematic.mode").write_text("v3", encoding="utf-8")
+    assert build_long.cinematic_mode("moi", {}) == "v3"                            # tệp mode ghi tay
+    assert build_long.cinematic_mode("moi", {"cinematic": "v1"}) == "v1"           # spec thắng tệp
+    (new_topic / "out" / "moi" / "cinematic.mode").write_text("v1", encoding="utf-8")
+    assert build_long.cinematic_mode("moi", {}) == "v1"
 
 
 def test_defaults_write_only_for_v3(new_topic):
-    spec = build_long.apply_long_defaults("moi", {"channel": "CL"})
+    assert "cinematic" not in build_long.apply_long_defaults("moi", {"channel": "CL"})
+    spec = build_long.apply_long_defaults("moi", {"channel": "CL", "cinematic": "v3"})
     assert spec["cinematic"] == "v3"
     old = {"channel": "CL"}
     assert "cinematic" not in build_long.apply_long_defaults("legacy-a", old)
@@ -139,3 +139,23 @@ def test_chapter_card_gets_cutout():
     sc = [{"type": "chapter", "bg": "a", "t0": 0, "t1": 5}, {"type": "chapter", "vid": "v1", "bg": "b", "t0": 5, "t1": 9}]
     n = cinematic_v3.plan_chapter_card("t", sc, IMGS, lambda s: Path(s), fake_cut())
     assert n == 1 and sc[0]["depth"]["chapter"] and "depth" not in sc[1]
+
+
+def test_general_model_fallback(tmp_path):
+    src = tmp_path / "s.jpg"
+    Image.new("RGB", (100, 100), "gray").save(src)
+
+    def run(frac):
+        def f(s, dst):
+            im = Image.new("RGBA", (100, 100), (0, 0, 0, 0))
+            side = int(100 * frac ** .5)
+            im.paste((255, 0, 0, 255), (10, 10, 10 + side, 10 + side))
+            im.save(dst)
+            return True
+        return f
+    got = cinematic_v3.cutout(src, tmp_path / "c", run(0.001), fallback=run(0.3))   # model người mask nhỏ -> dùng model vật thể
+    assert got is not None
+    assert json.loads(next((tmp_path / "c").glob("*.json")).read_text())["model"] == "general"
+    src2 = tmp_path / "t.jpg"
+    Image.new("RGB", (100, 100), "white").save(src2)
+    assert cinematic_v3.cutout(src2, tmp_path / "c", run(0.001), fallback=run(0.002)) is None   # cả hai hỏng thì bỏ
