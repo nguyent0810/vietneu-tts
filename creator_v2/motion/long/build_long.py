@@ -65,6 +65,7 @@ import scene_params  # noqa: E402
 import autosplit  # noqa: E402
 import idcards  # noqa: E402
 import cine_auto  # noqa: E402
+import cinematic_v3  # noqa: E402  (#674 P1/P2/P3/P8: 2.5D, rack focus, HUD tự ẩn, letterbox; chỉ Long mới)
 import clip_sheet  # noqa: E402
 import img_sheet  # noqa: E402
 import sheet_stamp  # noqa: E402
@@ -235,9 +236,32 @@ def transitions_mode(topic, spec):
     return mode
 
 
+def cinematic_mode(topic, spec):
+    """"v3" = nghệ thuật hoá Long (#674 P1/P2/P3/P8: HUD tự ẩn, letterbox cảnh phỏng dựng, 2.5D + rack focus), "v1" = như cũ.
+    Cùng cơ chế chọn với transitions_mode: khoá spec "cinematic" > Long cũ (legacy) hoặc đã ghim transitions v1 (Long đang dựng dở) = v1
+    > tệp quyết định đã ghi (output/long/<t>/cinematic.mode) > Long mới (chưa có final.mp4, chưa chương nào render) = v3."""
+    explicit = spec.get("cinematic")
+    if explicit in ("v1", "v3"):
+        return explicit
+    if is_legacy_topic(topic) or transitions_mode(topic, spec) == "v1":
+        return "v1"
+    od = paths(topic)[1]
+    mode_file = od / "cinematic.mode"
+    if mode_file.is_file():
+        saved = mode_file.read_text(encoding="utf-8").strip()
+        if saved in ("v1", "v3"):
+            return saved
+    mode = "v1" if ((od / "final.mp4").exists() or any(od.glob("*/silent.key"))) else "v3"
+    od.mkdir(parents=True, exist_ok=True)
+    mode_file.write_text(mode, encoding="utf-8")
+    return mode
+
+
 def apply_long_defaults(topic, spec, chapters=()):
     """Apply new-topic defaults in memory, never rewrite an existing spec."""
     mode = transitions_mode(topic, spec)
+    if cinematic_mode(topic, spec) == "v3":   # v1 không ghi gì: spec Long cũ giữ nguyên từng khoá
+        spec["cinematic"] = "v3"
     if mode == "v2":   # v1 không ghi gì: spec Long cũ giữ nguyên từng khoá
         spec["transitions"] = "v2"
         spec["autoTr"] = False   # chuyển cảnh tự xoay vòng của theme (pickTr) trái kỷ luật v2: cắt thẳng là mặc định
@@ -1240,11 +1264,14 @@ TX_SNIP = '<script src="assets/engine/hf_transitions.js"></script>\n'
 TX_NAMES = ("light_leak", "match_dissolve")
 
 
-def html_for(styles: bool = False, tx2: bool = False) -> str:
+CV3_SNIP = '<script src="assets/engine/cine_v3.js"></script>\n'
+
+
+def html_for(styles: bool = False, tx2: bool = False, cv3: bool = False) -> str:
     """HTML của composition; beat2 bật -> thêm beat2.css (sau beat.css) + beat2.js (sau beat.js, trước casewide.js).
     styles bật -> nạp bộ style #258 ngay trước casewide.js.
     Cả hai tắt -> đúng HTML cũ từng byte (render_key của video cũ không đổi)."""
-    if not BEAT2["on"] and not styles and not tx2:
+    if not BEAT2["on"] and not styles and not tx2 and not cv3:
         return HTML
     h = HTML
     if BEAT2["on"]:
@@ -1257,6 +1284,9 @@ def html_for(styles: bool = False, tx2: bool = False) -> str:
     if tx2:   # chuyển cảnh light_leak / match_dissolve: chỉ nạp khi chương có dùng (chương cũ không đổi một byte)
         h = h.replace('<script src="assets/engine/casewide.js"></script>', TX_SNIP + '<script src="assets/engine/casewide.js"></script>', 1)
         assert "hf_transitions.js" in h
+    if cv3:   # cinematic v3 (#674): nạp SAU casewide.js để thêm tween vào timeline đã dựng; chương cũ không có thẻ này
+        h = h.replace('<script src="assets/engine/casewide.js"></script>\n', '<script src="assets/engine/casewide.js"></script>\n' + CV3_SNIP, 1)
+        assert h.index("casewide.js") < h.index("cine_v3.js")
     return h
 
 
@@ -1778,6 +1808,12 @@ def do_html(topic, only=None, allow_opening=False):
         bc = bars_collide(scenes)
         if bc:
             raise SystemExit(f"{name}: tiêu đề biểu đồ đè chú thích (rút gọn một trong hai): " + "; ".join(bc))
+        cv3 = None
+        if spec.get("cinematic") == "v3":
+            cv3_run = cinematic_v3.apply(topic, name, scenes, imgs, lambda src: od / src.split(f"assets/long/{topic}/", 1)[1],
+                                         lambda path: cinematic_v3.cutout(path, od / "depth"), float(spec.get("depth_ratio", cinematic_v3.DEFAULT_RATIO)))
+            cv3 = cv3_run["cv3"]
+            print(f"  cinematic v3 {name}: " + json.dumps(cv3_run["stats"], ensure_ascii=False, sort_keys=True), flush=True)
         seed = sum(ord(c) * (i + 1) for i, c in enumerate(topic + name)) % 100000 + 7
         # Chỉ mang ảnh được cảnh này tham chiếu (GH-21: ảnh của chương khác không làm đổi key).
         scene_text = json.dumps(scenes, ensure_ascii=False)
@@ -1787,11 +1823,13 @@ def do_html(topic, only=None, allow_opening=False):
                 "theme": THEME["name"] or None, **({"brand": CHAN["brand"]} if CHAN.get("brand") else {}), "autoTr": spec.get("autoTr", spec.get("theme") == "shanghai"), "hud": ch.get("hud", {}),
                 "acc": spec.get("acc", []) + ch.get("acc", []), "lines": lines, "imgs": chapter_imgs, "geo": geo, "scenes": scenes,
                 "prog0": chapter_index / len(spec["chapters"]), "prog1": (chapter_index + 1) / len(spec["chapters"])}
+        if cv3:
+            case["cv3"] = cv3
         (od / name / "data.js").write_text("window.CASE = " + json.dumps(case, ensure_ascii=False) + ";\n", encoding="utf-8")
         comp = HF / "compositions" / "long" / f"{topic}_{name}.html"
         comp.parent.mkdir(parents=True, exist_ok=True)
         use_styles = any(str(s.get("type") or "") in STYLE_VISUAL_TYPES for s in scenes)
-        comp.write_text(html_for(use_styles, any(s.get("transition_in") in TX_NAMES for s in scenes)).replace("{fonts}", variety.fonts_url(spec.get("look"))).replace("{data}", f"assets/long/{topic}/{name}/data.js").replace("{dur}", f"{d:.3f}")
+        comp.write_text(html_for(use_styles, any(s.get("transition_in") in TX_NAMES for s in scenes), bool(cv3)).replace("{fonts}", variety.fonts_url(spec.get("look"))).replace("{data}", f"assets/long/{topic}/{name}/data.js").replace("{dur}", f"{d:.3f}")
                         .replace("{title}", spec["title"]).replace("{videos}", "\n".join(vids)), encoding="utf-8")
         sfx_long.build(case, od / name / "sfx.wav")
         quiet = [(s["t0"], s["t1"]) for s in scenes if s["type"] == "question"]
