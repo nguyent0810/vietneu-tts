@@ -15,6 +15,11 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+try:
+    from .published_guard import PublishedVideoError, check_reason, guard_public
+except ImportError:  # chạy thẳng: python tools/long_packaging/apply_meta.py
+    from published_guard import PublishedVideoError, check_reason, guard_public  # type: ignore
+
 DEFAULT_CREDS = {
     "fs": ".youtube_channels/phong_thuy.json",
     "bud": ".youtube_channels/phat_giao.json",
@@ -59,8 +64,12 @@ def apply_metadata(
     fetch_fn: Optional[Callable[[str, Any], dict[str, Any]]] = None,
     update_fn: Optional[Callable[..., Any]] = None,
     refresh_fn: Optional[Callable[[str], Any]] = None,
+    allow_edit_published: Optional[str] = None,
 ) -> dict[str, Any]:
     """Áp dụng metadata cho danh sách video.
+
+    Video đã công khai (status.privacyStatus == "public") thì dừng TRƯỚC khi sửa bất kỳ video nào,
+    trừ khi có `allow_edit_published` = lý do chủ kênh đã duyệt.
 
     items: danh sách dict chứa:
       - key: mã video (vd: L_fs_18)
@@ -70,6 +79,7 @@ def apply_metadata(
       - tags: danh sách tags mới
     """
     creds = creds_map or DEFAULT_CREDS
+    allow_reason = check_reason(allow_edit_published)
 
     # Trì hoãn import để dễ dàng mock trong unit test
     if fetch_fn is None or update_fn is None or refresh_fn is None:
@@ -92,12 +102,11 @@ def apply_metadata(
     backups: list[dict[str, Any]] = []
     actions: list[dict[str, Any]] = []
 
+    # Lượt 1: đọc hiện trạng mọi video và chặn video đã công khai trước khi sửa cái nào (không áp dở lô).
+    fetched: list[tuple[str, dict[str, Any]]] = []
     for item in items:
         k = item["key"]
         v_id = item["video_id"]
-        title = item["title"]
-        desc_head = item["desc_head"]
-        tags_input = item.get("tags", [])
         ch = item.get("channel") or ("fs" if k.startswith("L_fs") else "bud")
         cred_path = creds.get(ch, "")
 
@@ -106,7 +115,17 @@ def apply_metadata(
             raw_data = fetch_fn(v_id, service_or_cred)
             current_snippet = raw_data.get("snippet", raw_data)
         else:
+            raw_data = item
             current_snippet = item.get("current_snippet", {})
+        guard_public(k, v_id, raw_data, allow_reason)
+        fetched.append((cred_path, current_snippet))
+
+    for item, (cred_path, current_snippet) in zip(items, fetched):
+        k = item["key"]
+        v_id = item["video_id"]
+        title = item["title"]
+        desc_head = item["desc_head"]
+        tags_input = item.get("tags", [])
 
         cur_title = current_snippet.get("title", "")
         cur_desc = (current_snippet.get("description") or "")
@@ -171,8 +190,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--current", help="File current.json (chứa key, video_id)")
     parser.add_argument("--confirm", action="store_true", help="Thực thi áp thật (mặc định chỉ dry-run)")
     parser.add_argument("--backup-file", help="Đường dẫn file lưu bản backup")
+    parser.add_argument("--allow-edit-published", default=None, metavar="LÝ_DO",
+                        help="Cho sửa video đã công khai (chủ kênh đã duyệt); bắt buộc ghi lý do")
 
     args = parser.parse_args(argv)
+    if args.allow_edit_published is not None and not args.allow_edit_published.strip():
+        parser.error("--allow-edit-published cần lý do không rỗng")
 
     items: list[dict[str, Any]] = []
 
@@ -215,7 +238,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         parser.print_help()
         return 1
 
-    apply_metadata(items, confirm=args.confirm, backup_file=args.backup_file)
+    try:
+        apply_metadata(items, confirm=args.confirm, backup_file=args.backup_file,
+                       allow_edit_published=args.allow_edit_published)
+    except PublishedVideoError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     return 0
 
 

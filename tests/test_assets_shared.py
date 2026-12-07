@@ -150,3 +150,27 @@ def test_cli_shared_import_va_find_allow_reuse(batch, repo, capsys):
     assert json.loads(capsys.readouterr().out)["imported"] == 4
     assert am.main(["find", "--pham-vi", "bud", "--allow-reuse", "--json", "--manifest", str(manifest), "--root", str(root)]) == 0
     assert len(json.loads(capsys.readouterr().out)) == 2
+
+
+def test_mark_plan_used_ghi_so_chung_cho_anh_danh_muc_chung(batch, repo, monkeypatch):
+    """Long đăng xong (upload_long -> asset_library.mark_plan_used) phải ghi shared/used/<kênh>.jsonl."""
+    from tools.long import asset_library as AL
+    monkeypatch.delenv("ASSET_MANIFEST", raising=False)
+    root, manifest = repo
+    am.shared_import(batch, root=root, manifest_path=manifest)
+    recs = am.load_manifest(manifest)
+    shared = sorted((r for r in recs if r["pham_vi"] == "bud"), key=lambda r: r["asset_id"])[0]
+    local = {"asset_id": "rieng01", "sha256": "1" * 64, "kind": "img", "path": "output/rieng01.png",
+             "pham_vi": "bud", "video_da_dung": []}
+    am.write_manifest(manifest, recs + [local])            # ảnh riêng của kênh, không thuộc danh mục chung
+    row = {"id": "L_bud_77", "series": "bud", "media": {
+        "1": {"kind": "local", "path": shared["path"], "asset_id": shared["asset_id"]},
+        "2": {"kind": "local", "path": local["path"], "asset_id": "rieng01"}}}
+    res = AL.mark_plan_used(row, "L_bud_77", day="2099-01-10", root=root, manifest=manifest)
+    assert set(res["marked"]) == {shared["asset_id"], "rieng01"}
+    used = root / "library/assets/shared/used"
+    assert [p.name for p in used.glob("*.jsonl")] == ["bud.jsonl"]
+    lines = [json.loads(x) for x in (used / "bud.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert lines == [{"asset_id": shared["asset_id"], "video": "L_bud_77", "kenh": "bud", "ngay": "2099-01-10"}]
+    AL.mark_plan_used(row, "L_bud_77", day="2099-01-11", root=root, manifest=manifest)   # chạy lại: không nhân đôi
+    assert len((used / "bud.jsonl").read_text(encoding="utf-8").splitlines()) == 1
