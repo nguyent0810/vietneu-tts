@@ -295,7 +295,8 @@ def _vary(m, how, rng):
     return steps, durs
 
 
-def compose(mood: str, seconds: float, seed: str) -> dict:
+def compose(mood: str, seconds: float, seed: str, theme: dict | None = None) -> dict:
+    """theme (tuỳ chọn, "nhạc theo kịch bản"): {"root_pc", "motif", "motif2"} ghi đè chủ âm + hai motif để nhiều chương cùng một chủ đề."""
     P = MOODP[mood]
     rng = _rng("orch", mood, seed, int(seconds))
     scale = SCALES[P["scales"][int(rng.integers(len(P["scales"])))]]
@@ -317,6 +318,11 @@ def compose(mood: str, seconds: float, seed: str) -> dict:
         chords.append(pr[i % len(pr)])
     motif = _make_motif(rng, P["lead_dens"])
     motif2 = _make_motif(rng, P["lead_dens"])
+    if theme:
+        lo = P["roots"][0]
+        root = lo + (int(theme["root_pc"]) - lo) % 12
+        motif = (list(theme["motif"][0]), list(theme["motif"][1]))
+        motif2 = (list(theme["motif2"][0]), list(theme["motif2"][1]))
     return dict(P=P, scale=scale, root=root, beat=beat, bpb=bpb, nch=nch, cs=cs, setup=setup, chords=chords, inten=inten,
                 motif=motif, motif2=motif2, rng=rng, bpm=bpm, form=form, mood=mood, prog=progs)
 
@@ -342,9 +348,11 @@ def _chord_midis(plan, d, base):
     return [_deg(plan, d + k, base) for k in (0, 2, 4)]
 
 
-def render(mood: str, seconds: float, seed: str) -> np.ndarray:
-    """Trả (2, N) float64 chưa master: phần nhạc cụ thật + pad tổng hợp, theo plan soạn tất định."""
-    plan = compose(mood, seconds, seed)
+def render(mood: str, seconds: float, seed: str, score: dict | None = None) -> np.ndarray:
+    """Trả (2, N) float64 chưa master: phần nhạc cụ thật + pad tổng hợp, theo plan soạn tất định.
+    score (tuỳ chọn, xem score.py): {"theme", "curve": (bước giây, mảng 0..1), "motif_at": [giây]} -> chủ đề chung,
+    cường độ từng hợp âm theo đường cong kịch bản, và những chỗ lead nói rõ motif."""
+    plan = compose(mood, seconds, seed, (score or {}).get("theme"))
     rng, P, scale, root, beat, bpb, cs, nch = plan["rng"], plan["P"], plan["scale"], plan["root"], plan["beat"], plan["bpb"], plan["cs"], plan["nch"]
     lead, acc, third = plan["setup"]
     N = int(round(seconds * SR))
@@ -352,6 +360,10 @@ def render(mood: str, seconds: float, seed: str) -> np.ndarray:
     trk = Track(N + tail)
     chords, inten = plan["chords"], plan["inten"]
     t_ch = [i * cs for i in range(nch)]
+    if score and score.get("curve") is not None:
+        step, arr = score["curve"]
+        mid = (np.arange(nch) + .5) * cs
+        inten[:] = [float(np.clip(np.interp(m, np.arange(len(arr)) * step, arr), .12, 1)) for m in mid]
 
     def vel_of(x, lo=.35, hi=.95):
         return float(np.clip(lo + (hi - lo) * x, .15, 1))
@@ -413,6 +425,17 @@ def render(mood: str, seconds: float, seed: str) -> np.ndarray:
                 break
             pitched(trk, lead, midi, t, dd * (.97 if lead in ("flute", "cello") else 1.5), vel_of(inten[i], .4, .85) * float(rng.uniform(.88, 1.0)),
                     pan=float(rng.uniform(-.2, .25)), rel=.6, wet=.4, gain=G["lead"])
+            t += dd
+
+    # ---- 3b) motif của video (nhạc phim): lead nói trọn motif ở cold open, giữa và kết
+    for ts in (score or {}).get("motif_at", ()):
+        ci = int(min(nch - 1, max(0, ts // cs)))
+        steps, durs = plan["motif"]
+        t = float(ts)
+        for s_, du in zip(steps, durs):
+            midi = _fold_to(_deg(plan, chords[ci] + s_, base_lead), lo, hi)
+            dd = du * beat * 1.15
+            pitched(trk, lead, midi, t, dd * (.97 if lead in ("flute", "cello") else 1.5), .78, pan=0.0, rel=.8, wet=.45, gain=G["lead"] * 1.1)
             t += dd
 
     # ---- 4) đệm nhịp: arpeggio / ostinato theo mood
@@ -487,6 +510,38 @@ def render(mood: str, seconds: float, seed: str) -> np.ndarray:
         wet.append(signal.oaconvolve(trk.send[ear].astype(np.float64) + pad[ear] * .5, ir)[: N + tail])
     mix = trk.dry.astype(np.float64) + pad + np.stack(wet) * 1.25
     return mix[:, :N + tail]
+
+
+def render_cues(mood: str, seconds: float, seed: str, cues: list, theme: dict | None = None) -> np.ndarray:
+    """Stem riêng (2, N+tail) cho riser/stinger bằng nhạc cụ thật.
+    cue: {"kind": shock|year|flip, "t": mốc, "riser": giây (0 = không), "riser_end": giây, "hit": bool}."""
+    plan = compose(mood, seconds, seed, theme)
+    N = int(round(seconds * SR))
+    trk = Track(N + 6 * SR)
+    root = _fold_to(_deg(plan, 0, plan["root"]), 38, 50)
+    fifth = _fold_to(_deg(plan, 4, plan["root"]), 50, 62)
+    for c in cues:
+        t, kind = float(c["t"]), c["kind"]
+        rd = float(c.get("riser") or 0)
+        if rd > 0:
+            t0 = float(c.get("riser_end", t - .12)) - rd
+            if t0 >= 0:
+                pitched(trk, "violins", _fold_to(fifth + 12, 60, 76), t0, rd, .75, pan=.2, rel=.12, wet=.5, gain=.8, swell=rd * .95)
+                pitched(trk, "cello", _fold_to(root + 12, 40, 64), t0, rd, .8, pan=-.2, rel=.12, wet=.4, gain=.9, swell=rd * .9)
+                for k in range(6):       # cuộn timpani tăng dần cuối riser
+                    perc(trk, "timpani", t0 + rd * (.45 + .09 * k * (1 + k / 8)), .3 + .09 * k, wet=.5, gain=G["perc"] * .8, midi=root)
+        if c.get("hit", True):
+            if kind == "shock":
+                perc(trk, "timpani", t, .95, wet=.5, gain=G["perc"] * 1.1, midi=root)
+                pitched(trk, "cello", root, t, 1.4, .9, pan=-.1, rel=1.0, wet=.4, gain=.9)
+                pitched(trk, "bass_pizz", root - 12 if root > 40 else root, t, .8, .9, wet=.3, gain=.8)
+            elif kind == "year":
+                pitched(trk, "piano", _fold_to(root + 12, 55, 70), t, 1.4, .6, wet=.45, gain=.9)
+                pitched(trk, "glock", _fold_to(fifth + 24, 67, 84), t + .22, .8, .5, pan=.3, wet=.6, gain=.7)
+            elif kind == "flip":
+                for k, iv in enumerate((0, 4, 7)):
+                    pitched(trk, "harp", _fold_to(root + 24 + iv, 60, 79), t + .09 * k, .5, .55, pan=-.2 + .2 * k, wet=.5, gain=.8)
+    return trk.dry.astype(np.float64) + trk.send.astype(np.float64) * .4
 
 
 def _synth_pad(plan, N, tail, level):
