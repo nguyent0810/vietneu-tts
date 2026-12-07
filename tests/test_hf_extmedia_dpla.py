@@ -192,3 +192,17 @@ def test_dpla_dang_ky_trong_dao_dien():
                 assert order.index("dpla") >= 3, (prof, role)
     assert "dpla" not in RC.PUBLIC_STILL_ORDER["bud"]["CHAR"]
     assert hf_extmedia.archive_rejected("US Navy helicopter") and not hf_extmedia.archive_rejected("Warren pagoda")
+
+
+def test_chi_lay_ban_ghi_loai_anh(net):
+    """F2 07/12: "mandala"/"lotus" khớp thẻ nhập tịch, vận đơn (type text) -> tải hỏng hàng loạt. Lọc ở API và ở parser."""
+    seen, routes = net
+    pd = "http://creativecommons.org/publicdomain/zero/1.0/"
+    routes["api.dp.la/v2/items"] = {"count": 3, "docs": [
+        _doc(1, pd, sourceResource={"title": ["Mandala"], "type": ["image"]}),
+        _doc(2, pd, sourceResource={"title": ["Mandala, Santo"], "type": ["text"]}),
+        _doc(3, pd, sourceResource={"title": ["Lotus pond"]}),            # thiếu type: giữ (không đoán)
+    ]}
+    got = hf_extmedia.search("mandala", srcs=("dpla",))
+    assert [g["ref"] for g in got] == ["dpla:id1", "dpla:id3"]
+    assert "sourceResource.type=image" in seen[-1]
