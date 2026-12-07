@@ -97,8 +97,10 @@ def _upload_long_run(monkeypatch, tmp_path, row, qa_reason, qa_skip=None):
     monkeypatch.setattr(U, "HERE", here)
     monkeypatch.setattr(U, "OUT", here / "out")
     monkeypatch.setattr(U, "LEDGER", here / "uploaded.json")
+    monkeypatch.setattr(U, "PREDICTIONS", here / "ops" / "predictions.jsonl")
     monkeypatch.setattr(argparse.ArgumentParser, "parse_args", lambda *a, **k: SimpleNamespace(
-        confirm=True, only=None, playlist=False, seo_ok=True, show=False, qa_skip=qa_skip))
+        confirm=True, only=None, playlist=False, seo_ok=True, show=False, qa_skip=qa_skip,
+        no_prediction="test cổng QA, không xét cổng dự đoán"))
     monkeypatch.setattr(hf_coverage, "occupied_slots", lambda *a: set())
     monkeypatch.setattr(seo_check, "check_row", lambda *a: [])
     monkeypatch.setattr(Q, "upload_block_reason", lambda *a: qa_reason)

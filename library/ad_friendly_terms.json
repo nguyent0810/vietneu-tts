@@ -1,0 +1,35 @@
+{
+  "_nguon": "Advertiser-friendly content guidelines, YouTube Help answer/6162278 (truy cập 07/12/2026): nhóm 'Harmful acts and unreliable content' (lời hứa chữa bệnh, thay điều trị y khoa), 'Inappropriate language' (tục tĩu ở tiêu đề/thumbnail), 'Violence' và 'Shocking content' (máu me ở tiêu đề/thumbnail). Nhóm xổ số/lô đề: nội dung cờ bạc bị hạn chế quảng cáo, và luật kênh FS 03/11 (không hứa trúng số). Tóm tắt ở docs/research/2026-12-07-sau-bat-kiem-tien.md.",
+  "_cach_dung": "seo_check.ad_lint đọc file này. Khớp theo CỤM TỪ nguyên vẹn (ranh giới từ, không phân biệt hoa thường, chuẩn NFC), soát tiêu đề + mô tả + chữ thumbnail. 'error' chặn đăng (vượt bằng --seo-ok), 'warn' chỉ in. Chỉ thêm cụm đủ hẹp: từ vựng Phật pháp / phong thuỷ thường ngày (chữa lành, cái chết, sinh tử, đại hạn, con số may mắn, tài lộc) KHÔNG được nằm ở đây; thêm cụm mới thì thêm ca kiểm trong tests/test_ad_lint.py.",
+  "error": {
+    "AD_MEDICAL_CLAIM": {
+      "mo_ta": "hứa chữa khỏi bệnh hoặc thay điều trị y khoa",
+      "cum": ["chữa khỏi", "chữa dứt điểm", "trị dứt điểm", "trị tận gốc", "chữa tận gốc", "là khỏi bệnh", "sẽ khỏi bệnh", "giúp khỏi bệnh", "để khỏi bệnh", "chữa khỏi bệnh",
+              "là hết bệnh", "sẽ hết bệnh", "giúp hết bệnh", "để hết bệnh", "chữa hết bệnh", "trị hết bệnh", "khỏi hẳn bệnh",
+              "chữa bách bệnh", "trị bách bệnh", "thần dược", "chữa ung thư", "trị ung thư", "khỏi ung thư",
+              "không cần uống thuốc", "không cần thuốc", "khỏi cần thuốc", "thay thuốc", "thay cho thuốc", "bỏ thuốc tây",
+              "không cần đi viện", "không cần bác sĩ", "không cần đi khám", "thay bác sĩ", "thay điều trị"]
+    },
+    "AD_LOTTERY": {
+      "mo_ta": "gắn với xổ số, lô đề, cờ bạc",
+      "cum": ["xổ số", "lô đề", "đánh đề", "ghi đề", "đánh lô", "soi cầu", "trúng số", "trúng độc đắc", "trúng lô", "trúng đề",
+              "vietlott", "con số may mắn trúng", "số may mắn trúng", "đánh con gì", "cá độ", "tài xỉu"]
+    },
+    "AD_PROFANITY": {
+      "mo_ta": "tục tĩu",
+      "cum": ["địt", "đụ", "đéo", "lồn", "cặc", "buồi", "đm", "đmm", "vcl", "chó đẻ", "mẹ kiếp", "con đĩ", "thằng chó", "fuck", "shit"]
+    },
+    "AD_GORE": {
+      "mo_ta": "tả máu me, thân thể bị huỷ hoại",
+      "cum": ["chặt đầu", "chém đầu", "cắt cổ", "phanh thây", "phân xác", "chặt xác", "moi ruột", "lột da", "máu me",
+              "be bét máu", "xác chết", "thi thể không đầu", "thối rữa"]
+    }
+  },
+  "warn": {
+    "AD_FEAR_BAIT": {
+      "mo_ta": "dọa chết chóc, bệnh tật để kéo lượt xem",
+      "cum": ["sắp chết", "chết sớm", "chết yểu", "chết bất đắc kỳ tử", "đoản mệnh", "đột tử", "mất mạng", "tử vong", "chết người",
+              "bệnh nan y", "bệnh hiểm nghèo", "ung thư", "tai nạn chết", "hạn chết", "coi chừng chết", "kẻo chết", "tán gia bại sản"]
+    }
+  }
+}

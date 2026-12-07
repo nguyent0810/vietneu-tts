@@ -7,8 +7,13 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import unicodedata
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
+
+AD_TERMS = Path(__file__).resolve().parent / "library" / "ad_friendly_terms.json"
+THUMB_TEXT_KEYS = ("thumb_text", "thumbnail_text", "kicker", "badge")   # chữ in trên thumbnail trong plan
 
 
 def _rows(value: Any) -> list[dict[str, Any]]:
@@ -52,6 +57,63 @@ def _spoken_first_30(row: dict[str, Any]) -> str:
     # Plan files generally store each sentence as one list item. Three items are
     # an explicit approximation; exact timing is unavailable before rendering.
     return " ".join(str(x) for x in script[:3]) if isinstance(script, list) else str(script)
+
+
+def _flat(value: Any) -> str:
+    if isinstance(value, dict):
+        return " | ".join(_flat(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return " | ".join(_flat(v) for v in value)
+    return "" if value is None else str(value)
+
+
+def _norm_text(text: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", text)).casefold()
+
+
+@lru_cache(maxsize=4)
+def _ad_groups(path: str) -> tuple:
+    """((mức, mã, mô tả, ((cụm, regex), ...)), ...) từ library/ad_friendly_terms.json. Khớp cụm nguyên vẹn theo ranh giới từ."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    out = []
+    for level, key in (("ERROR", "error"), ("WARN", "warn")):
+        for code, group in data[key].items():
+            pats = tuple((p, re.compile(r"(?<!\w)" + r"\s+".join(re.escape(w) for w in _norm_text(p).split()) + r"(?!\w)"))
+                         for p in group["cum"])
+            out.append((level, code, str(group.get("mo_ta") or code), pats))
+    return tuple(out)
+
+
+def ad_lint(fields: dict[str, Any], terms_path: str | Path | None = None) -> list[dict[str, str]]:
+    """Soát độ phù hợp quảng cáo (YouTube Help answer/6162278) cho chữ người xem thấy trước khi bấm: tiêu đề, mô tả,
+    chữ thumbnail. `fields` = {tên trường: chữ}. ERROR: hứa chữa bệnh / thay điều trị, xổ số - lô đề, tục tĩu, máu me.
+    WARN: câu dọa chết chóc, bệnh tật. Danh sách cụm ở library/ad_friendly_terms.json. Thiếu hoặc hỏng file danh sách
+    thì báo ERROR AD_TERMS_UNREADABLE: cổng không được lặng lẽ tắt."""
+    try:
+        groups = _ad_groups(str(terms_path or AD_TERMS))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        return [{"level": "ERROR", "code": "AD_TERMS_UNREADABLE",
+                 "message": f"Không đọc được danh sách cụm từ quảng cáo ({type(exc).__name__}); chưa soát được."}]
+    texts = {name: _norm_text(_flat(value)) for name, value in fields.items()}
+    issues = []
+    for level, code, label, pats in groups:
+        hits = list(dict.fromkeys(f"{name}: “{phrase}”" for name, text in texts.items() for phrase, rx in pats
+                                  if text and rx.search(text)))
+        if hits:
+            issues.append({"level": level, "code": code, "message": f"Chữ {label} ({'; '.join(hits[:6])})."})
+    return issues
+
+
+def ad_fields(row: dict[str, Any], description: str | None = None) -> dict[str, Any]:
+    """Các trường chữ của một plan row cần soát quảng cáo."""
+    return {"tiêu đề": row.get("title"), "mô tả": _description(row) if description is None else description,
+            "chữ thumbnail": [row.get(k) for k in THUMB_TEXT_KEYS]}
+
+
+def ad_block_reason(issues: list[dict[str, str]]) -> str | None:
+    """Chuỗi lý do chặn (các mã ERROR) cho uploader Short / VSD; None = không có ERROR."""
+    bad = [f"{i['code']}: {i['message']}" for i in issues if i["level"] == "ERROR"]
+    return "; ".join(bad) if bad else None
 
 
 def check_row(row: dict[str, Any], plan_path: str = "") -> list[dict[str, str]]:
@@ -115,6 +177,7 @@ def check_row(row: dict[str, Any], plan_path: str = "") -> list[dict[str, str]]:
                     add("ERROR", "THUMBNAIL_OVER_2MB", f"Thumbnail {thumb.stat().st_size} byte (>2 MiB).")
             except ImportError:
                 add("WARN", "THUMBNAIL_UNCHECKED", "Thiếu Pillow; chưa đo được kích thước thumbnail.")
+    issues.extend(ad_lint(ad_fields(row)))   # answer/6162278: chữ không hợp quảng cáo ở tiêu đề / mô tả / thumbnail
     return issues
 
 

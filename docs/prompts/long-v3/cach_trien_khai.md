@@ -2,6 +2,8 @@
 
 Kênh nào dùng cách nào: `CACH_KENH` trong `creator_v2/scripts/viet_loi_v3.py`. Mọi cách đều cần cái giá thật và một nghịch lý hoặc câu hỏi chưa trả trong 3 câu đầu (PO 29/11: tăng kịch tính, nghịch lý).
 
+FS/BUD/VSD từ 07/12/2026: "nhân vật", "một người", "ca đã gặp" trong các cách dưới đây (HANH_TRINH, THAY_KE_CA, HAI_TUONG_LAI, BA_THE_HE...) là chính người nghe (ngôi "bạn"), hoặc người thật / người trong kinh có nguồn trong dữ kiện; không dựng nhân vật giả định (kenh_luat.md, mục "Kể theo góc người xem"). Chữ "nhân vật phỏng dựng" chỉ còn áp dụng CL và bài FS/BUD viết trước 07/12. Bài viết ngoài viet_loi_v3 (agy, Gemini) lấy và ghi cách ở cùng một sổ xoay: `.venv/bin/python tools/long/cach_ledger.py pick <KÊNH> [--record <id> <CÁCH>]`.
+
 - HANH_TRINH: Theo hành trình của một nhân vật phỏng dựng đi từ cảnh này sang cảnh khác; mỗi khái niệm xuất hiện đúng lúc nhân vật cần đến nó. Nối các đoạn bằng "nhưng…" hoặc "vì vậy…", không nối bằng "và rồi…".
 - VONG_MO: Mở bằng một câu hỏi lớn và hẹn trả lời; mỗi đoạn trả một phần rồi mở ngay một câu hỏi mới khiến người nghe muốn ở lại; câu hỏi lớn chỉ khép trọn ở cuối.
 - THOI_GIAN: Đi theo trục thời gian: từ Tết năm sinh, qua tuổi mụ hôm nay, tới các mốc trong năm xét; thời gian tự dẫn người nghe đi tiếp.

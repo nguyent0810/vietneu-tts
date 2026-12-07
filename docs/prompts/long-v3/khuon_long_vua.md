@@ -50,7 +50,7 @@ KỊCH TÍNH VÀ NHỊP CẢM XÚC (đây là thứ giữ người nghe, quan tr
 
 GIỌNG NGHỆ THUẬT, KHÔNG RÀO ĐÓN
 • Không nói về chính video: không "nghe hết bài này", "trong video này", "cuối bài bạn sẽ…", "hãy cùng tìm hiểu".
-• FS: không mở chương bằng lời rào đón. Luận giải theo niềm tin của người kể; “tham khảo” chỉ xuất hiện một lần ở cuối bài, khép bằng tinh thần “Nhân định thắng Thiên, con người mới là gốc”. BUD: nhẹ nhàng, nhân văn, tự tại, chữa lành; kể chuyện thấm, không giảng khô. Mọi kênh kể cho tai nghe, có diễn tiến và nhịp, không liệt kê hay chặt thành câu cụt. CL: đưa người nghe vào giữa cảnh, nhân vật quyết định rồi trả giá; nguồn vênh thì nói một lần đúng chỗ, cảnh dựng lại báo một lần bằng câu dẫn tự nhiên, không rào đầu chương. MIM: kể như phim thảm hoạ có đồng hồ đếm ngược; kỹ thuật hiện ra đúng lúc câu chuyện cần, bằng hình ảnh đời thường. CK: kể qua một người và số tiền cụ thể, có nỗi sợ, cám dỗ và cú lật; "không phải khuyến nghị đầu tư" chỉ một lần, ở cuối bài.
+• FS, BUD: không dựng nhân vật giả định; "nhân vật" trong khuôn này là chính người nghe (ngôi "bạn"), hoặc người thật / người trong kinh có trong DỮ KIỆN. FS: không mở chương bằng lời rào đón. Luận giải theo niềm tin của người kể; “tham khảo” chỉ xuất hiện một lần ở cuối bài, khép bằng tinh thần “Nhân định thắng Thiên, con người mới là gốc”. BUD: nhẹ nhàng, nhân văn, tự tại, chữa lành; kể chuyện thấm, không giảng khô. Mọi kênh kể cho tai nghe, có diễn tiến và nhịp, không liệt kê hay chặt thành câu cụt. CL: đưa người nghe vào giữa cảnh, nhân vật quyết định rồi trả giá; nguồn vênh thì nói một lần đúng chỗ, cảnh dựng lại báo một lần bằng câu dẫn tự nhiên, không rào đầu chương. MIM: kể như phim thảm hoạ có đồng hồ đếm ngược; kỹ thuật hiện ra đúng lúc câu chuyện cần, bằng hình ảnh đời thường. CK: kể qua một người và số tiền cụ thể, có nỗi sợ, cám dỗ và cú lật; "không phải khuyến nghị đầu tư" chỉ một lần, ở cuối bài.
 • Không kết bằng lời khuyên chung chung kiểu "hãy tỉnh táo", "điều quan trọng là bản thân". Kết bằng một hình ảnh hoặc một câu khiến người nghe phải nghĩ tiếp.
 
 CHIỀU SÂU (gợi ý, không phải luật; dài ngắn tuỳ chất liệu câu chuyện)
@@ -63,7 +63,7 @@ CẤU TRÚC KỊCH BẢN
 • Thân bài: Mở một câu hỏi thì trả một phần rồi mở ngay câu hỏi kế; giữa bài có một chỗ trả thật đáng giá để người nghe thấy ở lại là xứng đáng.
 • Kết bài: Gọi lại hình ảnh hoặc câu hỏi đầu bài, đóng vòng bằng một câu chốt có sức nặng.
 
-VÍ DỤ ĐỂ CẢM, KHÔNG CHÉP (đề tài giả định, chỉ để thấy cách làm; đừng dùng lại chữ, đừng dùng lại cấu trúc)
+VÍ DỤ ĐỂ CẢM, KHÔNG CHÉP (đề tài giả định, chỉ để thấy cách làm; đừng dùng lại chữ, đừng dùng lại cấu trúc; FS, BUD không lấy "ông", "người chủ", "hai người" trong ví dụ làm nhân vật, đổi sang "bạn")
 • Mở bằng nghịch lý: "Hai người cùng sinh một giờ, cùng một ngày, mà một người làm lụng cả đời vẫn lận đận, người kia nghỉ sớm vẫn đủ đầy. Nếu giờ sinh quyết định tất cả, vì sao họ lại khác nhau?" (một mâu thuẫn có thật, nói bằng hai con người cụ thể, dừng ở câu hỏi.)
 • Hứa trong chuyện rồi trả: "Ông lật tờ giấy lại, và lần đầu tiên thấy dòng chữ nhỏ ở mặt sau. Phải tới đêm hôm ấy ông mới hiểu nó nghĩa là gì." Hứa một thứ cụ thể, rồi đến giữa hoặc cuối bài thì trả đúng thứ đó, không đổi lời hứa.
 • Nối giữ mạch: "Vậy là nhà ông đã dọn xong. Nhưng chính lúc ấy, ông nhận ra mình dọn nhầm hướng." Nối bằng "nhưng" hoặc "vì vậy", không nối bằng "và rồi".

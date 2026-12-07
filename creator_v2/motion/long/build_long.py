@@ -1830,7 +1830,10 @@ def do_html(topic, only=None, allow_opening=False):
         quiet += [(s["at"] - 1.0, s["at"] + 0.4) for s in scenes if s["type"] == "slam" and spec.get("slamDrop", True)]
         quiet += [(s["t0"] - 0.2, s["t1"]) for s in scenes if s["type"] == "brand"]   # né nhạc nền cho âm hiệu kênh
         lift = [(s['t0'], s['t1']) for s in scenes if s['type'] == 'chapter'] if not is_legacy_topic(topic) else []
-        mix_chapter(ch, od / name, d, quiet, spec.get("master", True), bgm_items(ch, lines, d), mix_levels(topic, spec['channel'], spec), not is_legacy_topic(topic), lift)
+        items = bgm_items(ch, lines, d)
+        if spec.get("bgm_source") == "score":
+            items = score_items(topic, name, ch, items, scenes, d, [n for n, _ in chs], durs, od)
+        mix_chapter(ch, od / name, d, quiet, spec.get("master", True), items, mix_levels(topic, spec['channel'], spec), not is_legacy_topic(topic), lift)
         print(f"{name}: {len(scenes)} cảnh, {len(vids)} clip, {d:.1f}s -> {comp.name}", flush=True)
         if spec.get('cine_auto'):
             print('  cine:', json.dumps(cine_auto.distribution(cine_scenes), ensure_ascii=False), flush=True)
@@ -1866,6 +1869,27 @@ def do_html(topic, only=None, allow_opening=False):
 
     for issue in factcheck_lint.lint(topic):
         print(f"  ! factcheck: {issue}", flush=True)
+
+
+def score_items(topic, name, ch, items, scenes, dur, names, durs, od) -> list[dict]:
+    """spec "bgm_source": "score": sinh nhạc theo kịch bản cho từng ô nhạc của chương (motif chung, cường độ theo mạch, stinger).
+    Mỗi ô đã có tên file giả từ variety.resolve_bgm; ở đây sinh file thật đúng độ dài ô vào output/long/<topic>/bgm/ và ghi plan cue cạnh nó."""
+    from bgm import gen, score
+    out = []
+    idx = names.index(name)
+    offset = sum(durs[n] for n in names[:idx])
+    total = sum(durs[n] for n in names)
+    for k, q in enumerate(items):
+        if not score.is_score(q["file"]):
+            out.append(q)
+            continue
+        mood = q.get("mood") or (ch.get("bgm") or {}).get("mood") or "investigative"
+        gm = mood if mood in gen.MOODS else variety.GEN_MOOD.get(mood, "investigative")
+        plan = score.plan_item(topic, gm, scenes, dur, q["start"], q["end"], idx, len(names), offset, total)
+        score.build_item(plan, od / "bgm" / q["file"], variety.LIB)
+        out.append({**q, "at": 0})
+        print(f"  nhạc theo kịch bản {name}.{k}: {len(plan['cues'])} cue, motif {plan['motif_at']}, {len(plan['skipped'])} bỏ", flush=True)
+    return out
 
 
 def bgm_items(ch, lines, dur) -> list[dict]:
