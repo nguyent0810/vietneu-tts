@@ -446,7 +446,36 @@ def _prediction_gate():
     return prediction_gate
 
 
-def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True, no_prediction: str | None = None) -> int:
+def _seo_check():
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    import seo_check
+    return seo_check
+
+
+def _creative_record():
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from tools.ops import creative_record
+    return creative_record
+
+
+def ai_disclosure(item: dict, item_id: str) -> tuple[bool, bool]:
+    """(ai_faces, ai_realistic) của một mục hàng đợi (YouTube Help answer/14328491).
+
+    VSD phỏng dựng lịch sử bằng ảnh AI: mục phải khai `ai_realistic` true/false. Mục thiếu khoá (hoặc giá trị không
+    phải true/false) -> ghi cảnh báo vào log và coi là True: gắn nhãn thừa không giảm kiếm tiền, thiếu nhãn nhiều lần
+    thì có thể mất; và hàng đợi tự động không bị ngắt."""
+    realistic = item.get("ai_realistic")
+    if not isinstance(realistic, bool):
+        log_event("upload", item_id, "ai_realistic_missing_warn",
+                  "mục chưa khai ai_realistic (true/false) -> mặc định true, video được gắn nhãn nội dung AI")
+        realistic = True
+    return item.get("ai_faces") is True, realistic
+
+
+def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True, no_prediction: str | None = None,
+                        seo_ok: bool = False) -> int:
     # Lý do bỏ qua cổng dự đoán: cờ --no-prediction, hoặc biến VSD_NO_PREDICTION cho lượt chạy tự động (n8n).
     # Cờ ghi lý do trống -> lỗi. Biến môi trường rỗng/toàn khoảng trắng = không đặt; riêng khi bật chặn thật
     # (VSD_REQUIRE_PREDICTION=1) thì biến toàn khoảng trắng là lỗi cấu hình (muốn bỏ qua mà thiếu lý do).
@@ -524,6 +553,19 @@ def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True, no_pre
         title = packaging["title"]
         marker = f"vsd-{item_id}"
         description = "\n".join([packaging.get("description_first_line", ""), " ".join(packaging.get("hashtags", [])), *packaging.get("sources", []), f"#vsd:{item_id}"]).strip()
+        # 07/12, answer/6162278: cùng cổng quảng cáo với seo_check của Long. ERROR -> mục sang failed kèm lý do (không
+        # chiếm đầu hàng đợi); vượt bằng --seo-ok, VSD_SEO_OK=1, hoặc packaging.seo_ok = true cho riêng mục đó.
+        sc = _seo_check()
+        ad = sc.ad_lint({"tiêu đề": title, "mô tả": description,
+                         "chữ thumbnail": [packaging.get(k) for k in sc.THUMB_TEXT_KEYS]})
+        ad_bad = sc.ad_block_reason(ad)
+        ad_bypass = seo_ok or os.environ.get("VSD_SEO_OK") == "1" or packaging.get("seo_ok") is True
+        if ad:
+            log_event("upload", item_id, "ad_lint_skipped" if ad_bad and ad_bypass else "ad_lint",
+                      "; ".join(f"{i['level']} {i['code']}: {i['message']}" for i in ad))
+        if ad_bad and not ad_bypass:
+            raise ValueError(f"cổng quảng cáo (seo_check.ad_lint): {ad_bad}")
+        ai_faces, ai_realistic = ai_disclosure(item, item_id)
         started = now_utc().isoformat()
         intent = {**item, "id": item_id, "attempt": int(item.get("upload_attempt", 0)) + 1, "started_at": started,
                   "title": title, "marker": marker, "publish_at": publish.isoformat(), "path": str(mp4),
@@ -532,11 +574,24 @@ def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True, no_pre
         _atomic_json(intent_path, intent)
         path.unlink(missing_ok=True)
         video_id = upload_short(str(mp4), title, description, [*packaging.get("hashtags", []), marker], publish.isoformat().replace("+00:00", "Z"), creds,
-                                language="vi", channel="vsd", lane=item.get("lane"), ai_faces=item.get("ai_faces") is True)
+                                language="vi", channel="vsd", lane=item.get("lane"), ai_faces=ai_faces, ai_realistic=ai_realistic)
         ledger.append({"id": item_id, "video_id": video_id, "uploaded_at": now_utc().isoformat(), "publish_at": publish.isoformat(), "path": str(mp4)})
         _atomic_json(LEDGER, ledger)
         transition(intent_path, "uploaded")
         log_event("upload", item_id, "ok")
+        # 07/12: hồ sơ dấu vết sáng tạo (answer/1311392). Lỗi chỉ ghi log, video đã lên và đã vào sổ.
+        try:
+            _creative_record().write_safe(
+                PREDICTIONS.parent / "creative", {**{k: v for k, v in item.items() if k != "lease"}, "id": item_id},
+                video_id, channel="vsd", publish_at=publish.isoformat(), plan_dir=None, kind="short",
+                gates={"seo": {"issues": ad, "seo_ok_flag": bool(ad_bad and ad_bypass)},
+                       "prediction": {"problems": pred_bad, "skipped_with": no_prediction},
+                       "qa": {"render_qa": "pipelines.vsd qa_render đạt trước khi vào rendered"}},
+                disclosure={"ai_faces": item.get("ai_faces"), "ai_realistic": item.get("ai_realistic"),
+                            "contains_synthetic_media": ai_faces or ai_realistic},
+                log=lambda m: log_event("upload", item_id, "creative_record_failed", m))
+        except Exception as exc:  # noqa: BLE001
+            log_event("upload", item_id, "creative_record_failed", f"{type(exc).__name__}: {exc}")
         try:
             _prediction_gate().record_video_id(item_id, video_id, PREDICTIONS)
         except Exception as exc:  # video đã lên và đã vào sổ: lỗi ghi dự đoán chỉ ghi log
@@ -549,13 +604,14 @@ def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True, no_pre
         return item_failure(path, "upload", exc)
 
 
-def next_upload(dry_run: bool = False, use_coverage: bool = True, no_prediction: str | None = None) -> int:
+def next_upload(dry_run: bool = False, use_coverage: bool = True, no_prediction: str | None = None,
+                seo_ok: bool = False) -> int:
     """Serialize slot/pacing checks with upload so overlapping n8n runs cannot overshoot."""
     BASE.mkdir(parents=True, exist_ok=True)
     with (BASE / ".upload.lock").open("a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
-            return _next_upload_locked(dry_run, use_coverage, no_prediction)
+            return _next_upload_locked(dry_run, use_coverage, no_prediction, seo_ok)
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
 
@@ -577,13 +633,14 @@ def main(argv=None) -> int:
     r = subs.add_parser("next-render"); r.add_argument("--timeout", type=int, default=int(os.environ.get("VSD_RENDER_TIMEOUT", "7200")))
     u = subs.add_parser("next-upload"); u.add_argument("--dry-run", action="store_true"); u.add_argument("--no-coverage", action="store_true")
     u.add_argument("--no-prediction", default=None, metavar="LÝ_DO", help="Đăng khi chưa có dòng dự đoán (#672); bắt buộc ghi lý do")
+    u.add_argument("--seo-ok", action="store_true", help="Đăng dù cổng quảng cáo (seo_check.ad_lint) báo ERROR")
     subs.add_parser("status")
     args = ap.parse_args(argv)
     try:
         if args.command == "next-render":
             result = next_render(args.timeout)
         elif args.command == "next-upload":
-            result = next_upload(args.dry_run, not args.no_coverage, args.no_prediction)
+            result = next_upload(args.dry_run, not args.no_coverage, args.no_prediction, args.seo_ok)
         else:
             recover_stale_leases()
             value = status()

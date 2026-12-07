@@ -320,14 +320,18 @@ Video có ảnh AI phỏng dựng người/nhân vật rõ mặt: đặt `"ai_fa
 (`output/cl_staging/long/plan_long_*.json`). Uploader khai `status.containsSyntheticMedia: true`
 và thêm đúng một dòng cuối mô tả: "Một số hình là phỏng dựng bằng AI dựa trên tư liệu."
 Không có khoá thì giữ hành vi cũ; không in credit/AI lên hình.
+Từ 07/12 (YouTube answer/14328491): cảnh AI trông như thật về sự kiện/nơi có thật, cảnh như thật nhưng không có thật,
+hoặc nhạc AI chủ đạo → `"ai_realistic": true` (cũng bật nhãn). Plan dùng ảnh/clip kho AI phải khai CẢ `ai_faces` lẫn
+`ai_realistic` bằng true/false. Khai nhãn không giảm tiền; không khai nhiều lần có thể bị đình chỉ YPP.
 
 `tools/publish/upload_long.py --only <id> --confirm`: riêng tư + hẹn giờ, dò sâu khung giờ (search.list
 cộng dồn), mục lục chương có mốc, ghi nguồn ảnh + nhạc đúng track đã trộn, gắn thumbnail,
 thêm playlist (công khai, idempotent). Mỗi kênh một API project, quota riêng; hết quota
 search thì chờ reset 14:00 VN, không đăng mù. Kiểm lại bằng video ID (privacy, publishAt).
 `upload_long` gọi `seo_check.check_row` (ticket 69) trước mỗi lần đăng: ERROR thì dừng (bỏ qua bằng `--seo-ok`).
+`seo_check` còn soát thân thiện quảng cáo (`library/ad_friendly_terms.json`: hứa chữa bệnh, xổ số/lô đề, tục, máu me = ERROR; dọa chết/bệnh = WARN). Sau khi đăng, uploader tự ghi hồ sơ dấu vết sáng tạo `output/cl_staging/ops/creative/<id>.json`.
 `upload_long` DỪNG khi (28/11): chưa có cổng QA duyệt đúng bản mp4 (`tools/long/qa_gate.py`, bỏ qua bằng
-`--qa-skip "<lý do>"` chỉ khi PO cho); plan có ảnh/clip kho AI mà chưa khai `ai_faces`.
+`--qa-skip "<lý do>"` chỉ khi PO cho); plan có ảnh/clip kho AI mà chưa khai `ai_faces` và `ai_realistic`.
 Trước khi đăng, thêm một dòng dự đoán vào `output/cl_staging/ops/predictions.jsonl` (#672: `topic` = id plan, `check`,
 `pred.views_7d [lo,hi]`, `why`); thiếu thì `upload_long` dừng và in dòng mẫu (`--no-prediction "<lý do>"` chỉ khi PO cho).
 Chấm sau hạn: `tools/ops/score_predictions.py`.

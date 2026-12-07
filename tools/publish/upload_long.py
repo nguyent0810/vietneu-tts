@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT)); os.chdir(ROOT)
 import certifi
 os.environ.setdefault("SSL_CERT_FILE", certifi.where())
-from youtube_upload import QuotaExceededError, VideoMetadata, synthetic_media_description, upload_video, upload_thumbnail
+from youtube_upload import QuotaExceededError, VideoMetadata, needs_ai_disclosure, synthetic_media_description, upload_video, upload_thumbnail
 import hf_coverage
 
 HERE = ROOT / "output/cl_staging/long"
@@ -171,12 +171,25 @@ def _legacy_parts(media_credits: list, compact: bool = False, tail_note: bool = 
 AI_MEDIA_DIRS = ("output/cl_staging/long/research/ai_media/", "output/cl_staging/grokbot/")
 
 
-def ai_media_missing_flag(row: dict) -> bool:
-    """Plan dùng ảnh/clip local từ kho AI (kể cả trong `cuts`) mà chưa khai `ai_faces` -> upload_long dừng (28/11)."""
-    if "ai_faces" in row:
-        return False
+AI_FLAGS = {   # khoá plan phải khai rõ true/false khi plan dùng ảnh/clip AI (YouTube Help answer/14328491)
+    "ai_faces": "ảnh có mặt người/nhân vật thì đặt true, không thì false",
+    "ai_realistic": "cảnh AI trông như thật về người, sự kiện, địa điểm có thật (phỏng dựng lịch sử, hiện trường) "
+                    "hoặc nhạc AI thì đặt true; tranh/minh hoạ rõ ràng không thật thì false",
+}
+
+
+def ai_media_missing_flags(row: dict) -> list[str]:
+    """Plan dùng ảnh/clip local từ kho AI (kể cả trong `cuts`) mà chưa khai đủ `ai_faces` + `ai_realistic` -> trả các
+    khoá còn thiếu; upload_long dừng (28/11 cho ai_faces, 07/12 thêm ai_realistic). Phải là true/false thật:
+    null hay chuỗi không tính là đã khai."""
     blob = json.dumps(row.get("media") or {}, ensure_ascii=False)
-    return any(d in blob for d in AI_MEDIA_DIRS)
+    if not any(d in blob for d in AI_MEDIA_DIRS):
+        return []
+    return [k for k in AI_FLAGS if not isinstance(row.get(k), bool)]
+
+
+def ai_media_missing_flag(row: dict) -> bool:
+    return bool(ai_media_missing_flags(row))
 
 
 def description(row: dict) -> str:
@@ -199,10 +212,10 @@ def description(row: dict) -> str:
         parts.append(c)
     parts.append(music_line(row))
     parts.append(seo.get("hashtags") or ch["hashtags"])
-    out = synthetic_media_description("\n\n".join(parts), row.get("ai_faces") is True)
+    out = synthetic_media_description("\n\n".join(parts), row.get("ai_faces") is True, row.get("ai_realistic") is True)
     if len(out.encode("utf-8")) > 5000 and c:      # thử bản ghi nguồn gọn trước khi dừng
         parts[parts.index(c)] = credits(row["id"], compact=True)
-        out = synthetic_media_description("\n\n".join(parts), row.get("ai_faces") is True)
+        out = synthetic_media_description("\n\n".join(parts), row.get("ai_faces") is True, row.get("ai_realistic") is True)
     if len(out.encode("utf-8")) > 5000:
         raise SystemExit(f"Mô tả {row['id']} dài {len(out.encode('utf-8'))} byte > 5000 -- rút gọn seo.summary/credits")
     return out
@@ -297,9 +310,12 @@ def main() -> int:
         if len(r["title"]) > 100 or "<" in r["title"] or ">" in r["title"]:   # YouTube: <= 100 ký tự, không < >
             raise SystemExit(f"Tiêu đề {r['id']} dài {len(r['title'])} ký tự (> 100) hoặc có < > -- rút gọn")
         desc = description(r)
-        if ai_media_missing_flag(r):
+        ai_missing = ai_media_missing_flags(r)
+        if ai_missing:
             # 28/11: 1960/1958 lên kênh thiếu nhãn nội dung AI vì đây chỉ là lời nhắc -> nay chặn.
-            print(f"  (dừng) {r['id']} có ảnh/clip từ kho AI mà chưa khai \"ai_faces\" -- ảnh có mặt người/nhân vật thì đặt true, không thì false"); continue
+            # 07/12: thêm ai_realistic (cảnh AI như thật về người/sự kiện/địa điểm có thật, nhạc AI) -- cũng phải khai rõ.
+            print(f"  (dừng) {r['id']} có ảnh/clip từ kho AI mà chưa khai "
+                  + "; ".join(f'"{k}" -- {AI_FLAGS[k]}' for k in ai_missing)); continue
         # 28/11: cổng QA sau render (khung trống, visual rác, Lead đã xem tờ khung) phải duyệt đúng bản mp4 này.
         sys.path.insert(0, str(ROOT))
         from tools.long.qa_gate import upload_block_reason  # noqa: PLC0415
@@ -308,6 +324,7 @@ def main() -> int:
             print(f"  (dừng) {r['id']} -- {qa_reason}"); continue
         if qa_reason:
             print(f"       BỎ QUA cổng QA cho {r['id']}: {args.qa_skip} ({qa_reason})")
+        gates = {"qa": {"blocked_reason": qa_reason, "skipped_with": args.qa_skip if qa_reason else None}}
         # #672: phải có dòng dự đoán (views_7d + ngày chấm) trước khi đăng; thiếu thì dừng và in dòng mẫu.
         try:
             pred_check = str(datetime.fromisoformat(str(r["day"])[:10]).date() + timedelta(days=7))
@@ -325,6 +342,8 @@ def main() -> int:
             print(f"       seo {i['level']} {i['code']}: {i['message']}")
         if any(i["level"] == "ERROR" for i in seo) and not args.seo_ok:
             print(f"  (dừng) {r['id']} -- seo_check báo ERROR; sửa plan hoặc chạy lại với --seo-ok"); continue
+        gates["seo"] = {"issues": seo, "seo_ok_flag": bool(args.seo_ok)}
+        gates["prediction"] = {"skipped_with": no_prediction}
         print(f'{"ĐĂNG " if args.confirm else "[DRY]"} {publish_at} | {mp4.stat().st_size/1e6:5.1f}MB | {r["title"]}')
         if args.playlist:
             targets = playlist_targets(r)
@@ -336,7 +355,7 @@ def main() -> int:
             continue
         meta = VideoMetadata(title=r["title"], description=desc, tags=r["tags"], category_id="22",
                              privacy_status="private", publish_at=publish_at, language="vi",
-                             contains_synthetic_media=True if r.get("ai_faces") is True else None)
+                             contains_synthetic_media=True if needs_ai_disclosure(r) else None)
         try:
             vid = upload_video(str(mp4), meta, creds)["id"]
         except QuotaExceededError:
@@ -345,6 +364,18 @@ def main() -> int:
         ledger[r["id"]] = vid
         LEDGER.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"   -> https://youtu.be/{vid}", flush=True)
+        # 07/12: hồ sơ dấu vết sáng tạo (answer/1311392, bằng chứng khi kháng nghị). Lỗi chỉ in, không chặn.
+        try:
+            from tools.ops import creative_record  # noqa: PLC0415
+            rec = creative_record.write_safe(
+                PREDICTIONS.parent / "creative", r, vid, channel=str(r["series"]), publish_at=publish_at, plan_dir=HERE,
+                gates=gates, disclosure={"ai_faces": r.get("ai_faces"), "ai_realistic": r.get("ai_realistic"),
+                                         "contains_synthetic_media": needs_ai_disclosure(r)},
+                log=lambda m: print(f"   !! {m}"))
+            if rec:
+                print(f"   -> hồ sơ sáng tạo: {rec}")
+        except Exception as e:  # noqa: BLE001 -- video đã lên và đã vào sổ
+            print(f"   !! ghi hồ sơ sáng tạo lỗi: {str(e)[:200]}")
         try:
             if prediction_gate.record_video_id(r["id"], vid, PREDICTIONS):
                 print("   -> đã ghi video_id vào dòng dự đoán")
