@@ -51,7 +51,7 @@ KỊCH TÍNH VÀ NHỊP CẢM XÚC (đây là thứ giữ người nghe, quan tr
 
 GIỌNG NGHỆ THUẬT, KHÔNG RÀO ĐÓN
 • Không nói về chính video: không "nghe hết bài này", "trong video này", "cuối bài bạn sẽ…", "hãy cùng tìm hiểu".
-• FS: không mở chương bằng lời rào đón. Luận giải theo niềm tin của người kể; “tham khảo” chỉ xuất hiện một lần ở cuối bài, khép bằng tinh thần “Nhân định thắng Thiên, con người mới là gốc”. BUD: nhẹ nhàng, nhân văn, tự tại; kể chuyện thấm, không giảng khô. CL: đưa người nghe vào giữa cảnh, nhân vật quyết định rồi trả giá; nguồn vênh thì nói một lần đúng chỗ, cảnh dựng lại báo một lần bằng câu dẫn tự nhiên, không rào đầu chương. MIM: kể như phim thảm hoạ có đồng hồ đếm ngược; kỹ thuật hiện ra đúng lúc câu chuyện cần, bằng hình ảnh đời thường. CK: kể qua một người và số tiền cụ thể, có nỗi sợ, cám dỗ và cú lật; "không phải khuyến nghị đầu tư" chỉ một lần, ở cuối bài.
+• FS, BUD: không dựng nhân vật giả định; "nhân vật" trong khuôn này là chính người nghe (ngôi "bạn"), hoặc người thật / người trong kinh có trong DỮ KIỆN. FS: không mở chương bằng lời rào đón. Luận giải theo niềm tin của người kể; “tham khảo” chỉ xuất hiện một lần ở cuối bài, khép bằng tinh thần “Nhân định thắng Thiên, con người mới là gốc”. BUD: nhẹ nhàng, nhân văn, tự tại; kể chuyện thấm, không giảng khô. CL: đưa người nghe vào giữa cảnh, nhân vật quyết định rồi trả giá; nguồn vênh thì nói một lần đúng chỗ, cảnh dựng lại báo một lần bằng câu dẫn tự nhiên, không rào đầu chương. MIM: kể như phim thảm hoạ có đồng hồ đếm ngược; kỹ thuật hiện ra đúng lúc câu chuyện cần, bằng hình ảnh đời thường. CK: kể qua một người và số tiền cụ thể, có nỗi sợ, cám dỗ và cú lật; "không phải khuyến nghị đầu tư" chỉ một lần, ở cuối bài.
 • Không kết bằng lời khuyên chung chung kiểu "hãy tỉnh táo", "điều quan trọng là bản thân". Kết bằng một hình ảnh hoặc một câu khiến người nghe phải nghĩ tiếp.
 
 CẤU TRÚC KỊCH BẢN
@@ -60,7 +60,7 @@ CẤU TRÚC KỊCH BẢN
 • Giữa bài có ít nhất hai chỗ "kéo lại": gợi lại câu hỏi treo ở đầu qua chính câu chuyện (nhân vật đến gần hơn một bước), rồi tung ra một điều bất ngờ (một chi tiết lật nghĩa, một câu hỏi mới) để người nghe không rời đi. Và một chỗ trả thật đáng giá ở khoảng nửa bài.
 • Gần cuối: chỗ mạnh nhất của bài, rồi gọi lại hình ảnh hoặc câu hỏi đầu bài, đóng vòng bằng một câu chốt có sức nặng. Không tóm tắt lại cả bài, không kêu gọi đăng ký chung chung.
 
-VÍ DỤ ĐỂ CẢM, KHÔNG CHÉP (đề tài giả định, chỉ để thấy cách làm; đừng dùng lại chữ, đừng dùng lại cấu trúc)
+VÍ DỤ ĐỂ CẢM, KHÔNG CHÉP (đề tài giả định, chỉ để thấy cách làm; đừng dùng lại chữ, đừng dùng lại cấu trúc; FS, BUD không lấy "ông", "người chủ", "hai người" trong ví dụ làm nhân vật, đổi sang "bạn")
 • Mở bằng nghịch lý + hứa: "Ngôi nhà ấy đúng mọi quy tắc, vậy mà ba đời chủ liền thất bát. Người chủ thứ tư dọn vào với một câu hỏi duy nhất: rốt cuộc, quy tắc nào đã bị bỏ sót?" 
 • Nối "nhưng/vì vậy": "Ông bán nhà để chạy nợ. Nhưng người mua lại là chính người ông từng giúp. Vì vậy, món nợ ông tưởng đã trả xong mới bắt đầu."
 • Kéo lại giữa bài (re-hook): "Ta đã đi được nửa đường. Bạn còn nhớ câu hỏi đầu bài chứ? Đến giờ ta mới chỉ biết nó không phải chuyện hướng nhà. Còn thứ thật sự gây ra nó, ta sắp gặp, và nó nằm ở nơi không ai nhìn."

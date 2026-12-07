@@ -42,9 +42,9 @@ DEFAULT_CONTINUE = ("Viết tiếp ngay từ câu cuối bạn vừa viết, cù
 
 # Cách triển khai riêng từng kênh (kenh_luat.md), mô tả 2 dòng theo mẫu của 6 cách gốc.
 EXTRA = {
-    "HAI_NGUOI_CUNG_TUOI": "Hai người cùng tuổi nhưng hoàn cảnh khác nhau; dùng dữ kiện để lý giải chỗ khác; nhân vật là ví dụ giả định, nói rõ.",
+    "HAI_NGUOI_CUNG_TUOI": "Bạn và một người thật cùng tuổi có nguồn trong dữ kiện (đã mất, năm sinh rõ), hoặc hai lựa chọn của chính bạn; dùng dữ kiện để lý giải chỗ khác; không dựng người hư cấu.",
     "KIEM_TRA_TRUOC_QUYET_DINH": "Người nghe sắp chốt một việc; mỗi lớp là một thứ cần tự kiểm trước khi tin nhãn truyền thống.",
-    "CAU_CHUYEN_DOI_NGUOI": "Một người (trong kinh hoặc nhân vật giả định nói rõ) đi qua một cơ cực; lời dạy chỉ xuất hiện đúng lúc người ấy cần, không đọc trước.",
+    "CAU_CHUYEN_DOI_NGUOI": "Một người có trong kinh hoặc Jātaka (kèm số hiệu kinh trong dữ kiện) đi qua một cơ cực; lời dạy chỉ xuất hiện đúng lúc người ấy cần, không đọc trước; không dựng người hư cấu.",
     "HAI_CAU_CHUYEN_SOI_NHAU": "Kể một câu chuyện trong kinh, rồi một cảnh đời thường hôm nay, để cảnh sau làm sáng nghĩa cảnh trước; nối bằng \"nhưng\" hoặc \"vì vậy\".",
     "CAI_GIA_TUNG_BUOC": "Mỗi đoạn là một quyết định và một thứ nhân vật mất đi; nối bằng \"nhưng\" và \"vì vậy\".",
     "HAI_PHIA": "Kể song song kẻ gây án và người truy tìm rồi cho hai mạch gặp nhau.",
@@ -66,6 +66,9 @@ CACH_KENH = {
             "DIEU_TRA", "CAI_GIA_AN", "LAT_NGUOC_NIEM_TIN", "DONG_HO_DEM_NGUOC"],
     "CK": ["HOI_DAP", "NGHICH_LY", "VONG_MO", "VAT_XUYEN_SUOT", "MOT_NGUOI_MOT_QUYET_DINH",
            "CAI_GIA_AN", "LAT_NGUOC_NIEM_TIN", "HAI_TUONG_LAI", "THAY_KE_CA"],
+    # VSD (Văn Sử Địa, Short): chỉ dùng cho sổ xoay cách kể `tools/long/cach_ledger.py`, không có khuôn Long v3.
+    "VSD": ["THOI_GIAN", "VAT_XUYEN_SUOT", "NGHICH_LY", "HOI_DAP", "VONG_MO", "LAT_NGUOC_NIEM_TIN", "DIEU_TRA",
+            "LOI_THACH", "GIAI_MA_CAU_XUA"],
 }
 
 
@@ -130,6 +133,13 @@ def pick_cach(channel: str, rotation: dict, override: str | None = None, rng: ra
     recent = set(r.get("recent") or []) | {r.get("last")}
     opts = [c for c in pool if c not in recent] or [c for c in pool if c != r.get("last")] or pool
     return (rng or random).choice(opts)
+
+
+def record_cach(rotation: dict, channel: str, cach: str, slug: str) -> dict:
+    """Ghi cách chính vừa dùng vào sổ xoay (giữ RECENT_N cách gần nhất của kênh); trả lại `rotation`."""
+    recent = [cach] + [c for c in (rotation.get(channel) or {}).get("recent") or [] if c != cach]
+    rotation[channel] = {"last": cach, "recent": recent[:RECENT_N], "slug": slug, "date": dt.date.today().isoformat()}
+    return rotation
 
 
 def cach_text(main: str, loai: str, channel: str, rng: random.Random) -> tuple[str, list[str]]:
@@ -443,9 +453,7 @@ def main() -> int:
         return 0
     if not resume:
         st = {"chat": "", "parts": [], "cach": main_cach, "cach_used": used, "loai": a.loai}
-        recent = [main_cach] + [c for c in (rot.get(ch) or {}).get("recent") or [] if c != main_cach]
-        rot[ch] = {"last": main_cach, "recent": recent[:RECENT_N], "slug": a.slug, "date": dt.date.today().isoformat()}
-        save_json(ROTATION, rot)
+        save_json(ROTATION, record_cach(rot, ch, main_cach, a.slug))
     st["_root"] = root_st
     root_st["v3"] = st
     sd.mkdir(parents=True, exist_ok=True)
