@@ -367,6 +367,16 @@ def shotlist_gate_warnings(row: dict, data_root: Path | None = None) -> list[tup
         return []
 
 
+def khuon_lap_warnings(row: dict, data_root: Path | None = None) -> list[tuple[str, str]]:
+    """PO 07/12: `cau_khuon_lap` — câu (≥ 8 tiếng) gần nguyên văn ở ≥ 2 trong 5 plan gần nhất cùng series, và câu mở
+    lặp câu mở của một plan gần đây. Chỉ cho Long mới, cần `series` và thư mục plan; không có plan gần đây -> rỗng."""
+    try:
+        from tools.long import anti_repeat as AR
+        return AR.khuon_lap(row, data_root)
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def visual_junk_warnings(row: dict) -> list[tuple[str, str]]:
     """PO 28/11: thẻ dựng từ nửa câu, timeline một chấm, visual đè tiêu đề chương."""
     script = [str(x) for x in (row.get("script") or [])]
@@ -1022,6 +1032,8 @@ def lint(row: dict, plan_path: Path | None = None, kind: str = "standard", rate:
     for code, msg in visual_junk_warnings(row):
         add(WARN, code, msg)
     for code, msg in shotlist_gate_warnings(row, Path(plan_path).parent if plan_path else None):
+        add(WARN, code, msg)
+    for code, msg in khuon_lap_warnings(row, Path(plan_path).parent if plan_path else None):
         add(WARN, code, msg)
 
     from library.tools.visual_schema import visual_empty, visual_ready

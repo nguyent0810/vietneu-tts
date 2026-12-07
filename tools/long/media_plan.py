@@ -3127,9 +3127,22 @@ def cmd_shotlist(pid: str, write: bool) -> int:
     return 1 if errs else 0
 
 
+def opening_repeat_problems(pid: str, row: dict) -> list[str]:
+    """PO 07/12: Long MỚI mở trùng chữ ký cảnh mở với bài gần cùng kênh (sổ cái hình) -> chặn ở `check`.
+    Tập cũ (`library/long_legacy_ids.json` hoặc `day` < 2026-12-08) bỏ qua; plan ghi `opening_repeat_ok` thì cho qua."""
+    try:
+        from tools.long import anti_repeat as AR, shotlist as S, visual_ledger as VL
+        script = [str(x) for x in (row.get("script") or [])]
+        av = VL.avoid(str(row.get("series") or "fs"), exclude=pid, day=row.get("day"))
+        msg = AR.opening_repeat(row, S.opening_signature(script), av) if av.get("ids") else None
+    except Exception:  # noqa: BLE001  (không có sổ cái / sổ hỏng: không chặn)
+        return []
+    return [msg] if msg else []
+
+
 def cmd_check(pid: str, write: bool) -> int:
     _, row = load(pid)
-    bad = problems(pid, row)
+    bad = problems(pid, row) + opening_repeat_problems(pid, row)
     for x in bad:
         print(f"  !! {x}")
     try:   # PR1: chỉ IN bảng vai (cảnh báo), không chặn; lỗi shotlist không làm hỏng check.

@@ -27,7 +27,7 @@ KỂ CHO TAI:
 - 40 giây đầu quyết định người xem ở lại (#536): câu 1–2 là điều gây sốc, nghịch lý hoặc cái giá lớn nhất lấy từ bảng dữ kiện, đặt thành cảnh cụ thể; không mở bằng bối cảnh dẫn nhập hay lời chào. Trước giây 40 người nghe phải biết ai đang lo, lo mất gì.
 - Sau một câu trừu tượng hoặc dày từ Hán Việt (Thái Tuế, Hình, Phá, nạp âm, Tam Tai, Niết Bàn…), cho ngay một câu cảnh (nơi chốn, âm thanh, đồ vật, cơ thể) rồi mới sang ý mới. Không cấm từ Hán Việt.
 - Nghe một lần là hiểu: chuyển nhân vật, thời điểm hay khái niệm thì gọi tên rõ, không để đại từ lửng; không viết "như bạn thấy trên màn hình".
-- Có con số thì nói luôn nó nghĩa là gì với người nghe; ví dụ do bạn đặt ra phải nói rõ là ví dụ giả định.
+- Có con số thì nói luôn nó nghĩa là gì với người nghe; ví dụ do bạn đặt ra phải nói rõ là ví dụ giả định, và từ 07/12/2026 không gắn ví dụ vào một người có tên do bạn đặt.
 - Giữa chương có thể có MỘT câu phản tư buộc vào cảnh vừa kể, rồi câu sau quay lại việc; không thành đoạn, không đặt cuối chương, không răn dạy.
 - <FS: người nghe cần câu trả lời sơ bộ sớm (trong hai câu đầu mỗi chương), phần sau giải thích vì sao, có nơi tính khác ra sao, áp dụng thế nào | BUD: phần mở chỉ cho thấy ai đang gặp chuyện và mất gì; lời đáp để dành cho chương sở hữu nó>.
 - Kết video bằng câu trả lời cho câu hỏi đã mở ở đầu, có thể quay lại hình ảnh mở đầu; không tóm tắt cả video, không kêu gọi đăng ký chung chung.
@@ -61,8 +61,8 @@ Khung lời: <FS: giọng thầy uyên thâm, luận theo sách xưa; "có nơi�
 - Trong 30 giây đầu: <vd "nếu bạn sinh năm 1991, tức tuổi Tân Mùi, phép chia ấy là của bạn">
 - FS: KHÔNG có câu rào bắt buộc; nếu muốn nhắc "tham khảo" thì chỉ một lần ở cuối bài, theo tinh thần "Nhân định thắng Thiên, con người mới là gốc" (#555)
 
-=== NHÂN VẬT (phỏng dựng, không phải người thật) ===
-<ai, quan hệ, mỗi người có mặt ở cảnh nào>
+=== NHÂN VẬT ===
+<từ 07/12/2026: người nghe, ngôi "bạn"; nếu có người thì FS là người thật có nguồn (đã mất, năm sinh rõ), BUD là người trong kinh kèm số hiệu, ghi nguồn từng người. Khối "NHÂN VẬT (phỏng dựng, không phải người thật): ai, quan hệ, mỗi người có mặt ở cảnh nào" chỉ áp dụng bài viết trước 07/12>
 
 === BẢNG DỮ KIỆN (chỉ dùng số và ý trong đây) ===
 <số sinh bằng code, mỗi dòng một dữ kiện, kèm nhãn [dân gian]/[code]/[kinh …]>

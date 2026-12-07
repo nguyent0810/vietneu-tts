@@ -1,16 +1,16 @@
 # Nghiên cứu kỹ thuật hook và giữ mạch cho Long lời đọc (prompt v3)
 
-Mức tin cậy: nguồn ngoài là blog/khoá học của người làm YouTube, chủ yếu là kinh nghiệm, KHÔNG phải đo lường; chỉ lấy ý chung các nguồn đồng ý. Bằng chứng đáng tin nhất là số đo nội bộ (cuối file). Ví dụ tiếng Việt đều là đề tài giả định, để cảm nhịp, không phải lời cần chép.
+Mức tin cậy: nguồn ngoài là blog/khoá học của người làm YouTube, chủ yếu là kinh nghiệm, KHÔNG phải đo lường; chỉ lấy ý chung các nguồn đồng ý. Bằng chứng đáng tin nhất là số đo nội bộ (cuối file). Ví dụ tiếng Việt đều là đề tài giả định, để cảm nhịp, không phải lời cần chép. Từ 07/12/2026 FS/BUD không dùng nhân vật giả định (kenh_luat.md): ví dụ FS/BUD ở mục 1–2 đã đổi sang ngôi "bạn"; "ông", "bà", "anh" trong các ví dụ còn lại là mẫu cũ, chỉ áp dụng bài trước 07/12, viết mới thì đổi sang "bạn" hoặc người thật / người trong kinh có nguồn.
 
 ## 1. Mở bằng nghịch lý (hook 15–40 giây đầu)
 Hai sự thật nghe như không thể cùng đúng, đặt bằng người cụ thể, dừng ở câu hỏi chưa trả. Người nghe biết ai gặp chuyện, mất gì, vì sao khó hiểu.
-- FS: "Hai người cùng sinh năm 1982, cùng tuổi Tuất, cùng đứng trước một căn hộ. Một người ký, ba năm sau yên ổn. Người kia ký, và mất ngủ suốt. Điều gì khác nhau, khi tờ giấy khai sinh giống hệt?"
+- FS: "Bạn sinh năm 1982, tuổi Tuất, và đang đứng trước một căn hộ với hai lối: ký tháng này, hay chờ qua Tết. Cùng một tuổi, cùng một tờ giấy khai sinh, vì sao hai lối ấy lại dẫn tới hai năm khác hẳn nhau?"
 - BUD: "Người mẹ ấy đã gõ cửa mười nhà, xin một hạt cải mà không có ai từng mất người thân. Không nhà nào có. Vậy vì sao bà quay về, lại nhẹ lòng hơn lúc đi?" (đề tài giả định kể lại; nếu dùng truyện kinh thì phải có kinh trong dữ kiện.)
 
 ## 2. Hook rồi cầu nối (đoạn sau hook quyết định)
 Nguồn ngoài nói hook không đủ, đoạn nối ngay sau mới quyết định người nghe đến được phần trả. Làm: sau hook cho ngay một cảnh hoặc một câu trả lời sơ bộ, KHÔNG nói "video này sẽ...". Nội bộ: mọi câu meta lộ trình làm rơi 17–52 điểm (B5, F6, F1, F3, B3).
-- FS: "Chiều nay anh Minh ngồi bên bản vẽ, cây bút để hờ ở mép giấy. Anh chưa ký. Vì có một câu người quen nhắn mà anh không dứt ra được."
-- BUD: "Cô ngồi trước chén trà đã nguội. Đêm qua cô nói một câu với mẹ mà không rút lại được."
+- FS: "Chiều nay bạn ngồi bên bản vẽ, cây bút để hờ ở mép giấy. Bạn chưa ký. Vì có một câu người quen nhắn mà bạn không dứt ra được."
+- BUD: "Bạn ngồi trước chén trà đã nguội. Đêm qua bạn nói một câu với mẹ mà không rút lại được."
 
 ## 3. Hứa và trả (reward)
 Hứa một thứ CỤ THỂ ở đầu, trả đúng thứ đó (một chỗ trả đáng giá khoảng nửa bài, thêm chỗ mạnh nhất gần cuối). Không hứa mơ hồ, không đổi lời hứa. Nội bộ: skill long-script đã đặt phần thưởng ở 50% và cảnh mạnh ở 75%.
