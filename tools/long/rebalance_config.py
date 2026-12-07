@@ -215,9 +215,13 @@ LIBRARY_MAX_PER_EPISODE = 1       # một ảnh kho chỉ gắn một lần tron
 LIBRARY_PHASH_NEAR = 8            # pHash (assets.image_phash) ≤ 8 bit so với ảnh đã có của tập / ảnh kho đã chọn -> bỏ
 LIBRARY_MIN_W = 1600              # ảnh kho nhỏ hơn phóng lên 1920 bị mềm
 LIBRARY_MIN_ASPECT = 1.3          # chỉ ảnh ngang (ảnh 9:16 của short không vào Long)
-LIBRARY_AI_ONLY = True            # True: chỉ ảnh `ai_generated` (không cần ghi công). False: thêm ảnh PD/CC0 trong kho;
-#                                   ảnh cần ghi công (CC BY, Pexels...) KHÔNG đi đường này (đường cộng đồng lo bằng chứng + credit)
-LIBRARY_FREE_LICENSES = ("PD", "CC0")
+LIBRARY_AI_ONLY = False           # True: chỉ ảnh `ai_generated`. False (PO 07/12): thêm ảnh trong kho có giấy phép không bắt
+#                                   ghi công (LIBRARY_FREE_LICENSES: PD, CC0, giấy phép Pexels). Ảnh cần ghi công (CC BY, CC BY-SA,
+#                                   không rõ giấy phép) vẫn KHÔNG đi đường này (đường cộng đồng lo bằng chứng + credit)
+LIBRARY_FREE_LICENSES = ("PD", "CC0", "PEXELS LICENSE")   # so không phân biệt hoa thường với assets.license_family
+# Tập lai (PO 07/12): plan ghi `"ancient_lines": [[từ, tới], ...]` (số câu 1-based, gồm cả hai đầu) = các đoạn kể truyện kinh
+# ở thế giới Ấn Độ cổ trong một tập bối cảnh hiện đại (vd Đêm nghe: phòng ngủ của bạn + rừng thời Đức Phật). Beat nằm trong
+# đoạn ấy lấy ảnh kho theo luật bud_ancient (nhận ảnh thế giới cổ, loại đồ/phố hiện đại); beat ngoài đoạn giữ luật của tập.
 LIBRARY_COMMON_SHARE = .15        # từ khoá có ở > 15 % ảnh kho (và > LIBRARY_COMMON_MIN ảnh) = chữ khuôn prompt, không tính
 LIBRARY_COMMON_MIN = 6
 LIBRARY_IDF_MIN = 1.5             # trọng số tối thiểu của một từ nội dung khớp (×2 cho từ khoá chủ thể = vừa đủ ngưỡng)

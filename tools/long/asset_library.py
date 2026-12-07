@@ -249,8 +249,8 @@ def _licence_ok(rec: dict) -> bool:
         return True
     if RC.LIBRARY_AI_ONLY:
         return False
-    fam = assets_mod().license_family(str((rec.get("license") or {}).get("type") or ""))
-    return fam in RC.LIBRARY_FREE_LICENSES
+    fam = assets_mod().license_family(str((rec.get("license") or {}).get("type") or "")).strip().upper()
+    return bool(fam) and fam in {x.upper() for x in RC.LIBRARY_FREE_LICENSES}
 
 
 def _from_episode(rec: dict, pid: str) -> bool:
@@ -271,7 +271,7 @@ def reject_reason(rec: dict, profile: str, pid: str = "") -> str | None:
     if w < RC.LIBRARY_MIN_W or h <= 0 or w / h < RC.LIBRARY_MIN_ASPECT:
         return f"cỡ {w}x{h} (cần ngang ≥ {RC.LIBRARY_MIN_W})"
     if not _licence_ok(rec):
-        return "giấy phép (chỉ ảnh AI / PD-CC0)"
+        return "giấy phép (chỉ ảnh AI / không bắt ghi công)"
     if pid and _from_episode(rec, pid):
         return "ảnh của chính tập"
     paths = " ".join(str(p) for p in [rec.get("path"), *(rec.get("paths") or [])] if p).lower()
@@ -300,8 +300,10 @@ class Library:
     """Bộ tìm ảnh kho cho MỘT tập. Dựng một lần mỗi lượt rebalance/fill; `pick` tất định theo (lời, prompt, taken)."""
 
     def __init__(self, pid: str, profile: str, *, root: Path | None = None, manifest: Path | None = None,
-                 today: date | None = None, episode_dir: Path | None = None):
+                 today: date | None = None, episode_dir: Path | None = None, ancient_lines=None):
         self.pid, self.profile, self.root = pid, profile, Path(root or ROOT)
+        # tập lai (RC: `ancient_lines`): chỉ tập BUD bối cảnh hiện đại mới cần; tập bud_ancient / FS bỏ qua khoá này
+        self.ancient = parse_ancient_lines(ancient_lines) if profile == "bud" else []
         self.channel = channel_of(profile)
         self.manifest = Path(manifest) if manifest else manifest_path(self.root)
         self.episode_dir = episode_dir or self.root / AI_MEDIA_REL / key_of(pid)
@@ -319,6 +321,10 @@ class Library:
         for rec in found:   # thứ tự find_assets: kênh trước, rồi chung
             self._known.setdefault(str(rec.get("asset_id")), rec)
             why = reject_reason(rec, profile, pid)
+            why_old = reject_reason(rec, "bud_ancient", pid) if self.ancient else why
+            worlds = {"main": why is None, "ancient": why_old is None}
+            if why and not why_old:
+                why = None   # chỉ hợp đoạn truyện cổ: vào pool, pick lọc theo câu
             f = record_file(self.root, rec) if not why else None
             if not why and f is None:
                 why = "file không còn trên máy"
@@ -334,7 +340,7 @@ class Library:
                 grams |= _fold_bigrams(toks)
             self.pool.append({"rec": rec, "file": f, "en": _en_text(text), "vi": _vi_bigrams(rec.get("prompt") or ""),
                               "subj": _en_text(_subject(rec)), "concepts": set(beat_keywords(rec.get("prompt") or "", profile)),
-                              "tag2": grams, "kenh": rec.get("hang_pham_vi") == "kenh",
+                              "tag2": grams, "kenh": rec.get("hang_pham_vi") == "kenh", "worlds": worlds,
                               "roles": {t[4:].upper() for t in tags.get("core") or [] if str(t).startswith("vai_")}})
         self.n = len(self.pool)
         self._df: dict[tuple[str, str], int] = {}
@@ -423,7 +429,8 @@ class Library:
 
     def pick(self, beat: dict, text: str, prompt: str = "", taken=frozenset()) -> dict | None:
         """Ảnh kho khớp nhất chưa lấy trong tập và không gần trùng (pHash) ảnh đã có của tập / ảnh kho đã lấy."""
-        ranked = self.rank(text, prompt, str(beat.get("role") or ""))
+        world = self.world_of(beat)
+        ranked = [r for r in self.rank(text, prompt, str(beat.get("role") or "")) if r["_c"]["worlds"].get(world, True)]
         if not ranked:
             return None
         taken_hashes = [self.asset_hash(a) for a in sorted(taken)]   # kể cả ảnh đã gắn mà nay không còn trong pool
@@ -440,19 +447,40 @@ class Library:
         self.phash.save()
         return None
 
+    def world_of(self, beat: dict) -> str:
+        """"ancient" khi câu đầu của beat nằm trong một đoạn `ancient_lines` của tập lai, còn lại "main"."""
+        lines = [int(n) for n in beat.get("lines") or [] if str(n).isdigit()]
+        return "ancient" if lines and any(a <= lines[0] <= b for a, b in self.ancient) else "main"
+
     def get(self, asset_id: str) -> dict | None:
         """Ứng viên hợp lệ theo asset_id (fill gắn đúng ảnh rebalance đã chọn; ảnh bị loại từ đó tới giờ -> None)."""
         return next((c for c in self.pool if c["rec"]["asset_id"] == asset_id), None)
 
 
-def open_library(pid: str, profile: str, *, root: Path | None = None, today: date | None = None) -> Library | None:
+def parse_ancient_lines(spec) -> list[tuple[int, int]]:
+    """`ancient_lines` của plan -> [(từ, tới)] đã kiểm. Nhận [[a, b], ...] hoặc [a, b] lẻ; sai dạng thì ValueError (library_for in lỗi, lượt đó không dùng kho)."""
+    if not spec:
+        return []
+    if isinstance(spec, (list, tuple)) and len(spec) == 2 and all(isinstance(x, int) for x in spec):
+        spec = [spec]
+    out = []
+    for r in spec:
+        if (not isinstance(r, (list, tuple)) or len(r) != 2 or not all(isinstance(x, int) and not isinstance(x, bool) for x in r)
+                or r[0] < 1 or r[1] < r[0]):
+            raise ValueError(f"ancient_lines sai dạng: {r!r} (cần [từ, tới], số câu 1-based, từ ≤ tới)")
+        out.append((r[0], r[1]))
+    return sorted(out)
+
+
+def open_library(pid: str, profile: str, *, root: Path | None = None, today: date | None = None,
+                 ancient_lines=None) -> Library | None:
     """None khi tắt cờ, không có manifest, hoặc kho không còn ảnh hợp lệ cho kênh."""
     if not RC.LIBRARY_SOURCE:
         return None
     root = Path(root or ROOT)
     if not manifest_path(root).is_file():
         return None
-    lib = Library(pid, profile, root=root, today=today)
+    lib = Library(pid, profile, root=root, today=today, ancient_lines=ancient_lines)
     return lib if lib.pool else None
 
 

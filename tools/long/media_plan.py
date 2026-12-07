@@ -663,15 +663,16 @@ NO_LIBRARY = False       # `rebalance --no-library`: lượt này không tra kho
 PLACE_LIBRARY = True     # fill chép ảnh kho vào ai_media/<key>/lib_<asset_id> (cmd_fill không --write -> False, chỉ in)
 
 
-def library_for(pid: str, profile: str):
-    """Bộ tìm ảnh kho của tập, hoặc None (tắt cờ, không manifest, kho không có ảnh hợp kênh). Lỗi đọc kho không chặn cân lại."""
+def library_for(pid: str, profile: str, ancient_lines=None):
+    """Bộ tìm ảnh kho của tập, hoặc None (tắt cờ, không manifest, kho không có ảnh hợp kênh). Lỗi đọc kho không chặn cân lại.
+    `ancient_lines` (khoá plan, tập lai): đoạn câu kể truyện cổ lấy ảnh kho theo luật bud_ancient (RC, asset_library)."""
     if NO_LIBRARY or not RC.LIBRARY_SOURCE:
         return None
     try:
         if LIBRARY is not None:
-            return LIBRARY(pid, profile)
+            return LIBRARY(pid, profile, **({"ancient_lines": ancient_lines} if ancient_lines else {}))
         from tools.long import asset_library as AL
-        return AL.open_library(pid, profile, root=ROOT)
+        return AL.open_library(pid, profile, root=ROOT, ancient_lines=ancient_lines)
     except Exception as e:  # noqa: BLE001
         print(f"  ! đọc kho ảnh lỗi ({e}) -> lượt này không dùng nguồn kho")
         return None
@@ -1462,7 +1463,7 @@ class Realiser:
             return None
         from tools.long import asset_library as AL
         if self._lib is False:
-            self._lib = library_for(self.pid, self.profile)
+            self._lib = library_for(self.pid, self.profile, self.row.get("ancient_lines"))
         lib = self._lib
         c = lib.get(aid) if lib is not None else None
         if c is None:
@@ -2330,7 +2331,7 @@ def cmd_rebalance(pid: str, write: bool, ai_images: int | None = None, clips: in
     except ValueError as e:
         print(f"{pid}: {e}")
         return 2
-    lib = library_for(pid, profile)   # nguồn kho (PO 04/12): None -> cân lại y như trước
+    lib = library_for(pid, profile, row.get("ancient_lines"))   # nguồn kho (PO 04/12): None -> cân lại y như trước
     out = S.rebalance(sl, have=have_names(pid), capacity=cap, profile=profile, script=[str(x) for x in row.get("script") or []],
                       clips=clip_lines(row), keep=keep_realised(row, sl), promote=promote, priority=priority,
                       look=vibe_of(sl), frozen_lines=_frozen_lines(row) if vibe_of(sl) else None,

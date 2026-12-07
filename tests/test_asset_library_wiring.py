@@ -221,6 +221,8 @@ def test_loai_anh_da_dung_gan_day_ton_giao_khac_license_co_nho_chinh_tap(kho):
         rec(Path("/x"), "kenhkhac", "chung", BOWL, used=[{"video_id": "L_fs_y", "kenh": "fs", "ngay": "2026-12-01"}], make=False),
         rec(Path("/x"), "nhatho", "chung", "a porcelain bowl on the altar of a church, candles", make=False),
         rec(Path("/x"), "pexels", "chung", BOWL, ai=False, lic="Pexels License", make=False),
+        rec(Path("/x"), "ccbysa", "chung", BOWL, ai=False, lic="CC BY-SA 4.0", make=False),
+        rec(Path("/x"), "khongro", "chung", BOWL, ai=False, lic="unknown", make=False),
         rec(Path("/x"), "doc", "bud", BOWL, w=1080, h=1920, make=False),
         rec(Path("/x"), "nho", "bud", BOWL, w=1024, h=576, make=False),
         rec(Path("/x"), "cuatap", "bud", BOWL, rel=f"{REL}/ai_b007.png", make=False),
@@ -233,8 +235,9 @@ def test_loai_anh_da_dung_gan_day_ton_giao_khac_license_co_nho_chinh_tap(kho):
         if r["asset_id"] != "matfile":
             noise(root / r["path"], r["asset_id"])
     lib = lib_of(root)
-    assert {c["rec"]["asset_id"] for c in lib.pool} == {"ok", "cu", "kenhkhac"}
-    assert lib.rejected["giấy phép"] == 1 and lib.rejected["cỡ"] == 2 and lib.rejected["ảnh của chính tập"] == 2
+    # PO 07/12: ảnh không bắt ghi công (Pexels, PD, CC0) vào kho; CC BY-SA / không rõ giấy phép thì không
+    assert {c["rec"]["asset_id"] for c in lib.pool} == {"ok", "cu", "kenhkhac", "pexels"}
+    assert lib.rejected["giấy phép"] == 2 and lib.rejected["cỡ"] == 2 and lib.rejected["ảnh của chính tập"] == 2
     assert lib.rejected["từ cấm"] == 1 and lib.rejected["file không còn trên máy"] == 1
     assert {c["rec"]["asset_id"] for c in lib_of(root, "bud_ancient").pool} >= {"co"}       # thế giới cổ nhận ảnh cổ
     # thư viện chặn theo id
@@ -728,3 +731,31 @@ def test_visual_gates_tinh_nguon_kho(monkeypatch):
     got = VG.gates({"script": script, "media": {}}, sl)
     assert any(c == "nguon_run" and "library" in m for _, c, m in got), got
     assert not any(c == "nguon_lech" and "AI tĩnh" in m for _, c, m in got), got   # ai + reuse + library = 80 %
+
+
+CUP_OLD = "a clay cup on a stone ledge of an ancient Indian hermitage, oil lamp"
+CUP_NEW = "a clay cup on a bedside table in a quiet modern apartment bedroom, phone face down"
+
+
+def test_tap_lai_doan_truyen_co_lay_anh_co_ngoai_doan_giu_luat_hien_dai(kho):
+    """PO 07/12: Đêm nghe kể truyện kinh giữa cảnh phòng ngủ của bạn -> `ancient_lines` mở ảnh cổ đúng đoạn ấy."""
+    root = kho([rec(Path("/x"), "co", "bud", CUP_OLD, make=False), rec(Path("/x"), "moi", "bud", CUP_NEW, make=False)])
+    for aid in ("co", "moi"):
+        noise(root / f"output/cl_staging/grokbot/lo_kho/out/{aid}.png", aid)
+    text = "Chiếc chén đất nằm yên trên phiến đá."
+    thuong = lib_of(root)
+    assert {c["rec"]["asset_id"] for c in thuong.pool} == {"moi"}                       # tập hiện đại: như cũ
+    lai = AL.Library(PID, "bud", root=root, today=TODAY, ancient_lines=[[10, 20]])
+    assert {c["rec"]["asset_id"] for c in lai.pool} == {"co", "moi"}
+    assert lai.pick({"b": 1, "lines": [15], "role": "SYMBOL"}, text)["asset"] == "co"   # trong đoạn: ảnh cổ, không đồ hiện đại
+    assert lai.pick({"b": 2, "lines": [3], "role": "SYMBOL"}, text)["asset"] == "moi"   # ngoài đoạn: không ảnh cổ
+    assert lai.world_of({"lines": [20, 21]}) == "ancient" and lai.world_of({"lines": [21]}) == "main"
+    assert AL.Library(PID, "fs", root=root, today=TODAY, ancient_lines=[[1, 99]]).ancient == []   # chỉ tập BUD hiện đại
+
+
+def test_ancient_lines_sai_dang_bao_loi():
+    assert AL.parse_ancient_lines(None) == [] and AL.parse_ancient_lines([5, 9]) == [(5, 9)]
+    assert AL.parse_ancient_lines([[30, 40], [5, 9]]) == [(5, 9), (30, 40)]
+    for bad in ([[9, 5]], [[0, 3]], [["a", 3]], [[1, 2, 3]], [[True, 3]]):
+        with pytest.raises(ValueError):
+            AL.parse_ancient_lines(bad)
