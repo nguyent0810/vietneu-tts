@@ -12,6 +12,8 @@
   chunks_cache/brief/metrics_<kênh>.json                  hf_brief.collect: views/engagedViews cửa sổ 7 ngày
   output/cl_staging/{long,<kênh>}/uploaded.json           mã plan <-> video_id
   output/cl_staging/ops/predictions.jsonl                 dự đoán tới hạn chấm (chỉ liệt kê)
+  library/ypp_status.json                                 kênh nào đã vào YPP; kênh CHƯA vào thì in thêm mục "Soát trước YPP"
+  output/cl_staging/{long,<kênh>}/plan_*.json + uploaded.json + <kênh>/hidden_*.json   lời + sổ đăng cho mục soát đó
 Lấy bản xuất mới nhất có ngày <= --date, tính riêng từng kênh. Ghi <out>/<date>/scorecard.md (output/ ngoài git).
 
 Thiếu số nào thì ghi UNKNOWN, không đoán. Con số chính thức của YPP là bộ đếm ở Studio > Kiếm tiền:
@@ -22,8 +24,10 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import statistics
 import sys
+import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -42,6 +46,27 @@ BASE_MIN_VIEWS = 50           # video dưới mức này không tham gia tính m
 BASE_MIN_N = 5                # ít hơn chừng này video thì không có mốc -> UNKNOWN
 RATIO = 0.8
 PERIODS = ("7d", "28d", "90d", "365d", "lifetime")
+
+# Soát trước YPP (07/12/2026). Luật: YouTube Help answer/1311392 -- reused content: "Content that exclusively features
+# readings of other materials you did not originally create"; inauthentic: "Image slideshows, templated storylines, or
+# scrolling text with minimal or no narrative, commentary, or educational value". Giấy phép CC không miễn luật này.
+# Ngưỡng khởi điểm, chỉnh khi Lead đã soát tay vài chục bài.
+YPP_STATUS = ROOT / "library" / "ypp_status.json"
+VERBATIM_HIGH = 0.5           # từ mức này: phần lớn lời là đọc nguyên văn
+VERBATIM_WARN = 0.3
+VERBATIM_RUN = 8              # Long: số câu trích liền nhau từ mức này là "đoạn đọc nguyên văn dài"
+VERBATIM_MIN_LINES = 3        # ít câu trích hơn mức này thì không xét tỉ lệ (một câu kệ trong Short là bình thường)
+SLIDESHOW_MAX_WORDS = 40      # Short ảnh tĩnh có lời ngắn hơn mức này: ít bình giảng
+SLIDESHOW_PRIVATE_WORDS = 25  # ngắn hơn mức này: gợi ý chuyển riêng tư
+KINH_ROLES = ("kinh", "trich", "tung")                     # nhãn giọng theo câu (row["voices"]) đánh dấu lời kinh
+CHANT_WORDS = ("tụng kinh", "kinh tụng", "nghe kinh", "nghe tụng", "chant", "piritha", "paritta")
+CHANT_ID_WORDS = ("kinh", "tung", "chant", "pirit", "parit", "pali")   # id của bài đăng ngoài plan (video kinh Commons 12/2026)
+CC_SA = re.compile(r"cc[\s-]*by[\s-]*sa")
+MOVING_KINDS = ("video", "pdvideo", "clip")                # `kind` trong media của plan: hình động
+STILL_KINDS = ("image", "local", "commons", "museum", "openverse", "ext")   # ảnh tĩnh
+A_PRIVATE = "chuyển riêng tư"
+A_COMMENT = "thêm bình giảng"
+A_KEEP = "giữ"
 
 
 # ---------------- đọc file ----------------
@@ -336,8 +361,180 @@ def due_predictions(path: Path, day: date, channels: list[str]) -> list[dict] | 
     return sorted(out, key=lambda d: d["_check"])
 
 
+# ---------------- soát trước YPP ----------------
+def ypp_status(root: Path) -> dict:
+    """{kênh: True / False / None} từ <root>/library/ypp_status.json, không có thì file của repo. None = chưa xác nhận."""
+    for p in (root / "library" / "ypp_status.json", YPP_STATUS):
+        data = read_json(p)
+        if isinstance(data, dict):
+            return {k: v.get("in_ypp") for k, v in data.items() if isinstance(v, dict)}
+    return {}
+
+
+def _plain(s) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(s or "")).replace("**", "")).strip()
+
+
+def _quoted(line: str) -> bool:
+    """Cả câu nằm trong ngoặc kép (lời trích nguyên văn)."""
+    t = _plain(line).rstrip(".,;:!?… ")
+    return len(t) > 2 and t[0] in "“\"«「『" and t[-1] in "”\"»」』"
+
+
+def quote_stats(row: dict) -> dict:
+    """Phần lời là ĐỌC NGUYÊN VĂN: câu đọc bằng giọng trích kinh (`tts.alt.lines`, nhãn `voices` kinh/trich), câu có
+    cảnh `visuals` kiểu quote, hoặc cả câu nằm trong ngoặc kép. share tính theo số ký tự; run = số câu trích liền nhau dài nhất."""
+    script = row.get("script") or row.get("lines")          # plan Long/Short: `script`; mục hàng đợi VSD: `lines`
+    lines = [x for x in script if isinstance(x, str)] if isinstance(script, list) else []
+    tts = row.get("tts") if isinstance(row.get("tts"), dict) else {}
+    alt = tts.get("alt") if isinstance(tts.get("alt"), dict) else {}
+    alt_lines = {int(i) for i in alt.get("lines") or [] if str(i).isdigit()}
+    voices = row.get("voices") if isinstance(row.get("voices"), list) else []
+    visuals = row.get("visuals") if isinstance(row.get("visuals"), dict) else {}
+    quote_scenes = {int(k) for k, v in visuals.items() if str(k).isdigit() and isinstance(v, dict) and v.get("type") == "quote"}
+    total = quoted = n = run = best = 0
+    for i, line in enumerate(lines, 1):
+        size = len(_plain(line))
+        total += size
+        role = voices[i - 1] if i - 1 < len(voices) else None
+        if i in alt_lines or i in quote_scenes or role in KINH_ROLES or _quoted(line):
+            quoted += size
+            n += 1
+            run += 1
+            best = max(best, run)
+        else:
+            run = 0
+    return {"lines": len(lines), "quote_lines": n, "share": (quoted / total if total else 0.0), "run": best,
+            "words": sum(len(_plain(x).split()) for x in lines)}
+
+
+def _row_blob(row: dict, keys: tuple[str, ...]) -> str:
+    return _plain(" ".join(json.dumps(row.get(k), ensure_ascii=False) for k in keys if row.get(k))).lower()
+
+
+def audit_row(row: dict, kind: str) -> list[dict]:
+    """Các dấu hiệu rủi ro của MỘT plan row đã đăng. kind = "long" | "short". Mỗi dấu hiệu: {rank, reason, action}."""
+    out = []
+    q = quote_stats(row)
+    head = _row_blob(row, ("title", "format", "lane", "style", "kind"))
+    credit = _row_blob(row, ("source", "source_label", "media_credit", "media_credits", "description", "audio", "audio_credit",
+                             "audio_source", "seo"))
+    chant = any(w in head for w in CHANT_WORDS)
+    if chant and (CC_SA.search(credit) or q["lines"] == 0):
+        why = "ghi nguồn CC BY-SA" if CC_SA.search(credit) else "plan không có lời của kênh"
+        out.append({"rank": 0, "reason": f"video tụng / nghe kinh dựng từ bản ghi của bên thứ ba ({why}); giấy phép CC không miễn luật reused content",
+                    "action": f"{A_PRIVATE} trước khi nộp YPP, hoặc {A_COMMENT} (lời dẫn + giảng của kênh chiếm phần lớn)"})
+    if q["quote_lines"] >= VERBATIM_MIN_LINES and q["share"] >= VERBATIM_HIGH:
+        out.append({"rank": 1, "reason": f"đọc nguyên văn chiếm {100 * q['share']:.0f}% lời ({q['quote_lines']}/{q['lines']} câu trích)",
+                    "action": f"{A_COMMENT} (bản mới có giảng), không thì {A_PRIVATE}"})
+    elif q["quote_lines"] >= VERBATIM_MIN_LINES and q["share"] >= VERBATIM_WARN:
+        out.append({"rank": 2, "reason": f"đọc nguyên văn chiếm {100 * q['share']:.0f}% lời ({q['quote_lines']}/{q['lines']} câu trích)",
+                    "action": A_COMMENT})
+    elif kind == "long" and q["run"] >= VERBATIM_RUN:
+        out.append({"rank": 2, "reason": f"có đoạn trích liền {q['run']} câu không xen lời giảng", "action": A_COMMENT})
+    if kind == "short":
+        media = row.get("media") if isinstance(row.get("media"), dict) else {}
+        blob = json.dumps(media, ensure_ascii=False)
+        moving = any(f'"kind": "{k}"' in blob for k in MOVING_KINDS) or bool(row.get("clips"))
+        still = (str(row.get("style") or "").endswith("cards") or bool(row.get("image")) or bool(row.get("scene_img"))
+                 or any(f'"kind": "{k}"' in blob for k in STILL_KINDS))
+        if still and not moving and q["words"] < SLIDESHOW_MAX_WORDS:
+            private = q["words"] < SLIDESHOW_PRIVATE_WORDS
+            out.append({"rank": 3, "reason": f"Short ảnh tĩnh nối nhau, lời chỉ {q['words']} chữ (ít bình giảng)",
+                        "action": A_PRIVATE if private else f"{A_KEEP}; bài sau cùng khuôn phải có lời giảng dài hơn"})
+    return out
+
+
+def _plan_rows(d: Path) -> dict[str, dict]:
+    rows = {}
+    for f in sorted(d.glob("plan_*.json")) if d.is_dir() else ():
+        data = read_json(f)
+        for r in data if isinstance(data, list) else ():
+            if isinstance(r, dict) and r.get("id"):
+                rows[str(r["id"])] = r
+    return rows
+
+
+def _queue_rows(d: Path) -> dict[str, dict]:
+    """Mục hàng đợi kiểu VSD: <d>/specs/*.json rồi <d>/queue/uploaded/*.json (bản đã đăng thắng). id = khoá `id` hoặc tên
+    file; tiêu đề lấy từ packaging.title, ngày từ publish_at / packaging.publish_slot_utc khi mục không có `day`."""
+    rows = {}
+    for sub in (d / "specs", d / "queue" / "uploaded"):
+        for f in sorted(sub.glob("*.json")) if sub.is_dir() else ():
+            item = read_json(f)
+            if not isinstance(item, dict) or f.name.endswith(".log.json"):
+                continue
+            pk = item.get("packaging") if isinstance(item.get("packaging"), dict) else {}
+            rows[str(item.get("id") or f.stem)] = {
+                **item, "title": item.get("title") or pk.get("title"),
+                "day": item.get("day") or item.get("publish_at") or pk.get("publish_slot_utc")}
+    return rows
+
+
+def _ledger_entries(ledger) -> list[tuple[str, str, str | None]]:
+    """[(mã plan, video_id, ngày hẹn | None)] từ sổ kiểu dict {mã: video_id} (Long, Short BUD/FS) hoặc list[dict] với
+    id / video_id / publish_at (pipelines/vsd)."""
+    if isinstance(ledger, dict):
+        return [(str(rid), vid, None) for rid, vid in ledger.items() if isinstance(vid, str)]
+    if isinstance(ledger, list):
+        return [(str(e["id"]), e["video_id"], e.get("publish_at")) for e in ledger
+                if isinstance(e, dict) and e.get("id") and isinstance(e.get("video_id"), str)]
+    return []
+
+
+def reuse_audit(root: Path, ch: str, day: date) -> dict:
+    """Video đã lên kênh (có trong uploaded.json: công khai hoặc đang hẹn giờ) có dấu hiệu reused / inauthentic content.
+    Chỉ đọc file cục bộ. Bỏ video đã ẩn theo <kênh>/hidden_*.json. Bài trong sổ mà không còn plan cục bộ thì không soát
+    được lời: chỉ đếm, trừ khi id gợi ý video tụng / nghe kinh (lane dựng từ bản ghi Commons CC BY-SA).
+    Đọc cả sổ + hàng đợi kiểu VSD ở output/cl_staging/<kênh>/ và pipelines/<kênh>/ (VSD_PIPELINE_HOME khác thì không thấy)."""
+    base = root / "output" / "cl_staging"
+    hidden = set()
+    for f in sorted((base / ch).glob("hidden_*.json")) if (base / ch).is_dir() else ():
+        data = read_json(f)
+        hidden |= {x.get("id") for x in data if isinstance(x, dict)} if isinstance(data, list) else set()
+    out = {"items": [], "scanned": {"long": 0, "short": 0}, "no_plan": 0, "hidden": 0,
+           "chant_dir": (base / "long" / "research" / f"{ch}_chant").is_dir()}
+    # Short: thư mục staging của kênh, và thư mục pipeline kiểu VSD (sổ list[dict] + queue/uploaded, specs).
+    for kind, d in (("long", base / "long"), ("short", base / ch), ("short", root / "pipelines" / ch)):
+        rows = {**_queue_rows(d), **_plan_rows(d)}
+        for rid, vid, pub in _ledger_entries(read_json(d / "uploaded.json")):
+            row = rows.get(rid)
+            low = rid.lower()
+            if kind == "long" and (row.get("series") != ch if row else not re.search(rf"(^|_){ch}(_|$)", low)):
+                continue            # sổ Long chung nhiều kênh: chỉ lấy bài của kênh này
+            if vid in hidden:
+                out["hidden"] += 1
+                continue
+            if row is None:
+                out["no_plan"] += 1
+                if any(w in low for w in CHANT_ID_WORDS):
+                    out["items"].append({"plan": rid, "video": vid, "kind": kind, "title": UNKNOWN, "status": UNKNOWN, "when": None,
+                                         "rank": 0, "reason": "đăng ngoài plan, id gợi ý video tụng / nghe kinh dựng từ bản ghi bên thứ ba "
+                                                              "(lane video kinh Commons CC BY-SA); không có lời của kênh để soát",
+                                         "action": f"{A_PRIVATE} trước khi nộp YPP, hoặc {A_COMMENT} (lời dẫn + giảng của kênh chiếm phần lớn)"})
+                continue
+            out["scanned"][kind] += 1
+            when = _day(row.get("day")) or _day(pub)
+            status = UNKNOWN if when is None else ("công khai" if when <= day else f"hẹn giờ {when}")
+            for f in audit_row(row, kind):
+                out["items"].append({"plan": rid, "video": vid, "kind": kind, "title": _plain(row.get("title")), "status": status,
+                                     "when": when, **f})
+    out["items"].sort(key=lambda x: (x["rank"], -(x["when"].toordinal() if x["when"] else 0), x["plan"]))
+    return out
+
+
 # ---------------- gộp + in ----------------
 def channel_report(root: Path, ch: str, day: date) -> dict:
+    rep = _channel_report(root, ch, day)
+    in_ypp = ypp_status(root).get(ch)
+    if in_ypp is not None:          # kênh chưa khai trạng thái (UNKNOWN): không thêm khoá, bản in nhắc một dòng
+        rep["in_ypp"] = bool(in_ypp)
+    if in_ypp is False:             # chỉ kênh CHƯA vào YPP mới soát
+        rep["audit"] = reuse_audit(root, ch, day)
+    return rep
+
+
+def _channel_report(root: Path, ch: str, day: date) -> dict:
     found = find_export(root, ch, day)
     if not found:
         return {"channel": ch, "missing": NO_EXPORT}
@@ -461,6 +658,30 @@ def _weekly_lines(w: dict, has_hf: bool) -> list[str]:
     return L
 
 
+def _audit_lines(r: dict) -> list[str]:
+    if "in_ypp" not in r:
+        return ["_Chưa khai trạng thái YPP của kênh trong `library/ypp_status.json` (UNKNOWN): không in mục soát trước YPP._", ""]
+    a = r.get("audit")
+    if a is None:
+        return []
+    L = ["### Soát trước YPP: rủi ro reused / inauthentic content", "",
+         "Kênh chưa vào YPP. Luật (YouTube Help answer/1311392): không kiếm tiền với \"Content that exclusively features readings "
+         "of other materials you did not originally create\" và \"Image slideshows, templated storylines ... with minimal or no "
+         "narrative, commentary, or educational value\"; luật áp cho cả kênh, giấy phép CC không miễn. Bảng dưới là dấu hiệu "
+         "dò từ plan cục bộ (ngưỡng khởi điểm), chỉ để Lead soát tay: không gọi YouTube, không đổi gì trên kênh. "
+         "Trạng thái suy từ ngày hẹn trong plan; video đã chuyển riêng tư tay ngoài `hidden_*.json` thì bảng không biết.", "",
+         f"Đã soát {a['scanned']['long']} Long và {a['scanned']['short']} Short có plan cục bộ; bỏ {a['hidden']} video đã ẩn; "
+         f"{a['no_plan']} bài trong sổ đăng không còn plan cục bộ (lời: UNKNOWN, chưa soát được)."
+         + (f" Có thư mục `research/{r['channel']}_chant` (bản ghi tụng kinh của bên thứ ba)." if a["chant_dir"] else ""), ""]
+    if not a["items"]:
+        return L + ["_Không thấy dấu hiệu nào theo ngưỡng hiện tại._", ""]
+    L += ["| Plan | Video | Loại | Trạng thái | Tiêu đề | Lý do | Gợi ý |", "|---|---|---|---|---|---|---|"]
+    for x in a["items"]:
+        L.append(f"| {_cell(x['plan'])} | {_cell(x['video'])} | {'Long' if x['kind'] == 'long' else 'Short'} | {x['status']} | "
+                 f"{_cell(x['title'])[:60]} | {_cell(x['reason'])} | {_cell(x['action'])} |")
+    return L + [""]
+
+
 def render(reports: list[dict], preds: list[dict] | None, day: date) -> str:
     L = [f"# Bảng điểm tuần + sổ YPP, ngày {day}", "",
          "Số lấy từ bản xuất Studio cục bộ, không gọi API. Con số chính thức của YPP là bộ đếm ở Studio > Kiếm tiền "
@@ -468,11 +689,11 @@ def render(reports: list[dict], preds: list[dict] | None, day: date) -> str:
     for r in reports:
         L += [f"## {r['channel'].upper()}", ""]
         if r.get("missing"):
-            L += [f"_{r['missing']}_", ""]
+            L += [f"_{r['missing']}_", ""] + _audit_lines(r)
             continue
         L += [f"Bản xuất {r['export']} (cũ {r['stale_days']} ngày), {r['videos']} video."
               + (" **Cảnh báo:** bản xuất quá 7 ngày, nên xuất lại trước khi đọc bảng." if r["stale_days"] > 7 else ""), ""]
-        L += _ypp_lines(r["ypp"]) + _weekly_lines(r["weekly"], r["has_hf"])
+        L += _ypp_lines(r["ypp"]) + _weekly_lines(r["weekly"], r["has_hf"]) + _audit_lines(r)
     L += ["## Dự đoán tới hạn chấm", ""]
     if preds is None:
         L += ["_Chưa có `output/cl_staging/ops/predictions.jsonl`._"]

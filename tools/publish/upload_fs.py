@@ -128,7 +128,7 @@ def description(r: dict) -> str:
         parts.append("#Shorts")
     # YouTube từ chối mô tả có < > (400 invalidDescription, lô thay 26/10: "->" trong dòng nguồn làm trống khung vài phút).
     desc = "\n\n".join(parts).replace("->", "→").replace("<", "‹").replace(">", "›")
-    return synthetic_media_description(desc, r.get("ai_faces") is True)
+    return synthetic_media_description(desc, r.get("ai_faces") is True, r.get("ai_realistic") is True)
 
 
 def main() -> int:
@@ -137,6 +137,7 @@ def main() -> int:
     ap.add_argument("--day", default=None, help="Chỉ đăng 1 ngày, vd 2026-09-29")
     ap.add_argument("--only", default=None, help="Chỉ đăng các id liệt kê, cách nhau bằng dấu phẩy")
     ap.add_argument("--playlist", action="store_true", help="Tự thêm video vào playlist theo lane (mặc định tắt)")
+    ap.add_argument("--seo-ok", action="store_true", help="Đăng dù cổng quảng cáo (seo_check.ad_lint) báo ERROR")
     args = ap.parse_args()
 
     rows = []
@@ -219,11 +220,21 @@ def main() -> int:
             print(f"       CHẶN nội dung lệch video: {frozen}")
             if args.confirm:
                 continue
+        # Cổng quảng cáo (07/12, YouTube Help answer/6162278): tiêu đề / mô tả / chữ thumbnail có cụm hứa chữa bệnh,
+        # xổ số - lô đề, tục tĩu, máu me -> không đăng; cùng danh sách với seo_check của Long. Vượt bằng --seo-ok.
+        import seo_check  # noqa: PLC0415
+        ad = seo_check.ad_lint(seo_check.ad_fields(r, description(r)))
+        for i in ad:
+            print(f"       quảng cáo {i['level']} {i['code']}: {i['message']}")
+        if seo_check.ad_block_reason(ad) and not getattr(args, "seo_ok", False):
+            print("       CHẶN quảng cáo: sửa chữ hoặc chạy lại với --seo-ok")
+            if args.confirm:
+                continue
         would_post += 1
         if not args.confirm:
             continue
         try:
-            vid = upload_short(str(mp4), r["title"], description(r), r["tags"] + r.get("tags_vi", []), publish_at, CREDS, language="vi", channel="fs", lane=r.get("lane"), ai_faces=r.get("ai_faces") is True)
+            vid = upload_short(str(mp4), r["title"], description(r), r["tags"] + r.get("tags_vi", []), publish_at, CREDS, language="vi", channel="fs", lane=r.get("lane"), ai_faces=r.get("ai_faces") is True, ai_realistic=r.get("ai_realistic") is True)
         except QuotaExceededError:
             left = [x["id"] for x in rows if x["id"] not in ledger]
             print(f"\nHẾT QUOTA YouTube hôm nay -- dừng. Còn {len(left)} bài chờ: {', '.join(left)}")
@@ -232,6 +243,21 @@ def main() -> int:
         ledger[r["id"]] = vid
         LEDGER.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"   -> https://youtu.be/{vid}", flush=True)
+        # 07/12: hồ sơ dấu vết sáng tạo (answer/1311392), như upload_long. Lỗi chỉ in: video đã lên và đã vào sổ.
+        try:
+            from tools.ops import creative_record  # noqa: PLC0415
+            from youtube_upload import needs_ai_disclosure  # noqa: PLC0415
+            rec = creative_record.write_safe(
+                HERE.parent / "ops" / "creative", r, vid, channel="fs", publish_at=publish_at, plan_dir=HERE, kind="short",
+                gates={"seo": {"issues": ad, "seo_ok_flag": bool(getattr(args, "seo_ok", False))},
+                       "loudness": {"blocked_reason": loud}, "content": {"blocked_reason": frozen}},
+                disclosure={"ai_faces": r.get("ai_faces"), "ai_realistic": r.get("ai_realistic"),
+                            "contains_synthetic_media": needs_ai_disclosure(r)},
+                log=lambda m: print(f"   !! {m}"))
+            if rec:
+                print(f"   -> hồ sơ sáng tạo: {rec}")
+        except Exception as e:  # noqa: BLE001
+            print(f"   !! ghi hồ sơ sáng tạo lỗi: {str(e)[:200]}")
         if playlist:
             from youtube_catalog import ensure_playlist_and_add
             ensure_playlist_and_add(CREDS, playlist["title"], vid, privacy_status="public", dry_run=False)

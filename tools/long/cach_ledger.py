@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+BY_ID = "_by_id"
 
 
 def _v3():
@@ -44,8 +45,35 @@ def record(channel: str, pid: str, cach: str, rotation_file: Path | None = None)
         raise SystemExit(f"{code} không thuộc cách của kênh {ch}: {', '.join(V.CACH_KENH.get(ch, ())) or '(kênh lạ)'}")
     path = rotation_file or V.ROTATION
     rot = V.record_cach(V.load_json(path), ch, code, pid)
+    # 07/12: sổ gốc chỉ giữ tập gần nhất mỗi kênh; giữ thêm cách theo từng id để hồ sơ sáng tạo lúc đăng
+    # (tools/ops/creative_record.py) tra lại được. Khoá "_by_id" không trùng tên kênh nào nên pick_cach không đụng tới.
+    rot.setdefault(BY_ID, {}).setdefault(ch, {})[pid] = {"cach": code, "date": rot[ch].get("date")}
     V.save_json(path, rot)
     return rot[ch]
+
+
+def _key(s: str) -> str:
+    return "".join(c for c in str(s).lower() if c.isalnum())
+
+
+def lookup(channel: str, pid: str, rotation_file: Path | None = None) -> dict:
+    """Cách kể đã ghi cho tập `pid` (chỉ đọc): {"cach": mã | None, "date", "recent": cách gần đây của kênh}.
+    Tra theo id trong "_by_id" (ghi từ 07/12 qua `--record`), rồi tới tập gần nhất của kênh trong sổ gốc
+    (viet_loi_v3 ghi slug kiểu `fs-xyz`, plan id kiểu `L_fs_xyz`: so KHỚP TRỌN sau khi bỏ dấu ngăn, chỉ cho bỏ tiền tố `L_`). Không thấy thì cach = None."""
+    V = _v3()
+    ch = channel.upper()
+    rot = V.load_json(rotation_file or V.ROTATION)
+    last = rot.get(ch) or {}
+    out = {"cach": None, "date": None, "recent": list(last.get("recent") or [])}
+    hit = ((rot.get(BY_ID) or {}).get(ch) or {}).get(pid)
+    if isinstance(hit, dict) and hit.get("cach"):
+        out.update(cach=hit["cach"], date=hit.get("date"))
+    else:
+        slug_k = _key(last.get("slug") or "")       # slug rỗng / toàn dấu ngăn: không khớp gì
+        pid_no_l = pid[2:] if str(pid).startswith("L_") else pid
+        if slug_k and last.get("last") and slug_k in (_key(pid), _key(pid_no_l)):
+            out.update(cach=last["last"], date=last.get("date"))
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:

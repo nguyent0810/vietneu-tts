@@ -1,0 +1,6 @@
+{
+  "_ghi_chu": "Trạng thái Chương trình Đối tác YouTube (YPP) của từng kênh, do PO báo. tools/ops/scorecard.py đọc file này: kênh có in_ypp = false thì bảng điểm in thêm mục 'Soát trước YPP' (rủi ro reused / inauthentic content, YouTube Help answer/1311392). in_ypp = null nghĩa là chưa ai xác nhận (UNKNOWN). Kênh vào YPP thì đổi thành true và ghi since.",
+  "fs": {"in_ypp": true, "since": "2026-12"},
+  "bud": {"in_ypp": false},
+  "vsd": {"in_ypp": null}
+}

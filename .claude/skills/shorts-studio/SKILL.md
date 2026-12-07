@@ -118,6 +118,8 @@ Lead đã cài sẵn các khối registry vào thư mục `hyperframes_short/com
 ## Đăng
 
 Short có ảnh AI phỏng dựng người/nhân vật rõ mặt: đặt `"ai_faces": true` trên dòng plan BUD/FS;
+cảnh AI như thật về sự kiện/nơi có thật hoặc nhạc AI chủ đạo: `"ai_realistic": true` (VSD thiếu khoá thì mặc định true + cảnh báo).
+Tiêu đề/mô tả/chữ thumbnail qua lint quảng cáo (`library/ad_friendly_terms.json`); bỏ qua bằng `--seo-ok` khi PO cho.
 VSD đặt ở cấp gốc spec `output/cl_staging/vsd/specs/*.json` (giữ khoá khi đưa vào queue).
 Uploader khai `status.containsSyntheticMedia: true` và thêm đúng một dòng cuối mô tả:
 "Một số hình là phỏng dựng bằng AI dựa trên tư liệu." Không có khoá thì giữ hành vi cũ;
