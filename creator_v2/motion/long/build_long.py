@@ -119,6 +119,8 @@ def _refuse_unreviewed_sheets(topic):
                   f"lần soát tới `{command} --ok` sẽ ghi dấu mới", flush=True)
         elif assets != sheet.assets_hash(data, out, uses):
             problems.append(f"{kind}: dấu đã cũ (file đã bị thay sau khi soát, cùng tên nhưng khác nội dung). {redo}")
+    for line in clip_sheet.dark_clips(data, out):
+        problems.append(f"clip gần đen: {line} (thay clip, hoặc spec \"dark_ok\" nếu cố ý)")
     if problems:
         raise SystemExit("chặn render: chưa soát asset\n  " + "\n  ".join(problems))
 
