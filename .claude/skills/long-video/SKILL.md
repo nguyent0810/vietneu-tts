@@ -324,6 +324,9 @@ search thì chờ reset 14:00 VN, không đăng mù. Kiểm lại bằng video I
 `upload_long` gọi `seo_check.check_row` (ticket 69) trước mỗi lần đăng: ERROR thì dừng (bỏ qua bằng `--seo-ok`).
 `upload_long` DỪNG khi (28/11): chưa có cổng QA duyệt đúng bản mp4 (`tools/long/qa_gate.py`, bỏ qua bằng
 `--qa-skip "<lý do>"` chỉ khi PO cho); plan có ảnh/clip kho AI mà chưa khai `ai_faces`.
+Trước khi đăng, thêm một dòng dự đoán vào `output/cl_staging/ops/predictions.jsonl` (#672: `topic` = id plan, `check`,
+`pred.views_7d [lo,hi]`, `why`); thiếu thì `upload_long` dừng và in dòng mẫu (`--no-prediction "<lý do>"` chỉ khi PO cho).
+Chấm sau hạn: `tools/ops/score_predictions.py`.
 Plan khai `"seo": {"keyword": "..."}` + tag đầu trùng keyword; keyword nằm trong 4 từ đầu tiêu đề, 150 ký tự đầu
 mô tả và 3 câu đầu lời đọc. Tiêu đề > 60 ký tự, < 8 tag, > 5 hashtag chỉ cảnh báo.
 

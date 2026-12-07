@@ -874,7 +874,12 @@ def done_mp4_count(out_dir: Path) -> int:
     return sum(1 for p in out_dir.glob("*.mp4") if ".part." not in p.name)
 
 
-def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = False) -> tuple[bool, str]:
+def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = False,
+               skip_plan_fields: str | None = None) -> tuple[bool, str]:
+    # #672: Long MỚI của FS/BUD phải đủ 5 trường plan trước khi render. Chỉ đọc row -- không đụng khoá chương/engine.
+    from tools.ops import plan_fields  # noqa: PLC0415
+    if (plan_bad := plan_fields.block_reason(row, out_dir, skip_plan_fields)):
+        return False, plan_bad
     from library.tools.visual_schema import visual_empty
     for sid, spec in (row.get("visuals") or {}).items():
         empty, missing = visual_empty(spec)
@@ -2537,7 +2542,14 @@ def main() -> int:
                     help="Chỉ trộn lại tiếng (nhạc nền theo chính sách hiện tại) cho video đã render")
     ap.add_argument("--cho-phep-retire", action="store_true", help="Lead vượt khuôn retire có lý do")
     ap.add_argument("--allow-lint-fail", action="store_true", help="Lead bỏ qua lỗi cổng lint; ghi log rõ ràng")
+    ap.add_argument("--skip-plan-fields", default=None, metavar="LÝ_DO",
+                    help="Render Long mới dù plan thiếu 5 trường (tools/ops/plan_fields.py, #672) -- PO cho, ghi lý do")
     args = ap.parse_args()
+    from tools.ops import plan_fields  # noqa: PLC0415
+    try:
+        skip_plan_fields = plan_fields.clean_reason(args.skip_plan_fields)
+    except ValueError as exc:
+        ap.error(str(exc))
 
     plan_dir = Path(args.plan_dir)
     out_dir = plan_dir / "out"
@@ -2560,7 +2572,7 @@ def main() -> int:
     for i, row in enumerate(rows, start=1):
         t0 = time.time()
         ok, note = (remix_audio(row, out_dir) if args.remix_audio
-                    else render_one(row, out_dir, args.quality, args.allow_lint_fail))
+                    else render_one(row, out_dir, args.quality, args.allow_lint_fail, skip_plan_fields))
         nfig = sum(1 for f in (row.get("figures") or {}).values() if f.get("type") != "none")
         mark = "✓" if ok else "✗"
         print(f"[{i}/{len(rows)}] {mark} {row['id']:8s} {row.get('style','?'):13s} "
