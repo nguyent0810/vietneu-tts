@@ -14,6 +14,11 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+try:
+    from .published_guard import PublishedVideoError, check_reason, guard_public
+except ImportError:  # chạy thẳng: python tools/long_packaging/reschedule.py
+    from published_guard import PublishedVideoError, check_reason, guard_public  # type: ignore
+
 DEFAULT_CREDS = {
     "fs": ".youtube_channels/phong_thuy.json",
     "bud": ".youtube_channels/phat_giao.json",
@@ -32,17 +37,14 @@ def normalize_target_time(target_str: str, year: int = 2026, time_utc: str = "13
     return s
 
 
-def reschedule_channel(
+def plan_moves(
     ch: str,
     target_map: dict[str, str],
     current_rows: dict[str, dict[str, Any]],
-    creds_path: str,
-    confirm: bool = False,
     year: int = 2026,
     time_utc: str = "13:00",
-    update_fn: Optional[Callable[..., Any]] = None,
-) -> list[dict[str, Any]]:
-    """Xử lý dời lịch cho một kênh với giải thuật gỡ ô bị chiếm và phá vòng lặp."""
+) -> tuple[dict[str, str], dict[str, str]]:
+    """(pos, todo): ô hiện tại của mọi video và các video thật sự phải dời. Không gọi API."""
     unknown = set(target_map) - set(current_rows)
     if unknown:
         raise ValueError(f"Có video trong target_map không tồn tại ở kênh {ch}: {unknown}")
@@ -53,6 +55,52 @@ def reschedule_channel(
         tgt = normalize_target_time(d, year=year, time_utc=time_utc)
         if pos[k] != tgt:
             todo[k] = tgt
+    return pos, todo
+
+
+def guard_channel(
+    ch: str,
+    todo: dict[str, str],
+    current_rows: dict[str, dict[str, Any]],
+    creds_path: str,
+    allow_reason: Optional[str],
+    fetch_fn: Optional[Callable[[str, Any], dict[str, Any]]] = None,
+    refresh_fn: Optional[Callable[[str], Any]] = None,
+) -> None:
+    """Dừng (PublishedVideoError) nếu có video sắp dời đã công khai mà không có lý do. Chưa sửa gì."""
+    ask_youtube = bool(fetch_fn and refresh_fn)
+    token = refresh_fn(creds_path) if (todo and ask_youtube) else None
+    for k in sorted(todo):
+        v_info = current_rows[k]
+        v_id = v_info.get("id") or v_info.get("video_id")
+        guard_public(f"{ch} {k}", v_id, fetch_fn(v_id, token) if ask_youtube else v_info, allow_reason)
+
+
+def reschedule_channel(
+    ch: str,
+    target_map: dict[str, str],
+    current_rows: dict[str, dict[str, Any]],
+    creds_path: str,
+    confirm: bool = False,
+    year: int = 2026,
+    time_utc: str = "13:00",
+    update_fn: Optional[Callable[..., Any]] = None,
+    fetch_fn: Optional[Callable[[str, Any], dict[str, Any]]] = None,
+    refresh_fn: Optional[Callable[[str], Any]] = None,
+    allow_edit_published: Optional[str] = None,
+    prechecked: bool = False,
+) -> list[dict[str, Any]]:
+    """Xử lý dời lịch cho một kênh với giải thuật gỡ ô bị chiếm và phá vòng lặp.
+
+    Video đã công khai thì dừng TRƯỚC khi dời bất kỳ video nào (không để chuỗi dời dở), trừ khi có
+    `allow_edit_published` = lý do. Trạng thái đọc từ dòng lịch (privacyStatus / status.privacyStatus)
+    nếu có; có `fetch_fn` + `refresh_fn` (videos.list part=snippet,status) thì hỏi YouTube cho các video sắp dời.
+    `prechecked=True` chỉ dành cho `reschedule_videos`, nơi đã chặn xong MỌI kênh trước khi dời kênh đầu tiên.
+    """
+    allow_reason = check_reason(allow_edit_published)
+    pos, todo = plan_moves(ch, target_map, current_rows, year=year, time_utc=time_utc)
+    if not prechecked:
+        guard_channel(ch, todo, current_rows, creds_path, allow_reason, fetch_fn, refresh_fn)
 
     log: list[dict[str, Any]] = []
     cycle_hop_count = 0
@@ -128,26 +176,42 @@ def reschedule_videos(
     year: int = 2026,
     time_utc: str = "13:00",
     update_fn: Optional[Callable[..., Any]] = None,
+    fetch_fn: Optional[Callable[[str, Any], dict[str, Any]]] = None,
+    refresh_fn: Optional[Callable[[str], Any]] = None,
+    allow_edit_published: Optional[str] = None,
 ) -> list[dict[str, Any]]:
     """Dời lịch toàn bộ các kênh theo kế hoạch."""
     creds = creds_map or DEFAULT_CREDS
+    allow_reason = check_reason(allow_edit_published)
 
     if confirm and update_fn is None:
         try:
-            from youtube_upload import update_video  # type: ignore
+            from youtube_upload import (  # type: ignore
+                _fetch_video_snippet_status,
+                _refresh_or_raise,
+                update_video,
+            )
             update_fn = update_video
+            # Dời thật qua API: hỏi trạng thái từng video sắp dời để chặn video đã công khai.
+            fetch_fn = fetch_fn or _fetch_video_snippet_status
+            refresh_fn = refresh_fn or _refresh_or_raise
         except ImportError:
             raise
 
     all_logs: list[dict[str, Any]] = []
 
+    # Tiền kiểm MỌI kênh trước khi dời video đầu tiên: fs sạch + bud có video công khai thì không dời gì cả.
+    batches: list[tuple[str, dict[str, str], dict[str, dict[str, Any]], str]] = []
     for ch, target_map in schedule_data.items():
         if ch not in current_data:
             continue
-        rows_list = current_data[ch]
-        rows_dict = {r.get("key", r.get("id")): r for r in rows_list}
-        cred_path = creds.get(ch, "")
+        rows_dict = {r.get("key", r.get("id")): r for r in current_data[ch]}
+        batches.append((ch, target_map, rows_dict, creds.get(ch, "")))
+    for ch, target_map, rows_dict, cred_path in batches:
+        _, todo = plan_moves(ch, target_map, rows_dict, year=year, time_utc=time_utc)
+        guard_channel(ch, todo, rows_dict, cred_path, allow_reason, fetch_fn, refresh_fn)
 
+    for ch, target_map, rows_dict, cred_path in batches:
         ch_log = reschedule_channel(
             ch=ch,
             target_map=target_map,
@@ -157,6 +221,10 @@ def reschedule_videos(
             year=year,
             time_utc=time_utc,
             update_fn=update_fn,
+            fetch_fn=fetch_fn,
+            refresh_fn=refresh_fn,
+            allow_edit_published=allow_edit_published,
+            prechecked=True,
         )
         all_logs.extend(ch_log)
 
@@ -185,8 +253,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--recovery-file", help="File ghi sổ khôi phục (JSON)")
     parser.add_argument("--year", type=int, default=2026, help="Năm áp dụng (mặc định 2026)")
     parser.add_argument("--time", default="13:00", help="Giờ UTC (mặc định 13:00 = 20:00 VN)")
+    parser.add_argument("--allow-edit-published", default=None, metavar="LÝ_DO",
+                        help="Cho dời video đã công khai (chủ kênh đã duyệt); bắt buộc ghi lý do")
 
     args = parser.parse_args(argv)
+    if args.allow_edit_published is not None and not args.allow_edit_published.strip():
+        parser.error("--allow-edit-published cần lý do không rỗng")
 
     current_data = json.load(open(args.current, encoding="utf-8"))
 
@@ -209,14 +281,19 @@ def main(argv: Optional[list[str]] = None) -> int:
             },
         }
 
-    reschedule_videos(
-        schedule_data=schedule_data,
-        current_data=current_data,
-        confirm=args.confirm,
-        recovery_file=args.recovery_file,
-        year=args.year,
-        time_utc=args.time,
-    )
+    try:
+        reschedule_videos(
+            schedule_data=schedule_data,
+            current_data=current_data,
+            confirm=args.confirm,
+            recovery_file=args.recovery_file,
+            year=args.year,
+            time_utc=args.time,
+            allow_edit_published=args.allow_edit_published,
+        )
+    except PublishedVideoError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
     return 0
 
 

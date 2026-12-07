@@ -688,4 +688,11 @@ def mark_plan_used(row: dict, video_id: str, *, day: str | None = None, public_d
             rec["video_da_dung"] = used
     if changed:
         A.write_manifest(manifest, records)
+    # Ảnh thuộc danh mục chung 6 kênh (#650): ghi thêm sổ shared/used/<kênh>.jsonl để kênh khác không lấy trùng.
+    # Gọi cả khi manifest local đã có lần dùng (bù sổ chung cho tập đăng trước bản vá); shared_mark_used tự khử trùng.
+    shared_dir = A.shared_dir_for(manifest)
+    shared_ids = A.shared_catalog_ids(shared_dir) if out["marked"] else set()
+    for aid in out["marked"]:
+        if aid in shared_ids:
+            A.shared_mark_used(aid, video_id, channel, day, shared_dir)
     return out
