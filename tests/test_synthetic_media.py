@@ -159,8 +159,11 @@ def test_plan_to_actual_upload_body(fake_youtube, monkeypatch, tmp_path, module,
     monkeypatch.setattr(module, "HERE", here)
     monkeypatch.setattr(module, "OUT", out)
     monkeypatch.setattr(module, "LEDGER", here / "uploaded.json")
+    if hasattr(module, "PREDICTIONS"):
+        monkeypatch.setattr(module, "PREDICTIONS", here / "ops" / "predictions.jsonl")
     # Exercise the real upload branch without invoking any CLI confirmation command.
-    args = SimpleNamespace(confirm=True, day=None, only=None, playlist=False, seo_ok=True, show=False, qa_skip=None)
+    args = SimpleNamespace(confirm=True, day=None, only=None, playlist=False, seo_ok=True, show=False, qa_skip=None,
+                           no_prediction="test nhãn AI, không xét cổng dự đoán")
     monkeypatch.setattr(argparse.ArgumentParser, "parse_args", lambda *a, **k: args)
     import hf_coverage
     monkeypatch.setattr(hf_coverage, "occupied_slots", lambda *a: set())
@@ -197,6 +200,8 @@ def test_vsd_spec_render_queue_to_actual_upload_body(fake_youtube, monkeypatch, 
     monkeypatch.setattr(vsd, "QUEUED", tmp_path / "queue")
     monkeypatch.setattr(vsd, "LOG", tmp_path / "pipeline.jsonl")
     monkeypatch.setattr(vsd, "LEDGER", tmp_path / "uploaded.json")
+    monkeypatch.setattr(vsd, "PREDICTIONS", tmp_path / "ops" / "predictions.jsonl")
+    monkeypatch.setenv("VSD_NO_PREDICTION", "test nhãn AI, không xét cổng dự đoán")
     monkeypatch.setenv("VSD_CREDS", "/fake/not-read.json")
     monkeypatch.setattr(vsd, "_remote_uploads", lambda *a: [])
     monkeypatch.setattr(vsd, "resolve_occupied", lambda *a: set())

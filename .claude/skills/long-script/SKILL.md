@@ -35,6 +35,12 @@ Mở bằng hình (PO15/11) giữ ở long-video §4: 10 giây đầu clip/pano/
    đóng gói, cung A→B, cold open, bảng vòng, mô-típ, 12–14 chương, hình thức lộ trình, mốc 50% và 75%).
    Khuôn nhân vật dùng §7 (12–16 chương, ≥ 30 phút), không dùng dàn 12–14 của §1.
    Chép bảng vòng vào plan JSON: `"vong": [{"mo": "câu hỏi mở", "dong": "cụm chữ nằm ở chương đóng"}]`.
+   Long mới ghi thêm 5 dòng trong `output/cl_staging/long/research/<id>/plan.md` (#672), mỗi dòng không rỗng:
+   `dạng:` (kể chuyện / giải thích / tra cứu / nghe nền / tin tức), `khuôn:` (khuôn tiêu đề-nội dung, có thể kèm mã thử
+   `H<số>`), `cụm cầu:` (cụm đề có người xem sẵn), `lăng kính:` (một câu: vì sao người Việt bình thường bấm vào),
+   `bằng chứng cầu:` (video công khai cùng khuôn; không có thì ghi "không có" và coi là cược). Hoặc khoá
+   `"plan_fields": {"dang","khuon","cum_cau","lang_kinh","bang_chung_cau"}` trên phần tử plan JSON. Thiếu thì
+   `hf_batch_render.py` không render (`tools/ops/plan_fields.py <id>` để tự kiểm; `--skip-plan-fields "<lý do>"` chỉ khi PO cho).
    *Cổng*: người dùng đã duyệt plan. Chưa duyệt thì dừng, không viết `say()`.
 4. **Beat sheet** (`references/formats.md` §6 mẫu), bám plan đã duyệt: mỗi chương một dòng — phút, vai (móc / căng /
    bước ngoặt / trả / bài học / cầu nối), kỹ thuật có tên, cảm xúc, vòng mở/trả, chi tiết giác quan, câu kết là câu móc.

@@ -152,6 +152,10 @@ Builder gọi `library.tools.plan_enrich.enrich_long_plan(plan, "bud"|"fs")`, sa
 4. Dùng xong → `mark-used <asset_id> <video_id> <kênh> <YYYY-MM-DD>`; `find --exclude-used-days 7 --channel <kênh>` loại ảnh đã dùng 7 ngày trên kênh đó.
 
 **Kho đã nối vào pipeline Long (PO 04/12, `tools/long/asset_library.py`) — ba bước trên chạy tự động, bước tay chỉ còn cho lô ảnh rời:**
+- **Kho chung 6 kênh (#650) — kéo trước khi rebalance:** máy mới / có lô mới trong `library/assets/shared/<lô>.jsonl` thì chạy
+  `AIGEN_SRC=<thư mục lô | ssh:<host>:<path>> .venv/bin/python library/tools/assets.py shared-pull --batch <lô> --pham-vi bud,fs,chung`
+  (mỗi lô một lệnh; kiểm sha, bỏ ảnh đã có) — chưa kéo thì rebalance không thấy ảnh chung. Sau khi đăng, `mark_plan_used` tự ghi
+  `library/assets/shared/used/<kênh>.jsonl` cho ảnh thuộc danh mục chung; commit file này để kênh khác không lấy trùng trong 30 ngày.
 - **Nguồn `library` của rebalance:** `media_plan.py rebalance <id>` khi THIẾU lượt AI thử ảnh AI đã soát trong kho cho vai INSERT/SYMBOL/PLACE/BREATH — sau reuse ảnh của chính tập, trước nguồn cộng đồng (và trong bảng thay thế của vai). Kênh trước rồi `chung`; khớp lời câu (từ điển `LIBRARY_GLOSS` + chủ đề `PUBLIC_THEMES`) với chủ thể/tag/lời trong prompt của ảnh kho; loại ảnh đã lên kênh trong 60 ngày, ảnh của chính tập, ảnh gần trùng pHash với ảnh của tập, tôn giáo khác, ảnh thế giới cổ cho tập hiện đại, id `library:<asset_id>` trong `media_blocklist`. Trần riêng `library` (15% giây; `--cap library=.2`), không vào 0–40 s, mỗi ảnh một lần/tập. `--samples N` in câu + ảnh được chọn để soát nghĩa; `--no-library` tắt theo lượt; cờ + số ở `rebalance_config.py` (`LIBRARY_*`).
 - **fill:** beat nguồn `library` nhận media `{"kind": "local", "path": "…/ai_media/<key>/lib_<asset_id>.png", "asset_id": …}` (file kho được hardlink vào thư mục ảnh của tập); ảnh không còn hợp lệ / gần giống ảnh ±3 câu thì đi tiếp bảng thay thế của vai.
 - **Tự nạp (sau khi đăng, không phải sau render):** `upload_long.py --confirm` đăng xong gọi `media_plan.py ingest <id> --write` — chỉ nạp ảnh/clip AI mà plan vừa đăng đang dùng (đã qua QA): `pham_vi` theo kênh, `ai_generated`, tag `long`/`tap_<key>`/`vai_<vai>` + từ cụ thể, prompt = phần riêng của prompt ảnh có lời câu; trùng sha/pHash thì bỏ. Chạy tay: `media_plan.py ingest <id>` (thử) / `--write`; `--disk` thêm ảnh `ai_bNNN` trên đĩa mà plan không trỏ tới (chưa qua QA); `--backfill-phash --write` ghi `phash` cho bản ghi kho cũ (một lần, ~5 phút) — chưa chạy thì bản ghi thiếu `phash` không tham gia so gần trùng.
@@ -324,6 +328,9 @@ search thì chờ reset 14:00 VN, không đăng mù. Kiểm lại bằng video I
 `upload_long` gọi `seo_check.check_row` (ticket 69) trước mỗi lần đăng: ERROR thì dừng (bỏ qua bằng `--seo-ok`).
 `upload_long` DỪNG khi (28/11): chưa có cổng QA duyệt đúng bản mp4 (`tools/long/qa_gate.py`, bỏ qua bằng
 `--qa-skip "<lý do>"` chỉ khi PO cho); plan có ảnh/clip kho AI mà chưa khai `ai_faces`.
+Trước khi đăng, thêm một dòng dự đoán vào `output/cl_staging/ops/predictions.jsonl` (#672: `topic` = id plan, `check`,
+`pred.views_7d [lo,hi]`, `why`); thiếu thì `upload_long` dừng và in dòng mẫu (`--no-prediction "<lý do>"` chỉ khi PO cho).
+Chấm sau hạn: `tools/ops/score_predictions.py`.
 Plan khai `"seo": {"keyword": "..."}` + tag đầu trùng keyword; keyword nằm trong 4 từ đầu tiêu đề, 150 ký tự đầu
 mô tả và 3 câu đầu lời đọc. Tiêu đề > 60 ký tự, < 8 tag, > 5 hashtag chỉ cảnh báo.
 

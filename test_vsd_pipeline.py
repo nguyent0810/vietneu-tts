@@ -14,6 +14,8 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(p, "QUEUED", tmp_path / "queue")
     monkeypatch.setattr(p, "LOG", tmp_path / "logs" / "vsd_pipeline.jsonl")
     monkeypatch.setattr(p, "LEDGER", tmp_path / "uploaded.json")
+    monkeypatch.setattr(p, "PREDICTIONS", tmp_path / "ops" / "predictions.jsonl")
+    monkeypatch.setenv("VSD_NO_PREDICTION", "test cũ không xét cổng dự đoán (#672)")
     for state in p.STATES:
         (p.QUEUED / state).mkdir(parents=True)
 

@@ -395,6 +395,8 @@ def brief(ch: str, search: bool = True) -> Path:
     L = [f"# Bản tóm tắt kênh {ch.upper()} — {date.today():%d/%m/%Y}", "",
          f"Số liệu Analytics tới {max((x['day_pt'] for x in m.values()), default='?')} (+6 ngày cửa sổ). "
          f"Tuần short: " + ", ".join(f"{w}: {n}" for w, n in sorted(sizes.items())[-6:]) + f" (xếp hạng khi >= {MIN_WEEK}).", ""]
+    L += ["Bảng điểm tuần + sổ YPP (giờ Long 365 ngày, video thua ở bước nào): "
+          "`.venv/bin/python tools/ops/scorecard.py` -> `output/cl_staging/ops/<ngày>/scorecard.md`.", ""]
     for label, rows in (("## Short — tuần sạch (từ 05/10/2026)", clean),
                         ("## Short — THAM KHẢO, tuần trước 05/10 (dính cập nhật Shorts 01/10, đăng dồn)", ref)):
         L += [label, ""]
