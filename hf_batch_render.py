@@ -481,9 +481,11 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
     return True, "trộn lại tiếng 4 lớp: " + " -> ".join(used)
 
 
-def remix_audio(row: dict, out_dir: Path) -> tuple[bool, str]:
+def remix_audio(row: dict, out_dir: Path, allow_published: str | None = None) -> tuple[bool, str]:
     """Trộn lại tiếng cho video đã render (giữ nguyên hình, chép luồng video) --
     đổi nhạc/âm lượng mất vài giây thay vì render lại 10 phút."""
+    if (blocked := published_block(str(row.get("id") or ""), allow_published)):   # ghi đè <id>.mp4: cùng cổng với render_one
+        return False, blocked
     if row.get("chapters"):        # video dài: đường cũ (mux_audio + bgm) sẽ làm mất lớp không khí/tiếng động
         return remix_long(row, out_dir)
     rid = row["id"]
@@ -874,7 +876,38 @@ def done_mp4_count(out_dir: Path) -> int:
     return sum(1 for p in out_dir.glob("*.mp4") if ".part." not in p.name)
 
 
-def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = False) -> tuple[bool, str]:
+# Sổ Long đã đăng -- cùng đường dẫn với tools/publish/upload_long.py (LEDGER) và hf_long_retention.py (UPLOADED).
+LONG_UPLOADED = PROJECT_ROOT / "output" / "cl_staging" / "long" / "uploaded.json"
+
+
+def published_block(rid: str, allow_published: str | None = None, ledger: Path | None = None) -> str | None:
+    """Lý do chặn nếu plan `rid` đã có trong sổ Long đã đăng; None = được render.
+    `allow_published` = lý do Lead vượt chặn (chuỗi rỗng là lỗi). Sổ hỏng thì chặn (fail-closed)."""
+    if allow_published is not None and not str(allow_published).strip():
+        return "--allow-published cần lý do không rỗng"
+    ledger = ledger or LONG_UPLOADED
+    if not ledger.is_file():
+        return None
+    try:
+        uploaded = json.loads(ledger.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return f"không đọc được sổ đã đăng {ledger}: {exc}"
+    if not isinstance(uploaded, dict):
+        return f"sổ đã đăng {ledger} sai định dạng (cần JSON object, nhận {type(uploaded).__name__})"
+    if not uploaded.get(rid):
+        return None
+    if allow_published is not None:
+        print(f"    CẢNH BÁO: --allow-published render lại {rid} đã đăng ({uploaded[rid]}); "
+              f"lý do: {str(allow_published).strip()}", flush=True)
+        return None
+    return (f"đã đăng: {rid} có trong {ledger.name} (video {uploaded[rid]}) -- không render lại video đã lên kênh; "
+            f'nếu chủ kênh đã duyệt thì thêm --allow-published "<lý do>"')
+
+
+def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = False,
+               allow_published: str | None = None) -> tuple[bool, str]:
+    if (blocked := published_block(str(row.get("id") or ""), allow_published)):
+        return False, blocked
     from library.tools.visual_schema import visual_empty
     for sid, spec in (row.get("visuals") or {}).items():
         empty, missing = visual_empty(spec)
@@ -2537,7 +2570,11 @@ def main() -> int:
                     help="Chỉ trộn lại tiếng (nhạc nền theo chính sách hiện tại) cho video đã render")
     ap.add_argument("--cho-phep-retire", action="store_true", help="Lead vượt khuôn retire có lý do")
     ap.add_argument("--allow-lint-fail", action="store_true", help="Lead bỏ qua lỗi cổng lint; ghi log rõ ràng")
+    ap.add_argument("--allow-published", default=None, metavar="LÝ_DO",
+                    help="Cho render lại plan đã có trong sổ Long đã đăng (uploaded.json); bắt buộc ghi lý do")
     args = ap.parse_args()
+    if args.allow_published is not None and not args.allow_published.strip():
+        ap.error("--allow-published cần lý do không rỗng")
 
     plan_dir = Path(args.plan_dir)
     out_dir = plan_dir / "out"
@@ -2559,8 +2596,8 @@ def main() -> int:
     failed = []
     for i, row in enumerate(rows, start=1):
         t0 = time.time()
-        ok, note = (remix_audio(row, out_dir) if args.remix_audio
-                    else render_one(row, out_dir, args.quality, args.allow_lint_fail))
+        ok, note = (remix_audio(row, out_dir, args.allow_published) if args.remix_audio
+                    else render_one(row, out_dir, args.quality, args.allow_lint_fail, args.allow_published))
         nfig = sum(1 for f in (row.get("figures") or {}).values() if f.get("type") != "none")
         mark = "✓" if ok else "✗"
         print(f"[{i}/{len(rows)}] {mark} {row['id']:8s} {row.get('style','?'):13s} "
