@@ -45,7 +45,7 @@ EXTRA = {
     "HAI_NGUOI_CUNG_TUOI": "Bạn và một người thật cùng tuổi có nguồn trong dữ kiện (đã mất, năm sinh rõ), hoặc hai lựa chọn của chính bạn; dùng dữ kiện để lý giải chỗ khác; không dựng người hư cấu.",
     "KIEM_TRA_TRUOC_QUYET_DINH": "Người nghe sắp chốt một việc; mỗi lớp là một thứ cần tự kiểm trước khi tin nhãn truyền thống.",
     "CAU_CHUYEN_DOI_NGUOI": "Một người có trong kinh hoặc Jātaka (kèm số hiệu kinh trong dữ kiện) đi qua một cơ cực; lời dạy chỉ xuất hiện đúng lúc người ấy cần, không đọc trước; không dựng người hư cấu.",
-    "HAI_CAU_CHUYEN_SOI_NHAU": "Kể một câu chuyện trong kinh, rồi một cảnh đời thường hôm nay, để cảnh sau làm sáng nghĩa cảnh trước; nối bằng \"nhưng\" hoặc \"vì vậy\".",
+    "HAI_CAU_CHUYEN_SOI_NHAU": "Kể một câu chuyện trong kinh, rồi một cảnh đời thường hôm nay (kể bằng ngôi \"bạn\"), để cảnh sau làm sáng nghĩa cảnh trước; nối bằng \"nhưng\" hoặc \"vì vậy\".",
     "CAI_GIA_TUNG_BUOC": "Mỗi đoạn là một quyết định và một thứ nhân vật mất đi; nối bằng \"nhưng\" và \"vì vậy\".",
     "HAI_PHIA": "Kể song song kẻ gây án và người truy tìm rồi cho hai mạch gặp nhau.",
     "TAI_SAO_LAI_SAI": "Mở bằng kết quả hỏng, đi ngược từng quyết định tới gốc, mỗi lớp lật nghĩa lớp trước.",
@@ -137,7 +137,9 @@ def pick_cach(channel: str, rotation: dict, override: str | None = None, rng: ra
 
 def record_cach(rotation: dict, channel: str, cach: str, slug: str) -> dict:
     """Ghi cách chính vừa dùng vào sổ xoay (giữ RECENT_N cách gần nhất của kênh); trả lại `rotation`."""
-    recent = [cach] + [c for c in (rotation.get(channel) or {}).get("recent") or [] if c != cach]
+    r = rotation.get(channel) or {}
+    prev = r.get("recent") or ([r["last"]] if r.get("last") else [])   # sổ cũ chỉ có "last": không làm mất nó
+    recent = [cach] + [c for c in prev if c != cach]
     rotation[channel] = {"last": cach, "recent": recent[:RECENT_N], "slug": slug, "date": dt.date.today().isoformat()}
     return rotation
 

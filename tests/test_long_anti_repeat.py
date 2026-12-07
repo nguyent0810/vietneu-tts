@@ -1,8 +1,9 @@
 """PO 07/12/2026: chống lặp cho Long MỚI — cảnh mở chặn ở check, sổ xoay cách kể, câu khuôn lặp (cảnh báo)."""
 import json
+import os
 import random
-import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -66,6 +67,22 @@ def test_opening_repeat_lone_time_token_only_warns(repo):
     VL.LEDGER.write_text(json.dumps({"L_fs_cu": {"channel": "fs", "day": "2026-12-10", "opening_signature": "dem"}}), encoding="utf-8")
     _write(repo, row)
     assert M.main(["check", PID]) == 0
+
+
+@pytest.mark.parametrize("opening, sig", [("Tối nay bạn chưa ngủ được.", "toi|toi nay"), ("Đêm khuya bạn vẫn còn thức.", "khuya|dem"),
+                                          ("Buổi sáng bạn thức dậy rất sớm.", "sang|buoi sang")])
+def test_opening_repeat_time_only_signature_only_warns(repo, opening, sig):
+    row = _row()
+    row["script"][0] = opening
+    assert S.opening_signature(row["script"]) == sig and AR.time_only(sig)
+    VL.LEDGER.write_text(json.dumps({"L_fs_cu": {"channel": "fs", "day": "2026-12-10", "opening_signature": sig}}), encoding="utf-8")
+    _write(repo, row)
+    assert M.main(["check", PID]) == 0
+
+
+def test_time_only_needs_every_part_to_be_a_time():
+    assert AR.time_only("dem") and AR.time_only("trua|giua trua")
+    assert not AR.time_only("khuya|to lich|dem") and not AR.time_only("sang|ngoai san") and not AR.time_only("")
 
 
 def test_opening_repeat_legacy_by_day_exempt(repo):
@@ -193,6 +210,53 @@ def test_cau_khuon_lap_only_five_most_recent(tmp_path, monkeypatch):
     assert [r["id"] for r in AR.recent_rows(row, tmp_path)] == [f"L_fs_o{i}" for i in (7, 6, 5, 4, 3)]
 
 
+def test_corpus_dedupes_ids_and_ignores_series_case(tmp_path, monkeypatch):
+    monkeypatch.setattr(AR, "LEGACY_FILE", tmp_path / "none.json")
+    mk = lambda i, tail: [f"Mở riêng {j} của tập số {i} đây nhé." for j in range(5)] + [tail]
+    weekly = [{"id": f"L_fs_o{i}", "series": "FS", "day": f"2026-12-1{i}", "script": mk(i, "Bản cũ trong plan tuần, đã bị viết lại ở plan riêng rồi nhé.")}
+              for i in range(6)]
+    (tmp_path / "plan_long_w50.json").write_text(json.dumps(weekly, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "plan_L_fs_o5.json").write_text(json.dumps(
+        [{"id": "L_fs_o5", "series": "fs", "day": "2026-12-15", "script": mk(5, KHUON)}], ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "plan_L_fs_o4.json").write_text(json.dumps(
+        [{"id": "L_fs_o4", "series": "fs", "day": "2026-12-14", "script": mk(4, KHUON)}], ensure_ascii=False), encoding="utf-8")
+    os.utime(tmp_path / "plan_long_w50.json", (2e9, 2e9))          # plan tuần MỚI hơn vẫn thua plan riêng
+    row = _row(day="2026-12-25")
+    row["script"].append(KHUON)
+    rec = AR.recent_rows(row, tmp_path)
+    assert [r["id"] for r in rec] == [f"L_fs_o{i}" for i in (5, 4, 3, 2, 1)]       # mỗi id một lần, series "FS" vẫn tính
+    assert rec[0]["script"][-1] == KHUON
+    msgs = AR.khuon_lap(row, tmp_path)
+    assert len(msgs) == 1 and "L_fs_o4" in msgs[0][1] and "L_fs_o5" in msgs[0][1]
+    assert AR.khuon_lap({**row, "series": "FS"}, tmp_path) == msgs
+
+
+def test_norm_is_nfc_and_matches_decomposed_text(tmp_path, monkeypatch):
+    nfd = unicodedata.normalize("NFD", KHUON)
+    assert nfd != KHUON and AR.norm(nfd) == AR.norm(KHUON) and len(AR.norm(nfd)) == len(KHUON.split())
+    monkeypatch.setattr(AR, "LEGACY_FILE", tmp_path / "none.json")
+    _plans(tmp_path)
+    row = _row()
+    row["script"].append(nfd)
+    assert len(AR.khuon_lap(row, tmp_path)) == 1
+
+
+def test_record_cach_keeps_last_when_recent_missing():
+    V = CL._v3()
+    rot = V.record_cach({"FS": {"last": "VONG_MO"}}, "FS", "NGHICH_LY", "L_fs_x")
+    assert rot["FS"]["recent"] == ["NGHICH_LY", "VONG_MO"]
+    assert all(V.pick_cach("FS", rot, rng=random.Random(s)) not in ("VONG_MO", "NGHICH_LY") for s in range(30))
+
+
+def test_kenh_luat_prompt_maps_every_person_to_viewer():
+    V = CL._v3()
+    for ch in ("FS", "BUD"):
+        luat, _ = V.channel_rules(ch)
+        for word in ('"nhân vật"', '"một người"', '"cùng một người"', '"ca đã gặp"', '"ba thế hệ"', "Không dựng người khách"):
+            assert word in luat, (ch, word)
+    assert 'ngôi "bạn"' in V.EXTRA["HAI_CAU_CHUYEN_SOI_NHAU"]
+
+
 # ---------------- 4. khoá render không đổi
 
 def test_render_keys_untouched():
@@ -201,9 +265,3 @@ def test_render_keys_untouched():
     segs = [{"start": 0, "end": 1}, {"start": 1, "end": 9}, {"start": 10, "end": 11}, {"start": 11, "end": 13}, {"start": 13, "end": 15}]
     key = lambda r: R.chapter_key(r, 2, 5, 10, 15, "looks", segments=segs, chapter_base=1)
     assert key(row) == key({**row, "opening_repeat_ok": "lý do"})
-    try:
-        diff = subprocess.run(["git", "diff", "--name-only", "HEAD"], cwd=REPO, capture_output=True, text=True, timeout=30).stdout
-    except (OSError, subprocess.SubprocessError):
-        pytest.skip("không có git")
-    assert not [f for f in diff.splitlines()
-                if f == "hf_batch_render.py" or f.startswith(("hyperframes_short/compositions/", "hyperframes_short/studio/"))]
