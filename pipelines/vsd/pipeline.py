@@ -21,6 +21,7 @@ QUEUED = BASE / "queue"
 STATES = ("ready", "rendering", "rendered", "uploading", "uploaded", "failed")
 LOG = BASE / "logs" / "vsd_pipeline.jsonl"
 LEDGER = BASE / "uploaded.json"
+PREDICTIONS = ROOT / "output" / "cl_staging" / "ops" / "predictions.jsonl"   # cổng dự đoán #672, khoá = id mục hàng đợi
 JOBS = ROOT / "hyperframes_short" / "jobs"   # = studio.JOBS: nơi studio ghi qa.json
 MAX_UPLOADS_24H = 24
 MIN_LEAD = timedelta(minutes=20)
@@ -438,7 +439,23 @@ def upload_short(*args, **kwargs):
     return short_upload.upload_short(*args, **kwargs)
 
 
-def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True) -> int:
+def _prediction_gate():
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from tools.ops import prediction_gate
+    return prediction_gate
+
+
+def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True, no_prediction: str | None = None) -> int:
+    # Lý do bỏ qua cổng dự đoán: cờ --no-prediction, hoặc biến VSD_NO_PREDICTION cho lượt chạy tự động (n8n).
+    # Cờ ghi lý do trống -> lỗi. Biến môi trường rỗng/toàn khoảng trắng = không đặt; riêng khi bật chặn thật
+    # (VSD_REQUIRE_PREDICTION=1) thì biến toàn khoảng trắng là lỗi cấu hình (muốn bỏ qua mà thiếu lý do).
+    if no_prediction is None:
+        env_reason = os.environ.get("VSD_NO_PREDICTION") or None
+        if env_reason is not None and not env_reason.strip() and os.environ.get("VSD_REQUIRE_PREDICTION") != "1":
+            env_reason = None
+        no_prediction = env_reason
+    no_prediction = _prediction_gate().clean_reason(no_prediction)
     recover_stale_leases()
     creds = os.environ.get("VSD_CREDS", "")
     if not dry_run:
@@ -482,6 +499,25 @@ def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True) -> int
             transition(path, "rendered")
             log_event("upload", item_id, "dry_run", None)
             return EXIT_OK
+        # #672: thiếu dòng dự đoán thì KHÔNG đăng; mục quay về rendered (không tính là hỏng), lượt sau thử lại.
+        # Không in ra stdout (n8n đọc stdout là JSON): lý do và dòng mẫu nằm trong log.
+        pg = _prediction_gate()
+        pred_bad = pg.problems(item_id, PREDICTIONS)
+        # Lead 07/12: VSD đăng tự động theo hàng đợi -> mặc định CHỈ ghi log (không chặn) để không ngắt lịch đăng;
+        # bật chặn thật bằng VSD_REQUIRE_PREDICTION=1 khi đã có thói quen ghi dự đoán cho Short VSD.
+        enforce = os.environ.get("VSD_REQUIRE_PREDICTION") == "1"
+        if pred_bad and no_prediction:
+            log_event("upload", item_id, "prediction_skipped", f"{pg.FLAG} ({no_prediction}): " + "; ".join(pred_bad))
+        elif pred_bad and not enforce:
+            log_event("upload", item_id, "prediction_missing_warn", "thiếu dự đoán (#672, chỉ cảnh báo): "
+                      + "; ".join(pred_bad) + " -- mẫu: "
+                      + pg.template(item_id, "VSD", check=str((publish + timedelta(days=7)).date())))
+        elif pred_bad:
+            transition(path, "rendered")
+            log_event("upload", item_id, "deferred", "thiếu dự đoán (#672): " + "; ".join(pred_bad) + " -- mẫu: "
+                      + pg.template(item_id, "VSD", check=str((publish + timedelta(days=7)).date()))
+                      + f' -- hoặc {pg.FLAG} "<lý do>" / VSD_NO_PREDICTION')
+            return EXIT_DEFERRED
         mp4 = Path(item.get("out", f"output/cl_staging/studio_out/{item_id}.mp4"))
         if not mp4.is_absolute():
             mp4 = ROOT / mp4
@@ -501,6 +537,10 @@ def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True) -> int
         _atomic_json(LEDGER, ledger)
         transition(intent_path, "uploaded")
         log_event("upload", item_id, "ok")
+        try:
+            _prediction_gate().record_video_id(item_id, video_id, PREDICTIONS)
+        except Exception as exc:  # video đã lên và đã vào sổ: lỗi ghi dự đoán chỉ ghi log
+            log_event("upload", item_id, "prediction_note_failed", f"{type(exc).__name__}: {exc}")
         return EXIT_OK
     except (Exception, SystemExit) as exc:
         if (QUEUED / "uploading" / path.name).exists():
@@ -509,13 +549,13 @@ def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True) -> int
         return item_failure(path, "upload", exc)
 
 
-def next_upload(dry_run: bool = False, use_coverage: bool = True) -> int:
+def next_upload(dry_run: bool = False, use_coverage: bool = True, no_prediction: str | None = None) -> int:
     """Serialize slot/pacing checks with upload so overlapping n8n runs cannot overshoot."""
     BASE.mkdir(parents=True, exist_ok=True)
     with (BASE / ".upload.lock").open("a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
-            return _next_upload_locked(dry_run, use_coverage)
+            return _next_upload_locked(dry_run, use_coverage, no_prediction)
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
 
@@ -536,13 +576,14 @@ def main(argv=None) -> int:
     subs = ap.add_subparsers(dest="command", required=True)
     r = subs.add_parser("next-render"); r.add_argument("--timeout", type=int, default=int(os.environ.get("VSD_RENDER_TIMEOUT", "7200")))
     u = subs.add_parser("next-upload"); u.add_argument("--dry-run", action="store_true"); u.add_argument("--no-coverage", action="store_true")
+    u.add_argument("--no-prediction", default=None, metavar="LÝ_DO", help="Đăng khi chưa có dòng dự đoán (#672); bắt buộc ghi lý do")
     subs.add_parser("status")
     args = ap.parse_args(argv)
     try:
         if args.command == "next-render":
             result = next_render(args.timeout)
         elif args.command == "next-upload":
-            result = next_upload(args.dry_run, not args.no_coverage)
+            result = next_upload(args.dry_run, not args.no_coverage, args.no_prediction)
         else:
             recover_stale_leases()
             value = status()

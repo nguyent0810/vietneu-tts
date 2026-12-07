@@ -26,6 +26,7 @@ import hf_coverage
 HERE = ROOT / "output/cl_staging/long"
 OUT = HERE / "out"
 LEDGER = HERE / "uploaded.json"
+PREDICTIONS = HERE.parent / "ops" / "predictions.jsonl"   # cổng dự đoán #672 (vùng gitignore)
 MIN_LEAD = timedelta(minutes=20)
 CHANNEL = {
     "bud": {"creds": ".youtube_channels/phat_giao.json",
@@ -259,7 +260,14 @@ def main() -> int:
     ap.add_argument("--seo-ok", action="store_true", help="Đăng dù seo_check báo ERROR (ticket 69)")
     ap.add_argument("--qa-skip", default=None, metavar="LÝ_DO",
                     help="Đăng khi chưa qua cổng QA (tools/long/qa_gate.py) -- chỉ khi PO cho, ghi lý do")
+    ap.add_argument("--no-prediction", default=None, metavar="LÝ_DO",
+                    help="Đăng khi chưa có dòng dự đoán (tools/ops/prediction_gate.py, #672) -- PO cho, ghi lý do")
     args = ap.parse_args()
+    from tools.ops import prediction_gate  # noqa: PLC0415
+    try:
+        no_prediction = prediction_gate.clean_reason(getattr(args, "no_prediction", None))
+    except ValueError as exc:
+        ap.error(str(exc))
     rows = []
     for f in sorted(glob.glob(str(HERE / "plan_*.json"))):
         rows += json.loads(Path(f).read_text(encoding="utf-8"))
@@ -300,6 +308,15 @@ def main() -> int:
             print(f"  (dừng) {r['id']} -- {qa_reason}"); continue
         if qa_reason:
             print(f"       BỎ QUA cổng QA cho {r['id']}: {args.qa_skip} ({qa_reason})")
+        # #672: phải có dòng dự đoán (views_7d + ngày chấm) trước khi đăng; thiếu thì dừng và in dòng mẫu.
+        try:
+            pred_check = str(datetime.fromisoformat(str(r["day"])[:10]).date() + timedelta(days=7))
+        except ValueError:
+            pred_check = "AAAA-BB-CC"
+        pred_reason = prediction_gate.block_reason(r["id"], PREDICTIONS, no_prediction,
+                                                   channel=str(r["series"]).upper(), check=pred_check)
+        if pred_reason:
+            print(f"  (dừng) {r['id']} -- {pred_reason}"); continue
         # Ticket 69: soát SEO trước khi đăng (keyword đầu tiêu đề/mô tả/lời 30 giây đầu, chương, hashtag, tag, thumbnail).
         sys.path.insert(0, str(ROOT))
         import seo_check  # noqa: PLC0415
@@ -328,6 +345,11 @@ def main() -> int:
         ledger[r["id"]] = vid
         LEDGER.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"   -> https://youtu.be/{vid}", flush=True)
+        try:
+            if prediction_gate.record_video_id(r["id"], vid, PREDICTIONS):
+                print("   -> đã ghi video_id vào dòng dự đoán")
+        except Exception as e:  # noqa: BLE001 -- video đã lên; bộ chấm vẫn ghép được qua uploaded.json
+            print(f"   !! ghi video_id vào dự đoán lỗi: {str(e)[:200]}")
         try:
             upload_thumbnail(vid, thumb, creds)
             print("   -> đã gắn thumbnail")
