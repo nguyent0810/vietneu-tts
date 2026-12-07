@@ -40,8 +40,15 @@ UA = {"User-Agent": "vietneu-tts/1.0 (documentary research; non-commercial tooli
       "AIC-User-Agent": "vietneu-tts (educational documentaries)"}   # AIC IIIF: thiếu header này hoặc xin > 843px -> 403
 
 
+def safe_url(url: str) -> str:
+    """URL ảnh bảo tàng có khoảng trắng/ký tự điều khiển trong đường dẫn (Met: `.../original/30 DP130034R1_61C.jpg`)
+    -> mã hoá %; giữ nguyên %XX đã có và ký tự cú pháp URL."""
+    return urllib.parse.quote(str(url).strip(), safe=":/?#[]@!$&'()*+,;=%~")
+
+
 def _get(url: str, tries: int = 4, raw: bool = False, headers: dict | None = None, fail_fast: bool = False):
     """`fail_fast`: 401/403/429 ném ngay (để `source_capacity.guard` ghi sổ), không chờ thử lại."""
+    url = safe_url(url)
     for k in range(tries):
         try:
             req = urllib.request.Request(url, headers={**UA, **(headers or {})})

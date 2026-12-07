@@ -553,6 +553,16 @@ class _Ctx:
         self.prompts: dict[str, str] = {}   # {ai_bNNN: phần riêng của prompt ảnh} (media_plan.beat_prompts)
         self.library = None           # callable(beat, lời, prompt, ảnh kho đã lấy) -> {"asset", "why"} | None (nguồn kho)
         self.lib_taken: set[str] = set()   # asset_id kho đã gắn trong tập (mỗi ảnh một lần)
+        self.ancient: list[tuple[int, int]] = []   # tập lai BUD (`ancient_lines`): reuse/pano không vượt ranh truyện cổ/hiện đại
+
+    def world(self, b) -> str:
+        """"ancient" khi câu đầu beat nằm trong một đoạn `ancient_lines`, còn lại "main" (như asset_library.world_of)."""
+        line = b["lines"][0] if b.get("lines") else 0
+        return "ancient" if any(a <= line <= z for a, z in self.ancient) else "main"
+
+    def same_world(self, pool, b) -> list:
+        """Ảnh AI cùng thế giới với beat `b` (tập lai); tập thường giữ nguyên pool."""
+        return [o for o in pool if self.world(o) == self.world(b)] if self.ancient else list(pool)
 
     def raw(self, b) -> str:
         return " ".join(self.script[n - 1] for n in b["lines"] if 0 < n <= len(self.script))
@@ -643,7 +653,7 @@ def pick_reuse(ctx: _Ctx, b: dict, via: str) -> dict | None:
              ("SYMBOL", "INSERT", "ESTAB", "PLACE", "CALLBACK"), "detail": ("INSERT", "CALLBACK", "CHAR"),
              "motif": ("CALLBACK", "INSERT"), "estab": ("ESTAB",)}.get(via, ("ESTAB",))
     tiers = []
-    pool = [o for o in ctx.beats if o is not b and o["source"] in AI_SOURCES and beat_image(o) in ctx.have]
+    pool = ctx.same_world([o for o in ctx.beats if o is not b and o["source"] in AI_SOURCES and beat_image(o) in ctx.have], b)
     if via in ("crop", "detail", "motif") and ctx.props(b):   # câu nhắc đạo cụ của bible: ảnh của câu cùng đạo cụ trước
         tiers.append([o for o in pool if ctx.props(o) & ctx.props(b)])
     if via == "crop" and b["role"] in RC.CONCRETE_LEXICON_ROLES and ctx.terms(b):   # câu cụ thể theo từ điển: ảnh cùng từ trước
@@ -668,7 +678,7 @@ def pick_reuse(ctx: _Ctx, b: dict, via: str) -> dict | None:
 def _pick_pano(ctx: _Ctx, b: dict) -> list[str] | None:
     """Hai ảnh AI đã có cùng chương, gần beat nhất (ESTAB/PLACE/BREATH/CHAR) -> ghép pano (một file mới)."""
     line, ch = b["lines"][0], ctx.chapter[b["b"]]
-    pool = sorted((o for o in ctx.beats if o is not b and o["source"] in AI_SOURCES and beat_image(o) in ctx.have
+    pool = sorted((o for o in ctx.same_world(ctx.beats, b) if o is not b and o["source"] in AI_SOURCES and beat_image(o) in ctx.have
                    and ctx.chapter[o["b"]] == ch and o["role"] in ("ESTAB", "PLACE", "BREATH", "CHAR")),
                   key=lambda o: (o["role"] != "ESTAB", abs(o["lines"][0] - line), o["b"]))
     ok = [beat_image(o) for o in pool if ctx.reuse_ok(beat_image(o), line, "pano")]
@@ -704,6 +714,8 @@ def _option(ctx: _Ctx, i: int, b: dict, src: str, via: str) -> tuple[dict | None
         if hit.get("why"):
             got["asset_why"] = str(hit["why"])
     if src == "reuse":
+        if via in ("hold", "hold_move") and ctx.ancient and i > 0 and ctx.world(ctx.beats[i - 1]) != ctx.world(b):
+            return None, f"reuse/{via}: beat trước khác thế giới (ancient_lines)"
         if via == "hold":
             prev = ctx.beats[i - 1] if i > 0 else None
             if prev and prev.get("via") in RC.HOLD_VIAS:
@@ -906,7 +918,7 @@ def _memory_groups(ctx: _Ctx, beats: list[dict], demand_ids: set, clip_beats, fi
 def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str] | None = None,
               clips: dict | None = None, keep: dict | None = None, promote: bool = False, priority: str | None = None,
               look: dict | None = None, frozen_lines=None, caps: dict | None = None, box_of=None,
-              prompts: dict | None = None, library=None) -> dict:
+              prompts: dict | None = None, library=None, ancient=None) -> dict:
     """Hàm thuần (không mạng, không đĩa). Mặc định (RC.PRIORITY = community_first, PO 02/12): beat chưa có ảnh thử NGUỒN
     CỘNG ĐỒNG trước (COMMUNITY_FIRST theo vai, trong trần loại, luật thế giới, cổng mở bài); chỉ beat còn thiếu mới cần AI,
     giữ AI theo KEEP_ORDER tới hết capacity, phần còn lại đi FALLBACK theo vai. `priority="ai_first"` = thứ tự cũ.
@@ -920,6 +932,8 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
     look     sl["look"] khi tập bật lớp vibe (look PR 2): đạo diễn chọn khối ký ức 2–3 beat tư liệu theo lời (§4.5), ghi
              `b["memory"]` + `look.memory`. None -> y như trước. Chỉ profile RC.MEMORY_PROFILES (bud_ancient: không).
     frozen_lines câu đã có media được bảo vệ (Pexels đã gắn/đóng băng, clip, lock): không vào khối ký ức.
+    ancient  [(từ, tới)] đoạn truyện cổ của tập lai BUD (asset_library.parse_ancient_lines): reuse/pano chỉ lấy ảnh cùng
+             thế giới với beat. None/[] -> như trước.
     caps     trần ghi đè riêng tập này ({"pexels": .5, ...}, khoá RC.CAP_KEYS). None -> lấy `sl["caps_override"]` (được giữ
              qua mọi lần ghi lại); `{}` -> bỏ ghi đè, về trần profile. Trần hiệu lực + nguồn của nó ghi ở
              `rebalance.caps` / `rebalance.caps_source`.
@@ -956,6 +970,7 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
     ctx.box_of = box_of
     ctx.prompts = {str(k): str(v) for k, v in (prompts or {}).items()}
     ctx.library = library
+    ctx.ancient = list(ancient or [])
     ctx.bible_props = [str(p) for p in (out.get("bible") or {}).get("props") or []]
     beat_of_line = {n: b for b in beats for n in b["lines"]}
     clip_beats: dict[int, str] = {}

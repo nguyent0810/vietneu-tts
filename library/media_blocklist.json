@@ -112,6 +112,48 @@
    "value": "commons:File:Palace ladies by a lotus pond.png",
    "why": "cung nữ, lạc nghĩa cảnh gia đình Việt",
    "added": "2026-12-04"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "si:ld1-1643390182193-1643390191198-0",
+   "why": "tượng Phật mất đầu, lệch cảnh kể (F2 QA 07/12)",
+   "added": "2026-12-07"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "commons:File:Painting of a siant in Sanga-Choeling Monastery.jpg",
+   "why": "tranh La Hán Tây Tạng, lệch truyện kinh (F2 QA)",
+   "added": "2026-12-07"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "commons:File:Painting of Saint teaching at Sanga-Choeling Monastery..jpg",
+   "why": "tranh La Hán Tây Tạng, lệch truyện kinh (F2 QA)",
+   "added": "2026-12-07"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "trident",
+   "why": "người cầm đinh ba/giáo, không hợp BUD (F2 QA)",
+   "added": "2026-12-07"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "jps:cobas-74448",
+   "why": "tấm bia xám trơn, không thấy nội dung (F2 QA)",
+   "added": "2026-12-07"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "library:2e2c3abb645e9e73",
+   "why": "cặp người hiện đại ngồi thiền lọt vào truyện cổ (F2 QA)",
+   "added": "2026-12-07"
   }
  ]
 }

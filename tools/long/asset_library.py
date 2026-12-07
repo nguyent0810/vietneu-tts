@@ -459,9 +459,13 @@ class Library:
 
 def parse_ancient_lines(spec) -> list[tuple[int, int]]:
     """`ancient_lines` của plan -> [(từ, tới)] đã kiểm. Nhận [[a, b], ...] hoặc [a, b] lẻ; sai dạng thì ValueError (library_for in lỗi, lượt đó không dùng kho)."""
+    if spec is None:
+        return []
+    if not isinstance(spec, (list, tuple)):
+        raise ValueError(f"ancient_lines sai dạng: {spec!r} (cần [[từ, tới], ...])")
     if not spec:
         return []
-    if isinstance(spec, (list, tuple)) and len(spec) == 2 and all(isinstance(x, int) for x in spec):
+    if len(spec) == 2 and all(isinstance(x, int) for x in spec):
         spec = [spec]
     out = []
     for r in spec:
