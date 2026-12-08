@@ -19,7 +19,7 @@
   "upload": {"duong": "factory", "pacing": [180, 8], "slot_short": []},
   "intel": {
     "seeds": ["ngoài đời thật", "vụ án", "trùm", "hồ sơ vụ án"],
-    "niche_regex": ["(?i)vụ án|hình sự|bộ luật|tội phạm|tội danh|lừa đảo|trùm|hồ sơ|băng đảng|mafia|cartel|yakuza|xã hội đen|giang hồ|sát nhân|kẻ giết người|vụ cướp|cướp ngân hàng|vượt ngục|buôn lậu|ma túy|ma tuý|gián điệp|thám tử|điều tra|phá án|tòa án|toà án|bản án|án tù|tử hình"],
+    "niche_regex": ["(?i)vụ án|hình sự|bộ luật|tội phạm|tội danh|lừa đảo|trùm|hồ sơ|băng đảng|mafia|cartel|yakuza|xã hội đen|giang hồ|sát nhân|kẻ giết người|vụ cướp|cướp ngân hàng|vượt ngục|buôn lậu|ma túy|ma tuý|gián điệp|thám tử|điều tra|phá án|tòa án|toà án|bản án|án tù|tử hình|kỳ án|kì án|hung thủ|án mạng|vụ mất tích|mất tích bí ẩn|truy nã|sát hại|tội ác"],
     "deny_groups": ["dang_xet_xu", "nan_nhan_con_song", "vi_thanh_nien"],
     "competitors": {"fixed": [
       {"handle": "@TraAn-ee8lv", "name": "Tra Án", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UCCNoW8_6f2Px4vthxCI_qHg.json)"},
