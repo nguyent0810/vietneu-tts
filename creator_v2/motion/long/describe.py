@@ -25,6 +25,24 @@ def _sample_credits(music):
     return gen.sample_credit_lines(music, variety.LIB)
 
 
+def sfx_credit(od) -> list[str]:
+    """Ghi công tiếng động thật (motion/sfxlib) khi một mục bắt buộc ghi công. Thư viện YouTube Audio Library SFX hiện không bắt buộc -> trả []."""
+    ids = set()
+    for f in Path(od).glob("*/sfx_used.json"):
+        try:
+            ids |= set(json.loads(f.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    if not ids:
+        return []
+    try:
+        from sfxlib import lookup
+        cr = lookup.credit_lines(ids)
+    except Exception:
+        return []
+    return ["", "🔊 TIẾNG ĐỘNG", *cr] if cr else []
+
+
 def music_credit(music):
     """Ghi đủ tác giả, nguồn và từng giấy phép; giữ khuôn MacLeod cũ khi có thể."""
     tracks = {m["file"]: m for m in variety.catalog()["tracks"].values()}
@@ -152,6 +170,7 @@ def mim_lines(spec, meta, chapters, used, vids, music, od):
     if music:
         L += ["", "🎵 NHẠC NỀN"]
     L += music_credit(music)
+    L += sfx_credit(od)
     L += ["", FOOTER.get(ch, ""), "", " ".join("#" + x for x in meta.get("hashtags", []))]
     L = add_ai_faces_notice(L, meta.get("sources", []), spec.get("ai_faces") is True)
     return sources_for_description(L, meta.get("sources", []))
@@ -356,6 +375,7 @@ def main(topic, shrink=0):
     if music:
         lines += ["", "🎵 NHẠC NỀN"]
     lines += music_credit(music)
+    lines += sfx_credit(od)
     catalog_files = {m["file"] for m in variety.catalog()["tracks"].values()}
     for b in music:   # bản thu tự do từ Commons: ghi tên file + giấy phép (json cạnh file nhạc)
         mj = od / "bgm" / (Path(b).stem + ".json")

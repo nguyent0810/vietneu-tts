@@ -299,3 +299,13 @@ def test_si_boc_ngoac_cum_nhieu_tu(net):
     hf_museum.search("incense burner", 6, sources=("si",), strict=True)
     q = urllib.parse.parse_qs(urllib.parse.urlsplit(net["seen"][0]).query)["q"][0]
     assert q.startswith('(incense burner) AND online_media_type:"Images"')
+
+
+def test_safe_url_ma_hoa_khoang_trang_giu_percent_va_query():
+    """F2 07/12: Met trả `.../original/30 DP130034R1_61C.jpg` -> urllib "URL can't contain control characters"."""
+    import hf_museum
+    assert hf_museum.safe_url("https://images.metmuseum.org/CRDImages/as/original/30 DP130034R1_61C.jpg") == \
+        "https://images.metmuseum.org/CRDImages/as/original/30%20DP130034R1_61C.jpg"
+    u = "https://a.org/x%20y/z.jpg?id=1&q=a+b#f"
+    assert hf_museum.safe_url(u) == u
+    assert hf_museum.safe_url(" https://a.org/t\tab.jpg\n") == "https://a.org/t%09ab.jpg"

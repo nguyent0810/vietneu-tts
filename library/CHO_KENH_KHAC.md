@@ -72,3 +72,6 @@ Ghi `library/eval/<kenh>/ket_qua.md`, rồi mở PR vào `main`, hoặc nhắn p
 Lead sẽ ghi `bang_chung` vào thẻ, kèm nhãn kênh của bạn.
 
 Không đưa khoá, token hay dữ liệu kênh riêng tư vào PR.
+
+## SFX dùng chung
+Thư viện tiếng động thật cho mọi kênh: xem [SFX_DUNG_CHUNG.md](SFX_DUNG_CHUNG.md).

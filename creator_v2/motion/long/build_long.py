@@ -99,6 +99,50 @@ def paths(topic):
     return ROOT / "data" / "long" / topic, ROOT / "output" / "long" / topic
 
 
+SRC_HASH_TAG = "src-hash:"
+
+
+def chapter_src_hash(topic, name) -> str:
+    """Băm đầu vào của composition chương: chNN.json + spec.json (nguyên byte)."""
+    sd = paths(topic)[0]
+    h = hashlib.sha256()
+    for f in (sd / f"{name}.json", sd / "spec.json"):
+        h.update(f.read_bytes() if f.is_file() else b"-")
+        h.update(b"|")
+    return h.hexdigest()[:16]
+
+
+def stale_html_problems(topic, names) -> tuple[list[str], list[str]]:
+    """(chặn, cảnh báo): composition html phải sinh từ đúng chNN.json/spec.json hiện tại.
+    Có dấu src-hash -> lệch là chặn. Html cũ không có dấu -> chỉ so mtime và cảnh báo (không chặn)."""
+    bad, warn = [], []
+    sd = paths(topic)[0]
+    for name in names:
+        comp = HF / "compositions" / "long" / f"{topic}_{name}.html"
+        if not comp.is_file():
+            continue   # thiếu html: các cổng sau báo
+        html = comp.read_text(encoding="utf-8")
+        m = re.search(rf"<!-- {re.escape(SRC_HASH_TAG)} ([0-9a-f]+) -->", html)
+        if m:
+            if m.group(1) != chapter_src_hash(topic, name):
+                bad.append(f"{name}: composition html cũ so với {name}.json/spec.json (cảnh hoặc spec đã đổi sau lần dựng html); "
+                           f"chạy `python motion/long/build_long.py {topic} html {name}` rồi mới render")
+        else:
+            src = sd / f"{name}.json"
+            if src.is_file() and src.stat().st_mtime > comp.stat().st_mtime:
+                warn.append(f"{name}: html không có dấu src-hash và cũ hơn {name}.json; nên chạy `... {topic} html {name}`")
+    return bad, warn
+
+
+def _refuse_stale_html(topic, chs, only=None) -> None:
+    """Sự cố 07/12: đổi scenes thay clip tối nhưng render dùng lại html cũ nên video vẫn tối."""
+    bad, warn = stale_html_problems(topic, [n for n, _ in chs if not only or n in only])
+    for w in warn:
+        print("  ! " + w, flush=True)
+    if bad:
+        raise SystemExit("chặn render: html lệch nguồn" + chr(10) + "  " + (chr(10) + "  ").join(bad))
+
+
 def _refuse_unreviewed_sheets(topic):
     """Dấu QA chỉ hợp lệ khi đúng với ảnh/clip mà scenes hiện đang dùng."""
     data, out = paths(topic)
@@ -120,6 +164,8 @@ def _refuse_unreviewed_sheets(topic):
                   f"lần soát tới `{command} --ok` sẽ ghi dấu mới", flush=True)
         elif assets != sheet.assets_hash(data, out, uses):
             problems.append(f"{kind}: dấu đã cũ (file đã bị thay sau khi soát, cùng tên nhưng khác nội dung). {redo}")
+    for line in clip_sheet.dark_clips(data, out):
+        problems.append(f"clip gần đen: {line} (thay clip, hoặc spec \"dark_ok\" nếu cố ý)")
     if problems:
         raise SystemExit("chặn render: chưa soát asset\n  " + "\n  ".join(problems))
 
@@ -1814,7 +1860,7 @@ def do_html(topic, only=None, allow_opening=False):
         chapter_imgs = {k: v for k, v in imgs.items() if json.dumps(k, ensure_ascii=False) in scene_text}
         chapter_index = spec["chapters"].index(name)
         case = {"topic": topic, "ch": name, "dur": d, "seed": seed, "accent": spec.get("accent", CHAN.get("accent", "#e2402d")), "look": look,
-                "theme": THEME["name"] or None, **({"brand": CHAN["brand"]} if CHAN.get("brand") else {}), "autoTr": spec.get("autoTr", spec.get("theme") == "shanghai"), "hud": ch.get("hud", {}),
+                "theme": THEME["name"] or None, **({"brand": CHAN["brand"]} if CHAN.get("brand") else {}), **({"sfx_source": spec["sfx_source"]} if spec.get("sfx_source") else {}), "autoTr": spec.get("autoTr", spec.get("theme") == "shanghai"), "hud": ch.get("hud", {}),
                 "acc": spec.get("acc", []) + ch.get("acc", []), "lines": lines, "imgs": chapter_imgs, "geo": geo, "scenes": scenes,
                 "prog0": chapter_index / len(spec["chapters"]), "prog1": (chapter_index + 1) / len(spec["chapters"])}
         if cv3:
@@ -1824,7 +1870,7 @@ def do_html(topic, only=None, allow_opening=False):
         comp.parent.mkdir(parents=True, exist_ok=True)
         use_styles = any(str(s.get("type") or "") in STYLE_VISUAL_TYPES for s in scenes)
         comp.write_text(html_for(use_styles, any(s.get("transition_in") in TX_NAMES for s in scenes), bool(cv3)).replace("{fonts}", variety.fonts_url(spec.get("look"))).replace("{data}", f"assets/long/{topic}/{name}/data.js").replace("{dur}", f"{d:.3f}")
-                        .replace("{title}", spec["title"]).replace("{videos}", "\n".join(vids)), encoding="utf-8")
+                        .replace("{title}", spec["title"]).replace("{videos}", "\n".join(vids)) + f"\n<!-- {SRC_HASH_TAG} {chapter_src_hash(topic, name)} -->\n", encoding="utf-8")
         sfx_long.build(case, od / name / "sfx.wav")
         quiet = [(s["t0"], s["t1"]) for s in scenes if s["type"] == "question"]
         quiet += [(s["at"] - 1.0, s["at"] + 0.4) for s in scenes if s["type"] == "slam" and spec.get("slamDrop", True)]
@@ -2131,6 +2177,7 @@ def do_render(topic, only=None, draft=False, force=False, allow_opening=False):
     _refuse_html_lint(topic, only)   # không render 70 phút một bản html đã biết là hỏng
     spec, chs, od = load(topic)
     check_only(only, chs)
+    _refuse_stale_html(topic, chs, only)
     if not is_legacy_topic(topic):
         _refuse_opening(topic, spec, allow_opening)
     if not draft:

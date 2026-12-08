@@ -172,6 +172,35 @@ class NoirMix(Mix):
 from beatfx import beat_sfx  # noqa: E402  (motion/beatfx.py)
 
 
+def _layer_ytal(M: Mix, case: dict, dst: Path) -> list[str]:
+    """OPT-IN (spec "sfx_source": "ytal" | "mix"): xếp tiếng THẬT (thư viện YouTube Audio Library, motion/sfxlib) lên nền thủ tục
+    theo từ khoá trong lời đọc: nền không khí (mưa, đêm, gió, suối, chim, sóng, chợ…) và tiếng điểm (cửa, bước chân, súng, máy bay…).
+    "ytal" đủ mức, "mix" nhỏ hơn 30%. Mặc định (không khoá) không làm gì. Thiếu thư viện/file -> bỏ qua êm, tiếng thủ tục giữ nguyên.
+    Ghi sfx_used.json cạnh sfx.wav để describe.py ghi công khi một mục bắt buộc ghi công."""
+    mode = case.get("sfx_source")
+    if mode not in ("ytal", "mix"):
+        return []
+    try:
+        from sfxlib import layer
+        ev = layer.plan(case.get("lines") or [], mode, seed=int(case.get("seed", 0)), recent=case.get("sfx_recent") or ())
+        cfg = case.get("sfx_ytal") or {}
+
+        def put_stereo(t, sig, gain):
+            i = int(t * SR)
+            if i >= M.N or i < 0:
+                return
+            sig = sig[: M.N - i] * gain
+            M.bed[i:i + len(sig)] += sig
+
+        used = layer.apply(put_stereo, ev, bed_gain=cfg.get("bed_gain", 3.0), hit_gain=cfg.get("hit_gain", 0.9))
+    except Exception as e:                      # thư viện hỏng không được làm hỏng bản dựng
+        print(f"sfx_source={mode}: bỏ qua ({type(e).__name__}: {e})")
+        return []
+    import json
+    Path(dst).with_name("sfx_used.json").write_text(json.dumps(sorted(set(used))), encoding="utf-8")
+    return used
+
+
 def build(case: dict, dst: Path) -> None:
     dur = case["dur"]
     M = NoirMix(dur, case.get("seed", 1995))
@@ -453,6 +482,7 @@ def build(case: dict, dst: Path) -> None:
             if q["k"] not in NoirMix.CUES:
                 raise ValueError(f"sfx lạ: {q['k']}")
             M.put(q["at"], getattr(M, q["k"])(), q.get("gain", 0.6), q.get("pan", 0.0))
+    _layer_ytal(M, case, dst)
     # KHÔNG chuẩn hoá theo đỉnh như Short: mỗi chương phải cùng một mức, chương ít tiếng động không được to lên
     import wave
     out = (soft_clip(M.bed * 0.5, 0.8, 0.98) * 32767).astype("<i2")   # 23/10/2026: thay np.clip (boom chồng -> mẫu vuông đầu)
