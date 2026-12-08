@@ -243,9 +243,24 @@ class Git:
         return result
 
     def touched(self, base_ref: str, tip: str) -> list[str]:
-        """Mọi đường dẫn mà TỪNG commit trong base..tip chạm tới (không chỉ diff ròng)."""
-        out = self("log", "-z", "--name-only", "--format=", "--no-renames", "-m", tip, "--not", base_ref)
-        return [p.strip("\n") for p in out.split("\0") if p.strip("\n")]
+        """Mọi đường dẫn mà TỪNG commit trong base..tip chạm tới (không chỉ diff ròng).
+
+        So từng commit với cha THẬT ghi trong object commit, không dùng `git log --name-only`: ở repo nông, commit
+        biên bị git coi là gốc và git 2.43 (Ubuntu 24.04, máy CI, Oracle) liệt kê cả cây của nó, kể cả file của
+        main. Cha không có trong repo -> PrError (fail closed, không đoán)."""
+        paths: list[str] = []
+        for sha in filter(None, self("rev-list", tip, "--not", base_ref).split()):
+            raw = self("cat-file", "commit", sha)
+            parents = [ln.split()[1] for ln in raw.split("\n\n", 1)[0].splitlines() if ln.startswith("parent ")]
+            if not parents:   # commit gốc thật: mọi file trong cây đều tính là bị chạm
+                paths += [p for p in self("ls-tree", "-r", "-z", "--name-only", "--full-tree", sha).split("\0") if p]
+                continue
+            for parent in parents:
+                if not self("rev-parse", "--verify", "-q", f"{parent}^{{commit}}", check=False).strip():
+                    raise PrError(f"thiếu commit cha {parent[:12]} của {sha[:12]}: không kiểm được đường dẫn")
+                out = self("diff-tree", "-r", "-z", "--name-only", "--no-renames", parent, sha)
+                paths += [p for p in out.split("\0") if p]
+        return paths
 
 
 def safe_path(path: str) -> bool:
