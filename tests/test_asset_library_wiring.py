@@ -221,6 +221,11 @@ def test_loai_anh_da_dung_gan_day_ton_giao_khac_license_co_nho_chinh_tap(kho):
         rec(Path("/x"), "kenhkhac", "chung", BOWL, used=[{"video_id": "L_fs_y", "kenh": "fs", "ngay": "2026-12-01"}], make=False),
         rec(Path("/x"), "nhatho", "chung", "a porcelain bowl on the altar of a church, candles", make=False),
         rec(Path("/x"), "pexels", "chung", BOWL, ai=False, lic="Pexels License", make=False),
+        rec(Path("/x"), "ccbysa", "chung", BOWL, ai=False, lic="CC BY-SA 4.0", make=False),
+        rec(Path("/x"), "khongro", "chung", BOWL, ai=False, lic="unknown", make=False),
+        rec(Path("/x"), "ccby", "chung", BOWL, ai=False, lic="CC BY 4.0", make=False),
+        rec(Path("/x"), "rong", "chung", BOWL, ai=False, lic="", make=False),
+        rec(Path("/x"), "cc0hoa", "chung", BOWL, ai=False, lic="cc0", make=False),
         rec(Path("/x"), "doc", "bud", BOWL, w=1080, h=1920, make=False),
         rec(Path("/x"), "nho", "bud", BOWL, w=1024, h=576, make=False),
         rec(Path("/x"), "cuatap", "bud", BOWL, rel=f"{REL}/ai_b007.png", make=False),
@@ -233,8 +238,9 @@ def test_loai_anh_da_dung_gan_day_ton_giao_khac_license_co_nho_chinh_tap(kho):
         if r["asset_id"] != "matfile":
             noise(root / r["path"], r["asset_id"])
     lib = lib_of(root)
-    assert {c["rec"]["asset_id"] for c in lib.pool} == {"ok", "cu", "kenhkhac"}
-    assert lib.rejected["giấy phép"] == 1 and lib.rejected["cỡ"] == 2 and lib.rejected["ảnh của chính tập"] == 2
+    # PO 07/12: ảnh không bắt ghi công (Pexels, PD, CC0) vào kho; CC BY-SA / không rõ giấy phép thì không
+    assert {c["rec"]["asset_id"] for c in lib.pool} == {"ok", "cu", "kenhkhac", "pexels", "cc0hoa"}   # so không phân biệt hoa thường
+    assert lib.rejected["giấy phép"] == 4 and lib.rejected["cỡ"] == 2 and lib.rejected["ảnh của chính tập"] == 2
     assert lib.rejected["từ cấm"] == 1 and lib.rejected["file không còn trên máy"] == 1
     assert {c["rec"]["asset_id"] for c in lib_of(root, "bud_ancient").pool} >= {"co"}       # thế giới cổ nhận ảnh cổ
     # thư viện chặn theo id
@@ -728,3 +734,111 @@ def test_visual_gates_tinh_nguon_kho(monkeypatch):
     got = VG.gates({"script": script, "media": {}}, sl)
     assert any(c == "nguon_run" and "library" in m for _, c, m in got), got
     assert not any(c == "nguon_lech" and "AI tĩnh" in m for _, c, m in got), got   # ai + reuse + library = 80 %
+
+
+CUP_OLD = "a clay cup on a stone ledge of an ancient Indian hermitage, oil lamp"
+CUP_NEW = "a clay cup on a bedside table in a quiet modern apartment bedroom, phone face down"
+
+
+def test_tap_lai_doan_truyen_co_lay_anh_co_ngoai_doan_giu_luat_hien_dai(kho):
+    """PO 07/12: Đêm nghe kể truyện kinh giữa cảnh phòng ngủ của bạn -> `ancient_lines` mở ảnh cổ đúng đoạn ấy."""
+    root = kho([rec(Path("/x"), "co", "bud", CUP_OLD, make=False), rec(Path("/x"), "moi", "bud", CUP_NEW, make=False)])
+    for aid in ("co", "moi"):
+        noise(root / f"output/cl_staging/grokbot/lo_kho/out/{aid}.png", aid)
+    text = "Chiếc chén đất nằm yên trên phiến đá."
+    thuong = lib_of(root)
+    assert {c["rec"]["asset_id"] for c in thuong.pool} == {"moi"}                       # tập hiện đại: như cũ
+    lai = AL.Library(PID, "bud", root=root, today=TODAY, ancient_lines=[[10, 20]])
+    assert {c["rec"]["asset_id"] for c in lai.pool} == {"co", "moi"}
+    assert lai.pick({"b": 1, "lines": [15], "role": "SYMBOL"}, text)["asset"] == "co"   # trong đoạn: ảnh cổ, không đồ hiện đại
+    assert lai.pick({"b": 2, "lines": [3], "role": "SYMBOL"}, text)["asset"] == "moi"   # ngoài đoạn: không ảnh cổ
+    assert lai.world_of({"lines": [20, 21]}) == "ancient" and lai.world_of({"lines": [21]}) == "main"
+    assert AL.Library(PID, "fs", root=root, today=TODAY, ancient_lines=[[1, 99]]).ancient == []   # chỉ tập BUD hiện đại
+
+
+def test_ancient_lines_sai_dang_bao_loi():
+    assert AL.parse_ancient_lines(None) == [] and AL.parse_ancient_lines([5, 9]) == [(5, 9)]
+    assert AL.parse_ancient_lines([[30, 40], [5, 9]]) == [(5, 9), (30, 40)]
+    for bad in ([[9, 5]], [[0, 3]], [["a", 3]], [[1, 2, 3]], [[True, 3]]):
+        with pytest.raises(ValueError):
+            AL.parse_ancient_lines(bad)
+
+
+def test_ancient_lines_khong_phai_danh_sach_bao_loi():
+    for bad in ("48-84", 5, {"a": 1}, "", 0, False, {}):
+        with pytest.raises(ValueError):
+            AL.parse_ancient_lines(bad)
+
+
+def test_library_for_chuyen_ancient_lines(monkeypatch):
+    got = []
+    monkeypatch.setattr(M, "LIBRARY", lambda pid, profile, **kw: got.append((pid, profile, kw)) or "kho")
+    monkeypatch.setattr(RC, "LIBRARY_SOURCE", True)
+    monkeypatch.setattr(M, "NO_LIBRARY", False)
+    assert M.library_for(PID, "bud", [[3, 9]]) == "kho" and M.library_for(PID, "bud") == "kho"
+    assert got == [(PID, "bud", {"ancient_lines": [[3, 9]]}), (PID, "bud", {})]
+
+
+def test_reuse_tap_lai_khong_vuot_ranh_truyen_co():
+    """F2 07/12: ảnh phòng ngủ hiện đại bị crop vào đoạn truyện kinh -> reuse/pano chỉ lấy ảnh cùng thế giới."""
+    sl = make_sl()
+    ancient = [(21, 32)]
+    miss = [23, 28, 35, 38]                                       # INSERT trong đoạn cổ (23, 28) và ngoài đoạn (35, 38)
+    out = run(sl, miss, ancient=ancient)
+    bb = by_b(out)
+    world = {b["b"]: ("ancient" if 21 <= b["lines"][0] <= 32 else "main") for b in out["beats"]}
+    src_of = {S.beat_image(b): b["b"] for b in out["beats"]}
+    reused = [n for n in miss if bb[n]["source"] == "reuse" and bb[n].get("reuse_of")]
+    assert reused, [bb[n] for n in miss]
+    for n in reused:
+        assert world[src_of[bb[n]["reuse_of"]]] == world[n], (n, bb[n])
+    assert S.validate(out) == []
+    base = run(sl, miss)                                          # không ancient: như trước (tất định)
+    assert base == run(sl, miss, ancient=None)
+
+
+def test_ancient_ranges_chi_bud_hien_dai_va_khoa_sai_khong_chan(capsys):
+    assert M.ancient_ranges({"ancient_lines": [[5, 9]]}, "bud") == [(5, 9)]
+    assert M.ancient_ranges({"ancient_lines": [[5, 9]]}, "bud_ancient") == []
+    assert M.ancient_ranges({"ancient_lines": [[5, 9]]}, "fs") == []
+    assert M.ancient_ranges({"ancient_lines": "5-9"}, "bud") == [] and "ancient_lines sai dạng" in capsys.readouterr().out
+
+
+def test_hold_move_va_hold_khong_vuot_ranh():
+    """Review media_fix_1208: beat sát biên đoạn cổ không được giữ ảnh của beat liền trước ở thế giới kia."""
+    sl = make_sl(hold=4.0)
+    beats = sl["beats"]
+    ctx = S._Ctx(beats, {S.beat_image(b) for b in beats}, "bud", S.REBALANCE_CAPS["bud"], None)
+    i = next(k for k, x in enumerate(beats) if x["b"] == 22)
+    for via in ("hold", "hold_move"):
+        ctx.ancient = [(22, 26)]                                   # 21 hiện đại | 22 truyện cổ
+        got, why = S._option(ctx, i, beats[i], "reuse", via)
+        assert got is None and "khác thế giới" in why, (via, why)
+        ctx.ancient = [(10, 30)]                                   # cùng đoạn: lý do khác thế giới không xuất hiện
+        _, why2 = S._option(ctx, i, beats[i], "reuse", via)
+        assert "khác thế giới" not in str(why2)
+        ctx.ancient = []
+        _, why3 = S._option(ctx, i, beats[i], "reuse", via)
+        assert "khác thế giới" not in str(why3)
+
+
+def test_pano_chi_ghep_anh_cung_the_gioi():
+    sl = make_sl()
+    beats = sl["beats"]
+    ctx = S._Ctx(beats, {S.beat_image(b) for b in beats}, "bud", {}, None)
+    b = next(x for x in beats if x["b"] == 25)
+    ctx.ancient = [(24, 27)]
+    pair = S._pick_pano(ctx, b)
+    inside = {S.beat_image(x) for x in beats if 24 <= x["b"] <= 27}
+    assert pair is None or set(pair) <= inside, pair
+    ctx.ancient = []
+    assert S._pick_pano(ctx, b) and not set(S._pick_pano(ctx, b)) <= inside   # không ranh: lấy ảnh gần nhất như cũ
+
+
+def test_realiser_same_world():
+    r = M.Realiser.__new__(M.Realiser)
+    r.ancient = [(10, 20)]
+    assert r._same_world(12, 15) and r._same_world(3, 30) and r._same_world(None, 15)
+    assert not r._same_world(9, 10) and not r._same_world(20, 21)
+    r.ancient = []
+    assert r._same_world(9, 10)

@@ -46,9 +46,20 @@ SCHEDULE_MAX_LEAD = timedelta(days=180)
 AI_FACES_NOTICE = "Một số hình là phỏng dựng bằng AI dựa trên tư liệu."
 
 
-def synthetic_media_description(description: str, ai_faces: bool = False) -> str:
-    """Khi khai ai_faces, giữ đúng một thông báo ở dòng cuối; mô tả cũ giữ nguyên."""
-    if ai_faces is not True:
+def needs_ai_disclosure(row: dict | None = None, *, ai_faces: object = None, ai_realistic: object = None) -> bool:
+    """Có phải bật nhãn "nội dung bị chỉnh sửa / tổng hợp" (containsSyntheticMedia) không.
+
+    YouTube Help answer/14328491: phải khai khi nội dung TRÔNG NHƯ THẬT về người, sự kiện, địa điểm có thật, cảnh
+    như thật mà không xảy ra, hoặc nhạc do AI tạo là phần chính. Khai không làm giảm kiếm tiền. Hai khoá của plan /
+    mục hàng đợi: `ai_faces` (mặt người/nhân vật do AI vẽ) và `ai_realistic` (cảnh AI như thật về người, sự kiện,
+    địa điểm có thật, hoặc nhạc AI). Chỉ giá trị `True` đúng kiểu mới bật (chuỗi "true", số 1 không tính)."""
+    row = row or {}
+    return row.get("ai_faces") is True or row.get("ai_realistic") is True or ai_faces is True or ai_realistic is True
+
+
+def synthetic_media_description(description: str, ai_faces: bool = False, ai_realistic: bool = False) -> str:
+    """Khi khai ai_faces hoặc ai_realistic, giữ đúng một thông báo ở dòng cuối; mô tả cũ giữ nguyên."""
+    if ai_faces is not True and ai_realistic is not True:
         return description
     text = description.replace(AI_FACES_NOTICE, "").rstrip()
     return f"{text}\n{AI_FACES_NOTICE}" if text else AI_FACES_NOTICE

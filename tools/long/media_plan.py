@@ -663,15 +663,28 @@ NO_LIBRARY = False       # `rebalance --no-library`: lượt này không tra kho
 PLACE_LIBRARY = True     # fill chép ảnh kho vào ai_media/<key>/lib_<asset_id> (cmd_fill không --write -> False, chỉ in)
 
 
-def library_for(pid: str, profile: str):
-    """Bộ tìm ảnh kho của tập, hoặc None (tắt cờ, không manifest, kho không có ảnh hợp kênh). Lỗi đọc kho không chặn cân lại."""
+def ancient_ranges(row: dict, profile: str) -> list[tuple[int, int]]:
+    """Đoạn truyện cổ của tập lai BUD (khoá plan `ancient_lines`) cho reuse/pano; profile khác hoặc khoá sai dạng -> []."""
+    if not str(profile).startswith("bud") or profile == "bud_ancient":
+        return []
+    from tools.long import asset_library as AL
+    try:
+        return AL.parse_ancient_lines(row.get("ancient_lines"))
+    except ValueError as e:
+        print(f"  !! {e} -> reuse bỏ qua ranh truyện cổ/hiện đại")
+        return []
+
+
+def library_for(pid: str, profile: str, ancient_lines=None):
+    """Bộ tìm ảnh kho của tập, hoặc None (tắt cờ, không manifest, kho không có ảnh hợp kênh). Lỗi đọc kho không chặn cân lại.
+    `ancient_lines` (khoá plan, tập lai): đoạn câu kể truyện cổ lấy ảnh kho theo luật bud_ancient (RC, asset_library)."""
     if NO_LIBRARY or not RC.LIBRARY_SOURCE:
         return None
     try:
         if LIBRARY is not None:
-            return LIBRARY(pid, profile)
+            return LIBRARY(pid, profile, **({"ancient_lines": ancient_lines} if ancient_lines else {}))
         from tools.long import asset_library as AL
-        return AL.open_library(pid, profile, root=ROOT)
+        return AL.open_library(pid, profile, root=ROOT, ancient_lines=ancient_lines)
     except Exception as e:  # noqa: BLE001
         print(f"  ! đọc kho ảnh lỗi ({e}) -> lượt này không dùng nguồn kho")
         return None
@@ -1355,6 +1368,7 @@ class Realiser:
         self.script = [str(x) for x in row.get("script") or []]
         self.profile = _profile(row, sl)
         self.channel = "bud" if self.profile.startswith("bud") else "fs"
+        self.ancient = ancient_ranges(row, self.profile)   # tập lai: reuse/hold/pano không vượt ranh truyện cổ/hiện đại
         self.beats = [b for b in sl.get("beats", []) if b.get("lines")]
         self.have = have_names(pid)
         self.starts = _line_starts(self.script)
@@ -1421,6 +1435,7 @@ class Realiser:
         ctx = self.S._Ctx(self.beats, self.have, self.profile, self.caps, self.script)
         ctx.box_of = self.box_of
         ctx.prompts = self.prompts
+        ctx.ancient = self.ancient
         ctx.bible_props = [str(p) for p in (self.sl.get("bible") or {}).get("props") or []]
         for name, uses in plan_uses(self.row).items():
             have = ctx.uses.setdefault(name, [])
@@ -1462,7 +1477,7 @@ class Realiser:
             return None
         from tools.long import asset_library as AL
         if self._lib is False:
-            self._lib = library_for(self.pid, self.profile)
+            self._lib = library_for(self.pid, self.profile, self.row.get("ancient_lines"))
         lib = self._lib
         c = lib.get(aid) if lib is not None else None
         if c is None:
@@ -1488,6 +1503,13 @@ class Realiser:
         # không ghi layout/cine: ảnh kho là ảnh trọn khung mới với tập này -> bridge xoay layout + cam như ảnh AI của beat
         return {"kind": "local", "path": rel, "asset_id": aid}
 
+    def _same_world(self, a, line: int) -> bool:
+        """Câu `a` (chủ ảnh đang giữ) và câu `line` cùng phía ranh `ancient_lines`; tập thường / không có chủ -> True."""
+        if not self.ancient or a is None:
+            return True
+        inside = lambda n: any(x <= int(n) <= z for x, z in self.ancient)  # noqa: E731
+        return inside(a) == inside(line)
+
     def _hold_move(self, b: dict, line: int) -> bool:
         """`reuse/hold_move`: ảnh AI gốc của beat liền trước giữ qua beat này, máy đẩy qua các nấc zoom có dừng theo câu
         (`pan.stops` — bridge giữ ảnh tới câu của nấc cuối). Ghi `pan` + `hold_move` lên media của beat trước; không được
@@ -1498,7 +1520,8 @@ class Realiser:
         prev = self.beats[i - 1] if i > 0 else None
         if (not self.late or RC.HOLD_MOVE_MAX_S <= 0 or not prev or prev.get("role") == "CHAPTER" or prev.get("source") != "ai"
                 or prev.get("motion") or prev.get("via") in RC.HOLD_VIAS
-                or float(prev.get("hold_s") or 0) + float(b.get("hold_s") or 0) > RC.HOLD_MOVE_MAX_S):
+                or float(prev.get("hold_s") or 0) + float(b.get("hold_s") or 0) > RC.HOLD_MOVE_MAX_S
+                or not self._same_world(prev["lines"][0], line)):
             return False
         own = prev["lines"][0]
         spec = media.get(str(own))
@@ -1677,7 +1700,8 @@ class Realiser:
             preset = b if (src, via) == (b.get("source"), b.get("via")) else None
             spec = None
             if src == "reuse" and via == "hold":
-                if line == b["lines"][0] and line not in set(bare_lines(self.row)):
+                if (line == b["lines"][0] and line not in set(bare_lines(self.row))
+                        and self._same_world(hold_owner(self.row).get(line), line)):
                     self.moved(b, src)
                     return src, via
                 continue
@@ -2330,12 +2354,12 @@ def cmd_rebalance(pid: str, write: bool, ai_images: int | None = None, clips: in
     except ValueError as e:
         print(f"{pid}: {e}")
         return 2
-    lib = library_for(pid, profile)   # nguồn kho (PO 04/12): None -> cân lại y như trước
+    lib = library_for(pid, profile, row.get("ancient_lines"))   # nguồn kho (PO 04/12): None -> cân lại y như trước
     out = S.rebalance(sl, have=have_names(pid), capacity=cap, profile=profile, script=[str(x) for x in row.get("script") or []],
                       clips=clip_lines(row), keep=keep_realised(row, sl), promote=promote, priority=priority,
                       look=vibe_of(sl), frozen_lines=_frozen_lines(row) if vibe_of(sl) else None,
                       caps=caps, box_of=_box_lookup(pid), prompts=beat_prompts(pid),
-                      library=lib.pick if lib is not None else None)
+                      library=lib.pick if lib is not None else None, ancient=ancient_ranges(row, profile))
     # look PR 2: khối ký ức theo lời (chỉ tập bật vibe; không -> như cũ); câu có Pexels/clip/lock không vào khối
     if {k: v for k, v in out.items() if k != "caps_override"} == {k: v for k, v in sl.items() if k != "caps_override"}:
         print(f"{pid}: không thiếu ảnh/clip hoặc đủ lượt (ảnh {cap['images']}, clip {cap['clips']}) -> không cần cân lại, shotlist giữ nguyên")

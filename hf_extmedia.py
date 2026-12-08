@@ -165,6 +165,9 @@ def _dpla(i: dict) -> dict | None:
     if not lab or not obj or not i.get("id"):
         return None
     sr = i.get("sourceResource") or {}
+    types = {t.lower() for t in _flat(sr.get("type"))}
+    if types and "image" not in types:   # thẻ nhập tịch, vận đơn... (type "text") khớp chữ "Mandala"/"Lotus": không phải ảnh
+        return None
     title = " ".join(_flat(sr.get("title"))[:1])
     subj = "; ".join(_flat(sr.get("subject"))[:12])
     desc = " ".join(_flat(sr.get("description")))[:400]
@@ -193,7 +196,7 @@ def search(q: str, srcs: tuple[str, ...] = SOURCES, limit: int = 15,
                 rows = [_wellcome(i) for i in d.get("results", [])]
             elif s == "dpla":
                 d = _json("https://api.dp.la/v2/items", q=q, api_key=_dpla_key(), rightsCategory="Unlimited Re-Use",
-                          page_size=min(100, max(limit * 4, 20)))
+                          page_size=min(100, max(limit * 4, 20)), **{"sourceResource.type": "image"})
                 rows = [_dpla(i) for i in d.get("docs", [])]
             elif s == "artic":
                 d = _json("https://api.artic.edu/api/v1/artworks/search", q=q, limit=40, fields="id,title,image_id,artist_display,is_public_domain")

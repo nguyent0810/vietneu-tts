@@ -208,7 +208,8 @@ def test_vsd_spec_render_queue_to_actual_upload_body(fake_youtube, monkeypatch, 
     publish = (datetime.now(timezone.utc) + timedelta(days=1)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     video = tmp_path / "sample.mp4"
     video.write_bytes(b"fake-video")
-    item = {"id": "sample", "channel": "vsd", "lane": "vsd_su", "lines": [], "scenes": [], "out": str(video),
+    # ai_realistic khai rõ false: bài này chỉ xét ai_faces như trước 07/12 (mục thiếu ai_realistic: tests/test_ypp_safety_uploads.py).
+    item = {"id": "sample", "channel": "vsd", "lane": "vsd_su", "lines": [], "scenes": [], "out": str(video), "ai_realistic": False,
             "packaging": {"title": "Tiêu đề", "description_first_line": "Mô tả", "hashtags": ["#vsd"],
                           "sources": ["Nguồn"], "publish_slot_utc": publish}}
     if flag is not MISSING:
@@ -263,5 +264,10 @@ def test_upload_long_nhac_khi_co_anh_ai_ma_thieu_khoa():
     cut = {"5": {"kind": "stock", "query": "x", "cuts": [{"at": "bà", "kind": "local", "path": "output/cl_staging/grokbot/b.png"}]}}
     assert ul.ai_media_missing_flag({"id": "x", "media": ai})
     assert ul.ai_media_missing_flag({"id": "x", "media": cut})
-    assert not ul.ai_media_missing_flag({"id": "x", "media": ai, "ai_faces": False})
+    # 07/12: phải khai rõ CẢ ai_faces lẫn ai_realistic (true/false thật) mới qua cổng.
+    assert ul.ai_media_missing_flags({"id": "x", "media": ai}) == ["ai_faces", "ai_realistic"]
+    assert ul.ai_media_missing_flags({"id": "x", "media": ai, "ai_faces": False}) == ["ai_realistic"]
+    assert ul.ai_media_missing_flags({"id": "x", "media": ai, "ai_faces": False, "ai_realistic": None}) == ["ai_realistic"]
+    assert not ul.ai_media_missing_flag({"id": "x", "media": ai, "ai_faces": False, "ai_realistic": False})
+    assert not ul.ai_media_missing_flag({"id": "x", "media": cut, "ai_faces": True, "ai_realistic": True})
     assert not ul.ai_media_missing_flag({"id": "x", "media": {"1": {"kind": "stock", "query": "chùa"}}})
