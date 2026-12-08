@@ -24,6 +24,12 @@ import sheet_stamp as SS  # noqa: E402
 from scripts import prose_to_script as P2S  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _no_ffmpeg_luma(monkeypatch):
+    """Cổng clip tối đo bằng ffmpeg; test không cần ffmpeg (CI không có)."""
+    monkeypatch.setattr(CS, "clip_luma", lambda p: 100.0)
+
+
 def _json(path: Path, value) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, ensure_ascii=False, indent=1), encoding="utf-8")

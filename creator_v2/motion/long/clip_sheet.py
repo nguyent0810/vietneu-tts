@@ -42,16 +42,26 @@ def assets_hash(data: Path, out: Path, uses: list[dict]) -> str:
     return sheet_stamp.items_hash(items)
 
 
+_WARNED = []
+
+
 def clip_luma(src: Path) -> float:
-    """Độ sáng trung bình (0-255) của clip: lấy 3 khung ở 15/50/85% thời lượng. -1 nếu không đọc được."""
-    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(src)],
-                               capture_output=True, text=True).stdout.strip() or 0)
-    vals = []
-    for frac in (0.15, 0.5, 0.85):
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{dur * frac:.2f}", "-i", str(src), "-frames:v", "1",
-                              "-vf", "scale=64:-1,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
-        if raw:
-            vals.append(sum(raw) / len(raw))
+    """Độ sáng trung bình (0-255) của clip: lấy 3 khung ở 15/50/85% thời lượng.
+    -1 nếu không đọc được hoặc máy không có ffmpeg/ffprobe (cảnh báo một lần, không làm sập)."""
+    try:
+        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(src)],
+                                   capture_output=True, text=True).stdout.strip() or 0)
+        vals = []
+        for frac in (0.15, 0.5, 0.85):
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{dur * frac:.2f}", "-i", str(src), "-frames:v", "1",
+                                  "-vf", "scale=64:-1,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+            if raw:
+                vals.append(sum(raw) / len(raw))
+    except (OSError, ValueError) as e:
+        if not _WARNED:
+            _WARNED.append(1)
+            print(f"  ! bỏ qua đo độ sáng clip: không chạy được ffmpeg/ffprobe ({e.__class__.__name__})", flush=True)
+        return -1.0
     return sum(vals) / len(vals) if vals else -1.0
 
 
@@ -68,6 +78,8 @@ def luma_of(src: Path, out: Path, measure=None) -> float:
     if hit and hit.get("k") == key:
         return float(hit["y"])
     y = (measure or clip_luma)(src)
+    if y < 0:
+        return y      # không đo được: không ghi cache để lần sau đo lại
     cache[src.name] = {"k": key, "y": round(y, 1)}
     try:
         cache_p.write_text(json.dumps(cache), encoding="utf-8")
