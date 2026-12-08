@@ -1,0 +1,20 @@
+# MẪU unit HỆ THỐNG (Lead tự cài). Đặt tại /etc/systemd/system/intel-feeds.service.
+# Xuất Atom video đối thủ 7 ngày theo kênh (chỉ dữ liệu công khai) cho FreshRSS: /srv/intel-feeds/<kênh>.xml.
+# Thư mục /srv/intel-feeds: chủ intel:intel, quyền 755 (nginx www-data chỉ cần đọc; file ghi ra quyền 644).
+[Unit]
+Description=intel: xuất feed Atom đối thủ cho FreshRSS
+
+[Service]
+Type=oneshot
+User=intel
+Group=intel
+WorkingDirectory=/home/intel/intel/repo
+EnvironmentFile=/home/intel/.config/intel/env
+ExecStart=/usr/bin/python3 -m intel feeds --out /srv/intel-feeds
+TimeoutStartSec=10min
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+# Chỉ đọc DB (mode=ro) nhưng SQLite WAL vẫn cần ghi -shm trong thư mục db; '-' = bỏ qua nếu chưa có.
+ReadWritePaths=-/home/intel/intel/db /srv/intel-feeds
+PrivateTmp=yes

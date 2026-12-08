@@ -1,0 +1,2 @@
+*/15 * * * * /usr/bin/python3 $HOME/ops/ops_watch.py >> $HOME/ops/logs/cron.log 2>&1
+17 4 * * * cd $HOME/vietneu-tts && git pull -q --ff-only >> $HOME/ops/logs/pull.log 2>&1

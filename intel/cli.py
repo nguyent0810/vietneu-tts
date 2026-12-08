@@ -1,4 +1,4 @@
-"""`python -m intel <lệnh>`: selftest | migrate | status | radar | corpus-import | pr | competitor."""
+"""`python -m intel <lệnh>`: selftest | migrate | status | radar | corpus-import | pr | feeds | competitor."""
 from __future__ import annotations
 
 import argparse
@@ -168,6 +168,32 @@ def _competitor(args) -> int:
         conn.close()
 
 
+def _feeds(args) -> int:
+    from .report import feeds
+    env = dict(os.environ)
+    if args.home:
+        env["INTEL_HOME"] = str(args.home)
+    now = datetime.now(timezone.utc)
+    if args.now:
+        now = datetime.fromisoformat(args.now.replace("Z", "+00:00"))
+        if now.tzinfo is None:
+            print("--now phải có múi giờ (vd 2026-12-04T16:00:00Z)", file=sys.stderr)
+            return 2
+    db = args.db or config.db_path(env)
+    if not db.is_file():
+        print(f"chưa có DB: {db}", file=sys.stderr)
+        return 2
+    out = args.out or feeds.out_dir(env)
+    conn = store.connect_readonly(db)
+    try:
+        counts = feeds.run(conn, config.load_all(), now, out)
+    finally:
+        conn.close()
+    for kenh, count in counts.items():
+        print(f"  {kenh}: {count} video -> {out / (kenh + '.xml')}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m intel", description="Máy research + analytics (T1 nền, T2 radar đề nóng).")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -218,6 +244,11 @@ def main(argv: list[str] | None = None) -> int:
             action.add_argument("--apply", action="store_true", help="ghi thật (mặc định chỉ in kế hoạch)")
             action.add_argument("--fetch", action="store_true",
                                 help="kênh có < 5 tiêu đề trong DB thì lấy thêm qua playlistItems (1 đơn vị/kênh, cần khoá API)")
+    feeds_cmd = sub.add_parser("feeds", help="xuất Atom video đối thủ 7 ngày theo kênh cho FreshRSS (chỉ dữ liệu công khai)")
+    feeds_cmd.add_argument("--home", type=Path, default=None, help="mặc định $INTEL_HOME")
+    feeds_cmd.add_argument("--db", type=Path, default=None, help="mặc định <home>/db/intel.sqlite")
+    feeds_cmd.add_argument("--out", type=Path, default=None, help="mặc định $INTEL_FEEDS_DIR, không có thì <home>/feeds")
+    feeds_cmd.add_argument("--now", default=None, help="thời điểm ISO-8601 có múi giờ (mặc định: bây giờ)")
     args = parser.parse_args(argv)
 
     if args.cmd == "competitor":
@@ -227,6 +258,8 @@ def main(argv: list[str] | None = None) -> int:
         return selftest.run()
     if args.cmd == "radar":
         return _radar(args)
+    if args.cmd == "feeds":
+        return _feeds(args)
     if args.cmd == "pr":
         from .report import pr
         try:

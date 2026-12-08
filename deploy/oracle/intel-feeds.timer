@@ -1,0 +1,11 @@
+# MẪU timer HỆ THỐNG cho intel-feeds.service. Đặt tại /etc/systemd/system/intel-feeds.timer.
+# Mỗi 3 giờ vào phút :45 giờ VN (radar chạy phút :15, nên feed dựng từ số vừa thu).
+[Unit]
+Description=intel: feed Atom đối thủ mỗi 3 giờ
+
+[Timer]
+OnCalendar=*-*-* 00/3:45:00 Asia/Ho_Chi_Minh
+Persistent=true
+
+[Install]
+WantedBy=timers.target
