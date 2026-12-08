@@ -1784,7 +1784,7 @@ def do_html(topic, only=None, allow_opening=False):
         chapter_imgs = {k: v for k, v in imgs.items() if json.dumps(k, ensure_ascii=False) in scene_text}
         chapter_index = spec["chapters"].index(name)
         case = {"topic": topic, "ch": name, "dur": d, "seed": seed, "accent": spec.get("accent", CHAN.get("accent", "#e2402d")), "look": look,
-                "theme": THEME["name"] or None, **({"brand": CHAN["brand"]} if CHAN.get("brand") else {}), "autoTr": spec.get("autoTr", spec.get("theme") == "shanghai"), "hud": ch.get("hud", {}),
+                "theme": THEME["name"] or None, **({"brand": CHAN["brand"]} if CHAN.get("brand") else {}), **({"sfx_source": spec["sfx_source"]} if spec.get("sfx_source") else {}), "autoTr": spec.get("autoTr", spec.get("theme") == "shanghai"), "hud": ch.get("hud", {}),
                 "acc": spec.get("acc", []) + ch.get("acc", []), "lines": lines, "imgs": chapter_imgs, "geo": geo, "scenes": scenes,
                 "prog0": chapter_index / len(spec["chapters"]), "prog1": (chapter_index + 1) / len(spec["chapters"])}
         (od / name / "data.js").write_text("window.CASE = " + json.dumps(case, ensure_ascii=False) + ";\n", encoding="utf-8")
