@@ -41,6 +41,8 @@ class FakeLoc:
     def locator(self, sel):
         if sel == "[aria-label='Select model family']":
             return FakeLoc(self.page, sel, 1, self.page.current_model)
+        if sel == "[aria-label^='Aspect ratio']":   # giao diện cũ: tỉ lệ là nút bật/tắt, không có menu thả xuống
+            return FakeLoc(self.page, sel, 0)
         return FakeLoc(self.page, sel)
 
 
@@ -174,3 +176,177 @@ def test_go_khung_cu_khong_duoc_thi_dung():
 
     with pytest.raises(RuntimeError, match="khung đầu cũ"):
         flow.set_composer_start_frame(Stuck(), "a.png")
+
+
+class _RatioOv:
+    """Popover 12/2026: tỉ lệ là nút thả xuống `Aspect ratio: <tỉ lệ>`."""
+
+    def __init__(self, page, current):
+        self.page, self.current = page, current
+
+    def locator(self, sel):
+        if sel == "[aria-label^='Aspect ratio']":
+            loc = FakeLoc(self.page, "ratio-drop", 1)
+            loc.get_attribute = lambda name: f"Aspect ratio: {self.current}"
+            return loc
+        return FakeLoc(self.page, sel, 0)
+
+    def get_by_text(self, t, **kw):
+        return FakeLoc(self.page, f"text:{t}")
+
+
+class _RatioPage(FakeComposerPage):
+    def __init__(self, options=("16:9", "4:3", "1:1", "9:16"), menu_stays=False):
+        super().__init__()
+        self.options, self.menu_stays = options, menu_stays
+
+    def locator(self, sel):
+        if sel.startswith("[role=option]"):
+            page = self
+
+            class Opts(FakeLoc):
+                def filter(self, has_text=None):
+                    hit = [o for o in page.options if has_text.search(o)]
+                    return FakeLoc(page, f"option:{hit[0] if hit else ''}", len(hit))
+            return Opts(self, sel)
+        if sel == ".settings-menu-backdrop":
+            return FakeLoc(self, sel, 1 if self.menu_stays else 0)
+        return super().locator(sel)
+
+
+def test_ti_le_dung_san_thi_khong_mo_menu():
+    """08/12: bấm chữ "16:9" trên giao diện mới chỉ mở menu và để backdrop chặn nút x1."""
+    page = _RatioPage()
+    flow.set_composer_ratio(page, _RatioOv(page, "16:9"), "16:9")
+    assert page.log == [] and page.keys == []
+
+
+def test_ti_le_khac_thi_chon_dong_va_dong_menu():
+    page = _RatioPage(menu_stays=True)
+    flow.set_composer_ratio(page, _RatioOv(page, "16:9"), "9:16")
+    assert [n for _, n in page.log] == ["ratio-drop", "option:9:16"]
+    assert page.keys == ["Escape"]                               # menu chưa tự đóng -> Escape
+
+
+def test_ti_le_khong_co_trong_menu_bao_loi():
+    page = _RatioPage(options=("16:9",))
+    with pytest.raises(SystemExit):
+        flow.set_composer_ratio(page, _RatioOv(page, "16:9"), "4:3")
+    assert page.keys == ["Escape"]                               # đóng menu trước khi dừng
+
+
+def test_ti_le_menu_tu_dong_thi_khong_escape_thua():
+    page = _RatioPage(options=("crop_16_9\n16:9", "Portrait (9:16)"), menu_stays=False)
+    flow.set_composer_ratio(page, _RatioOv(page, "16:9"), "9:16")
+    assert [n for _, n in page.log] == ["ratio-drop", "option:Portrait (9:16)"]   # nhãn/icon đứng trước vẫn khớp
+    assert page.keys == []                                       # Escape thừa sẽ đóng luôn popover composer
+
+
+def test_hop_thoai_nut_dong_khop_mau():
+    for t in ("Got it", "OK", " Close ", "Not now", "Đã hiểu"):
+        assert flow.DIALOG_BUTTONS.match(t), t
+    for t in ("Add AI credits", "Generate", "Okay then"):
+        assert not flow.DIALOG_BUTTONS.match(t), t
+
+
+class _Btn:
+    def __init__(self, page, aria="", text="", closes=False, explode=False):
+        self.page, self.aria, self.text, self.closes, self.explode = page, aria, text, closes, explode
+
+    def get_attribute(self, name, timeout=None):
+        assert timeout is not None                               # không chờ mặc định 30 s
+        return self.aria
+
+    def inner_text(self, timeout=None):
+        if self.explode:
+            raise RuntimeError("nút đã biến mất")
+        return self.text
+
+    def click(self, **kw):
+        self.page.log.append(("click", self.aria or self.text))
+        if self.closes:
+            self.page.backdrop = 0
+
+
+class _DialogPage(FakeComposerPage):
+    def __init__(self, buttons, backdrop=1, backdrop_click_closes=False, composer_fail=0):
+        super().__init__()
+        self.buttons = [_Btn(self, **b) for b in buttons]
+        self.backdrop, self.backdrop_click_closes, self.composer_fail = backdrop, backdrop_click_closes, composer_fail
+        self.shots = []
+        self.current_model = "🍌 Nano Banana 2.1"
+
+    def screenshot(self, path, **kw):
+        self.shots.append(path)
+
+    def locator(self, sel):
+        page = self
+        if sel == ".cdk-overlay-backdrop":
+            loc = FakeLoc(self, sel, self.backdrop)
+
+            def click(**kw):
+                page.log.append(("click", "backdrop"))
+                if page.backdrop_click_closes:
+                    page.backdrop = 0
+            loc.click = click
+            return loc
+        if sel == ".cdk-overlay-container":
+            loc = FakeLoc(self, sel, 1, "Thông báo mới")
+
+            class Btns:
+                def all(self_inner):
+                    return page.buttons
+            base = loc.locator
+            loc.locator = lambda s: Btns() if s.startswith("button") else base(s)
+            loc.inner_text = lambda timeout=None: "Thông báo mới\nGot it"
+            return loc
+        if sel == flow.COMPOSER:
+            loc = FakeLoc(self, sel, 1)
+
+            def click(**kw):
+                if page.composer_fail > 0:
+                    page.composer_fail -= 1
+                    raise TimeoutError("backdrop chặn")
+                page.log.append(("click", "composer"))
+            loc.click = click
+            return loc
+        if sel.startswith(".cdk-overlay-container :is") or sel.startswith("snack-bar"):
+            return FakeLoc(self, sel, 0)
+        return super().locator(sel)
+
+
+def test_dismiss_dialog_bam_nut_dong_roi_dung():
+    page = _DialogPage([{"text": "Learn more"}, {"explode": True}, {"text": "Got it", "closes": True}, {"aria": "Close"}])
+    assert flow.dismiss_dialog(page) is True
+    assert [n for _, n in page.log] == ["Got it"]               # không bấm tiếp sau khi hộp thoại đã đóng
+
+
+def test_dismiss_dialog_nhan_aria_tieng_viet():
+    page = _DialogPage([{"aria": "Đóng", "text": "close_icon_x", "closes": True}])
+    assert flow.dismiss_dialog(page) is True
+
+
+def test_dismiss_dialog_khong_nut_khop_thi_bam_backdrop():
+    page = _DialogPage([{"text": "Add AI credits"}], backdrop_click_closes=True)
+    assert flow.dismiss_dialog(page) is True
+    assert [n for _, n in page.log] == ["backdrop"]
+
+
+def test_close_overlays_goi_dismiss_khi_escape_khong_dong():
+    page = _DialogPage([{"text": "Got it", "closes": True}])
+    flow.close_overlays(page)
+    assert page.keys == ["Escape"] * 3 and page.backdrop == 0
+
+
+def test_composer_bi_chan_thu_lai_mot_lan():
+    page = _DialogPage([{"text": "OK", "closes": True}], backdrop=0, composer_fail=1)
+    flow.apply_settings(page, "image", "Nano Banana 2.1", 1, None, None, None)
+    assert ("click", "composer") in page.log and page.shots == []
+
+
+def test_composer_van_bi_chan_thi_chup_man_hinh_va_bao_loi(tmp_path, monkeypatch):
+    monkeypatch.setattr(flow.Path, "home", classmethod(lambda cls: tmp_path))
+    page = _DialogPage([], backdrop=0, composer_fail=2)
+    with pytest.raises(TimeoutError):
+        flow.apply_settings(page, "image", "Nano Banana 2.1", 1, None, None, None)
+    assert page.shots == [str(tmp_path / ".webauto" / "flow_composer_blocked.png")]

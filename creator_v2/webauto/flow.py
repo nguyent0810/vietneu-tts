@@ -322,12 +322,50 @@ def pick_model_option(texts, model):
     return pref[0] if len(pref) == 1 else None
 
 
+def set_composer_ratio(page, ov, ratio):
+    """Tỉ lệ khung. Giao diện 12/2026: nút thả xuống `Aspect ratio: 16:9` (bấm chữ "16:9" chỉ mở menu và để backdrop
+    `settings-menu-backdrop` chặn các nút sau). Đã đúng tỉ lệ thì bỏ qua; khác thì mở menu, chọn dòng, chờ menu đóng.
+    Giao diện cũ (nút bật/tắt từng tỉ lệ) vẫn bấm thẳng chữ."""
+    drop = ov.locator("[aria-label^='Aspect ratio']").first
+    if not drop.count():
+        ov.get_by_text(ratio, exact=True).first.click(timeout=10000)
+        return
+    if (drop.get_attribute("aria-label") or "").split(":", 1)[-1].strip() == ratio:
+        return
+    drop.click(timeout=10000)
+    page.wait_for_timeout(600)
+    opts = page.locator("[role=option], [role=menuitem], [role=menuitemradio], mat-option").filter(
+        has_text=re.compile(rf"(?<!\d){re.escape(ratio)}(?!\d)"))
+    if not opts.count():
+        page.keyboard.press("Escape")
+        raise SystemExit(f"webauto flow: không thấy tỉ lệ {ratio!r} trong menu Aspect ratio")
+    opts.first.click(timeout=10000)
+    page.wait_for_timeout(600)
+    if page.locator(".settings-menu-backdrop").count():   # menu chưa tự đóng
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(400)
+
+
 def apply_composer_settings(page, mode, model=None, count=1, duration=8, ratio=None, res=None):
     """Set mode / frames / ratio / model / resolution / length / count in the composer popover.
     Returns the credits Flow says the generation will use (None if not shown)."""
     target_model = model or DEFAULT_MODEL[mode]
     close_overlays(page)
-    page.locator(COMPOSER).click(timeout=10000)
+    try:
+        page.locator(COMPOSER).click(timeout=10000)
+    except Exception:
+        # hộp thoại hiện muộn sau khi tạo project: đóng rồi thử lại một lần; vẫn kẹt thì chụp màn hình để soát
+        dismiss_dialog(page)
+        try:
+            page.locator(COMPOSER).click(timeout=10000)
+        except Exception:
+            shot = Path.home() / ".webauto" / "flow_composer_blocked.png"
+            try:
+                page.screenshot(path=str(shot), timeout=5000)
+                print(f"  composer bị chặn, ảnh màn hình: {shot}")
+            except Exception:
+                pass
+            raise
     page.wait_for_timeout(1000)
     ov = page.locator(".cdk-overlay-container")
     ov.get_by_text("Video" if mode == "video" else "Image", exact=True).first.click(timeout=10000)
@@ -335,7 +373,7 @@ def apply_composer_settings(page, mode, model=None, count=1, duration=8, ratio=N
     if mode == "video":
         ov.get_by_text("Frames", exact=True).first.click(timeout=10000)
     if ratio:
-        ov.get_by_text(ratio, exact=True).first.click(timeout=10000)
+        set_composer_ratio(page, ov, ratio)
     trigger = ov.locator("[aria-label='Select model family']").first
     current = trigger.inner_text() if trigger.count() else ""
     if first_line(current).lower() != target_model.strip().lower():  # tên rút gọn cũng mở danh sách để đối chiếu
@@ -641,6 +679,38 @@ def close_overlays(page):
             break
         page.keyboard.press("Escape")
         page.wait_for_timeout(400)
+    if page.locator(".cdk-overlay-backdrop").count():   # hộp thoại mờ nền (thông báo/credit 12/2026) không đóng bằng Escape
+        dismiss_dialog(page)
+
+
+DIALOG_BUTTONS = re.compile(r"^\s*(got it|ok|okay|close|dismiss|continue|skip|not now|no thanks|maybe later|done|đã hiểu|đóng|bỏ qua)\s*$", re.I)
+
+
+def dismiss_dialog(page):
+    """Đóng hộp thoại modal (backdrop `blurred-backdrop` chặn click vào composer, 08/12/2026): bấm nút kiểu "Got it" /
+    "Close" trong overlay, không được thì bấm ra backdrop. In nội dung hộp thoại để lần sau thêm luật nếu cần."""
+    ov = page.locator(".cdk-overlay-container")
+    try:
+        print("  hộp thoại Flow:", " | ".join(ov.inner_text(timeout=2000).split("\n"))[:300])
+    except Exception:
+        pass
+    for b in ov.locator("button, [role=button]").all():
+        try:
+            aria = b.get_attribute("aria-label", timeout=500) or ""
+            text = b.inner_text(timeout=500) or ""
+            if DIALOG_BUTTONS.match(text) or DIALOG_BUTTONS.match(aria) or re.search(r"\b(close|dismiss|đóng)\b", f"{aria} {text}", re.I):
+                b.click(timeout=1500)
+                page.wait_for_timeout(500)
+                if page.locator(".cdk-overlay-backdrop").count() == 0:
+                    return True
+        except Exception:
+            pass
+    try:
+        page.locator(".cdk-overlay-backdrop").first.click(position={"x": 5, "y": 5}, timeout=1500, force=True)
+        page.wait_for_timeout(500)
+    except Exception:
+        pass
+    return page.locator(".cdk-overlay-backdrop").count() == 0
 
 
 def size_item_name(size):
