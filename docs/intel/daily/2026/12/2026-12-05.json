@@ -1,0 +1,2357 @@
+{
+ "breakouts": [],
+ "channels": {
+  "bud": {
+   "already_on_channel": [],
+   "blocked": {
+    "by_group": {},
+    "count": 0,
+    "examples": []
+   },
+   "calendar": [
+    {
+     "event_date": "2026-12-09",
+     "name": "Mùng 1 tháng Mười Một âm lịch"
+    },
+    {
+     "event_date": "2026-12-23",
+     "name": "Rằm tháng Mười Một âm lịch"
+    },
+    {
+     "event_date": "2026-12-25",
+     "name": "Vía Phật A Di Đà 17 tháng Mười Một"
+    }
+   ],
+   "candidates": [
+    {
+     "components": {
+      "A": 0.0,
+      "C": 1.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2026-12-25",
+       "days_left": 20,
+       "event": "Vía Phật A Di Đà 17 tháng Mười Một 2026",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 1,
+     "label": "Vía Phật A Di Đà 17 tháng Mười Một 2026",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 25.0,
+     "topic_id": "c6f2ff7a9f4c"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.5429,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2027-01-15",
+       "days_left": 41,
+       "event": "Ngày Phật thành đạo mùng 8 tháng Chạp 2027",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long (còn xa)",
+     "items": 1,
+     "label": "Ngày Phật thành đạo mùng 8 tháng Chạp 2027",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 13.57,
+     "topic_id": "919ee7a1bc13"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.5,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2026-12-09",
+       "days_left": 4,
+       "event": "Mùng 1 tháng Mười Một âm lịch 2026",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Short",
+     "items": 1,
+     "label": "Mùng 1 tháng Mười Một âm lịch 2026",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 12.5,
+     "topic_id": "f8ba8967a306"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.5,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2026-12-23",
+       "days_left": 18,
+       "event": "Rằm tháng Mười Một âm lịch 2026",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 1,
+     "label": "Rằm tháng Mười Một âm lịch 2026",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 12.5,
+     "topic_id": "b64dfe5a213b"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 1.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Almanach Những Nền Văn Minh Thế Giới",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 36.33,
+       "url": "https://vi.wikipedia.org/wiki/Almanach_Nh%E1%BB%AFng_N%E1%BB%81n_V%C4%83n_Minh_Th%E1%BA%BF_Gi%E1%BB%9Bi",
+       "views": 109
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Almanach Những Nền Văn Minh Thế Giới",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 10.0,
+     "topic_id": "ee89ee24e221"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 1.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Giải vô địch Rubik thế giới 1982",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 26.2,
+       "url": "https://vi.wikipedia.org/wiki/Gi%E1%BA%A3i_v%C3%B4_%C4%91%E1%BB%8Bch_Rubik_th%E1%BA%BF_gi%E1%BB%9Bi_1982",
+       "views": 131
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Giải vô địch Rubik thế giới 1982",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 10.0,
+     "topic_id": "5f7f1474c5f6"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.9573
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Giải vô địch bóng đá U-17 thế giới 2023",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 4.15,
+       "url": "https://vi.wikipedia.org/wiki/Gi%E1%BA%A3i_v%C3%B4_%C4%91%E1%BB%8Bch_b%C3%B3ng_%C4%91%C3%A1_U-17_th%E1%BA%BF_gi%E1%BB%9Bi_2023",
+       "views": 108
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "Giải vô địch bóng đá U-17 thế giới",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.57,
+     "topic_id": "678713c57858"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.3714,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2027-01-08",
+       "days_left": 34,
+       "event": "Mùng 1 tháng Chạp âm lịch 2027",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long (còn xa)",
+     "items": 1,
+     "label": "Mùng 1 tháng Chạp âm lịch 2027",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.29,
+     "topic_id": "112dd0e01622"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.5452
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Giải vô địch bóng đá U-17 thế giới 2026",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.79,
+       "url": "https://vi.wikipedia.org/wiki/Gi%E1%BA%A3i_v%C3%B4_%C4%91%E1%BB%8Bch_b%C3%B3ng_%C4%91%C3%A1_U-17_th%E1%BA%BF_gi%E1%BB%9Bi_2026",
+       "views": 885
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "Giải vô địch bóng đá thế giới 2026",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 5.45,
+     "topic_id": "38b75062b4d3"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.5072
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Thảm sát Nam Kinh",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.71,
+       "url": "https://vi.wikipedia.org/wiki/Th%E1%BA%A3m_s%C3%A1t_Nam_Kinh",
+       "views": 146
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Thảm sát Nam Kinh",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 5.07,
+     "topic_id": "bf93b26fcf88"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.1714,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2027-01-22",
+       "days_left": 48,
+       "event": "Rằm tháng Chạp âm lịch 2027",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long (còn xa)",
+     "items": 1,
+     "label": "Rằm tháng Chạp âm lịch 2027",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 4.29,
+     "topic_id": "5bd23dc09b91"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.4102
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Tổng cục Công nghiệp Quốc phòng, Quân đội nhân dân Việt Nam",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.53,
+       "url": "https://vi.wikipedia.org/wiki/T%E1%BB%95ng_c%E1%BB%A5c_C%C3%B4ng_nghi%E1%BB%87p_Qu%E1%BB%91c_ph%C3%B2ng%2C_Qu%C3%A2n_%C4%91%E1%BB%99i_nh%C3%A2n_d%C3%A2n_Vi%E1%BB%87t_Nam",
+       "views": 246
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Tổng cục Công nghiệp Quốc phòng, Quân đội nhân dân Việt Nam",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 4.1,
+     "topic_id": "ba42cc8aed2d"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.3864
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Cục Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.49,
+       "url": "https://vi.wikipedia.org/wiki/C%E1%BB%A5c_C%E1%BA%A3nh_s%C3%A1t_%C4%91i%E1%BB%81u_tra_t%E1%BB%99i_ph%E1%BA%A1m_v%E1%BB%81_tham_nh%C5%A9ng%2C_kinh_t%E1%BA%BF%2C_bu%C3%B4n_l%E1%BA%ADu",
+       "views": 192
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Cục Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 3.86,
+     "topic_id": "ead532c8b9f1"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.2442
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Kinh Dịch",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.28,
+       "url": "https://vi.wikipedia.org/wiki/Kinh_D%E1%BB%8Bch",
+       "views": 160
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Kinh Dịch",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 2.44,
+     "topic_id": "63cf29adf17b"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.1284
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Chiến tranh thế giới thứ nhất",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.14,
+       "url": "https://vi.wikipedia.org/wiki/Chi%E1%BA%BFn_tranh_th%E1%BA%BF_gi%E1%BB%9Bi_th%E1%BB%A9_nh%E1%BA%A5t",
+       "views": 149
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 3,
+     "label": "Chiến tranh thế giới thứ hai",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 1.28,
+     "topic_id": "3b817567c5df"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.1164
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Chùa Một Cột",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.12,
+       "url": "https://vi.wikipedia.org/wiki/Ch%C3%B9a_M%E1%BB%99t_C%E1%BB%99t",
+       "views": 109
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Chùa Một Cột",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 1.16,
+     "topic_id": "e5259f218a9b"
+    }
+   ],
+   "dropped_off_niche": 0,
+   "error": false,
+   "hidden_duplicates": 0
+  },
+  "ck": {
+   "already_on_channel": [],
+   "blocked": {
+    "by_group": {
+     "mã cổ phiếu": 3
+    },
+    "count": 3,
+    "examples": [
+     {
+      "kind": "N",
+      "reason": "mã cổ phiếu: hose",
+      "title": "HDBank tiếp tục trong nhóm dẫn đầu về quản trị công ty theo chuẩn mực ASEAN"
+     },
+     {
+      "kind": "N",
+      "reason": "mã cổ phiếu: cổ phiếu",
+      "title": "Những nhà đầu tư nào sẽ mua hơn 350 triệu cổ phiếu Vietcombank?"
+     },
+     {
+      "kind": "N",
+      "reason": "mã cổ phiếu: cổ phiếu",
+      "title": "Toàn bộ cổ phiếu trên HNX giao dịch ngày cuối cùng vào 23.12 trước khi sang HOSE"
+     }
+    ]
+   },
+   "calendar": [],
+   "candidates": [
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 2,
+       "kind": "N",
+       "title": "Giá USD hôm nay 5.12.2026: Đột ngột quay đầu giảm mạnh",
+       "url": "https://thanhnien.vn/gia-usd-hom-nay-5122026-dot-ngot-quay-dau-giam-manh-185261205083922112.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "Giá USD tiếp tục tăng mạnh",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "c55d854bc7b2"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 3,
+       "kind": "N",
+       "title": "Giá vàng, bạc đồng loạt giảm mạnh",
+       "url": "https://thanhnien.vn/gia-vang-bac-dong-loat-giam-manh-185261204064707247.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 3,
+     "label": "Giá vàng, bạc đồng loạt giảm mạnh",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "39871f67e1d0"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Hộ kinh doanh doanh thu vượt 3 tỉ năm 2026 sẽ tính thuế ra sao từ 2027?",
+       "url": "https://thanhnien.vn/ho-kinh-doanh-doanh-thu-vuot-3-ti-nam-2026-se-tinh-thue-ra-sao-tu-2027-185261205121004836.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Hộ kinh doanh doanh thu vượt 3 tỉ năm 2026 sẽ tính thuế ra sao từ 2027?",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "53799ce3318c"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Ngành thuế sẽ mở 'luồng xanh' hỗ trợ Việt kiều về quê đón tết",
+       "url": "https://thanhnien.vn/nganh-thue-se-mo-luong-xanh-ho-tro-viet-kieu-ve-que-don-tet-185261204115211752.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Ngành thuế sẽ mở 'luồng xanh' hỗ trợ Việt kiều về quê đón tết",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "7166f19a60a8"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Xóa nợ lệ phí môn bài: Người nộp thuế không phải làm hồ sơ đề nghị",
+       "url": "https://thanhnien.vn/xoa-no-le-phi-mon-bai-nguoi-nop-thue-khong-phai-lam-ho-so-de-nghi-185261204224959975.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Xóa nợ lệ phí môn bài: Người nộp thuế không phải làm hồ sơ đề nghị",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "e42d27366dec"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Đất bỏ hoang như thế nào sẽ bị đánh thuế?",
+       "url": "https://thanhnien.vn/dat-bo-hoang-nhu-the-nao-se-bi-danh-thue-185261205163443754.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Đất bỏ hoang như thế nào sẽ bị đánh thuế?",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "10958bc892d5"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Bảo lãnh nợ cho người bị tạm hoãn xuất cảnh thế nào?",
+       "url": "https://thanhnien.vn/bao-lanh-no-cho-nguoi-bi-tam-hoan-xuat-canh-the-nao-185261203222700341.htm"
+      }
+     ],
+     "fit": 0.5,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Bảo lãnh nợ cho người bị tạm hoãn xuất cảnh thế nào?",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 4.5,
+     "topic_id": "3a0061df321d"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Mùa thưởng tết 'ấm' dần",
+       "url": "https://thanhnien.vn/mua-thuong-tet-am-dan-1852612050007344.htm"
+      }
+     ],
+     "fit": 0.5,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Mùa thưởng tết 'ấm' dần",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 4.5,
+     "topic_id": "9b6f28d40765"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "PNJ thu mua vàng nhẫn thấp hơn gần 5 triệu đồng so với các công ty khác",
+       "url": "https://thanhnien.vn/pnj-thu-mua-vang-nhan-thap-hon-gan-5-trieu-dong-so-voi-cac-cong-ty-khac-185261205153042859.htm"
+      }
+     ],
+     "fit": 0.5,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "PNJ thu mua vàng nhẫn thấp hơn gần 5 triệu đồng so với các công ty khác",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 4.5,
+     "topic_id": "b2deb1fddd1a"
+    }
+   ],
+   "dropped_off_niche": 109,
+   "error": false,
+   "hidden_duplicates": 0
+  },
+  "cl": {
+   "already_on_channel": [],
+   "blocked": {
+    "by_group": {
+     "nạn nhân còn sống": 1,
+     "vụ án đang tố tụng ở Việt Nam": 10
+    },
+    "count": 11,
+    "examples": [
+     {
+      "kind": "N",
+      "reason": "vụ án đang tố tụng ở Việt Nam: tạm giữ",
+      "title": "Tạm giữ người dùng gậy bóng chày đánh người sau va chạm giao thông ở TP.HCM"
+     },
+     {
+      "kind": "N",
+      "reason": "vụ án đang tố tụng ở Việt Nam: bị cáo",
+      "title": "Vụ diễn viên Trương Ngọc Ánh: Mua bất động sản 192 tỉ, bán 181 tỉ"
+     },
+     {
+      "kind": "N",
+      "reason": "vụ án đang tố tụng ở Việt Nam: bắt khẩn cấp",
+      "title": "Bắt khẩn cấp nghi phạm sát hại hai mẹ con ở Đồng Nai"
+     }
+    ]
+   },
+   "calendar": [],
+   "candidates": [
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 1.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Sát nhân thành phố Dnipro",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 18.92,
+       "url": "https://vi.wikipedia.org/wiki/S%C3%A1t_nh%C3%A2n_th%C3%A0nh_ph%E1%BB%91_Dnipro",
+       "views": 123
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Sát nhân thành phố Dnipro",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 20.0,
+     "topic_id": "61140277a10d"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.9999
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Vụ án Hồ Duy Hải",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 10.77,
+       "url": "https://vi.wikipedia.org/wiki/V%E1%BB%A5_%C3%A1n_H%E1%BB%93_Duy_H%E1%BA%A3i",
+       "views": 1993
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Vụ án Hồ Duy Hải",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 20.0,
+     "topic_id": "1fb1b8055adb"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.7426
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Học viện Cảnh sát nhân dân",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 2.36,
+       "url": "https://vi.wikipedia.org/wiki/H%E1%BB%8Dc_vi%E1%BB%87n_C%E1%BA%A3nh_s%C3%A1t_nh%C3%A2n_d%C3%A2n",
+       "views": 132
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Học viện Cảnh sát nhân dân",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 14.85,
+     "topic_id": "6c8f0dc71f6a"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.3864
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Cục Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.49,
+       "url": "https://vi.wikipedia.org/wiki/C%E1%BB%A5c_C%E1%BA%A3nh_s%C3%A1t_%C4%91i%E1%BB%81u_tra_t%E1%BB%99i_ph%E1%BA%A1m_v%E1%BB%81_tham_nh%C5%A9ng%2C_kinh_t%E1%BA%BF%2C_bu%C3%B4n_l%E1%BA%ADu",
+       "views": 192
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Cục Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 7.73,
+     "topic_id": "c5de0af43a62"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.3713
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Danh sách phim điện ảnh Thám tử lừng danh Conan",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.46,
+       "url": "https://vi.wikipedia.org/wiki/Danh_s%C3%A1ch_phim_%C4%91i%E1%BB%87n_%E1%BA%A3nh_Th%C3%A1m_t%E1%BB%AD_l%E1%BB%ABng_danh_Conan",
+       "views": 235
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Danh sách phim điện ảnh Thám tử lừng danh Conan",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 7.43,
+     "topic_id": "a8df39885e70"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Điều tra viên: Shark Thủy thực nhận 17.000 tỉ chứ không phải 51.000 tỉ, đã tiêu hết",
+       "url": "https://thanhnien.vn/dieu-tra-vien-shark-thuy-thuc-nhan-17000-ti-chu-khong-phai-51000-ti-da-tieu-het-185261204113016012.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Điều tra viên: Shark Thủy thực nhận 17.000 tỉ chứ không phải 51.000 tỉ, đã tiêu hết",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 4.5,
+     "topic_id": "c741a3186f56"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.4,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "approx_traffic": 2000,
+       "kind": "T",
+       "title": "tội phạm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "tội phạm",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 2.0,
+     "topic_id": "ef3362cb7524"
+    }
+   ],
+   "dropped_off_niche": 81,
+   "error": false,
+   "hidden_duplicates": 0
+  },
+  "fs": {
+   "already_on_channel": [],
+   "blocked": {
+    "by_group": {},
+    "count": 0,
+    "examples": []
+   },
+   "calendar": [
+    {
+     "event_date": "2026-12-09",
+     "name": "Mùng 1 tháng Mười Một âm lịch"
+    },
+    {
+     "event_date": "2026-12-23",
+     "name": "Rằm tháng Mười Một âm lịch"
+    }
+   ],
+   "candidates": [
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.5,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2026-12-09",
+       "days_left": 4,
+       "event": "Mùng 1 tháng Mười Một âm lịch 2026",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Short",
+     "items": 1,
+     "label": "Mùng 1 tháng Mười Một âm lịch 2026",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 12.5,
+     "topic_id": "19327e102567"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.5,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2026-12-23",
+       "days_left": 18,
+       "event": "Rằm tháng Mười Một âm lịch 2026",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 1,
+     "label": "Rằm tháng Mười Một âm lịch 2026",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 12.5,
+     "topic_id": "650050268413"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 1.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Tô Anh Dũng (sinh năm 1978)",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 15.58,
+       "url": "https://vi.wikipedia.org/wiki/T%C3%B4_Anh_D%C5%A9ng_%28sinh_n%C4%83m_1978%29",
+       "views": 2587
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Tô Anh Dũng (sinh năm 1978)",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 10.0,
+     "topic_id": "3955f6ea43d6"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.3714,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2027-01-08",
+       "days_left": 34,
+       "event": "Mùng 1 tháng Chạp âm lịch 2027",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long (còn xa)",
+     "items": 1,
+     "label": "Mùng 1 tháng Chạp âm lịch 2027",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.29,
+     "topic_id": "a60d2d843062"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.1714,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2027-01-22",
+       "days_left": 48,
+       "event": "Rằm tháng Chạp âm lịch 2027",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long (còn xa)",
+     "items": 1,
+     "label": "Rằm tháng Chạp âm lịch 2027",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 4.29,
+     "topic_id": "ed5b3781ab86"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.4095
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Lê Quang Đạo (sinh năm 1971)",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.53,
+       "url": "https://vi.wikipedia.org/wiki/L%C3%AA_Quang_%C4%90%E1%BA%A1o_%28sinh_n%C4%83m_1971%29",
+       "views": 171
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Lê Quang Đạo (sinh năm 1971)",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 4.1,
+     "topic_id": "8591f4e0e7cf"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.1143,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "date": "2027-01-30",
+       "days_left": 56,
+       "event": "Cúng ông Công ông Táo 23 tháng Chạp 2027",
+       "kind": "C"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long (còn xa)",
+     "items": 1,
+     "label": "Cúng ông Công ông Táo 23 tháng Chạp 2027",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 2.86,
+     "topic_id": "42ec7b722857"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.2473
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Danh sách phim VTV phát sóng năm 2025",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.28,
+       "url": "https://vi.wikipedia.org/wiki/Danh_s%C3%A1ch_phim_VTV_ph%C3%A1t_s%C3%B3ng_n%C4%83m_2025",
+       "views": 113
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Danh sách phim VTV phát sóng năm 2025",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 2.47,
+     "topic_id": "43c865f59356"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.1448
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Danh sách phim VTV phát sóng năm 2026",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.16,
+       "url": "https://vi.wikipedia.org/wiki/Danh_s%C3%A1ch_phim_VTV_ph%C3%A1t_s%C3%B3ng_n%C4%83m_2026",
+       "views": 558
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Danh sách phim VTV phát sóng năm 2026",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 1.45,
+     "topic_id": "cb6b8938170e"
+    }
+   ],
+   "dropped_off_niche": 0,
+   "error": false,
+   "hidden_duplicates": 0
+  },
+  "mim": {
+   "already_on_channel": [],
+   "blocked": {
+    "by_group": {
+     "tin đồn/chưa kiểm chứng": 3
+    },
+    "count": 3,
+    "examples": [
+     {
+      "kind": "N",
+      "reason": "tin đồn/chưa kiểm chứng: tin đồn",
+      "title": "Thiết kế rò rỉ của Galaxy S27 Ultra gây tranh cãi ở một chi tiết camera"
+     },
+     {
+      "kind": "N",
+      "reason": "tin đồn/chưa kiểm chứng: tin đồn",
+      "title": "Liệu iPhone 20 Pro có tạo nên đột phá như kỳ vọng?"
+     },
+     {
+      "kind": "N",
+      "reason": "tin đồn/chưa kiểm chứng: bê bối",
+      "title": "Hàn Quốc mua gấp 12.000 máy dò kim loại chống thiết bị gian lận thi cử sau bê bối 'quay cóp' bằng AI"
+     }
+    ]
+   },
+   "calendar": [],
+   "candidates": [
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.9982
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Chip Kelly",
+       "kind": "W",
+       "project": "en.wikipedia",
+       "ratio": 7.31,
+       "url": "https://en.wikipedia.org/wiki/Chip_Kelly",
+       "views": 8417
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Chip Kelly",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 14.97,
+     "topic_id": "d3bcdbed2240"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "A Survey for LLM Agent Trajectory Analysis: From Failure Attribution to Enhancement",
+       "url": "https://arxiv.org/abs/2612.05702"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "A Survey for LLM Agent Trajectory Analysis: From Failure Attribution to Enhancement",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "140b2b22a372"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "A Traceable, Machine-Checkable RACI Matrix for the Lifecycle of Predictive, Generative and Agentic AI Systems",
+       "url": "https://arxiv.org/abs/2612.05774"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "A Traceable, Machine-Checkable RACI Matrix for the Lifecycle of Predictive, Generative and Agentic AI Systems",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "7213ceddaec4"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "A Two-Stage LLM-Driven Generalized Framework for Joint Order-Rack Optimization in RMFS",
+       "url": "https://arxiv.org/abs/2612.06025"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "A Two-Stage LLM-Driven Generalized Framework for Joint Order-Rack Optimization in RMFS",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "de9dbc90db4a"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "AI khiến thế giới 'mất ngủ' về an ninh hậu lượng tử",
+       "url": "https://thanhnien.vn/ai-khien-the-gioi-mat-ngu-ve-an-ninh-hau-luong-tu-185261202115908728.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "AI khiến thế giới 'mất ngủ' về an ninh hậu lượng tử",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "0f4399bce785"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "AI-Powered Facial Mask Removal Is Not Suitable For Identification",
+       "url": "https://arxiv.org/abs/2603.27747"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "AI-Powered Facial Mask Removal Is Not Suitable For Identification",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "1e0686e16b6d"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "AMTFV: Agentic Mathematical Tool-Flow Verification for LLM Self-Correction",
+       "url": "https://arxiv.org/abs/2607.29549"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "AMTFV: Agentic Mathematical Tool-Flow Verification for LLM Self-Correction",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "f4aee3f48597"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Agentic AI over Edge-Cloud Networks: Task-Centric Microservice Orchestration under Communication Constraints",
+       "url": "https://arxiv.org/abs/2612.05769"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Agentic AI over Edge-Cloud Networks: Task-Centric Microservice Orchestration under Communication Constraints",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "735b7fdaf22b"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "An Evaluation Framework for Agentic AI in Manufacturing Standard Operation and Maintenance Procedures",
+       "url": "https://arxiv.org/abs/2612.05633"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "An Evaluation Framework for Agentic AI in Manufacturing Standard Operation and Maintenance Procedures",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "d7f6acf8cfff"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 5,
+       "kind": "N",
+       "title": "Scaling Laws for End-to-End LeVJEPA Pretraining: Compute- and Data-Efficient Representation Learning",
+       "url": "https://arxiv.org/abs/2612.06223"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 5,
+     "label": "BankerToolBench: Evaluating AI Agents in End-to-End Investment Banking Workflows",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "d438dcd027da"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Beyond Artifact Fidelity: Measuring Epistemic Drift in LLM-Assisted Digital Forensics",
+       "url": "https://arxiv.org/abs/2612.04853"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Beyond Artifact Fidelity: Measuring Epistemic Drift in LLM-Assisted Digital Forensics",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "2541e92a7147"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Beyond Competence: On the Delegability of Expert Work to AI Agents A Study in Clinical Research",
+       "url": "https://arxiv.org/abs/2612.05529"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Beyond Competence: On the Delegability of Expert Work to AI Agents A Study in Clinical Research",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "06e324fd7603"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Beyond Joint Angles: Exploring Structured Kinematic Representations for LLM-Based Motion Understanding",
+       "url": "https://arxiv.org/abs/2612.05802"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Beyond Joint Angles: Exploring Structured Kinematic Representations for LLM-Based Motion Understanding",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "4cf6bf0ce3cd"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Beyond Pointwise: Learning Global Ranking Preferences for Efficient LLM Reranking",
+       "url": "https://arxiv.org/abs/2612.02056"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Beyond Pointwise: Learning Global Ranking Preferences for Efficient LLM Reranking",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "2718c3bfba38"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "CSPO: Hidden-State Cloud Geometry for Semi-Supervised Preference Optimization in LLM Reasoning",
+       "url": "https://arxiv.org/abs/2608.01014"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "CSPO: Hidden-State Cloud Geometry for Semi-Supervised Preference Optimization in LLM Reasoning",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "caeb0d293658"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Can LLM Agents Program Model Safety? Exploring Autonomous Safety Control in Weight Space",
+       "url": "https://arxiv.org/abs/2612.05484"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Can LLM Agents Program Model Safety? Exploring Autonomous Safety Control in Weight Space",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "1a65020ead43"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Cheap Date? Measuring The Cost of Agentic AI Romance Scam",
+       "url": "https://arxiv.org/abs/2612.06014"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Cheap Date? Measuring The Cost of Agentic AI Romance Scam",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "f3ad5428f5bb"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "Chip Việt và bài toán khách hàng đầu tiên: Có thiết kế tốt, làm sao để thị trường đón nhận?",
+       "url": "https://genk.vn/chip-viet-va-bai-toan-khach-hang-dau-tien-co-thiet-ke-tot-lam-sao-de-thi-truong-don-nhan-165261204171403776.chn"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Chip Việt và bài toán khách hàng đầu tiên: Có thiết kế tốt, làm sao để thị trường đón nhận?",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "d0fae26ebcc4"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
+       "title": "ChipArc: Auditable Multi-Agent RTL Generation, Repair and Optimization with Verifier-Gated Memory",
+       "url": "https://arxiv.org/abs/2611.37679"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "ChipArc: Auditable Multi-Agent RTL Generation, Repair and Optimization with Verifier-Gated Memory",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "cf78cc80250e"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 2,
+       "kind": "N",
+       "title": "VeilGRPO: Observation-Masked GRPO for Robust Multi-Turn LLM Agents",
+       "url": "https://arxiv.org/abs/2612.05497"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "Constraint Adherence in Multi-Turn LLM Ideation",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "d2147a41abeb"
+    }
+   ],
+   "dropped_off_niche": 376,
+   "error": false,
+   "hidden_duplicates": 0
+  },
+  "vsd": {
+   "already_on_channel": [],
+   "blocked": {
+    "by_group": {},
+    "count": 0,
+    "examples": []
+   },
+   "calendar": [],
+   "candidates": [
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.5293
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Vùng đất linh hồn",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.75,
+       "url": "https://vi.wikipedia.org/wiki/V%C3%B9ng_%C4%91%E1%BA%A5t_linh_h%E1%BB%93n",
+       "views": 121
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Vùng đất linh hồn",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 10.59,
+     "topic_id": "d2dfcfc25f75"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.3051
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Chăm Pa",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.36,
+       "url": "https://vi.wikipedia.org/wiki/Ch%C4%83m_Pa",
+       "views": 148
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Chăm Pa",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 6.1,
+     "topic_id": "6c89a4905abf"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.1898
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Lịch sử Việt Nam",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.21,
+       "url": "https://vi.wikipedia.org/wiki/L%E1%BB%8Bch_s%E1%BB%AD_Vi%E1%BB%87t_Nam",
+       "views": 532
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "Lịch sử Việt Nam",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 3.8,
+     "topic_id": "0020dea6762b"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.1461
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Danh sách hoàng đế nhà Minh",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.16,
+       "url": "https://vi.wikipedia.org/wiki/Danh_s%C3%A1ch_ho%C3%A0ng_%C4%91%E1%BA%BF_nh%C3%A0_Minh",
+       "views": 121
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "Danh sách hoàng đế nhà Minh",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 2.92,
+     "topic_id": "3456b1faadfd"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.1052
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Khởi nghĩa Lam Sơn",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.11,
+       "url": "https://vi.wikipedia.org/wiki/Kh%E1%BB%9Fi_ngh%C4%A9a_Lam_S%C6%A1n",
+       "views": 145
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Khởi nghĩa Lam Sơn",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 2.1,
+     "topic_id": "d35aeca124ae"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0904
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Truyện Kiều",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.09,
+       "url": "https://vi.wikipedia.org/wiki/Truy%E1%BB%87n_Ki%E1%BB%81u",
+       "views": 179
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Truyện Kiều",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 1.81,
+     "topic_id": "e32638197cce"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0893
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Minh Mạng",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.09,
+       "url": "https://vi.wikipedia.org/wiki/Minh_M%E1%BA%A1ng",
+       "views": 228
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Minh Mạng",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 1.79,
+     "topic_id": "72bd0969f9db"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0499
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Gia Long",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.05,
+       "url": "https://vi.wikipedia.org/wiki/Gia_Long",
+       "views": 380
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Gia Long",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 1.0,
+     "topic_id": "1e2cef74f0c9"
+    }
+   ],
+   "dropped_off_niche": 0,
+   "error": false,
+   "hidden_duplicates": 0
+  }
+ },
+ "date": "2026-12-05",
+ "generated_at": "2026-12-05T14:24:38Z",
+ "quota": {
+  "api": "youtube_data",
+  "daily_cap": 8000,
+  "estimate_per_day": 3604,
+  "estimate_target": 4000,
+  "used_today_pt": 0
+ },
+ "schema_version": 1,
+ "sources": [
+  {
+   "finished_at": "2026-12-05T14:24:38Z",
+   "note": "",
+   "source": "calendar",
+   "status": "ok"
+  },
+  {
+   "finished_at": "2026-12-05T14:24:38Z",
+   "note": "",
+   "source": "gtrends",
+   "status": "ok"
+  },
+  {
+   "finished_at": "2026-12-05T14:24:38Z",
+   "note": "partial",
+   "source": "news",
+   "status": "ok"
+  },
+  {
+   "finished_at": "2026-12-05T14:24:38Z",
+   "note": "",
+   "source": "wiki",
+   "status": "ok"
+  }
+ ],
+ "weights_version": "plan-1204-v0"
+}
