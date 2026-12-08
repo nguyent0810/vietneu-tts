@@ -1,0 +1,12 @@
+# MẪU timer HỆ THỐNG cho intel-pr.service (chưa cài, chưa bật). Đặt tại /etc/systemd/system/intel-pr.timer.
+# 06:00 giờ Việt Nam mỗi ngày (plan mục 7.1); máy tắt lúc đó thì chạy bù khi khởi động lại.
+[Unit]
+Description=intel: PR báo cáo ngày lúc 06:00 giờ VN
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 Asia/Ho_Chi_Minh
+RandomizedDelaySec=120
+Persistent=true
+
+[Install]
+WantedBy=timers.target

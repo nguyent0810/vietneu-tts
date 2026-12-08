@@ -1,0 +1,561 @@
+"""`python -m intel pr`: một PR cuốn chiếu `intel/daily` chở báo cáo công khai lên `docs/intel/` (plan mục 4.1, T4).
+
+Mỗi lượt:
+1. Đọc `$INTEL_HOME/outbox/public/` (CHỈ thư mục này; `outbox/private/` không bao giờ được đọc để chép).
+2. Kho nháp trần `$INTEL_HOME/prwork/repo.git` (không đụng bản clone chạy code): fetch nông, không tải blob, `origin/main`.
+3. Ngày nào có file khác/thiếu trên main là ngày chờ. Dựng lại nhánh từ `origin/main`, mỗi ngày một commit
+   (`intel: báo cáo <ngày>`), `latest/` đi cùng commit cuối. Dựng bằng plumbing (index tạm), không cần working tree.
+4. Cổng trước push: mọi đường dẫn đổi so với `origin/main` phải nằm trong `docs/intel/`; file mới không có bí mật.
+   Trượt cổng thì dừng, không push gì.
+5. `push --force-with-lease`, rồi mở PR (chưa có) hoặc sửa tiêu đề/thân (đã có).
+
+Không bao giờ merge, approve hay đóng PR: client REST chỉ cho phép đúng ba đường (liệt kê PR, tạo PR, sửa tiêu đề/thân
+PR) và một đường đọc commit của PR; mọi thứ khác bị chặn ngay trong `GitHub._call`.
+
+PR mở quá 7 ngày mà ngày chờ cũ nhất cũng quá 7 ngày: ngừng thêm commit, chỉ sửa thân PR thành "tạm dừng, chờ Lead".
+Nhánh có commit không phải của máy (vd Lead ghi `decisions.jsonl` lên nhánh PR): không ghi đè, dừng với mã 3.
+
+Token (`INTEL_GH_TOKEN`) chỉ đi qua biến môi trường: git đọc bằng `GIT_ASKPASS` (script tạm đọc biến môi trường, không
+chứa token), REST dùng header `Authorization: Bearer`. Không nằm trong URL remote, không vào `.git/config`. Mọi chữ in ra
+đi qua `_clean` (redact.scrub + thay chuỗi token thô).
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import re
+import stat
+import subprocess
+import tempfile
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Callable
+
+from ..redact import scrub
+
+BRANCH = "intel/daily"
+BASE = "main"
+PREFIX = "docs/intel/"
+PAUSE_DAYS = 7
+MAX_COMMIT_PAGES = 3                       # 300 commit: quá trần 250 của API thì coi như không kiểm được
+BOT_NAME = "intel-bot"
+BOT_EMAIL = "intel-bot@users.noreply.github.com"
+DEFAULT_REPO = "nguyent0810/vietneu-tts"
+DEFAULT_API = "https://api.github.com"
+VN = timezone(timedelta(hours=7))          # Việt Nam không có giờ mùa hè
+DAY_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+KENH_RE = re.compile(r"^[a-z0-9_]+$")
+COMMIT_RE = re.compile(r"^intel: báo cáo (\d{4}-\d{2}-\d{2})$")
+SECRET_SCAN = Path(__file__).resolve().parents[2] / "scripts" / "secret_scan.py"
+
+EXIT_OK, EXIT_ERROR, EXIT_CONFIG, EXIT_GUARD = 0, 1, 2, 3
+
+
+class PrError(RuntimeError):
+    """Lỗi chạy (git, mạng). Thông điệp đã che bí mật."""
+
+
+class GuardError(PrError):
+    """Cổng an toàn chặn: không push, không sửa PR."""
+
+
+@dataclass
+class Settings:
+    home: Path
+    token: str
+    repo: str = DEFAULT_REPO
+    api: str = DEFAULT_API
+    remote: str = ""
+    today: date | None = None
+    dry_run: bool = False
+    log: Callable[[str], None] = print
+
+    def __post_init__(self):
+        if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", self.repo):
+            raise PrError(f"repo sai dạng: {self.repo!r}")
+        self.remote = self.remote or f"https://github.com/{self.repo}.git"
+        if "@" in self.remote.split("://", 1)[-1].split("/", 1)[0]:
+            raise PrError("URL remote không được chứa thông tin đăng nhập")
+        self.today = self.today or datetime.now(VN).date()
+
+    @classmethod
+    def from_env(cls, env: dict | None = None, **overrides) -> "Settings":
+        env = os.environ if env is None else env
+        from .. import config
+        values = {"home": config.home(env), "token": env.get("INTEL_GH_TOKEN", ""),
+                  "repo": env.get("INTEL_GH_REPO") or DEFAULT_REPO, "api": env.get("INTEL_GH_API") or DEFAULT_API,
+                  "remote": env.get("INTEL_GH_REMOTE") or ""}
+        values.update({key: value for key, value in overrides.items() if value is not None})
+        return cls(**values)
+
+
+def _cleaner(token: str) -> Callable[[object], str]:
+    def clean(text: object) -> str:
+        out = scrub(text)
+        return out.replace(token, "***") if token else out
+    return clean
+
+
+# ---------------------------------------------------------------- outbox
+
+@dataclass
+class Outbox:
+    days: dict[str, list[tuple[Path, str]]] = field(default_factory=dict)   # ngày -> [(file nguồn, đường dẫn repo)]
+    latest: list[tuple[Path, str]] = field(default_factory=list)
+    private_days: set[str] = field(default_factory=set)
+
+
+def _regular(path: Path) -> bool:
+    """File thường, không phải symlink (symlink có thể trỏ sang private/ hay file bí mật)."""
+    try:
+        return stat.S_ISREG(path.lstat().st_mode)
+    except OSError:
+        return False
+
+
+def scan_outbox(home: Path) -> Outbox:
+    """Chỉ duyệt `outbox/public/daily/YYYY/MM/<ngày>.{md,json}` và `outbox/public/latest/<kênh>.md`.
+    `outbox/private/` chỉ được nhìn tên file để ghi "có bản riêng tư: có/không", không bao giờ đọc nội dung."""
+    public = home / "outbox" / "public"
+    box = Outbox()
+    daily = public / "daily"
+    if daily.is_dir() and not daily.is_symlink():
+        for path in sorted(daily.glob("*/*/*")):
+            stem, suffix = path.stem, path.suffix
+            match = DAY_RE.match(stem)
+            if suffix not in (".md", ".json") or not match or not _regular(path):
+                continue
+            year, month = path.parent.parent.name, path.parent.name
+            if (year, month) != match.group(1, 2) or path.parent.is_symlink() or path.parent.parent.is_symlink():
+                continue
+            try:
+                date.fromisoformat(stem)
+            except ValueError:
+                continue
+            box.days.setdefault(stem, []).append((path, f"{PREFIX}daily/{year}/{month}/{path.name}"))
+    latest = public / "latest"
+    if latest.is_dir() and not latest.is_symlink():
+        for path in sorted(latest.glob("*.md")):
+            if KENH_RE.match(path.stem) and _regular(path):
+                box.latest.append((path, f"{PREFIX}latest/{path.name}"))
+    private = home / "outbox" / "private"
+    if private.is_dir():
+        box.private_days = {p.stem for p in private.glob("*.json") if DAY_RE.match(p.stem)}
+    return box
+
+
+# ---------------------------------------------------------------- git
+
+class Git:
+    """Kho nháp trần, partial clone (blob:none) + nông. Token chỉ qua GIT_ASKPASS."""
+
+    def __init__(self, settings: Settings, clean: Callable[[object], str]):
+        self.dir = settings.home / "prwork" / "repo.git"
+        self.settings, self.clean = settings, clean
+        self._askdir = Path(tempfile.mkdtemp(prefix="intel_askpass_"))
+        askpass = self._askdir / "askpass.sh"
+        # Script KHÔNG chứa token: đọc biến môi trường lúc git gọi.
+        askpass.write_text('#!/bin/sh\ncase "$1" in\n  Username*) echo x-access-token ;;\n'
+                           '  *) printf \'%s\\n\' "$INTEL_GH_TOKEN" ;;\nesac\n', encoding="utf-8")
+        askpass.chmod(0o700)
+        self.env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        self.env.update({
+            "INTEL_GH_TOKEN": settings.token, "GIT_ASKPASS": str(askpass), "GIT_TERMINAL_PROMPT": "0",
+            "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_AUTHOR_NAME": BOT_NAME, "GIT_AUTHOR_EMAIL": BOT_EMAIL,
+            "GIT_COMMITTER_NAME": BOT_NAME, "GIT_COMMITTER_EMAIL": BOT_EMAIL,
+            "LC_ALL": "C",
+        })
+
+    def close(self) -> None:
+        for path in self._askdir.iterdir():
+            path.unlink()
+        self._askdir.rmdir()
+
+    def __call__(self, *args: str, input: bytes | None = None, env: dict | None = None, check: bool = True) -> str:
+        cmd = ["git", "-c", "credential.helper=", "-c", "core.askPass=" + self.env["GIT_ASKPASS"],
+               "--git-dir", str(self.dir), *args]
+        proc = subprocess.run(cmd, input=input, capture_output=True, env={**self.env, **(env or {})}, timeout=600)
+        if check and proc.returncode != 0:
+            err = proc.stderr.decode("utf-8", "replace").strip()
+            raise PrError(self.clean(f"git {args[0]} lỗi ({proc.returncode}): {err}"))
+        return proc.stdout.decode("utf-8", "replace")
+
+    def setup(self) -> None:
+        if not (self.dir / "HEAD").is_file():
+            self.dir.mkdir(parents=True, exist_ok=True)
+            subprocess.run(["git", "init", "-q", "--bare", str(self.dir)], check=True, capture_output=True, env=self.env)
+            for key, value in (("core.repositoryformatversion", "1"), ("extensions.partialClone", "origin"),
+                               ("remote.origin.promisor", "true"), ("remote.origin.partialclonefilter", "blob:none")):
+                self("config", key, value)
+        self("config", "remote.origin.url", self.settings.remote)   # URL không token, đặt lại mỗi lượt
+
+    def fetch(self) -> str | None:
+        """Fetch nông main (+ nhánh PR nếu có). Trả sha của nhánh PR trên remote (None nếu chưa có)."""
+        out = self("ls-remote", "origin", f"refs/heads/{BASE}", f"refs/heads/{BRANCH}")
+        heads = {ref: sha for sha, ref in (line.split("\t", 1) for line in out.splitlines() if "\t" in line)}
+        if f"refs/heads/{BASE}" not in heads:
+            raise PrError(f"remote không có nhánh {BASE}")
+        refspecs = [f"+refs/heads/{BASE}:refs/remotes/origin/{BASE}"]
+        branch_sha = heads.get(f"refs/heads/{BRANCH}")
+        if branch_sha:
+            refspecs.append(f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}")
+        else:
+            self("update-ref", "-d", f"refs/remotes/origin/{BRANCH}", check=False)
+        self("fetch", "-q", "--no-tags", "--depth=1", "--filter=blob:none", "origin", refspecs[0])
+        if branch_sha:
+            # Lấy đủ lịch sử nhánh PR tới chỗ nó tách khỏi main (không hơn): kiểm được từng commit và gốc của nhánh.
+            try:
+                self("fetch", "-q", "--no-tags", f"--shallow-exclude=refs/heads/{BASE}", "--filter=blob:none",
+                     "origin", refspecs[1])
+            except PrError as exc:
+                if "no commits selected" not in str(exc):
+                    raise
+                # Mọi commit của nhánh đã nằm trong main (PR cũ đã merge): không có gì để kiểm.
+                self("update-ref", "-d", f"refs/remotes/origin/{BRANCH}", check=False)
+        return branch_sha
+
+    def branch_commits(self, main_ref: str, branch_ref: str) -> list[dict]:
+        """Commit có trên nhánh PR mà không có trên main, mới trước cũ: sha, email tác giả/committer, cha thật, tiêu đề.
+        Cha đọc từ chính object commit (commit ở biên nông bị git coi là gốc nhưng object vẫn ghi cha)."""
+        if not self("rev-parse", "--verify", "-q", branch_ref, check=False).strip():
+            return []
+        out = self("log", "-z", "--format=%H%x01%ae%x01%ce%x01%s", branch_ref, "--not", main_ref)
+        commits = []
+        for record in filter(None, out.split("\0")):
+            sha, author, committer, subject = record.strip("\n").split("\x01", 3)
+            raw = self("cat-file", "commit", sha)
+            parents = [line.split()[1] for line in raw.split("\n\n", 1)[0].splitlines() if line.startswith("parent ")]
+            commits.append({"sha": sha, "author": author, "committer": committer, "subject": subject,
+                            "parents": parents})
+        return commits
+
+    def blobs(self, ref: str, prefix: str) -> dict[str, str]:
+        out = self("ls-tree", "-r", "-z", "--full-tree", ref, "--", prefix)
+        result = {}
+        for entry in filter(None, out.split("\0")):
+            meta, path = entry.split("\t", 1)
+            result[path] = meta.split()[2]
+        return result
+
+    def touched(self, base_ref: str, tip: str) -> list[str]:
+        """Mọi đường dẫn mà TỪNG commit trong base..tip chạm tới (không chỉ diff ròng).
+
+        So từng commit với cha THẬT ghi trong object commit, không dùng `git log --name-only`: ở repo nông, commit
+        biên bị git coi là gốc và git 2.43 (Ubuntu 24.04, máy CI, Oracle) liệt kê cả cây của nó, kể cả file của
+        main. Cha không có trong repo -> PrError (fail closed, không đoán)."""
+        paths: list[str] = []
+        for sha in filter(None, self("rev-list", tip, "--not", base_ref).split()):
+            raw = self("cat-file", "commit", sha)
+            parents = [ln.split()[1] for ln in raw.split("\n\n", 1)[0].splitlines() if ln.startswith("parent ")]
+            if not parents:   # commit gốc thật: mọi file trong cây đều tính là bị chạm
+                paths += [p for p in self("ls-tree", "-r", "-z", "--name-only", "--full-tree", sha).split("\0") if p]
+                continue
+            for parent in parents:
+                if not self("rev-parse", "--verify", "-q", f"{parent}^{{commit}}", check=False).strip():
+                    raise PrError(f"thiếu commit cha {parent[:12]} của {sha[:12]}: không kiểm được đường dẫn")
+                out = self("diff-tree", "-r", "-z", "--name-only", "--no-renames", parent, sha)
+                paths += [p for p in out.split("\0") if p]
+        return paths
+
+
+def safe_path(path: str) -> bool:
+    parts = path.split("/")
+    return (path.startswith(PREFIX) and not path.startswith("/") and ".." not in parts and "" not in parts
+            and "\\" not in path and not any(ord(ch) < 32 for ch in path))
+
+
+def hash_files(git: Git, paths: list[Path], write: bool = False) -> list[str]:
+    """sha blob của nhiều file trong một lần gọi git."""
+    if not paths:
+        return []
+    args = ["hash-object", "--no-filters"] + (["-w"] if write else []) + ["--stdin-paths"]
+    out = git(*args, input="".join(f"{p}\n" for p in paths).encode("utf-8")).split()
+    if len(out) != len(paths):
+        raise PrError("hash-object trả thiếu kết quả")
+    return out
+
+
+# ---------------------------------------------------------------- GitHub REST
+
+_ALLOWED = (                                     # (phương thức, mẫu đường dẫn sau /repos/<repo>)
+    ("GET", re.compile(r"^/pulls\?[A-Za-z0-9_=&%:/.-]*$")),
+    ("POST", re.compile(r"^/pulls$")),
+    ("PATCH", re.compile(r"^/pulls/\d+$")),
+    ("GET", re.compile(r"^/pulls/\d+/commits\?[A-Za-z0-9_=&]*$")),
+)
+_PATCH_KEYS = frozenset({"title", "body"})
+_POST_KEYS = frozenset({"title", "body", "head", "base", "maintainer_can_modify"})
+
+
+class GitHub:
+    def __init__(self, settings: Settings, clean: Callable[[object], str]):
+        self.settings, self.clean = settings, clean
+        self.base = settings.api.rstrip("/") + f"/repos/{settings.repo}"
+
+    def _call(self, method: str, path: str, payload: dict | None = None):
+        if not any(method == m and pattern.match(path) for m, pattern in _ALLOWED):
+            raise GuardError(f"chặn lời gọi GitHub ngoài danh sách cho phép: {method} {path}")
+        if method == "PATCH" and set(payload or {}) - _PATCH_KEYS:
+            raise GuardError("PATCH PR chỉ được sửa title/body")
+        if method == "POST" and set(payload or {}) - _POST_KEYS:
+            raise GuardError("tạo PR: khoá lạ")
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        request = urllib.request.Request(self.base + path, data=data, method=method, headers={
+            "Authorization": f"Bearer {self.settings.token}", "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "vietneu-intel-pr",
+            **({"Content-Type": "application/json"} if data is not None else {})})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                body = response.read()
+        except urllib.error.HTTPError as exc:
+            detail = exc.read()[:500].decode("utf-8", "replace")
+            raise PrError(self.clean(f"GitHub {method} {path}: HTTP {exc.code} {detail}")) from None
+        except (urllib.error.URLError, OSError) as exc:
+            raise PrError(self.clean(f"GitHub {method} {path}: {exc}")) from None
+        return json.loads(body) if body else None
+
+    def open_pr(self) -> dict | None:
+        owner = self.settings.repo.split("/")[0]
+        pulls = self._call("GET", f"/pulls?state=open&base={BASE}&head={owner}:{BRANCH}&per_page=10") or []
+        pulls = [p for p in pulls if p.get("head", {}).get("ref") == BRANCH and p.get("state") == "open"]
+        return min(pulls, key=lambda p: p["number"]) if pulls else None
+
+    def pr_commits(self, number: int) -> list[dict]:
+        """Mọi commit của PR, đủ trang. GitHub chỉ trả tối đa 250 commit/PR: chạm trần mà trang vẫn đầy thì dừng."""
+        commits: list[dict] = []
+        for page in range(1, MAX_COMMIT_PAGES + 1):
+            batch = self._call("GET", f"/pulls/{number}/commits?per_page=100&page={page}") or []
+            commits.extend(batch)
+            if len(batch) < 100:
+                return commits
+        raise GuardError(f"PR #{number} có quá {MAX_COMMIT_PAGES * 100} commit, không kiểm hết được")
+
+    def create_pr(self, title: str, body: str) -> dict:
+        return self._call("POST", "/pulls", {"title": title, "body": body, "head": BRANCH, "base": BASE,
+                                            "maintainer_can_modify": True})
+
+    def edit_pr(self, number: int, title: str | None, body: str) -> dict:
+        payload = {"body": body} if title is None else {"title": title, "body": body}
+        return self._call("PATCH", f"/pulls/{number}", payload)
+
+
+# ---------------------------------------------------------------- nội dung PR
+
+def pr_title(days: list[str]) -> str:
+    return f"intel: báo cáo ngày {days[0]}" + (f"…{days[-1]}" if days[-1] != days[0] else "")
+
+
+def pr_body(days: list[str], box: Outbox, latest: list[str]) -> str:
+    lines = ["Báo cáo intel tự động từ máy Oracle: nhánh `intel/daily`, mỗi ngày một commit, chỉ chạm `docs/intel/`.", "",
+             "Ngày trong PR:"]
+    for day in days:
+        lines.append(f"- {day}: `{PREFIX}daily/{day[:4]}/{day[5:7]}/{day}.md` · có bản riêng tư: "
+                     f"{'có' if day in box.private_days else 'không'}")
+    if latest:
+        lines += ["", "Cập nhật bản mới nhất: " + ", ".join(f"`{p}`" for p in latest)]
+    lines += ["", "Lead merge bằng tay; máy không bao giờ merge."]
+    return "\n".join(lines) + "\n"
+
+
+def paused_body(days: list[str], oldest: str) -> str:
+    listed = ", ".join(days) if days else "(không đọc được)"
+    return (f"**Tạm dừng, chờ Lead.** PR mở quá {PAUSE_DAYS} ngày chưa merge (ngày chờ cũ nhất {oldest}); máy ngừng "
+            f"thêm commit cho tới khi PR này được merge.\n\nNgày đang có trong PR: {listed}\n\n"
+            "Lead merge bằng tay; máy không bao giờ merge.\n")
+
+
+def _secret_scanner() -> Callable[[str, bytes], list[str]] | None:
+    if not SECRET_SCAN.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("_intel_secret_scan", SECRET_SCAN)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return lambda rel, blob: module.scan_blob(rel, blob)[0]
+
+
+def target_path(repo_path: str) -> str:
+    """Điểm nối cho test: đường dẫn trong repo mà một file outbox sẽ được ghi vào."""
+    return repo_path
+
+
+# ---------------------------------------------------------------- chạy
+
+def run(settings: Settings) -> int:
+    clean = _cleaner(settings.token)
+
+    def log(text: str) -> None:
+        settings.log(clean(text))
+
+    if not settings.token:
+        log("thiếu INTEL_GH_TOKEN: không chạy")
+        return EXIT_CONFIG
+    box = scan_outbox(settings.home)
+    git = Git(settings, clean)
+    try:
+        return _run(settings, box, git, GitHub(settings, clean), log)
+    except GuardError as exc:
+        log(f"DỪNG (cổng an toàn): {exc}")
+        return EXIT_GUARD
+    except PrError as exc:
+        log(f"lỗi: {exc}")
+        return EXIT_ERROR
+    finally:
+        git.close()
+
+
+def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[str], None]) -> int:
+    git.setup()
+    remote_branch = git.fetch()
+    main_ref = f"refs/remotes/origin/{BASE}"
+    on_main = git.blobs(main_ref, PREFIX)
+
+    every = [pair for day in sorted(box.days) for pair in box.days[day]] + box.latest
+    sha = dict(zip((dst for _, dst in every), hash_files(git, [src for src, _ in every])))
+    differs = lambda dst: on_main.get(target_path(dst)) != sha[dst]  # noqa: E731
+    pending = [day for day in sorted(box.days) if any(differs(dst) for _, dst in box.days[day])]
+    latest = [(src, dst) for src, dst in box.latest if differs(dst)]
+
+    pr = gh.open_pr()
+    pr_days: list[str] = []
+    if pr:
+        for commit in gh.pr_commits(pr["number"]):
+            meta = commit.get("commit") or {}
+            emails = ((meta.get("author") or {}).get("email"), (meta.get("committer") or {}).get("email"))
+            if emails != (BOT_EMAIL, BOT_EMAIL):
+                raise GuardError(f"PR #{pr['number']} có commit không phải của máy ({commit.get('sha', '')[:10]}); "
+                                 "không ghi đè nhánh. Lead merge hoặc đóng PR.")
+            message = (meta.get("message") or "").strip()
+            match = COMMIT_RE.match(message.splitlines()[0] if message else "")
+            if match:
+                pr_days.append(match.group(1))
+    # Kiểm cả trên git (có PR hay không): nhánh còn commit chưa vào main mà không phải của máy thì không ghi đè.
+    branch_commits = git.branch_commits(main_ref, f"refs/remotes/origin/{BRANCH}") if remote_branch else []
+    for commit in branch_commits:
+        if (commit["author"], commit["committer"]) != (BOT_EMAIL, BOT_EMAIL):
+            raise GuardError(f"nhánh {BRANCH} có commit không phải của máy ({commit['sha'][:10]}); không ghi đè. "
+                             "Lead merge, hoặc xoá nhánh nếu bỏ.")
+
+    if not pending and not latest:
+        if pr:
+            log(f"không có gì mới; PR #{pr['number']} giữ nguyên")
+        return EXIT_OK
+
+    today = settings.today
+    if pr and pending:
+        oldest = pending[0]
+        created = _parse_time(pr.get("created_at"))
+        if (today - date.fromisoformat(oldest)).days > PAUSE_DAYS and created and (today - created).days > PAUSE_DAYS:
+            body = paused_body(sorted(set(pr_days)), oldest)
+            if settings.dry_run:
+                log(f"[thử] tạm dừng PR #{pr['number']}")
+            elif (pr.get("body") or "") != body:
+                gh.edit_pr(pr["number"], None, body)
+                log(f"PR #{pr['number']}: tạm dừng, chờ Lead (ngày chờ cũ nhất {oldest})")
+            else:
+                log(f"PR #{pr['number']} vẫn đang tạm dừng")
+            return EXIT_OK
+
+    # Dựng commit: index tạm chép từ origin/main, mỗi ngày một commit, latest/ đi cùng commit cuối.
+    scan = _secret_scanner()
+    if scan is None:
+        log("cảnh báo: không thấy scripts/secret_scan.py, chỉ dùng kiểm token + redact")
+    index = git.dir / "intel_pr.index"
+    if index.exists():
+        index.unlink()
+    idx_env = {"GIT_INDEX_FILE": str(index)}
+    git("read-tree", main_ref, env=idx_env)
+    parent = git("rev-parse", main_ref).strip()
+    groups: list[tuple[str, list[tuple[Path, str]]]] = [(day, list(box.days[day])) for day in pending]
+    if groups:
+        groups[-1][1].extend(latest)
+    else:
+        groups = [("latest", list(latest))]
+    for label, files in groups:
+        for src, dst in files:
+            blob = src.read_bytes()
+            path = target_path(dst)
+            if not safe_path(path):
+                raise GuardError(f"đường dẫn ngoài {PREFIX} hoặc sai dạng: {path!r}")
+            _check_secret(path, blob, settings.token, scan)
+            blob_sha = git("hash-object", "--no-filters", "-w", "--stdin", input=blob).strip()
+            git("update-index", "--add", "--cacheinfo", f"100644,{blob_sha},{path}", env=idx_env)
+        tree = git("write-tree", "--missing-ok", env=idx_env).strip()   # blob của main không tải về (blob:none)
+        message = f"intel: báo cáo {label}" if label != "latest" else "intel: cập nhật latest"
+        parent = git("commit-tree", tree, "-p", parent, "-m", message).strip()
+    index.unlink()
+
+    # Cổng: từng commit (không chỉ diff ròng) chỉ được chạm docs/intel/.
+    touched = git.touched(main_ref, parent)
+    outside = sorted({p for p in touched if not safe_path(p)})
+    if outside:
+        raise GuardError(f"commit chạm đường dẫn ngoài {PREFIX}: {outside[:5]}")
+    changed = [p for p in git("diff", "-z", "--name-only", "--no-renames", main_ref, parent).split("\0") if p]
+    if not changed:
+        log("không có thay đổi so với main")
+        return EXIT_OK
+
+    days = pending                                 # nhánh vừa dựng lại chứa đúng các ngày này
+    title = pr_title(days) if days else "intel: cập nhật latest"
+    body = pr_body(days, box, [target_path(d) for _, d in latest])
+    if settings.dry_run:
+        log(f"[thử] sẽ đẩy {len(groups)} commit ({', '.join(label for label, _ in groups)}), {len(changed)} file")
+        return EXIT_OK
+
+    same_tree = bool(pr and remote_branch and branch_commits) and \
+        git("rev-parse", f"refs/remotes/origin/{BRANCH}^{{tree}}").strip() == git("rev-parse", f"{parent}^{{tree}}").strip() \
+        and branch_commits[-1]["parents"] == [git("rev-parse", main_ref).strip()] \
+        and [c["subject"] for c in reversed(branch_commits)] == [git("log", "-1", "--format=%s", c).strip()
+                                                                for c in _chain(git, main_ref, parent)]
+    if same_tree:
+        log(f"nhánh {BRANCH} đã đúng nội dung, không push")
+    else:
+        git("push", "-q", "origin", f"{parent}:refs/heads/{BRANCH}",
+            f"--force-with-lease=refs/heads/{BRANCH}:{remote_branch or ''}")
+        log(f"đã đẩy {BRANCH}: {len(groups)} commit, {len(changed)} file")
+
+    if pr:
+        if pr.get("title") != title or (pr.get("body") or "") != body:
+            gh.edit_pr(pr["number"], title, body)
+        log(f"đã cập nhật PR #{pr['number']}: {title}")
+    else:
+        created_pr = gh.create_pr(title, body)
+        log(f"đã mở PR #{created_pr.get('number')}: {title}")
+    return EXIT_OK
+
+
+def _chain(git: Git, base_ref: str, tip: str) -> list[str]:
+    """Commit trong base..tip, cũ trước mới."""
+    return git("rev-list", "--reverse", tip, "--not", base_ref).split()
+
+
+def _check_secret(path: str, blob: bytes, token: str, scan) -> None:
+    if token and token.encode("utf-8") in blob:
+        raise GuardError(f"{path} chứa token GitHub")
+    text = blob.decode("utf-8", "replace")
+    if scrub(text) != text:
+        raise GuardError(f"{path} có chuỗi dạng bí mật (key=/token=/Bearer)")
+    findings = scan(path, blob) if scan else []
+    if findings:
+        raise GuardError(f"quét bí mật: {findings[:3]}")
+
+
+def _parse_time(value: object) -> date | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(VN).date()
+    except ValueError:
+        return None
+
+
+def main_from_args(args) -> int:
+    today = date.fromisoformat(args.today) if args.today else None
+    settings = Settings.from_env(home=args.home, today=today, dry_run=args.dry_run,
+                                 log=lambda text: print(text, flush=True))
+    return run(settings)
+

@@ -3,8 +3,11 @@ name: CI
 on:
   push:
     branches: [main]
+    # Báo cáo intel hằng ngày (PR intel/daily) chỉ chạm docs/intel/: không cần chạy bộ test nặng.
+    paths-ignore: ['docs/intel/**']
   pull_request:
     branches: [main]
+    paths-ignore: ['docs/intel/**']
 
 jobs:
   test:

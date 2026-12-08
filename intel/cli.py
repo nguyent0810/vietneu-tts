@@ -1,8 +1,9 @@
-"""`python -m intel <lệnh>`: selftest | migrate | status | radar | corpus-import."""
+"""`python -m intel <lệnh>`: selftest | migrate | status | radar | corpus-import | pr."""
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -99,12 +100,26 @@ def main(argv: list[str] | None = None) -> int:
     corpus_cmd.add_argument("--kenh", required=True)
     corpus_cmd.add_argument("--json", type=Path, required=True, dest="source", help='file {"videos": [{"id", "title"}]}')
     corpus_cmd.add_argument("--channel-id", default=None)
+    pr_cmd = sub.add_parser("pr", help="PR cuốn chiếu intel/daily: chép outbox/public vào docs/intel/ (không bao giờ merge)",
+                            description="Dựng lại nhánh intel/daily từ origin/main, mỗi ngày chờ một commit, push "
+                                        "--force-with-lease, mở/sửa PR. Token: $INTEL_GH_TOKEN. Đổi đích (test): "
+                                        "$INTEL_GH_REPO, $INTEL_GH_API, $INTEL_GH_REMOTE.")
+    pr_cmd.add_argument("--home", type=Path, default=None, help="mặc định $INTEL_HOME")
+    pr_cmd.add_argument("--today", default=None, help="ngày hôm nay YYYY-MM-DD (mặc định: giờ Việt Nam)")
+    pr_cmd.add_argument("--dry-run", action="store_true", help="dựng commit, kiểm cổng, không push, không sửa PR")
     args = parser.parse_args(argv)
 
     if args.cmd == "selftest":
         return selftest.run()
     if args.cmd == "radar":
         return _radar(args)
+    if args.cmd == "pr":
+        from .report import pr
+        try:
+            return pr.main_from_args(args)
+        except (pr.PrError, ValueError) as exc:
+            print(f"lỗi: {pr._cleaner(os.environ.get('INTEL_GH_TOKEN', ''))(exc)}", file=sys.stderr)
+            return 2
     if args.cmd == "corpus-import":
         from .score import novelty
         conn = store.open_db(args.db or config.db_path())
