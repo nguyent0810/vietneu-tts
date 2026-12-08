@@ -21,7 +21,17 @@
     "seeds": ["ngoài đời thật", "vụ án", "trùm", "hồ sơ vụ án"],
     "niche_regex": ["(?i)vụ án|hình sự|bộ luật|tội phạm|tội danh|lừa đảo|trùm|hồ sơ|băng đảng|mafia|cartel|yakuza|xã hội đen|giang hồ|sát nhân|kẻ giết người|vụ cướp|cướp ngân hàng|vượt ngục|buôn lậu|ma túy|ma tuý|gián điệp|thám tử|điều tra|phá án|tòa án|toà án|bản án|án tù|tử hình"],
     "deny_groups": ["dang_xet_xu", "nan_nhan_con_song", "vi_thanh_nien"],
-    "competitors": {"fixed": [], "auto_discover": true, "discover_queries": ["ngoài đời thật", "vụ án", "trùm", "hồ sơ vụ án"]},
+    "competitors": {"fixed": [
+      {"handle": "@TraAn-ee8lv", "name": "Tra Án", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UCCNoW8_6f2Px4vthxCI_qHg.json)"},
+      {"handle": "@VuAnCoThat369", "name": "VỤ ÁN CÓ THẬT", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/shorts_tab/ (tệp UCbpiJSaR5PrHLZo4klNDKwg.json)"},
+      {"handle": "@KyAnNguoiViet", "name": "Kỳ Án Người Việt", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/shorts_tab/ (tệp UCvgi9nhtg1YIV07NIrTeP7g.json)"},
+      {"handle": "@kyanxy", "name": "Kỳ Án X", "nguon": "output/cl_staging/grokbot/packaging_research/normalized/gate3_batch1/videos.csv"},
+      {"handle": "@TrumCuoiTV", "name": "Trùm Cuối TV", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/shorts_tab/ (tệp UCzZ2tv70XqxgWpYhRAnXkIA.json)"},
+      {"handle": "@ME_KYAN", "name": "MÊ KỲ ÁN", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/shorts_tab/ (tệp UC9d8WI9Y_QlT7tV-ibnHDDw.json)"},
+      {"handle": "@VUANBIAN24H", "name": "VỤ ÁN BÍ ẨN", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UCy-S5W5P7CI7yh2YghR6Vsw.json)"},
+      {"handle": "@ANKHETTIENG", "name": "ÁN KHÉT TIẾNG", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UC0Vy0ZIXmae0MkQrMTMbVOA.json)"},
+      {"handle": "@kyanz286", "name": "Kỳ Án Z", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/shorts_tab/ (tệp UCw535xDqqxHyONnQz75xsIw.json)"}
+    ], "auto_discover": true, "discover_queries": ["ngoài đời thật", "vụ án", "trùm", "hồ sơ vụ án"]},
     "feeds": ["wikipedia_pageviews_vi", "wikipedia_pageviews", "google_trends_vn", "thanhnien_phap_luat"],
     "weights": {"V": 0.3, "A": 0.1, "S": 0.2, "W": 0.2, "T": 0.05, "N": 0.15, "C": 0.0},
     "floors": {"ext_min_views": 2000}

@@ -16,7 +16,17 @@
     "seeds": ["lịch sử việt nam", "sử việt", "vì sao", "bản đồ việt nam", "lịch sử nhà trần", "lịch sử nhà lê", "lịch sử nhà nguyễn", "địa lý việt nam", "văn học việt nam"],
     "niche_regex": ["(?i)lịch sử|sử việt|sử chép|triều đại|(?:triều|thời|vua|chúa|vương triều) (?:đinh|lý|trần|hồ|lê|mạc|nguyễn|trịnh|tây sơn)|nhà (?:đinh|tiền lê|hậu lê|lý|trần|hồ|mạc|nguyễn|tây sơn) (?:thành lập|sụp đổ|suy vong|suy tàn|đánh|chống|ba lần|mất|lên ngôi|tồn tại)|quân (?:nam hán|tống|nguyên|mông|minh|thanh|xiêm)|kháng chiến chống (?:tống|nguyên|mông|minh|thanh)|hoàng đế|kinh đô|kinh thành|hoàng thành|thăng long|cổ loa|đại việt|đại cồ việt|champa|chăm pa|phù nam|chân lạp|đàng trong|đàng ngoài|mở cõi|nam kỳ lục tỉnh|phân tranh|nước việt|gia định|vùng đất|lý thường kiệt|quang trung|gia long|minh mạng|khởi nghĩa|trận (?:đánh|bạch đằng|chi lăng|ngọc hồi|đống đa|rạch gầm)|bản đồ|địa lý|địa danh|văn học|nhà thơ|tác phẩm|truyện kiều"],
     "deny_groups": ["chinh_tri", "sau_1858", "tranh_chap_lanh_tho", "ky_thi_vung_mien"],
-    "competitors": {"fixed": [{"channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w", "handle": "@bandosuviet08", "name": "Bản Đồ Sử Việt"}], "auto_discover": true, "discover_queries": ["lịch sử việt nam", "sử việt dễ hiểu", "bản đồ lịch sử", "địa lý việt nam"]},
+    "competitors": {"fixed": [
+      {"channel_id": "UCh0yW3_8EFL9xjN1c0nXf7w", "handle": "@bandosuviet08", "name": "Bản Đồ Sử Việt"},
+      {"handle": "@SuVietDeHieu", "name": "Sử Việt Dễ Hiểu", "nguon": "output/rock/pilot_luy_thay/01_doi_thu.md"},
+      {"handle": "@ghiendialy", "name": "Ghiền Địa Lý", "nguon": "docs/research/2026-11-ghien-dia-ly-facts.md"},
+      {"handle": "@ngamlaisu", "name": "Ngẫm Lại Sử", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UChjfwggAk35z18_2RU5KW9w.json)"},
+      {"handle": "@suluoc", "name": "Sử Lược", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UCJDueHzfSEXmgMhmKIa9esQ.json)"},
+      {"handle": "@SuViet.PodcastVN", "name": "Sử Việt Podcast", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UCpPNlM3nlVa1PzX-PoKBLPw.json)"},
+      {"handle": "@LangSu.Podcast", "name": "Lắng Sử", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UCDP705jMrDTZGTeo3B5-5uQ.json)"},
+      {"handle": "@sukyhungca", "name": "Sử Ký Hùng Ca", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UCFoeSFNdaWOhrOqxzCnqNSg.json)"},
+      {"handle": "@ezsu", "name": "EZ Sử", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/search_channels/ (tệp UCpaQwg8wZRAkFJe3mo1VKSA.json)"}
+    ], "auto_discover": true, "discover_queries": ["lịch sử việt nam", "sử việt dễ hiểu", "bản đồ lịch sử", "địa lý việt nam"]},
     "feeds": ["wikipedia_pageviews_vi"],
     "weights": {"V": 0.3, "A": 0.1, "S": 0.2, "W": 0.2, "T": 0.0, "N": 0.0, "C": 0.2},
     "floors": {"ext_min_views": 2000}

@@ -5,7 +5,8 @@ Khối `intel` của một kênh:
     seeds          [str]   cụm hạt giống cho gợi ý tìm kiếm
     niche_regex    [str]   regex ngách (khớp tiêu đề = 1, chỉ mô tả = 0,5; plan 3.2)
     deny_groups    [str]   tên nhóm chặn cứng; định nghĩa từ khoá nằm ở dữ liệu deny (xem `deny_terms`)
-    competitors    {"fixed": [{"channel_id" | "handle", "name"}], "auto_discover": bool, "discover_queries": [str]}
+    competitors    {"fixed": [{"channel_id" | "handle", "name", "nguon"?}], "auto_discover": bool, "discover_queries": [str]}
+                   (`nguon` = file trong repo ghi nhận đối thủ đó; hồ sơ là JSON nên không có chú thích #)
     feeds          [str]   id nguồn trong creator_v2/factory/trend/sources.json (chỉ nguồn tos_status = ok)
     weights        {V,A,S,W,T,N,C}  tổng = 1 (giả thuyết khởi điểm, hiệu chỉnh ở T6)
     floors         {"ext_min_views", "hit_views", "stop_floor"}  sàn tuyệt đối
@@ -98,8 +99,10 @@ def parse_block(kenh: str, block: object) -> IntelConfig:
         raise ConfigError(f"{kenh}: intel.competitors.auto_discover phải là bool, fixed phải là list")
     fixed, seen = [], set()
     for item in comp["fixed"]:
-        if not isinstance(item, dict) or set(item) - {"channel_id", "handle", "name"}:
-            raise ConfigError(f"{kenh}: mỗi đối thủ là object chỉ gồm name, channel_id, handle")
+        if not isinstance(item, dict) or set(item) - {"channel_id", "handle", "name", "nguon"}:
+            raise ConfigError(f"{kenh}: mỗi đối thủ là object chỉ gồm name, channel_id, handle, nguon")
+        if "nguon" in item and (not isinstance(item["nguon"], str) or not item["nguon"].strip()):
+            raise ConfigError(f"{kenh}: đối thủ {item.get('name')!r} có nguon phải là chuỗi không rỗng (file trong repo)")
         if not isinstance(item.get("name"), str) or not item["name"].strip():
             raise ConfigError(f"{kenh}: đối thủ phải có name là chuỗi không rỗng")
         idents = [(key, item[key]) for key in ("channel_id", "handle") if key in item]

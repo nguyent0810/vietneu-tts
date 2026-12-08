@@ -21,7 +21,16 @@
     "seeds": ["lãi suất", "giá vàng", "thuế thu nhập cá nhân", "bảo hiểm xã hội", "tiết kiệm", "tỷ giá", "lạm phát", "tài chính cá nhân"],
     "niche_regex": ["(?i)lãi suất|giá vàng|tiết kiệm|thuế|bảo hiểm xã hội|bhxh|lạm phát|tỷ giá|giá usd|giá đô|tài chính cá nhân|quản lý tiền|thu nhập|lương hưu|ngân hàng|vay nợ"],
     "deny_groups": ["tin_don", "ma_co_phieu", "khuyen_nghi_mua_ban"],
-    "competitors": {"fixed": [], "auto_discover": true, "discover_queries": ["tài chính cá nhân", "lãi suất tiết kiệm", "giá vàng", "quản lý tiền"]},
+    "competitors": {"fixed": [
+      {"handle": "@gocnhintaichinh9", "name": "Góc Nhìn Tài Chính", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UC9pCRKuU8Fl5thaFhnPtBbA.json)"},
+      {"handle": "@OngChuTaiChinh-vn", "name": "Ông Chú Tài Chính", "nguon": "output/cl_staging/grokbot/packaging_research/annotations/topic_v1/holdout_blind_titles.csv"},
+      {"handle": "@AnhBaTaiChinh-88", "name": "Anh Ba Tài Chính", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UCT52qCUW6yxb89rLgL7tC1Q.json)"},
+      {"handle": "@ChuBeoTaichinh", "name": "Chú Béo Tài Chính", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UC31Q7OoRKfLWDv5UHLNHOqA.json)"},
+      {"handle": "@CuThongThai", "name": "Cú Thông Thái", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/shorts/ (tệp UCsk1Sln_4ju2JVyPhFcWwtA.json)"},
+      {"handle": "@kienthucquanhta247", "name": "Kiến Thức Quanh Ta", "nguon": "creator_v2/docs/research/2026-10-28-muse-research-mim-ck.md"},
+      {"handle": "@interlockvn", "name": "Interlock", "nguon": "creator_v2/docs/research/2026-10-28-muse-research-mim-ck.md"},
+      {"handle": "@bimatkinhdoanh614", "name": "Bí Mật Kinh Doanh", "nguon": "creator_v2/docs/research/2026-10-28-muse-research-mim-ck.md"}
+    ], "auto_discover": true, "discover_queries": ["tài chính cá nhân", "lãi suất tiết kiệm", "giá vàng", "quản lý tiền"]},
     "feeds": ["fed_press_monetary", "bls_latest_rss", "sec_press_releases", "thanhnien_kinh_te", "wikipedia_pageviews", "google_trends_vn"],
     "weights": {"V": 0.25, "A": 0.1, "S": 0.15, "W": 0.15, "T": 0.05, "N": 0.3, "C": 0.0},
     "floors": {"ext_min_views": 2000}

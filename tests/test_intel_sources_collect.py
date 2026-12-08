@@ -76,14 +76,21 @@ def test_api_key_never_reaches_disk_and_quota_is_booked(tmp_path):
     assert booked["search.list"] == (8, 800) and calls("search") == 8            # 4 truy vấn × 2 độ dài, một kênh/ngày
     assert booked["playlistItems.list"] == (calls("playlistItems"), calls("playlistItems"))
     assert booked["videos.list"] == (calls("videos"), calls("videos")) and calls("videos") == 2      # 72 video / 50
-    assert "channels.list" not in booked                                         # không còn đối thủ nào chỉ có handle
-    assert ctx.ledger.used(NOW) == sum(units for _, units in booked.values()) <= 900
+    # Hạt giống T6 chỉ có handle: hỏi channels.list đúng một lần mỗi handle (fixture trả rỗng -> chờ, mai mới hỏi lại).
+    handles = sum(1 for cfg in ctx.configs.values() for item in cfg.competitors.fixed if "channel_id" not in item)
+    assert booked["channels.list"] == (handles, handles) and calls("channels") == handles
+    assert ctx.conn.execute("SELECT COUNT(*) FROM competitor_pending").fetchone()[0] == handles
+    assert ctx.ledger.used(NOW) == sum(units for _, units in booked.values()) <= 900 + handles
     discovered = ctx.conn.execute("SELECT kenh, COUNT(*) FROM competitor WHERE origin = 'auto' AND first_seen_at = ? GROUP BY kenh",
                                   (ctx.stamp,)).fetchall()
     assert len(discovered) == 1 and discovered[0][1] == 1                        # đúng một kênh tới lượt, kênh mẫu cùng ngách có >= 2 video
-    # Thứ tự: việc P0 (playlistItems, videos) được gọi TRƯỚC lượt search.list đầu tiên.
-    api_calls = [url.split("/youtube/v3/")[1].split("?")[0] for url in log if "/youtube/v3/" in url]
+    assert discovered[0][0] == "mim" and ctx.conn.execute(
+        "SELECT status FROM competitor WHERE channel_id = 'UCFIXTUREMIM200000000000'").fetchone()[0] == "active"   # qua bộ lọc liên quan
+    # Thứ tự: việc P0 (playlistItems, videos) được gọi TRƯỚC lượt search.list đầu tiên; lượt kiểm ứng viên (part=snippet) đi SAU.
+    api_calls = [url.split("/youtube/v3/")[1].split("?")[0] + (":vet" if "part=snippet&playlistId" in url else "")
+                 for url in log if "/youtube/v3/" in url]
     assert api_calls.index("search") > max(i for i, name in enumerate(api_calls) if name in ("playlistItems", "videos"))
+    assert api_calls.count("playlistItems:vet") == 1 and api_calls.index("playlistItems:vet") > api_calls.index("search")
     # Vòng 2 cùng buổi: chỉ liệt kê thêm đối thủ vừa dò ra (1 đơn vị); vòng 3: không gọi gì, không tốn quota.
     used = ctx.ledger.used(NOW)
     assert by_name(base.run_all(ctx, radar.SOURCES, {"yt_api"}))["yt_api"].items == 0 and ctx.ledger.used(NOW) == used + 1
@@ -304,7 +311,8 @@ def test_discover_does_not_burn_quota_it_cannot_finish_with(tmp_path):
     result = by_name(base.run_all(ctx, radar.SOURCES, {"competitors", "yt_api"}))["yt_api"]
     assert (result.status, result.note, result.items) == ("ok", "quota", 144)       # video vẫn được liệt kê và chụp đủ
     assert not any("/youtube/v3/search?" in url for url in log)                     # trước: đốt 500 đơn vị cho 5 lượt search rồi vứt kết quả
-    assert ctx.ledger.used(NOW) == 8 and ctx.conn.execute("SELECT COUNT(*) FROM competitor WHERE first_seen_at = ? AND origin = 'auto'", (ctx.stamp,)).fetchone()[0] == 0
+    handles = ctx.ledger.calls("channels.list", NOW)                                 # hạt giống T6 chỉ có handle (1 đơn vị/handle)
+    assert ctx.ledger.used(NOW) == 8 + handles and ctx.conn.execute("SELECT COUNT(*) FROM competitor WHERE first_seen_at = ? AND origin = 'auto'", (ctx.stamp,)).fetchone()[0] == 0
     assert not ctx.conn.execute("SELECT 1 FROM job_run WHERE job LIKE 'discover:%'").fetchone()        # chưa dò xong: vòng sau thử lại
     ctx.ledger = quota.QuotaLedger(ctx.conn, daily_cap=8000, call_caps={"search.list": 7})             # trần LƯỢT cũng phải đủ trọn bộ 8
     assert by_name(base.run_all(ctx, radar.SOURCES, {"yt_api"}))["yt_api"].note == "quota" and ctx.ledger.calls("search.list", NOW) == 0

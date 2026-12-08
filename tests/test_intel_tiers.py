@@ -72,7 +72,7 @@ def test_whitelist_only_names_real_columns_and_new_columns_default_private(conn)
 def test_private_metric_tables_and_infra_tables_have_no_public_column(conn):
     levels = tiers.classify(conn)
     all_private = {"export_snapshot", "raw_file_catalog", "import_log", "video_metrics_period", "daily_metrics", "traffic_source",
-                   "retention", "content_metadata", "comment", "asset_probe", "raw_blob", "http_cache", "http_robots", "http_host",
+                   "retention", "content_metadata", "comment", "asset_probe", "raw_blob", "http_cache", "http_robots", "http_host", "competitor_pending",
                    "schema_migrations"}
     for table in all_private:
         assert set(levels[table].values()) == {"private"}, table
