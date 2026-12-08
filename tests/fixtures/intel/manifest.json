@@ -1,5 +1,5 @@
 {
- "_ghi_chu": "Fixture ngoại tuyến của radar (ticket 175). Thật (trích 04/12/2026): suggest_*.json, trends_vn.xml (chỉ từ khoá + lượng tìm), news_thanhnien_{van_hoa,cong_nghe,kinh_te}.xml (chỉ tiêu đề + link, nguồn Báo Thanh Niên), robots_youtube.txt, titles_anon.json. news_thanhnien_phap_luat.xml là tin MẪU (không dùng tin pháp đình thật). Mẫu theo đúng khuôn API: api_*.json, yt_rss_feed.xml, hn_*.json, wiki_*.json, seed.json (kênh CL/MIM/CK và kênh của mình dùng id giả UCFIXTURE…). URL không có trong routes trả 503 để đóng vai nguồn hỏng.",
+ "_ghi_chu": "Fixture ngoại tuyến của radar (ticket 175). Thật (trích 04/12/2026): suggest_*.json, trends_vn.xml (chỉ từ khoá + lượng tìm), news_thanhnien_{van_hoa,cong_nghe,kinh_te}.xml (chỉ tiêu đề + link, nguồn Báo Thanh Niên), robots_youtube.txt, titles_anon.json. news_thanhnien_phap_luat.xml là tin MẪU (không dùng tin pháp đình thật). Mẫu theo đúng khuôn API: api_*.json, yt_rss_feed.xml, hn_*.json, wiki_*.json, seed.json (kênh CL/MIM/CK và kênh của mình dùng id giả UCFIXTURE…). URL không có trong routes trả 503 để đóng vai nguồn hỏng. api_playlist_vet_mim.json: tiêu đề MẪU cho bước lọc liên quan khi dò đối thủ (ticket 183). api_channels_empty.json: handle chưa có trong fixture trả rỗng (đối thủ cố định chờ resolve).",
  "now": "2026-12-04T16:00:00Z",
  "env": {
   "INTEL_YT_API_KEY": "fixture-key-not-real"
@@ -39,6 +39,11 @@
    "content_type": "application/json"
   },
   {
+   "match": "/youtube/v3/playlistItems\\?part=snippet&playlistId=UUFIXTUREMIM2",
+   "file": "api_playlist_vet_mim.json",
+   "content_type": "application/json"
+  },
+  {
    "match": "/youtube/v3/playlistItems\\?.*playlistId=UUFIXTURE(?:FS2|BUD2|VSD2|CL2|MIM2)",
    "file": "api_playlist_empty.json",
    "content_type": "application/json"
@@ -54,8 +59,13 @@
    "content_type": "application/json"
   },
   {
-   "match": "/youtube/v3/channels\\?",
+   "match": "/youtube/v3/channels\\?.*forHandle=%40bandosuviet08",
    "file": "api_channels.json",
+   "content_type": "application/json"
+  },
+  {
+   "match": "/youtube/v3/channels\\?",
+   "file": "api_channels_empty.json",
    "content_type": "application/json"
   },
   {

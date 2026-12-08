@@ -107,10 +107,14 @@ def test_deny_groups_resolve_or_fail_closed():
 
 def test_competitor_ids_are_well_formed():
     fs, vsd = config.load("fs"), config.load("vsd")
-    assert fs.competitors.fixed == ({"channel_id": "UCVBK2unmq0eiHTDVFatqbdA", "name": "Tử Vi Việt Nam"},)
+    assert fs.competitors.fixed[0] == {"channel_id": "UCVBK2unmq0eiHTDVFatqbdA", "name": "Tử Vi Việt Nam"}
     assert vsd.competitors.fixed[0]["handle"] == "@bandosuviet08"
     assert vsd.competitors.fixed[0]["channel_id"] == "UCh0yW3_8EFL9xjN1c0nXf7w"       # T2 xác minh trên trang kênh công khai 04/12
-    assert config.load("cl").competitors.fixed == ()
+    # T6 (ticket 183): hạt giống cố định 5–10/ngách, chỉ handle (resolve_handles tự đổi ra id) và ghi file nguồn trong repo.
+    for kenh, cfg in config.load_all().items():
+        seeds = [item for item in cfg.competitors.fixed if "channel_id" not in item]
+        assert 5 <= len(seeds) <= 10, kenh
+        assert all(item["nguon"] and not item["nguon"].startswith("/") for item in seeds), kenh
     both = block("fs")
     both["competitors"]["fixed"] = [{"channel_id": "UCVBK2unmq0eiHTDVFatqbdA", "handle": "@tuvivietnam", "name": "Tử Vi Việt Nam"}]
     assert config.parse_block("fs", both).competitors.fixed[0]["handle"] == "@tuvivietnam"    # có cả hai định danh, đều đúng

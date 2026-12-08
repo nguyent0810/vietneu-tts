@@ -21,7 +21,13 @@
     "seeds": ["ai", "trí tuệ nhân tạo", "chatgpt", "chip bán dẫn", "bảo mật", "robot", "openai", "nvidia"],
     "niche_regex": ["(?i)\\bAI\\b|trí tuệ nhân tạo|chatgpt|gemini|openai|nvidia|mô hình ngôn ngữ|\\bLLM\\b|chip|bán dẫn|robot|công nghệ|bảo mật|dữ liệu"],
     "deny_groups": ["tin_don"],
-    "competitors": {"fixed": [], "auto_discover": true, "discover_queries": ["trí tuệ nhân tạo", "ai giải thích", "công nghệ ai", "chip bán dẫn"]},
+    "competitors": {"fixed": [
+      {"handle": "@vfacts", "name": "VFacts", "nguon": "creator_v2/docs/research/2026-10-28-muse-research-mim-ck.md"},
+      {"handle": "@soisangbrightsidevietnamese", "name": "Soi Sáng", "nguon": "creator_v2/docs/research/2026-10-28-muse-research-mim-ck.md"},
+      {"handle": "@realvatvostudio", "name": "Vật Vờ Studio", "nguon": "creator_v2/docs/research/2026-10-28-muse-research-mim-ck.md"},
+      {"handle": "@32bitrens", "name": "32bit trên giây", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UCRh74yFA3aBo5x1qJHNX5dA.json)"},
+      {"handle": "@trithucnhanloai", "name": "Tri Thức Nhân Loại", "nguon": "output/cl_staging/grokbot/packaging_research/normalized/gate3_batch2/videos.csv"}
+    ], "auto_discover": true, "discover_queries": ["trí tuệ nhân tạo", "ai giải thích", "công nghệ ai", "chip bán dẫn"]},
     "feeds": ["hacker_news", "arxiv_cs_ai", "google_blog_rss", "nist_news_rss", "thanhnien_cong_nghe", "genk_tin_ict", "wikipedia_pageviews", "google_trends_vn"],
     "weights": {"V": 0.25, "A": 0.1, "S": 0.15, "W": 0.15, "T": 0.05, "N": 0.3, "C": 0.0},
     "floors": {"ext_min_views": 2000}

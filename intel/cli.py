@@ -1,4 +1,4 @@
-"""`python -m intel <lệnh>`: selftest | migrate | status | radar | corpus-import | pr."""
+"""`python -m intel <lệnh>`: selftest | migrate | status | radar | corpus-import | pr | competitor."""
 from __future__ import annotations
 
 import argparse
@@ -79,6 +79,95 @@ def _radar(args) -> int:
     return 0
 
 
+def _now(text: str | None) -> datetime:
+    if not text:
+        return datetime.now(timezone.utc)
+    moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if moment.tzinfo is None:
+        raise ValueError("--now phải có múi giờ (vd 2026-12-04T16:00:00Z)")
+    return moment
+
+
+def _competitor(args) -> int:
+    """Lệnh Lead: list | mute | unmute | add | cleanup. Chỉ ghi DB của intel, không gọi YouTube (trừ cleanup --fetch)."""
+    from .sources import competitors as comp
+    try:
+        now = _now(args.now)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    kenhs = config.channel_ids()
+    kenh = getattr(args, "kenh", None)
+    if kenh is not None and kenh not in kenhs:
+        print(f"kênh lạ: {kenh}; có: {', '.join(kenhs)}", file=sys.stderr)
+        return 2
+    conn = store.open_db(args.db or config.db_path())
+    try:
+        stamp = store.iso(now)
+        if args.action == "list":
+            print(comp.render(comp.table(conn, now, kenh), comp.LIST_COLUMNS))
+            return 0
+        if args.action in ("mute", "unmute"):
+            try:
+                count = comp.set_status(conn, kenh, args.ident, "muted" if args.action == "mute" else "active", stamp)
+            except comp.NotFound as exc:
+                print(exc, file=sys.stderr)
+                return 1
+            print(f"{kenh}: {args.action} {args.ident} ({count} dòng)")
+            return 0
+        if args.action == "add":
+            try:
+                state = comp.add(conn, kenh, args.ident, args.name, stamp)
+            except ValueError as exc:
+                print(exc, file=sys.stderr)
+                return 2
+            print(f"{kenh}: thêm {args.ident} -> {state}"
+                  + (" (vòng radar sau đổi handle ra channel_id)" if state == "pending" else ""))
+            return 0
+        # cleanup: dọn lần đầu, mặc định chỉ in kế hoạch
+        configs = config.load_all()
+        fetch = None
+        if args.fetch:
+            from . import radar
+            from .http import ContactMissing
+            from .sources import yt_api
+            try:
+                ctx = radar.live_context(conn, now)
+            except ContactMissing as exc:
+                print(f"không chạy --fetch: {exc}", file=sys.stderr)
+                return 2
+            key = yt_api.api_key(ctx.env)
+            if not key:
+                print(f"--fetch cần {yt_api.ENV_KEY}", file=sys.stderr)
+                return 2
+            api = yt_api.Api(ctx, key, job="competitor_cleanup")
+
+            stop = {"quota": False}
+
+            def fetch(channel_id: str) -> list[str]:
+                if stop["quota"]:
+                    return []
+                try:
+                    return yt_api.fetch_titles(api, channel_id)
+                except yt_api.SourceError:
+                    return []
+                except quota.QuotaExceeded as exc:
+                    stop["quota"] = True
+                    print(f"cảnh báo: hết quota, ngừng lấy thêm tiêu đề ({exc})", file=sys.stderr)
+                    return []
+        plan = comp.cleanup_plan(conn, configs, kenh, fetch=fetch)
+        print(comp.render(plan, comp.CLEANUP_COLUMNS))
+        counts = {action: sum(1 for item in plan if item["action"] == action) for action in ("mute", "keep", "skip")}
+        print(f"{len(plan)} đối thủ auto đang active: mute {counts['mute']}, giữ {counts['keep']}, thiếu dữ liệu {counts['skip']}")
+        if args.apply:
+            print(f"đã mute {comp.apply_cleanup(conn, plan, stamp)} kênh")
+        else:
+            print("chạy thử: chưa ghi gì; thêm --apply để mute")
+        return 0
+    finally:
+        conn.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m intel", description="Máy research + analytics (T1 nền, T2 radar đề nóng).")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -107,7 +196,32 @@ def main(argv: list[str] | None = None) -> int:
     pr_cmd.add_argument("--home", type=Path, default=None, help="mặc định $INTEL_HOME")
     pr_cmd.add_argument("--today", default=None, help="ngày hôm nay YYYY-MM-DD (mặc định: giờ Việt Nam)")
     pr_cmd.add_argument("--dry-run", action="store_true", help="dựng commit, kiểm cổng, không push, không sửa PR")
+    comp_cmd = sub.add_parser("competitor", help="Lead quản lý đối thủ: list | mute | unmute | add | cleanup",
+                              description="Đối thủ của từng kênh. mute = status 'muted' (giữ dữ liệu, feeds/radar bỏ qua); "
+                                          "add = đối thủ cố định origin 'fixed' (@handle chờ vòng radar sau đổi ra channel_id); "
+                                          "cleanup = chạy bộ lọc liên quan trên đối thủ auto đang active, mặc định chỉ in.")
+    comp_sub = comp_cmd.add_subparsers(dest="action", required=True)
+    for name, text in (("list", "bảng gọn: tên, origin, status, số video 28 ngày, trung vị view"),
+                       ("mute", "tắt một đối thủ (không xoá dữ liệu)"), ("unmute", "bật lại đối thủ đã tắt"),
+                       ("add", "thêm đối thủ cố định"), ("cleanup", "dọn lần đầu: mute kênh trượt bộ lọc liên quan")):
+        action = comp_sub.add_parser(name, help=text)
+        action.add_argument("--db", type=Path, default=None, help="mặc định $INTEL_HOME/db/intel.sqlite")
+        action.add_argument("--now", default=None, help=argparse.SUPPRESS)
+        if name in ("list", "cleanup"):
+            action.add_argument("kenh", nargs="?", default=None, help="bỏ trống = mọi kênh")
+        else:
+            action.add_argument("kenh")
+            action.add_argument("ident", metavar="channel_id|@handle")
+        if name == "add":
+            action.add_argument("--name", default=None, help="tên hiển thị")
+        if name == "cleanup":
+            action.add_argument("--apply", action="store_true", help="ghi thật (mặc định chỉ in kế hoạch)")
+            action.add_argument("--fetch", action="store_true",
+                                help="kênh có < 5 tiêu đề trong DB thì lấy thêm qua playlistItems (1 đơn vị/kênh, cần khoá API)")
     args = parser.parse_args(argv)
+
+    if args.cmd == "competitor":
+        return _competitor(args)
 
     if args.cmd == "selftest":
         return selftest.run()

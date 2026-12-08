@@ -8,14 +8,16 @@ Việc mỗi vòng (`collect`):
   2. liệt kê video mới của từng đối thủ (`playlistItems.list`, 1 đơn vị/kênh, tối đa 2 vòng/ngày);
   3. chụp view video dưới 14 ngày (`videos.list`, 1 đơn vị/50 video, cách nhau >= 5,5 giờ);
   4. SAU CÙNG, dò đối thủ cho MỘT kênh mỗi ngày, xoay vòng (`search.list`, 8 lượt × 100 = 800 đơn vị; logic của
-     hf_trends.discover), chỉ khi quota còn đủ cho trọn 8 lượt.
+     hf_trends.discover), chỉ khi quota còn đủ cho trọn 8 lượt + lượt kiểm ứng viên. Kênh CHƯA từng dò được ưu tiên
+     (T6: FS/MIM/VSD còn rỗng). Mỗi ứng viên mới qua bộ lọc liên quan (`competitors.relevance`, <= 20 tiêu đề gần nhất
+     qua `playlistItems.list`, 1 đơn vị); trượt thì lưu `status='rejected'` kèm lý do để không kiểm lại.
 """
 from __future__ import annotations
 
 import json
 import re
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
 from .. import deny, quota
@@ -35,6 +37,7 @@ DISCOVER_EVERY = timedelta(days=5)      # 6 kênh xoay vòng theo ngày PT: tớ
 DISCOVER_DURATIONS = ("long", "medium")
 DISCOVER_KEEP = 20
 DISCOVER_MIN_HITS = 2
+RESOLVE_RETRY = timedelta(days=1)       # handle hỏi hụt: thử lại tối đa một lần/ngày
 _DURATION = re.compile(r"^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$")
 
 
@@ -67,7 +70,8 @@ def parse_playlist_items(data: dict) -> list[dict]:
         details, snippet = item.get("contentDetails", {}), item.get("snippet", {})
         video_id = details.get("videoId") or snippet.get("resourceId", {}).get("videoId")
         if video_id:
-            out.append({"video_id": video_id, "published_at": details.get("videoPublishedAt") or snippet.get("publishedAt")})
+            out.append({"video_id": video_id, "published_at": details.get("videoPublishedAt") or snippet.get("publishedAt"),
+                        "title": snippet.get("title", "")})
     return out
 
 
@@ -116,24 +120,58 @@ class Api:
         return data
 
 
-def resolve_handles(ctx: Ctx, api: Api) -> int:
-    done = 0
+def _handles(ctx: Ctx) -> list[tuple[str, str, str | None]]:
+    """(kênh, handle, tên) chờ đổi ra channel_id: mục chỉ có handle trong hồ sơ kênh + hàng chờ `competitor add`."""
+    out: dict[tuple[str, str], tuple[str, str, str | None]] = {}
     for kenh, cfg in sorted(ctx.configs.items()):
         for item in cfg.competitors.fixed:
-            if "channel_id" in item:
-                continue
-            known = ctx.conn.execute("SELECT 1 FROM competitor WHERE kenh = ? AND handle = ? COLLATE NOCASE",
-                                     (kenh, item["handle"])).fetchone()
-            if known:
-                continue
-            found = parse_channels(api.call("channels.list", {"part": "id,snippet", "forHandle": item["handle"]}))
-            if not found:
-                continue
-            ctx.conn.execute(
-                "INSERT OR IGNORE INTO competitor (kenh, channel_id, name, handle, origin, status, first_seen_at) "
-                "VALUES (?, ?, ?, ?, 'fixed', 'active', ?)", (kenh, found[0]["channel_id"], item["name"], item["handle"], ctx.stamp))
+            if "channel_id" not in item:
+                out.setdefault((kenh, item["handle"].casefold()), (kenh, item["handle"], item["name"]))
+    for row in ctx.conn.execute("SELECT kenh, handle, name FROM competitor_pending ORDER BY kenh, handle"):
+        out[(row[0], row[1].casefold())] = (row[0], row[1], row[2] or out.get((row[0], row[1].casefold()), (0, 0, None))[2])
+    return [out[key] for key in sorted(out)]
+
+
+def resolve_handles(ctx: Ctx, api: Api) -> int:
+    """Đổi handle -> channel_id (`channels.list`, 1 đơn vị). Đã biết thì không hỏi; hỏi hụt/hỏng thì ghi hàng chờ, thử lại
+    sau 1 ngày. Một handle hỏng không chặn handle khác."""
+    done = 0
+    retry_after = iso(ctx.now - RESOLVE_RETRY)
+    for kenh, handle, name in _handles(ctx):
+        known = ctx.conn.execute("SELECT 1 FROM competitor WHERE kenh = ? AND handle = ? COLLATE NOCASE", (kenh, handle)).fetchone()
+        if known:
+            ctx.conn.execute("DELETE FROM competitor_pending WHERE kenh = ? AND handle = ?", (kenh, handle))
+            continue
+        tried = ctx.conn.execute("SELECT last_tried_at FROM competitor_pending WHERE kenh = ? AND handle = ?", (kenh, handle)).fetchone()
+        if tried and tried[0] and tried[0] > retry_after:
+            continue
+        try:
+            found = parse_channels(api.call("channels.list", {"part": "id,snippet", "forHandle": handle}))
+            note = "" if found else "channels.list không thấy handle"
+        except SourceError as exc:
+            found, note = [], f"lỗi {exc.note}"
+        if found:
+            competitors.upsert_fixed(ctx.conn, kenh, found[0]["channel_id"], name or found[0]["title"], handle, ctx.stamp)
+            forced = ctx.conn.execute("SELECT force_active FROM competitor_pending WHERE kenh = ? AND handle = ?",
+                                      (kenh, handle)).fetchone()
+            if forced and forced[0]:        # Lead `add` tay: bật lại cả kênh auto đang muted/rejected
+                ctx.conn.execute("UPDATE competitor SET status = 'active', note = ? WHERE kenh = ? AND channel_id = ?",
+                                 (f"add tay {ctx.stamp[:10]}", kenh, found[0]["channel_id"]))
+            ctx.conn.execute("DELETE FROM competitor_pending WHERE kenh = ? AND handle = ?", (kenh, handle))
             done += 1
+            continue
+        ctx.conn.execute(
+            "INSERT INTO competitor_pending (kenh, handle, name, added_at, last_tried_at, tries, note) VALUES (?, ?, ?, ?, ?, 1, ?) "
+            "ON CONFLICT(kenh, handle) DO UPDATE SET last_tried_at = excluded.last_tried_at, tries = competitor_pending.tries + 1, "
+            "note = excluded.note", (kenh, handle, name, ctx.stamp, ctx.stamp, note))
     return done
+
+
+def fetch_titles(api: Api, channel_id: str) -> list[str]:
+    """<= 20 tiêu đề gần nhất qua uploads playlist (`playlistItems.list` part=snippet, 1 đơn vị)."""
+    data = api.call("playlistItems.list", {"part": "snippet", "playlistId": uploads_playlist(channel_id),
+                                           "maxResults": competitors.VET_TITLES})
+    return [item["title"] for item in parse_playlist_items(data)]
 
 
 def rank_discovered(cfg, hits: list[dict], own_channel_id: str | None = None) -> list[dict]:
@@ -154,24 +192,40 @@ def rank_discovered(cfg, hits: list[dict], own_channel_id: str | None = None) ->
     return [{"channel_id": cid, "name": names[cid], "hits": n} for cid, n in ranked if n >= DISCOVER_MIN_HITS][:DISCOVER_KEEP]
 
 
-def discover(ctx: Ctx, api: Api) -> int:
-    """Dò đối thủ cho kênh tới lượt hôm nay (theo ngày PT), nếu kênh đó bật auto_discover và chưa dò trong 5 ngày."""
+def _pick_kenh(ctx: Ctx) -> str | None:
+    """Kênh dò hôm nay. Kênh chưa từng dò xong được ưu tiên (xoay trong nhóm đó), rồi mới xoay vòng cả 6 theo ngày PT.
+    Mỗi ngày PT dò tối đa một kênh; mỗi kênh cách nhau >= 5 ngày."""
     kenhs = sorted(k for k, cfg in ctx.configs.items() if cfg.competitors.auto_discover)
     if not kenhs:
-        return 0
-    kenh = kenhs[quota.pacific_date(ctx.now).toordinal() % len(kenhs)]
+        return None
+    today = quota.pacific_date(ctx.now)
+    last_any = ctx.conn.execute("SELECT MAX(finished_at) FROM job_run WHERE job LIKE 'discover:%' AND status = 'ok'").fetchone()[0]
+    if last_any and quota.pacific_date(datetime.fromisoformat(last_any.replace("Z", "+00:00"))) == today:
+        return None
+    done = {row[0].split(":", 1)[1] for row in ctx.conn.execute(
+        "SELECT DISTINCT job FROM job_run WHERE job LIKE 'discover:%' AND status = 'ok'")}
+    pool = [k for k in kenhs if k not in done] or kenhs
+    kenh = pool[today.toordinal() % len(pool)]
     last = ctx.conn.execute("SELECT MAX(finished_at) FROM job_run WHERE job = ? AND status = 'ok'", (f"discover:{kenh}",)).fetchone()[0]
     if last and last > iso(ctx.now - DISCOVER_EVERY):
+        return None
+    return kenh
+
+
+def discover(ctx: Ctx, api: Api) -> int:
+    """Dò đối thủ cho kênh tới lượt hôm nay (theo ngày PT), lọc liên quan từng ứng viên mới. Trả số kênh được NHẬN."""
+    kenh = _pick_kenh(ctx)
+    if kenh is None:
         return 0
     cfg = ctx.configs[kenh]
-    # Dò là việc "được ăn cả, ngã về không": chỉ bắt đầu khi quota còn đủ cho TRỌN bộ truy vấn, kẻo đốt vài trăm đơn vị
-    # rồi vứt kết quả giữa chừng.
+    # Dò là việc "được ăn cả, ngã về không": chỉ bắt đầu khi quota còn đủ cho TRỌN bộ truy vấn + lượt kiểm ứng viên, kẻo
+    # đốt vài trăm đơn vị rồi vứt kết quả giữa chừng.
     calls = len(cfg.competitors.discover_queries) * len(DISCOVER_DURATIONS)
-    need = calls * quota.UNIT_COST["search.list"]
+    need = calls * quota.UNIT_COST["search.list"] + DISCOVER_KEEP * quota.UNIT_COST["playlistItems.list"]
     cap = ctx.ledger.call_caps.get("search.list")
     if ctx.ledger.remaining(ctx.now) < need or (cap is not None and ctx.ledger.calls("search.list", ctx.now) + calls > cap):
-        raise quota.QuotaExceeded(f"dò đối thủ {kenh} cần {need} đơn vị ({calls} lượt search.list), quota còn "
-                                  f"{ctx.ledger.remaining(ctx.now)}: bỏ qua, không gọi lượt nào")
+        raise quota.QuotaExceeded(f"dò đối thủ {kenh} cần {need} đơn vị ({calls} lượt search.list + {DISCOVER_KEEP} lượt kiểm), "
+                                  f"quota còn {ctx.ledger.remaining(ctx.now)}: bỏ qua, không gọi lượt nào")
     own = ctx.conn.execute("SELECT channel_id FROM channel WHERE kenh = ?", (kenh,)).fetchone()
     after = iso(ctx.now - timedelta(days=120))
     hits: list[dict] = []
@@ -180,15 +234,27 @@ def discover(ctx: Ctx, api: Api) -> int:
             hits += parse_search(api.call("search.list", {
                 "part": "snippet", "q": query, "type": "video", "order": "viewCount", "regionCode": "VN",
                 "relevanceLanguage": "vi", "publishedAfter": after, "videoDuration": duration, "maxResults": 50}))
-    found = rank_discovered(cfg, hits, own[0] if own else None)
-    for item in found:
+    accepted = 0
+    for item in rank_discovered(cfg, hits, own[0] if own else None):
+        known = ctx.conn.execute("SELECT status FROM competitor WHERE kenh = ? AND channel_id = ?", (kenh, item["channel_id"])).fetchone()
+        if known:                       # đã có (kể cả muted/rejected): không kiểm lại, chỉ cập nhật số lần xuất hiện
+            if known[0] == "active":
+                ctx.conn.execute("UPDATE competitor SET note = ? WHERE kenh = ? AND channel_id = ?",
+                                 (f"hits={item['hits']}", kenh, item["channel_id"]))
+            continue
+        try:
+            titles = fetch_titles(api, item["channel_id"])
+        except SourceError:             # kênh hỏng: bỏ, lần dò sau thử lại
+            continue
+        score = competitors.relevance(cfg, titles, item["name"])
+        status = "active" if score["ok"] else "rejected"
+        accepted += score["ok"]
         ctx.conn.execute(
-            "INSERT INTO competitor (kenh, channel_id, name, origin, status, first_seen_at, note) VALUES (?, ?, ?, 'auto', 'active', ?, ?) "
-            "ON CONFLICT(kenh, channel_id) DO UPDATE SET note = excluded.note",
-            (kenh, item["channel_id"], item["name"], ctx.stamp, f"hits={item['hits']}"))
+            "INSERT INTO competitor (kenh, channel_id, name, origin, status, first_seen_at, note) VALUES (?, ?, ?, 'auto', ?, ?, ?)",
+            (kenh, item["channel_id"], item["name"], status, ctx.stamp, f"hits={item['hits']}; {score['reason']}"[:300]))
     ctx.conn.execute("INSERT INTO job_run (job, started_at, finished_at, status, exit_code, note) VALUES (?, ?, ?, 'ok', 0, '')",
                      (f"discover:{kenh}", ctx.stamp, ctx.stamp))
-    return len(found)
+    return accepted
 
 
 def list_new_videos(ctx: Ctx, api: Api) -> int:
@@ -219,9 +285,11 @@ def list_new_videos(ctx: Ctx, api: Api) -> int:
 
 
 def snapshot(ctx: Ctx, api: Api) -> int:
-    """Chụp view các video đối thủ dưới 14 ngày chưa chụp trong 5,5 giờ gần đây (và video vừa thấy, chưa có tiêu đề)."""
+    """Chụp view các video đối thủ dưới 14 ngày chưa chụp trong 5,5 giờ gần đây (và video vừa thấy, chưa có tiêu đề).
+    Chỉ video của kênh còn 'active' ở ít nhất một ngách: kênh đã mute/reject không tốn quota."""
     rows = ctx.conn.execute(
         "SELECT v.video_id FROM ext_video v WHERE (v.published_at IS NULL OR v.published_at >= ? OR v.title = '') "
+        "AND EXISTS (SELECT 1 FROM competitor c WHERE c.channel_id = v.channel_id AND c.status = 'active') "
         "AND NOT EXISTS (SELECT 1 FROM ext_video_snapshot s WHERE s.video_id = v.video_id AND s.captured_at > ?) "
         "ORDER BY v.video_id", (iso(ctx.now - SNAPSHOT_MAX_AGE), iso(ctx.now - SNAPSHOT_MIN_GAP))).fetchall()
     ids = [row[0] for row in rows]

@@ -1,0 +1,93 @@
+{
+ "kind": "youtube#playlistItemListResponse",
+ "items": [
+  {
+   "kind": "youtube#playlistItem",
+   "snippet": {
+    "title": "Trí tuệ nhân tạo là gì? Giải thích trong 10 phút",
+    "publishedAt": "2026-11-20T12:00:00Z",
+    "resourceId": {
+     "kind": "youtube#video",
+     "videoId": "fxvetmim000"
+    }
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "snippet": {
+    "title": "Chip bán dẫn: cuộc đua nghìn tỉ đô",
+    "publishedAt": "2026-11-21T12:00:00Z",
+    "resourceId": {
+     "kind": "youtube#video",
+     "videoId": "fxvetmim001"
+    }
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "snippet": {
+    "title": "Công nghệ AI tạo video hoạt động ra sao",
+    "publishedAt": "2026-11-22T12:00:00Z",
+    "resourceId": {
+     "kind": "youtube#video",
+     "videoId": "fxvetmim002"
+    }
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "snippet": {
+    "title": "ChatGPT viết code thế nào",
+    "publishedAt": "2026-11-23T12:00:00Z",
+    "resourceId": {
+     "kind": "youtube#video",
+     "videoId": "fxvetmim003"
+    }
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "snippet": {
+    "title": "Robot hình người năm 2026",
+    "publishedAt": "2026-11-24T12:00:00Z",
+    "resourceId": {
+     "kind": "youtube#video",
+     "videoId": "fxvetmim004"
+    }
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "snippet": {
+    "title": "Nvidia và cơn sốt GPU",
+    "publishedAt": "2026-11-25T12:00:00Z",
+    "resourceId": {
+     "kind": "youtube#video",
+     "videoId": "fxvetmim005"
+    }
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "snippet": {
+    "title": "Bảo mật dữ liệu khi dùng AI",
+    "publishedAt": "2026-11-26T12:00:00Z",
+    "resourceId": {
+     "kind": "youtube#video",
+     "videoId": "fxvetmim006"
+    }
+   }
+  },
+  {
+   "kind": "youtube#playlistItem",
+   "snippet": {
+    "title": "Một ngày ở Đà Lạt",
+    "publishedAt": "2026-11-27T12:00:00Z",
+    "resourceId": {
+     "kind": "youtube#video",
+     "videoId": "fxvetmim007"
+    }
+   }
+  }
+ ]
+}

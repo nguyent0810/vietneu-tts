@@ -1,0 +1,15 @@
+{
+ "_ghi_chu": "Bộ lọc liên quan khi dò đối thủ (ticket 183, T6). Một kênh ứng viên được nhận khi >= 40% trong <= 20 tiêu đề gần nhất khớp ngách (niche_regex hoặc cụm seeds của hồ sơ kênh) VÀ <= 20% tiêu đề dính từ cấm dưới đây; tên kênh dính name_terms thì loại thẳng. Khớp nguyên cụm theo từ, không phân biệt hoa thường, phân biệt dấu (phim khác phím). Tên kênh chỉ chặn cụm báo chí rõ nghĩa, KHÔNG chặn 'báo' trơn (Nhân Quả Báo Ứng, Cảnh Báo, Tình Báo, Dự Báo là đúng ngách). Soạn 08/12/2026 từ rác thật trong DB: nhạc trữ tình, game, anime, vietsub, phim, báo tổng hợp. Không dùng 'phim' trơn vì phim tài liệu lịch sử/vụ án là đúng ngách VSD/CL.",
+ "title_terms": [
+  "nhạc", "music", "mv", "official mv", "lyric", "lyrics", "karaoke", "bolero", "trữ tình", "liên khúc", "remix",
+  "game", "gameplay", "gaming", "chơi game", "free fire", "liên quân", "minecraft", "roblox", "pubg",
+  "anime", "hoạt hình", "vietsub", "thuyết minh", "lồng tiếng", "phim hay", "phim bộ", "phim lẻ", "full phim",
+  "review phim", "tóm tắt phim", "trailer",
+  "bản tin", "thời sự", "tin tức", "tin nóng", "tin mới", "điểm tin", "news"
+ ],
+ "name_terms": [
+  "báo điện tử", "báo mới", "báo chí", "báo thanh niên", "báo tuổi trẻ", "báo lao động", "vnexpress", "vtc", "vtv",
+  "truyền hình", "news", "tin tức", "thời sự", "nhạc", "music", "karaoke", "game", "gaming", "chơi game", "ff",
+  "anime", "vietsub", "phim hay"
+ ]
+}
