@@ -18,8 +18,11 @@ CREATOR_ROOT = Path(os.environ.get("CREATOR_V2_ROOT") or Path(__file__).resolve(
 
 
 def ssh(cmd: str, *, stdin: str | None = None, check: bool = True, timeout: int | None = None):
-    r = subprocess.run(["ssh", *SSH_OPTS, HOST, cmd], input=stdin, capture_output=True,
-                       text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    # stdin gui dang bytes UTF-8 de Windows khong doi LF thanh CRLF (lam hong script bash ben kia)
+    r = subprocess.run(["ssh", *SSH_OPTS, HOST, cmd], input=stdin.encode("utf-8") if stdin is not None else None,
+                       capture_output=True, timeout=timeout)
+    r.stdout = r.stdout.decode("utf-8", errors="replace")
+    r.stderr = r.stderr.decode("utf-8", errors="replace")
     if check and r.returncode:
         raise RuntimeError(f"ssh '{cmd[:80]}' lỗi {r.returncode}: {r.stderr.strip()[:300]}")
     return r

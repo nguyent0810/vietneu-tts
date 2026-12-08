@@ -22,15 +22,15 @@ REMOTE = r"""set -e
 f="$1"; w="$2"; mkdir -p "$w"; cd "$w"
 dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
 echo "$dur" > dur.txt
-nice -n 10 ffmpeg -hide_banner -nostats -threads 2 -i "$f" \
+nice -n 10 ffmpeg -nostdin -hide_banner -nostats -threads 2 -i "$f" \
   -vf "blackdetect=d=2:pix_th=0.08" \
   -af "ebur128=peak=true,silencedetect=n=-50dB:d=2" -f null - 2> pass.log
 rm -f g_*.jpg
 for i in $(seq 0 15); do
   t=$(python3 -c "print(round($dur*($i+0.5)/16,2))")
-  nice -n 10 ffmpeg -hide_banner -loglevel error -threads 2 -ss "$t" -i "$f" -frames:v 1 -vf scale=480:-2 -y $(printf 'g_%02d.jpg' $i)
+  nice -n 10 ffmpeg -nostdin -hide_banner -loglevel error -threads 2 -ss "$t" -i "$f" -frames:v 1 -vf scale=480:-2 -y $(printf 'g_%02d.jpg' $i)
 done
-ffmpeg -hide_banner -loglevel error -framerate 1 -i g_%02d.jpg -vf tile=4x4 -frames:v 1 -y grid.jpg
+ffmpeg -nostdin -hide_banner -loglevel error -framerate 1 -i g_%02d.jpg -vf tile=4x4 -frames:v 1 -y grid.jpg
 echo done
 """
 
@@ -49,7 +49,9 @@ def parse(log: str, dur: float) -> dict:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(); ap.add_argument("topic"); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("topic")
+    ap.add_argument("--collect", action="store_true", help="chỉ lấy kết quả của lượt đã chạy xong trên máy phụ")
+    a = ap.parse_args()
     src = CREATOR_ROOT / "output" / "long" / a.topic
     arch = f"{ARCHIVE_ROOT}/long/{a.topic}/final.mp4"
     t0 = time.time()
@@ -61,15 +63,16 @@ def main() -> int:
         ssh(f"mkdir -p ~/qa/{a.topic}")
         scp_to(["final.mp4"], f"qa/{a.topic}", cwd=src)
         remote_f, how = f"$HOME/qa/{a.topic}/final.mp4", "đã gửi lên ~/qa"
-    work = f"$HOME/qa/{a.topic}/work"
-    say(f"QA trên máy phụ ({how})...")
-    r = ssh(f"bash -s -- \"{remote_f}\" \"{work}\"", stdin=REMOTE, check=False)
-    if r.returncode:
-        say("LỖI: " + r.stderr[-400:]); return 3
+    work = f"qa/{a.topic}/work"  # tương đối so với HOME (scp không nở $HOME)
+    if not a.collect:
+        say(f"QA trên máy phụ ({how})...")
+        r = ssh(f"bash -s -- \"{remote_f}\" \"$HOME/{work}\"", stdin=REMOTE, check=False)
+        if r.returncode:
+            say("LỖI: " + r.stderr[-400:]); return 3
     out = CREATOR_ROOT / "output" / "long" / a.topic / "qa_mac"
     out.mkdir(parents=True, exist_ok=True)
     scp_from(f"{work}/pass.log", out); scp_from(f"{work}/grid.jpg", out)
-    dur = float(ssh(f"cat {work}/dur.txt").stdout.strip())
+    dur = float(ssh(f"cat ~/{work}/dur.txt").stdout.strip())
     rep = parse((out / "pass.log").read_text(encoding="utf-8", errors="replace"), dur)
     rep["elapsed_s"] = round(time.time() - t0)
     (out / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")

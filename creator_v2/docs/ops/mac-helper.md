@@ -24,7 +24,7 @@ Mọi script ở `creator_v2/tools/ops/`, chạy từ `creator_v2/` trên máy c
 `python tools/ops/qa_on_mac.py <topic>`: dùng bản trong kho lưu nếu có (không thì gửi lên `~/qa/<topic>/`), chạy trên máy
 phụ một lượt giải mã với `-threads 2`: `blackdetect` (d=2, pix_th=0.08), `ebur128` (tích hợp, LRA, true peak),
 `silencedetect` (-50 dB, 2 s), cộng lưới khung hình 4x4. Mang về `output/long/<topic>/qa_mac/report.json` + `grid.jpg`.
-Máy phụ yếu (Core 2 Duo) nên một Long dài cần vài chục phút; không tranh CPU với máy chính.
+Máy phụ yếu (Core 2 Duo): Long 49 phút mất khoảng 25-30 phút (một lượt giải mã + 16 lần tua lấy khung); không tranh CPU với máy chính. `--collect` chỉ lấy lại kết quả của lượt đã xong. Đối chiếu trên cl-sorge-ozaki-tokyo: blackdetect ra đúng 435.3-438.2 s và 2951.7-2960.5 s (thẻ kết); tích hợp -14.3 LUFS, true peak -1.7 dBFS.
 
 ## 3. Theo dõi (`mac/ops_watch.py`, cron 15 phút)
 
@@ -58,4 +58,5 @@ python tools/ops/mac_run.py <thư_mục_worktree> [--with-state] [--keep] [-- <l
   chỉ gửi khi có `--with-state` (copy riêng).
 - Đổi danh sách gói ở CI thì sửa `CI_DEPS` trong script. Máy phụ có CPU Core 2 (thiếu X86_V2) nên numpy/scipy/pillow/soundfile
   lấy từ apt (numpy 1.26, scipy 1.11), venv dùng `--system-site-packages`; wheel numpy 2.x không import được trên máy này.
-- Thời gian: máy phụ chậm hơn CI; số liệu đo nằm trong mô tả PR.
+- Cần `nodejs` trên máy phụ (đã cài, apt): thiếu node thì 20 test stier/idcards đỏ.
+- Thời gian đo 08/12/2026 (Core 2 Duo): toàn bộ `creator_v2/tests` = 1829 passed, 70 skipped (skip vì thiếu powershell, mcp, playwright, mạng) trong khoảng 17 phút, so với ~2 phút của CI. Dùng cho việc chạy lại có chọn lọc (`-- python -m pytest -q tests/test_x.py`), không thay CI.
