@@ -19,7 +19,7 @@
   "upload": {"duong": "factory", "pacing": [1, 90], "slot_short": ["07:00", "12:00", "17:30", "19:00", "22:00"]},
   "intel": {
     "seeds": ["lãi suất", "giá vàng", "thuế thu nhập cá nhân", "bảo hiểm xã hội", "tiết kiệm", "tỷ giá", "lạm phát", "tài chính cá nhân"],
-    "niche_regex": ["(?i)lãi suất|giá vàng|tiết kiệm|thuế|bảo hiểm xã hội|bhxh|lạm phát|tỷ giá|giá usd|giá đô|tài chính cá nhân|quản lý tiền|thu nhập|lương hưu|ngân hàng|vay nợ"],
+    "niche_regex": ["(?i)lãi suất|giá vàng|tiết kiệm|thuế|bảo hiểm xã hội|bhxh|lạm phát|tỷ giá|giá usd|giá đô|tài chính cá nhân|quản lý tiền|thu nhập|lương hưu|ngân hàng|vay nợ|tài chính|đầu tư|kinh tế|làm giàu|bất động sản|nhà đất|giá nhà|vàng miếng|vàng nhẫn|vàng sjc|vàng 9999|mua vàng|bán vàng|đầu tư vàng|tích trữ vàng|thị trường vàng"],
     "deny_groups": ["tin_don", "ma_co_phieu", "khuyen_nghi_mua_ban"],
     "competitors": {"fixed": [
       {"handle": "@gocnhintaichinh9", "name": "Góc Nhìn Tài Chính", "nguon": "output/cl_staging/grokbot/packaging_research/raw/2026-10-31/resnap_t55u/videos/ (tệp UC9pCRKuU8Fl5thaFhnPtBbA.json)"},
