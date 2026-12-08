@@ -1,0 +1,10 @@
+# /etc/systemd/system/freshrss-refresh.timer: mỗi 30 phút.
+[Unit]
+Description=FreshRSS: cập nhật feed mỗi 30 phút
+
+[Timer]
+OnCalendar=*:00/30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

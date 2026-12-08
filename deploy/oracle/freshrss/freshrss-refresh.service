@@ -1,0 +1,13 @@
+# /etc/systemd/system/freshrss-refresh.service: FreshRSS tải lại các feed của user `po`.
+[Unit]
+Description=FreshRSS: cập nhật feed
+
+[Service]
+Type=oneshot
+User=www-data
+WorkingDirectory=/var/www/FreshRSS
+ExecStart=/usr/bin/php cli/actualize-user.php --user po
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/www/FreshRSS/data
+PrivateTmp=yes
