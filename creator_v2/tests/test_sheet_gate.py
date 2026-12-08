@@ -10,6 +10,12 @@ import clip_sheet as CS  # noqa: E402
 import img_sheet as IS  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def _no_ffmpeg_luma(monkeypatch):
+    """Cổng clip tối đo bằng ffmpeg; test không cần ffmpeg (CI không có)."""
+    monkeypatch.setattr(CS, "clip_luma", lambda p: 100.0)
+
+
 class Mark:
     def __init__(self, value=""):
         self.value = value
