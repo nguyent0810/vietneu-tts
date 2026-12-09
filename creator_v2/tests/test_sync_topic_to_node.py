@@ -1,0 +1,77 @@
+"""sync_topic_to_node: chọn đủ ảnh/clip dấu soát băm, và không bỏ qua file nhỏ cùng kích thước khác nội dung. Không mạng."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+CODE = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location("sync_node", CODE / "tools/ops/sync_topic_to_node.py")
+sn = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sn)
+T = "demo-topic"
+
+
+def _make(root: Path):
+    d = root / "data/long" / T
+    o = root / "output/long" / T
+    (d).mkdir(parents=True)
+    (o / "img").mkdir(parents=True)
+    (o / "broll").mkdir()
+    (d / "spec.json").write_text(json.dumps({"imgs": {"t03": "x", "a01": "y"}}), encoding="utf-8")
+    (d / "ch01.json").write_text(json.dumps({"scenes": [{"type": "photo", "img": "t03"}, {"type": "photo", "bg": "a01"},
+                                                         {"type": "clip", "vid": "77"}]}), encoding="utf-8")
+    for n in ("t03.jpg", "a01.jpg"):
+        (o / "img" / n).write_bytes(b"jpg" + n.encode())
+    (o / "broll" / "77.mp4").write_bytes(b"mp4")
+    (o / "qa_imgs.ok").write_text("a" * 64, encoding="utf-8")
+    (o / "t03.jpg").write_bytes(b"thumb")   # thumb ở gốc: vẫn không được chép
+    (root / "motion/hf/compositions/long").mkdir(parents=True)
+    (root / "data/channel_titles").mkdir(parents=True)
+
+
+def test_img_t03_duoc_chon(tmp_path, monkeypatch):
+    _make(tmp_path)
+    monkeypatch.setattr(sn, "ROOT", tmp_path)
+    rels = {r for _, r in sn.plan_files(T, "full", False, False)}
+    assert f"output/long/{T}/img/t03.jpg" in rels      # trước đây trượt vì mẫu thumb t[0-9]*.jpg
+    assert f"output/long/{T}/img/a01.jpg" in rels
+    assert f"output/long/{T}/broll/77.mp4" in rels
+    assert f"output/long/{T}/qa_imgs.ok" in rels
+    assert f"output/long/{T}/t03.jpg" not in rels      # thumb gốc vẫn bị bỏ
+
+
+def test_cung_kich_thuoc_khac_noi_dung_van_gui(tmp_path, monkeypatch):
+    _make(tmp_path)
+    monkeypatch.setattr(sn, "ROOT", tmp_path)
+    monkeypatch.setattr(sn, "REMOTE_DIR", "R")
+    files = [(p, r) for p, r in sn.plan_files(T, "full", False, False) if r.endswith(("qa_imgs.ok", "img/a01.jpg"))]
+    assert len(files) == 2
+    sizes, hashes, sent = {}, {}, []
+    for p, r in files:
+        sizes[sn.rpath(r)] = p.stat().st_size
+        hashes[sn.rpath(r)] = hashlib.sha256(p.read_bytes()).hexdigest()
+    hashes[sn.rpath(files[0][1]) if files[0][1].endswith("ok") else sn.rpath(files[1][1])] = "0" * 64   # stamp khác nội dung
+    monkeypatch.setattr(sn, "remote_sizes", lambda h, rels: sizes)
+    monkeypatch.setattr(sn, "remote_hashes", lambda h, rels: {k: v for k, v in hashes.items() if k in rels})
+
+    class P:
+        stdin = None
+        def wait(self): return 0
+    class Tar:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def add(self, p, arcname=None, recursive=False): sent.append(arcname)
+    monkeypatch.setattr(sn.subprocess, "Popen", lambda *a, **k: type("Q", (), {"stdin": type("S", (), {"close": lambda s: None})(), "wait": lambda s: 0})())
+    monkeypatch.setattr(sn.tarfile, "open", lambda *a, **k: Tar())
+    sn.push("h", files, False)
+    assert [s for s in sent if s.endswith("qa_imgs.ok")] and not [s for s in sent if s.endswith("a01.jpg")]
+
+
+def test_remote_hashes_mot_lan_ssh(monkeypatch):
+    calls = []
+    class R: stdout = ("a" * 64) + "  x/y.json\n" + ("b" * 64) + "  z.ok\n"
+    monkeypatch.setattr(sn, "ssh", lambda host, cmd, **kw: (calls.append((cmd, kw)), R)[1])
+    out = sn.remote_hashes("h", ["x/y.json", "z.ok"])
+    assert out == {"x/y.json": "a" * 64, "z.ok": "b" * 64}
+    assert len(calls) == 1 and calls[0][1]["input"] == "x/y.json\nz.ok\n"

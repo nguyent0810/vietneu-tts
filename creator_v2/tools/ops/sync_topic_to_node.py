@@ -5,7 +5,7 @@
 
 Chạy trên máy chính. Host lấy từ --host, rồi biến RENDER_NODE_HOST, mặc định "mint" (bí danh ssh). Thư mục repo trên máy
 phụ lấy từ RENDER_NODE_DIR (đường dẫn tương đối so với thư mục nhà, mặc định "vietneu-main/creator_v2").
-Chỉ chép file cùng kích thước thì bỏ qua. KHÔNG chép: thư mục credentials, .env, token, khoá API. state.sqlite chỉ chép
+File cùng kích thước thì bỏ qua (file nhỏ < 1 MB còn so sha256). KHÔNG chép: thư mục credentials, .env, token, khoá API. state.sqlite chỉ chép
 bản chụp (backup API) đã xoá session_uri.
 
 Tập file (xem docs/ops/render-node.md):
@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
+import importlib.util
 import io
 import os
 import re
@@ -30,6 +32,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+CODE_ROOT = ROOT   # nơi có motion/long (ROOT có thể bị --root đổi sang thư mục dữ liệu)
 DEFAULT_HOST = os.environ.get("RENDER_NODE_HOST", "mint")
 REMOTE_DIR = os.environ.get("RENDER_NODE_DIR", "vietneu-main/creator_v2")
 
@@ -40,6 +43,9 @@ NEVER = ("*.env", ".env*", "*client_secret*", "*token*.json", "*token*.pickle", 
 SKIP_OD = ("final.mp4", "final.commit", "final.run.json", "final_av.mp4", "final*.tmp", "draft*", "qa_*.jpg", "sheet_*", "t[0-9]*.jpg",
            "t[0-9]*.thumb.json", "*.frozen_ok", "silent.mp4", "silent.key", "render.log", "ai_fallback_sheet.jpg",
            "__pycache__", ".*", "..*")
+# Mẫu "t[0-9]*.jpg" chỉ là thumb ở gốc output/long/<topic>/; trong img/ nó là ảnh cảnh (key "t03" -> img/t03.jpg).
+THUMB_ONLY = ("t[0-9]*.jpg", "t[0-9]*.thumb.json")
+SMALL_FILE = 1_000_000   # dưới mức này so cả sha256 (dấu qa_*.ok, *.sheet.json, spec/ch json, html cùng kích thước nhưng khác nội dung)
 DERIVED = ("mix.wav", "mixpad.wav", "music_level.wav", "sfx.wav", "voice_level.wav")   # `html`/`mix` dựng lại; 4 x 31 MB mỗi chương
 MEDIA_RE = re.compile(r"assets/long/([^/\"']+)/([A-Za-z0-9_./ -]+)")
 
@@ -55,6 +61,52 @@ def _match(name: str, pats) -> bool:
 
 def ssh(host: str, cmd: str, **kw):
     return subprocess.run(["ssh", host, cmd], capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
+
+
+def remote_hashes(host: str, rels: list[str]) -> dict[str, str]:
+    """sha256 của các file (đường dẫn tương đối REMOTE_DIR) trên máy phụ, một lần ssh, danh sách đi qua stdin."""
+    if not rels:
+        return {}
+    r = ssh(host, f"cd {REMOTE_DIR} 2>/dev/null && xargs -d '\n' sha256sum 2>/dev/null", input=chr(10).join(rels) + chr(10))
+    out = {}
+    for line in r.stdout.splitlines():
+        h, _, p = line.partition("  ")
+        if len(h) == 64 and p:
+            out[p] = h
+    return out
+
+
+def _sha(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def stamp_assets(topic: str) -> set[str]:
+    """Đường dẫn tương đối (so với output/long/<topic>) của ảnh và clip mà dấu soát băm: suy ra như img_sheet/clip_sheet."""
+    data, out = ROOT / "data/long" / topic, ROOT / "output/long" / topic
+    rels: set[str] = set()
+    try:
+        spec = importlib.util.spec_from_file_location("_sync_img_sheet", CODE_ROOT / "motion/long/img_sheet.py")
+        sys.path.insert(0, str(CODE_ROOT / "motion/long")); sys.path.insert(0, str(CODE_ROOT))
+        try:
+            img_sheet = importlib.util.module_from_spec(spec); spec.loader.exec_module(img_sheet)
+            clip_sheet_spec = importlib.util.spec_from_file_location("_sync_clip_sheet", CODE_ROOT / "motion/long/clip_sheet.py")
+            clip_sheet = importlib.util.module_from_spec(clip_sheet_spec); clip_sheet_spec.loader.exec_module(clip_sheet)
+        finally:
+            sys.path[:2] = []
+        for key in {u["key"] for u in img_sheet.image_uses(data)}:
+            path = img_sheet._image_path(out, key)
+            if path:
+                rels.add(path.relative_to(out).as_posix())
+        for vid in {u["id"] for u in clip_sheet.clip_uses(data)}:
+            if (out / "broll" / f"{vid}.mp4").is_file():
+                rels.add(f"broll/{vid}.mp4")
+    except Exception as e:   # thiếu PIL/spec hỏng: ảnh vẫn được chép đủ qua img/, clip qua tham chiếu html
+        print(f"  cảnh báo: không suy được tài sản dấu soát ({e})", file=sys.stderr)
+    return rels
 
 
 def remote_sizes(host: str, rels: list[str]) -> dict[str, int]:
@@ -121,7 +173,7 @@ def plan_files(topic: str, stage: str, all_broll: bool, derived: bool) -> list[t
             elif stage == "full" and derived and name in DERIVED:
                 add(p)
             continue
-        if _match(name, SKIP_OD):
+        if _match(name, SKIP_OD if "/" not in rel else tuple(x for x in SKIP_OD if x not in THUMB_ONLY)):
             continue
         if top in ("broll", "img", "depth") and refs is not None and "/" in rel:
             if rel not in refs and not rel.startswith("img/ai/") and top != "img":
@@ -129,6 +181,8 @@ def plan_files(topic: str, stage: str, all_broll: bool, derived: bool) -> list[t
         if stage == "render" and top not in ("broll", "img", "depth"):
             continue
         add(p)
+    for rel in stamp_assets(topic):   # luôn đủ mọi tài sản mà dấu soát băm
+        add(od / rel)
     return sorted(((p, rel) for rel, p in items.items()), key=lambda x: x[1])
 
 
@@ -149,9 +203,13 @@ def snapshot_state() -> Path:
 
 def push(host: str, files: list[tuple[Path, str]], dry: bool) -> None:
     sizes = remote_sizes(host, sorted({"/".join(rpath(r).split("/")[:5]) if r.count("/") > 1 else r for _, r in files})) if files else {}
-    todo = [(p, r) for p, r in files if sizes.get(rpath(r)) != p.stat().st_size]
+    same = [(p, r) for p, r in files if sizes.get(rpath(r)) == p.stat().st_size]
+    small = [(p, r) for p, r in same if p.stat().st_size < SMALL_FILE]
+    rh = remote_hashes(host, [rpath(r) for _, r in small])
+    changed = {r for p, r in small if rh.get(rpath(r)) != _sha(p)}
+    todo = [(p, r) for p, r in files if (p, r) not in same or r in changed]
     total = sum(p.stat().st_size for p, _ in todo)
-    print(f"{len(files)} file, cần gửi {len(todo)} ({total / 1e6:.0f} MB), bỏ qua {len(files) - len(todo)} (cùng kích thước)", flush=True)
+    print(f"{len(files)} file, cần gửi {len(todo)} ({total / 1e6:.0f} MB), bỏ qua {len(files) - len(todo)} (cùng nội dung)", flush=True)
     if dry or not todo:
         return
     t0 = time.time()
