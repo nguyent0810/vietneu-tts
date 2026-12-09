@@ -164,8 +164,8 @@ def test_describe_credit_lines():
         lines = D.mim_lines(spec, {"summary": "s", "sources": []}, [], {"a", "b", "c"}, set(), [], od)
     text = lines if isinstance(lines, str) else "\n".join(str(x) for x in lines)
     assert "ẢNH (Wikimedia Commons, Pexels, Pixabay)" in text
-    assert "Street — Ann — Pexels License — https://www.pexels.com/photo/1/" in text
-    assert "Sea — Bob — Pixabay Content License — https://pixabay.com/p/5/" in text
+    assert "1 ảnh stock từ Pexels (giấy phép Pexels, dùng tự do)" in text
+    assert "1 ảnh stock từ Pixabay (giấy phép Pixabay Content License, dùng tự do)" in text
     assert "commons.wikimedia.org/wiki/File:Foo_bar.jpg" in text
     assert "commons.wikimedia.org/wiki/EXT" not in text
 

@@ -141,6 +141,7 @@ def mim_lines(spec, meta, chapters, used, vids, music, od):
         L += ["", "🖼 ẢNH (Wikimedia Commons" + "".join(", " + n for p, n in EXT_STOCK.items()
                                               if any(str(spec["imgs"][k]).startswith(p) for k in used)) + ")"]
     pd = 0
+    stock_n: dict[str, int] = {}   # nhà cung cấp -> số ảnh stock (gộp một dòng, tránh mô tả > 5.000 byte)
     for k in sorted(used):
         f = spec["imgs"][k]
         if str(f).startswith("EXT:ai:"):   # 29/10: ảnh AI (Grok Bot) không ghi công, không đếm vào "phạm vi công cộng"
@@ -152,13 +153,16 @@ def mim_lines(spec, meta, chapters, used, vids, music, od):
         by = re.sub(r"\s*\d\d:\d\d, .*UTC\)", "", m["artist"].split("\n")[0]).strip() or "không rõ tác giả"
         by = re.sub(r"^(.+?)\1$", r"\1", by).replace("Unknown author", "không rõ tác giả")   # Commons hay lặp "Unknown author"
         stock = next((n for p, n in EXT_STOCK.items() if str(f).startswith(p)), None)
-        if stock:   # ảnh Pexels / Pixabay (thay ảnh AI khi hết hạn mức): link trang gốc, không phải Commons
-            L.append(f"• {(m.get('title') or 'Ảnh ' + stock)[:60].strip()} — {by[:40].strip()} — {m['license']} — {m.get('page') or 'https://www.' + stock.lower() + '.com'}")
+        if stock:   # ảnh Pexels / Pixabay: giấy phép không bắt buộc ghi tên -> gộp một dòng mỗi nhà cung cấp
+            stock_n[stock] = stock_n.get(stock, 0) + 1
             continue
         name = re.sub(r"\s*\(\d{6,}\)|\.(jpe?g|png|tif)$", "", f[5:], flags=re.I)[:80].strip()
         page = quote(f.replace(" ", "_"), safe=":()',")
         L.append(f"• {name} — {by[:40].strip()} — {m['license']}{toned_note(spec, m)} {_lic_url(m['license'])} — "
                  f"https://commons.wikimedia.org/wiki/{page}")
+    for n, c in stock_n.items():
+        lic = "Pexels" if n == "Pexels" else "Pixabay Content License"
+        L.append(f"• {c} ảnh stock từ {n} (giấy phép {lic}, dùng tự do): {n.lower()}.com")
     if pd:
         L.append(f"• Và {pd} ảnh thuộc phạm vi công cộng (Public domain / CC0).")
     idx_p = od / "broll" / "index.json"
