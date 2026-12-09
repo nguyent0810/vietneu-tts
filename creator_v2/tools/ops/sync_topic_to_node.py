@@ -12,7 +12,7 @@ Tập file (xem docs/ops/render-node.md):
   full   : data/long/<topic>/, data/channel_titles/, html của topic, thư mục output/long/<topic>/ (img, depth, tts, bgm, broll
            được tham chiếu, timing/voice/data.js từng chương), bản chụp state.sqlite. Đủ cho html -> render -> final.
   render : chỉ phần cần cho `render` (html, data.js từng chương, broll/img/depth được tham chiếu, state.sqlite).
-Không bao giờ chép: final.mp4, silent.mp4, draft*, qa_*, sheet_*, thumb t*.jpg (máy phụ tự dựng lại).
+Không bao giờ chép: final.mp4, silent.mp4, draft*, qa_*.jpg, sheet_*, thumb t*.jpg (máy phụ tự dựng lại).
 """
 from __future__ import annotations
 
@@ -35,9 +35,10 @@ REMOTE_DIR = os.environ.get("RENDER_NODE_DIR", "vietneu-main/creator_v2")
 
 # Không bao giờ chép sang máy phụ (kể cả khi lỡ nằm trong thư mục topic).
 NEVER = ("*.env", ".env*", "*client_secret*", "*token*.json", "*token*.pickle", "rclone.conf", "*credentials*", "*.pem", "*.key.json")
-# Sản phẩm của máy phụ, hoặc file xem thử: không đẩy sang.
-SKIP_OD = ("final.mp4", "final.commit", "final.run.json", "final_av.mp4", "final*.tmp", "draft*", "qa_*", "sheet_*", "t[0-9]*.jpg",
-           "t[0-9]*.thumb.json", "*.frozen_ok", "silent.mp4", "silent.key", "render.log", "ai_fallback_sheet.jpg", "*.sheet.json",
+# Sản phẩm của máy phụ, hoặc file xem thử: không đẩy sang. Dấu soát asset (qa_clips.ok, qa_imgs.ok + .sheet.json) PHẢI đi theo:
+# đó là kết quả soát mắt đã làm trên máy chính, cổng render trên máy phụ đọc lại chúng.
+SKIP_OD = ("final.mp4", "final.commit", "final.run.json", "final_av.mp4", "final*.tmp", "draft*", "qa_*.jpg", "sheet_*", "t[0-9]*.jpg",
+           "t[0-9]*.thumb.json", "*.frozen_ok", "silent.mp4", "silent.key", "render.log", "ai_fallback_sheet.jpg",
            "__pycache__", ".*", "..*")
 DERIVED = ("mix.wav", "mixpad.wav", "music_level.wav", "sfx.wav", "voice_level.wav")   # `html`/`mix` dựng lại; 4 x 31 MB mỗi chương
 MEDIA_RE = re.compile(r"assets/long/([^/\"']+)/([A-Za-z0-9_./ -]+)")
