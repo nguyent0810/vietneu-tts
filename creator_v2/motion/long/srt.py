@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_long as BL  # noqa: E402
 from build_long import FF  # noqa: E402  (cùng cách tìm ffmpeg: FFMPEG_DIR -> vendor máy sản xuất -> PATH)
-FFPROBE = FF + r"\ffprobe.exe"
+FFPROBE = BL.FFPROBE
 
 
 def ts(t):

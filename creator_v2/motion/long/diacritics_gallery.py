@@ -165,7 +165,7 @@ def render(theme: str) -> Path:
     case, od, comp = write(theme)
     mp4 = od / "gallery.mp4"
     with render_lock(f"diacritics gallery {theme}"):      # một render một lúc trên cả máy; render khác đang chạy -> chờ
-        r = BL.run_hf(["npx.cmd", "-y", "-p", "node@22", "-p", "hyperframes@0.8.75", "hyperframes", "render", ".", "-c",
+        r = BL.run_hf([BL.NPX, "-y", "-p", "node@22", "-p", "hyperframes@0.8.75", "hyperframes", "render", ".", "-c",
                             f"compositions/long/{comp.name}", "-o", str(mp4), "--fps", "30", "--quiet", "-q", "draft"],
                            cwd=BL.HF, env=BL.hf_env())
     if r.returncode != 0 or not mp4.exists():

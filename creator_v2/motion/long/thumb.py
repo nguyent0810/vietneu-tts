@@ -417,7 +417,7 @@ def main(topic: str, only: list[str], allow: bool = False, lint_only: bool = Fal
         mp4 = od / f"_{t}.mp4"
         from factory.render_lock import render_lock      # một render một lúc trên cả máy
         with render_lock(f"thumb {topic} {t}"):
-            r = BL.run_hf(["npx.cmd", "-y", "-p", "node@22", "-p", "hyperframes@0.8.75", "hyperframes", "render", ".", "-c",
+            r = BL.run_hf([BL.NPX, "-y", "-p", "node@22", "-p", "hyperframes@0.8.75", "hyperframes", "render", ".", "-c",
                                 f"compositions/long/{comp.name}", "-o", str(mp4), "--fps", "30", "--quiet", "--crf", "12"],
                                cwd=BL.HF, env=BL.hf_env())
         comp.unlink(missing_ok=True)

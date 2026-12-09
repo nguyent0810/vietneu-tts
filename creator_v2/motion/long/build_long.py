@@ -78,7 +78,10 @@ import tone_long  # noqa: E402  (spec "tone": true -> chỉnh tông ảnh/clip c
 _FF_VENDOR = r"C:\Tools\Youtuber\video-editor\vendor\ffmpeg"
 FF = (os.environ.get("FFMPEG_DIR") or (_FF_VENDOR if os.path.isdir(_FF_VENDOR) else None)
       or os.path.dirname(shutil.which("ffmpeg") or "") or _FF_VENDOR)
-FFMPEG = FF + r"\ffmpeg.exe"
+EXE = ".exe" if os.name == "nt" else ""        # Linux (máy dựng phụ, docs/ops/render-node.md): không có .exe
+NPX = "npx.cmd" if os.name == "nt" else "npx"
+FFMPEG = os.path.join(FF, "ffmpeg" + EXE)
+FFPROBE = os.path.join(FF, "ffprobe" + EXE)
 VOICE = "Anh Khôi"
 QUOTE_VOICE = "Minh Đức"     # câu {"q": 1}: lời trích nguyên văn/diễn ý, giọng khác + lọc radio
 VOICE2 = None                 # spec "voice2": giọng thứ hai cho câu {"q": 1}; None = giọng trích của kênh như cũ
@@ -764,14 +767,14 @@ def fetch_img(file: str, dst: Path, credits: dict) -> dict:
 
 
 def probe_dur(p: Path) -> float:
-    r = subprocess.run([FF + r"\ffprobe.exe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)], capture_output=True, text=True)
+    r = subprocess.run([FFPROBE, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)], capture_output=True, text=True)
     return float(r.stdout.strip())
 
 
 def probe_color(p: Path) -> dict:
     """color_transfer / primaries / matrix của stream hình. Lỗi ffprobe nằm ở khóa ``_error``."""
     r = subprocess.run(
-        [FF + r"\ffprobe.exe", "-v", "error", "-select_streams", "v:0",
+        [FFPROBE, "-v", "error", "-select_streams", "v:0",
          "-show_entries", "stream=color_transfer,color_primaries,color_space",
          "-of", "json", str(p)],
         capture_output=True, text=True)
@@ -821,7 +824,7 @@ def collect_html_lint(topic: str, only=None) -> list[str]:
             msg = lint_html.hdr_problem(name, i, vid, probe_color(src))
             if msg:
                 problems.append(msg)
-            wh = subprocess.run([FF + chr(92) + "ffprobe.exe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+            wh = subprocess.run([FFPROBE, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                                  "-of", "csv=p=0", str(src)], capture_output=True, text=True).stdout.strip().split(",")
             if len(wh) == 2 and wh[0].isdigit() and int(wh[1]) > int(wh[0]):   # clip quay dọc tràn khung 16:9 sẽ mất 2/3 hình
                 problems.append(f"{name} cảnh {i}: clip {vid} quay dọc ({wh[0]}x{wh[1]}), sẽ bị cắt trên khung ngang — đổi clip ngang")
@@ -2147,7 +2150,7 @@ def _chapter_duration_ok(video: Path, data: Path) -> bool:
             return False
         expected = float(json.loads(raw[len("window.CASE = "):-1])["dur"])
         actual = probe_dur(video)
-        stream = subprocess.run([FF + r"\ffprobe.exe", "-v", "error", "-select_streams", "v:0",
+        stream = subprocess.run([FFPROBE, "-v", "error", "-select_streams", "v:0",
                                  "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(video)],
                                 capture_output=True, text=True)
         return (stream.returncode == 0 and stream.stdout.strip() == "video"
@@ -2203,7 +2206,7 @@ def do_render(topic, only=None, draft=False, force=False, allow_opening=False):
             LO.remove(frozen_marker(out), name)   # --force giữ nguyên key: dấu cũ không được đi theo video mới
             temp = LO.temp_path(out)
             try:
-                cmd = ["npx.cmd", "-y", "-p", LONG_NODE, "-p", LONG_HYPERFRAMES, "hyperframes", "render", ".", "-c",
+                cmd = [NPX, "-y", "-p", LONG_NODE, "-p", LONG_HYPERFRAMES, "hyperframes", "render", ".", "-c",
                        f"compositions/long/{topic}_{name}.html", "-o", str(temp), "--fps", "30", "--quiet"]
                 cmd += ["-q", "draft"] if draft else ["--crf", "20"]
                 r = run(cmd, cwd=HF, extra_env={"HF_CAPTURE_PARALLEL_STREAM": "true"} if spec.get("stream", True) else None,
