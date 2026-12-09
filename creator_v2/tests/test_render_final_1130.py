@@ -89,7 +89,7 @@ def test_run_hf_kills_whole_tree_on_any_exception(hf, exc):
 def test_small_hyperframes_callers_use_run_hf():
     for name in ("thumb", "still", "brand_sting", "chart_demo", "diacritics_gallery"):
         src = (ROOT / "motion" / "long" / f"{name}.py").read_text(encoding="utf-8")
-        calls = re.findall(r"(\S+)\(\[\"npx\.cmd\"", src)
+        calls = re.findall(r"(\S+)\(\[(?:\"npx\.cmd\"|BL\.NPX)", src)
         assert calls and all(c == "BL.run_hf" for c in calls), f"{name}: lệnh hyperframes render không dọn cây tiến trình: {calls}"
 
 

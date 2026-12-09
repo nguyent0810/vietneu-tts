@@ -10,9 +10,14 @@ import tempfile
 
 
 def find_tools():
-    cache = Path(os.environ.get("LOCALAPPDATA", "")) / "npm-cache" / "_npx"
+    if os.name == "nt":
+        cache = Path(os.environ.get("LOCALAPPDATA", "")) / "npm-cache" / "_npx"
+        browsers = sorted((Path.home() / ".cache" / "puppeteer").glob("**/chrome.exe"))
+    else:   # Linux (máy dựng phụ): npx cache ở ~/.npm/_npx; Chrome là bản hyperframes đã tải, không có thì Chrome hệ thống
+        cache = Path.home() / ".npm" / "_npx"
+        browsers = sorted((Path.home() / ".cache" / "hyperframes" / "chrome").glob("**/chrome-headless-shell"))
+        browsers = [b for b in browsers if b.is_file()] or [Path(p) for p in ("/usr/bin/google-chrome",) if Path(p).is_file()]
     modules = sorted(cache.glob("*/node_modules/puppeteer-core/package.json"))
-    browsers = sorted((Path.home() / ".cache" / "puppeteer").glob("**/chrome.exe"))
     node = shutil.which("node")
     return (node, modules[-1].parent if modules else None, browsers[-1] if browsers else None)
 

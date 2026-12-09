@@ -1,0 +1,244 @@
+"""Đồng bộ đúng tập file một topic Long sang máy dựng phụ (render node) và kéo final về.
+
+    python tools/ops/sync_topic_to_node.py <topic> [--host mint] [--stage full|render] [--all-broll] [--derived] [--dry-run]
+    python tools/ops/sync_topic_to_node.py <topic> --pull [--overwrite] [--host mint]
+
+Chạy trên máy chính. Host lấy từ --host, rồi biến RENDER_NODE_HOST, mặc định "mint" (bí danh ssh). Thư mục repo trên máy
+phụ lấy từ RENDER_NODE_DIR (đường dẫn tương đối so với thư mục nhà, mặc định "vietneu-main/creator_v2").
+Chỉ chép file cùng kích thước thì bỏ qua. KHÔNG chép: thư mục credentials, .env, token, khoá API. state.sqlite chỉ chép
+bản chụp (backup API) đã xoá session_uri.
+
+Tập file (xem docs/ops/render-node.md):
+  full   : data/long/<topic>/, data/channel_titles/, html của topic, thư mục output/long/<topic>/ (img, depth, tts, bgm, broll
+           được tham chiếu, timing/voice/data.js từng chương), bản chụp state.sqlite. Đủ cho html -> render -> final.
+  render : chỉ phần cần cho `render` (html, data.js từng chương, broll/img/depth được tham chiếu, state.sqlite).
+Không bao giờ chép: final.mp4, silent.mp4, draft*, qa_*.jpg, sheet_*, thumb t*.jpg (máy phụ tự dựng lại).
+"""
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import io
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_HOST = os.environ.get("RENDER_NODE_HOST", "mint")
+REMOTE_DIR = os.environ.get("RENDER_NODE_DIR", "vietneu-main/creator_v2")
+
+# Không bao giờ chép sang máy phụ (kể cả khi lỡ nằm trong thư mục topic).
+NEVER = ("*.env", ".env*", "*client_secret*", "*token*.json", "*token*.pickle", "rclone.conf", "*credentials*", "*.pem", "*.key.json")
+# Sản phẩm của máy phụ, hoặc file xem thử: không đẩy sang. Dấu soát asset (qa_clips.ok, qa_imgs.ok + .sheet.json) PHẢI đi theo:
+# đó là kết quả soát mắt đã làm trên máy chính, cổng render trên máy phụ đọc lại chúng.
+SKIP_OD = ("final.mp4", "final.commit", "final.run.json", "final_av.mp4", "final*.tmp", "draft*", "qa_*.jpg", "sheet_*", "t[0-9]*.jpg",
+           "t[0-9]*.thumb.json", "*.frozen_ok", "silent.mp4", "silent.key", "render.log", "ai_fallback_sheet.jpg",
+           "__pycache__", ".*", "..*")
+DERIVED = ("mix.wav", "mixpad.wav", "music_level.wav", "sfx.wav", "voice_level.wav")   # `html`/`mix` dựng lại; 4 x 31 MB mỗi chương
+MEDIA_RE = re.compile(r"assets/long/([^/\"']+)/([A-Za-z0-9_./ -]+)")
+
+
+def rpath(rel: str) -> str:
+    """output/long/... là liên kết trên máy phụ; tar không ghi xuyên liên kết, nên ghi thẳng vào thư mục đích."""
+    return "motion/hf/assets/long/" + rel[len("output/long/"):] if rel.startswith("output/long/") else rel
+
+
+def _match(name: str, pats) -> bool:
+    return any(fnmatch.fnmatch(name, p) for p in pats)
+
+
+def ssh(host: str, cmd: str, **kw):
+    return subprocess.run(["ssh", host, cmd], capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
+
+
+def remote_sizes(host: str, rels: list[str]) -> dict[str, int]:
+    """Kích thước file đã có trên máy phụ (đường dẫn tương đối so với REMOTE_DIR)."""
+    script = ("cd " + REMOTE_DIR + " 2>/dev/null || exit 0; for d in " + " ".join(f"'{r}'" for r in rels)
+              + "; do [ -e \"$d\" ] && find \"$d\" -type f -printf '%p\\t%s\\n'; done")
+    r = ssh(host, script)
+    out = {}
+    for line in r.stdout.splitlines():
+        p, _, s = line.rpartition("\t")
+        if s.isdigit():
+            out[p] = int(s)
+    return out
+
+
+def referenced_media(topic: str) -> set[str] | None:
+    """Đường dẫn assets/long/<topic>/... mà html và data.js của topic tham chiếu; None nếu chưa có html."""
+    comp = sorted((ROOT / "motion/hf/compositions/long").glob(f"{topic}_*.html"))
+    if not comp:
+        return None
+    od = ROOT / "output/long" / topic
+    texts = [p.read_text(encoding="utf-8", errors="replace") for p in comp] + [
+        p.read_text(encoding="utf-8", errors="replace") for p in sorted(od.glob("ch*/data.js"))]
+    refs = set()
+    for t in texts:
+        for m in MEDIA_RE.finditer(t):
+            if m.group(1) == topic:
+                refs.add(m.group(2))
+    return refs
+
+
+def plan_files(topic: str, stage: str, all_broll: bool, derived: bool) -> list[tuple[Path, str]]:
+    """Danh sách (đường dẫn máy chính, đường dẫn tương đối so với ROOT)."""
+    od = ROOT / "output/long" / topic
+    if not od.is_dir() or not (ROOT / "data/long" / topic / "spec.json").is_file():
+        raise SystemExit(f"{topic}: thiếu data/long/{topic}/spec.json hoặc output/long/{topic}/")
+    items: dict[str, Path] = {}
+
+    def add(p: Path):
+        rel = p.relative_to(ROOT).as_posix()
+        if not _match(p.name, NEVER):
+            items[rel] = p
+
+    if stage == "full":
+        for p in (ROOT / "data/long" / topic).rglob("*"):
+            if p.is_file() and "__pycache__" not in p.parts:
+                add(p)
+    for p in (ROOT / "data/channel_titles").glob("*.json"):
+        add(p)
+    for p in (ROOT / "motion/hf/compositions/long").glob(f"{topic}_*.html"):
+        add(p)
+    refs = None if all_broll else referenced_media(topic)
+    for p in od.rglob("*"):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(od).as_posix()
+        top = rel.split("/")[0]
+        name = p.name
+        if _match(name, NEVER) or any(_match(part, ("__pycache__",)) for part in p.parts):
+            continue
+        if re.fullmatch(r"ch\d+", top) and "/" in rel:
+            if name == "data.js" or (stage == "full" and name in ("timing.json", "voice.wav", "voice.stamp.json", "music_level.json")):
+                add(p)
+            elif stage == "full" and derived and name in DERIVED:
+                add(p)
+            continue
+        if _match(name, SKIP_OD):
+            continue
+        if top in ("broll", "img", "depth") and refs is not None and "/" in rel:
+            if rel not in refs and not rel.startswith("img/ai/") and top != "img":
+                continue   # broll/depth: chỉ file được tham chiếu; img luôn chép đủ (nhỏ, và `html` tra theo spec)
+        if stage == "render" and top not in ("broll", "img", "depth"):
+            continue
+        add(p)
+    return sorted(((p, rel) for rel, p in items.items()), key=lambda x: x[1])
+
+
+def snapshot_state() -> Path:
+    """Bản chụp state.sqlite bằng backup API (an toàn khi máy chính đang ghi), bỏ session_uri."""
+    src = ROOT / "state.sqlite"
+    tmp = Path(tempfile.mkdtemp()) / "state.sqlite"
+    s = sqlite3.connect(f"file:{src.as_posix()}?mode=ro", uri=True)
+    d = sqlite3.connect(tmp)
+    s.backup(d)
+    s.close()
+    d.execute("UPDATE upload_log SET session_uri = NULL")
+    d.commit()
+    d.execute("VACUUM")
+    d.close()
+    return tmp
+
+
+def push(host: str, files: list[tuple[Path, str]], dry: bool) -> None:
+    sizes = remote_sizes(host, sorted({"/".join(rpath(r).split("/")[:5]) if r.count("/") > 1 else r for _, r in files})) if files else {}
+    todo = [(p, r) for p, r in files if sizes.get(rpath(r)) != p.stat().st_size]
+    total = sum(p.stat().st_size for p, _ in todo)
+    print(f"{len(files)} file, cần gửi {len(todo)} ({total / 1e6:.0f} MB), bỏ qua {len(files) - len(todo)} (cùng kích thước)", flush=True)
+    if dry or not todo:
+        return
+    t0 = time.time()
+    proc = subprocess.Popen(["ssh", host, f"mkdir -p {REMOTE_DIR} && tar -xf - -C {REMOTE_DIR}"], stdin=subprocess.PIPE)
+    sent = 0
+    with tarfile.open(fileobj=proc.stdin, mode="w|") as tf:
+        for p, r in todo:
+            tf.add(p, arcname=rpath(r), recursive=False)
+            sent += p.stat().st_size
+            if sent // 500_000_000 != (sent - p.stat().st_size) // 500_000_000:
+                print(f"  ... {sent / 1e6:.0f}/{total / 1e6:.0f} MB, {time.time() - t0:.0f}s", flush=True)
+    proc.stdin.close()
+    if proc.wait() != 0:
+        raise SystemExit("tar/ssh lỗi khi gửi")
+    print(f"đã gửi {total / 1e6:.0f} MB trong {time.time() - t0:.0f}s", flush=True)
+
+
+def link_layout(host: str) -> None:
+    """Trên máy phụ output/long là liên kết tới motion/hf/assets/long (như máy chính): composition nạp assets/long/<topic>/."""
+    ssh(host, f"cd {REMOTE_DIR} && mkdir -p motion/hf/assets/long output && "
+              "{ [ -e output/long ] || ln -s ../motion/hf/assets/long output/long; }")
+
+
+PULL_PATTERNS = ("final.mp4", "final.run.json", "final.commit", "ch*/silent.mp4", "ch*/silent.key", "ch*/silent.frozen_ok", "ch*/draft*.mp4")
+
+
+def pull(host: str, topic: str, overwrite: bool) -> None:
+    od = ROOT / "output/long" / topic
+    r = ssh(host, f"cd {REMOTE_DIR}/output/long/{topic} && find . -type f \\( -name 'final.*' -o -path './ch*/silent.*' -o -path './ch*/draft*.mp4' \\) "
+                  "-printf '%P\\t%s\\n'")
+    for line in r.stdout.splitlines():
+        rel, _, size = line.rpartition("\t")
+        if not size.isdigit() or not _match_pull(rel):
+            continue
+        dst = od / rel
+        if dst.exists() and (dst.stat().st_size == int(size) or not overwrite):
+            print(f"  bỏ qua {rel} ({'cùng kích thước' if dst.stat().st_size == int(size) else 'đã có, thêm --overwrite để thay'})")
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dst.with_name(f".{dst.name}.pulling")
+        t0 = time.time()
+        with open(tmp, "wb") as f:
+            rc = subprocess.run(["ssh", host, f"cat {REMOTE_DIR}/output/long/{topic}/{rel}"], stdout=f).returncode
+        if rc != 0 or tmp.stat().st_size != int(size):
+            tmp.unlink(missing_ok=True)
+            raise SystemExit(f"kéo {rel} lỗi")
+        os.replace(tmp, dst)
+        print(f"  đã kéo {rel} ({int(size) / 1e6:.0f} MB, {time.time() - t0:.0f}s)", flush=True)
+
+
+def _match_pull(rel: str) -> bool:
+    return any(fnmatch.fnmatch(rel, p) for p in PULL_PATTERNS)
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("topic")
+    ap.add_argument("--host", default=DEFAULT_HOST)
+    ap.add_argument("--stage", choices=("full", "render"), default="full")
+    ap.add_argument("--all-broll", action="store_true", help="chép cả broll không được html tham chiếu")
+    ap.add_argument("--derived", action="store_true", help="chép cả mix/sfx/music_level wav của chương (máy phụ tự dựng lại được)")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--pull", action="store_true", help="kéo final.mp4 và mp4 chương từ máy phụ về output/long/<topic>/")
+    ap.add_argument("--overwrite", action="store_true", help="với --pull: thay file cục bộ khác kích thước")
+    ap.add_argument("--root", help="thư mục creator_v2 chứa data/ và output/ (mặc định: thư mục chứa script)")
+    a = ap.parse_args()
+    global ROOT
+    if a.root:
+        ROOT = Path(a.root).resolve()
+    if a.pull:
+        pull(a.host, a.topic, a.overwrite)
+        return
+    files = plan_files(a.topic, a.stage, a.all_broll, a.derived)
+    link_layout(a.host)
+    if not a.dry_run:
+        snap = snapshot_state()
+        files.append((snap, "state.sqlite"))
+    push(a.host, [(p, r) for p, r in files], a.dry_run)
+    if not a.dry_run:
+        # state.sqlite luôn gửi lại (bản chụp mới, kích thước có thể trùng): ghi đè bằng tar riêng.
+        proc = subprocess.Popen(["ssh", a.host, f"tar -xf - -C {REMOTE_DIR}"], stdin=subprocess.PIPE)
+        with tarfile.open(fileobj=proc.stdin, mode="w|") as tf:
+            tf.add(snap, arcname="state.sqlite")
+        proc.stdin.close()
+        proc.wait()
+
+
+if __name__ == "__main__":
+    main()

@@ -23,7 +23,7 @@ def render(src: Path, out: Path) -> Path:
     shutil.copyfile(src, comp)
     mp4 = out.with_suffix(".tmp.mp4")
     try:
-        r = BL.run_hf(["npx.cmd", "-y", "-p", "node@22", "-p", "hyperframes@0.8.75", "hyperframes", "render", ".", "-c",
+        r = BL.run_hf([BL.NPX, "-y", "-p", "node@22", "-p", "hyperframes@0.8.75", "hyperframes", "render", ".", "-c",
                             f"compositions/long/{comp.name}", "-o", str(mp4), "--fps", "30", "--quiet", "--crf", "8"],
                            cwd=BL.HF, env=BL.hf_env())
         if r.returncode != 0 or not mp4.exists():

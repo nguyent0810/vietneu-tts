@@ -43,7 +43,7 @@ def main() -> None:
                     .replace("{dur}", f"{dur:.3f}").replace("{title}", name).replace("{videos}", ""), encoding="utf-8")
     sfx_long.build(case, od / "sfx.wav")
     silent = od / "silent.mp4"
-    r = BL.run_hf(["npx.cmd", "-y", "-p", "node@22", "-p", "hyperframes@0.8.75", "hyperframes", "render", ".", "-c",
+    r = BL.run_hf([BL.NPX, "-y", "-p", "node@22", "-p", "hyperframes@0.8.75", "hyperframes", "render", ".", "-c",
                            f"compositions/long/{key}.html", "-o", str(silent), "--fps", "30", "--quiet", "--crf", "18"],
                           cwd=BL.HF, env=BL.hf_env())
     if r.returncode != 0 or not silent.exists():
