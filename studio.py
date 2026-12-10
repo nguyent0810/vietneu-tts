@@ -31,6 +31,9 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+import studio_cine_v3 as CINE  # noqa: E402  -- cinematic v3 opt-in ("cine": "v3")
+
 HF = ROOT / "hyperframes_short"
 ST = HF / "studio"
 JOBS = HF / "jobs"
@@ -688,9 +691,13 @@ def build(spec_path: Path, render: bool, do_qa: bool, strict: bool, use_ledger: 
     L = line_words(wav, segs, texts)
     dur = round(L[-1]["end"] + spec.get("tail", 1.4), 2)
 
-    scenes = []
+    cine = CINE.enabled(spec)
+    scenes, cine_opts = [], []
     for i, s in enumerate(spec["scenes"]):
         s = copy.deepcopy(s)
+        raw_cine = s.pop(CINE.SCENE_KEY, None)          # cờ tắt -> khoá bị bỏ, HTML như chưa có khoá
+        if cine:
+            cine_opts.append(CINE.scene_opts(raw_cine, f"scenes[{i}]"))
         if s["device"] == "quote" and s.get("fromLine", True) and "text" not in s:
             s["text"] = texts[s["line"]]
         if s["device"] == "quote":
@@ -723,10 +730,16 @@ def build(spec_path: Path, render: bool, do_qa: bool, strict: bool, use_ledger: 
     for (a, b), s in zip(windows[:-1] if loop else windows, scenes):
         if b - a < .8:
             raise SystemExit(f"[spec] cảnh {s['device']} quá ngắn ({b - a:.2f}s)")
-    (job / "index.html").write_text(compose(spec, th, L, dur, windows, scenes, job), encoding="utf-8")
-    (job / "plan.json").write_text(json.dumps({"engine": engine_version(), "theme": spec["theme"], "windows": windows,
-                                               "devices": [s["device"] for s in scenes], "warn": warn,
-                                               "hook_warn": hook_errs}, ensure_ascii=False, indent=1), encoding="utf-8")
+    html = compose(spec, th, L, dur, windows, scenes, job)
+    plan_rec = {"engine": engine_version(), "theme": spec["theme"], "windows": windows,
+                "devices": [s["device"] for s in scenes], "warn": warn, "hook_warn": hook_errs}
+    if cine:                                    # opt-in: chèn sau compose, bản không cờ giữ nguyên từng byte
+        cp = CINE.plan(spec, scenes, cine_opts + ([cine_opts[0]] if loop and cine_opts else []), windows, job, loop)
+        html = CINE.inject(html, cp["cfg"])
+        plan_rec["cine"] = dict(cp["stats"], v=3, js=CINE.js_version())
+        print("  cine v3:", json.dumps(cp["stats"], ensure_ascii=False))
+    (job / "index.html").write_text(html, encoding="utf-8")
+    (job / "plan.json").write_text(json.dumps(plan_rec, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"  job {display_path(job)} | {dur}s | {len(scenes)} cảnh | engine {engine_version()}")
     out = ROOT / spec.get("out", f"output/cl_staging/studio_out/{rid}.mp4")
     mp4 = None

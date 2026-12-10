@@ -149,6 +149,20 @@ Scan nạp GrokBot: chỉ `output/cl_staging/grokbot/*/out/*.png` của lô có 
 Mẫu spec tham khảo: `examples/demo_fs_sinhcon.json` (`tet-poster`), `demo_bud_batchanhdao.json` (`saffron`).
 Chi tiết kỹ thuật sâu xem tại `references/`: [themes.md](file://references/themes.md), [qa.md](file://references/qa.md), [devices.md](file://references/devices.md), [spec.md](file://references/spec.md).
 
+## Cinematic v3 cho Short dọc (opt-in, 10/12/2026)
+Port có chọn lọc từ Long #680 (`creator_v2/.../cine_v3.js`). Bật bằng `"cine": "v3"` ở gốc spec `studio.py`. Tắt bằng bỏ khoá, `false` hoặc `"off"` (HTML/plan.json giữ nguyên từng byte); giá trị khác (0, "v1"…) báo lỗi.
+- **Khoá spec**: `cine_hud: false` (giữ kicker/chân trang), `cine_depth: false` (không tách lớp bằng `hf_depth`, chỉ tách giả CSS).
+- **Khoá cảnh** `"cine_v3": {"layers", "rack", "letterbox", "hero"}` (bool) hoặc `false` để tắt hết cho cảnh. Mặc định:
+  - `layers` (2.5D): bật ở `pan_tour` và `hook_*` có `img`. Nền và chủ thể trôi lệch nhau.
+  - `rack`: chỉ `pan_tour` và chỉ khi có `layers`. Nền mờ tối đa 2,5px rồi lấy nét chậm; chủ thể giữ nét.
+  - `letterbox`: chỉ cảnh ảnh, khi có nhãn/note PHỎNG DỰNG hoặc khai `true`. Matte mảnh trên/dưới trong khung ảnh (~5,5% cao); không dùng thanh 2.39 vì sẽ ăn khung dọc.
+  - `hero`: chỉ bật khi khai. Ẩn phụ đề trong cảnh, nên chỉ dùng cho khoảnh khắc hình không lời quan trọng.
+- **HUD**: kicker và chân trang mờ đi khi hết cảnh móc, hiện lại ở cảnh kết; spec chỉ có móc + kết thì không ẩn. Thanh tiến độ giữ nguyên. Mọi tween nằm trọn trong cảnh.
+- **Depth**: dùng lại `hf_depth.split_depth` (Apple Vision, cache `chunks_cache/depth`, cùng Long). Không có hoặc lỗi thì dùng mặt nạ CSS mềm quanh tâm chú ý (stop đầu/`imgPos`); render không bao giờ hỏng vì depth.
+- **Dùng khi**: Short tư liệu VSD (ảnh di tích/tranh) trước. BUD/FS chỉ dùng sau khi pilot VSD được duyệt. Bảng tra FS không dùng.
+- **Không port**: thẻ chương chữ kẹp giữa chủ thể và nền (P2), letterbox 2.39 toàn khung, chọn cảnh theo tỉ lệ băm (Short ít ảnh nên bật theo thiết bị), model `remove-background`/isnet.
+- **Kiểm**: `plan.json` có `cine` (đếm layers/depth/css…). Soát tờ ảnh xem mép mask và nhãn nằm trên matte. Test: `tests/test_studio_cine_v3.py`.
+
 ## Adapter lời Short
 Câu trọn/hiệu lực theo [lõi §9](../../../docs/script/audio-script.md#9-adapter-và-mức-kiểm). Truyện/test_cell dùng [Short kể](../../../docs/script/profiles/short-story.md), ngân sách riêng dạng thắng dùng `audio_profile: short_win_9_18` (daytable tự chọn). `pd_scenes` → chip PHỎNG DỰNG của ai_cards giữ nguyên; không thêm lint phỏng dựng. Lời/nguồn tách theo lõi, cách tạo hình vẫn ở skill này.
 
