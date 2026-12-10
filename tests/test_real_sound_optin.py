@@ -1,3 +1,4 @@
+import shutil
 """Âm thật tuỳ chọn cho Long BUD/FS: `sfx_source: ytal` (bed thư viện SFX chung) và `bgm_source: gen` (nhạc cụ tự tạo).
 
 Mặc định TẮT: plan không khai hai khoá thì đầu vào trộn (spec, pool, lớp nền, ghi nguồn) y như trước.
@@ -21,6 +22,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SR = ha.SR
 LINES = [{"sentence_id": 1, "start": .5, "end": 2.5, "heading": True, "words": []},
          {"sentence_id": 2, "start": 4.5, "end": 6.5, "words": []}]
+
+
+NEED_FFMPEG = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="cần ffmpeg (máy CI không cài)")
 
 
 @pytest.fixture(autouse=True)
@@ -56,6 +60,7 @@ def test_absent_keys_spec_and_pool_unchanged(monkeypatch, tmp_path):
                                         "licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)")
 
 
+@NEED_FFMPEG
 def test_absent_key_layer_never_touches_library(monkeypatch):
     monkeypatch.setattr(ha, "ytal_tile", lambda *a, **k: pytest.fail("ytal_tile gọi khi plan không bật sfx_source"))
     spec = {"ambience": [{"from": 1, "to": 1, "kind": "forest"}, {"from": 2, "to": 2, "kind": "river"}]}
@@ -65,6 +70,7 @@ def test_absent_key_layer_never_touches_library(monkeypatch):
     assert kinds == ["forest", "river"] and ids == [] and np.array_equal(amb, ref)
 
 
+@NEED_FFMPEG
 def test_mix_long_identical_without_key_and_with_missing_library(tmp_path, capsys):
     """Không khoá -> không .sfx.json; bật ytal mà thư viện chưa kéo -> mix y hệt từng mẫu + một cảnh báo."""
     dur, N = 8.0, int(8.0 * SR)
@@ -83,6 +89,7 @@ def test_mix_long_identical_without_key_and_with_missing_library(tmp_path, capsy
 
 
 # ------------------------------------------------------------------ sfx_source ytal
+@NEED_FFMPEG
 def test_ytal_picks_bed_by_tag_only_beds(monkeypatch, tmp_path):
     lookup = ha._sfxlib()
     calls = []
@@ -296,6 +303,7 @@ def test_ytal_credit_lines_attribution_required(monkeypatch):
     assert ha.ytal_credit_lines(["x1", "x2"]) == ["Bell by A (CC BY)", ha.YTAL_COURTESY]
 
 
+@NEED_FFMPEG
 def test_mix_long_c_ytal_seed_sidecar_and_gen_pool(monkeypatch, tmp_path):
     import hf_sound
     _put_bed(tmp_path, "ytal-small-stream-flowing")
