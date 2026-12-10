@@ -187,6 +187,19 @@ Builder gọi `library.tools.plan_enrich.enrich_long_plan(plan, "bud"|"fs")`, sa
   `python hf_music.py library` xem kho; bài mới: tải từ incompetech (CC BY), đo RMS 5 giây dao động ≤ ~14 dB, thêm vào
   `CATALOG` + `bgm/LICENSE.txt`. `"bgm"` trong plan ghim một bài; `"bgm_rotate": false` tắt đổi bài.
   Đổi âm thanh video đã render: `hf_batch_render.py ... --only <id> --remix-audio` (video dài trộn lại 4 lớp, ~2 phút).
+- Âm thật tuỳ chọn (mặc định TẮT; plan không khai thì mix y như cũ). Hai khoá cấp row, cạnh `ambience`:
+  - `"sfx_source": "ytal"`: nền `ambience` (rain, wind, river, forest, night_insects…) lấy bed tiếng thật từ thư viện SFX
+    chung (`library/SFX_DUNG_CHUNG.md`, chỉ `kind="bed"`, không hit), cùng mức đích với nền tổng hợp. Loại không có bed
+    (temple_bell_far, fire, cave) hoặc chưa kéo file → giữ tiếng tổng hợp, runner in một cảnh báo. Id bed vào
+    `render.json` `sfx_used` → upload_long thêm dòng "Tiếng động nền: YouTube Audio Library" (+ dòng bắt buộc nếu catalog đòi).
+  - `"bgm_source": "gen"`: 4 bài nhạc cụ tự tạo (creator_v2 `motion/bgm/gen.py`; BUD warm/melancholy, FS wonder/warm, không
+    bộ gõ, seed = id plan), cache `chunks_cache/bgm_gen/`, đổi bài ở thẻ chương như `music_bed`, ghi sổ `bgm_ledger.json`
+    (`source: "gen"`), ghi nguồn "Nhạc nền: tự tạo (mẫu nhạc cụ VSCO2 CC0)". Nhạc sinh bằng code, không phải nhạc AI.
+  - Khi dùng: BUD Đêm nghe (nền đêm/mưa/suối thật, nhạc êm không trùng kho); FS khi kho incompetech trùng nhiều với
+    video gần đó (`!! nhạc nền:`). Không có chế độ `score` (riser/stinger) cho BUD/FS.
+  - Chuẩn bị (từ `creator_v2/`): `python motion/sfxlib/remote.py pull --group <n>` (mưa/dế nhóm 1, gió/suối/chim nhóm 6;
+    cảnh báo runner ghi đúng nhóm; `status` xem thiếu gì; cần biến môi trường `ASSET_REMOTE`, không ghi giá trị) và
+    `python motion/bgm/fetch_samples.py` (mẫu VSCO2; thiếu thì gen dùng engine tổng hợp và ghi nguồn "Nhạc nền: tự tạo").
 
 Tải ảnh ngang (`stock_image.get_or_fetch_stock_image(sanitize_query(q, "BUD"|"FS"), "landscape")`)
 và dựng contact sheet. Loại: tôn giáo khác (Hindu, Hồi giáo…) trên kênh Phật giáo, người

@@ -28,6 +28,10 @@ Muốn thay bằng bản thu thật: đặt file vào assets/ambience/ và khai 
 license chỉ nhận CC0 / Public Domain (ALLOWED_LICENSES); khác là dừng (không tải nguồn không rõ giấy phép).
 Mỗi video đã khai ambience được ghi sổ output/cl_staging/long/ambience_ledger.json (loại + nguồn + giấy phép).
 
+Tuỳ chọn (mặc định TẮT): plan `"sfx_source": "ytal"` -> nền lấy tiếng thật từ thư viện SFX chung (#690,
+creator_v2/motion/sfxlib, `lookup.pick(tags, kind="bed")`, chỉ bed, không bao giờ hit), cùng mức đích như nền tổng
+hợp. Loại không có bed khớp (temple_bell_far, fire, cave) hoặc file chưa kéo về -> giữ tiếng tổng hợp (cảnh báo một lần).
+
 Loop không lộ mối nối: mỗi ô (tile) 40 s là tín hiệu TUẦN HOÀN (nhiễu lọc vòng, sự kiện đặt vòng, vang tích
 chập vòng) -> lặp chính nó không có mối; nền dài hơn ghép 3 biến thể luân phiên, chồng mờ equal-power 2 s.
 
@@ -81,6 +85,11 @@ HIT_DIP_DB = 4.0       # nhạc lùi nhẹ ngay trước phát nhấn
 _SYNTH = "tự tổng hợp numpy (hf_ambience.{fn}), tất định theo seed -- không dùng mẫu ngoài"
 _CC0 = "CC0 1.0 (âm do repo tự tạo)"
 SOURCES = {k: {"nguon": _SYNTH.format(fn=f"_{k}"), "giay_phep": _CC0} for k in KINDS if k != "none"}
+
+SFX_SOURCES = ("ytal",)            # plan "sfx_source": nguồn nền thật tuỳ chọn (không khai = tổng hợp như cũ)
+YTAL_MIN_LEN = 20.0                # bed ngắn hơn thì lặp quá dày, bỏ
+YTAL_COURTESY = "Tiếng động nền: YouTube Audio Library"
+_YTAL_WARNED: set[str] = set()
 
 
 # ---------------------------------------------------------------- lọc / tiện ích
@@ -376,6 +385,97 @@ def _file_tile(path: Path, n: int, variant: int) -> np.ndarray:
     return out
 
 
+# ---------------------------------------------------------------- thư viện SFX chung (ytal, tuỳ chọn)
+def _sfxlib():
+    """creator_v2/motion/sfxlib/lookup (catalog có trong repo; file âm ở SFX_LIB_DIR hoặc creator_v2/output/sfx_lib)."""
+    p = str(ROOT / "creator_v2" / "motion")
+    if p not in sys.path:
+        sys.path.insert(0, p)
+    from sfxlib import lookup  # noqa: PLC0415
+    return lookup
+
+
+def _warn_once(key: str, msg: str) -> None:
+    if key not in _YTAL_WARNED:
+        _YTAL_WARNED.add(key)
+        print(f"    !! {msg}", flush=True)
+
+
+@lru_cache(maxsize=16)
+def ytal_tile(kind: str, seed: int = 11) -> tuple[str, np.ndarray] | None:
+    """(id, ô tuần hoàn (n, 2) float32, RMS = TILE_RMS) từ bed của thư viện chung; None -> người gọi giữ tiếng tổng hợp.
+    Chỉ kind="bed" (không bao giờ hit/stinger). Khép vòng: đuôi chồng mờ equal-power vào đầu như _file_tile."""
+    lookup = _sfxlib()
+    tags = lookup.AMBIENCE_KIND_TAGS.get(kind) or []
+    if not tags:
+        return None
+    e = lookup.pick(tags=tags, kind="bed", min_len=YTAL_MIN_LEN, seed=seed)
+    if e is None:
+        groups = sorted({c["group"] for c in lookup.find(tags=tags, kind="bed", min_len=YTAL_MIN_LEN, available_only=False)})
+        if groups:
+            how = f"--group {groups[0]}" if len(groups) == 1 else "--all"
+            _warn_once(f"pull:{how}", f"sfx_source ytal: thư viện SFX chung chưa có bed '{kind}' ({lookup.lib_dir()}) -- "
+                                      f"nền giữ tiếng tổng hợp. Kéo: cd creator_v2 && python motion/sfxlib/remote.py pull {how}")
+        return None
+    a = lookup.load_audio(e)
+    if a is None or len(a) < int(4 * JOIN_S * SR):
+        _warn_once(f"read:{e['id']}", f"sfx_source ytal: không đọc được {e['id']} -- nền '{kind}' giữ tiếng tổng hợp")
+        return None
+    x = np.asarray(a, dtype="float64")
+    X = int(JOIN_S * SR)
+    n = len(x) - X
+    out = x[:n].copy()
+    r = (np.arange(X) / X * np.pi / 2)[:, None]
+    out[:X] = x[:X] * np.sin(r) + x[n:] * np.cos(r)
+    out = out - out.mean(axis=0, keepdims=True)
+    rms = float(np.sqrt((out ** 2).mean()))
+    if not np.isfinite(rms) or rms < 1e-8:      # file hỏng / toàn lặng -> LUFS -inf -> hệ số inf -> NaN cả bản trộn
+        _warn_once(f"silent:{e['id']}", f"sfx_source ytal: {e['id']} lặng/hỏng -- nền '{kind}' giữ tiếng tổng hợp")
+        return None
+    out *= TILE_RMS / rms
+    pk = np.abs(out).max()
+    if pk > .5:
+        out *= .5 / pk
+    return e["id"], out.astype("float32")
+
+
+@lru_cache(maxsize=16)
+def ytal_lufs(kind: str, seed: int = 11) -> float:
+    from hf_foley import lufs  # noqa: PLC0415
+    return float(lufs(ytal_tile(kind, seed)[1]))
+
+
+def ytal_slice(tl: np.ndarray, i0: int, i1: int) -> np.ndarray:
+    """Mẫu [i0, i1) theo THỜI GIAN TUYỆT ĐỐI của ô tuần hoàn (hai đoạn kề cùng loại đọc cùng tín hiệu).
+    Chép từng lát liên tiếp (không mảng chỉ số: tập 60 phút = 173 triệu mẫu)."""
+    out = np.empty((max(0, i1 - i0), tl.shape[1]), dtype=tl.dtype)
+    n, got, pos = len(tl), 0, i0 % len(tl)
+    while got < len(out):
+        k = min(len(out) - got, n - pos)
+        out[got:got + k] = tl[pos:pos + k]
+        got += k
+        pos = 0
+    return out
+
+
+def ytal_source(kind: str, seed: int = 11) -> dict | None:
+    """Nguồn + giấy phép của bed ytal sẽ phát cho `kind` (sổ ambience); None -> rơi về tổng hợp."""
+    yt = ytal_tile(kind, seed)
+    if yt is None:
+        return None
+    e = next((x for x in _sfxlib().load_catalog()["items"] if x["id"] == yt[0]), {})
+    return {"nguon": f"{yt[0]} -- {e.get('source', 'YouTube Audio Library')} ({e.get('title', '')})",
+            "giay_phep": e.get("license", "YouTube Audio Library SFX"), "id": yt[0]}
+
+
+def ytal_credit_lines(ids) -> list[str]:
+    """Ghi công mô tả cho các bed ytal đã phát: dòng catalog bắt buộc (attribution_required) + một dòng ghi nguồn lịch sự."""
+    ids = [i for i in dict.fromkeys(ids or []) if i]
+    if not ids:
+        return []
+    return list(dict.fromkeys(_sfxlib().credit_lines(ids) + [YTAL_COURTESY]))
+
+
 # ---------------------------------------------------------------- ô / nền dài
 def _kind_seed(kind: str, seed: int, variant: int) -> int:
     return int.from_bytes(hashlib.sha1(f"{kind}|{seed}|{variant}".encode()).digest()[:4], "little")
@@ -497,9 +597,9 @@ def _ramp(x: np.ndarray, equal_power: bool) -> np.ndarray:
 
 
 def layer(lines: list[dict], spec: dict, voice: np.ndarray | None, voice_lufs: float, duration: float,
-          seed: int = 11, music_gap: float = 18.0) -> tuple[np.ndarray, list[str]]:
+          seed: int = 11, music_gap: float = 18.0, used_ids: list[str] | None = None) -> tuple[np.ndarray, list[str]]:
     """Lớp ambience stereo (N, 2) float32 đã đặt mức, đã lùi theo giọng, đã dâng nhẹ trong khoảng lặng.
-    Trả (lớp, các loại thực sự phát)."""
+    Trả (lớp, các loại thực sự phát). spec "sfx_source": "ytal" -> bed thật từ thư viện chung (id ghi vào `used_ids`)."""
     N = int(duration * SR)
     amb = np.zeros((N, 2), dtype="float32")
     segs = segments(lines, spec.get("ambience") or [], duration)
@@ -531,8 +631,15 @@ def layer(lines: list[dict], spec: dict, voice: np.ndarray | None, voice_lufs: f
         else:
             env *= np.clip((N - idx) / SR / 2.0, 0, 1)                  # ra 2 s ở cuối
         target = min(L_v - gap + s["gain_db"], cap)
-        g = _db(target - tile_lufs(s["kind"], seed))
-        amb[i0:i1] += bed_slice(s["kind"], i0, i1, seed) * (env * g)[:, None]
+        yt = ytal_tile(s["kind"], seed) if spec.get("sfx_source") == "ytal" else None
+        if yt is not None:
+            g = _db(target - ytal_lufs(s["kind"], seed))
+            amb[i0:i1] += ytal_slice(yt[1], i0, i1) * (env * g)[:, None]
+            if used_ids is not None:
+                used_ids.append(yt[0])
+        else:
+            g = _db(target - tile_lufs(s["kind"], seed))
+            amb[i0:i1] += bed_slice(s["kind"], i0, i1, seed) * (env * g)[:, None]
         used.append(s["kind"])
     if voice is not None and len(voice):
         from hf_foley import envelope  # noqa: PLC0415
@@ -718,15 +825,21 @@ def tts_with_beats(row: dict) -> dict | None:
 def sound_spec(row: dict, record_ledger: bool = True) -> dict:
     """`sound` của row + `ambience`/`beats` cấp row -> spec cho hf_foley.mix_long / hf_sound.mix_long_c."""
     spec = dict(row.get("sound") or {})
-    for k in ("ambience", "beats"):
+    for k in ("ambience", "beats", "sfx_source"):
         if row.get(k):
             spec[k] = row[k]
     amb_entries = spec.get("ambience")
     if record_ledger and amb_entries and row.get("id"):
         kinds = sorted({e.get("kind") for e in amb_entries if isinstance(e, dict) and e.get("kind") in KINDS} - {"none"})
         if kinds:
-            record(row["id"], row.get("series", ""), row.get("day", ""), kinds)
+            yt_seed = mix_seed(row["id"]) if spec.get("sfx_source") == "ytal" else None
+            record(row["id"], row.get("series", ""), row.get("day", ""), kinds, ytal_seed=yt_seed)
     return spec
+
+
+def mix_seed(rid: str) -> int:
+    """Seed trộn của video dài theo chương (hf_batch_render: sha1(id)[0]) -- cùng seed để sổ ghi đúng bed sẽ phát."""
+    return hashlib.sha1(rid.encode()).digest()[0]
 
 
 def issues(row: dict) -> list[str]:
@@ -747,6 +860,10 @@ def issues(row: dict) -> list[str]:
                 out.append(f"ambience {key}={e[key]}: ngoài 1..{n}")
         if "from" in e and "to" in e and int(e["from"]) > int(e["to"]):
             out.append(f"ambience from {e['from']} > to {e['to']}")
+    if row.get("sfx_source") and row["sfx_source"] not in SFX_SOURCES:
+        out.append(f"sfx_source '{row['sfx_source']}' không có (dùng {'|'.join(SFX_SOURCES)})")
+    if row.get("bgm_source") and row["bgm_source"] != "gen":
+        out.append(f"bgm_source '{row['bgm_source']}' không có (dùng gen; không hỗ trợ score)")
     if row.get("ambience") and row.get("sound") is None:
         out.append("có ambience nhưng row không có `sound` (đường trộn 4 lớp) -- ambience sẽ không phát")
     for k, v in (row.get("beats") or {}).items():
@@ -774,9 +891,14 @@ def ledger() -> dict:
     return json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
 
 
-def record(rid: str, series: str, day: str, kinds: list[str]) -> None:
+def record(rid: str, series: str, day: str, kinds: list[str], ytal_seed: int | None = None) -> None:
+    """`ytal_seed`: plan bật sfx_source ytal -> loại có bed thật ghi nguồn/giấy phép YouTube Audio Library."""
     d = ledger()
-    d[rid] = {"series": series, "day": day, "kinds": kinds, "sources": {k: source_of(k) for k in kinds}}
+    srcs = {k: source_of(k) for k in kinds}
+    if ytal_seed is not None:
+        for k in kinds:
+            srcs[k] = ytal_source(k, ytal_seed) or srcs[k]
+    d[rid] = {"series": series, "day": day, "kinds": kinds, "sources": srcs}
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
     LEDGER.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
 

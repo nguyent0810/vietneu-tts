@@ -300,8 +300,10 @@ def build_bgm_layer(
     voice_lufs: float,
     root: Path = ROOT,
     seed: int = 11,
+    gen_pool: list[str] | None = None,
 ) -> tuple[np.ndarray, list[str]]:
-    """Dựng lớp nhạc nền (BGM) đa sắc thái theo mood, crossfade, ducking giọng và pre-payoff ducking."""
+    """Dựng lớp nhạc nền (BGM) đa sắc thái theo mood, crossfade, ducking giọng và pre-payoff ducking.
+    `gen_pool` (plan bgm_source "gen"): đoạn không ghim "track" lấy lần lượt bài tự tạo thay cho kho theo mood."""
     N = int(dur * SR)
     music = np.zeros((N, 2), dtype="float32")
     segs = resolve_mood_segments(lines, dur, sound_cfg)
@@ -312,7 +314,8 @@ def build_bgm_layer(
     for i, seg in enumerate(segs):
         st_s, en_s = float(seg["start"]), float(seg["end"])
         mood = seg.get("mood", "neutral")
-        track_spec = seg.get("track") or pick_mood_track(mood, sound_cfg, series, seed=seed + i, root=root)
+        track_spec = seg.get("track") or (gen_pool[i % len(gen_pool)] if gen_pool else
+                                          pick_mood_track(mood, sound_cfg, series, seed=seed + i, root=root))
         used_tracks.append(Path(track_spec).name)
 
         s_idx = int(st_s * SR)
@@ -410,11 +413,14 @@ def build_ambience_layer(
     voice_lufs: float,
     rng: np.random.Generator,
     v: np.ndarray | None = None,
+    used_ids: list[str] | None = None,
+    seed: int = 11,
 ) -> np.ndarray:
     """Dựng lớp không khí nơi chốn (Ambience) tổng hợp tự nhiên, mức -25 dB so với giọng."""
     if sound_cfg.get("ambience"):
         import hf_ambience  # noqa: PLC0415
-        amb, _ = hf_ambience.layer(lines, sound_cfg, v, voice_lufs, dur, music_gap=float(sound_cfg.get("music_gap", 18.0)))
+        amb, _ = hf_ambience.layer(lines, sound_cfg, v, voice_lufs, dur, music_gap=float(sound_cfg.get("music_gap", 18.0)),
+                                   used_ids=used_ids, seed=seed)
         return amb
 
     N = int(dur * SR)
@@ -598,11 +604,13 @@ def mix_long_c(
         voice_lufs,
         root=ROOT,
         seed=seed,
+        gen_pool=pool if pool and all(Path(x).name.startswith("gen_") for x in pool) else None,
     )
 
     # 2. Không khí nơi chốn (Ambience)
     rng = np.random.default_rng(seed)
-    amb = build_ambience_layer(lines, duration, sound_cfg, voice_lufs, rng, v=v)
+    sfx_ids: list[str] = []
+    amb = build_ambience_layer(lines, duration, sound_cfg, voice_lufs, rng, v=v, used_ids=sfx_ids, seed=seed)
 
     # 3. Hiệu ứng âm thanh (SFX)
     words = extract_words(lines, voice_wav.with_suffix(".json"))
@@ -627,6 +635,8 @@ def mix_long_c(
     # Ghi nhận danh mục nhạc nền đã dùng vào .bgm.json
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     out_wav.with_suffix(".bgm.json").write_text(json.dumps(used_bgm, ensure_ascii=False), encoding="utf-8")
+    if sound_cfg.get("sfx_source"):
+        foley.write_sfx_used(out_wav, sfx_ids)
 
     # Chuẩn hoá độ to & giới hạn đỉnh thật theo quy chuẩn ITU-R BS.1770 / EBU R128
     target_lufs = float(sound_cfg.get("target_lufs", {}).get("long", LOUD_TARGET["long"]))
