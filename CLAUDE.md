@@ -17,3 +17,7 @@ Code xưởng video MIM/CK/CL nằm ở `creator_v2/`, chuyển từ `Youtube_Cr
 ### Research intel (Oracle, mọi kênh)
 
 Báo cáo đề nóng, đối thủ bứt phá và gói thống kê cho agent của cả 6 kênh nằm ở `docs/intel/` (máy Oracle mở PR mỗi sáng). Chọn đề thì đọc `docs/ops/intel.md` trước.
+
+### Công cụ Google Flow (ảnh/clip, mọi kênh)
+
+Tạo ảnh Nano Banana 3 và clip Veo 3.1 Lite trong Flow bằng `tools/flow/flowloop.py`, hạn mức 50 credit/ngày, luật dừng và cách nhập kho: `docs/ops/flow.md`.
