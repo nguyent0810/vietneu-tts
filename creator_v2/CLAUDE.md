@@ -15,6 +15,8 @@ Code này chuyển từ repo `Youtube_Creator_V2` sang ngày 03/11/2026 (issue #
 
 ## Quy trình một Long (đủ cả 8 bước, không bước nào tự bỏ)
 
+> Bước 1 (chọn đề): đọc thêm báo cáo intel chung của 6 kênh — `docs/intel/latest/<cl|mim|ck>.md` và `docs/intel/agent/<kênh>.md` (khi có) ở gốc repo (cách đọc: `docs/ops/intel.md`).
+
 1. **Chọn đề tài**: viết `data/long/<topic>/plan.md` (vì sao đề tài này, cold open, các vòng lặp mở). Trước khi gửi plan cho chủ kênh, chạy `python scripts/plan_sources.py <topic> --write`; plan chỉ do model mạnh viết (không giao Gemini Flash), số ảnh đếm bằng API Commons (#291). Chờ chủ kênh duyệt.
 2. **Tư liệu trước, chữ sau**: `motion/long/research_long.py` và `media_search.py` → `output/long/<topic>/research.json`, soi contact sheet. Không đủ khoảng 50 ảnh tự do thì đổi đề tài.
 3. **Kịch bản** `script.md`: độ dài theo câu chuyện, không cố định số phút hay số chương (chủ kênh 18/11/2026: "độ dài dài ngắn phụ thuộc vào nội dung câu chuyện, không cần cố định"; Vidocq ~43 phút được duyệt). Chỉ còn sàn tối thiểu của `floor.py`. Viết theo `docs/pm/storytelling-guide.md` **§14** (chủ kênh 15–16/11/2026, đè lên §13): trục là nhân vật + cái giá, không phải nguồn; người kể (Sonnet hoặc agy Gemini) được phóng tác điện ảnh; người soát (model còn lại) **chỉ** sửa chỗ nói tới tư liệu (tên, năm, số, chức danh, ai làm gì, lời trích) và không bịa lời/cảm xúc người còn sống — không cắt chất kể. Codex không viết/không soát lời tiếng Việt. **Lead duyệt** sau bước đó; không chờ chủ kênh (từ 11/11/2026). Chủ kênh vẫn xem bản dựng ở bước 8.
