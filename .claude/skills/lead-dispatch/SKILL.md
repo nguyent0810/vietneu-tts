@@ -7,6 +7,15 @@ description: Điều phối thợ (Codex, Agy, Grok, GrokBot, subagent Claude) c
 
 Lead (Claude) chia việc, review, mở PR, trình chủ kênh. Chủ kênh duyệt và tự merge. Nguồn chi tiết: `samples/agent_audit_2026-11-02/BAO_CAO_AUDIT_MULTI_AGENT.md` mục 5–7.
 
+## 0. Đầu phiên: báo cáo intel (Oracle)
+- Bot Oracle mở PR cuốn chiếu `intel/daily` lúc 06:00 VN và không bao giờ tự merge. Lead kiểm PR chỉ chạm `docs/intel/**`
+  (`gh pr view <n> --repo nguyent0810/vietneu-tts --json files`), đọc `docs/intel/latest/<kênh>.md` của FS/BUD/VSD rồi merge
+  (ngoại lệ với "không tự merge" ở §5: PR intel chỉ là dữ liệu báo cáo, theo `docs/intel/README.md`).
+- Chọn đề Long: long-video §1.
+- Đối thủ rác lọt vào báo cáo: trên máy Oracle chạy dưới user `intel`, thư mục `/home/intel/intel/repo`, nạp
+  `/home/intel/.config/intel/env` (đặt `INTEL_HOME`), rồi `python3 -m intel competitor mute <kênh> <channel_id>`
+  (`list` để xem; `cleanup` chỉ in, `--apply` mới ghi).
+
 ## 1. Trước khi giao: đọc sổ cái + hạn mức
 
 ```bash
