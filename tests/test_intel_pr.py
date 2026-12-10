@@ -465,3 +465,18 @@ def test_safe_path_rules():
     assert pr.safe_path("docs/intel/latest/fs.md")
     for bad in ("README.md", "docs/intel/../x", "/docs/intel/x", "docs/intelx/a", "docs/intel//a", "docs/intel/a\nb"):
         assert not pr.safe_path(bad), bad
+
+
+def test_agent_pack_lands_in_docs_intel_agent(env):
+    write_day(env["home"], "2026-12-01")
+    agent_dir = env["home"] / "outbox" / "public" / "agent"
+    agent_dir.mkdir(parents=True)
+    (agent_dir / "fs.json").write_text('{"kenh": "fs"}\n', encoding="utf-8")
+    (agent_dir / "fs.md").write_text("# Gói agent FS\n", encoding="utf-8")
+    private = env["home"] / "outbox" / "private" / "agent"
+    private.mkdir(parents=True)
+    (private / "fs.json").write_text('{"riengtu": "RIENGTU-agent"}\n', encoding="utf-8")
+    assert run(env, "2026-12-02") == 0
+    files = git("ls-tree", "-r", "--name-only", pr.BRANCH, cwd=env["origin"]).split()
+    assert {"docs/intel/agent/fs.json", "docs/intel/agent/fs.md"} <= set(files)
+    assert "RIENGTU-agent" not in git("log", "-p", pr.BRANCH, cwd=env["origin"])
