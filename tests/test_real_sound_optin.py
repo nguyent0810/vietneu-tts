@@ -1,4 +1,3 @@
-import shutil
 """Âm thật tuỳ chọn cho Long BUD/FS: `sfx_source: ytal` (bed thư viện SFX chung) và `bgm_source: gen` (nhạc cụ tự tạo).
 
 Mặc định TẮT: plan không khai hai khoá thì đầu vào trộn (spec, pool, lớp nền, ghi nguồn) y như trước.
@@ -7,6 +6,7 @@ Không mạng: thư viện SFX giả bằng SFX_LIB_DIR tạm + catalog thật t
 import importlib.util
 import json
 import os
+import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
