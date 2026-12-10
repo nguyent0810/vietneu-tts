@@ -25,3 +25,18 @@ Thêm nguồn bằng adapter Python trả record theo `record(...)` trong `inven
 Kênh khác muốn dùng thử: xem `CHO_KENH_KHAC.md` và hồ sơ mẫu `channels/_mau.yaml`.
 
 Kho ảnh AI chung 6 kênh (#650): `python3 library/tools/assets.py shared-import|shared-pull`, danh mục và sổ đã dùng ở `library/assets/shared/`; cách dùng cho kênh khác trong `CHO_KENH_KHAC.md`, mục "Lấy ảnh AI chung".
+
+## Kho xa: giải phóng đĩa máy chính
+
+Remote rclone đặt ngoài repo (repo public): biến môi trường `ASSET_REMOTE`, `ASSET_REMOTE_ROOT`, hoặc file `~/.config/vietneu/asset_remote.env` (dòng `KEY=VALUE`; biến môi trường thắng).
+
+```sh
+.venv/bin/python library/tools/assets.py push --all-local       # đẩy mọi tài sản còn trên máy, so sha256 hai đầu
+.venv/bin/python library/tools/assets.py phash-backfill         # ghi phash vào manifest: ảnh chỉ còn trên kho xa vẫn chọn được
+.venv/bin/python library/tools/assets.py prune --dry-run        # xem sẽ dời gì
+.venv/bin/python library/tools/assets.py prune --yes [--keep-days 7]
+```
+
+`prune` không xoá: dời file vào `~/.Trash/library_prune_<YYYYmmdd>/` giữ nguyên đường dẫn tương đối. Giữ lại file mà plan nào trong `output/` nhắc tới (kể cả plan chưa đăng), file đã dùng mà public chưa quá N ngày, file chưa có `phash`, và file mà sha trên máy hoặc trên kho xa lệch.
+
+Long (`media_plan.py rebalance/fill`) chọn được ảnh chỉ còn trên kho xa; `fill` tải về `output/asset_cache/` (rclone copyto, so sha256) rồi mới gắn. Kho xa lỗi thì bỏ ảnh đó, có cảnh báo, fill đi tiếp nguồn thay thế.

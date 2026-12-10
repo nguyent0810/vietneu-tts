@@ -842,3 +842,179 @@ def test_realiser_same_world():
     assert not r._same_world(9, 10) and not r._same_world(20, 21)
     r.ancient = []
     assert r._same_world(9, 10)
+
+
+# ---------------- kho xa: ảnh chỉ còn trên remote (đã prune khỏi máy) ----------------
+def remote_rec(tmp_path, aid, pham_vi, prompt, *, seed=None, phash=True, remote_path=True):
+    """Bản ghi kho có ảnh THẬT (sha256/phash đúng) nhưng file không còn trên máy: bytes nằm ở 'kho xa' giả."""
+    f = noise(tmp_path / "_remote_src" / f"{aid}.png", seed or aid)
+    data = f.read_bytes()
+    r = rec(tmp_path, aid, pham_vi, prompt, make=False)
+    r["sha256"] = A.sha256_file(f)
+    if phash:
+        r["phash"] = A.media_phashes(f, "img")[0]
+    if remote_path:
+        r["remote_path"] = r["sha256"] + ".png"
+    return r, data
+
+
+def fake_remote(monkeypatch, tmp_path, store, calls=None, fail=False):
+    import subprocess
+    monkeypatch.setenv("ASSET_REMOTE", "kho:")
+    monkeypatch.setenv("ASSET_CACHE", str(tmp_path / "asset_cache"))
+
+    def run(args, **kw):
+        if calls is not None:
+            calls.append(list(args))
+        if fail:
+            raise subprocess.CalledProcessError(1, args, stderr=b"remote unreachable")
+        assert args[:2] == ["rclone", "copyto"]
+        key = args[2].split("/")[-1]
+        Path(args[3]).write_bytes(store[key])
+        return subprocess.CompletedProcess(args, 0, stdout=b"")
+    monkeypatch.setattr(A.subprocess, "run", run)
+
+
+def test_kho_xa_anh_chi_con_remote_van_chon_duoc_nho_phash(kho, tmp_path):
+    bell, _ = remote_rec(tmp_path, "chen01", "bud", BELL)
+    nophash, _ = remote_rec(tmp_path, "sen01", "bud", "a pink lotus flower on a still pond, dawn", phash=False)
+    gone = rec(tmp_path, "mat01", "bud", "a pink lotus flower on a still pond, dawn", make=False)   # không remote_path
+    root = kho([bell, nophash, gone])
+    lib = lib_of(root)
+    assert [c["rec"]["asset_id"] for c in lib.pool] == ["chen01"] and lib.pool[0]["file"] is None
+    assert lib.rejected == {"file không còn trên máy": 1, "chỉ còn trên kho xa, chưa có phash": 1}
+    got = lib.pick({"b": 3, "role": "SYMBOL"}, "Tiếng chuông vọng lại giữa buổi chiều.")
+    assert got["asset"] == "chen01" and got["path"] == bell["path"]
+    assert lib.record_hash(lib.pool[0]) == int(bell["phash"], 16)
+    # pHash trong cache theo sha256 (không có trong manifest) cũng đủ
+    cache = AL._Phash(root)
+    cache._load()[f"sha:{nophash['sha256']}"] = A.media_phashes(tmp_path / "_remote_src/sen01.png", "img")[0]
+    cache.dirty = True
+    cache.save()
+    assert {c["rec"]["asset_id"] for c in lib_of(root).pool} == {"chen01", "sen01"}
+
+
+def test_backfill_ghi_phash_va_khoa_sha_trong_cache(kho, tmp_path):
+    r = rec(tmp_path, "chen01", "bud", BELL)
+    r["sha256"] = A.sha256_file(tmp_path / r["path"])
+    root = kho([r])
+    assert AL.backfill_phash(root / "library/assets/manifest.jsonl", root) == 1
+    ph = A.load_manifest(root / "library/assets/manifest.jsonl")[0]["phash"]
+    assert AL._Phash(root).by_sha(r["sha256"]) == [ph]
+
+
+def test_fill_tai_anh_kho_xa_so_sha_roi_gan(repo, monkeypatch):
+    special = {20: "Tiếng chuông vọng lại giữa buổi chiều."}
+    bell, data = remote_rec(repo, "chen01", "bud", BELL)
+    store, calls = {bell["remote_path"]: data}, []
+    fake_remote(monkeypatch, repo, store, calls)
+    p = setup_episode(repo, [bell], special, missing={20})
+    assert M.main(["rebalance", PID, "--ai-images", "0", "--clips", "0", "--write"]) == 0
+    assert by_b(M.load_shotlist(PID))[20]["asset"] == "chen01" and not calls   # chọn không cần tải
+    M.main(["fill", PID, "--write"])
+    m20 = read(p)["media"]["20"]
+    assert m20["asset_id"] == "chen01" and m20["path"] == f"{REL}/lib_chen01.png"
+    assert A.sha256_file(repo / m20["path"]) == bell["sha256"]
+    assert [c[:2] for c in calls] == [["rclone", "copyto"]] and calls[0][2] == "kho:creator-assets/" + bell["remote_path"]
+    assert (repo / "asset_cache" / bell["remote_path"]).is_file()
+
+
+def test_fill_kho_xa_loi_hoac_sha_lech_thi_bo_anh_va_canh_bao(repo, monkeypatch, capsys):
+    special = {20: "Tiếng chuông vọng lại giữa buổi chiều."}
+    bell, data = remote_rec(repo, "chen01", "bud", BELL)
+    p = setup_episode(repo, [bell], special, missing={20})
+    assert M.main(["rebalance", PID, "--ai-images", "0", "--clips", "0", "--write"]) == 0
+    fake_remote(monkeypatch, repo, {}, fail=True)
+    M.main(["fill", PID, "--write"])                                             # không vỡ cả lượt fill
+    assert read(p)["media"].get("20", {}).get("asset_id") is None
+    assert by_b(M.load_shotlist(PID))[20]["source"] != "library"
+    assert "không tải được từ kho xa" in capsys.readouterr().err
+    assert not (repo / REL / "lib_chen01.png").exists()
+    # kho xa trả bytes sai -> sha lệch -> cũng bỏ
+    lib = AL.Library(PID, "bud", root=repo, today=TODAY)
+    fake_remote(monkeypatch, repo, {bell["remote_path"]: b"hong"})
+    assert lib.fetch(lib.get("chen01")) is None and "SHA" in lib.warnings[0]
+    assert not list((repo / "asset_cache").glob("*.png"))
+
+
+def test_kho_xa_loi_khong_lo_ten_remote(kho, tmp_path, monkeypatch, capsys):
+    import subprocess
+    bell, data = remote_rec(tmp_path, "chen01", "bud", BELL)
+    root = kho([bell])
+    conf = tmp_path / "remote.env"
+    conf.write_text("ASSET_REMOTE=bimatkho:\nASSET_REMOTE_ROOT=thumuc/bimat\n", encoding="utf-8")
+    monkeypatch.setenv("ASSET_REMOTE_ENV_FILE", str(conf))
+
+    def run(args, **kw):   # rclone lỗi: lệnh (có URL remote) nằm trong CalledProcessError
+        raise subprocess.CalledProcessError(3, args, stderr=b"bimatkho: thumuc/bimat not found")
+    monkeypatch.setattr(A.subprocess, "run", run)
+    lib = lib_of(root)
+    assert lib.fetch(lib.get("chen01")) is None
+    err = capsys.readouterr().err
+    assert "rclone exit 3" in lib.warnings[0] and "rclone exit 3" in err
+    for leak in ("bimatkho", "thumuc/bimat", "thumuc"):
+        assert leak not in err and leak not in lib.warnings[0]
+    # lỗi khác mang chuỗi remote -> bị che; CLI pull cũng không in tên remote
+    assert A.redact_remote("fail at bimatkho:thumuc/bimat/x.png") == "fail at <remote>/x.png"
+    assert A.main(["pull", "--ids", "chen01", "--manifest", str(root / "library/assets/manifest.jsonl"),
+                   "--root", str(root)]) == 1
+    err = capsys.readouterr().err
+    assert "rclone exit 3" in err and "bimatkho" not in err and "thumuc" not in err
+
+
+def test_fill_khong_gan_ban_cache_sai_sha(repo, monkeypatch):
+    special = {20: "Tiếng chuông vọng lại giữa buổi chiều."}
+    bell, data = remote_rec(repo, "chen01", "bud", BELL)
+    calls = []
+    fake_remote(monkeypatch, repo, {bell["remote_path"]: data}, calls)
+    bad = repo / "asset_cache" / bell["remote_path"]
+    noise(bad, "anh-khac-hoan-toan")                                              # cache hỏng: đúng tên, sai nội dung
+    p = setup_episode(repo, [bell], special, missing={20})
+    assert M.main(["rebalance", PID, "--ai-images", "0", "--clips", "0", "--write"]) == 0
+    assert by_b(M.load_shotlist(PID))[20]["asset"] == "chen01" and not calls
+    M.main(["fill", PID, "--write"])
+    m20 = read(p)["media"]["20"]
+    assert m20["asset_id"] == "chen01" and len(calls) == 1                       # sha cache lệch -> tải lại
+    assert A.sha256_file(repo / m20["path"]) == bell["sha256"] == A.sha256_file(bad)
+    # cache khớp sha: dùng luôn, không gọi rclone
+    lib = AL.Library("L_bud_khac", "bud", root=repo, today=TODAY)
+    assert lib.fetch(lib.get("chen01")) == bad and len(calls) == 1
+    # cache hỏng mà kho xa cũng lỗi -> không gắn
+    noise(bad, "lai-hong")
+    fake_remote(monkeypatch, repo, {}, fail=True)
+    lib = AL.Library("L_bud_khac", "bud", root=repo, today=TODAY)
+    assert lib.fetch(lib.get("chen01")) is None
+
+
+def test_rebalance_tat_dinh_file_tren_may_va_chi_con_kho_xa(repo, monkeypatch, capsys):
+    special = {20: "Tiếng chuông vọng lại giữa buổi chiều.", 26: "Bông hoa sen nở giữa hồ nước lặng."}
+    bell = rec(repo, "chen01", "bud", BELL)
+    sen = rec(repo, "sen01", "chung", "a pink lotus flower on a still pond, dawn")
+    other = rec(repo, "nhat01", "bud", "a stone lotus relief on a pagoda balustrade, plain")
+    records = []
+    for r in (bell, sen, other):
+        f = repo / r["path"]
+        r["sha256"], r["phash"] = A.sha256_file(f), A.media_phashes(f, "img")[0]
+        r["remote_path"] = r["sha256"] + ".png"
+        records.append(r)
+    setup_episode(repo, records, special, missing={20, 26})
+    store = {r["remote_path"]: (repo / r["path"]).read_bytes() for r in records}
+    fake_remote(monkeypatch, repo, store)
+
+    def run():
+        assert M.main(["rebalance", PID, "--ai-images", "0", "--clips", "0", "--samples", "5"]) == 0
+        out = capsys.readouterr().out
+        lib = AL.Library(PID, "bud", root=repo, today=TODAY)
+        picks = [lib.pick({"b": b, "role": "SYMBOL"}, special[b]) for b in (20, 26)]
+        return out, lib.n, lib.rejected, picks
+
+    local = run()
+    for r in records:   # prune: file chỉ còn trên kho xa
+        (repo / r["path"]).rename(repo / f"_gone_{r['asset_id']}.png")
+    remote_only = run()
+    A.cache_file(records[0], repo).parent.mkdir(parents=True, exist_ok=True)
+    for r in records:   # và khi asset_cache đã có bản tải về
+        (repo / f"_gone_{r['asset_id']}.png").rename(A.cache_file(r, repo))
+    cached = run()
+    assert local == remote_only == cached
+    assert "chen01" in local[0] and local[1] == 3
