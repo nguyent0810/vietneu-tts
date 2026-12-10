@@ -57,7 +57,7 @@ gemini_one() {  # 0 ok | 5 hết lượt | 6 không có hồ sơ kênh | khác: 
   (cd "$WT" && "$PY" -m webauto gemini-video generate --profile "$prof" --image "$M/$k/$img.png" --prompt "$prompt" \
      --out "$M/$k/$CLIP.mp4" --headless < /dev/null > "$d/$CLIP.gemini.log" 2>&1)
 }
-flow_one() {  # 0 ok | 4 bất thường | 7 hết credit | khác: lỗi
+flow_one() {  # 0 ok | 4 bất thường | 7 hết credit / hết lượt (webauto exit 75 = LIMIT_EXIT, dòng LIMIT_MISSING) | khác: lỗi
   for old in "$d/out/${CLIP}_"*.mp4(N); do mv "$old" "$d/out/_cu/$(date +%s)_${old:t}"; done  # không nhận nhầm file cũ
   echo "$CLIP | $prompt" > "$d/$CLIP.txt"
   (cd "$WT" && "$PY" -m webauto flow generate --mode video --model "Omni 1.2" --duration 6 --quality 1080p \
@@ -66,6 +66,8 @@ flow_one() {  # 0 ok | 4 bất thường | 7 hết credit | khác: lỗi
   grep -qiE "unusual activity|unusual|blocked" "$d/$CLIP.log" && return 4
   f=$(ls -t "$d/out/${CLIP}_"*.mp4 2>/dev/null | head -1)
   if [ $ret -eq 0 ] && [ -n "$f" ]; then cp "$f" "$M/$k/$CLIP.mp4"; return 0; fi
+  [ $ret -eq 75 ] && return 7   # creator_v2 #639: webauto flow thoát 75 khi chạm giới hạn dùng
+  grep -qE "LIMIT_MISSING" "$d/$CLIP.log" && return 7
   grep -qiE "not enough credits|out of credits|insufficient credits|reached your (daily |usage )?limit" "$d/$CLIP.log" && return 7
   return 1
 }

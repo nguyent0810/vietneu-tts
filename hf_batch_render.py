@@ -1041,6 +1041,8 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
         sidecar = stock_sidecar(row)
         if sidecar:
             (out_dir / f"{rid}.stock.json").write_text(json.dumps(sidecar, ensure_ascii=False), encoding="utf-8")
+        for x in stock_dark_warnings(row):   # Pexels mới đóng băng lúc này: chỉ CẢNH BÁO (không đổi chọn clip / khoá chương)
+            print(f"    !! {x}", flush=True)
     if row.get("chapters"):
         return render_chapters(row, out_dir, quality, txt, wav, bgm)
     layout_chosen = None
@@ -1147,6 +1149,24 @@ def shotlist_look(sl_path: Path) -> dict | None:
     except (OSError, ValueError):
         return None
     return lk if isinstance(lk, dict) and isinstance(lk.get("vibe"), str) and lk["vibe"] else None
+
+
+def stock_dark_warnings(row: dict) -> list[str]:
+    """Cổng clip tối cho clip Pexels/Pixabay đóng băng lúc render (media_plan check chỉ đo được clip đã có trên đĩa).
+    Chỉ trả dòng cảnh báo CLIP_TOI; lỗi đo không bao giờ làm hỏng render."""
+    try:
+        from tools.long import dark_clips as DC  # noqa: PLC0415
+        media = {k: v for k, v in (row.get("media") or {}).items()
+                 if isinstance(v, dict) and any(isinstance(x, dict) and x.get("provider") == "pexels" and x.get("stock_path")
+                                                for x in [v, *(v.get("cuts") or [])])}
+        if not media:
+            return []
+        resolve = lambda x: Path(x["stock_path"]) if x.get("provider") == "pexels" and x.get("stock_path") \
+            and Path(x["stock_path"]).is_file() else None  # noqa: E731
+        errs, _ = DC.check({**row, "media": media}, resolve, PROJECT_ROOT / "chunks_cache" / "dark_clips.json")
+        return [e for e in errs if e.startswith("CLIP_TOI")]
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def stock_rotation_kw(sl_path: Path, row: dict, rid: str) -> dict:
