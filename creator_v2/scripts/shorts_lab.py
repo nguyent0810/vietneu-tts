@@ -149,6 +149,8 @@ def make_report(rows: list[dict], days: int, now: datetime) -> str:
 
 
 def main(argv=None) -> int:
+    from factory.console import utf8_console
+    utf8_console()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("add")
