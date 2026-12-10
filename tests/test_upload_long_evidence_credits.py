@@ -83,3 +83,63 @@ def test_ban_gon_khong_con_cau_tren_khung_hinh(U, tmp_path):
     old = U.credits("L_old", compact=True)
     assert "khung hình" not in old and "Giấy phép từng tư liệu lưu kèm hồ sơ video." in old
 
+
+
+def test_ban_gon_bo_ma_khi_ids_false(U, tmp_path):
+    _write(tmp_path, [SI, SA, *PX])
+    text = U.credits("L_e", compact=True, ids=False)
+    assert "• Pixabay (Pixabay Content License): Tác giả 0" in text and "và 3 tác giả khác" in text
+    assert "— mã: " not in text
+    assert "Hanoi street 1925" in text and "phát hành theo CC BY-SA 4.0" in text   # BY-SA vẫn đủ dòng
+
+
+def test_mo_ta_qua_dai_thu_bo_ma_truoc_khi_dung(U, tmp_path, monkeypatch):
+    many = [_ev("pexels", f"pexels:{10000000 + i}", "", "Pexels License", "platform", "https://www.pexels.com/license/",
+                f"https://www.pexels.com/photo/{10000000 + i}/", 20 + i, author=f"Người chụp {i}",
+                credit=f"Pexels: Người chụp {i} (https://www.pexels.com/photo/{10000000 + i}/)") for i in range(600)]
+    _write(tmp_path, [SA, *many])
+    monkeypatch.setattr(U, "chapters", lambda row: ["0:00 Mở đầu"])
+    monkeypatch.setattr(U, "music_line", lambda row: "Nhạc: x")
+    row = {"id": "L_e", "series": "bud", "title": "T", "script": ["a", "b", "c"], "seo": {}}
+    out = U.description(row)
+    assert len(out.encode("utf-8")) <= 5000
+    assert "— mã: " not in out and "Hanoi street 1925" in out
+
+
+def _pexels(n):
+    return [_ev("pexels", f"pexels:{10000000 + i}", "", "Pexels License", "platform", "https://www.pexels.com/license/",
+                f"https://www.pexels.com/photo/{10000000 + i}/", 20 + i, author=f"Người chụp {i}",
+                credit=f"Pexels: Người chụp {i} (https://www.pexels.com/photo/{10000000 + i}/)") for i in range(n)]
+
+
+def _row(monkeypatch, U, summary=""):
+    monkeypatch.setattr(U, "chapters", lambda row: ["0:00 Mở đầu"])
+    monkeypatch.setattr(U, "music_line", lambda row: "Nhạc: x")
+    return {"id": "L_e", "series": "bud", "title": "T", "script": ["a", "b", "c"], "seo": {"summary": summary} if summary else {}}
+
+
+def test_mo_ta_vua_ban_gon_muc_2_thi_giu_ma(U, tmp_path, monkeypatch):
+    _write(tmp_path, [SA, *_pexels(60)])
+    row = _row(monkeypatch, U)
+    assert len(U.credits("L_e").encode("utf-8")) > 5000          # bản đầy đủ quá dài -> phải xuống mức 2
+    out = U.description(row)
+    assert len(out.encode("utf-8")) <= 5000
+    assert "— mã: " in out                      # mức 2 đủ chỗ: không bỏ mã
+
+
+def test_muc_3_van_qua_dai_thi_dung(U, tmp_path, monkeypatch):
+    _write(tmp_path, [SA, *_pexels(600)])
+    with pytest.raises(SystemExit):
+        U.description(_row(monkeypatch, U, summary="dài " * 2000))
+
+
+def test_platform_khong_tac_gia_khong_ma_ra_dem_so():
+    spec = importlib.util.spec_from_file_location("hf_evidence_t", ROOT / "hf_evidence.py")
+    E = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(E)
+    lic = ("Pexels License", "platform", "https://www.pexels.com/license/", "https://www.pexels.com/photo/1/")
+    no_id = [_ev("pexels", "", "", *lic, 3)]
+    with_id = [_ev("pexels", "pexels:1", "", *lic, 3)]
+    assert "• Pexels (Pexels License): 1 tư liệu" in E.description_lines(no_id, compact=True, ids=False)
+    assert "• Pexels (Pexels License): 1 tư liệu" in E.description_lines(with_id, compact=True, ids=False)
+    assert "• Pexels (Pexels License):  — mã: 1" in E.description_lines(with_id, compact=True)   # mức 2 giữ nguyên
