@@ -19,6 +19,10 @@ Mỗi bài có một bản cắt riêng cho short (chunks_cache/bgm_short/): b�
 kênh -> hệ số nhạc short đã duyệt (bud .33, fs .2) giữ nguyên.
 
 File nhạc: bgm/*.mp3 (gitignore; tải từ incompetech.com theo bgm/LICENSE.txt). Sổ: output/cl_staging/long/bgm_ledger.json.
+
+Tuỳ chọn (mặc định TẮT): plan `"bgm_source": "gen"` -> pool là GEN_TRACKS bài nhạc cụ tự tạo bằng creator_v2/motion/bgm/gen.py
+(#677/#678; mood êm theo kênh, không bộ gõ, seed = id plan), cache ở chunks_cache/bgm_gen/, ghi sổ như pool thường
+(`source: "gen"`) để audit vẫn chạy; ghi nguồn "Nhạc nền: tự tạo (mẫu nhạc cụ VSCO2 CC0)". Không dùng chế độ score.
 """
 from __future__ import annotations
 
@@ -81,6 +85,86 @@ SHORT_WINDOW = 8
 SHORT_DIR = ROOT / "chunks_cache" / "bgm_short"
 
 
+# Nhạc tự tạo (bgm_source "gen"). Mood của gen.MOODS không có bộ gõ ở cả hai engine: warm/melancholy/wonder.
+GEN_REL = "chunks_cache/bgm_gen"      # gitignore (chunks_cache/)
+GEN_PREFIX = "gen_"
+GEN_MOODS = {"bud": ("warm", "melancholy"), "fs": ("wonder", "warm")}
+GEN_SECONDS = 420.0          # 4 bài x 7 phút = 28 phút mới lặp; music_bed đổi bài / lặp có chồng mờ ở thẻ chương
+GEN_TRACKS = 4
+GEN_CREDIT = "Nhạc nền: tự tạo (mẫu nhạc cụ VSCO2 CC0)"
+GEN_CREDIT_SYNTH = "Nhạc nền: tự tạo"
+
+
+def is_generated(name: str) -> bool:
+    return Path(name).name.startswith(GEN_PREFIX)
+
+
+def _gen_mod():
+    """creator_v2/motion/bgm/gen.py (cùng cách variety.py nạp: motion/ trong sys.path, `from bgm import gen`)."""
+    p = str(ROOT / "creator_v2" / "motion")
+    if p not in sys.path:
+        sys.path.insert(0, p)
+    from bgm import gen  # noqa: PLC0415
+    return gen
+
+
+def gen_track(series: str, rid: str, i: int, seconds: float = GEN_SECONDS, root: Path = ROOT) -> str:
+    """Sinh (nếu chưa có trong cache) bài thứ i của video `rid`; trả đường dẫn tương đối ROOT. Tất định theo
+    (kênh, mood, id plan, i, độ dài, engine): render/trộn lại dùng đúng file cũ."""
+    gen = _gen_mod()
+    moods = GEN_MOODS[series]
+    mood = moods[i % len(moods)]
+    eng = gen.engine_for()
+    seed = f"{rid}:{i}"
+    key = f"{series}|{mood}|{seed}|{seconds:g}|{eng}"
+    name = f"{GEN_PREFIX}{series}_{mood}_{eng}_{hashlib.sha1(key.encode()).hexdigest()[:10]}.wav"   # engine trong tên: ghi nguồn không cần cache
+    d = root / GEN_REL
+    dst, meta = d / name, d / (Path(name).stem + ".gen.json")
+    if not (dst.exists() and meta.exists()):
+        d.mkdir(parents=True, exist_ok=True)
+        if eng != "orch":
+            print("    !! bgm_source gen: chưa có mẫu VSCO2 (creator_v2: python motion/bgm/fetch_samples.py) -- dùng engine tổng hợp",
+                  flush=True)
+        print(f"    nhạc tự tạo: {mood} seed '{seed}' ({seconds:.0f}s, {eng}) -> {name}", flush=True)
+        tmp = dst.with_name(dst.stem + ".part.wav")
+        gen.write_wav(tmp, gen.generate(mood, seconds, seed, engine=eng))
+        tmp.replace(dst)
+        meta.write_text(json.dumps({"mood": mood, "seed": seed, "engine": eng, "seconds": seconds, "series": series},
+                                   ensure_ascii=False), encoding="utf-8")
+    return f"{GEN_REL}/{name}"
+
+
+def gen_pool(row: dict, root: Path = ROOT) -> list[str]:
+    """Pool nhạc tự tạo của video; giữ trong sổ (source "gen"), file thiếu (cache bị dọn) thì sinh lại đúng như cũ."""
+    rid, series = row["id"], row["series"]
+    if series not in GEN_MOODS:
+        raise SystemExit(f"hf_music: bgm_source gen chỉ cho BUD/FS (kênh {series})")
+    d = ledger()
+    pool = [gen_track(series, rid, i, root=root) for i in range(GEN_TRACKS)]
+    me = d.get(rid) or {}
+    if me.get("source") != "gen" or me.get("pool") != pool:
+        d[rid] = {"series": series, "day": row.get("day") or date.today().isoformat(), "pool": pool, "used": [],
+                  "source": "gen", "moods": [GEN_MOODS[series][i % len(GEN_MOODS[series])] for i in range(GEN_TRACKS)],
+                  "engines": [gen_engine(p, root) for p in pool]}
+        _save(d)
+    return pool
+
+
+def gen_engine(name: str, root: Path | None = None) -> str | None:
+    """Engine của bài tự tạo: .gen.json nếu cache còn, không thì đọc từ tên file (`_orch_` / `_synth_`)."""
+    meta = (root or ROOT) / GEN_REL / (Path(name).stem + ".gen.json")
+    if meta.exists():
+        return json.loads(meta.read_text(encoding="utf-8")).get("engine")
+    m = re.search(r"_(orch|synth)_[0-9a-f]{10}$", Path(name).stem)
+    return m.group(1) if m else None
+
+
+def gen_credit(names: list[str], root: Path | None = None) -> str:
+    """Có bài nào phối bằng mẫu VSCO2 (engine orch) -> ghi kèm mẫu; chỉ engine tổng hợp -> "tự tạo"."""
+    engines = {gen_engine(n, root) for n in names}
+    return GEN_CREDIT if "orch" in engines else GEN_CREDIT_SYNTH
+
+
 def title(name: str) -> str:
     """Tên gốc để ghi nguồn; KeyError = bài chưa có trong danh mục -> không đăng thiếu ghi nguồn."""
     return TITLES[Path(name).name]
@@ -95,9 +179,16 @@ def credit(names: list[str]) -> str:
     names = [n for n in names if not is_procedural(n)]
     if not names:          # chỉ có lớp tự tổng hợp -> không có bài nào để ghi nguồn
         return ""
-    tracks = ", ".join(f'"{title(n)}"' for n in dict.fromkeys(Path(n).name for n in names))
-    return (f"Nhạc nền: {tracks} by Kevin MacLeod (incompetech.com), "
-            "licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)")
+    gen = [n for n in names if is_generated(n)]
+    names = [n for n in names if not is_generated(n)]
+    out = []
+    if names:
+        tracks = ", ".join(f'"{title(n)}"' for n in dict.fromkeys(Path(n).name for n in names))
+        out.append(f"Nhạc nền: {tracks} by Kevin MacLeod (incompetech.com), "
+                   "licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)")
+    if gen:
+        out.append(gen_credit(gen))
+    return "\n".join(out)
 
 
 def ledger() -> dict:
@@ -123,9 +214,13 @@ def neighbors(d: dict, rid: str, series: str, day: str, n: int = WINDOW) -> list
 
 def pool_for(row: dict, root: Path = ROOT) -> list[str]:
     """Thứ tự bài ("bgm/x.mp3") cho video dài `row`; chọn một lần rồi giữ trong sổ."""
+    if row.get("bgm_source"):
+        if row["bgm_source"] != "gen":
+            raise SystemExit(f"hf_music: bgm_source '{row['bgm_source']}' không có (dùng gen)")
+        return gen_pool(row, root)
     rid, series = row["id"], row["series"]
     d = ledger()
-    if rid in d and d[rid].get("pool"):
+    if rid in d and d[rid].get("pool") and d[rid].get("source") != "gen":   # bỏ gen thì chọn lại kho incompetech
         return d[rid]["pool"]
     # Plan Long đang giữ (hold, chưa hẹn ngày): lấy hôm nay làm mốc tìm video lân cận
     day = row.get("day") or date.today().isoformat()

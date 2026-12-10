@@ -460,7 +460,7 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
                     ln["media"] = {"query": ""}
             mixed = cdir / "mix.wav"
             sound_spec = row.get("sound") or {}
-            if row.get("ambience") or row.get("beats"):
+            if row.get("ambience") or row.get("beats") or row.get("sfx_source"):
                 import hf_ambience  # noqa: PLC0415
                 sound_spec = hf_ambience.sound_spec(row)
             hf_foley.mix_long(glines, row["series"], wav, PROJECT_ROOT / bgm if bgm else None, total, sound_spec,
@@ -468,6 +468,7 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
                               pool=long_pool(row))
             mix_log(f"{rid}: trộn xong | RAM trống {mix_fmt_gb(mix_available_gb())}")
             used = note_bgm(row, mixed)
+            sfx_ids = hf_foley.sfx_used(mixed, sound_spec)
             tmp = mp4.with_name(f"{rid}.remix.mp4")
             HB.mux_audio(silent, mixed, tmp, duration=total, loudness=HB.LOUD_TARGET["long"])
             tmp.replace(mp4)
@@ -475,6 +476,10 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
             if rj.exists():
                 meta = json.loads(rj.read_text(encoding="utf-8"))
                 meta.update(bgm=str(PROJECT_ROOT / bgm) if bgm else "", bgm_used=used)
+                if sfx_ids:                          # bed thư viện SFX chung đã phát (ghi công mô tả)
+                    meta["sfx_used"] = sfx_ids
+                else:                                # tắt khoá / rơi về tổng hợp: bỏ ghi công cũ (plan cũ: no-op)
+                    meta.pop("sfx_used", None)
                 rj.write_text(json.dumps(meta, ensure_ascii=False) + "\n", encoding="utf-8")
     except FinalMixLockTimeout as exc:
         return False, str(exc)
@@ -947,7 +952,7 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
             print(f"    !! sơ đồ: {w}", flush=True)
         for w in retention_warnings:
             print(f"    !! giữ chân: {w}", flush=True)
-    if row.get("lane") == "long" and (row.get("ambience") or row.get("beats")):
+    if row.get("lane") == "long" and (row.get("ambience") or row.get("beats") or row.get("sfx_source") or row.get("bgm_source")):
         import hf_ambience  # noqa: PLC0415
         if (amb_bad := hf_ambience.issues(row)):
             return False, "lỗi ambience/beats: " + " | ".join(amb_bad[:3])
@@ -2536,13 +2541,14 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
                 if str(ln["sentence_id"]) in (row.get("media") or {}):
                     ln["media"] = {"query": ""}
             sound_spec = row.get("sound") or {}
-            if row.get("ambience") or row.get("beats"):
+            if row.get("ambience") or row.get("beats") or row.get("sfx_source"):
                 import hf_ambience  # noqa: PLC0415
                 sound_spec = hf_ambience.sound_spec(row)
             hf_foley.mix_long(glines, row["series"], wav, PROJECT_ROOT / bgm if bgm else None, total, sound_spec,
                               set(silence), mixed, seed=hashlib.sha1(rid.encode()).digest()[0], pool=long_pool(row))
             mix_log(f"{rid}: trộn xong | RAM trống {mix_fmt_gb(mix_available_gb())}")
             used = note_bgm(row, mixed)
+            sfx_ids = hf_foley.sfx_used(mixed, sound_spec)
             # Tên tạm. File dở (đĩa đầy, thiếu moov) không bao giờ mang tên .mp4 thật.
             part = out_dir / f"{rid}.part.mp4"
             HB.mux_audio(silent, mixed, part, duration=total, loudness=HB.LOUD_TARGET["long"])
@@ -2557,7 +2563,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
             (out_dir / f"{rid}.render.json").write_text(json.dumps(
                 {"ok": True, "output": str(final_mp4), "duration_s": total, "style": row["style"], "chapters": len(spans),
                  "media_credits": list(dict.fromkeys(c for c in credits if c)), "bgm": str(PROJECT_ROOT / bgm) if bgm else "",
-                 "bgm_used": used, "sound": "foley-v1",
+                 "bgm_used": used, "sound": "foley-v1", **({"sfx_used": sfx_ids} if sfx_ids else {}),
                  **({"media_evidence": dedupe_evidence(evidence)} if evidence else {})}, ensure_ascii=False) + "\n", encoding="utf-8")
     except FinalMixLockTimeout as exc:
         return False, str(exc)

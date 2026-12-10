@@ -55,7 +55,11 @@ def music_line(row: dict) -> str:
     # Nền nhạc theo chương phát nhiều bài -> ghi nguồn ĐỦ mọi bài đã vang lên (bgm_used, từ 04/10/2026).
     used = meta.get("bgm_used") or [meta.get("bgm") or row.get("bgm", "")]
     import hf_music
-    return hf_music.credit(used)  # KeyError = track chưa có trong danh mục ghi nguồn -> dừng, không đăng thiếu
+    line = hf_music.credit(used)  # KeyError = track chưa có trong danh mục ghi nguồn -> dừng, không đăng thiếu
+    if meta.get("sfx_used"):      # plan "sfx_source": "ytal": nền tiếng thật từ thư viện SFX chung
+        import hf_ambience
+        line = "\n".join(x for x in [line, *hf_ambience.ytal_credit_lines(meta["sfx_used"])] if x)
+    return line
 
 
 def ts(sec: float) -> str:

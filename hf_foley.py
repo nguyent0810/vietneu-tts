@@ -664,10 +664,11 @@ def mix_long(lines: list[dict], series: str, voice_wav: Path, bgm: Path | None, 
             drone *= _db(L_v - float(spec.get("drone_gap", 24)) - lufs(drone[: int(end * SR)]))
 
     # Không khí nơi chốn theo khoảng câu / chương.
+    sfx_ids: list[str] = []      # bed thư viện chung đã phát (chỉ khi spec "sfx_source": "ytal")
     if spec.get("ambience"):
         import hf_ambience  # noqa: PLC0415
         amb_layer, _ = hf_ambience.layer(lines, spec, v, L_v, duration, seed=seed,
-                                         music_gap=float(spec.get("music_gap", 15)))
+                                         music_gap=float(spec.get("music_gap", 15)), used_ids=sfx_ids)
     else:
         amb = np.zeros(N)
         for a in spec.get("amb") or []:
@@ -703,4 +704,19 @@ def mix_long(lines: list[dict], series: str, voice_wav: Path, bgm: Path | None, 
 
     out /= max(1.0, np.abs(out).max() / .98)
     sf.write(out_wav, out.astype("float32"), SR, subtype="PCM_24")
+    if spec.get("sfx_source"):
+        write_sfx_used(out_wav, sfx_ids)
     return out_wav
+
+
+def write_sfx_used(out_wav: Path, ids: list[str]) -> None:
+    """`out_wav`.sfx.json: id bed thư viện SFX chung đã phát (ghi công mô tả). Chỉ ghi khi plan bật sfx_source."""
+    out_wav.with_suffix(".sfx.json").write_text(json.dumps(list(dict.fromkeys(ids))), encoding="utf-8")
+
+
+def sfx_used(out_wav: Path, spec: dict) -> list[str]:
+    """Đọc lại `write_sfx_used`; plan không bật sfx_source -> [] (bỏ qua file cũ còn sót)."""
+    side = out_wav.with_suffix(".sfx.json")
+    if not spec.get("sfx_source") or not side.exists():
+        return []
+    return json.loads(side.read_text(encoding="utf-8"))
