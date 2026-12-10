@@ -72,7 +72,7 @@ python3 tools/flow/flowloop.py --video --queue "$FLOW_LIB/clips_queue_$(date +%F
 python3 tools/flow/flowloop.py --probe                                     # chẩn đoán trang
 ```
 
-Cron mỗi sáng (chỉ clip):
+Cron mỗi sáng (chỉ clip; máy Mac chính của FS/BUD/VSD không dùng cron, Lead chạy tay hoặc vòng nền trong phiên):
 
 ```
 30 7 * * * FLOW_PROJECT_URL="https://flow.google.com/project/<id>" /path/to/repo/tools/flow/daily_clips.sh
@@ -92,10 +92,12 @@ python library/tools/assets.py check
 
 Dùng đúng cách khai báo AI/nhãn của kênh mình; không cắt, che hay xoá watermark.
 
+**Ngoại lệ FS/BUD/VSD (PO quyết 10/12/2026):** ảnh Flow cho ba kênh này được cắt bỏ dấu sao ở góc như trước (lấy 91% bề ngang ở khung 16:9 rồi đưa về 1920×1080), sau khi PO đã được báo rủi ro điều khoản. Vẫn khai báo nội dung AI theo luật YouTube. Ảnh nhập vào kho `chung` để kênh khác dùng thì nhập bản GỐC còn watermark; bản đã cắt chỉ lưu trong phạm vi kênh (`--pham-vi bud|fs|vsd`).
+
 ## 7. Luật cứng
 
 - Gặp captcha, "unusual activity", hạn mức/quota, "failed", yêu cầu đăng nhập lại: **dừng ngay**, ghi `status.txt`, chụp màn hình. Không giải captcha, không thử lại, không đổi mô hình, không đổi tài khoản. Công cụ cố ý không có tuỳ chọn nào để tắt các điểm dừng này.
-- Không xoá hay che watermark.
+- Không xoá hay che watermark (trừ ngoại lệ FS/BUD/VSD ở mục 6).
 - Không đụng vào file profile Chrome của chủ máy (cookie, Login Data, thư mục User Data). Công cụ chỉ điều khiển qua extension.
 - Sau khi chạy, công cụ trả về tab người dùng đang mở trước đó (best effort). Đừng thao tác tay trong Chrome khi lô đang chạy.
 - Không ghi URL project, đường dẫn thư mục home, tên máy, IP hay khoá vào repo, issue hay PR.
