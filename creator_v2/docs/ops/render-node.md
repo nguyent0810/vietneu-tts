@@ -45,3 +45,5 @@ Render nền dài thì chạy bằng `nohup ... &` trên máy phụ và theo dõ
 - `render ch01` (162,5 s video): 877 s, tức khoảng 5,4 s dựng cho 1 s video (máy chính đã dựng cùng chương trong 771 s, 4,7 s/s). Trong lúc dựng tải máy lên đến 50, phải để máy rảnh việc khác.
 - Ước một Long CK khoảng 24 phút video: khoảng 2,2 giờ render + 10 phút html + bước `final`, tổng khoảng 2,5 giờ.
 - Đối chiếu: chương dựng trên máy phụ cùng thời lượng (162,5 s, 4.875 khung), cùng khoá `silent.key` với bản máy chính, 6 khung cùng mốc giống nhau bằng mắt (chữ có dấu hiển thị đúng).
+
+Máy phụ dùng chung cho mọi kênh (hàng đợi `tools/node/node.py`): xem `docs/ops/may-phu.md` ở gốc repo.
