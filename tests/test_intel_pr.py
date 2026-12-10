@@ -480,3 +480,34 @@ def test_agent_pack_lands_in_docs_intel_agent(env):
     files = git("ls-tree", "-r", "--name-only", pr.BRANCH, cwd=env["origin"]).split()
     assert {"docs/intel/agent/fs.json", "docs/intel/agent/fs.md"} <= set(files)
     assert "RIENGTU-agent" not in git("log", "-p", pr.BRANCH, cwd=env["origin"])
+
+
+def _raise_shallow_info(monkeypatch):
+    """git 2.43 (Oracle 08–09/12): fetch --shallow-exclude của nhánh đã merge báo "error processing shallow info"."""
+    orig = pr.Git.__call__
+
+    def fake(self, *args, **kw):
+        if args and args[0] == "fetch" and any(str(a).startswith("--shallow-exclude") for a in args):
+            raise pr.PrError("git fetch lỗi (128): fatal: error processing shallow info: 4")
+        return orig(self, *args, **kw)
+    monkeypatch.setattr(pr.Git, "__call__", fake)
+
+
+def test_shallow_info_error_on_merged_branch_is_treated_as_merged(env, monkeypatch):
+    write_day(env["home"], "2026-12-01")
+    assert run(env, "2026-12-02") == 0
+    simulate_merge(env)                     # nhánh intel/daily còn trên remote nhưng đã nằm trong main
+    _raise_shallow_info(monkeypatch)
+    write_day(env["home"], "2026-12-02")
+    logs = []
+    assert run(env, "2026-12-03", logs) == 0, logs   # không dừng 2 ngày như 08–09/12
+    assert env["gh"].pulls[-1]["title"] == "intel: báo cáo ngày 2026-12-02"
+    assert branch_log(env["origin"]) == ["intel: báo cáo 2026-12-02"]
+
+
+def test_shallow_info_error_on_unmerged_branch_still_fails(env, monkeypatch):
+    write_day(env["home"], "2026-12-01")
+    assert run(env, "2026-12-02") == 0      # nhánh có commit chưa merge
+    _raise_shallow_info(monkeypatch)
+    write_day(env["home"], "2026-12-02")
+    assert run(env, "2026-12-03") != 0      # không đoán là đã merge -> dừng, không ghi đè

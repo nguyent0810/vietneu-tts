@@ -182,13 +182,16 @@ class Git:
             path.unlink()
         self._askdir.rmdir()
 
-    def __call__(self, *args: str, input: bytes | None = None, env: dict | None = None, check: bool = True) -> str:
+    def __call__(self, *args: str, input: bytes | None = None, env: dict | None = None, check: bool = True,
+                 rc: bool = False):
         cmd = ["git", "-c", "credential.helper=", "-c", "core.askPass=" + self.env["GIT_ASKPASS"],
                "--git-dir", str(self.dir), *args]
         proc = subprocess.run(cmd, input=input, capture_output=True, env={**self.env, **(env or {})}, timeout=600)
         if check and proc.returncode != 0:
             err = proc.stderr.decode("utf-8", "replace").strip()
             raise PrError(self.clean(f"git {args[0]} lỗi ({proc.returncode}): {err}"))
+        if rc:
+            return proc.returncode
         return proc.stdout.decode("utf-8", "replace")
 
     def setup(self) -> None:
@@ -219,11 +222,38 @@ class Git:
                 self("fetch", "-q", "--no-tags", f"--shallow-exclude=refs/heads/{BASE}", "--filter=blob:none",
                      "origin", refspecs[1])
             except PrError as exc:
-                if "no commits selected" not in str(exc):
+                text = str(exc)
+                if "no commits selected" in text:
+                    # Mọi commit của nhánh đã nằm trong main (PR cũ đã merge): không có gì để kiểm.
+                    self("update-ref", "-d", f"refs/remotes/origin/{BRANCH}", check=False)
+                elif "shallow info" in text and self._merged_into_base(refspecs):
+                    # git 2.43 trên Oracle báo "error processing shallow info" thay vì "no commits selected" khi nhánh
+                    # đã merge (08–09/12 bot dừng 2 ngày). Chỉ coi là đã merge khi kiểm thật bằng merge-base.
+                    self("update-ref", "-d", f"refs/remotes/origin/{BRANCH}", check=False)
+                else:
                     raise
-                # Mọi commit của nhánh đã nằm trong main (PR cũ đã merge): không có gì để kiểm.
-                self("update-ref", "-d", f"refs/remotes/origin/{BRANCH}", check=False)
         return branch_sha
+
+    def _merged_into_base(self, refspecs: list[str], depth: int = 300) -> bool:
+        """Đỉnh nhánh PR có nằm trong main không? Kiểm trong một repo trần TẠM, mới tinh (không mang file shallow cũ, nơi
+        git 2.43/2.56 báo "error processing shallow info"): fetch `--depth` cả main lẫn nhánh rồi `merge-base --is-ancestor`.
+        Không chắc (lỗi fetch, lịch sử sâu hơn `depth`) -> False để người gọi dừng, không đoán. Repo tạm dời vào prwork/old."""
+        tmp = Path(tempfile.mkdtemp(prefix="merged_", dir=str(self.dir.parent)))
+        base = ["git", "-c", "credential.helper=", "-c", "core.askPass=" + self.env["GIT_ASKPASS"], "--git-dir", str(tmp)]
+
+        def git(*args: str) -> int:
+            proc = subprocess.run([*base, *args], capture_output=True, env=self.env, timeout=600)
+            return proc.returncode
+        try:
+            if subprocess.run(["git", "init", "-q", "--bare", str(tmp)], capture_output=True, env=self.env).returncode:
+                return False
+            if git("fetch", "-q", "--no-tags", f"--depth={depth}", "--filter=blob:none", self.settings.remote, *refspecs):
+                return False
+            return git("merge-base", "--is-ancestor", f"refs/remotes/origin/{BRANCH}", f"refs/remotes/origin/{BASE}") == 0
+        finally:
+            old = self.dir.parent / "old"
+            old.mkdir(exist_ok=True)
+            tmp.rename(old / tmp.name)
 
     def branch_commits(self, main_ref: str, branch_ref: str) -> list[dict]:
         """Commit có trên nhánh PR mà không có trên main, mới trước cũ: sha, email tác giả/committer, cha thật, tiêu đề.
