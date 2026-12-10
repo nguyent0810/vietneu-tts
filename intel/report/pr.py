@@ -118,7 +118,8 @@ def _regular(path: Path) -> bool:
 
 
 def scan_outbox(home: Path) -> Outbox:
-    """Chỉ duyệt `outbox/public/daily/YYYY/MM/<ngày>.{md,json}` và `outbox/public/latest/<kênh>.md`.
+    """Chỉ duyệt `outbox/public/daily/YYYY/MM/<ngày>.{md,json}`, `outbox/public/latest/<kênh>.md` và
+    `outbox/public/agent/<kênh>.{md,json}` (đi cùng latest, vào `docs/intel/agent/`).
     `outbox/private/` chỉ được nhìn tên file để ghi "có bản riêng tư: có/không", không bao giờ đọc nội dung."""
     public = home / "outbox" / "public"
     box = Outbox()
@@ -142,6 +143,11 @@ def scan_outbox(home: Path) -> Outbox:
         for path in sorted(latest.glob("*.md")):
             if KENH_RE.match(path.stem) and _regular(path):
                 box.latest.append((path, f"{PREFIX}latest/{path.name}"))
+    agent = public / "agent"                     # gói agent: public/agent/<kênh>.{json,md} -> docs/intel/agent/
+    if agent.is_dir() and not agent.is_symlink():
+        for path in sorted(agent.glob("*")):
+            if path.suffix in (".md", ".json") and KENH_RE.match(path.stem) and _regular(path):
+                box.latest.append((path, f"{PREFIX}agent/{path.name}"))
     private = home / "outbox" / "private"
     if private.is_dir():
         box.private_days = {p.stem for p in private.glob("*.json") if DAY_RE.match(p.stem)}

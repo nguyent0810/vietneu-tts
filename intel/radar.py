@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import config, store
 from . import http as polite
-from .report import daily
+from .report import agent, daily
 from .score import topics
 from .sources import base, calendar, competitors, fixtures, gtrends, news, suggest, wiki, yt_api, yt_rss
 
@@ -32,6 +32,11 @@ def run(ctx: base.Ctx, out_dir: Path | None = None, *, only: set[str] | None = N
     report["results"] = results
     if out_dir is not None:
         report["paths"] = daily.write(report, out_dir)
+        # Gói thống kê gọn cho agent (#642, ticket 181): chỉ đọc DB; hỏng thì báo cáo ngày vẫn còn nguyên.
+        try:
+            report["agent"] = agent.run(ctx.conn, ctx.configs, ctx.now, out_dir, env=ctx.env)
+        except Exception as exc:  # noqa: BLE001
+            report["agent_error"] = f"{type(exc).__name__}: {exc}"
     return report
 
 

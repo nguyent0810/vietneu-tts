@@ -1,4 +1,4 @@
-"""`python -m intel <lệnh>`: selftest | migrate | status | radar | corpus-import | pr | feeds | competitor."""
+"""`python -m intel <lệnh>`: selftest | migrate | status | radar | agent-pack | corpus-import | pr | feeds | competitor."""
 from __future__ import annotations
 
 import argparse
@@ -74,6 +74,10 @@ def _radar(args) -> int:
         print(f"  {kenh}: {len(data['candidates'])} đề ứng viên, {data['blocked']['count']} mục bị chặn, "
               f"{len(data['already_on_channel'])} đề đã có trên kênh")
     print(f"báo cáo {report['date']}: {report['paths']['md']}")
+    if report.get("agent"):
+        print(f"gói agent: {len(report['agent'])} kênh -> {out / 'public' / 'agent'}")
+    if report.get("agent_error"):
+        print(f"cảnh báo: gói agent hỏng ({report['agent_error']})", file=sys.stderr)
     if args.show:
         print(report["markdown"])
     return 0
@@ -168,6 +172,32 @@ def _competitor(args) -> int:
         conn.close()
 
 
+def _agent_pack(args) -> int:
+    """Gói thống kê gọn cho agent (đọc DB, ghi <home>/outbox/{public,private}/agent/). radar cũng gọi sẵn ở cuối."""
+    from .report import agent
+    env = dict(os.environ)
+    if args.home:
+        env["INTEL_HOME"] = str(args.home)
+    try:
+        now = _now(args.now)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    db = args.db or config.db_path(env)
+    if not db.is_file():
+        print(f"chưa có DB: {db}", file=sys.stderr)
+        return 2
+    out = args.out or config.home(env) / "outbox"
+    conn = store.connect_readonly(db)
+    try:
+        written = agent.run(conn, config.load_all(), now, out, env=env)
+    finally:
+        conn.close()
+    for kenh, paths in written.items():
+        print(f"  {kenh}: {paths['json']} ({paths['json'].stat().st_size} byte), {paths['md']}")
+    return 0
+
+
 def _feeds(args) -> int:
     from .report import feeds
     env = dict(os.environ)
@@ -210,6 +240,11 @@ def main(argv: list[str] | None = None) -> int:
     radar_cmd.add_argument("--now", default=None, help="thời điểm ISO-8601 có múi giờ (mặc định: bây giờ, hoặc mốc của fixture)")
     radar_cmd.add_argument("--only", default=None, help="chỉ chạy các nguồn này, cách nhau dấu phẩy")
     radar_cmd.add_argument("--print", action="store_true", dest="show", help="in báo cáo markdown ra màn hình")
+    agent_cmd = sub.add_parser("agent-pack", help="gói thống kê gọn cho agent (≤ 3 KB/kênh); radar đã tự chạy ở cuối")
+    agent_cmd.add_argument("--home", type=Path, default=None, help="mặc định $INTEL_HOME")
+    agent_cmd.add_argument("--db", type=Path, default=None, help="mặc định <home>/db/intel.sqlite")
+    agent_cmd.add_argument("--out", type=Path, default=None, help="mặc định <home>/outbox")
+    agent_cmd.add_argument("--now", default=None, help="thời điểm ISO-8601 có múi giờ (mặc định: bây giờ)")
     corpus_cmd = sub.add_parser("corpus-import", help="nạp tiêu đề video của kênh mình (file kiểu hf_novelty) để chống trùng")
     corpus_cmd.add_argument("--db", type=Path, default=None)
     corpus_cmd.add_argument("--kenh", required=True)
@@ -260,6 +295,8 @@ def main(argv: list[str] | None = None) -> int:
         return _radar(args)
     if args.cmd == "feeds":
         return _feeds(args)
+    if args.cmd == "agent-pack":
+        return _agent_pack(args)
     if args.cmd == "pr":
         from .report import pr
         try:
