@@ -10,10 +10,14 @@ Giấy phép (kiểm 06/10/2026):
 - Pexels: dùng tự do, không bắt buộc ghi công -- vẫn ghi "Video: Pexels — <tác giả>". https://www.pexels.com/license/
 - Coverr: dùng thương mại được; API BẮT BUỘC ghi công Coverr -> "Video: Coverr — <tiêu đề>". Bỏ clip
   is_ai_generated (tránh nhãn nội dung AI) và is_premium. Gói Demo: 50 lần gọi/giờ -> cache index.
+- local:<đường dẫn>: file video có sẵn trên đĩa (vd. mp4 Google Flow/Veo, 16:9 hoặc 9:16, có thể có tiếng). Đường dẫn
+  tuyệt đối hoặc tính từ gốc creator_v2; không gọi mạng; khóa cache = băm nội dung file (đổi file -> cắt lại).
+  Ghi công mặc định "Video AI (Veo)"; cảnh có thể đặt "credit" để thay.
 Key: Pexels đọc như motion/long/pexels.py; Coverr: COVERR_API_KEY trong môi trường hoặc ../.local.env (tên bắt đầu COVERR).
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -29,13 +33,40 @@ CLIPS = ROOT / "motion" / "hf" / "assets" / "clips"        # gitignore (motion/h
 INDEX = CLIPS / "index.json"
 KEY_FILES = (ROOT.parent / ".local.env",)
 PROVIDERS = ("pexels", "coverr")
+LOCAL_CREDIT = "Video AI (Veo)"
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def local_path(cid: str) -> Path:
+    """Đường dẫn file của clip local: tuyệt đối, hoặc tính từ gốc creator_v2."""
+    p = Path(cid)
+    return p if p.is_absolute() else ROOT / p
+
+
+def check_local(ref: str) -> str | None:
+    """Thông báo lỗi tiếng Việt nếu clip local:<path> không dùng được; None nếu ổn."""
+    f = local_path(parse(ref)[1])
+    if not f.is_file():
+        return f"clip {ref!r}: không thấy file {f}"
+    return None
+
+
+def _file_key(f: Path) -> str:
+    h = hashlib.sha1()
+    with open(f, "rb") as fh:
+        for ch in iter(lambda: fh.read(1 << 20), b""):
+            h.update(ch)
+    return h.hexdigest()[:16]
 
 
 def parse(ref: str) -> tuple[str, str]:
     prov, _, cid = str(ref).partition(":")
+    if prov == "local":
+        if not cid.strip():
+            raise ValueError(f"clip lạ {ref!r} (dạng local:<đường dẫn file>)")
+        return prov, cid.strip()
     if prov not in PROVIDERS or not _ID.match(cid):
-        raise ValueError(f"clip lạ {ref!r} (dạng pexels:<id> hoặc coverr:<id>)")
+        raise ValueError(f"clip lạ {ref!r} (dạng pexels:<id>, coverr:<id> hoặc local:<đường dẫn>)")
     return prov, cid
 
 
@@ -197,16 +228,22 @@ def pick_file(files: list[dict], need: int, ref: str = "") -> dict:
     return best
 
 
-def ensure(ref: str, ffmpeg: str = "ffmpeg", slot: dict | None = None) -> dict:
+def ensure(ref: str, ffmpeg: str = "ffmpeg", slot: dict | None = None, credit_text: str | None = None) -> dict:
     """Clip đã cắt sẵn (tải + cắt nếu chưa có). Trả {src (đường dẫn trong project HyperFrames), dur, credit}.
     slot (Short phối, 12/10/2026): {"name", "box": (x, y, w, h)} -- ô clip sẽ hiện (toàn khung hoặc cửa sổ của look).
     motion/mediafit.py quyết định phủ kín hay đặt trọn hình trên nền nhoè theo TỈ LỆ NGUỒN so với ô; kết quả nằm đúng
     vị trí ô trên khung 1080x1920 (file <id>.<name>.mp4). Không có slot -> cắt giữa 1080x1920 như cũ."""
     import httpx
     prov, cid = parse(ref)
+    local = None
+    if prov == "local":
+        local = local_path(cid)
+        if not local.is_file():
+            raise SystemExit(f"{ref}: không thấy file {local}")
+        cid = _file_key(local)
     dst = CLIPS / (f"{prov}-{cid}.{slot['name']}.mp4" if slot else f"{prov}-{cid}.mp4")
     idx = _index()
-    c = idx.get(ref)
+    c = idx.get(ref) if local is None else {"ref": ref, "author": "", "title": ""}
     if c is None:
         if prov == "pexels":
             r = httpx.get(f"https://api.pexels.com/videos/videos/{cid}", headers=_pexels_h(), timeout=30)
@@ -230,7 +267,8 @@ def ensure(ref: str, ffmpeg: str = "ffmpeg", slot: dict | None = None) -> dict:
         if not bak.exists():
             shutil.copy2(dst, bak)
         transcode(ffmpeg, bak, dst)
-    if not dst.exists():
+    raw = local
+    if not dst.exists() and local is None:
         # toàn khung cần cạnh ngắn 1080; ô cửa sổ cần cạnh ngắn của ô (tối đa 1080)
         need = min(1080, min(slot["box"][2], slot["box"][3])) if slot else 1080
         f0 = pick_file(c["files"], need, ref)
@@ -241,6 +279,8 @@ def ensure(ref: str, ffmpeg: str = "ffmpeg", slot: dict | None = None) -> dict:
             with open(raw, "wb") as fh:
                 for ch in r.iter_bytes():
                     fh.write(ch)
+    if not dst.exists():
+        CLIPS.mkdir(parents=True, exist_ok=True)
         try:
             if slot:
                 sys.path.insert(0, str(ROOT / "motion"))
@@ -255,12 +295,13 @@ def ensure(ref: str, ffmpeg: str = "ffmpeg", slot: dict | None = None) -> dict:
             else:
                 transcode(ffmpeg, raw, dst)
         finally:
-            raw.unlink(missing_ok=True)
+            if local is None:
+                raw.unlink(missing_ok=True)
     pr = subprocess.run([ffprobe_for(ffmpeg), "-v", "error", "-show_entries", "format=duration",
                          "-of", "csv=p=0", str(dst)], capture_output=True, text=True)
     if pr.returncode != 0 or not pr.stdout.strip():
         raise SystemExit(f"{ref}: ffprobe không đọc được {dst.name}: {pr.stderr[-300:]}")
-    return {"src": f"assets/clips/{dst.name}", "dur": float(pr.stdout.strip()), "credit": credit(c)}
+    return {"src": f"assets/clips/{dst.name}", "dur": float(pr.stdout.strip()), "credit": credit_text or (LOCAL_CREDIT if local is not None else credit(c))}
 
 
 def sheet(cands: list[dict], path: Path) -> None:
