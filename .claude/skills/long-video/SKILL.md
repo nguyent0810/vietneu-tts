@@ -34,6 +34,11 @@ Code trong repo: `hf_batch_render.py`, `tools/long/`, `tools/publish/upload_long
 thêm visual `{"type": "studio", "device": ...}` (18 thiết bị khổ ngang). Xem skill `shorts-studio` -> `references/long.md`.
 
 ## 1. Chủ đề + nghiên cứu
+- **Bắt đầu từ báo cáo intel (Oracle, 10/12/2026)**: merge PR `intel/daily` trước, rồi đọc `docs/intel/latest/<kênh>.md`
+  ("Đề nóng" có cột #, "Đã có trên kênh", lịch 21 ngày) và mục "Đối thủ: 10 video bứt phá nhất 72 giờ" trong
+  `docs/intel/daily/<YYYY>/<MM>/<YYYY-MM-DD>.md`. Thumbnail/tiêu đề đối thủ: FreshRSS, feed "Đối thủ <KÊNH> — 7 ngày"
+  (thẻ `[×r]` = số lần vượt trung vị kênh đó). Đề chọn ngoài báo cáo vẫn được, nhưng `bằng chứng cầu` (long-script §1
+  bước 3) phải ghi nguồn: `intel <YYYY-MM-DD> <kênh> đề#<n>` hoặc video đối thủ `<video_id> ×r`.
 - **Chủ đề "neo" (06/10/2026)**: `python hf_trends.py bud fs` -> `briefs/<kênh>_trends.md` (Long đối thủ xếp theo view/ngày +
   gợi ý tìm kiếm cho nhân vật, địa danh, phim khán giả đã biết). Bài học CL: "Bến Thượng Hải ngoài đời thật" gấp 5 lần Long thường.
   Tránh mảng drama tin tức, tiên tri, hứa tiền bạc dù view cao: không hợp hồn kênh.

@@ -38,7 +38,8 @@ Mở bằng hình (PO15/11) giữ ở long-video §4: 10 giây đầu clip/pano/
    Long mới ghi thêm 5 dòng trong `output/cl_staging/long/research/<id>/plan.md` (#672), mỗi dòng không rỗng:
    `dạng:` (kể chuyện / giải thích / tra cứu / nghe nền / tin tức), `khuôn:` (khuôn tiêu đề-nội dung, có thể kèm mã thử
    `H<số>`), `cụm cầu:` (cụm đề có người xem sẵn), `lăng kính:` (một câu: vì sao người Việt bình thường bấm vào),
-   `bằng chứng cầu:` (video công khai cùng khuôn; không có thì ghi "không có" và coi là cược). Hoặc khoá
+   `bằng chứng cầu:` (video công khai cùng khuôn; ưu tiên dẫn báo cáo intel `intel <YYYY-MM-DD> <kênh> đề#<n>` hoặc
+   video đối thủ bứt phá `<video_id> ×r` (feed FreshRSS / `docs/intel/daily/…`, long-video §1); không có thì ghi "không có" và coi là cược). Hoặc khoá
    `"plan_fields": {"dang","khuon","cum_cau","lang_kinh","bang_chung_cau"}` trên phần tử plan JSON. Thiếu thì
    `hf_batch_render.py` không render (`tools/ops/plan_fields.py <id>` để tự kiểm; `--skip-plan-fields "<lý do>"` chỉ khi PO cho).
    *Cổng*: người dùng đã duyệt plan. Chưa duyệt thì dừng, không viết `say()`.
