@@ -26,6 +26,8 @@ case "$STUB_FLOW" in
   ok) touch "$out/clip_01_1_1080p.mp4"; echo "saved";;
   lowbanner) echo "You're running low on Google Flow credits"; touch "$out/clip_01_1_1080p.mp4";;
   credit) echo "Not enough credits to generate"; exit 1;;
+  limit75) echo "Flow: usage limit"; exit 75;;
+  limitmissing) echo "LIMIT_MISSING: clip_01"; exit 1;;
   unusual) echo "We noticed unusual activity"; exit 1;;
   *) echo "Flow: video failed"; exit 1;;
 esac
@@ -249,3 +251,17 @@ def test_clip_tao_xong_co_src_json_bam_file(tmp_path):
     assert meta["sha256"] == hashlib.sha256((m / "fs_a/clip_01.mp4").read_bytes()).hexdigest()
     assert meta["ref_sha256"] == hashlib.sha256((m / "fs_a/ai_001.png").read_bytes()).hexdigest()
     assert ledger(env)["gemini_clip:fs"]["used"] == 1
+
+
+@pytest.mark.parametrize("stub", ["limit75", "limitmissing"])
+def test_flow_exit_75_hoac_limit_missing_la_het_luot(tmp_path, stub):
+    """creator_v2 #639: webauto flow thoát 75 / in LIMIT_MISSING -> flow_one trả 7 (hết lượt), chuyển nguồn sớm."""
+    env, m = setup(tmp_path)
+    r = run(env, STUB_FLOW=stub, STUB_GROK="ok")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "các clip sau bỏ Flow" in r.stdout and calls(env) == 2
+    assert (m / "k1/clip_01.mp4").exists() and (m / "k2/clip_01.mp4").exists()
+    (tmp_path / "b").mkdir()
+    env2, _ = setup(tmp_path / "b", ("k1",))   # ENGINE=flow, plan chưa cân lại: hết lượt -> DỪNG exit 4 như hết credit
+    r = run(env2, ENGINE="flow", STUB_FLOW=stub)
+    assert r.returncode == 4 and "hết credit" in r.stdout

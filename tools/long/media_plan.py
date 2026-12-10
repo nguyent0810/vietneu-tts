@@ -5,6 +5,7 @@ Nguyên tắc: câu chỉ nhận ẢNH VẼ RIÊNG CHO NÓ (prompt.md ghi `## ai
 không mượn ảnh "ít dùng nhất" của câu khác (nguồn ảnh lạc nghĩa + ảnh gần giống liền kề lô D25).
 
     .venv/bin/python tools/long/media_plan.py check L_fs_d25_c27thin          # 0 = sẵn sàng render
+        # gồm cổng clip tối CLIP_TOI (tools/long/dark_clips.py; miễn bằng plan "dark_ok": [{"line": N, "why": "..."}])
     .venv/bin/python tools/long/media_plan.py relink L_fs_d25_p1988 [--write]   # media trỏ sai thư mục -> ai_media/<key>/
     .venv/bin/python tools/long/media_plan.py clean L_fs_d25_c27thin [--write]  # bỏ visual rác (visual_vun)
     .venv/bin/python tools/long/media_plan.py mix   L_fs_d25_c27thin [--write]  # cảnh dữ liệu, Pexels, chữ khoá
@@ -3164,11 +3165,34 @@ def opening_repeat_problems(pid: str, row: dict) -> list[str]:
     return [msg] if msg else []
 
 
+def _clip_file(spec: dict) -> Path | None:
+    """File clip trên đĩa cho cổng clip tối (không mạng, không tải): local / Pexels đã đóng băng / pdvideo đã cache."""
+    p = media_file(spec, upscaled=False)
+    if p is None and spec.get("path") and spec.get("provider") != "pexels":
+        f = Path(str(spec["path"]))
+        f = f if f.is_absolute() else ROOT / f
+        p = f if f.is_file() else None
+    return p
+
+
+def dark_clip_problems(row: dict) -> tuple[list[str], list[str]]:
+    """Cổng clip tối (học creator_v2 #685): (lỗi CLIP_TOI chặn render, ghi chú). Lỗi đo ffmpeg đã được bỏ qua bên trong;
+    lỗi bất ngờ khác (plan sai kiểu) thì CHẶN (fail-closed), không lặng lẽ tắt cổng."""
+    from tools.long import dark_clips as DC
+    try:
+        return DC.check(row, _clip_file, ROOT / "chunks_cache" / "dark_clips.json")
+    except Exception as e:  # noqa: BLE001
+        return [f"CLIP_TOI_LOI: cổng clip tối không chạy được ({type(e).__name__}: {e}) -> sửa plan rồi check lại"], []
+
+
 def cmd_check(pid: str, write: bool) -> int:
     _, row = load(pid)
-    bad = problems(pid, row) + opening_repeat_problems(pid, row)
+    dark, dark_notes = dark_clip_problems(row)
+    bad = problems(pid, row) + opening_repeat_problems(pid, row) + dark
     for x in bad:
         print(f"  !! {x}")
+    for x in dark_notes:
+        print(f"  {x}")
     try:   # PR1: chỉ IN bảng vai (cảnh báo), không chặn; lỗi shotlist không làm hỏng check.
         from tools.long import shotlist as S
         sl = load_shotlist(pid) or _shotlist(pid, row)

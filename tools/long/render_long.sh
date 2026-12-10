@@ -4,6 +4,8 @@
 # Mỗi id: kiểm đĩa -> media_plan.py check (lỗi thì DỪNG id đó) -> render -> mặc định lỗi là DỪNG (không vá, không
 # render lại); chỉ lỗi thoáng qua (TTS, Chromium/ffmpeg của chương, nối chương, mạng Pexels) được render lại đúng 1 lần
 # -> tools/long/qa_gate.py (khung trống + tờ khung 15 s). Duyệt QA (--approve) và đăng do Lead làm tay.
+# -> tools/long/qa_final.py (đen/lặng/độ to; tay: .venv/bin/python tools/long/qa_final.py <id>; lỗi = cảnh báo, mã thoát 1).
+# Cổng clip tối CLIP_TOI nằm trong media_plan.py check (tools/long/dark_clips.py).
 if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then
   echo "Usage: bash tools/long/render_long.sh <render-id> [<render-id> ...]"
   exit 0
@@ -34,11 +36,16 @@ for id in "$@"; do
     fi
   done
   [ $ok = 1 ] || { echo "   $id CHƯA RENDER ĐƯỢC -- xem $log (run cuối)"; rc_all=1; continue; }
+  grep -h "CLIP_TOI" "$log" 2>/dev/null | sed 's/^ */   cảnh báo render: /'
   out=$( $PY tools/long/qa_gate.py "$id" ); rc=$?; echo "$out" | sed 's/^/   /'
-  if [ $rc -eq 0 ]; then
-    echo "   $(date +%H:%M) $id XONG -- Lead mở tờ khung rồi: $PY tools/long/qa_gate.py $id --approve"
-  else
+  # QA kỹ thuật (đen >= 2 s, lặng, độ to -16 LUFS) chạy TRƯỚC dòng kết luận; lỗi = mã thoát lô khác 0; chạy tay cùng lệnh
+  qf=$( $PY tools/long/qa_final.py "$id" ); qrc=$?; echo "$qf" | sed 's/^/   /'
+  if [ $rc -ne 0 ]; then
     echo "   $(date +%H:%M) $id QA LỖI (khung trống/visual) -- sửa rồi render lại, KHÔNG duyệt"; rc_all=1
+  elif [ $qrc -ne 0 ]; then
+    echo "   $(date +%H:%M) $id QA KỸ THUẬT CHƯA ĐẠT (đen/lặng/độ to) -- xem lại, sửa rồi render lại trước khi duyệt"; rc_all=1
+  else
+    echo "   $(date +%H:%M) $id XONG -- Lead mở tờ khung rồi: $PY tools/long/qa_gate.py $id --approve"
   fi
 done
 echo RENDER_LONG_DONE
