@@ -1296,3 +1296,124 @@ def test_place_pulls_missing_asset(tmp_path, monkeypatch):
     assets_mod.place_asset("topic", "key", rec["asset_id"], repo / "creator_v2",
                            manifest_path=manifest, root=repo)
     assert calls == [[rec["asset_id"]]]
+
+
+# ---------------- kho xa: file cấu hình, prune dời vào Thùng rác, phash-backfill ----------------
+def test_remote_base_doc_file_cau_hinh_va_env_thang(tmp_path, monkeypatch):
+    conf = tmp_path / "asset_remote.env"
+    monkeypatch.setenv("ASSET_REMOTE_ENV_FILE", str(conf))
+    monkeypatch.delenv("ASSET_REMOTE", raising=False)
+    monkeypatch.delenv("ASSET_REMOTE_ROOT", raising=False)
+    with pytest.raises(ValueError, match="ASSET_REMOTE"):          # không env, không file
+        assets_mod.remote_base()
+    conf.write_text("# kho xa\n\nexport ASSET_REMOTE=filekho:\nASSET_REMOTE_ROOT = \"/goc/con/\"\nKHAC=1\n", encoding="utf-8")
+    assert assets_mod.remote_base() == "filekho:goc/con"
+    assert assets_mod.remote_url("ab.png") == "filekho:goc/con/ab.png"
+    conf.write_text("ASSET_REMOTE=filekho:\n", encoding="utf-8")
+    assert assets_mod.remote_base() == "filekho:creator-assets"   # thiếu ROOT: mặc định
+    conf.write_text("ASSET_REMOTE=filekho:\nASSET_REMOTE_ROOT=tu_file\n", encoding="utf-8")
+    monkeypatch.setenv("ASSET_REMOTE", "envkho:")                    # env thắng, không trộn ROOT của file
+    assert assets_mod.remote_base() == "envkho:creator-assets"
+    monkeypatch.setenv("ASSET_REMOTE_ROOT", "envroot")
+    assert assets_mod.remote_base() == "envkho:envroot"
+
+
+def _fake_rclone(remote):
+    import subprocess
+
+    def fake_run(args, **kwargs):
+        assert args[0] == "rclone"
+        if args[1] == "copyto":
+            src, dst = args[2:]
+            if src in remote:
+                Path(dst).write_bytes(remote[src])
+            else:
+                remote[dst] = Path(src).read_bytes()
+            return subprocess.CompletedProcess(args, 0, stdout=b"")
+        return subprocess.CompletedProcess(args, 0, stdout=hashlib.sha256(remote[args[-1]]).hexdigest() + "  f\n")
+    return fake_run
+
+
+def test_prune_doi_vao_thung_rac_giu_file_plan_va_can_phash(tmp_path, monkeypatch, capsys):
+    from PIL import Image
+    repo, manifest, _ = _setup_fixture(tmp_path)
+    trash_base = tmp_path / "trash_base"
+    monkeypatch.setenv("ASSET_PRUNE_TRASH", str(trash_base))
+    monkeypatch.setenv("ASSET_REMOTE", "test:")
+    rel_dir = repo / "output/cl_staging/long/research/ai_media/tap_x"
+    rel_dir.mkdir(parents=True)
+    files = {}
+    for name, color in (("ai_b001.png", "red"), ("ai_b002.png", "green"), ("ai_b003.png", "blue"), ("ai_b004.png", "white")):
+        Image.new("RGB", (16, 16), color).save(rel_dir / name)
+        files[name] = assets_mod.add_asset(rel_dir / name, "chung", root=repo, manifest_path=manifest, allow_near=True)
+    remote = {}
+    monkeypatch.setattr(assets_mod.subprocess, "run", _fake_rclone(remote))
+    assets_mod.push_assets([], True, manifest, repo)
+    # plan Long CHƯA đăng trỏ tới ai_b001 -> giữ
+    plan = repo / "output/cl_staging/long/plan_L_tap_x.json"
+    plan.write_text(json.dumps([{"id": "L_tap_x", "media": {"3": {"kind": "local",
+                    "path": "output/cl_staging/long/research/ai_media/tap_x/ai_b001.png"}}}]), encoding="utf-8")
+    # ai_b002 chưa có phash -> giữ (bản chỉ còn trên kho xa sẽ không chọn được)
+    recs = assets_mod.load_manifest(manifest)
+    for r in recs:
+        if r["asset_id"] == files["ai_b002.png"]["asset_id"]:
+            r.pop("phash")
+        if r["asset_id"] == files["ai_b003.png"]["asset_id"]:   # public 10 ngày trước: --keep-days 7 dời, 14 giữ
+            r["video_da_dung"] = [{"video_id": "v", "kenh": "fs", "ngay": "2026-02-20", "ngay_public": "2026-02-20"}]
+    assets_mod.write_manifest(manifest, recs)
+    today = date(2026, 3, 2)
+    ids = lambda ds: sorted(d["asset_id"] for d in ds)  # noqa: E731
+    assert ids(assets_mod.prune_assets(manifest, repo, today=today, keep_days=14)) == [files["ai_b004.png"]["asset_id"]]
+    dry = assets_mod.prune_assets(manifest, repo, today=today)
+    assert ids(dry) == sorted([files["ai_b003.png"]["asset_id"], files["ai_b004.png"]["asset_id"]])
+    assert all(d["deleted"] is False and "trash" not in d for d in dry) and (rel_dir / "ai_b004.png").is_file()
+    done = assets_mod.prune_assets(manifest, repo, yes=True, today=today)
+    trash = trash_base / "library_prune_20260302"
+    for name in ("ai_b003.png", "ai_b004.png"):
+        moved = trash / "output/cl_staging/long/research/ai_media/tap_x" / name   # giữ đường dẫn tương đối
+        assert not (rel_dir / name).exists() and moved.is_file()
+        assert hashlib.sha256(moved.read_bytes()).hexdigest() == files[name]["sha256"]
+    assert {d["trash"] for d in done} == {str(trash / "output/cl_staging/long/research/ai_media/tap_x" / n)
+                                          for n in ("ai_b003.png", "ai_b004.png")}
+    assert (rel_dir / "ai_b001.png").is_file() and (rel_dir / "ai_b002.png").is_file()
+    # phash-backfill ghi phash cho ai_b002 -> prune lần sau dời được
+    assert assets_mod.main(["phash-backfill", "--manifest", str(manifest), "--root", str(repo)]) == 0
+    assert json.loads(capsys.readouterr().out) == {"phash_backfilled": 1}
+    rec2 = next(r for r in assets_mod.load_manifest(manifest) if r["asset_id"] == files["ai_b002.png"]["asset_id"])
+    assert rec2["phash"] == files["ai_b002.png"]["phash"]
+    assert assets_mod.main(["prune", "--yes", "--keep-days", "7", "--manifest", str(manifest), "--root", str(repo)]) == 0
+    assert not (rel_dir / "ai_b002.png").exists() and (rel_dir / "ai_b001.png").is_file()
+
+
+def test_place_asset_tai_tu_kho_xa_khi_file_da_doi(tmp_path, monkeypatch):
+    from PIL import Image
+    repo, manifest, _ = _setup_fixture(tmp_path)
+    monkeypatch.setenv("ASSET_REMOTE", "test:")
+    monkeypatch.setenv("ASSET_CACHE", str(tmp_path / "cache"))
+    local = repo / "pic.png"
+    Image.new("RGB", (40, 30), "purple").save(local)
+    rec = assets_mod.add_asset(local, "chung", root=repo, manifest_path=manifest)
+    remote = {}
+    monkeypatch.setattr(assets_mod.subprocess, "run", _fake_rclone(remote))
+    assets_mod.push_assets([rec["asset_id"]], False, manifest, repo)
+    local.rename(tmp_path / "moved_away.png")
+    got = assets_mod.ensure_local(assets_mod.load_manifest(manifest)[0], manifest, repo)
+    assert got == assets_mod.cache_file(rec, repo) and hashlib.sha256(got.read_bytes()).hexdigest() == rec["sha256"]
+
+
+def test_phash_backfill_bo_qua_duong_dan_khong_an_toan(tmp_path):
+    from PIL import Image
+    repo, manifest, _ = _setup_fixture(tmp_path)
+    outside = tmp_path / "outside.png"
+    Image.new("RGB", (16, 16), "red").save(outside)
+    Image.new("RGB", (16, 16), "blue").save(repo / "ok.png")
+    (repo / "link.png").symlink_to(outside)
+    (repo / "loop_a").symlink_to(repo / "loop_b")
+    (repo / "loop_b").symlink_to(repo / "loop_a")
+    base = {"kind": "img", "pham_vi": "chung", "tags": {"core": [], "domain": []}, "sha256": "0" * 64}
+    recs = [{**base, "asset_id": aid, "path": path} for aid, path in (
+        ("abs", str(outside)), ("up", "../outside.png"), ("nul", "a\x00b.png"), ("link", "link.png"),
+        ("loop", "loop_a/x.png"), ("ok", "ok.png"))]
+    assets_mod.write_manifest(manifest, recs)
+    assert assets_mod.backfill_phash(manifest, repo) == 1
+    assert [r["asset_id"] for r in assets_mod.load_manifest(manifest) if r.get("phash")] == ["ok"]

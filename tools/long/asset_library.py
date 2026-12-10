@@ -13,7 +13,8 @@ Khớp câu (không LLM, không mạng): lời Việt -> từ khoá tiếng Anh 
 prompt / tag / tên file của ảnh kho; bigram lời Việt còn dấu so với lời nằm trong prompt của ảnh đã nạp từ tập trước; bigram
 bỏ dấu so với tag/tên file kiểu `bat_khat_thuc`. Điểm = tổng IDF trên chính kho; cần ít nhất một tín hiệu "mạnh" và
 ≥ RC.LIBRARY_MIN_SCORE. Ứng viên lấy từ `assets.find_assets` (kênh trước rồi `chung`, kho_loc, loại ảnh đã dùng trên kênh
-trong RC.LIBRARY_EXCLUDE_USED_DAYS ngày), rồi lọc: file còn trên máy, ảnh ngang đủ rộng, giấy phép (mặc định chỉ ảnh AI),
+trong RC.LIBRARY_EXCLUDE_USED_DAYS ngày), rồi lọc: file còn trên máy (hoặc chỉ còn trên kho xa: có `remote_path` + pHash
+trong manifest / cache, fill tải về khi gắn — `Library.fetch`), ảnh ngang đủ rộng, giấy phép (mặc định chỉ ảnh AI),
 không phải ảnh của chính tập, từ cấm (tôn giáo khác, đồ hiện đại ở thế giới cổ), thư viện chặn, pHash gần ảnh đã có của tập.
 
 `ASSET_MANIFEST=<file>` đổi manifest (test, thử nghiệm). Không ghi gì nếu không gọi `ingest(write=True)` / `mark_plan_used`.
@@ -25,6 +26,8 @@ import math
 import os
 import re
 import shutil
+import subprocess
+import sys
 import unicodedata
 from datetime import date
 from pathlib import Path
@@ -148,8 +151,9 @@ class _Phash:
                 self.data = {}
         return self.data
 
-    def hashes(self, path: Path, kind: str = "img", duration: float | None = None) -> list[str]:
-        """pHash dạng hex như manifest ghi (ảnh: 1; video: 5 khung). File hỏng -> []."""
+    def hashes(self, path: Path, kind: str = "img", duration: float | None = None, sha: str | None = None) -> list[str]:
+        """pHash dạng hex như manifest ghi (ảnh: 1; video: 5 khung). File hỏng -> []. Có `sha` (sha256 của bản ghi kho):
+        ghi thêm khoá `sha:<sha256>` để tra được khi file đã dời lên kho xa (`by_sha`)."""
         try:
             st = path.stat()
         except OSError:
@@ -162,7 +166,14 @@ class _Phash:
             except Exception:  # noqa: BLE001  file hỏng: không có hash, không chặn
                 data[key] = ""
             self.dirty = True
+        if sha and data[key] and data.get(f"sha:{sha}") != data[key]:
+            data[f"sha:{sha}"] = data[key]
+            self.dirty = True
         return [h for h in str(data[key]).split(",") if h]
+
+    def by_sha(self, sha: str | None) -> list[str]:
+        """pHash đã tính của bản ghi kho theo sha256 (không cần file)."""
+        return [h for h in str(self._load().get(f"sha:{sha}") or "").split(",") if h] if sha else []
 
     def of(self, path: Path) -> int | None:
         got = self.hashes(path)
@@ -311,6 +322,7 @@ class Library:
         self._episode_hashes: list | None = None
         self.pool: list[dict] = []
         self.rejected: dict[str, int] = {}
+        self.warnings: list[str] = []
         self._known: dict[str, dict] = {}   # mọi bản ghi kho find_assets trả (kể cả bị loại): pHash của ảnh đã gắn
         A = assets_mod()
         try:
@@ -325,9 +337,13 @@ class Library:
             worlds = {"main": why is None, "ancient": why_old is None}
             if why and not why_old:
                 why = None   # chỉ hợp đoạn truyện cổ: vào pool, pick lọc theo câu
+            # bản tải về asset_cache KHÔNG tính là file trên máy: rebalance tất định theo manifest, fill so sha khi gắn
             f = record_file(self.root, rec) if not why else None
-            if not why and f is None:
-                why = "file không còn trên máy"
+            if not why and f is None:   # chỉ còn trên kho xa: hợp lệ khi có remote_path + sha256 + pHash không cần file
+                if not (rec.get("remote_path") and rec.get("sha256")):
+                    why = "file không còn trên máy"
+                elif self._stored_hash(rec) is None:
+                    why = "chỉ còn trên kho xa, chưa có phash"
             if why:
                 k = re.sub(r"\s+\d.*$", "", why.split(" (")[0].split(":")[0].split(" '")[0])
                 self.rejected[k] = self.rejected.get(k, 0) + 1
@@ -380,23 +396,53 @@ class Library:
         c = self.get(aid)
         if c is not None:
             return self.record_hash(c)
-        ph = (self._known.get(aid) or {}).get("phash")
-        if isinstance(ph, str) and ph:
-            try:
-                return int(ph, 16)
-            except ValueError:
-                pass
+        known = self._known.get(aid)
+        if known is not None:
+            h = self._stored_hash(known)   # `phash` của manifest, rồi cache theo sha256
+            if h is not None:
+                return h
         if aid and _ASSET_ID_RE.fullmatch(aid) and self.episode_dir.is_dir():
             for f in sorted(self.episode_dir.glob(f"{PLACED_PREFIX}{aid}.*")):
                 if f.suffix.lower() in IMG_EXT and f.is_file():
                     return self.phash.of(f)
         return None
 
-    def record_hash(self, c: dict) -> int | None:
-        ph = c["rec"].get("phash")
+    def _stored_hash(self, rec: dict) -> int | None:
+        """pHash không cần mở file: `phash` của manifest, rồi cache theo sha256."""
+        ph = rec.get("phash")
         if isinstance(ph, str) and ph:
-            return int(ph, 16)
-        return self.phash.of(c["file"])
+            try:
+                return int(ph, 16)
+            except ValueError:
+                pass
+        got = self.phash.by_sha(rec.get("sha256"))
+        return int(got[0], 16) if got else None
+
+    def record_hash(self, c: dict) -> int | None:
+        h = self._stored_hash(c["rec"])
+        if h is not None or c["file"] is None:
+            return h
+        got = self.phash.hashes(c["file"], "img", sha=c["rec"].get("sha256"))
+        return int(got[0], 16) if got else None
+
+    def fetch(self, c: dict) -> Path | None:
+        """File trên máy của ứng viên; chỉ còn trên kho xa thì lấy bản trong asset_cache NẾU khớp sha256, không thì tải
+        lại (rclone copyto + so sha256). Kho xa không tới được / sha lệch -> cảnh báo (không lộ tên remote), None (người
+        gọi bỏ ảnh này, đi tiếp ứng viên sau)."""
+        f = c.get("file")
+        if f is not None and Path(f).is_file():
+            return Path(f)
+        rec = c["rec"]
+        A = assets_mod()
+        try:
+            got = A.ensure_local(rec, self.manifest, self.root)
+        except (ValueError, OSError, subprocess.SubprocessError, KeyError) as e:
+            msg = f"ảnh kho {rec.get('asset_id')}: không tải được từ kho xa ({A.safe_error(e)[:160]}) -> bỏ qua"
+            self.warnings.append(msg)
+            print(f"CẢNH BÁO: {msg}", file=sys.stderr)
+            return None
+        c["file"] = got
+        return got
 
     def rank(self, text: str, prompt: str = "", role: str = "") -> list[dict]:
         """Ứng viên đạt ngưỡng, điểm cao trước (hoà: kênh trước chung, rồi asset_id). Chưa xét pHash / taken."""
@@ -441,9 +487,10 @@ class Library:
             if _near(h, self.episode_hashes(), RC.LIBRARY_PHASH_NEAR) or _near(h, taken_hashes, RC.LIBRARY_PHASH_NEAR):
                 continue
             self.phash.save()
-            return {"asset": r["asset"], "score": r["score"], "why": f"{r['why']} (điểm {r['score']:.1f})",
-                    "path": str(r["_c"]["file"].relative_to(self.root)) if r["_c"]["file"].is_relative_to(self.root)
-                    else str(r["_c"]["file"])}
+            f = r["_c"]["file"]
+            path = (str(r["_c"]["rec"].get("path") or "") if f is None
+                    else str(f.relative_to(self.root)) if f.is_relative_to(self.root) else str(f))
+            return {"asset": r["asset"], "score": r["score"], "why": f"{r['why']} (điểm {r['score']:.1f})", "path": path}
         self.phash.save()
         return None
 
@@ -536,25 +583,14 @@ def place(root: Path, pid: str, asset_id: str, src: Path) -> str:
 
 # ---------------- nạp ảnh/clip AI của tập vào kho ----------------
 def backfill_phash(manifest: Path, root: Path, cache_root: Path | None = None) -> int:
-    """Ghi `phash` cho bản ghi kho CHƯA có mà file còn trên máy (đúng khuôn `add_asset`: ảnh một chuỗi, video một danh sách).
-    Không có bước này, `assets.near_match` phải mở lại hàng trăm ảnh/video cũ ở MỖI lượt nạp (đo 04/12: > 5 phút). Hash lấy từ
-    cache chunks_cache/asset_phash.json nên lần sau (và lượt chạy thử) không tính lại. -> số bản ghi được thêm hash."""
-    A = assets_mod()
-    records = A.load_manifest(manifest)
-    cache, n = _Phash(cache_root or root), 0
-    for r in records:
-        if r.get("phash") or r.get("kind") not in ("img", "vid"):
-            continue
-        f = safe_path(root, r.get("path"))
-        if f is None or not f.is_file():
-            continue
-        got = cache.hashes(f, r["kind"], r.get("duration_s"))
-        if got:
-            r["phash"] = got[0] if r["kind"] == "img" else got
-            n += 1
+    """Ghi `phash` cho bản ghi kho CHƯA có mà file còn trên máy (`assets.backfill_phash`; cũng chạy được bằng
+    `assets.py phash-backfill`). Không có bước này, `assets.near_match` phải mở lại hàng trăm ảnh/video cũ ở MỖI lượt nạp
+    (đo 04/12: > 5 phút), và bản đã prune (chỉ còn trên kho xa) không chọn được. Hash lấy từ cache
+    chunks_cache/asset_phash.json (thêm khoá theo sha256) nên lần sau không tính lại. -> số bản ghi được thêm hash."""
+    cache = _Phash(cache_root or root)
+    n = assets_mod().backfill_phash(
+        manifest, root, lambda f, r: cache.hashes(f, r["kind"], r.get("duration_s"), sha=r.get("sha256")))
     cache.save()
-    if n:
-        A.write_manifest(manifest, records)
     return n
 
 

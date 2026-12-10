@@ -79,3 +79,14 @@ def _no_real_vibe(tmp_path, monkeypatch):
     monkeypatch.setattr(hf_vibe, "_STATE", {})
     monkeypatch.setattr(hf_vibe, "_TEXT", {})
     monkeypatch.setattr(hf_vibe, "SCORER", None)
+
+
+@pytest.fixture(autouse=True)
+def _asset_remote_isolated(tmp_path, monkeypatch):
+    """Kho xa (library/tools/assets.py): không dùng remote/cấu hình thật (env của shell, ~/.config), cache tải về ở tmp,
+    prune không dời file vào ~/.Trash thật."""
+    monkeypatch.delenv("ASSET_REMOTE", raising=False)
+    monkeypatch.delenv("ASSET_REMOTE_ROOT", raising=False)
+    monkeypatch.setenv("ASSET_REMOTE_ENV_FILE", str(tmp_path / "no_asset_remote.env"))
+    monkeypatch.setenv("ASSET_CACHE", str(tmp_path / "asset_cache"))
+    monkeypatch.setenv("ASSET_PRUNE_TRASH", str(tmp_path / "trash"))

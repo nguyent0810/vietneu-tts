@@ -11,6 +11,8 @@ Hỗ trợ các lệnh:
   - check: kiểm tra toàn vẹn (file mất, sha lệch, giấy phép unknown, ảnh AI chưa strip_mark)
   - shared-import / shared-pull: kho ảnh AI chung 6 kênh (#650), danh mục + sổ đã dùng trong library/assets/shared/
   - manifest-for: xuất danh sách file + sha256 cho một plan (dùng cho rsync --files-from và sha256sum -c)
+  - push / pull / place / phash-backfill / prune: kho xa qua rclone (cấu hình ở ~/.config/vietneu/asset_remote.env);
+    prune dời bản trên máy vào ~/.Trash/library_prune_<ngày>/, không xoá
 """
 from __future__ import annotations
 
@@ -2355,12 +2357,70 @@ def merge_external(
     return {"added": added, "merged": merged, "total": len(by_sha), "manifest_path": str(manifest_path)}
 
 
+REMOTE_ENV_FILE = Path.home() / ".config" / "vietneu" / "asset_remote.env"   # KEY=VALUE, ngoài repo (repo public)
+REMOTE_KEYS = ("ASSET_REMOTE", "ASSET_REMOTE_ROOT")
+
+
+def remote_env_file() -> Path:
+    """File cấu hình remote; `ASSET_REMOTE_ENV_FILE` đổi đường dẫn (test)."""
+    return Path(os.environ.get("ASSET_REMOTE_ENV_FILE") or REMOTE_ENV_FILE)
+
+
+def _remote_config() -> dict[str, str]:
+    """ASSET_REMOTE / ASSET_REMOTE_ROOT từ file KEY=VALUE (bỏ dòng trống, dòng `#`, tiền tố `export`). Không in giá trị."""
+    try:
+        text = remote_env_file().read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return {}
+    out: dict[str, str] = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[7:].strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = (x.strip() for x in line.split("=", 1))
+        if key in REMOTE_KEYS:
+            out[key] = value.strip("\"'")
+    return out
+
+
 def remote_base() -> str:
+    """`<remote>/<root>` của kho xa. Biến môi trường thắng; không có ASSET_REMOTE trong môi trường thì đọc cả hai khoá
+    từ `remote_env_file()`."""
     remote = os.environ.get("ASSET_REMOTE", "").strip()
+    if remote:
+        root = os.environ.get("ASSET_REMOTE_ROOT", "creator-assets")
+    else:
+        conf = _remote_config()
+        remote, root = conf.get("ASSET_REMOTE", "").strip(), conf.get("ASSET_REMOTE_ROOT", "creator-assets")
     if not remote:
-        raise ValueError("Missing ASSET_REMOTE environment variable")
-    root = os.environ.get("ASSET_REMOTE_ROOT", "creator-assets").strip().strip("/")
+        raise ValueError("Missing ASSET_REMOTE (environment or ~/.config/vietneu/asset_remote.env)")
+    root = (root.strip().strip("/") or "creator-assets")
     return remote.rstrip("/") + ("/" if not remote.endswith(":") else "") + root
+
+
+def redact_remote(text: str) -> str:
+    """Thay giá trị ASSET_REMOTE / ASSET_REMOTE_ROOT (env hoặc file cấu hình) trong chuỗi bằng `<remote>`: thông báo lỗi
+    không được lộ cấu hình kho xa (repo public, log có thể bị dán vào issue)."""
+    values = {os.environ.get(k, "") for k in REMOTE_KEYS} | set(_remote_config().values())
+    try:
+        values.add(remote_base())
+    except ValueError:
+        pass
+    for v in sorted((v.strip().strip("/") for v in values), key=len, reverse=True):
+        if len(v) >= 2:
+            text = text.replace(v, "<remote>")
+    return text
+
+
+def safe_error(exc: BaseException) -> str:
+    """Thông báo lỗi kho xa an toàn để in: rclone lỗi -> chỉ mã thoát (không in lệnh có URL remote); khác -> đã che remote."""
+    if isinstance(exc, subprocess.CalledProcessError):
+        return f"rclone exit {exc.returncode}"
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return "rclone timeout"
+    return f"{type(exc).__name__}: {redact_remote(str(exc))}"
 
 
 def remote_url(remote_path: str) -> str:
@@ -2428,7 +2488,7 @@ def ingest_dir(directory: Path, pham_vi: str, *, ai: bool | None = None,
                 try:
                     result["pushed"].extend(push_assets([item["asset_id"]], False, manifest_path, root))
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
-                    result["errors"].append({"path": item["path"], "error": f"push: {exc}"})
+                    result["errors"].append({"path": item["path"], "error": f"push: {safe_error(exc)}"})
     return result
 
 
@@ -2436,7 +2496,7 @@ def remote_sha(path: str) -> str:
     result = subprocess.run(["rclone", "hashsum", "SHA-256", path], capture_output=True, text=True, check=True)
     parts = result.stdout.strip().split()
     if not parts or not re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
-        raise ValueError(f"Remote does not provide SHA-256 for {path}")
+        raise ValueError("Remote does not provide SHA-256")   # không ghi đường dẫn: chứa tên remote
     return parts[0].lower()
 
 
@@ -2480,12 +2540,7 @@ def place_asset(topic: str, key: str, asset_id: str, creator_root: Path = REPO_R
         raise ValueError(f"Asset not found: {asset_id}")
     if rec.get("kind") != "img":
         raise ValueError(f"Asset is not an image: {asset_id}")
-    candidates = [root / p for p in [rec.get("path"), *(rec.get("paths") or [])] if p]
-    cache = Path(os.environ.get("ASSET_CACHE", str(root / "output" / "asset_cache")))
-    candidates.append(cache / (rec["sha256"] + Path(rec["path"]).suffix.lower()))
-    source = next((p for p in candidates if p.is_file() and sha256_file(p) == rec["sha256"]), None)
-    if source is None:
-        source = Path(pull_assets([asset_id], None, manifest_path, root)[0])
+    source = ensure_local(rec, manifest_path, root)
     dest_dir.mkdir(parents=True, exist_ok=True)
     with Image.open(source) as image:
         ImageOps.fit(image.convert("RGB"), (1920, 1080), Image.Resampling.LANCZOS).save(jpg, "JPEG", quality=95)
@@ -2493,6 +2548,35 @@ def place_asset(topic: str, key: str, asset_id: str, creator_root: Path = REPO_R
                 "asset_id": asset_id, "ai_generated": bool(rec.get("ai_generated"))}
     sidecar.write_text(json.dumps(metadata, ensure_ascii=False), encoding="utf-8")
     return jpg
+
+
+def cache_file(rec: dict, root: Path) -> Path:
+    """Chỗ `pull` đặt bản tải về: $ASSET_CACHE (mặc định output/asset_cache) / <sha256><đuôi>."""
+    cache = Path(os.environ.get("ASSET_CACHE", str(root / "output" / "asset_cache")))
+    return cache / (str(rec.get("sha256") or "") + Path(str(rec.get("path") or "")).suffix.lower())
+
+
+def local_copy(rec: dict, root: Path, verify: bool = True) -> Path | None:
+    """File trên máy của bản ghi (path, paths, rồi bản tải về trong cache), khớp sha256 khi `verify`; không có -> None."""
+    candidates = [root / p for p in [rec.get("path"), *(rec.get("paths") or [])] if p]
+    if rec.get("sha256"):
+        candidates.append(cache_file(rec, root))
+    for p in candidates:
+        try:
+            if p.is_file() and (not verify or sha256_file(p) == rec.get("sha256")):
+                return p
+        except OSError:
+            continue
+    return None
+
+
+def ensure_local(rec: dict, manifest_path: Path, root: Path) -> Path:
+    """File trên máy của bản ghi; không có thì tải từ kho xa vào cache (`pull_assets`: rclone copyto + so sha256).
+    Kho xa không tới được / sha lệch -> ValueError / OSError / subprocess.SubprocessError (người gọi bỏ qua ảnh này)."""
+    source = local_copy(rec, root)
+    if source is None:
+        source = Path(pull_assets([rec["asset_id"]], None, manifest_path, root)[0])
+    return source
 
 
 def _plan_values(data: Any) -> set[str]:
@@ -2525,7 +2609,7 @@ def pull_assets(ids: list[str], plan: str | None, manifest_path: Path, root: Pat
             continue
         if not r.get("remote_path"):
             raise ValueError(f"Missing remote_path: {r['asset_id']}")
-        dest = cache / (r["sha256"] + Path(r["path"]).suffix.lower())
+        dest = cache_file(r, root)
         temp = dest.with_suffix(dest.suffix + ".part")
         try:
             subprocess.run(["rclone", "copyto", remote_url(r["remote_path"]), str(temp)], check=True, capture_output=True)
@@ -2539,7 +2623,33 @@ def pull_assets(ids: list[str], plan: str | None, manifest_path: Path, root: Pat
     return done
 
 
-def prune_assets(manifest_path: Path, root: Path, yes: bool = False, today: date | None = None) -> list[dict]:
+PRUNE_KEEP_DAYS = 7
+
+
+def prune_trash_dir(today: date) -> Path:
+    """Nơi prune dời file tới (luật Lead: không xoá): ~/.Trash/library_prune_<YYYYmmdd>/ (`ASSET_PRUNE_TRASH` đổi gốc, test)."""
+    base = Path(os.environ.get("ASSET_PRUNE_TRASH") or Path.home() / ".Trash")
+    return base / f"library_prune_{today:%Y%m%d}"
+
+
+def _move_to_trash(path: Path, root: Path, trash: Path) -> Path:
+    rel = path.resolve().relative_to(root.resolve())
+    dest = trash / rel
+    n = 1
+    while dest.exists() or dest.is_symlink():
+        dest = (trash / rel).with_name(f"{rel.stem}.{n}{rel.suffix}")
+        n += 1
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(path), str(dest))
+    return dest
+
+
+def prune_assets(manifest_path: Path, root: Path, yes: bool = False, today: date | None = None,
+                 keep_days: int = PRUNE_KEEP_DAYS) -> list[dict]:
+    """Dời (không xoá) bản trên máy của tài sản đã có bản khớp sha256 trên kho xa vào `prune_trash_dir`. Giữ khi: plan
+    nào trong output/ (kể cả plan chưa đăng) nhắc tới asset_id / đường dẫn / tên file; đã dùng mà có lần dùng chưa có
+    `ngay_public` hoặc public chưa quá `keep_days` ngày; ảnh/video chưa có `phash` (chạy `phash-backfill` trước, không thì
+    bản chỉ còn trên kho xa không chọn được); sha local hoặc sha kho xa lệch / không đọc được."""
     remote_base()
     records = load_manifest(manifest_path)
     today = today or date.today()
@@ -2552,6 +2662,7 @@ def prune_assets(manifest_path: Path, root: Path, yes: bool = False, today: date
                 values.update(_plan_values(json.loads(plan.read_text(encoding="utf-8"))))
             except (OSError, ValueError):
                 raise ValueError(f"Cannot read plan: {plan}") from None
+    trash = prune_trash_dir(today)
     decisions = []
     for r in records:
         path = root / r["path"]
@@ -2560,22 +2671,58 @@ def prune_assets(manifest_path: Path, root: Path, yes: bool = False, today: date
         paths = r.get("paths") or [r["path"]]
         if r["asset_id"] in values or any(str(p) in values or Path(p).name in values for p in paths):
             continue
+        if r.get("kind") in ("img", "vid") and not r.get("phash"):
+            continue
         uses = r.get("video_da_dung") or []
-        # Asset chưa dùng: Drive có bản khớp sha là đủ để xóa bản trên máy.
-        # Đã dùng: mọi lần dùng phải có ngay_public quá 7 ngày; mục cũ dạng chuỗi hoặc thiếu ngày thì giữ.
+        # Asset chưa dùng: Drive có bản khớp sha là đủ để dời bản trên máy.
+        # Đã dùng: mọi lần dùng phải có ngay_public quá keep_days ngày; mục cũ dạng chuỗi hoặc thiếu ngày thì giữ.
         if uses and any(not isinstance(u, dict) or not parse_iso_date(u.get("ngay_public", "")) for u in uses):
             continue
-        if uses and any((today - parse_iso_date(u["ngay_public"])).days <= 7 for u in uses):
+        if uses and any((today - parse_iso_date(u["ngay_public"])).days <= keep_days for u in uses):
             continue
         try:
             if sha256_file(path) != r["sha256"] or remote_sha(remote_url(r["remote_path"])) != r["sha256"]:
                 continue
         except (OSError, ValueError, subprocess.SubprocessError):
             continue
-        decisions.append({"asset_id": r["asset_id"], "path": str(path), "deleted": yes})
+        decision = {"asset_id": r["asset_id"], "path": str(path), "deleted": yes}
         if yes:
-            path.unlink()
+            decision["trash"] = str(_move_to_trash(path, root, trash))
+        decisions.append(decision)
     return decisions
+
+
+def backfill_phash(manifest_path: Path, root: Path, hashes_of=None) -> int:
+    """Ghi `phash` cho bản ghi ảnh/video CHƯA có mà file còn trên máy (ảnh: một chuỗi, video: danh sách, như `add_asset`).
+    Chạy trước `prune`: bản chỉ còn trên kho xa được Long chọn nhờ `phash` trong manifest. `hashes_of(path, rec)` thay
+    cách tính (asset_library dùng cache). -> số bản ghi được thêm hash."""
+    records = load_manifest(manifest_path)
+    if hashes_of is None:
+        def hashes_of(path: Path, rec: dict) -> list[str]:
+            try:
+                return media_phashes(path, rec["kind"], rec.get("duration_s"))
+            except (OSError, ValueError, subprocess.SubprocessError):
+                return []
+    n = 0
+    for r in records:
+        if r.get("phash") or r.get("kind") not in ("img", "vid"):
+            continue
+        rel = str(r.get("path") or "")
+        if not rel or "\x00" in rel or Path(rel).is_absolute() or ".." in Path(rel).parts:
+            continue
+        f = root / rel
+        try:
+            if f.is_symlink() or not f.resolve().is_relative_to(root.resolve()) or not f.is_file():
+                continue
+        except (OSError, RuntimeError):
+            continue
+        got = hashes_of(f, r)
+        if got:
+            r["phash"] = got[0] if r["kind"] == "img" else got
+            n += 1
+    if n:
+        write_manifest(manifest_path, records)
+    return n
 
 
 # ---------------------------------------------------------------------------
@@ -2913,7 +3060,10 @@ def main(argv: list[str] | None = None) -> int:
     prune_p = subparsers.add_parser("prune")
     prune_p.add_argument("--dry-run", action="store_true")
     prune_p.add_argument("--yes", action="store_true")
-    for p in (push_p, pull_p, prune_p):
+    prune_p.add_argument("--keep-days", type=int, default=PRUNE_KEEP_DAYS,
+                         help="giữ tài sản có lần public chưa quá N ngày (mặc định 7)")
+    backfill_p = subparsers.add_parser("phash-backfill", help="Ghi phash cho bản ghi còn file trên máy (chạy trước prune)")
+    for p in (push_p, pull_p, prune_p, backfill_p):
         p.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
         p.add_argument("--root", type=Path, default=REPO_ROOT)
 
@@ -2925,7 +3075,7 @@ def main(argv: list[str] | None = None) -> int:
             print(place_asset(args.topic, args.key, args.asset_id, args.creator_root, args.force, args.manifest, args.root))
             return 0
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
-            print(f"ERROR: {exc}", file=sys.stderr)
+            print(f"ERROR: {safe_error(exc)}", file=sys.stderr)
             return 1
     if args.command == "ingest-dir":
         try:
@@ -2956,6 +3106,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "near-dups":
         print(json.dumps(near_dups(load_manifest(args.manifest), args.near_threshold, args.root), ensure_ascii=False, indent=2))
         return 0
+    if args.command == "phash-backfill":
+        print(json.dumps({"phash_backfilled": backfill_phash(args.manifest, args.root)}, ensure_ascii=False))
+        return 0
     if args.command in ("push", "pull", "prune"):
         try:
             if args.command == "push":
@@ -2964,11 +3117,11 @@ def main(argv: list[str] | None = None) -> int:
                 ids = [part for value in (args.ids or []) for part in value.split(",") if part]
                 result = pull_assets(ids, args.plan, args.manifest, args.root)
             else:
-                result = prune_assets(args.manifest, args.root, args.yes and not args.dry_run)
+                result = prune_assets(args.manifest, args.root, args.yes and not args.dry_run, keep_days=args.keep_days)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
-            print(f"ERROR: {exc}", file=sys.stderr)
+            print(f"ERROR: {safe_error(exc)}", file=sys.stderr)
             return 1
 
     if args.command == "scan":

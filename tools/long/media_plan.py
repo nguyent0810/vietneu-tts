@@ -1472,7 +1472,7 @@ class Realiser:
     def _library(self, b: dict, line: int, preset: dict | None) -> dict | None:
         """`library/image`: gắn ĐÚNG ảnh kho rebalance đã chọn (`asset`), nếu nó còn hợp lệ (còn trong kho + trên máy, chưa
         lên kênh trong hạn, không bị chặn), chưa gắn ở câu khác của tập, pHash không gần ảnh đã có của tập, dHash ±3 câu.
-        Chép vào ai_media/<key>/lib_<asset_id>.<ext> (luật bridge: media local phải nằm trong ai_media/ hoặc grokbot/)."""
+        Ảnh chỉ còn trên kho xa: tải về cache lúc gắn (`Library.fetch`); kho xa lỗi -> bỏ ảnh, đi tiếp bảng thay thế. Chép vào ai_media/<key>/lib_<asset_id>.<ext> (luật bridge: media local phải nằm trong ai_media/ hoặc grokbot/)."""
         aid = str((preset or {}).get("asset") or "")
         if not aid or self.starts.get(line, 0) < RC.OPENING_S:
             return None
@@ -1488,12 +1488,17 @@ class Realiser:
                   for x in shots(m) if x.get("asset_id")]
         if placed.count(aid) >= RC.LIBRARY_MAX_PER_EPISODE:
             return None
-        src = Path(c["file"])
         # ảnh kho khác đã gắn trong tập (kể cả gắn ở beat trước trong CHÍNH lượt fill này, cách xa hơn ±3 câu của dHash)
         others = [lib.asset_hash(a) for a in sorted(set(placed) - {aid})]
         h = lib.record_hash(c)
-        if (AL._near(h, lib.episode_hashes(), RC.LIBRARY_PHASH_NEAR) or AL._near(h, others, RC.LIBRARY_PHASH_NEAR)
-                or not dhash_clear(self.row, line, src, self.cache)):
+        if AL._near(h, lib.episode_hashes(), RC.LIBRARY_PHASH_NEAR) or AL._near(h, others, RC.LIBRARY_PHASH_NEAR):
+            self.notes.append(f"beat {b['b']}: ảnh kho {aid} gần giống ảnh đã có của tập -> đi tiếp bảng thay thế")
+            return None
+        src = lib.fetch(c)   # ảnh chỉ còn trên kho xa: tải về cache (so sha256) lúc gắn
+        if src is None:
+            self.notes.append(f"beat {b['b']}: ảnh kho {aid} không tải được từ kho xa -> đi tiếp bảng thay thế")
+            return None
+        if not dhash_clear(self.row, line, src, self.cache):
             self.notes.append(f"beat {b['b']}: ảnh kho {aid} gần giống ảnh đã có của tập -> đi tiếp bảng thay thế")
             return None
         try:
