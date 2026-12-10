@@ -13,6 +13,7 @@ Upload YouTube và credentials KHÔNG BAO GIỜ đi qua máy phụ.
 """
 from __future__ import annotations
 
+import shlex
 import argparse
 import json
 import os
@@ -123,7 +124,7 @@ def cmd_render(a) -> int:
 
 
 def cmd_fetch(a) -> int:
-    r = L.ssh(a.host, f"cat ~/nodeq/done/{a.job}.json")
+    r = L.ssh(a.host, f"cat ~/nodeq/done/{shlex.quote(a.job)}.json")
     if r.returncode:
         print("chưa có job xong tên này")
         return 1
@@ -182,14 +183,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "log":
         install_runner(a.host)
-        r = L.ssh(a.host, f"{RUNNER} log {a.job} {a.n}")
+        r = L.ssh(a.host, f"{RUNNER} log {shlex.quote(str(a.job))} {int(a.n)}")
         print(r.stdout, end="")
         return r.returncode
     if a.cmd == "cancel":
         install_runner(a.host)
         team = a.team or default_team()
         force = " --force" if a.force_owner_approved else ""
-        r = L.ssh(a.host, f"{RUNNER} cancel '{a.job}' '{team}'{force}")
+        r = L.ssh(a.host, f"{RUNNER} cancel {shlex.quote(a.job)} {shlex.quote(team)}{force}")
         print({"queued": "đã gỡ khỏi hàng đợi", "running": "đã gửi SIGTERM cho nhóm tiến trình của job",
                "denied": f"TỪ CHỐI: job này không thuộc team {team}; chỉ huỷ job của mình"}.get(r.stdout.strip(),
               "không có job nào tên đúng như vậy"))

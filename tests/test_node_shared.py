@@ -248,3 +248,46 @@ def test_render_on_node_builds_queue_command():
         m.build_cmd("x; rm -rf /", ["render"])
     with pytest.raises(SystemExit):
         m.build_cmd("ck", ["upload"])
+
+
+@pytest.mark.parametrize("rel", [
+    ".youtube_channels/phat_giao.json", "a/b/.youtube_channels/x.json", "intel_ro/x.txt", "a/yt_ro/b/c.csv",
+    ".oci/config", "x/.ssh/id_rsa", "foo.json.bak", "a/b/foo.json.bak", "x__reauth.json", "a/y__reauth_old.txt",
+    "A/.YouTube_Channels/x.json", "a/.SSH/k",
+])
+def test_is_never_blocks_key_dirs_and_patterns(rel):
+    assert L.is_never(rel)
+    assert L.is_never(rel.replace("/", "\\"))
+
+
+def test_is_never_allows_normal():
+    assert not L.is_never("output/long/x/final.mp4")
+    assert not L.is_never("a/b/plan.json")
+
+
+def test_archive_dir_quotes_dest_with_apostrophe(tmp_path, monkeypatch):
+    src = tmp_path / "it's a dir"
+    src.mkdir()
+    (src / "a.txt").write_text("x")
+    cmds = []
+
+    def fake_ssh(host, cmd, **kw):
+        cmds.append(cmd)
+        return subprocess.CompletedProcess([], 0, stdout="", stderr="")
+
+    class P:
+        stdin = __import__("io").BytesIO()
+        def __init__(self, args, **kw):
+            cmds.append(args[-1])
+            P.stdin = type("S", (), {"write": lambda s, b: len(b), "flush": lambda s: None, "close": lambda s: None})()
+        def wait(self):
+            return 0
+
+    monkeypatch.setattr(L, "ssh", fake_ssh)
+    monkeypatch.setattr(L.subprocess, "Popen", P)
+    monkeypatch.setattr(L.tarfile, "open", lambda **kw: __import__("contextlib").nullcontext(type("T", (), {"add": lambda s, *a, **k: None})()))
+    L.archive_dir(src, "t", host="h", root="/r")
+    import shlex
+    q = shlex.quote("/r/t/it's a dir")
+    assert cmds and all(q in c for c in cmds)
+    assert all("'/r/t/it's" not in c for c in cmds)

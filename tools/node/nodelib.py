@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tarfile
@@ -26,13 +27,14 @@ SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ServerAliveInterval=30", "-o", "Connec
 SMALL_FILE = 1_000_000     # dưới mức này so cả sha256 (file json/html cùng kích thước nhưng khác nội dung)
 
 NEVER = ("*.env", ".env*", "*client_secret*", "*token*.json", "*token*.pickle", "rclone.conf", "*credentials*",
-         "*.pem", "*.key.json", "state.sqlite*", "*.sqlite-wal", "*.sqlite-shm")
-NEVER_DIRS = {"credentials", ".git", "node_modules", "__pycache__", ".venv", ".grok", ".flowbot"}
+         "*.pem", "*.key.json", "state.sqlite*", "*.sqlite-wal", "*.sqlite-shm", "*__reauth*", "*.json.bak")
+NEVER_DIRS = {"credentials", ".git", "node_modules", "__pycache__", ".venv", ".grok", ".flowbot",
+              ".youtube_channels", "intel_ro", "yt_ro", ".oci", ".ssh"}
 
 
 def is_never(rel: str) -> bool:
     parts = rel.replace("\\", "/").split("/")
-    if any(p in NEVER_DIRS for p in parts[:-1]):
+    if any(p.lower() in NEVER_DIRS for p in parts):
         return True
     return any(fnmatch.fnmatch(parts[-1].lower(), pat.lower()) for pat in NEVER)
 
@@ -112,7 +114,7 @@ def push(host: str, files: list[tuple[Path, str]], dry: bool = False, remote_dir
     print(f"đồng bộ: {len(files)} file, cần gửi {len(todo)} ({mb:.1f} MB){' [dry-run]' if dry else ''}", flush=True)
     if dry or not todo:
         return todo
-    proc = subprocess.Popen(["ssh", *SSH_OPTS, host, f"mkdir -p ~/{remote_dir} && tar -xf - -C ~/{remote_dir}"], stdin=subprocess.PIPE)
+    proc = subprocess.Popen(["ssh", *SSH_OPTS, host, f"mkdir -p ~/{shlex.quote(remote_dir)} && tar -xf - -C ~/{shlex.quote(remote_dir)}"], stdin=subprocess.PIPE)
     with tarfile.open(fileobj=proc.stdin, mode="w|") as tf:
         for p, rel in todo:
             tf.add(p, arcname=rel)
@@ -125,8 +127,8 @@ def push(host: str, files: list[tuple[Path, str]], dry: bool = False, remote_dir
 def remote_glob(host: str, patterns: list[str], remote_dir: str = NODE_REPO, run=ssh) -> list[tuple[str, int]]:
     code = ("import glob,os,sys\nfor p in sys.argv[1:]:\n for f in glob.glob(p,recursive=True):\n"
             "  if os.path.isfile(f): print(os.path.getsize(f),f,sep='\\t')\n")
-    quoted = " ".join("'" + p.replace("'", "") + "'" for p in patterns)
-    r = run(host, f"cd ~/{remote_dir} && python3 -c \"{code}\" {quoted}")
+    quoted = " ".join(shlex.quote(p) for p in patterns)
+    r = run(host, f"cd ~/{shlex.quote(remote_dir)} && python3 -c \"{code}\" {quoted}")
     out = []
     for line in r.stdout.splitlines():
         sz, _, name = line.partition("\t")
@@ -145,7 +147,7 @@ def pull(host: str, patterns: list[str], overwrite: bool = False, remote_dir: st
         dst.parent.mkdir(parents=True, exist_ok=True)
         tmp = dst.with_name(dst.name + ".part")
         with open(tmp, "wb") as f:
-            rc = subprocess.run(["ssh", *SSH_OPTS, host, f"cat ~/{remote_dir}/'{rel}'"], stdout=f).returncode
+            rc = subprocess.run(["ssh", *SSH_OPTS, host, f"cat ~/{shlex.quote(remote_dir + '/' + rel)}"], stdout=f).returncode
         if rc or tmp.stat().st_size != size:
             tmp.unlink(missing_ok=True)
             raise SystemExit(f"kéo {rel} lỗi")
@@ -210,7 +212,7 @@ def qa_mp4(mp4: Path, host: str = MAC_HOST) -> Path:
     t0 = time.time()
     ssh(host, f"mkdir -p ~/{rdir}", check=True)
     scp_to(host, mp4, rdir)
-    r = ssh(host, f"bash -s -- \"$HOME/{rdir}/{mp4.name}\" \"$HOME/{rdir}/work\"", stdin=QA_REMOTE)
+    r = ssh(host, f"bash -s -- \"$HOME\"/{shlex.quote(rdir + '/' + mp4.name)} \"$HOME\"/{rdir}/work", stdin=QA_REMOTE)
     if r.returncode:
         raise SystemExit("QA lỗi: " + r.stderr[-400:])
     out = mp4.with_name(mp4.stem + "_qa")
@@ -238,8 +240,8 @@ def archive_dir(src: Path, team: str, host: str = MAC_HOST, root: str = MAC_ARCH
     if not files:
         raise SystemExit("thư mục rỗng (hoặc chỉ có file bị cấm)")
     dest = f"{root}/{team}/{src.name}"
-    ssh(host, f"mkdir -p '{dest}'", check=True)
-    proc = subprocess.Popen(["ssh", *SSH_OPTS, host, f"tar -xf - -C '{dest}'"], stdin=subprocess.PIPE)
+    ssh(host, f"mkdir -p {shlex.quote(dest)}", check=True)
+    proc = subprocess.Popen(["ssh", *SSH_OPTS, host, f"tar -xf - -C {shlex.quote(dest)}"], stdin=subprocess.PIPE)
     sums = []
     with tarfile.open(fileobj=proc.stdin, mode="w|") as tf:
         for p, rel in files:
@@ -248,10 +250,10 @@ def archive_dir(src: Path, team: str, host: str = MAC_HOST, root: str = MAC_ARCH
     proc.stdin.close()
     if proc.wait():
         raise SystemExit("tar/ssh lỗi khi lưu")
-    r = ssh(host, f"cd '{dest}' && sha256sum -c --quiet -", stdin="\n".join(sums) + "\n")
+    r = ssh(host, f"cd {shlex.quote(dest)} && sha256sum -c --quiet -", stdin="\n".join(sums) + "\n")
     if r.returncode:
         raise SystemExit("LỖI sha256 không khớp: " + (r.stdout + r.stderr)[-400:])
-    ssh(host, f"cd '{dest}' && cat > .manifest.sha256", stdin="\n".join(sums) + "\n", check=True)
+    ssh(host, f"cd {shlex.quote(dest)} && cat > .manifest.sha256", stdin="\n".join(sums) + "\n", check=True)
     return f"{dest} ({len(files)} file, sha256 khớp)"
 
 
@@ -263,18 +265,18 @@ def grok_images(md: Path, out_name: str, local_out: Path, host: str = MAC_HOST, 
     md = md.resolve()
     ssh(host, "mkdir -p ~/grokimg/queue", check=True)
     scp_to(host, md, "grokimg/queue")
-    r = ssh(host, f"~/grokimg/run.sh '{out_name}' --md '{md.name}'", check=True)
+    r = ssh(host, f"~/grokimg/run.sh {shlex.quote(out_name)} --md {shlex.quote(md.name)}", check=True)
     print(r.stdout.strip(), flush=True)
     if not wait:
         return
     for _ in range(720):   # tối đa 6 giờ, 30 giây một lần
-        log = ssh(host, f"tail -n 3 ~/grokimg/'{out_name}'/run.log 2>/dev/null").stdout
+        log = ssh(host, f"tail -n 3 ~/grokimg/{shlex.quote(out_name)}/run.log 2>/dev/null").stdout
         if "XONG:" in log or "DỪNG:" in log:
             print(log.strip(), flush=True)
             break
         time.sleep(30)
     local_out.mkdir(parents=True, exist_ok=True)
-    names = ssh(host, f"cd ~/grokimg/'{out_name}' && ls -1 *.png *.jpg *.jpeg *.webp 2>/dev/null").stdout.split()
+    names = ssh(host, f"cd ~/grokimg/{shlex.quote(out_name)} && ls -1 *.png *.jpg *.jpeg *.webp 2>/dev/null").stdout.split()
     for n in names:
         if not (local_out / n).exists():
             scp_from(host, f"grokimg/{out_name}/{n}", local_out)
