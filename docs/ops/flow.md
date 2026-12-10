@@ -83,19 +83,18 @@ Cron mỗi sáng (chỉ clip):
 ## 6. Kết quả và nhập kho
 
 - Clip: `$FLOW_LIB/clips/<ngày>/clipNN.mp4`. Ảnh: thư mục `--out`.
-- Nhập vào `library/` bằng `library/tools/assets.py add`, **giữ nguyên watermark Gemini/Veo**:
+- Nhập vào `library/` bằng `library/tools/assets.py add`:
 
 ```
 python library/tools/assets.py add <file> --pham-vi <kênh|chung> --ai --prompt "<prompt gốc>" --tags "flow,<chủ đề>"
 python library/tools/assets.py check
 ```
 
-Dùng đúng cách khai báo AI/nhãn của kênh mình; không cắt, che hay xoá watermark.
+Dùng đúng cách khai báo AI/nhãn của kênh mình. Công cụ này lưu file đúng như Flow tải về, không xử lý watermark; xử lý hậu kỳ (nếu có) theo quy trình sẵn có của từng kênh.
 
 ## 7. Luật cứng
 
 - Gặp captcha, "unusual activity", hạn mức/quota, "failed", yêu cầu đăng nhập lại: **dừng ngay**, ghi `status.txt`, chụp màn hình. Không giải captcha, không thử lại, không đổi mô hình, không đổi tài khoản. Công cụ cố ý không có tuỳ chọn nào để tắt các điểm dừng này.
-- Không xoá hay che watermark.
 - Không đụng vào file profile Chrome của chủ máy (cookie, Login Data, thư mục User Data). Công cụ chỉ điều khiển qua extension.
 - Sau khi chạy, công cụ trả về tab người dùng đang mở trước đó (best effort). Đừng thao tác tay trong Chrome khi lô đang chạy.
 - Không ghi URL project, đường dẫn thư mục home, tên máy, IP hay khoá vào repo, issue hay PR.

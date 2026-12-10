@@ -18,7 +18,7 @@ Cấu hình (biến môi trường):
   FLOW_DOWNLOADS      thư mục Tải xuống của Chrome, mặc định ~/Downloads (phải thấy được từ máy chạy script)
 
 Luật cứng (không có công tắc tắt): gặp captcha / "unusual activity" / hết hạn mức / ô lỗi thì DỪNG.
-Không giải captcha, không đổi mô hình khi hết hạn mức, không thử lại khi hết hạn mức, không xoá watermark.
+Không giải captcha, không đổi mô hình khi hết hạn mức, không thử lại khi hết hạn mức. File lưu đúng như Flow tải về (công cụ không xử lý watermark).
 """
 import base64
 import glob
