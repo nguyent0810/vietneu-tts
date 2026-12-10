@@ -1417,3 +1417,23 @@ def test_phash_backfill_bo_qua_duong_dan_khong_an_toan(tmp_path):
     assets_mod.write_manifest(manifest, recs)
     assert assets_mod.backfill_phash(manifest, repo) == 1
     assert [r["asset_id"] for r in assets_mod.load_manifest(manifest) if r.get("phash")] == ["ok"]
+
+
+def test_prune_plan_da_dang_khong_giu_anh(tmp_path):
+    """10/12: plan Long đã đăng (uploaded.json) không giữ ảnh kho trên máy; plan chưa đăng vẫn giữ."""
+    import json as _json
+    import library.tools.assets as A
+    root = tmp_path
+    up = root / "output/cl_staging/long"
+    up.mkdir(parents=True)
+    (up / "uploaded.json").write_text(_json.dumps({"L_bud_old": "yDli9ABZTPM", "L_bud_rong": ""}), encoding="utf-8")
+    assert A.published_long_ids(root) == {"L_bud_old"}
+    plans = [{"id": "L_bud_old", "media": {"1": {"path": "a/old.png"}}},
+             {"id": "L_bud_new", "media": {"1": {"path": "a/new.png"}}}]
+    vals = A._plan_values(A.drop_published_rows(plans, A.published_long_ids(root)))
+    assert "a/new.png" in vals and "a/old.png" not in vals
+    single = {"id": "L_bud_old", "script": ["x"], "media": {"1": {"path": "a/old.png"}}}
+    assert A._plan_values(A.drop_published_rows(single, {"L_bud_old"})) == set()
+    assert A.drop_published_rows({"id": "L_bud_old"}, {"L_bud_old"}) == {"id": "L_bud_old"}   # không phải plan -> giữ
+    (up / "uploaded.json").write_text("{hỏng", encoding="utf-8")
+    assert A.published_long_ids(root) == set()                                             # đọc lỗi -> giữ hết
