@@ -190,8 +190,10 @@ def _cut(s: str, n: int) -> str:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
-def description_lines(evs: list[dict], compact: bool = False) -> list[str]:
-    """Dòng ghi công cho mô tả video (bảng mục 2.9). Thứ tự: theo nguồn (A–Z) rồi theo `line`."""
+def description_lines(evs: list[dict], compact: bool = False, ids: bool = True) -> list[str]:
+    """Dòng ghi công cho mô tả video (bảng mục 2.9). Thứ tự: theo nguồn (A–Z) rồi theo `line`.
+    `ids=False` (chỉ khi bản gọn vẫn > 5000 byte): bỏ danh sách mã ảnh/clip nền tảng (Pexels/Pixabay không bắt buộc
+    ghi công); mã đầy đủ vẫn nằm trong `<id>.render.json`."""
     evs = sorted(evs, key=lambda e: (_name(e).lower(), int(e.get("line") or 0)))
     out: list[str] = []
     grouped: dict[tuple[str, str, str], list[dict]] = {}
@@ -225,9 +227,12 @@ def description_lines(evs: list[dict], compact: bool = False) -> list[str]:
             authors = list(dict.fromkeys(_cut(e.get("author"), 40) for e in items if e.get("author")))
             more = len(authors) - 12
             # mỗi asset vẫn nhận diện được (review 03/12): mã clip/ảnh trên trang nhà cung cấp, ngắn hơn URL
-            ids = list(dict.fromkeys(str(e.get("asset_id") or "").split(":", 1)[-1] for e in items if e.get("asset_id")))
-            out.append(f"• {name} ({lname}): {', '.join(authors[:12])}" + (f" và {more} tác giả khác" if more > 0 else "")
-                       + (f" — mã: {', '.join(ids)}" if ids else ""))
+            codes = list(dict.fromkeys(str(e.get("asset_id") or "").split(":", 1)[-1] for e in items if e.get("asset_id")))
+            if not authors and not (codes and ids):
+                out.append(f"• {name} ({lname}): {len(items)} tư liệu")
+            else:
+                out.append(f"• {name} ({lname}): {', '.join(authors[:12])}" + (f" và {more} tác giả khác" if more > 0 else "")
+                           + (f" — mã: {', '.join(codes)}" if codes and ids else ""))
         else:
             out.append(f"• {name} ({lname}): {len(items)} tư liệu")
     return out
