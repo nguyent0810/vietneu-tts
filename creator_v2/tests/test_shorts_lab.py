@@ -1,0 +1,98 @@
+import json
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import shorts_lab as sl  # noqa: E402
+
+T0 = datetime(2026, 12, 1, 3, 0, tzinfo=timezone.utc)
+
+
+def mk(rows, vid, ch="MIM", title=None, pub=T0):
+    return sl.add_row(rows, video_id=vid, channel=ch, publish=sl.iso(pub), fmt="F1", variable="hook",
+                      hypothesis="H", title=title)
+
+
+def fetcher(views):
+    calls = []
+
+    def for_ch(ch):
+        def f(ids):
+            calls.append((ch, list(ids)))
+            return {i: {"views": views[i], "likes": 1, "comments": 0} for i in ids if i in views}
+        return f
+    for_ch.calls = calls
+    return for_ch
+
+
+def test_add_pending_and_duplicate():
+    rows = []
+    r = mk(rows, "a")
+    assert r["status"] == "pending" and r["publish_at"] == "2026-12-01T03:00:00Z"
+    with pytest.raises(SystemExit):
+        mk(rows, "a")
+    with pytest.raises(SystemExit):
+        mk(rows, "b", ch="XX")
+
+
+def test_24h_boundary():
+    rows = []
+    mk(rows, "a")
+    f = fetcher({"a": 5000})
+    assert sl.run_check(rows, T0 + timedelta(hours=24) - timedelta(seconds=1), fetcher_for=f) == 0
+    assert "verdict" not in rows[0]
+    assert sl.run_check(rows, T0 + timedelta(hours=24), fetcher_for=f) == 1
+    assert rows[0]["verdict"] == "pass" and rows[0]["views_24h"] == 5000
+
+
+def test_threshold_and_idempotent():
+    rows = []
+    mk(rows, "a")
+    mk(rows, "b", ch="CK")
+    f = fetcher({"a": 999, "b": 1000})
+    now = T0 + timedelta(hours=30)
+    assert sl.run_check(rows, now, fetcher_for=f) == 2
+    assert [r["verdict"] for r in rows] == ["fail", "pass"]
+    snap = json.dumps(rows)
+    n_calls = len(f.calls)
+    assert sl.run_check(rows, now + timedelta(hours=5), fetcher_for=f) == 0
+    assert json.dumps(rows) == snap and len(f.calls) == n_calls
+    rows2 = []
+    mk(rows2, "c")
+    sl.run_check(rows2, now, threshold=100, fetcher_for=fetcher({"c": 150}))
+    assert rows2[0]["verdict"] == "pass"
+
+
+def test_missing_video_stays_pending():
+    rows = []
+    mk(rows, "a")
+    assert sl.run_check(rows, T0 + timedelta(days=2), fetcher_for=fetcher({})) == 0
+    assert not rows[0].get("verdict")
+
+
+def test_report(tmp_path):
+    rows = []
+    for vid, ch, v in [("a", "MIM", 500), ("b", "MIM", 3000), ("c", "CK", 1200)]:
+        mk(rows, vid, ch, title=f"T{vid}")
+    mk(rows, "old", pub=T0 - timedelta(days=30))
+    now = T0 + timedelta(days=2)
+    sl.run_check(rows, now, fetcher_for=fetcher({"a": 500, "b": 3000, "c": 1200, "old": 9}))
+    md = sl.make_report(rows, 7, now)
+    assert "| MIM | 2 | 1 | 1750 | Tb (3000) | Ta (500) |" in md
+    assert "| CK | 1 | 1 | 1200 |" in md
+    assert "old" not in md and "Giả thuyết" in md
+
+
+def test_cli_roundtrip_from_result(tmp_path, monkeypatch):
+    monkeypatch.setattr(sl, "LEDGER", tmp_path / "l.jsonl")
+    monkeypatch.setattr(sl, "REPORT", tmp_path / "r.md")
+    rj = tmp_path / "result.json"
+    rj.write_text(json.dumps({"video_id": "zz", "publish_at": "2026-12-01T03:00:00Z", "title": "Tiêu đề"}), encoding="utf-8")
+    sl.main(["add", "--from-result", str(rj), "--channel", "CL", "--format", "F", "--variable", "v", "--hypothesis", "h"])
+    row = sl.load(tmp_path / "l.jsonl")[0]
+    assert row["video_id"] == "zz" and row["title"] == "Tiêu đề"
+    sl.main(["report", "--now", "2026-12-02T00:00:00Z"])
+    assert (tmp_path / "r.md").exists()
