@@ -345,11 +345,20 @@ def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
     ear_errors, ear_warnings = ear_issues(spec)
     for warning in hypo_preflight_warnings(spec) + scene_schema_warnings(spec) + ear_warnings:
         print(f"CẢNH BÁO {slug}: {warning}", flush=True)
+    out_clips = []
+    for i, scene in enumerate(spec.get("scenes", [])):
+        if isinstance(scene, dict) and scene.get("clip"):
+            try:
+                err = clips.check_local(scene["clip"]) if str(scene["clip"]).startswith("local:") else (clips.parse(scene["clip"]) and None)
+            except ValueError as exc:
+                err = str(exc)
+            if err:
+                out_clips.append(f"cảnh {i}: {err}")
     lines_txt = spec["lines"]
     nw = sum(len(line.split()) for line in lines_txt)
     contem = spec.get("profile") == "chiem-nghiem"
     bangtra = spec.get("profile") == "bang-tra"
-    out = scene_schema_errors(spec) + ear_errors
+    out = scene_schema_errors(spec) + ear_errors + out_clips
     allowed, devices = engine_registry()
     if spec.get("theme") == "bud":
         allowed |= {"hf_" + name for name in devices}
@@ -1249,7 +1258,8 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
             slot = {"name": f"win-{wname}", "box": looks.WIN[wname]} if wname else {"name": "full", "box": (0, 0, 1080, 1920)}
         s["ckey"] = s["clip"] + ("|" + slot["name"] if slot else "")
         if s["ckey"] not in cinfo:
-            cinfo[s["ckey"]] = clips.ensure(s["clip"], ffmpeg=os.path.join(FF, "ffmpeg"), slot=slot)
+            cinfo[s["ckey"]] = clips.ensure(s["clip"], ffmpeg=os.path.join(FF, "ffmpeg"), slot=slot,
+                                         **({"credit_text": s["credit"]} if s.get("credit") else {}))
             if not any(c["text"] == cinfo[s["ckey"]]["credit"] for c in credits):
                 credits.append({"kind": "clip", "text": cinfo[s["ckey"]]["credit"]})
     vtags, scenes = clips.video_tags(scenes, cinfo, dur)

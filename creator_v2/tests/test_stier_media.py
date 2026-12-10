@@ -144,3 +144,48 @@ def test_enqueue_never_truncates_away_the_music_credit(monkeypatch, tmp_path):
     from factory.bundle import BundleInvalid
     with pytest.raises(BundleInvalid):
         E.bundle_for("mim-x", "2026-10-09 07:00").validate()
+
+
+# ---- clip local:<path> (mp4 có sẵn trên đĩa) ----
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+
+def test_local_clip_ref_parses_path_with_colon_and_rejects_empty():
+    assert clips.parse("local:out/a.mp4") == ("local", "out/a.mp4")
+    assert clips.parse("local:C:/x/a.mp4") == ("local", "C:/x/a.mp4")
+    with pytest.raises(ValueError):
+        clips.parse("local:")
+
+
+def test_local_clip_missing_file_is_reported_clearly(tmp_path, monkeypatch):
+    monkeypatch.setattr(clips, "CLIPS", tmp_path / "clips")
+    ref = f"local:{tmp_path / 'nope.mp4'}"
+    assert "không thấy file" in clips.check_local(ref)
+    with pytest.raises(SystemExit, match="không thấy file"):
+        clips.ensure(ref)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="cần ffmpeg trong PATH")
+def test_local_clip_is_transcoded_to_portrait_no_audio_and_keyed_by_content(tmp_path, monkeypatch):
+    monkeypatch.setattr(clips, "CLIPS", tmp_path / "clips")
+    monkeypatch.setattr(clips, "INDEX", tmp_path / "clips" / "index.json")
+    src = tmp_path / "veo.mp4"
+
+    def gen(color):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c={color}:s=320x180:d=1:r=10",
+                        "-f", "lavfi", "-i", "sine=d=1", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        str(src)], check=True)
+    gen("red")
+    ref = f"local:{src}"
+    assert clips.check_local(ref) is None
+    a = clips.ensure(ref)
+    assert a["credit"] == "Video AI (Veo)" and a["src"].startswith("assets/clips/local-")
+    out = tmp_path / "clips" / Path(a["src"]).name
+    pr = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate",
+                         "-of", "default=nw=1", str(out)], capture_output=True, text=True).stdout
+    assert "width=1080" in pr and "height=1920" in pr and "r_frame_rate=30/1" in pr and "audio" not in pr
+    assert clips.ensure(ref)["src"] == a["src"]                       # cùng nội dung -> dùng lại cache
+    assert clips.ensure(ref, credit_text="Veo 3")["credit"] == "Veo 3"
+    gen("blue")
+    assert clips.ensure(ref)["src"] != a["src"]                       # đổi file -> cắt lại

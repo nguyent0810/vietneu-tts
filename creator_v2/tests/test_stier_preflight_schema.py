@@ -56,3 +56,12 @@ def test_timeline_hop_le_qua(monkeypatch):
 ])
 def test_canh_sai_bao_truong(scene, field):
     assert any(field in error for error in build.scene_schema_errors({"scenes": [scene], "hooks": ["Bạn mất tiền", "Tiền gặp rủi ro"]}))
+
+
+def test_local_clip_thieu_file_bi_chan_o_preflight(monkeypatch, tmp_path):
+    ref = f"local:{tmp_path / 'thieu.mp4'}"
+    errors = run_preflight(monkeypatch, {"type": "kinetic", "text": "x", "clip": ref})
+    assert any("cảnh 0" in e and "không thấy file" in e for e in errors)
+    (tmp_path / "co.mp4").write_bytes(b"x")
+    errors = run_preflight(monkeypatch, {"type": "kinetic", "text": "x", "clip": f"local:{tmp_path / 'co.mp4'}"})
+    assert not any("clip" in e for e in errors)
