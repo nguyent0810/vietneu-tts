@@ -136,7 +136,7 @@
    "candidates": [
     {
      "components": {
-      "A": 0.1967,
+      "A": 0.1911,
       "C": 1.0,
       "N": 0.0,
       "S": 0.0,
@@ -161,7 +161,7 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 26.97,
+     "score": 26.91,
      "topic_id": "c6f2ff7a9f4c"
     },
     {
@@ -869,6 +869,37 @@
        "groups": 1,
        "items": 1,
        "kind": "N",
+       "title": "Thuế công khai họ tên, số điện thoại cán bộ hỗ trợ kiều bào 24/7",
+       "url": "https://thanhnien.vn/thue-cong-khai-ho-ten-so-dien-thoai-can-bo-ho-tro-kieu-bao-24-7-185261208190928601.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Thuế công khai họ tên, số điện thoại cán bộ hỗ trợ kiều bào 24/7",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.0,
+     "topic_id": "16a36632030c"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 1,
+       "items": 1,
+       "kind": "N",
        "title": "Tiền của người dân tiếp tục chảy vào ngân hàng",
        "url": "https://thanhnien.vn/tien-gui-cua-nguoi-dan-tiep-tuc-chay-vao-ngan-hang-185261207180447609.htm"
       }
@@ -917,7 +948,7 @@
     },
     {
      "components": {
-      "A": 0.5713,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.3,
       "S": 0.0,
@@ -945,11 +976,11 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 7.36,
+     "score": 4.5,
      "topic_id": "f9f850bd062b"
     }
    ],
-   "dropped_off_niche": 376,
+   "dropped_off_niche": 373,
    "error": false,
    "hidden_duplicates": 0
   },
@@ -959,9 +990,9 @@
     "by_group": {
      "nạn nhân còn sống": 5,
      "vị thành niên": 4,
-     "vụ án đang tố tụng ở Việt Nam": 10
+     "vụ án đang tố tụng ở Việt Nam": 12
     },
-    "count": 19,
+    "count": 21,
     "examples": [
      {
       "kind": "V",
@@ -1108,7 +1139,7 @@
      "topic_id": "a8df39885e70"
     }
    ],
-   "dropped_off_niche": 340,
+   "dropped_off_niche": 337,
    "error": false,
    "hidden_duplicates": 0
   },
@@ -1358,6 +1389,37 @@
    },
    "calendar": [],
    "candidates": [
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.7,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 2,
+       "items": 2,
+       "kind": "N",
+       "title": "Hacker khai thác lỗ hổng driver GPU NVIDIA, tấn công trung tâm dữ liệu AI quốc gia Hàn Quốc",
+       "url": "https://genk.vn/hacker-khai-thac-lo-hong-driver-gpu-nvidia-tan-cong-trung-tam-du-lieu-ai-quoc-gia-han-quoc-165261207211404637.chn"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "Ra mắt 2 trung tâm dữ liệu AI tại Hà Nội và TP.HCM",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 21.0,
+     "topic_id": "c1da83d52b61"
+    },
     {
      "components": {
       "A": 0.0,
@@ -1948,40 +2010,9 @@
      "own_links": [],
      "score": 9.0,
      "topic_id": "914ba1bccaac"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.3,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "groups": 1,
-       "items": 1,
-       "kind": "N",
-       "title": "Agentic AI Framework for Hypothesis-to-Report Clinical Research via Indirect and Secure Data Access",
-       "url": "https://arxiv.org/abs/2604.12258"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "chưa rõ",
-     "items": 1,
-     "label": "Agentic AI Framework for Hypothesis-to-Report Clinical Research via Indirect and Secure Data Access",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 9.0,
-     "topic_id": "0f411975c61e"
     }
    ],
-   "dropped_off_niche": 1000,
+   "dropped_off_niche": 992,
    "error": false,
    "hidden_duplicates": 0
   },
@@ -2289,42 +2320,42 @@
   }
  },
  "date": "2026-12-08",
- "generated_at": "2026-12-08T11:17:06Z",
+ "generated_at": "2026-12-08T14:23:25Z",
  "quota": {
   "api": "youtube_data",
   "daily_cap": 8000,
   "estimate_per_day": 3604,
   "estimate_target": 4000,
-  "used_today_pt": 858
+  "used_today_pt": 859
  },
  "schema_version": 1,
  "sources": [
   {
-   "finished_at": "2026-12-08T11:17:06Z",
+   "finished_at": "2026-12-08T14:23:25Z",
    "note": "",
    "source": "calendar",
    "status": "ok"
   },
   {
-   "finished_at": "2026-12-08T11:17:06Z",
+   "finished_at": "2026-12-08T14:23:25Z",
    "note": "",
    "source": "gtrends",
    "status": "ok"
   },
   {
-   "finished_at": "2026-12-08T11:17:06Z",
+   "finished_at": "2026-12-08T14:23:25Z",
    "note": "partial",
    "source": "news",
    "status": "ok"
   },
   {
-   "finished_at": "2026-12-08T11:17:06Z",
+   "finished_at": "2026-12-08T14:23:25Z",
    "note": "",
    "source": "wiki",
    "status": "ok"
   },
   {
-   "finished_at": "2026-12-08T11:17:06Z",
+   "finished_at": "2026-12-08T14:23:25Z",
    "note": "",
    "source": "yt_api",
    "status": "ok"
