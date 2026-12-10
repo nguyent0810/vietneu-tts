@@ -3,7 +3,8 @@
     python3 runner.py submit            # đọc json một job từ stdin, ghi vào queue/
     python3 runner.py run               # vòng chạy: giữ khoá flock, chạy lần lượt từng job
     python3 runner.py status            # in json: running, queue, done (5 gần nhất)
-    python3 runner.py cancel <tên>      # huỷ đúng tên: job đang chờ -> xoá; job đang chạy -> giết nhóm tiến trình
+    python3 runner.py cancel <tên> <team> [--force]   # huỷ đúng tên VÀ đúng team (khác team: từ chối, trừ --force)
+    python3 runner.py busy              # in json; thoát 0 nếu mint bận (job, hàng đợi hoặc render ngoài hàng), 1 nếu rảnh
     python3 runner.py log <tên> [n]     # n dòng cuối của log
 
 Thư mục ~/nodeq (đổi bằng NODEQ_DIR): lock, queue/<tên>.json, running.json, done/<tên>.json, logs/<tên>.log.
@@ -84,17 +85,22 @@ def read_running() -> dict | None:
         return None
 
 
-def cancel(name: str, kill=None) -> str:
-    """Chỉ khớp ĐÚNG tên (không tiền tố, không chứa). Trả 'queued' | 'running' | 'none'."""
+def cancel(name: str, team: str = "", kill=None, force: bool = False) -> str:
+    """Chỉ khớp ĐÚNG tên (không tiền tố, không chứa). Chỉ huỷ job của CHÍNH team mình (force để vượt).
+    Trả 'queued' | 'running' | 'denied' | 'none'."""
     real_kill = kill is None
     if not NAME_RE.match(name):
         return "none"
     qf = _dirs()["queue"] / f"{name}.json"
     if qf.exists():
+        if _foreign_team(json.loads(qf.read_text(encoding="utf-8")), team, force):
+            return "denied"
         qf.unlink()
         return "queued"
     run = read_running()
     if run and run.get("name") == name and run.get("pgid"):
+        if _foreign_team(run, team, force):
+            return "denied"
         (qdir() / f"cancel-{name}").write_text("1", encoding="utf-8")
         kill = kill or os.killpg
         try:
@@ -108,6 +114,10 @@ def cancel(name: str, kill=None) -> str:
     return "none"
 
 
+def _foreign_team(job: dict, team: str, force: bool) -> bool:
+    return bool(job.get("team")) and job.get("team") != team and not force
+
+
 def status() -> dict:
     d = _dirs()
     done = []
@@ -118,12 +128,78 @@ def status() -> dict:
             pass
     done.sort(key=lambda j: float(j.get("finished", 0)), reverse=True)
     run = read_running()
+    waiting = None
+    try:
+        waiting = json.loads((qdir() / "waiting.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
     if run:
         run = dict(run, elapsed_s=round(time.time() - float(run.get("started", time.time()))))
-    return {"running": run, "queue": list_queue(), "done": done[:5], "now": time.time()}
+    return {"running": run, "queue": list_queue(), "done": done[:5], "waiting": waiting, "now": time.time()}
 
 
-def run_loop() -> int:
+HEAVY_SCRIPTS = ("hf_batch_render.py", "hyperframes_bridge.py")
+FOREIGN_RECHECK_S = 60
+
+
+def classify_heavy(argv: list[str], etimes: int) -> bool:
+    """Tiến trình nặng (render) theo argv đã tách. Bỏ qua chuỗi `bash -c "..."` (chỉ tính tiến trình thật)."""
+    if not argv:
+        return False
+    base = [os.path.basename(a) for a in argv]
+    if base[0].startswith("ffmpeg"):
+        return etimes >= 120                       # ffmpeg chạy lâu; lệnh thăm dò ngắn thì bỏ qua
+    if base[0] == "chrome-headless-shell":          # Chrome thật của chủ máy KHÔNG nằm trong danh sách này
+        return True
+    interp = base[0].startswith(("python", "uv"))
+    if interp and any(b in HEAVY_SCRIPTS for b in base[1:3]):
+        return True
+    if interp and "build_long.py" in base[1:3] and any(a in ("render", "final") for a in argv[2:]):
+        return True
+    if any(b in ("hyperframes", "hyperframes.js", "cli.js") for b in base[:4]) and "render" in argv:
+        return True
+    return False
+
+
+def foreign_procs(skip_pids: set[int] | None = None) -> list[dict]:
+    """Tiến trình render KHÔNG thuộc job hàng đợi nào (tổ tiên của runner thì bỏ). KHÔNG BAO GIỜ giết."""
+    import shlex
+    r = subprocess.run(["ps", "-eo", "pid=,ppid=,etimes=,args="], capture_output=True, text=True)
+    mine = {os.getpid(), os.getppid()} | (skip_pids or set())
+    out = []
+    for line in r.stdout.splitlines():
+        parts = line.split(None, 3)
+        if len(parts) < 4 or not parts[0].isdigit() or int(parts[0]) in mine:
+            continue
+        try:
+            argv = shlex.split(parts[3])
+        except ValueError:
+            argv = parts[3].split()
+        if classify_heavy(argv, int(parts[2]) if parts[2].isdigit() else 0):
+            out.append({"pid": int(parts[0]), "cmd": parts[3][:160], "etimes": int(parts[2])})
+    return out
+
+
+def busy(foreign=foreign_procs) -> dict:
+    st = status()
+    run = st["running"]
+    info = {"busy": False, "running": run, "queued": len(st["queue"]), "foreign": [], "eta_s": None}
+    if run:
+        info["busy"] = True
+        est = run.get("eta_s")
+        if not est:
+            same = [j["duration_s"] for j in st["done"] if j.get("team") == run.get("team") and j.get("rc") == 0]
+            est = sum(same) / len(same) if same else None
+        info["eta_s"] = max(0, round(est - run["elapsed_s"])) if est else None
+    elif st["queue"]:
+        info["busy"] = True
+    else:
+        info["foreign"] = foreign()
+        info["busy"] = bool(info["foreign"])
+    return info
+
+
+def run_loop(foreign=None, sleep=time.sleep) -> int:
     import fcntl  # chỉ có trên Linux/macOS
     q = qdir()
     q.mkdir(parents=True, exist_ok=True)
@@ -138,10 +214,21 @@ def run_loop() -> int:
                 return 0            # đã có runner đang chạy: nó sẽ lấy job mới
             time.sleep(0.5)
     d = _dirs()
+    foreign = foreign or foreign_procs
     while True:
         jobs = list_queue()
         if not jobs:
+            (q / "waiting.json").unlink(missing_ok=True)
             return 0
+        others = foreign()
+        if others:      # có render ngoài hàng đợi: chờ, không giết, kiểm lại mỗi 60 giây
+            msg = "đang có render ngoài hàng đợi: " + "; ".join(f"{o['pid']} {o['cmd']}" for o in others[:3])
+            _write_json(q / "waiting.json", {"since": time.time(), "reason": msg, "foreign": others})
+            with open(q / "runner.log", "ab") as rl:
+                rl.write(f"{time.strftime('%F %T')} {msg}\n".encode())
+            sleep(FOREIGN_RECHECK_S)
+            continue
+        (q / "waiting.json").unlink(missing_ok=True)
         job = jobs[0]
         name = job["name"]
         qf = d["queue"] / f"{name}.json"
@@ -180,10 +267,14 @@ def main(argv: list[str]) -> int:
     if cmd == "status":
         print(json.dumps(status(), ensure_ascii=False))
         return 0
-    if cmd == "cancel" and len(argv) > 2:
-        res = cancel(argv[2])
+    if cmd == "busy":
+        info = busy()
+        print(json.dumps(info, ensure_ascii=False))
+        return 0 if info["busy"] else 1
+    if cmd == "cancel" and len(argv) > 3:
+        res = cancel(argv[2], argv[3], force="--force" in argv[4:])
         print(res)
-        return 0 if res != "none" else 1
+        return 0 if res in ("queued", "running") else 1
     if cmd == "log" and len(argv) > 2:
         n = int(argv[3]) if len(argv) > 3 else 60
         p = _dirs()["logs"] / f"{argv[2]}.log"

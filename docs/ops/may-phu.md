@@ -13,6 +13,16 @@ Trên mint có sẵn: `~/vietneu-main` (clone, nhánh main), `.venv` ở GỐC r
 
 Chưa có trên mint: model TTS (torch). **Đọc lời (TTS) làm ở máy chính**, rồi gửi `.wav` + `.json` sang. Dựng chương/final thì chạy trên mint.
 
+## Luật dùng chung (hai team, một mint)
+
+Mint chỉ dựng MỘT job nặng một lúc cho cả hai team: MIM/CK/CL (máy chính Windows) và FS/BUD/Văn Sử Địa (Mac cùng mạng LAN).
+
+1. Mọi việc nặng trên mint (dựng, ffmpeg dài, hyperframes) đi qua `node.py render`. **Cấm ssh chạy thẳng** `hf_batch_render.py`, `build_long.py`, `hyperframes render`, script riêng kiểu `~/cmp/*.sh`. Việc của creator_v2: `creator_v2/tools/ops/render_on_node.py <topic>`.
+2. Trước khi làm: `python tools/node/node.py busy` (thoát 0 = bận, in team, job, thời điểm bắt đầu, ETA) và `status`. Bận thì vẫn xếp hàng, đừng tự chạy.
+3. Một khoá duy nhất `~/nodeq/lock`; runner giữ nó suốt job. Trước khi bắt đầu job tiếp theo, runner dò render NGOÀI hàng đợi (hyperframes render, chrome-headless-shell, build_long.py render/final, hf_batch_render.py, ffmpeg chạy trên 2 phút). Có thì ghi "đang có render ngoài hàng đợi: <pid lệnh>" và chờ, kiểm lại mỗi 60 giây. Runner không bao giờ giết tiến trình lạ.
+4. Mỗi job có `--team` (`mim-ck-cl` hoặc `fsbud`; mặc định biến `NODE_TEAM`, rồi tên máy). `cancel` chỉ huỷ job của team mình; job team khác bị từ chối, trừ `--force-owner-approved` (chỉ khi chủ kênh đồng ý).
+5. Không giết, không sửa job hay tiến trình của team kia; có vấn đề thì báo qua Lead/chủ kênh.
+
 ## Luật cứng
 
 1. **Một job nặng tại một thời điểm** trên mint (flock `~/nodeq/lock`). Job vào hàng đợi, không tự chạy song song. Muốn việc gấp chạy trước: `--priority` lớn hơn.

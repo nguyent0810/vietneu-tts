@@ -13,6 +13,16 @@ Máy phụ có thể dùng chung cho việc khác (ví dụ Chrome của chủ m
 - Phông Việt (Noto, Inter tải từ Google Fonts khi render) cần mạng ra ngoài.
 - `output/long` là liên kết tới `motion/hf/assets/long` (như máy chính), do `sync_topic_to_node.py` tự tạo.
 
+## Cấm ssh chạy thẳng, mọi dựng đi qua hàng đợi
+
+Mint dùng chung với team FS/BUD/Văn Sử Địa nên chỉ một job nặng một lúc. **Không** `ssh mint '... build_long.py ... render'` trực tiếp, không script riêng ngoài hàng đợi. Dùng:
+
+```
+python tools/ops/render_on_node.py <topic> [--steps render,final] [--priority N]
+```
+
+Lệnh này đồng bộ (`sync_topic_to_node.py`), xếp job vào hàng đợi chung (`tools/node/node.py render`, team `mim-ck-cl`), đợi xong, rồi kéo kết quả (`sync_topic_to_node.py --pull`). Kiểm tra trước bằng `python ../tools/node/node.py busy` / `status`. Các lệnh `ssh mint` thủ công bên dưới chỉ là mô tả từng bước mà `render_on_node.py` đã gói.
+
 ## Quy trình một Long
 
 ```

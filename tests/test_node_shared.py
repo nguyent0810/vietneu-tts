@@ -1,6 +1,7 @@
 """Máy phụ dùng chung (tools/node): thứ tự hàng đợi, chọn file đồng bộ, huỷ đúng tên. ssh được giả lập."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import signal
 import subprocess
@@ -159,3 +160,91 @@ def test_no_hardcoded_hosts_or_secrets_in_tool_files():
     import re
     assert not re.search(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", text)
     assert "/home/" not in text and "C:\\Users" not in text
+
+
+# ---- hai team dùng chung một mint ----
+
+def test_cancel_refuses_other_team_unless_forced(q):
+    R.submit({"name": "fs-a", "cmd": "x", "team": "fsbud"})
+    assert R.cancel("fs-a", "mim-ck-cl") == "denied"
+    assert [j["name"] for j in R.list_queue()] == ["fs-a"]
+    assert R.cancel("fs-a", "fsbud") == "queued"
+    R.submit({"name": "fs-b", "cmd": "x", "team": "fsbud"})
+    assert R.cancel("fs-b", "mim-ck-cl", force=True) == "queued"
+
+
+def test_cancel_running_other_team_denied(q):
+    q.mkdir(parents=True, exist_ok=True)
+    (q / "running.json").write_text(json.dumps({"name": "j", "team": "fsbud", "pgid": 7}), encoding="utf-8")
+    killed = []
+    assert R.cancel("j", "mim-ck-cl", kill=lambda g, s: killed.append(g)) == "denied"
+    assert killed == []
+    assert R.cancel("j", "fsbud", kill=lambda g, s: killed.append(g)) == "running"
+    assert killed == [7]
+
+
+def test_classify_heavy_detects_renders_not_owner_chrome():
+    c = R.classify_heavy
+    assert c(["python3", "hf_batch_render.py", "out", "--only", "x"], 5)
+    assert c([".venv/bin/python", "motion/long/build_long.py", "t", "render"], 5)
+    assert not c([".venv/bin/python", "motion/long/build_long.py", "t", "html"], 5)
+    assert c(["/home/u/.cache/hyperframes/chrome/chrome-headless-shell", "--x"], 5)
+    assert not c(["/opt/google/chrome/chrome", "--type=renderer"], 9999)
+    assert c(["ffmpeg", "-i", "a.mp4"], 300) and not c(["ffmpeg", "-i", "a.mp4"], 3)
+    assert not c(["bash", "-c", "python hf_batch_render.py x"], 5)     # chỉ tính tiến trình thật
+    assert not c(["tail", "-f", "hf_batch_render.py"], 5)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="runner dùng fcntl/bash (chạy trên Linux)")
+def test_runner_waits_for_foreign_render_then_runs(q, tmp_path, monkeypatch):
+    monkeypatch.setenv("NODE_REPO", str(tmp_path))
+    R.submit({"name": "job", "cmd": f"echo ran > {tmp_path / 'ran.txt'}", "team": "fsbud"})
+    seq = [[{"pid": 99, "cmd": "python3 hf_batch_render.py x", "etimes": 500}],
+           [{"pid": 99, "cmd": "python3 hf_batch_render.py x", "etimes": 501}], []]
+    sleeps = []
+
+    def fake_sleep(s):
+        sleeps.append(s)
+        assert not (tmp_path / "ran.txt").exists()      # chưa chạy khi còn render ngoài
+        assert (q / "waiting.json").is_file()
+    assert R.run_loop(foreign=lambda: seq.pop(0), sleep=fake_sleep) == 0
+    assert sleeps == [60, 60]
+    assert (tmp_path / "ran.txt").read_text().strip() == "ran"
+    assert "đang có render ngoài hàng đợi: 99 python3 hf_batch_render.py" in (q / "runner.log").read_text(encoding="utf-8")
+    assert not (q / "waiting.json").exists()
+
+
+def test_busy_reports_running_foreign_and_free(q):
+    assert R.busy(foreign=lambda: [])["busy"] is False
+    info = R.busy(foreign=lambda: [{"pid": 5, "cmd": "ffmpeg", "etimes": 900}])
+    assert info["busy"] and info["foreign"][0]["pid"] == 5
+    assert "render ngoài hàng đợi" in node.fmt_busy(info) and "KHÔNG giết" in node.fmt_busy(info)
+    import time
+    (q / "running.json").write_text(json.dumps({"name": "fs-ep1", "team": "fsbud", "cmd": "python hf_batch_render.py",
+                                                 "started": time.time() - 100, "eta_s": 1000, "pgid": 1}), encoding="utf-8")
+    info = R.busy(foreign=lambda: [])
+    assert info["busy"] and 880 <= info["eta_s"] <= 900
+    text = node.fmt_busy(info)
+    assert "BẬN" in text and "fs-ep1" in text and "fsbud" in text and "ETA" not in text.replace("ETA", "") and "còn khoảng" in text
+    assert node.fmt_busy({"busy": False, "running": None, "queued": 0, "foreign": []}) == "RẢNH"
+
+
+def test_default_team_env(monkeypatch):
+    monkeypatch.setenv("NODE_TEAM", "fsbud")
+    assert node.default_team() == "fsbud"
+    monkeypatch.delenv("NODE_TEAM")
+    assert node.default_team()
+
+
+def test_render_on_node_builds_queue_command():
+    spec = importlib.util.spec_from_file_location(
+        "render_on_node", Path(__file__).resolve().parents[1] / "creator_v2" / "tools" / "ops" / "render_on_node.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    cmd = m.build_cmd("ck-abc", ["render", "final"])
+    assert "build_long.py ck-abc render" in cmd and "build_long.py ck-abc final" in cmd and "ssh" not in cmd
+    assert m.NODE_PY.is_file()
+    with pytest.raises(SystemExit):
+        m.build_cmd("x; rm -rf /", ["render"])
+    with pytest.raises(SystemExit):
+        m.build_cmd("ck", ["upload"])
