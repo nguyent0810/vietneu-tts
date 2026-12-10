@@ -2579,6 +2579,33 @@ def ensure_local(rec: dict, manifest_path: Path, root: Path) -> Path:
     return source
 
 
+def published_long_ids(root: Path) -> set[str]:
+    """Id Long đã đăng (`output/cl_staging/long/uploaded.json`). Video đã đăng không được render lại (#652), nên plan của
+    nó không giữ ảnh kho trên máy: bản gốc đã có trên kho xa, `fill` tự kéo về khi cần. Đọc lỗi -> rỗng (giữ hết)."""
+    p = root / "output" / "cl_staging" / "long" / "uploaded.json"
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    if isinstance(data, dict):
+        return {str(k) for k, v in data.items() if v}   # như published_block: id có video thật mới là đã đăng
+    if isinstance(data, list):
+        return {str(x.get("id")) for x in data if isinstance(x, dict) and x.get("id")}
+    return set()
+
+
+def drop_published_rows(data: Any, published: set[str]) -> Any:
+    """Bỏ phần tử plan (dict có "id") của video đã đăng; phần còn lại giữ nguyên để quét như cũ."""
+    if not published:
+        return data
+    if isinstance(data, dict) and str(data.get("id", "")) in published and ("script" in data or "media" in data):
+        return {}
+    if isinstance(data, list):
+        return [x for x in data if not (isinstance(x, dict) and str(x.get("id", "")) in published
+                                        and ("script" in x or "media" in x))]
+    return data
+
+
 def _plan_values(data: Any) -> set[str]:
     if isinstance(data, dict):
         return set().union(*(_plan_values(v) for v in data.values())) if data else set()
@@ -2647,7 +2674,7 @@ def _move_to_trash(path: Path, root: Path, trash: Path) -> Path:
 def prune_assets(manifest_path: Path, root: Path, yes: bool = False, today: date | None = None,
                  keep_days: int = PRUNE_KEEP_DAYS) -> list[dict]:
     """Dời (không xoá) bản trên máy của tài sản đã có bản khớp sha256 trên kho xa vào `prune_trash_dir`. Giữ khi: plan
-    nào trong output/ (kể cả plan chưa đăng) nhắc tới asset_id / đường dẫn / tên file; đã dùng mà có lần dùng chưa có
+    nào trong output/ chưa đăng nhắc tới (plan Long đã đăng trong uploaded.json không giữ, xem `published_long_ids`) asset_id / đường dẫn / tên file; đã dùng mà có lần dùng chưa có
     `ngay_public` hoặc public chưa quá `keep_days` ngày; ảnh/video chưa có `phash` (chạy `phash-backfill` trước, không thì
     bản chỉ còn trên kho xa không chọn được); sha local hoặc sha kho xa lệch / không đọc được."""
     remote_base()
@@ -2657,9 +2684,10 @@ def prune_assets(manifest_path: Path, root: Path, yes: bool = False, today: date
     values: set[str] = set()
     plan_dir = root / "output"
     if plan_dir.exists():
+        published = published_long_ids(root)
         for plan in plan_dir.rglob("*plan*.json"):
             try:
-                values.update(_plan_values(json.loads(plan.read_text(encoding="utf-8"))))
+                values.update(_plan_values(drop_published_rows(json.loads(plan.read_text(encoding="utf-8")), published)))
             except (OSError, ValueError):
                 raise ValueError(f"Cannot read plan: {plan}") from None
     trash = prune_trash_dir(today)
