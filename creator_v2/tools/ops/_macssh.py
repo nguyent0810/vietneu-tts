@@ -55,7 +55,7 @@ def _size_of(path: Path) -> int:
 
 
 def _scp_timeout(total_bytes: int) -> float:
-    return min(SCP_TIMEOUT_MAX, max(SCP_TIMEOUT_MIN, total_bytes / 5e6))  # ~1 s mỗi 5 MB
+    return min(SCP_TIMEOUT_MAX, max(SCP_TIMEOUT_MIN, total_bytes / 5e5))  # ~1 s mỗi 0,5 MB (đo 11/12: Mac nhận ~2 MB/s, chừa 4 lần)
 
 
 def scp_to(local_names: list[str], remote_dir: str, cwd: Path, recursive: bool = False) -> None:
