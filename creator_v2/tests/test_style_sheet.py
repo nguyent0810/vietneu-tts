@@ -44,3 +44,5 @@ def test_parse_astats_trough_typo_and_music_guess():
     assert ss.music_guess([], trough, mean)["present"] is True
     assert ss.music_guess([{"start": 1, "end": 2, "dur": 1}], trough, mean)["present"] is False
     assert ss.music_guess([], None, None)["present"] is None
+    # ffmpeg mới in đúng chính tả "trough" (#734)
+    assert ss.parse_astats("Overall\n RMS level dB: -17.0\n RMS trough dB: -53.4\n") == (-53.4, -17.0)

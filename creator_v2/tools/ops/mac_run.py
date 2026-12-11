@@ -74,7 +74,8 @@ def main() -> int:
     ssh(f"mkdir -p ~/work && ( [ -d ~/work/repo/.git ] || git clone -q {REPO_URL} ~/work/repo ) && "
         f"cd ~/work/repo && git fetch -q origin main && git worktree prune && "
         f"{{ git worktree remove --force ../{name} 2>/dev/null || rm -rf ../{name}; }}; "
-        f"cd ~/work/repo && git worktree add -q --detach ../{name} {base}")
+        f"cd ~/work/repo && git worktree add -q --detach ../{name} {base}",
+        timeout=1800)   # lần đầu phải clone cả repo trên máy cũ: 300 s mặc định không đủ
     with tempfile.TemporaryDirectory() as td:
         (Path(td) / "wt.patch").write_bytes(patch)
         ssh(f"mkdir -p ~/work/{name}.patch.d")

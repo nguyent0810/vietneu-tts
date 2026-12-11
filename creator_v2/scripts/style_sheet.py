@@ -1,6 +1,6 @@
 """style_sheet: rút "phong cách dựng" (không phải nội dung) từ video mẫu (GH #727).
 
-    python scripts/style_sheet.py <video> --out <thư-mục> [--transcribe] [--scene-th 0.3] [--cols 6]
+    python scripts/style_sheet.py <video> --out <thư-mục> [--transcribe] [--scene-th 0.15] [--cols 6]
 
 Phần TẤT ĐỊNH (script này, không cần model): ffmpeg 1 khung/giây -> frames/f0001.jpg..., tờ khung contact_NN.jpg
 (ô dán nhãn giây), mốc cắt cảnh (select='gt(scene,TH)') + thống kê nhịp cắt, độ to (ebur128: I/LRA/TP),
@@ -16,6 +16,7 @@ và viết tay `style.json` cạnh `measure.json`. Khung của style.json:
   steps      hệ nhãn bước/tiêu đề
   transitions, cut_cadence (lấy từ measure.json), opening_3s, music_sfx, ending
 Video mẫu chỉ phân tích nội bộ: không commit khung/clip/âm thanh của nó; chỉ style.json (lời mô tả) được giữ.
+Khi đăng Short theo khuôn rút từ đây, ghi sổ thí nghiệm kèm tên thư mục: `scripts/shorts_lab.py add ... --style-sheet <tên>`.
 """
 from __future__ import annotations
 
@@ -85,12 +86,12 @@ def music_guess(silences: list[dict], rms_floor_db: float | None, rms_mean_db: f
 
 
 def parse_astats(stderr: str) -> tuple[float | None, float | None]:
-    """astats (Overall): RMS level trung bình và RMS trough (nền yên nhất) theo dB."""
+    """astats (Overall): RMS level trung bình và RMS trough (nền yên nhất) theo dB. ffmpeg in "through" (lỗi chính tả) hoặc "trough" tuỳ bản."""
     tail = stderr[stderr.rfind("Overall"):] if "Overall" in stderr else ""
     def num(label):
         m = re.search(label + r"\s+dB:\s*(-?[0-9.]+|-inf)", tail)
         return None if not m or m.group(1) == "-inf" else float(m.group(1))
-    return num("RMS thr?ough"), num("RMS level")
+    return num("RMS t(?:hr?|r)ough"), num("RMS level")
 
 
 # ---------------------------------------------------------------- phần chạy ffmpeg

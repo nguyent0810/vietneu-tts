@@ -1,7 +1,8 @@
 """Sổ thí nghiệm Shorts: ghi khuôn + biến đổi + giả thuyết, chấm view 24 h, báo cáo.
 
     python scripts/shorts_lab.py add <video_id> --channel MIM|CK|CL --publish 2026-12-10T03:00:00Z \
-        --format "<khuôn>" --variable "<biến đổi duy nhất>" --hypothesis "<giả thuyết>" [--spec p] [--title t]
+        --format "<khuôn>" --variable "<biến đổi duy nhất>" --hypothesis "<giả thuyết>" [--spec p] [--title t] \
+        [--style-sheet <tên>]     # khuôn rút từ data/style_sheets/<tên>/ (scripts/style_sheet.py); báo cáo gom thêm theo tên này
     python scripts/shorts_lab.py add --from-result output/.../result.json --channel CK --format ... \
         --variable ... --hypothesis ...      # lấy video_id/publish/title từ result.json
     python scripts/shorts_lab.py check [--now ISO] [--threshold 1000]   # CHỈ ĐỌC YouTube (videos.list statistics)
@@ -63,7 +64,7 @@ def from_result(p: Path) -> dict:
 
 
 def add_row(rows: list[dict], *, video_id: str, channel: str, publish: str, fmt: str, variable: str,
-            hypothesis: str, spec: str | None = None, title: str | None = None) -> dict:
+            hypothesis: str, spec: str | None = None, title: str | None = None, style_sheet: str | None = None) -> dict:
     if channel not in CHANNELS:
         raise SystemExit(f"kênh phải thuộc {CHANNELS}")
     if any(r["video_id"] == video_id for r in rows):
@@ -71,6 +72,8 @@ def add_row(rows: list[dict], *, video_id: str, channel: str, publish: str, fmt:
     row = {"video_id": video_id, "channel": channel, "publish_at": iso(parse_ts(publish)), "format": fmt,
            "variable": variable, "hypothesis": hypothesis, "spec": spec, "title": title,
            "status": "pending", "added_at": iso(datetime.now(timezone.utc))}
+    if style_sheet:   # tuỳ chọn: dòng không có style sheet giữ nguyên khuôn cũ
+        row["style_sheet"] = style_sheet
     rows.append(row)
     return row
 
@@ -145,6 +148,11 @@ def make_report(rows: list[dict], days: int, now: datetime) -> str:
         for h in sorted({r["hypothesis"] for r in rs if r["channel"] == ch and r["format"] == f}):
             g = [r for r in rs if r["channel"] == ch and r["format"] == f and r["hypothesis"] == h]
             out.append(f"- {ch} / {f}: {h} -> {sum(r['verdict'] == 'pass' for r in g)}/{len(g)} pass")
+    sheets = sorted({(r["channel"], r["style_sheet"]) for r in rs if r.get("style_sheet")})
+    if sheets:   # chỉ in khi có Short ghi style sheet (scripts/style_sheet.py)
+        out += ["", "## Theo style sheet", "", "| kênh | style sheet | " + head.split("\n")[0][2:], "|---|---" + head.split("\n")[1]]
+        for ch, name in sheets:
+            out.append(f"| {ch} | {name} | {_summ([r for r in rs if r['channel'] == ch and r.get('style_sheet') == name])} |")
     return "\n".join(out) + "\n"
 
 
@@ -163,6 +171,7 @@ def main(argv=None) -> int:
     a.add_argument("--spec")
     a.add_argument("--title")
     a.add_argument("--from-result")
+    a.add_argument("--style-sheet", help="tên thư mục trong data/style_sheets/ mà khuôn này rút ra (tuỳ chọn)")
     c = sub.add_parser("check")
     c.add_argument("--now")
     c.add_argument("--threshold", type=int, default=DEFAULT_THRESHOLD)
@@ -178,7 +187,7 @@ def main(argv=None) -> int:
         if not (vid and ch and pub):
             ap.error("thiếu video_id/--channel/--publish (hoặc --from-result chứa đủ)")
         row = add_row(rows, video_id=vid, channel=ch, publish=pub, fmt=ns.fmt, variable=ns.variable,
-                      hypothesis=ns.hypothesis, spec=ns.spec, title=title)
+                      hypothesis=ns.hypothesis, spec=ns.spec, title=title, style_sheet=ns.style_sheet)
         save(rows)
         print(f"đã thêm {row['video_id']} ({row['channel']}), pending")
     elif ns.cmd == "check":

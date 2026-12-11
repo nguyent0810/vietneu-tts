@@ -96,3 +96,21 @@ def test_cli_roundtrip_from_result(tmp_path, monkeypatch):
     assert row["video_id"] == "zz" and row["title"] == "Tiêu đề"
     sl.main(["report", "--now", "2026-12-02T00:00:00Z"])
     assert (tmp_path / "r.md").exists()
+
+
+def test_style_sheet_field_is_optional_and_reported(tmp_path, monkeypatch):
+    """#734: --style-sheet nối khuôn rút từ scripts/style_sheet.py với kết quả 24 h; không ghi thì sổ và báo cáo như cũ."""
+    monkeypatch.setattr(sl, "LEDGER", tmp_path / "l.jsonl")
+    monkeypatch.setattr(sl, "REPORT", tmp_path / "r.md")
+    base = ["--channel", "MIM", "--publish", "2026-12-01T03:00:00Z", "--format", "F", "--variable", "v", "--hypothesis", "h"]
+    sl.main(["add", "v1", *base, "--style-sheet", "gridcard"])
+    sl.main(["add", "v2", *base])
+    rows = sl.load(tmp_path / "l.jsonl")
+    assert rows[0]["style_sheet"] == "gridcard" and "style_sheet" not in rows[1]
+    now = sl.parse_ts("2026-12-03T00:00:00Z")
+    sl.run_check(rows, now, fetcher_for=lambda ch: (lambda ids: {i: {"views": 1500} for i in ids}))
+    md = sl.make_report(rows, 7, now)
+    assert "## Theo style sheet" in md and "| MIM | gridcard | 1 | 1 | 1500 |" in md
+    for r in rows:
+        r.pop("style_sheet", None)
+    assert "style sheet" not in sl.make_report(rows, 7, now)
