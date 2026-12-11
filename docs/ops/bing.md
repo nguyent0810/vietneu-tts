@@ -48,3 +48,12 @@ Với mỗi **ảnh gốc** (không phải bản `_16x9`) trong manifest, công 
 - Prompt bị chặn nội dung ("content warning", "prompt has been blocked"): bỏ qua prompt đó, ghi `blocked` vào manifest, chạy tiếp.
 - Hết thời gian chờ một prompt (`--wait`): thử prompt kế tiếp; **3 lần hết giờ liên tiếp** thì dừng cả lượt. Prompt hết giờ được ghi là một lần thử (tính vào 200) nhưng không ghi là xong, nên lần chạy sau sẽ làm lại.
 - Một ảnh không về kịp (đợi tối đa khoảng 100 giây) thì giữ các ảnh trước đó và cảnh báo.
+
+## 7. Phóng 2x (`--upscale`, issue #723)
+
+`python -m webauto bing import --out <thư mục> --date <ngày> --upscale` (hoặc `bing images --import-library --upscale`): mỗi ảnh gốc 1248x832 được phóng đúng 2x (2496x1664) bằng `hf_upscale.py` (Real-ESRGAN x2plus qua spandrel, kiểm nhoè Laplace) thành `<tên>_N_up2x.jpg` + `.json` cạnh ảnh gốc. Kho đăng ký **bản `_up2x` thay cho bản gốc** (`assets.py add` đăng ký tại chỗ, không chép; gốc vẫn nằm trên đĩa), thêm tag `up2x`; phóng lỗi/thiếu mô hình thì in một dòng `upscale skipped` và đăng ký bản gốc như cũ. Bản `_16x9` không phóng.
+
+- Ảnh kho không có vai (CHAR/REACT) nên luật "không phóng ảnh có mặt người" theo vai của hf_upscale không áp dụng: mọi ảnh đều được phóng. Ảnh AI có mặt người muốn bỏ thì loại khỏi thư mục trước.
+- Chạy riêng: `python -m webauto upscale <file|thư mục> [--force] [--dry-run]` (bỏ qua `_up2x`, `_16x9`; có cache theo sha256).
+- Cần `torch` + `spandrel` và trọng số: `python tools/long/upscale_still.py --fetch-weights` (một lần, về `chunks_cache/models/`, ngoài git).
+- Tách nền thumbnail (tuỳ chọn): `python motion/long/cutout.py <vào.jpg> <ra.png>` (rembg offline, cần `pip install "rembg[cpu]"`, mô hình tải một lần về `~/.u2net/`). Mẫu thumbnail chèn PNG bằng `<img>` như ảnh chủ thể (xem docstring của file). Không đổi `thumb.py` hay mẫu cũ.
