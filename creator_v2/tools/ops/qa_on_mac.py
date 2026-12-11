@@ -66,7 +66,7 @@ def main() -> int:
     work = f"qa/{a.topic}/work"  # tương đối so với HOME (scp không nở $HOME)
     if not a.collect:
         say(f"QA trên máy phụ ({how})...")
-        r = ssh(f"bash -s -- \"{remote_f}\" \"$HOME/{work}\"", stdin=REMOTE, check=False)
+        r = ssh(f"bash -s -- \"{remote_f}\" \"$HOME/{work}\"", stdin=REMOTE, check=False, timeout=7200)  # QA video dài trên máy cũ: hàng chục phút
         if r.returncode:
             say("LỖI: " + r.stderr[-400:]); return 3
     out = CREATOR_ROOT / "output" / "long" / a.topic / "qa_mac"

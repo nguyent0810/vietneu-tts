@@ -72,14 +72,14 @@ def main() -> int:
         ssh(f"mkdir -p '{rdir}'")
         scp_to(names, rdir, cwd=src)
     # kiểm kích thước
-    out = ssh(f"cd '{dest}' && find . -type f -printf '%P\\t%s\\n'").stdout
+    out = ssh(f"cd '{dest}' && find . -type f -printf '%P\\t%s\\n'", timeout=900).stdout
     remote = {l.split("\t")[0]: int(l.split("\t")[1]) for l in out.splitlines() if "\t" in l}
     bad = [f.relative_to(src).as_posix() for f in files
            if remote.get(f.relative_to(src).as_posix()) != f.stat().st_size]
     if bad:
         say("LỖI kích thước không khớp: " + ", ".join(bad[:10])); return 5
     local_sha = sha256(src / "final.mp4")
-    rsha = ssh(f"sha256sum '{dest}/final.mp4'").stdout.split()[0]
+    rsha = ssh(f"sha256sum '{dest}/final.mp4'", timeout=1800).stdout.split()[0]
     if rsha != local_sha:
         say("LỖI sha256 final.mp4 không khớp"); return 6
     manifest = {"topic": a.topic, "video_id": vid, "archived_at": time.strftime("%Y-%m-%d %H:%M:%S"),
