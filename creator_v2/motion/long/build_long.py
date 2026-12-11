@@ -1707,6 +1707,9 @@ def do_html(topic, only=None, allow_opening=False):
             if tp:
                 with Image.open(tp) as im:
                     imgs[key].update(src=f"assets/long/{topic}/tone/{key}.jpg", w=im.size[0], h=im.size[1])
+    if spec.get("look") == "collage":   # #732: PNG cắt rời cạnh ảnh (img/<khoá>_cut.png) -> cảnh photo vẽ hình cắt; không có thì khung giấy xé
+        import collage as collage_look
+        collage_look.attach_cuts(imgs, od, topic)
     geo = {}
     for gname, g in (spec.get("geo") or {}).items():
         hf_geo.BOX = tuple(g.get("box", (180, 130, 1740, 850)))

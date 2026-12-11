@@ -61,6 +61,9 @@ LOOKS = {
              "vars": {"--red": "#c9457d", "--gold": "#e7c58f", "--paper": "#efe3d6", "--bed1": "#170d12", "--bed2": "#09060a"}},
     "sulfur": {"serif": ("Noto Serif", "0,700;0,900;1,700"), "sans": ("Roboto Condensed", "0,400;0,600;0,700;0,800;0,900;1,600"),
                "vars": {"--red": "#e2c534", "--gold": "#f0e2a0", "--paper": "#efe8cf", "--bed1": "#15140b", "--bed2": "#090905"}},
+    # "collage" (#732): giải thích cắt dán giấy (giấy xé, hình cắt rời, băng dính, halftone). Nền giấy sáng do casewide.css (.lk-collage) vẽ nên KHÔNG có --bed1/--bed2.
+    "collage": {"serif": ("Bitter", "0,700;0,900;1,700"), "sans": ("Archivo", "0,400;0,600;0,700;0,800;0,900;1,600"),
+                "vars": {"--red": "#c8321f", "--gold": "#f2c230", "--paper": "#f4eedd"}},
 }
 
 
