@@ -127,3 +127,8 @@ def test_pending_dialog_text():
     assert ab.is_pending("Start a new experiment?\nThis deletes your current experiment.")
     assert ab.is_pending("Bắt đầu thử nghiệm mới?")
     assert not ab.is_pending("Test and compare your thumbnails and titles")
+
+
+@pytest.mark.parametrize("text", ["Test hasn't started yet", "Test hasn\u2019t started yet"])
+def test_running_matches_straight_and_curly_apostrophe(text):
+    assert ab.RUNNING.search(text)
