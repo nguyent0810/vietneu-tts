@@ -93,7 +93,7 @@ def main() -> int:
     remote = (f"cd ~/work/{name}/creator_v2 && export PATH=$HOME/ops/venv/bin:$PATH PYTHONUNBUFFERED=1 && "
               f"nice -n 5 {shlex.join(cmd)}")
     say(f"[mac_run] chạy: {shlex.join(cmd)}")
-    rc = subprocess.run(["ssh", *SSH_OPTS, HOST, remote]).returncode
+    rc = subprocess.run(["ssh", *SSH_OPTS, HOST, remote], stdin=subprocess.DEVNULL).returncode
     if not a.keep:
         ssh(f"cd ~/work/repo && git worktree remove --force ../{name}; rm -rf ~/work/{name}.patch.d", check=False)
     say(f"[mac_run] mã thoát {rc}, {time.time()-t0:.0f}s")

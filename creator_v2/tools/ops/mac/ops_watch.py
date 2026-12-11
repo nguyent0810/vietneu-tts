@@ -28,7 +28,7 @@ def conf() -> dict:
 
 
 def online_map() -> dict:
-    r = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=30)
+    r = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
     j = json.loads(r.stdout)
     peers = {}
     for p in j.get("Peer", {}).values():  # khớp cả HostName lẫn nhãn đầu của tên DNS (tên đổi trong admin)
@@ -71,7 +71,7 @@ def main() -> None:
     if ssh:
         r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", ssh,
                             "powershell -NoProfile -Command \"[math]::Round((Get-PSDrive D).Free/1GB,1)\""],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
         try:
             gb = float(r.stdout.strip().replace(",", "."))
             lines.append(f"D: trống {gb} GB")

@@ -31,6 +31,8 @@ import tempfile
 import time
 from pathlib import Path
 
+SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=4", "-o", "ConnectTimeout=15"]
+
 ROOT = Path(__file__).resolve().parents[2]
 CODE_ROOT = ROOT   # nơi có motion/long (ROOT có thể bị --root đổi sang thư mục dữ liệu)
 DEFAULT_HOST = os.environ.get("RENDER_NODE_HOST", "mint")
@@ -60,7 +62,9 @@ def _match(name: str, pats) -> bool:
 
 
 def ssh(host: str, cmd: str, **kw):
-    return subprocess.run(["ssh", host, cmd], capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
+    kw.setdefault("timeout", 600)
+    return subprocess.run(["ssh", *SSH_OPTS, host, cmd], capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", stdin=subprocess.DEVNULL, **kw)
 
 
 def remote_hashes(host: str, rels: list[str]) -> dict[str, str]:
@@ -213,7 +217,7 @@ def push(host: str, files: list[tuple[Path, str]], dry: bool) -> None:
     if dry or not todo:
         return
     t0 = time.time()
-    proc = subprocess.Popen(["ssh", host, f"mkdir -p {REMOTE_DIR} && tar -xf - -C {REMOTE_DIR}"], stdin=subprocess.PIPE)
+    proc = subprocess.Popen(["ssh", *SSH_OPTS, host, f"mkdir -p {REMOTE_DIR} && tar -xf - -C {REMOTE_DIR}"], stdin=subprocess.PIPE)
     sent = 0
     with tarfile.open(fileobj=proc.stdin, mode="w|") as tf:
         for p, r in todo:
@@ -222,7 +226,7 @@ def push(host: str, files: list[tuple[Path, str]], dry: bool) -> None:
             if sent // 500_000_000 != (sent - p.stat().st_size) // 500_000_000:
                 print(f"  ... {sent / 1e6:.0f}/{total / 1e6:.0f} MB, {time.time() - t0:.0f}s", flush=True)
     proc.stdin.close()
-    if proc.wait() != 0:
+    if proc.wait(timeout=4 * 3600) != 0:
         raise SystemExit("tar/ssh lỗi khi gửi")
     print(f"đã gửi {total / 1e6:.0f} MB trong {time.time() - t0:.0f}s", flush=True)
 
@@ -252,7 +256,7 @@ def pull(host: str, topic: str, overwrite: bool) -> None:
         tmp = dst.with_name(f".{dst.name}.pulling")
         t0 = time.time()
         with open(tmp, "wb") as f:
-            rc = subprocess.run(["ssh", host, f"cat {REMOTE_DIR}/output/long/{topic}/{rel}"], stdout=f).returncode
+            rc = subprocess.run(["ssh", *SSH_OPTS, host, f"cat {REMOTE_DIR}/output/long/{topic}/{rel}"], stdout=f, stdin=subprocess.DEVNULL, timeout=4 * 3600).returncode
         if rc != 0 or tmp.stat().st_size != int(size):
             tmp.unlink(missing_ok=True)
             raise SystemExit(f"kéo {rel} lỗi")
@@ -291,11 +295,11 @@ def main() -> None:
     push(a.host, [(p, r) for p, r in files], a.dry_run)
     if not a.dry_run:
         # state.sqlite luôn gửi lại (bản chụp mới, kích thước có thể trùng): ghi đè bằng tar riêng.
-        proc = subprocess.Popen(["ssh", a.host, f"tar -xf - -C {REMOTE_DIR}"], stdin=subprocess.PIPE)
+        proc = subprocess.Popen(["ssh", *SSH_OPTS, a.host, f"tar -xf - -C {REMOTE_DIR}"], stdin=subprocess.PIPE)
         with tarfile.open(fileobj=proc.stdin, mode="w|") as tf:
             tf.add(snap, arcname="state.sqlite")
         proc.stdin.close()
-        proc.wait()
+        proc.wait(timeout=4 * 3600)
 
 
 if __name__ == "__main__":

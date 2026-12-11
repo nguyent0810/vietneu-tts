@@ -664,7 +664,10 @@ def _remote_dir():
 
 
 def _ssh(cmd, **kw):
-    return subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", _ssh_host(), cmd], **kw)
+    kw.setdefault("stdin", subprocess.DEVNULL)  # ssh.exe on Windows otherwise waits on the parent's console stdin
+    kw.setdefault("timeout", 300)
+    return subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=4",
+                           "-o", "ConnectTimeout=10", _ssh_host(), cmd], **kw)
 
 
 def remote_list():
