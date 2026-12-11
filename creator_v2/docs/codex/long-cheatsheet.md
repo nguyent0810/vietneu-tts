@@ -129,3 +129,7 @@ Mọi số liệu tính sẵn trong `gen_scenes` (lấy từ `results.json`). M�
 
 Ken Burns có sẵn: `"move": "in"|"out"|"pan"`, kèm `"focus"`. Không để hai ảnh tĩnh liền nhau cùng một kiểu chuyển động.
 - `youtube.category` phải là **mã số** "27" (Education), không phải chữ "Education": YouTube trả HTTP 400 (F1, 27/10).
+
+## Cảnh và look chọn tay (11/12/2026)
+
+Chỉ dùng khi ticket ghi rõ cảnh nào, ảnh nào: `escape` (chủ thể bật khỏi khung, cần `img/<khoá>_cut.png`), `glass` (câu chốt trên kính mờ), `zoom` (lao xuyên ảnh ở chỗ sang chương), look `collage`. Tham số, lệnh cắt PNG và ví dụ: `motion/long/README.md`, mục "Cảnh và look chọn tay". Ticket không nhắc thì không tự thêm.

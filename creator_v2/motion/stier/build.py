@@ -340,6 +340,19 @@ def prepare_pd(spec: dict) -> dict:
     return spec
 
 
+def cut_errors(spec: dict) -> list[str]:
+    """spec.cuts (#733, PNG cắt rời cho cảnh escape): báo ở preflight những lỗi mà build() chỉ gặp SAU khi đã gọi TTS."""
+    out = []
+    for key, file in (spec.get("cuts") or {}).items():
+        if not str(file).startswith("local:"):
+            out.append(f"cuts.{key}: cần dạng 'local:<png>', đang là {file!r}")
+        elif not (ROOT / str(file)[6:]).is_file():
+            out.append(f"cuts.{key}: không thấy file {str(file)[6:]} (cắt bằng motion/long/cutout.py)")
+        elif key not in (spec.get("imgs") or {}):
+            out.append(f"cuts.{key}: không có khoá ảnh {key!r} trong imgs")
+    return out
+
+
 def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
     """Các cổng tĩnh phải qua trước khi gọi TTS/render.
 
@@ -358,6 +371,7 @@ def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
                 err = str(exc)
             if err:
                 out_clips.append(f"cảnh {i}: {err}")
+    out_clips += cut_errors(spec)
     lines_txt = spec["lines"]
     nw = sum(len(line.split()) for line in lines_txt)
     contem = spec.get("profile") == "chiem-nghiem"
