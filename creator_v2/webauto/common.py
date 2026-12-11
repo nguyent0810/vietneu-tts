@@ -17,6 +17,18 @@ def profile_dir(name):
     return d
 
 
+ENGINES = ("pw", "browsentic")
+
+
+def add_engine_args(parser, default_profile):
+    """--engine / --headed / --profile for tools that run on Playwright (default) or Browsentic."""
+    parser.add_argument("--engine", choices=ENGINES, default="pw",
+                        help="pw: headless Playwright on a saved profile (default); browsentic: the owner's Chrome")
+    parser.add_argument("--headed", action="store_true", help="pw engine: show the browser window (default headless)")
+    parser.add_argument("--profile", default=default_profile,
+                        help="pw engine: profile name in ~/.webauto_profiles (default %(default)s)")
+
+
 def default_out(tool):
     return Path("output") / "webauto" / tool
 

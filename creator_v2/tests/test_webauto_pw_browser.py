@@ -219,3 +219,20 @@ def test_cli_profile_flags_exist_on_collect_and_channels():
     channels = parser.parse_args(["studio", "channels", "--profile", "studio"])
     assert (collect.profile, collect.headed) == ("studio", True)
     assert (channels.profile, channels.headed) == ("studio", False)
+
+
+def test_role_target_fill_and_click_element():
+    class RolePage(FakePage):
+        def get_by_role(self, role, name=None, exact=False):
+            loc = Locator("role", (role, name, exact), page=self)
+
+            async def fill(value):
+                self.events.append(("fill", role, name, value))
+            loc.fill = fill
+            return loc
+
+    page = RolePage()
+    browser = pw_browser.PlaywrightBrowser(FakeContext([page]))
+    asyncio.run(browser.call("page_clickElement", target={"role": "radio", "text": "16:9"}))
+    asyncio.run(browser.call("page_fillInput", target={"role": "textbox", "text": "Prompt"}, value="hi"))
+    assert page.events == [("locator_click", "role", ("radio", "16:9", False), None), ("fill", "textbox", "Prompt", "hi")]
