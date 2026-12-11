@@ -305,24 +305,66 @@ def sfx_events(spec_scenes, windows, th, dur):
     return [(t, n, g) for t, n, g in ev if 0 <= t < dur]
 
 
-def mix_audio(job: Path, silent: Path, wav: Path, events, th, dur, out: Path, rid: str):
+SFX_NAMES = ("bell", "bowl", "chime", "gong", "woodblock", "tick", "whoosh", "brush", "paper", "drum", "drum_roll")
+
+
+def audio_opts(spec: dict, L: list[dict]) -> dict:
+    """Khối "audio" của spec (tuỳ chọn), mốc đã đổi ra giây:
+    pool: bộ nhạc hf_music.SHORT_POOL ("bud"|"fs"|"vsd"); mặc định kênh vsd -> "vsd", còn lại theo theme.
+    bgm: tên file trong bgm/ để ghim một bài (vẫn qua short_bed cho cùng độ to); bgm_gain: hệ số tuyệt đối.
+    cues: [{"at": mốc, "sfx": tên, "gain": .8}] tiếng động thêm; hush: [[mốc đầu, mốc cuối]] tắt nhạc nền (khoảng lặng)."""
+    import hf_music  # noqa: PLC0415
+    a = copy.deepcopy(spec.get("audio") or {})
+    if a.get("pool") is None:
+        a["pool"] = "vsd" if spec.get("channel") == "vsd" else None
+    elif a["pool"] not in hf_music.SHORT_POOL:
+        raise SystemExit(f"[spec] audio.pool phải là một trong {sorted(hf_music.SHORT_POOL)}")
+    bgm = a.get("bgm")
+    if bgm is not None and not (isinstance(bgm, str) and Path(bgm).name == bgm and (ROOT / "bgm" / bgm).is_file() and bgm in hf_music.TITLES):
+        raise SystemExit(f"[spec] audio.bgm '{bgm}': phải là tên file có trong bgm/ và trong hf_music.TITLES (để ghi nguồn)")
+    if a.get("bgm_gain") is not None:
+        try:
+            a["bgm_gain"] = float(a["bgm_gain"])
+        except (TypeError, ValueError):
+            raise SystemExit("[spec] audio.bgm_gain phải là số") from None
+        if a["bgm_gain"] < 0:
+            raise SystemExit("[spec] audio.bgm_gain phải >= 0")
+    cues = []
+    for i, c in enumerate(a.get("cues") or []):
+        if c.get("sfx") not in SFX_NAMES:
+            raise SystemExit(f"[spec] audio.cues[{i}].sfx phải là một trong {SFX_NAMES}")
+        cues.append((resolve(c["at"], L, f"audio.cues[{i}].at"), c["sfx"], float(c.get("gain", .8))))
+    a["cues"] = cues
+    a["hush"] = [(resolve(x, L, f"audio.hush[{i}][0]"), resolve(y, L, f"audio.hush[{i}][1]")) for i, (x, y) in enumerate(a.get("hush") or [])]
+    for i, (x, y) in enumerate(a["hush"]):
+        if not x < y:
+            raise SystemExit(f"[spec] audio.hush[{i}]: mốc đầu ({x}s) phải trước mốc cuối ({y}s)")
+    return a
+
+
+def mix_audio(job: Path, silent: Path, wav: Path, events, th, dur, out: Path, rid: str, audio: dict | None = None):
     import hf_music, hf_sfx  # noqa: E401, PLC0415
+    audio = audio or {}
     mix = hf_sfx.Mix(dur, 11)
     p = mix.p
-    make = {"bell": p.bell, "bowl": p.bowl, "chime": p.chime, "gong": p.gong, "woodblock": p.woodblock, "tick": p.tick,
-            "whoosh": p.whoosh, "brush": p.brush, "paper": p.paper}
-    for t, name, g in sorted(events):
+    make = {n: getattr(p, n) for n in SFX_NAMES}
+    for t, name, g in sorted(list(events) + [e for e in audio.get("cues", []) if 0 <= e[0] < dur]):
         mix.put(t, make[name](), g)
     fx = job / "sfx.wav"
     mix.write(fx, dur)
-    bgm, gain = hf_music.short_pick({"id": rid, "series": th.get("bgm", "fs"), "day": "2026-11-18", "slot": rid}, ROOT)
-    gain = round(gain * th.get("bgm_scale", .8), 3)
+    series = audio.get("pool") or th.get("bgm", "fs")
+    if audio.get("bgm"):
+        bgm, gain = str(hf_music.short_bed(audio["bgm"], series, ROOT).relative_to(ROOT)), hf_music.SHORT_REF[series][1]
+    else:
+        bgm, gain = hf_music.short_pick({"id": rid, "series": series, "day": "2026-11-18", "slot": rid}, ROOT)
+    gain = round(float(audio["bgm_gain"]) if audio.get("bgm_gain") is not None else gain * th.get("bgm_scale", .8), 3)
+    hush = "".join(f",volume=enable='between(t,{a:.3f},{b:.3f})':volume=0" for a, b in audio.get("hush", []))
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="studio-loudness-", dir=job) as tempdir:
         mixed = Path(tempdir) / "mix.wav"
         normalized = Path(tempdir) / "normalized.wav"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(silent), "-i", str(wav), "-stream_loop", "-1", "-i", str(ROOT / bgm), "-i", str(fx),
-                        "-filter_complex", f"[1:a]apad[v];[2:a]volume={gain},afade=t=out:st={dur - 1.2}:d=1.2[m];[v][m][3:a]amix=inputs=3:duration=first:normalize=0[a]",
+                        "-filter_complex", f"[1:a]apad[v];[2:a]volume={gain}{hush},afade=t=out:st={dur - 1.2}:d=1.2[m];[v][m][3:a]amix=inputs=3:duration=first:normalize=0[a]",
                         "-map", "[a]", "-t", str(dur), "-c:a", "pcm_f32le", "-ar", "48000", "-ac", "2", str(mixed)], check=True)
         import hyperframes_bridge as HB
         norm_started = time.perf_counter()
@@ -690,6 +732,7 @@ def build(spec_path: Path, render: bool, do_qa: bool, strict: bool, use_ledger: 
         segs = json.loads(wav.with_suffix(".json").read_text(encoding="utf-8"))["segments"]
     L = line_words(wav, segs, texts)
     dur = round(L[-1]["end"] + spec.get("tail", 1.4), 2)
+    aud = audio_opts(spec, L)                            # soát mốc âm thanh trước khi render
 
     cine = CINE.enabled(spec)
     scenes, cine_opts = [], []
@@ -753,7 +796,7 @@ def build(spec_path: Path, render: bool, do_qa: bool, strict: bool, use_ledger: 
             p = hf(job, f'render . --output "{silent}" --quality looks --fps 30 --quiet', render_timeout(dur))
             if p.returncode != 0 or not silent.exists():
                 raise SystemExit((p.stdout + p.stderr)[-3000:])
-            bgm, gain = mix_audio(job, silent, wav, sfx_events(scenes, windows, th, dur), th, dur, out, rid)
+            bgm, gain = mix_audio(job, silent, wav, sfx_events(scenes, windows, th, dur), th, dur, out, rid, aud)
             (out.with_suffix(".render.json")).write_text(json.dumps({"ok": True, "duration_s": dur, "style": "studio:" + spec["theme"], "engine": engine_version(),
                                                                      "bgm": bgm, "bgm_gain": gain, "media_credits": spec.get("credits", [])}, ensure_ascii=False), encoding="utf-8")
             mp4 = out
