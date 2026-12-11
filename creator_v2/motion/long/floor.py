@@ -345,10 +345,6 @@ def problems(chapters, channel: str = "CL", topic: str | None = None, idcards_en
     return out
 
 
-def has_research(od: Path) -> bool:
-    return (od / "research.json").exists()
-
-
 def report(chapters) -> str:
     m = measure(chapters)
     return (f"{m['syl']} âm tiết · {m['chapters']} chương · {m['scenes']} cảnh · {m['types']} loại · {m['imgs']} ảnh · "

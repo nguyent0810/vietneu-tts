@@ -418,11 +418,6 @@ def composer_frame_set(page):
     return page.locator(COMPOSER_FRAME).count() > 0
 
 
-def composer_frame_src(page):
-    loc = page.locator(COMPOSER_FRAME)
-    return loc.first.get_attribute("src") if loc.count() else None
-
-
 def upload_option_re(name):
     """The uploaded file's row in the picker, by exact file name (not 'Uploading\\n<name>')."""
     return re.compile(rf"(?:^|\n)\s*{re.escape(name)}\s*$")
