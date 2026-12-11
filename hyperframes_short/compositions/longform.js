@@ -683,6 +683,15 @@
         tl.to(o, { v: S.target, duration: cnt + .1, ease: "power2.out", onUpdate: () => { const n = String(Math.round(o.v)); S.num.textContent = (S.plain ? n : n.replace(/\B(?=(\d{3})+(?!\d))/g, ".")) + S.suf; } }, 0);
         drawOn(tl, S.arc, 0, cnt + .1, "power2.out");
         tl.fromTo(S.lab, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .5, ease: "power3.out" }, land);
+      } else if (ctx && ctx.V && ctx.V.mp === "v2") {
+        // motion v2 (#728 counter): số CHẠM đích đúng lúc giọng đọc tới (trước đây bò thêm 0,5 s), rồi trôi chậm tới
+        // hết cảnh -- không khung chết. Không nảy (tests/test_longform_motion_spec: thẻ không nảy).
+        const land2 = Math.max(t + .6, land), cnt2 = land2 - t, hold = Math.max(.3, (ctx.until || ln.end) - land2);
+        drawOn(tl, S.arc, t, cnt2, "power2.out");
+        tl.to(o, { v: S.target, duration: cnt2, ease: "power3.out", onUpdate: () => { const n = String(Math.round(o.v)); S.num.textContent = (S.plain ? n : n.replace(/\B(?=(\d{3})+(?!\d))/g, ".")) + S.suf; } }, t);
+        tl.fromTo(S.num, { scale: .7, opacity: 0 }, { scale: 1, opacity: 1, duration: .45, ease: "power3.out" }, t);
+        tl.fromTo(S.num, { scale: 1 }, { scale: 1.025, duration: hold, ease: "none", immediateRender: false }, Math.max(t + .45, land2));
+        tl.fromTo(S.lab, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .4, ease: "power3.out" }, Math.max(t, land2 - .12));
       } else {
         drawOn(tl, S.arc, t, cnt, "power2.out");
         tl.to(o, { v: S.target, duration: cnt, ease: "power2.out", onUpdate: () => { const n = String(Math.round(o.v)); S.num.textContent = (S.plain ? n : n.replace(/\B(?=(\d{3})+(?!\d))/g, ".")) + S.suf; } }, t);
@@ -699,19 +708,22 @@
   function transition(tl, oldS, newS, T, ctx) {
     const newCine = ctx && ctx.newLn && ctx.newLn.media && (ctx.newLn.media.cine || ctx.newLn.media.pan);
     const oldCine = !!(ctx && ctx.oldClip && ctx.oldClip.dataset && (ctx.oldClip.dataset.cine || ctx.oldClip.dataset.pan));
+    // motion v2 (plan "motion_policy": "v2", hf_motion_v2): lớp CHỮ của cảnh cũ thoát nhanh 0,13 s trong khi ảnh
+    // mờ chéo mềm (#728); cảnh không có lý do thì CẮT (crossfade 0,3 s), kho push/zoom/wipe/iris chỉ khi bridge ghi tr="fx".
+    const MV2 = !!(ctx && ctx.V && ctx.V.mp === "v2");
     if (newCine) {
       const tCut = ctx.newLn.start;
       if (oldCine) {
         tl.set(oldS, { opacity: 0 }, tCut);
         tl.set(newS, { opacity: 1 }, tCut);
       } else {
-        tl.to(oldS, { opacity: 0, duration: .28, ease: "sine.inOut" }, T);
+        tl.to(oldS, { opacity: 0, duration: MV2 ? .13 : .28, ease: MV2 ? "power1.in" : "sine.inOut" }, T);
         tl.fromTo(newS, { opacity: 0 }, { opacity: 1, duration: .28, ease: "sine.out" }, tCut);
       }
       return true;
     }
     if (oldCine) {
-      tl.to(oldS, { opacity: 0, duration: .34, ease: "sine.inOut" }, T);
+      tl.to(oldS, { opacity: 0, duration: MV2 ? .13 : .34, ease: MV2 ? "power1.in" : "sine.inOut" }, T);
       tl.fromTo(newS, { opacity: 0 }, { opacity: 1, duration: .4, ease: "sine.out" }, T + .08);
       return true;
     }
@@ -726,6 +738,11 @@
     // shotlist: visual DATA ghi `transition_in` (iris/zoom…) thì ép, kể cả khi cảnh trước là clip/ảnh (kho đầy đủ bên dưới).
     const FORCEABLE = ["push", "pushup", "zoom", "wipe", "iris", "blurfade"];
     const forced = ctx.newLn && ctx.newLn.visual && ctx.newLn.visual.transition_in;
+    if (MV2 && !(forced && FORCEABLE.includes(forced)) && !ctx.toChapter && !(ctx.newLn && ctx.newLn.tr === "fx")) {
+      tl.to(oldS, { opacity: 0, duration: .13, ease: "power1.in" }, T);
+      tl.fromTo(newS, { opacity: 0 }, { opacity: 1, duration: .3, ease: "sine.out" }, T);
+      return true;
+    }
     const k = forced && FORCEABLE.includes(forced) ? forced : pick("transition", kinds);
     // Word-cut media already has a camera tween ending at the cut. Transition
     // the scene wrapper; media opacity is handled by its own handoff. Moving
@@ -2748,11 +2765,24 @@
       if (S.title) tl.fromTo(S.title, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .5 }, ln.start + .1);
       const heads = S.box.querySelectorAll(".head");
       if (heads.length) tl.fromTo(heads, { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: .4 }, ln.start + .2);
+      const MV2 = !!(ctx && ctx.V && ctx.V.mp === "v2");
       S.rows.forEach((r, k) => {
         const t = when(ctx, rows[k], ln.start + .5 + k * .25);
+        if (MV2) {   // motion v2 (#728 ledger): dòng đến 0,12 s TRƯỚC khi được đọc; dòng chốt (hot) phóng nhẹ vào (không nảy: spec chống mùi AI)
+          const t2 = Math.max(ln.start, t - .12);
+          tl.fromTo(r, { opacity: 0 }, { opacity: 1, duration: .2, ease: "none" }, t2);
+          if (rows[k] && rows[k].hot) tl.fromTo(r, { x: 0, scale: .94 }, { x: 0, scale: 1, duration: .45, ease: "power3.out" }, t2);
+          else tl.fromTo(r, { x: -36 }, { x: 0, duration: .4, ease: "power3.out" }, t2);
+          tl.fromTo(r, { backgroundColor: "rgba(255,255,255,0)" }, { backgroundColor: "var(--lf-led-flash)", duration: .25, yoyo: true, repeat: 1 }, t2 + .1);
+          return;
+        }
         tl.fromTo(r, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: .4, ease: "power3.out" }, t);
         tl.fromTo(r, { backgroundColor: "rgba(255,255,255,0)" }, { backgroundColor: "var(--lf-led-flash)", duration: .25, yoyo: true, repeat: 1 }, t + .1);
       });
+      if (MV2) {   // không khung chết: cả bảng trôi rất nhẹ suốt phần giữ
+        const hold = Math.max(.5, (ctx.until || ln.end) - ln.start - .6);
+        tl.fromTo(S.box, { scale: 1, yPercent: 0 }, { scale: 1.02, yPercent: -1.5, duration: hold, ease: "none", immediateRender: false }, ln.start + .4);
+      }
     },
   };
 
@@ -4554,6 +4584,16 @@
         tl.fromTo(wh, { opacity: 0, xPercent: 32 }, { opacity: 0.88, xPercent: 0, duration: Math.max(0.06, t0 - tWh), ease: "power2.in", immediateRender: false }, tWh);
         tl.to(wh, { opacity: 0, xPercent: -32, duration: 0.28, ease: "expo.out" }, t0);
         tl.fromTo(cineWrap, { xPercent: 14 }, { xPercent: 0, duration: 0.28, ease: "expo.out", immediateRender: false }, t0);
+      } else if (inTr === "light_leak") {   // motion v2: năm đổi -> dải sáng cam quét ngang 0,75 s, đỉnh sáng rơi đúng điểm cắt
+        tl.set(layers, { opacity: 1 }, t0);
+        const lk = placeOver(cineWrap, "lf-cine-trans-leak").wrap, band = el("i", "");
+        lk.appendChild(band);
+        const tLk = Math.max(0, t0 - 0.3);
+        tl.set(lk, { opacity: 0 }, 0);
+        tl.set(band, { xPercent: -115 }, 0);
+        tl.fromTo(band, { xPercent: -115 }, { xPercent: 115, duration: 0.75, ease: "sine.inOut", immediateRender: false }, tLk);
+        tl.fromTo(lk, { opacity: 0 }, { opacity: 0.9, duration: 0.25, ease: "power1.out", immediateRender: false }, tLk);
+        tl.fromTo(lk, { opacity: 0.9 }, { opacity: 0, duration: 0.45, ease: "power1.in", immediateRender: false }, tLk + 0.3);
       } else if (inTr === "match_dissolve") {
         const dIn = Math.min(0.75, dur * 0.35);
         tl.fromTo(layers, { opacity: 0 }, { opacity: 1, duration: dIn, ease: "sine.inOut", immediateRender: false }, t0);
@@ -4562,7 +4602,7 @@
       }
     }
 
-    if (outTr === "cut" || outTr === "flash_white" || outTr === "whip") {
+    if (outTr === "cut" || outTr === "flash_white" || outTr === "whip" || outTr === "light_leak") {
       tl.set(layers, { opacity: 0 }, t1);
     } else if (outTr === "dip_black") {
       tl.to(layers, { opacity: 0, duration: 0.20, ease: "sine.in" }, Math.max(t0 + 0.4, t1 - 0.20));
@@ -5134,7 +5174,92 @@
     };
   });
 
+  /* ===== motion v2 (plan "motion_policy": "v2"; port #680 P8 từ creator_v2 cine_v3.js) =====
+     Chỉ engine.js gọi, và chỉ khi biến mp = "v2" (bridge không ghi biến này cho plan cũ -> không đổi một byte).
+     Chỉ THÊM tween vào timeline đã dựng; tất định, tua được (mọi tween fromTo đủ hai đầu, immediateRender false).
+       HUD (#kicker-row + #badge): ẩn sau 4,5 s mỗi chương, hiện lại ở thẻ chương (chân trang miễn trừ giữ nguyên).
+       Letterbox 2.39:1 (thanh 138 px) cho chuỗi cảnh media.lb (PHỎNG DỰNG): dùng chung thanh cho các cảnh liền nhau,
+       nhãn nằm DƯỚI thanh trên, phụ đề nhích lên TRÊN thanh dưới. */
+  const HUD_HOLD = 4.5, LB_BAR = 138;
+  function motion2(tl, DUR, ctx) {
+    const LINES = ctx.LINES || [], root = ctx.root, V = ctx.V || {};
+    const hud = ["#kicker-row", "#badge"].filter((q) => document.querySelector(q));
+    if (hud.length && LINES.length) {
+      // Mốc chương: câu đầu là tiêu đề chương (render theo chương ch01+, start ~0,2–0,4 s) thì đó là mốc DUY NHẤT ở đầu,
+      // không thêm mốc 0 riêng. Chương sau (seg_off > 0) nối từ chương trước đã ẩn HUD -> bắt đầu ẩn, hiện ở thẻ chương.
+      const first = LINES[0], starts = [];
+      if (!first.chapter_no) starts.push(0);
+      LINES.forEach((ln) => { if (ln.chapter_no) starts.push(Math.max(0, Number(ln.start) || 0)); });
+      let hidden = !!(first.chapter_no && starts[0] > .05 && Number(V.seg_off) > 0);
+      tl.set(hud, { filter: hidden ? "opacity(0)" : "opacity(1)" }, 0);
+      starts.forEach((t, k) => {
+        if (hidden) { tl.fromTo(hud, { filter: "opacity(0)" }, { filter: "opacity(1)", duration: .4, ease: "power1.out", immediateRender: false }, t); hidden = false; }
+        const nxt = starts[k + 1] ?? DUR;
+        if (t + HUD_HOLD < Math.min(nxt, DUR) - .7) {
+          tl.fromTo(hud, { filter: "opacity(1)" }, { filter: "opacity(0)", duration: .6, ease: "power1.inOut", immediateRender: false }, t + HUD_HOLD);
+          hidden = true;
+        }
+      });
+    }
+    // chuỗi cảnh letterbox: dòng có ảnh mang lb, hoặc dòng giữ tiếp (media_cont) ảnh đó
+    const byId = {}; LINES.forEach((ln) => { byId[ln.sentence_id] = ln; });
+    const owner = (ln) => (ln.media ? ln : (ln.media_cont ? byId[ln.media_cont] : null));
+    const lineRuns = [];
+    LINES.forEach((ln, i) => {
+      const o = owner(ln), on = !!(o && o.media && o.media.lb);
+      if (!on) return;
+      const last = lineRuns[lineRuns.length - 1];
+      if (last && last.to === i - 1) last.to = i; else lineRuns.push({ from: i, to: i, label: "" });
+      const r = lineRuns[lineRuns.length - 1]; if (!r.label && o.media.lb_label) r.label = o.media.lb_label;
+    });
+    if (!lineRuns.length) return;
+    // theo giờ; hai chuỗi cách nhau < 0,8 s gộp làm một (thanh không đóng rồi mở lại, tween không chồng nhau)
+    const runs = [];
+    lineRuns.forEach((r) => {
+      const nx = LINES[r.to + 1], t0 = Number(LINES[r.from].start) || 0, t1 = nx ? Number(nx.start) : DUR;
+      const last = runs[runs.length - 1];
+      if (last && t0 - last.t1 < .8) { last.t1 = t1; if (!last.label) last.label = r.label; }
+      else runs.push({ t0, t1, label: r.label });
+    });
+    const box = el("div", "lf-lbx");
+    const bars = [el("i", "t"), el("i", "b")]; bars.forEach((b) => box.appendChild(b));
+    root.insertBefore(box, document.getElementById("capzone"));
+    const cz = document.getElementById("capzone");
+    const czBottom = cz ? parseFloat(getComputedStyle(cz).bottom) || 0 : 0;
+    const lift = Math.max(0, LB_BAR + 16 - czBottom);   // đáy phụ đề nằm trên thanh dưới 16 px
+    const czOn = !!(cz && lift);
+    // một trạng thái duy nhất ở t=0 (hai tl.set trái ngược cùng mốc 0 không seek-safe)
+    const startsOpen = runs.length > 0 && runs[0].t0 <= .05;
+    if (!startsOpen) { tl.set(bars, { scaleY: 0 }, 0); if (czOn) tl.set(cz, { y: 0 }, 0); }
+    let prevEnd = 0;   // hết tween đóng của chuỗi trước: tween mở chuỗi sau không bắt đầu sớm hơn
+    runs.forEach((r) => {
+      const open = r.t0 <= .05, closes = r.t1 < DUR - .05;
+      const tin = open ? 0 : Math.max(prevEnd, r.t0 - .2), span = Math.max(.2, r.t1 - tin);
+      const inDur = open ? 0 : Math.min(.7, span * .4), inEnd = tin + inDur;
+      const tout = Math.max(inEnd, r.t1 - .3), outDur = Math.min(.7, span * .4);
+      const lab = r.label ? el("div", "lf-lbx-lab", r.label) : null;
+      if (lab) { lab.style.top = (LB_BAR + 14) + "px"; box.appendChild(lab); if (!open) tl.set(lab, { opacity: 0 }, 0); }
+      if (open) { tl.set(bars, { scaleY: 1 }, 0); if (czOn) tl.set(cz, { y: -lift }, 0); }
+      else {
+        tl.fromTo(bars, { scaleY: 0 }, { scaleY: 1, duration: inDur, ease: "power2.inOut", immediateRender: false }, tin);
+        if (czOn) tl.fromTo(cz, { y: 0 }, { y: -lift, duration: inDur, ease: "power2.inOut", immediateRender: false }, tin);
+      }
+      if (lab) {   // nhãn hiện trong [tin, tout], không chồng tween ẩn
+        const labIn = open ? 0 : tin + Math.min(.4, inDur * .6);
+        const labDur = Math.min(.4, Math.max(0, (closes ? tout : DUR) - labIn));
+        if (open || labDur < .05) tl.set(lab, { opacity: 1 }, labIn);
+        else tl.fromTo(lab, { opacity: 0 }, { opacity: 1, duration: labDur, ease: "power1.out", immediateRender: false }, labIn);
+      }
+      if (closes) {
+        tl.fromTo(bars, { scaleY: 1 }, { scaleY: 0, duration: outDur, ease: "power2.inOut", immediateRender: false }, tout);
+        if (czOn) tl.fromTo(cz, { y: -lift }, { y: 0, duration: outDur, ease: "power2.inOut", immediateRender: false }, tout);
+        if (lab) tl.fromTo(lab, { opacity: 1 }, { opacity: 0, duration: Math.min(.25, outDur), ease: "power1.in", immediateRender: false }, tout);
+        prevEnd = tout + outDur;
+      }
+    });
+  }
+
   window.HF_LONG = PORTRAIT
     ? { layouts: {}, visuals, chapter, begin, pick, transition: null, ambient: null, holdCameraMove, camera: runVisualCamera }
-    : { layouts, visuals, chapter, begin, pick, transition, ambient, keycard, signatureChapter, holdCameraMove, cine: runCine, pan: runPan, camera: runVisualCamera };
+    : { layouts, visuals, chapter, begin, pick, transition, ambient, keycard, signatureChapter, holdCameraMove, cine: runCine, pan: runPan, camera: runVisualCamera, motion2 };
 })();

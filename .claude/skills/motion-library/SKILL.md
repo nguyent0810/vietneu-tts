@@ -35,7 +35,7 @@ Thẻ chương tự động cho câu in đậm trọn câu: zoom, slam, split, r
 Chuyển cảnh tự chọn: push, pushup, zoom, wipe, iris, blurfade (vào thẻ chương = zoom/iris).
 
 ## Ảnh / clip — `media: {"<câu>": {kind: image|video, query, reveal?, layout?, tag?}}`
-Plan Long mới (`"layout_policy": "v2"`, skill long-video) bỏ trống `layout`/`cine` thì `hyperframes_bridge.assign_layouts_v2` gán. Plan thiếu khoá này giữ `auto_layouts` (chia đều). Tên layout: frame (ô của style), full, card3d, split, split_r, polaroid, pinned, **depth** (2.5D: tách chủ thể bằng Vision; không tách được → card3d). Clip video: full / card3d / frame, không gắn cine. `reveal`
+Plan Long mới (`"layout_policy": "v2"`, skill long-video) bỏ trống `layout`/`cine` thì `hyperframes_bridge.assign_layouts_v2` gán. Plan có `"motion_policy": "v2"` (Long mới) thì `hf_motion_v2` tự chọn `cine.transition_in` (cut mặc định; flash_white / light_leak / match_dissolve / dip_black / whip có lý do + giãn cách) và letterbox cho media nhãn PHỎNG DỰNG; `cine.transition_in` nhận thêm `light_leak`. Plan thiếu khoá này giữ `auto_layouts` (chia đều). Tên layout: frame (ô của style), full, card3d, split, split_r, polaroid, pinned, **depth** (2.5D: tách chủ thể bằng Vision; không tách được → card3d). Clip video: full / card3d / frame, không gắn cine. `reveal`
 (ink chỉ nền giấy, wipe, iris, rise) — depth bỏ reveal. Ảnh giữ qua các câu sau tới ảnh
 kế / tiêu đề chương / sơ đồ / 22 giây.
 

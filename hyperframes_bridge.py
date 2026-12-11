@@ -182,7 +182,7 @@ _MOTION_NUM = ("scale_from", "scale_to", "pan", "min_s", "max_s")
 CINE_CAMS = ("push_in", "pull_out", "pan_left", "pan_right", "tilt_up", "rack_focus", "dolly_parallax")
 CINE_FX = ("rain", "fog", "dust", "embers", "candle_flicker", "god_rays", "lightning", "mist_drift", "petals", "snow_ash")
 CINE_GRADES = ("warm", "cold", "night", "dawn")
-CINE_TRANSITIONS = ("cut", "flash_white", "dip_black", "whip", "match_dissolve")
+CINE_TRANSITIONS = ("cut", "flash_white", "dip_black", "whip", "match_dissolve", "light_leak")   # light_leak: motion v2 (#675)
 CINE_KEYS = {"cam", "depth", "fx", "grade", "intensity", "transition_in"}
 
 
@@ -3315,6 +3315,12 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
                 vspec = _visual_spec_of(lines, cont)
                 if not (vspec and not is_overlay_visual(vspec)):
                     cont["media_cont"] = line["sentence_id"]
+    if opts.get("motion_policy") == "v2" and style in LONG_STYLES:
+        # Chuyển động Long v2 (hf_motion_v2): plan thiếu khoá thì không vào đây -> lines/biến y như cũ.
+        import hf_motion_v2  # noqa: PLC0415
+        mv2 = hf_motion_v2.apply(lines, media, seed=str(opts.get("layout_seed") or output.stem),
+                                 flash_ok=opts.get("mv2_flash") if isinstance(opts.get("mv2_flash"), list) else None)
+        print("[motion v2] " + ", ".join(f"{k} {v}" for k, v in mv2.items() if v), file=sys.stderr)
     duration = json.loads(manifest.read_text(encoding="utf-8"))["duration_s"]
     total_pan_dur = sum(
         (ln.get("media_end", ln["end"]) - ln["start"])
@@ -3346,6 +3352,8 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         "seg_off": float(opts.get("seg_off") or 0),
         "seg_total": float(opts.get("seg_total") or 0),
     }
+    if opts.get("motion_policy") == "v2" and style in LONG_STYLES:
+        variables["mp"] = "v2"   # longform.js motion2: HUD tự ẩn, letterbox, cắt thẳng mặc định (plan cũ không có biến này)
     vars_path = HF_PROJECT / f".vars_{uid}.json"
     vars_path.write_text(json.dumps(variables, ensure_ascii=False), encoding="utf-8")
 

@@ -207,6 +207,38 @@ if len(sys.argv) > 2 and sys.argv[2] in ("s1", "s2", "s3"):  # #258: bộ style 
     n = len(L)
     media = {}
     visuals = json.loads(json.dumps(hf_style_demo.REELS[sys.argv[2]]["visuals"]))
+MOTION_V2 = len(sys.argv) > 2 and sys.argv[2] == "v2"
+if MOTION_V2:  # chuyển động Long v2 (hf_motion_v2): HUD tự ẩn, letterbox PHỎNG DỰNG, light_leak/flash có lý do, cắt thẳng
+    OUT = Path("output/cl_staging/reel_v2"); OUT.mkdir(parents=True, exist_ok=True)
+    STEP = 4.0
+    L = [
+        "**Phần một: chuyển động mới**",
+        "Năm 1995 ngôi chùa còn nguyên vẹn.",
+        "Một bảng kê ba dòng.",
+        "Con số chạm đích đúng lúc đọc.",
+        "Mọi thứ đổi thay theo năm tháng.",
+        "Đến năm 2003 mọi thứ đã khác.",
+        "Cảnh phỏng dựng thứ nhất.",
+        "Cảnh phỏng dựng thứ hai, chung thanh đen.",
+        "Vì sao lại như thế?",
+        "Ảnh sau câu hỏi được loé trắng.",
+        "**Phần hai: thanh tiêu đề trở lại**",
+        "Hết bản thử chuyển động.",
+    ]
+    n = len(L)
+    from hyperframes_bridge import REPO_ROOT as REPO   # ảnh AI nằm ở kho của checkout chính (output/ ngoài git)
+    img = lambda k, **kw: {"kind": "local", "path": str(REPO / f"output/cl_staging/long/research/ai_media/bw_c1_axathe/ai_b00{k}.png"),
+                           "layout": "full", "cine": {"cam": "push_in"}, "credit": " ", **kw}
+    media = {"2": img(1), "6": img(2), "7": img(3, label="PHỎNG DỰNG"), "8": img(4, label="PHỎNG DỰNG"),
+             "10": img(5), "12": img(6)}
+    visuals = {
+        "3": {"type": "ledger", "title": "BẢNG KÊ", "cols": ["MỤC", "GHI CHÚ"],
+              "rows": [{"cells": ["Một", "dòng thường"], "at": 3, "word": "bảng"},
+                       {"cells": ["Hai", "dòng thường"], "at": 3, "word": "ba"},
+                       {"cells": ["Chốt", "dòng nổi bật"], "hot": True, "at": 3, "word": "dòng"}]},
+        "4": {"type": "stat", "value": 108, "label": "HẠT CHUỖI", "at": 4, "word": "đích"},
+        "9": {"type": "ask", "text": "Vì sao lại như thế?"},
+    }
 (OUT / "reel.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
 segs = [{"start": round(k * STEP, 3), "end": round(k * STEP + STEP - .15, 3), "text": l.replace("**", "")} for k, l in enumerate(L)]
 wav = OUT / "reel.wav"
@@ -215,7 +247,7 @@ wav.with_suffix(".json").write_text(json.dumps({"duration_s": n * STEP, "segment
 (OUT / "reel.media.json").write_text(json.dumps(media, ensure_ascii=False), encoding="utf-8")
 (OUT / "reel.visuals.json").write_text(json.dumps(visuals, ensure_ascii=False), encoding="utf-8")
 opts_path = OUT / "reel.opts.json"
-opts_path.write_text(json.dumps({"wordts": True}, ensure_ascii=False), encoding="utf-8")
+opts_path.write_text(json.dumps({"wordts": True, **({"motion_policy": "v2"} if MOTION_V2 else {})}, ensure_ascii=False), encoding="utf-8")
 cmd = [sys.executable, "hyperframes_bridge.py", "--script", str(OUT / "reel.txt"), "--wav", str(wav), "--series", "fs",
        "--style", "laban_long", "--lane", "long", "--footer", "Kho hiệu ứng — bản xem thử",
        "--bgm", os.environ.get("HF_BGM") or "bgm/comfortable_mystery_4.mp3", "--bgm-gain", "0.5",   # HF_BGM: worktree không có bgm/ (ngoài git)

@@ -144,6 +144,7 @@ def wire_plan_row(row: dict, channel: str | None = None, legacy: bool | None = N
     # không đóng dấu v2. Render không gọi hàm này — plan thiếu khoá giữ v1.
     if legacy is False and not force:
         _stamp_layout_policy(row, legacy=legacy)
+        _stamp_motion_policy(row, legacy=legacy)
     return row
 
 
@@ -156,6 +157,16 @@ def _stamp_layout_policy(row: dict, legacy: bool | None = None) -> None:
     style = str(row.get("style") or "")
     if row.get("lane") == "long" or style.endswith("_long"):
         row["layout_policy"] = "v2"
+
+
+def _stamp_motion_policy(row: dict, legacy: bool | None = None) -> None:
+    """Chuyển động Long v2 (hf_motion_v2: cắt thẳng mặc định, HUD tự ẩn, letterbox PHỎNG DỰNG) cho plan Long MỚI.
+    Đã khai (kể cả "v1") thì giữ; plan cũ không qua đây nên render y như cũ."""
+    if legacy or row.get("legacy") or row.get("motion_policy"):
+        return
+    style = str(row.get("style") or "")
+    if row.get("lane") == "long" or style.endswith("_long"):
+        row["motion_policy"] = "v2"
 
 
 def warn_missing_style(row: dict, out_dir: Path) -> None:
@@ -206,6 +217,32 @@ def layout_v2_opts(opts: dict, row: dict, chosen: dict, shift: int = 0,
                                           "pan": choice.get("pan"),
                                           **({"cuts": choice["cuts"]} if choice.get("cuts") else {})}
     out["layout_v2"] = payload
+    return out
+
+
+def base_render_opts(row: dict) -> dict:
+    """opts cho bridge khi render MỘT file (không theo chương). Khoá vắng thì không có trong opts (plan cũ y nguyên)."""
+    return {k: row[k] for k in ("caps", "subs", "loop", "silence", "sfx", "sfx_gain", "sound", "kinetic", "wordts", "theme",
+                                "text_effects", "chapter_bg", "motion_policy") if k in row}
+
+
+def motion_flash_slots(row: dict, segs: list[dict], layout_chosen: dict | None = None) -> list[int] | None:
+    """motion v2: câu (cả video) được flash, ngân sách 180 s tính trên cả video. Plan thiếu khoá -> None."""
+    if row.get("motion_policy") != "v2":
+        return None
+    import hf_motion_v2  # noqa: PLC0415
+    starts = [float(s.get("start", 0)) for s in segs]
+    return hf_motion_v2.flash_slots(row.get("script") or [], row.get("visuals"), row.get("media"), starts,
+                                    layout_chosen=layout_chosen)
+
+
+def motion_chapter_opts(row: dict, slots: list[int] | None, a: int, b: int) -> dict:
+    """Khoá motion v2 cho opts của một chương [a, b): policy + câu được flash (đổi về số câu trong chương)."""
+    if not row.get("motion_policy"):
+        return {}
+    out = {"motion_policy": row["motion_policy"]}
+    if slots is not None:
+        out["mv2_flash"] = [k - a for k in slots if a < k <= b]
     return out
 
 
@@ -1094,7 +1131,7 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
             cmd += [flag, str(side)]
 
     # Phase D (tiếng động bám cảnh, phụ đề cụm chữ, kết vòng lặp, câu hỏi lặng).
-    opts = {k: row[k] for k in ("caps", "subs", "loop", "silence", "sfx", "sfx_gain", "sound", "kinetic", "wordts", "theme", "text_effects", "chapter_bg") if k in row}
+    opts = base_render_opts(row)
     if layout_chosen is not None:
         opts = layout_v2_opts(opts, row, layout_chosen)
     if opts:
@@ -2374,7 +2411,7 @@ def chapter_render_opts(t0: float, seg_total: float, **kwargs) -> dict:
 
 def chapter_key(row: dict, a: int, b: int, t0: float, t1: float, quality: str,
                 layout_sig: str | None = None, segments: list[dict] | None = None,
-                chapter_base: int = 0, seg_total: float = 0) -> str:
+                chapter_base: int = 0, seg_total: float = 0, motion_sig: dict | None = None) -> str:
     """Băm nội dung chương theo thời gian cục bộ, không theo vị trí trong toàn video."""
     subs = {kind: {str(int(k) - a): _remap_at(v, a) for k, v in (row.get(kind) or {}).items() if a < int(k) <= b}
             for kind in ("media", "visuals", "text_effects")}
@@ -2413,7 +2450,8 @@ def chapter_key(row: dict, a: int, b: int, t0: float, t1: float, quality: str,
                                    + ([{"footer": footer_for(row)}] if footer_for(row) != FOOTER.get(row.get("series")) else [])
                                    + ([{"theme": row["theme"]}] if row.get("theme") else [])
                                    + ([{"subs": row["subs"]}] if row.get("subs") and row.get("subs") != "off" else [])
-                                   + ([layout_sig] if layout_sig else []),
+                                   + ([layout_sig] if layout_sig else [])
+                                   + ([{"motion_policy": row["motion_policy"], **(motion_sig or {})}] if row.get("motion_policy") else []),
                                    ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
@@ -2428,6 +2466,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
     if layout_chosen is not None:
         import hyperframes_bridge as HB  # noqa: PLC0415
         print("    " + HB.layout_report(layout_chosen, row.get("media") or {}), flush=True)
+    mv2_slots = motion_flash_slots(row, segs, layout_chosen)   # motion v2: trần flash 180 s trên cả video (None khi plan không có khoá)
     audio, sr = sf.read(wav, dtype="float32")
     cdir = out_dir / f"{rid}_chapters"
     cdir.mkdir(exist_ok=True)
@@ -2461,8 +2500,9 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
                  for sid, choice in layout_chosen.items() if a < int(sid) <= b},
                 sort_keys=True, ensure_ascii=False)
         base = sum(1 for l in lines[:a] if l.startswith("**") and l.endswith("**") and l.count("**") == 2)
+        mv2_sig = motion_chapter_opts(row, mv2_slots, a, b)
         key = chapter_key(row, a, b, t0, t1, quality, layout_sig=layout_sig, segments=segs,
-                          chapter_base=base, seg_total=total)
+                          chapter_base=base, seg_total=total, motion_sig=mv2_sig.get("mv2_flash") and {"mv2_flash": mv2_sig["mv2_flash"]})
         if classify_mp4(mp4) == "ok" and meta.exists():
             m0 = json.loads(meta.read_text(encoding="utf-8"))
             if m0.get("input_sha1") == key:
@@ -2499,6 +2539,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
             opts["subs"] = row["subs"]
         if row.get("caps"):
             opts["caps"] = row["caps"]
+        opts.update(motion_chapter_opts(row, mv2_slots, a, b))   # motion v2; plan cũ không có khoá -> {}
         if layout_chosen is not None:
             opts = layout_v2_opts(opts, row, layout_chosen, shift=a, lo=a, hi=b)
         side = cdir / f"{name}.opts.json"

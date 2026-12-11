@@ -632,6 +632,9 @@ window.HF = (function () {
       });
     });
 
+    // motion v2 (plan "motion_policy": "v2"): HUD tự ẩn + letterbox PHỎNG DỰNG. Biến mp chỉ có ở plan Long mới.
+    if (LONG && LONG.motion2 && V.mp === "v2") LONG.motion2(tl, DUR, { V, LINES, root });
+
     chunks.forEach((c, n) => {
       // Tắt ở cụm kế HOẶC cuối câu của nó (cụm cuối trước câu hỏi lặng không được đọng sang).
       const t0 = c[0].t - .06, nx = chunks[n + 1], t1 = Math.min(nx ? nx[0].t - .06 : DUR - .3, c.lineEnd + .15);
