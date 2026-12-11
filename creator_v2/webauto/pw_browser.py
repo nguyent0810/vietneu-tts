@@ -1,4 +1,7 @@
-"""Playwright adapter implementing the subset of Browsentic used by studio collect."""
+"""Playwright adapter implementing the subset of Browsentic used by studio collect, leonardo and bing.
+
+Targets: {"selector"}, {"text"} or {"role", "text"} (accessible role + name, like Browsentic), optional "nth".
+"""
 from contextlib import asynccontextmanager
 from pathlib import Path
 import re
@@ -40,12 +43,15 @@ class PlaywrightBrowser:
     @staticmethod
     def locator(page, target=None):
         target = target or {}
-        if "selector" in target:
+        if "role" in target:
+            name = target.get("text")
+            loc = page.get_by_role(target["role"], name=name, exact=bool(target.get("exact"))) if name else page.get_by_role(target["role"])
+        elif "selector" in target:
             loc = page.locator(target["selector"])
         elif "text" in target:
             loc = page.get_by_text(target["text"])
         else:
-            raise ValueError("target must contain selector or text")
+            raise ValueError("target must contain selector or text (or role)")
         if "nth" in target:
             loc = loc.nth(int(target["nth"]))
         return loc
@@ -107,7 +113,13 @@ class PlaywrightBrowser:
                 raise RuntimeError(f"page_extractText: {e}") from e
             maximum = args.get("maxLength")
             return {"content": content[:maximum] if maximum is not None else content}
-        if tool == "page_trustedClick":
+        if tool == "page_fillInput":
+            try:
+                await self.locator(self.page, args.get("target")).first.fill(args.get("value", ""))
+            except Exception as e:
+                raise RuntimeError(f"page_fillInput: {e}") from e
+            return {}
+        if tool in ("page_trustedClick", "page_clickElement"):
             page = self.page
             target = args.get("target")
             try:
@@ -117,7 +129,7 @@ class PlaywrightBrowser:
                     point = args.get("point") or args
                     await page.mouse.click(point["x"], point["y"])
             except Exception as e:
-                raise RuntimeError(f"page_trustedClick: {e}") from e
+                raise RuntimeError(f"{tool}: {e}") from e
             return {}
         if tool == "page_captureDownload":
             page = self.page
@@ -160,19 +172,28 @@ class PlaywrightBrowser:
         return (await self.call("page_extractText", **target)).get("content", "")
 
 
-@asynccontextmanager
-async def pw_browser(profile, headless=True):
-    """Open ~/.webauto_profiles/<profile>; create no profile implicitly."""
+def profile_dir(profile, create=False):
+    """~/.webauto_profiles/<profile>; only a plain name. `create` only for an explicit login window."""
     if not re.fullmatch(r"[A-Za-z0-9_-]+", profile or ""):
         raise ValueError(f"invalid profile name: {profile!r}")
-    profile_dir = PROFILES / profile
-    if not profile_dir.is_dir():
-        raise ValueError(f"profile not found: {profile_dir}; run `webauto studio abtest-login {profile}` first")
+    d = PROFILES / profile
+    if create:
+        d.mkdir(parents=True, exist_ok=True)
+    elif not d.is_dir():
+        raise ValueError(f"profile not found: {d}; sign in once first (e.g. `webauto leonardo login`, "
+                         f"`webauto bing login`, `webauto studio abtest-login {profile}`)")
+    return d
+
+
+@asynccontextmanager
+async def pw_browser(profile, headless=True, create=False):
+    """Open ~/.webauto_profiles/<profile>; create no profile implicitly (unless `create`)."""
+    profile_dir_ = profile_dir(profile, create)
     from playwright.async_api import async_playwright
 
     async with async_playwright() as p:
         context = await p.chromium.launch_persistent_context(
-            str(profile_dir), channel="chrome", headless=headless, user_agent=UA,
+            str(profile_dir_), channel="chrome", headless=headless, user_agent=UA,
             viewport={"width": 1400, "height": 950},
             args=["--disable-blink-features=AutomationControlled"], accept_downloads=True,
         )
@@ -180,3 +201,12 @@ async def pw_browser(profile, headless=True):
             yield PlaywrightBrowser(context)
         finally:
             await context.close()
+
+
+async def login_window(profile, url, say=print):
+    """Headed window on `profile` at `url` for the owner to sign in once; closing the window saves the profile."""
+    async with pw_browser(profile, headless=False, create=True) as b:
+        page = b.context.pages[0] if b.context.pages else await b.context.new_page()
+        await page.goto(url, wait_until="domcontentloaded")
+        say(f"Sign in in the window (profile '{profile}'), then close the window.")
+        await page.wait_for_event("close", timeout=0)

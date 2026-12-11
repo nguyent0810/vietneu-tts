@@ -1,10 +1,10 @@
 # Công cụ Leonardo.ai dùng chung (ảnh 16:9, gói miễn phí 150 credit/ngày)
 
-Nguồn ảnh web thứ hai cạnh Google Flow (`docs/ops/flow.md`); nguồn thứ ba, Bing Image Creator, ở `docs/ops/bing.md`. Dành cho agent các kênh chạy trên Chrome đã đăng nhập của chính đội mình.
+Nguồn ảnh web thứ hai cạnh Google Flow (`docs/ops/flow.md`); nguồn thứ ba, Bing Image Creator, ở `docs/ops/bing.md`. Dành cho agent các kênh.
 
 ## 1. Đây là gì
 
-`creator_v2/webauto/leonardo.py` (lệnh `python -m webauto leonardo ...`, chạy từ `creator_v2/`) điều khiển app.leonardo.ai trong **Chrome thật, đã đăng nhập** qua extension Browsentic (cùng cách `muse`, `chatgpt`). Đọc danh sách prompt, chọn mô hình, khung 16:9, tạo ảnh, tải về thư mục theo ngày kèm `manifest.json` (prompt, mô hình, credit, tên file). Phần thuần (đọc prompt, tính ngân sách, manifest) có test trong `tests/test_leonardo.py`; phần trình duyệt chỉ chạy được trên Chrome thật.
+`creator_v2/webauto/leonardo.py` (lệnh `python -m webauto leonardo ...`, chạy từ `creator_v2/`) điều khiển app.leonardo.ai: đọc danh sách prompt, chọn mô hình, khung 16:9, tạo ảnh, tải về thư mục theo ngày kèm `manifest.json` (prompt, mô hình, credit, tên file). Mặc định chạy **Playwright không cửa sổ** (`--engine pw`) trên hồ sơ `~/.webauto_profiles/leonardo`, không chiếm Chrome của chủ máy. Phần thuần (đọc prompt, tính ngân sách, manifest) và vòng chạy với phiên giả có test trong `tests/test_leonardo.py`; bộ chọn phần tử trên trang chỉ kiểm được trên trang thật.
 
 Gói free: **150 credit/ngày** ("150 Fast Tokens daily"), số dư hiện ở đầu trang. Banner "You're out of tokens... resets in N hours" có thể hiện cũ dù số dư còn 150: tin số dư và giá trên nút Generate.
 
@@ -29,7 +29,7 @@ Giá của **một lần tạo** đọc trên nút Generate. Cột "ảnh" là s
 | `gpt-flare` | GPT Image 2.6 Flare (High) | 71 (1376x768) | 155 (2048x1136) | 1 | 71 |
 
 Ghi chú:
-- Thẻ "Unlimited" (Lucid, Phoenix, FLUX Schnell/Dev, Cinematic Kino...) trên gói free vẫn hiện giá trên nút Generate (như bảng), nên coi là **có trừ credit**; chỉ Auto Image được thử thật. Trên gói free các mô hình này chỉ cho tạo 4 ảnh một lần (số lượng 1-3 là "Premium option", bấm vào hiện bảng nâng cấp; công cụ không bấm).
+- Thẻ "Unlimited" (Lucid, Phoenix, FLUX Schnell/Dev, Cinematic Kino...) trên gói free vẫn hiện giá trên nút Generate (như bảng), nên coi là **có trừ credit**; chỉ Auto Image được thử thật. Thử thật ngày 11/12: bấm Generate với FLUX Schnell hiện bảng "Unlock FLUX Schnell on a plan" và không trừ credit, nên công cụ dừng ở đó và không ghi credit; các mô hình khác chưa thử. Trên gói free các mô hình này chỉ cho tạo 4 ảnh một lần (số lượng 1-3 là "Premium option", bấm vào hiện bảng nâng cấp; công cụ không bấm).
 - Auto Image: nút Generate không hiện số, nhưng 1 ảnh trừ **8 credit** (150 xuống 142, đo thực tế).
 - Giá nhiều ảnh cho mô hình 1 ảnh chưa đo, công cụ giả định tuyến tính; giá trên nút luôn thắng bảng.
 - Chất lượng thực chỉ mới xem trên Auto Image (cảnh quán ăn đêm Sài Gòn, đạt). Các mô hình khác chưa tạo thử để khỏi tốn credit: chạy lô nhỏ so cảnh trước khi dồn cả ngày.
@@ -61,19 +61,19 @@ python -m webauto leonardo images --prompts-file lo.json           # .json cho p
 
 File `.txt`: mỗi dòng một prompt tiếng Anh, `#` là chú thích, `ten | prompt` đặt tên file. File `.json`: danh sách chuỗi hoặc đối tượng `{"prompt", "name", "model", "size", "count"}`.
 
-Biến môi trường (không ghi vào repo): `LEONARDO_SSH_HOST` (bí danh ssh của máy chạy Chrome, mặc định `mint`), `LEONARDO_REMOTE_DOWNLOADS` (thư mục Tải xuống trên máy đó, tính từ thư mục home, mặc định `Downloads`), `WEBAUTO_BROWSENTIC_CMD` (ví dụ `ssh <host> browsentic mcp`).
+Đăng nhập một lần cho hồ sơ Playwright: `python -m webauto leonardo login` mở cửa sổ tại Leonardo, chủ máy tự đăng nhập rồi đóng cửa sổ (`--profile` để đổi tên hồ sơ). Sau đó lệnh `images` chạy nền không cửa sổ; thêm `--headed` để xem trình duyệt khi cần soát. Hồ sơ chưa đăng nhập thì công cụ dừng và nhắc chạy `login`. Ảnh tải về qua sự kiện download của Playwright, lưu thẳng vào `<out>/<ngày>/`.
 
-Cách tải ảnh: sau khi bấm Download trên trang, công cụ **chỉ đọc** thư mục Tải xuống của máy Chrome qua ssh: lập danh sách trước khi bấm, lập lại sau khi bấm, lấy đúng một file ảnh mới (đuôi png/jpg/jpeg/webp, mới hơn mốc giờ của máy đó, bỏ `.crdownload`), `scp` về `<out>/<ngày>/`. **File gốc để nguyên** trên máy Chrome (không xoá, không đụng file khác); dọn Downloads do chủ máy làm.
+Dự phòng `--engine browsentic`: điều khiển Chrome thật đã đăng nhập qua Browsentic, file tải về nằm ở thư mục Tải xuống của máy chạy Chrome và được đọc qua ssh (chỉ đọc, file gốc để nguyên). Cần biến môi trường (không ghi vào repo): `LEONARDO_SSH_HOST` (bí danh ssh của máy chạy Chrome, **bắt buộc**, thiếu thì công cụ dừng trước khi mở trình duyệt), `LEONARDO_REMOTE_DOWNLOADS` (thư mục Tải xuống tính từ home, mặc định `Downloads`), `WEBAUTO_BROWSENTIC_CMD` (ví dụ `ssh <host> browsentic mcp`).
 
-Ảnh ra ở `<out>/<ngày>/<tên>.<đuôi>` (nhiều ảnh: `<tên>_2`...), cùng `manifest.json`. Chạy lại cùng lô trong ngày thì bỏ qua mục đã xong; tổng credit trong ngày cộng từ manifest nên `--cap` giữ đúng qua nhiều lần chạy.
+Ảnh ra ở `<out>/<ngày>/<tên>.<đuôi>` (nhiều ảnh: `<tên>_2`...), cùng `manifest.json`; credit ghi vào manifest là số dư tụt thật (đọc trước và sau khi bấm Generate). Chạy lại cùng lô trong ngày thì bỏ qua mục đã xong; tổng credit trong ngày cộng từ manifest nên `--cap` giữ đúng qua nhiều lần chạy.
 
 Nhập kho như Flow: `library/tools/assets.py add <file> --pham-vi <kênh|chung> --ai --prompt "<prompt gốc>" --tags "leonardo,<chủ đề>"` rồi `assets.py check`.
 
 ## 5. Luật dừng
 
 - Dừng ngay, không thử lại, không đổi mô hình, không đổi tài khoản khi trang hiện: captcha, "unusual activity", "verify you are human", bảng "Unlock the power of Leonardo" (nâng cấp), "usage limit", "not enough tokens", "Something went wrong".
-- Dừng khi giá lần tạo kế tiếp lớn hơn phần còn lại của `--cap` hoặc lớn hơn số dư hiện trên trang. Việc kế tiếp không vừa thì dừng luôn, không nhảy sang việc rẻ hơn (giữ thứ tự ưu tiên của người viết lô).
+- Dừng khi giá lần tạo kế tiếp lớn hơn phần còn lại của `--cap` hoặc lớn hơn số dư hiện trên trang; giá thật trên nút Generate được so trước khi bấm. Đã bấm Generate thì credit coi như đã tiêu: manifest vẫn ghi lần đó (kể cả khi chờ hoặc tải hỏng) để `--cap` tính đúng. Việc kế tiếp không vừa thì dừng luôn, không nhảy sang việc rẻ hơn (giữ thứ tự ưu tiên của người viết lô).
 - Không bấm Upgrade, Add Tokens, không mua gì, không đổi cài đặt tài khoản, không đăng xuất.
-- Browsentic hỏi trước khi tải file. Nếu từ chối ("download refused") thì chủ máy đặt luật tải về là Allow trong Browsentic > Guardrails; công cụ không lách.
-- Công cụ mở tab riêng của Leonardo và đóng lại khi xong, không đụng tab khác (Flow...).
+- Số ảnh mỗi lần tạo không chọn được (nút thiếu hoặc khoá "Premium option") thì dừng, không chạy tiếp với số khác.
+- Engine browsentic: Browsentic hỏi trước khi tải file. Nếu từ chối ("download refused") thì chủ máy đặt luật tải về là Allow trong Browsentic > Guardrails; công cụ không lách. Công cụ mở tab riêng của Leonardo và đóng lại khi xong, không đụng tab khác (Flow...).
 - Không ghi URL ảnh riêng tư, tên máy, IP, khoá vào repo, issue hay PR.

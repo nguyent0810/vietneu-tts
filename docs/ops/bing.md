@@ -1,6 +1,6 @@
 # Công cụ Bing Image Creator (ảnh 3:2, 4 ảnh mỗi lần tạo, miễn phí)
 
-Nguồn ảnh web thứ ba cạnh Flow (`docs/ops/flow.md`) và Leonardo (`docs/ops/leonardo.md`). Dùng chung cách điều khiển Chrome qua Browsentic và cách lấy file về qua ssh/scp của Leonardo (đọc mục 4 của `leonardo.md`: biến `LEONARDO_SSH_HOST`, `LEONARDO_REMOTE_DOWNLOADS`, file gốc để nguyên trên máy Chrome; Browsentic phải đặt Allow cho tải xuống).
+Nguồn ảnh web thứ ba cạnh Flow (`docs/ops/flow.md`) và Leonardo (`docs/ops/leonardo.md`). Hai engine như Leonardo (đọc mục 4 của `leonardo.md`): mặc định Playwright không cửa sổ trên hồ sơ `~/.webauto_profiles/bing` (đăng nhập một lần bằng `python -m webauto bing login`, `--headed` để xem cửa sổ), dự phòng `--engine browsentic` lấy file qua ssh (cần `LEONARDO_SSH_HOST`).
 
 ## 1. Đây là gì
 
@@ -34,7 +34,7 @@ python -m webauto bing images --prompts-file lo.json --wait 900 --per-day 50
 python -m webauto bing import --out <thư mục trong repo> --date 2026-12-11 --tags ck --dry-run
 ```
 
-File `.txt`: mỗi dòng một prompt, `#` là chú thích, `ten | prompt` đặt tên file; `.json`: danh sách chuỗi hoặc `{"prompt","name","tags":[...]}`. `WEBAUTO_BROWSENTIC_CMD="ssh <alias> browsentic mcp"` khi Chrome ở máy khác.
+File `.txt`: mỗi dòng một prompt, `#` là chú thích, `ten | prompt` đặt tên file (tên không trùng, không chứa `/`, `\`, `..`); `.json`: danh sách chuỗi hoặc `{"prompt","name","tags":[...]}`. Engine browsentic: `WEBAUTO_BROWSENTIC_CMD="ssh <alias> browsentic mcp"` khi Chrome ở máy khác.
 
 ## 5. Nhập kho ảnh (`--import-library` hoặc lệnh `bing import`)
 
@@ -46,5 +46,5 @@ Với mỗi **ảnh gốc** (không phải bản `_16x9`) trong manifest, công 
 
 - Dừng ngay, không thử lại, không đổi cài đặt hay tài khoản khi trang hiện: captcha / "verify you are human", "unusual activity", hoặc thông báo hết hạn mức ("daily limit", "reached the limit", "come back later", "try again tomorrow", "too many requests").
 - Prompt bị chặn nội dung ("content warning", "prompt has been blocked"): bỏ qua prompt đó, ghi `blocked` vào manifest, chạy tiếp.
-- Hết thời gian chờ một prompt (`--wait`): thử prompt kế tiếp; **3 lần hết giờ liên tiếp** thì dừng cả lượt. Prompt hết giờ không ghi là xong nên lần chạy sau sẽ làm lại.
+- Hết thời gian chờ một prompt (`--wait`): thử prompt kế tiếp; **3 lần hết giờ liên tiếp** thì dừng cả lượt. Prompt hết giờ được ghi là một lần thử (tính vào 200) nhưng không ghi là xong, nên lần chạy sau sẽ làm lại.
 - Một ảnh không về kịp (đợi tối đa khoảng 100 giây) thì giữ các ảnh trước đó và cảnh báo.

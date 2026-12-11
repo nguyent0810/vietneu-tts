@@ -115,3 +115,142 @@ def test_cli_bing(tmp_path, capsys):
     f.write_text("a\nb\nc\n", encoding="utf-8")
     cli.main(["bing", "images", "--prompts-file", str(f), "--per-day", "2", "--out", str(tmp_path / "o"), "--dry-run"])
     assert "2 to run (per-day 2), 1 left" in capsys.readouterr().out
+
+
+def test_parse_prompt_file_ten_xau_hoac_trung(tmp_path):
+    g = tmp_path / "p.json"
+    for bad in ([{"prompt": "x", "name": "a/b"}], [{"prompt": "x", "name": ".."}], [{"prompt": "x", "name": " "}],
+                [{"prompt": "x", "name": "a"}, {"prompt": "y", "name": "a"}], [3]):
+        g.write_text(json.dumps(bad), encoding="utf-8")
+        with pytest.raises(ValueError):
+            B.parse_prompt_file(g)
+    g.write_text(json.dumps({"prompts": ["x", {"prompt": "y", "name": None, "tags": None}]}), encoding="utf-8")
+    assert [(j["stem"], j["tags"]) for j in B.parse_prompt_file(g)] == [("001_x", []), ("002_y", [])]
+
+
+# ---- vòng chạy với phiên giả (không trình duyệt) ------------------------------------------------------------
+
+class FakeSession:
+    def __init__(self, fail=None):
+        self.fail, self.events = fail, []
+
+    async def open(self): self.events.append("open")
+    async def close(self): self.events.append("close")
+    async def prepare(self, job): self.events.append(("prepare", job["stem"]))
+    async def click_generate(self): self.events.append("generate")
+
+    async def collect(self, job, folder, files, max_images=4, wait_s=600, say=print):
+        from pathlib import Path
+        if self.fail == "timeout":
+            raise B.PromptTimeout("no result")
+        dest = Path(folder) / f"{job['stem']}_1.jpg"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(b"x")
+        files.append(dest)
+        if self.fail == "download":
+            raise SystemExit("STOP: download missing.")
+        return 30
+
+
+def _patch(monkeypatch, session):
+    from contextlib import asynccontextmanager
+    opened = []
+
+    @asynccontextmanager
+    async def fake(engine="pw", profile=None, headed=False):
+        opened.append((engine, profile, headed))
+        yield session
+
+    monkeypatch.setattr(B, "open_session", fake)
+    monkeypatch.setattr(B, "GAP_S", 0)
+    return opened
+
+
+def _go(coro):
+    import asyncio
+    return asyncio.run(coro)
+
+
+def test_images_ghi_manifest_va_chay_lai_bo_qua(tmp_path, monkeypatch):
+    s = FakeSession()
+    _patch(monkeypatch, s)
+    jobs = [{"stem": "a", "prompt": "p", "tags": ["ck"]}, {"stem": "b", "prompt": "q", "tags": []}]
+    m = _go(B.images(jobs, tmp_path, say=lambda *_: None))
+    assert [(e["stem"], e["files"], e["seconds"]) for e in m["entries"]] == [("a", ["a_1.jpg"], 30), ("b", ["b_1.jpg"], 30)]
+    assert m["entries"][0]["tags"] == ["ck"]
+    opened = _patch(monkeypatch, FakeSession())
+    _go(B.images(jobs, tmp_path, say=lambda *_: None))
+    assert opened == []  # mọi prompt đã xong: không mở trình duyệt
+
+
+def test_tai_hong_sau_generate_van_ghi_manifest(tmp_path, monkeypatch):
+    _patch(monkeypatch, FakeSession(fail="download"))
+    with pytest.raises(SystemExit, match="download missing"):
+        _go(B.images([{"stem": "a", "prompt": "p"}], tmp_path, say=lambda *_: None))
+    e = B.load_manifest(B.day_dir(tmp_path))["entries"]
+    assert [(x["stem"], x["files"]) for x in e] == [("a", ["a_1.jpg"])]
+
+
+def test_het_gio_ghi_lan_thu_khong_tinh_xong(tmp_path, monkeypatch):
+    s = FakeSession(fail="timeout")
+    _patch(monkeypatch, s)
+    with pytest.raises(SystemExit, match="timeouts in a row"):
+        _go(B.images([{"stem": c, "prompt": c} for c in "abcd"], tmp_path, say=lambda *_: None))
+    e = B.load_manifest(B.day_dir(tmp_path))["entries"]
+    assert [x["stem"] for x in e] == ["a", "b", "c"] and all(x["files"] == [] and x["timeout"] for x in e)
+    assert B.done_stems(e) == set()  # lần sau làm lại, nhưng vẫn tính vào 200/24 giờ
+    assert "close" in s.events
+
+
+def test_cli_bing_engine_va_ke_hoach_rong(tmp_path, monkeypatch, capsys):
+    p = cli.build_parser()
+    a = p.parse_args(["bing", "images", "--prompts-file", "f.txt"])
+    assert (a.engine, a.headed, a.profile) == ("pw", False, "bing")
+    a = p.parse_args(["bing", "images", "--prompts-file", "f.txt", "--engine", "browsentic", "--headed", "--profile", "b2"])
+    assert (a.engine, a.headed, a.profile) == ("browsentic", True, "b2")
+    assert p.parse_args(["bing", "login"]).profile == "bing"
+    seen = {}
+
+    async def fake_images(plan, out, per_day, **kw):
+        seen.update(kw, n=len(plan))
+
+    monkeypatch.setattr(B, "images", fake_images)
+    monkeypatch.setattr(B, "run", lambda coro: B.asyncio.run(coro))
+    f = tmp_path / "p.txt"
+    f.write_text("a\n", encoding="utf-8")
+    cli.main(["bing", "images", "--prompts-file", str(f), "--out", str(tmp_path / "o"), "--headed"])
+    assert seen == {"max_images": 4, "wait_s": 600, "engine": "pw", "profile": "bing", "headed": True, "n": 1}
+    monkeypatch.setattr(B, "run", lambda coro: pytest.fail("browser run started"))
+    cli.main(["bing", "images", "--prompts-file", str(f), "--out", str(tmp_path / "o"), "--per-day", "0"])
+    assert "no browser opened" in capsys.readouterr().out
+
+
+def test_chon_engine_bing(monkeypatch):
+    from contextlib import asynccontextmanager
+    from webauto import pw_browser
+    calls = []
+
+    @asynccontextmanager
+    async def fake_pw(profile, headless=True):
+        calls.append(("pw", profile, headless))
+        yield object()
+
+    @asynccontextmanager
+    async def fake_browsentic():
+        calls.append(("browsentic",))
+        yield object()
+
+    monkeypatch.setattr(pw_browser, "pw_browser", fake_pw)
+    monkeypatch.setattr(B, "browser", fake_browsentic)
+
+    async def go(*a):
+        async with B.open_session(*a) as s:
+            return s
+
+    assert isinstance(_go(go("pw", None, False)), B.PwSession) and calls[-1] == ("pw", "bing", True)
+    monkeypatch.delenv("LEONARDO_SSH_HOST", raising=False)
+    with pytest.raises(SystemExit, match="LEONARDO_SSH_HOST"):
+        _go(go("browsentic", None, False))
+    assert calls == [("pw", "bing", True)]
+    monkeypatch.setenv("LEONARDO_SSH_HOST", "box")
+    assert isinstance(_go(go("browsentic", None, False)), B.BrowsenticSession)
