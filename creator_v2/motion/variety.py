@@ -386,12 +386,17 @@ def audit(topic: str) -> list[str]:
     return problems
 
 
+# Look chỉ chọn tay trong spec, không vào gợi ý tự động: chủ kênh 11/12/2026 dặn dùng collage có chủ đích
+# (cảnh/chủ đề hợp), không dùng đại trà kẻo trùng lặp nhàm chán.
+HAND_PICKED_LOOKS = {"collage"}
+
+
 def next_look(channel: str = "CL", exclude: str = "") -> str:
     rows = [r for r in ledger() if r["channel"] == channel and r["topic"] != exclude]
     last = {}
     for i, r in enumerate(sorted(rows, key=lambda r: r.get("date", ""))):
         last[r["look"]] = i
-    return min(LOOKS, key=lambda k: (last.get(k, -1), k))
+    return min((k for k in LOOKS if k not in HAND_PICKED_LOOKS), key=lambda k: (last.get(k, -1), k))
 
 
 def record(topic: str, when: str | None = None) -> dict:

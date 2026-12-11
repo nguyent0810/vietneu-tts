@@ -67,3 +67,10 @@ def test_harden_alpha_removes_ghost_and_keeps_subject():
         im.putpixel((x, 0), (10, 20, 30, a))
     out = collage.harden_alpha(im).getchannel("A")
     assert out.getpixel((1, 0)) < 40 and out.getpixel((8, 0)) > 215   # ma 60/255 biến mất, chủ thể còn nguyên
+
+
+def test_collage_not_auto_suggested(monkeypatch):
+    import motion.variety as V
+    monkeypatch.setattr(V, "ledger", lambda: [])
+    for ch in ("CL", "MIM", "CK"):
+        assert V.next_look(ch) != "collage"
