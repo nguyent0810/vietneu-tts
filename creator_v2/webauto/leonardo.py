@@ -9,15 +9,16 @@ numbers measured on 2026-12-11 (16:9, 1 image unless `count` is fixed) so the bu
 before the browser opens. The live button price always wins over the table.
 
 Pure parts (prompt parsing, cost, budget plan, manifest, text parsing) have no browser and are unit-tested.
-The download step clicks the page's own Download button and picks the file up from the Chrome downloads
-folder (LEONARDO_DOWNLOADS, default ~/Downloads, must be visible from this machine). Browsentic asks before
-downloads: if it refuses, set the rule to Allow in Browsentic > Guardrails; webauto will not work around it.
+The download step clicks the page's own Download button, then reads the Chrome machine's Downloads folder
+over ssh (LEONARDO_SSH_HOST, default alias "mint"; LEONARDO_REMOTE_DOWNLOADS, default "Downloads"): list
+before, list after, take the one new image file, scp it into the dated output folder. Read-only: the original
+is left in place and nothing else there is touched. Browsentic asks before downloads: if it refuses, the owner
+sets the rule to Allow in Browsentic > Guardrails; webauto will not work around it.
 """
 import asyncio
 import json
 import os
 import re
-import shutil
 import time
 from datetime import date, datetime
 from pathlib import Path
@@ -257,12 +258,57 @@ async def download_buttons(b):
     return [x["selector"] for x in info.get("interactive", {}).get("buttons", []) if x.get("text") == "Download"]
 
 
-def _fresh_images(folder, since):
-    return sorted((p for p in Path(folder).glob("*") if p.is_file() and p.suffix.lower() in IMAGE_EXT
-                   and p.stat().st_mtime >= since), key=lambda p: p.stat().st_mtime)
+def parse_remote_listing(text):
+    """Output of `date +%s; find <dir> -maxdepth 1 -type f -printf '%f\t%T@\n'` -> (remote_now, {name: mtime})."""
+    lines = (text or "").splitlines()
+    now = float(lines[0]) if lines and lines[0].strip() else 0.0
+    files = {}
+    for ln in lines[1:]:
+        name, _, mt = ln.rpartition("\t")
+        if name:
+            files[name] = float(mt)
+    return now, files
 
 
-async def generate_one(b, job, out_dir, downloads, wait_s=240, say=print):
+def pick_new_image(before_names, files, since):
+    """Newest image file that was not in `before_names` and is not older than `since` (remote clock).
+    Partial Chrome downloads (.crdownload) and non-image files are never picked."""
+    cand = [(mt, n) for n, mt in files.items()
+            if n not in before_names and mt >= since and Path(n).suffix.lower() in IMAGE_EXT
+            and "/" not in n and ".." not in n]
+    return max(cand)[1] if cand else None
+
+
+def _ssh_host():
+    return os.environ.get("LEONARDO_SSH_HOST") or "mint"
+
+
+def _remote_dir():
+    return os.environ.get("LEONARDO_REMOTE_DOWNLOADS") or "Downloads"  # relative to the remote home
+
+
+def remote_list():
+    """Read-only listing of the remote downloads folder over ssh. Returns (remote_now, {name: mtime})."""
+    import subprocess
+    cmd = f"date +%s; find {_remote_dir()} -maxdepth 1 -type f -printf '%f\\t%T@\\n'"
+    r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", _ssh_host(), cmd],
+                       capture_output=True, text=True, encoding="utf-8", timeout=60)
+    if r.returncode != 0:
+        raise SystemExit(f"STOP: ssh to the Chrome machine failed ({(r.stderr or '').strip()[:120]}).")
+    return parse_remote_listing(r.stdout)
+
+
+def remote_copy(name, dest):
+    """scp one file out of the remote downloads folder. The original stays where it is (never deleted)."""
+    import subprocess
+    Path(dest).parent.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run(["scp", "-q", "-o", "BatchMode=yes", f"{_ssh_host()}:{_remote_dir()}/{name}", str(dest)],
+                       capture_output=True, text=True, encoding="utf-8", timeout=180)
+    if r.returncode != 0:
+        raise SystemExit(f"STOP: scp of '{name}' failed ({(r.stderr or '').strip()[:120]}).")
+
+
+async def generate_one(b, job, out_dir, wait_s=240, say=print):
     """Fill the prompt, click Generate, wait for the images, download them into `out_dir`. Returns (files, credits)."""
     await select_model(b, job["model"])
     await set_options(b, job)
@@ -286,7 +332,8 @@ async def generate_one(b, job, out_dir, downloads, wait_s=240, say=print):
     sels = (await download_buttons(b))[:n_img]  # newest generation is on top
     files = []
     for n, sel in enumerate(sels, 1):
-        stamp = time.time()
+        before_now, before = await asyncio.to_thread(remote_list)
+        before_names = set(before)
         try:
             await b.call("page_clickElement", target={"selector": sel})
         except RuntimeError as e:
@@ -295,23 +342,21 @@ async def generate_one(b, job, out_dir, downloads, wait_s=240, say=print):
         got = None
         for _ in range(30):
             await asyncio.sleep(1)
-            fresh = _fresh_images(downloads, stamp)
-            if fresh:
-                got = fresh[-1]
+            _, now_files = await asyncio.to_thread(remote_list)
+            got = pick_new_image(before_names, now_files, before_now)
+            if got:
                 break
         if not got:
-            raise SystemExit("STOP: download missing; check LEONARDO_DOWNLOADS points at the Chrome downloads folder.")
-        dest = Path(out_dir) / file_name(job["stem"], n, n_img, got.suffix.lower())
-        Path(out_dir).mkdir(parents=True, exist_ok=True)
-        shutil.move(str(got), str(dest))
+            raise SystemExit("STOP: download missing in the remote downloads folder (LEONARDO_REMOTE_DOWNLOADS).")
+        dest = Path(out_dir) / file_name(job["stem"], n, n_img, Path(got).suffix.lower())
+        await asyncio.to_thread(remote_copy, got, dest)
         files.append(dest)
     return files, cost
 
 
-async def images(jobs, out, cap=DEFAULT_CAP, downloads=None, say=print):
+async def images(jobs, out, cap=DEFAULT_CAP, say=print):
     folder = day_dir(out)
     manifest = load_manifest(folder)
-    downloads = downloads or os.environ.get("LEONARDO_DOWNLOADS") or str(Path.home() / "Downloads")
     todo = [j for j in jobs if j["stem"] not in done_stems(manifest)]
     async with browser() as b:
         tab_id = (await b.call("page_openTab", url=URL)).get("tabId")
@@ -325,7 +370,7 @@ async def images(jobs, out, cap=DEFAULT_CAP, downloads=None, say=print):
                     say(f"STOP (budget): next job needs {job['credits']}, cap left {cap - spent}, balance {balance}.")
                     break
                 say(f"[{k}/{len(todo)}] {job['stem']} ({job['model']} {job['size']} x{job['count']}, ~{job['credits']} credits)")
-                files, used = await generate_one(b, job, folder, downloads, say=say)
+                files, used = await generate_one(b, job, folder, say=say)
                 add_entry(manifest, job, files, used)
                 save_manifest(folder, manifest)  # after every job: a crash loses at most one
                 say(f"    saved {len(files)} file(s), {used} credits; day total {spent_in(manifest)}/{cap}")

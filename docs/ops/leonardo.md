@@ -61,7 +61,9 @@ python -m webauto leonardo images --prompts-file lo.json           # .json cho p
 
 File `.txt`: mỗi dòng một prompt tiếng Anh, `#` là chú thích, `ten | prompt` đặt tên file. File `.json`: danh sách chuỗi hoặc đối tượng `{"prompt", "name", "model", "size", "count"}`.
 
-Biến môi trường (không ghi vào repo): `LEONARDO_DOWNLOADS` (thư mục Tải xuống của Chrome, mặc định `~/Downloads`, phải thấy được từ máy chạy script), `WEBAUTO_BROWSENTIC_CMD` (ví dụ `ssh <host> browsentic mcp` khi Chrome ở máy khác).
+Biến môi trường (không ghi vào repo): `LEONARDO_SSH_HOST` (bí danh ssh của máy chạy Chrome, mặc định `mint`), `LEONARDO_REMOTE_DOWNLOADS` (thư mục Tải xuống trên máy đó, tính từ thư mục home, mặc định `Downloads`), `WEBAUTO_BROWSENTIC_CMD` (ví dụ `ssh <host> browsentic mcp`).
+
+Cách tải ảnh: sau khi bấm Download trên trang, công cụ **chỉ đọc** thư mục Tải xuống của máy Chrome qua ssh: lập danh sách trước khi bấm, lập lại sau khi bấm, lấy đúng một file ảnh mới (đuôi png/jpg/jpeg/webp, mới hơn mốc giờ của máy đó, bỏ `.crdownload`), `scp` về `<out>/<ngày>/`. **File gốc để nguyên** trên máy Chrome (không xoá, không đụng file khác); dọn Downloads do chủ máy làm.
 
 Ảnh ra ở `<out>/<ngày>/<tên>.<đuôi>` (nhiều ảnh: `<tên>_2`...), cùng `manifest.json`. Chạy lại cùng lô trong ngày thì bỏ qua mục đã xong; tổng credit trong ngày cộng từ manifest nên `--cap` giữ đúng qua nhiều lần chạy.
 

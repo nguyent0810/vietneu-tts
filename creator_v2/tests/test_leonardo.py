@@ -131,3 +131,25 @@ def test_cli_leonardo(tmp_path, capsys):
     assert "2 fit the budget (280 credits, 20 left of cap 300), 1 left" in out
     cli.main(["leonardo", "costs"])
     assert "Gemini Nano Banana 3" in capsys.readouterr().out
+
+
+def test_parse_remote_listing_va_chon_file_moi():
+    txt = "1000\nold.png\t900.5\nLeonardo_Auto_Image_x.jpg\t1001.2\nLeonardo y.png.crdownload\t1002.0\nnote.txt\t1003.0\n"
+    now, files = L.parse_remote_listing(txt)
+    assert now == 1000.0 and files["Leonardo_Auto_Image_x.jpg"] == 1001.2
+    assert L.pick_new_image({"old.png"}, files, now) == "Leonardo_Auto_Image_x.jpg"  # bo .crdownload va .txt
+    assert L.pick_new_image({"old.png", "Leonardo_Auto_Image_x.jpg"}, files, now) is None
+    assert L.pick_new_image(set(), {"a.png": 5.0}, 1000.0) is None  # cu hon moc thoi gian
+
+
+def test_pick_new_image_lay_cai_moi_nhat_va_chan_duong_dan():
+    files = {"a.png": 11.0, "b.webp": 12.0, "../x.png": 13.0}
+    assert L.pick_new_image(set(), files, 10.0) == "b.webp"
+    assert L.parse_remote_listing("") == (0.0, {})
+
+
+def test_ssh_host_theo_bien_moi_truong(monkeypatch):
+    monkeypatch.delenv("LEONARDO_SSH_HOST", raising=False)
+    assert L._ssh_host() == "mint"
+    monkeypatch.setenv("LEONARDO_SSH_HOST", "box")
+    assert L._ssh_host() == "box"
