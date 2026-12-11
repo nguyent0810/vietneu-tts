@@ -180,6 +180,36 @@ Tất cả đều tuỳ chọn: spec không khai khoá nào thì cảnh dựng y
  "route": ["Hanoi", "Haiphong", "Saigon"]}
 ```
 
+### Cảnh và look chọn tay (11/12/2026: #732, #733)
+
+Chủ kênh 11/12/2026: các công cụ ở mục này dùng **có đạo diễn hình ảnh**, chọn theo cảnh và chủ đề, không dùng đại trà. Không bộ chọn, gợi ý hay vòng xoay nào tự đưa chúng vào: chỉ chạy khi spec hoặc cảnh ghi rõ. Cảnh, look và công cụ cũ giữ nguyên.
+
+| Loại | Dùng cho | Tham số | Cần chuẩn bị |
+|---|---|---|---|
+| `escape` | Frame Escape: ảnh nằm trong khung, chủ thể bật ra khỏi khung đúng lúc lời đọc nhắc tới | `img`, `focus`, `anchor`, `frame{x,y,w,h}`, `push{s,x,y,r}`, `pushAt`, `head`, `headAt`, `bg`, `bgFocus`, `tone` | PNG cắt rời `output/long/<topic>/img/<khoá>_cut.png` |
+| `glass` | Liquid Glass: một câu chốt trên tấm kính mờ, nền là ảnh `bg` hoặc clip `vid` | `text` (`*nhấn*`), `k`, `by`, `y`, `size`, `panelAt`, `textAt`, `veil`, `bgTone` | không |
+| `zoom` | Zoom Through: cảnh ảnh kết bằng cú lao xuyên ảnh sang cảnh kế; trong Long dùng ở chỗ sang chương | `img`, `focus`, `dive`, `to`, `over`, `tone` | không |
+
+```json
+{"type": "escape", "at": [4, "router"], "img": "router", "anchor": [0.5, 0.9], "pushAt": [4, "bật"], "head": "ĐẶT SAI CHỖ?"}
+{"type": "glass", "at": [9, "Đổi"], "bg": "phong_khach", "k": "MẸO", "text": "Đổi chỗ đặt trước,\n*đổi gói* sau."}
+```
+
+**PNG cắt rời (rembg, chạy offline; khoảng 20 giây mỗi ảnh trên CPU):**
+
+```bash
+python motion/long/collage.py cut <topic> --keys router,bep_gas --clean   # chọn tay đúng các khoá ảnh; --clean xoá mảnh vụn rời chủ thể
+python motion/long/collage.py cut <topic> --chapter ch03 --cap 4         # ảnh của cảnh escape + ảnh chủ thể của chương (look collage)
+python motion/long/cutout.py <vào.jpg> <ra.png>                           # cắt lẻ một file (thumbnail, Short)
+python motion/long/cutout_clean.py <ra.png>                               # xoá mảnh vụn của một PNG đã cắt
+```
+
+- Thiếu PNG của một cảnh `escape` thì bước `html` dừng và in lệnh cần chạy (trước đây lỗi chỉ hiện lúc render).
+- Cắt hợp ảnh có chủ thể rõ (người, đồ vật). Ảnh cảnh rộng cắt kém: mở PNG soi trước khi dựng.
+- Spec bật `tone`: ảnh nền dùng bản đã chỉnh màu còn PNG cắt lấy từ ảnh gốc, nên màu chủ thể có thể lệch nền trong cảnh `escape`. Soi một khung trước khi render cả chương.
+- Look `collage` (mục Đa dạng giữa các video): chỉ chọn tay trong spec (`variety.HAND_PICKED_LOOKS`), `next-look` không gợi ý. Trong look này `escape` thành hình cắt viền giấy, `glass` thành giấy can mờ, `zoom` thành ảnh đen trắng.
+- Ảnh nhỏ từ Bing (1248 px) hoặc Leonardo (1344 px): `python -m webauto upscale <file|thư mục>` ghi `<tên>_up2x.jpg` cạnh ảnh gốc (Real-ESRGAN 2x, khoảng 2 đến 5 phút mỗi ảnh trên CPU). Xem `docs/ops/bing.md` mục 7 ở gốc repo.
+
 ## Bẫy đã gặp
 
 - `<video>` phải được **nướng tĩnh** vào HTML. HyperFrames bỏ qua thẻ video do script tạo ra. Build tự kiểm tra clip có đủ dài cho cảnh không.

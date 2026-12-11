@@ -1708,12 +1708,16 @@ def do_html(topic, only=None, allow_opening=False):
             if tp:
                 with Image.open(tp) as im:
                     imgs[key].update(src=f"assets/long/{topic}/tone/{key}.jpg", w=im.size[0], h=im.size[1])
-    if spec.get("look") == "collage":   # #732: PNG cắt rời cạnh ảnh (img/<khoá>_cut.png) -> cảnh photo vẽ hình cắt; không có thì khung giấy xé
+    has_escape = any(sc.get("type") == "escape" for _n, _c in chs for sc in (_c.get("scenes") or []))
+    if spec.get("look") == "collage" or has_escape:
+        # #732: look collage: PNG cắt rời cạnh ảnh (img/<khoá>_cut.png) -> cảnh photo vẽ hình cắt; không có thì khung giấy xé
+        # #733: cảnh escape cần PNG cắt rời img/<khoá>_cut.png (look khác collage cũng nhận)
         import collage as collage_look
         collage_look.attach_cuts(imgs, od, topic)
-    elif any(sc.get("type") == "escape" for _n, _c in chs for sc in (_c.get("scenes") or [])):   # #733: cảnh escape cần PNG cắt rời img/<khoá>_cut.png (look khác collage cũng nhận)
-        import collage as collage_look
-        collage_look.attach_cuts(imgs, od, topic)
+        no_cut = collage_look.missing_escape_cuts(chs, imgs) if has_escape else []
+        if no_cut:   # #734: báo ở bước html; để tới render thì casewide.js ném lỗi và chương đứng hình
+            raise SystemExit("cảnh escape thiếu PNG cắt rời:\n  " + "\n  ".join(no_cut)
+                             + f"\n  -> python motion/long/collage.py cut {topic} --keys <khoá> --clean")
     geo = {}
     for gname, g in (spec.get("geo") or {}).items():
         hf_geo.BOX = tuple(g.get("box", (180, 130, 1740, 850)))

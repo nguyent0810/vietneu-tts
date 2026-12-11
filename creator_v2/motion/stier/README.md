@@ -90,6 +90,18 @@ Riêng `at` ở cấp cảnh là thời điểm cảnh bắt đầu. Cảnh kéo
 | `ledger` | Sổ sách, bảng liệt kê | `title`, `rows[{k,v,at}]`, `total` |
 | `slam` | Một dòng chữ đập mạnh | `text`, `sub`, `bg`, `white` |
 
+### Cảnh chọn tay (11/12/2026, #733)
+
+Ba cảnh dưới đây chỉ chạy khi spec ghi đúng `type`; không bộ chọn nào tự đưa vào. Dùng có đạo diễn hình ảnh, chọn theo cảnh và chủ đề (chủ kênh 11/12/2026). Spec mẫu: `data/stier/specs/mim-lab-20261213-1-router-dat-sai-cho.json`.
+
+| Loại | Dùng cho | Tham số chính |
+|---|---|---|
+| `escape` | Frame Escape: chủ thể bật ra khỏi khung ảnh | `img`, `focus`, `anchor`, `frame{x,y,w,h}`, `push{s,x,y,r}`, `pushAt`, `head`, `headAt`; bắt buộc `spec.cuts{<khoá ảnh>: "local:<png>"}` |
+| `glass` | Liquid Glass: một câu trên tấm kính mờ, nền ảnh `bg` hoặc `clip` | `text` (`*nhấn*`), `bg`, `k`, `by`, `y`, `size`, `panelAt`, `textAt`, `veil` |
+| `zoom` | Zoom Through: lao xuyên ảnh sang cảnh kế (một Short dùng tối đa một lần) | `img`, `focus`, `dive`, `to`, `over` |
+
+PNG cắt rời cho `escape`: `python motion/long/cutout.py <vào.jpg> <ra.png>` rồi `python motion/long/cutout_clean.py <ra.png>` (rembg offline, khoảng 20 giây mỗi ảnh trên CPU), ghi đường dẫn vào `spec.cuts`. `build.py --preflight` báo ngay khi file trong `spec.cuts` không có, sai dạng `local:` hoặc khoá không có trong `imgs`.
+
 ### Trường schema bắt buộc trong spec
 
 Mọi cảnh sau cảnh đầu cần `at` cấp cảnh. Mốc `at` cấp cảnh đầu mặc định bằng 0; các mốc được builder tự điền không cần khai báo. Các mục trong danh sách tùy chọn chỉ bắt các trường bên trong khi danh sách được khai báo.
