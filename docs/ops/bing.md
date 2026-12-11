@@ -8,10 +8,11 @@ Nguồn ảnh web thứ ba cạnh Flow (`docs/ops/flow.md`) và Leonardo (`docs/
 
 ## 2. Hạn mức (theo FAQ của Bing, đọc ngày 11/12/2026)
 
-- 15 lần tạo "nhanh" miễn phí mỗi ngày. Hết thì Bing tự chuyển sang tốc độ chuẩn (chậm hơn), tối đa 200 prompt mỗi 24 giờ (mỗi lần bấm "Edit image" cũng tính).
-- Một lần bấm Generate = một lần tạo = 4 ảnh. Đo thực tế: 20 đến 35 giây từ lúc bấm đến lúc có đủ 4 ảnh; tải 4 file thêm khoảng 15 đến 30 giây. Hơn 8 lần tạo trong ngày vẫn chưa thấy thông báo giới hạn nào.
-- Số "100" nằm ẩn trong nút Generate không hiện ra màn hình; chưa xác định nghĩa (không phải số lần tạo còn lại). Điểm Microsoft Rewards tăng theo mỗi lần tạo (3 lên 17 sau vài lần). Công cụ không bật "dùng điểm Rewards" và không đụng cài đặt watermark.
-- Mặc định `--per-day 15` (đúng số lần nhanh miễn phí). Tăng chỉ khi biết rõ; chưa thử hành vi sau lần thứ 15.
+- 15 lần tạo "nhanh" miễn phí mỗi ngày; hết thì Bing tự chuyển sang tốc độ chuẩn (chậm hơn), tối đa **200 prompt mỗi 24 giờ** (mỗi lần "Edit image" cũng tính).
+- Công cụ dùng tối đa: `--per-day` mặc định **200**, tính theo cửa sổ 24 giờ trượt (đọc manifest của hôm nay và hôm qua). **Tốc độ chuẩn không làm công cụ dừng**: mỗi prompt chờ tối đa `--wait` giây (mặc định 600, tức 10 phút); số giây mỗi prompt ghi trong manifest (`seconds`) để biết tốc độ chuẩn thật sự chậm bao nhiêu.
+- Một lần bấm Generate = một lần tạo = 4 ảnh. Tốc độ nhanh đo được: 20 đến 35 giây đến khi có đủ 4 ảnh, tải thêm 15 đến 30 giây. Chưa đo được tốc độ chuẩn (chưa chạm 15 lần trong lần thử).
+- Số "100" ẩn trong nút Generate chưa xác định nghĩa (không hiện ra màn hình, không phải số lần còn lại). Công cụ không bật "dùng điểm Rewards" và không đụng cài đặt watermark.
+- Chạy lại là tiếp tục: prompt đã có trong manifest 24 giờ qua (đã tải xong, hoặc bị chặn nội dung) thì bỏ qua; mọi lần thử trong cửa sổ đó đều tính vào 200.
 
 ## 3. Thử nghiệm 4 ảnh khác nhau (11/12/2026)
 
@@ -28,12 +29,22 @@ Kết luận: muốn 4 cảnh khác nhau thì phải viết 4 prompt riêng (m�
 ```
 cd creator_v2
 python -m webauto bing images --prompts-file lo.txt --dry-run
-python -m webauto bing images --prompts-file lo.txt --out out/bing --per-day 15
-python -m webauto bing images --prompts-file lo.json --max-images 2   # chỉ tải 2 ảnh đầu mỗi prompt
+python -m webauto bing images --prompts-file lo.txt --out out/bing                  # 200 prompt/24 h, giữ cả 4 ảnh
+python -m webauto bing images --prompts-file lo.json --wait 900 --per-day 50
+python -m webauto bing import --out <thư mục trong repo> --date 2026-12-11 --tags ck --dry-run
 ```
 
-File `.txt`: mỗi dòng một prompt, `#` là chú thích, `ten | prompt` đặt tên file; `.json`: danh sách chuỗi hoặc `{"prompt","name"}`. Chạy lại cùng lô trong ngày thì bỏ qua prompt đã xong. `WEBAUTO_BROWSENTIC_CMD="ssh <alias> browsentic mcp"` khi Chrome ở máy khác.
+File `.txt`: mỗi dòng một prompt, `#` là chú thích, `ten | prompt` đặt tên file; `.json`: danh sách chuỗi hoặc `{"prompt","name","tags":[...]}`. `WEBAUTO_BROWSENTIC_CMD="ssh <alias> browsentic mcp"` khi Chrome ở máy khác.
 
-## 5. Luật dừng
+## 5. Nhập kho ảnh (`--import-library` hoặc lệnh `bing import`)
 
-Dừng ngay, không thử lại, không đổi cài đặt hay tài khoản khi trang hiện: captcha / "verify you are human", "unusual activity", cảnh báo nội dung ("content warning", prompt bị chặn), hoặc bất kỳ thông báo giới hạn / tốc độ chuẩn ("daily limit", "reached the limit", "standard speed"...). Không có kết quả sau 180 giây cũng dừng. Một ảnh không về kịp (đợi tối đa khoảng 100 giây) thì giữ các ảnh trước đó và cảnh báo.
+Với mỗi **ảnh gốc** (không phải bản `_16x9`) trong manifest, công cụ chạy `library/tools/assets.py add <file> --pham-vi chung --ai --prompt "<prompt>" --tags minh_hoa_chung,bing,<--tags>,<tags của prompt trong file .json> --allow-near`. `--allow-near` vì 4 ảnh của một prompt gần giống nhau, nếu không `add` từ chối ảnh thứ 2 trở đi. Đã thử `add` trên một ảnh Bing với manifest tạm: chạy được. Hai điều kiện:
+- `assets.py add` chỉ nhận file **nằm trong repo**, nên `--out` phải trỏ vào một thư mục trong checkout (ví dụ `library/incoming/bing_<ngày>/`); nếu không, `add` báo lỗi và công cụ ghi lại từng file lỗi.
+- Việc này ghi vào `library/assets/manifest.jsonl` thật: lệnh `import` chạy thủ công sau khi soát ảnh (xem `--dry-run` trước). Chưa chạy nhập thật trong lần thử; nhãn AI/khai nội dung tổng hợp khi đăng theo cách khai của từng kênh.
+
+## 6. Luật dừng
+
+- Dừng ngay, không thử lại, không đổi cài đặt hay tài khoản khi trang hiện: captcha / "verify you are human", "unusual activity", hoặc thông báo hết hạn mức ("daily limit", "reached the limit", "come back later", "try again tomorrow", "too many requests").
+- Prompt bị chặn nội dung ("content warning", "prompt has been blocked"): bỏ qua prompt đó, ghi `blocked` vào manifest, chạy tiếp.
+- Hết thời gian chờ một prompt (`--wait`): thử prompt kế tiếp; **3 lần hết giờ liên tiếp** thì dừng cả lượt. Prompt hết giờ không ghi là xong nên lần chạy sau sẽ làm lại.
+- Một ảnh không về kịp (đợi tối đa khoảng 100 giây) thì giữ các ảnh trước đó và cảnh báo.

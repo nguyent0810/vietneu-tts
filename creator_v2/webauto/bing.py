@@ -11,25 +11,39 @@ up to 200 prompts per 24 h. One Generate = one creation = 4 images (~40 s). The 
 """
 import asyncio
 import json
+import subprocess
+import sys
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import auth
 from .browsentic import browser, run
 from .common import default_out, parse_prompts, slug
-from .leonardo import (add_entry, day_dir, done_stems, load_manifest, pick_new_image, remote_copy, remote_list,
+from .leonardo import (add_entry, day_dir, load_manifest, pick_new_image, remote_copy, remote_list,
                        save_manifest)
 
 URL = "https://www.bing.com/images/create/ai-image-generator"
 MODEL = "bing-mai-2.6-flash"
 RATIO = "3:2"
-DEFAULT_PER_DAY = 15  # = Bing's free fast creations; raise with --per-day only knowingly (hard cap 200/24 h)
+DEFAULT_PER_DAY = 200  # Bing's FAQ: up to 200 prompts per 24 h (15 fast, then standard speed)
+DEFAULT_WAIT_S = 600  # standard speed is slower: wait up to 10 min per prompt
+MAX_TIMEOUTS = 3  # consecutive timeouts before the run stops
 GAP_S = 6
 
-STOP_PHRASES = ("unusual activity", "verify you are human", "captcha", "content warning", "unsafe image content",
-                "prompt has been blocked", "daily limit", "reached the limit", "reached your limit",
-                "standard speed", "standard creation", "try again tomorrow", "use rewards points",
-                "too many requests")
+# Real stops: captcha / human check, "unusual activity", a limit notice. Slow ("standard speed") mode is NOT a stop.
+STOP_PHRASES = ("unusual activity", "verify you are human", "captcha", "daily limit", "reached the limit",
+                "reached your limit", "come back later", "try again tomorrow", "too many requests")
+# A blocked prompt: skip it, log it, go on with the next one.
+BLOCK_PHRASES = ("content warning", "unsafe image content", "prompt has been blocked", "has been blocked")
+
+
+class PromptBlocked(Exception):
+    pass
+
+
+class PromptTimeout(Exception):
+    pass
 
 
 # ---- pure parts -------------------------------------------------------------------------------------------
@@ -47,16 +61,59 @@ def parse_prompt_file(path):
             prompt = (it.get("prompt") or "").strip()
             if not prompt:
                 raise ValueError(f"item {i}: empty prompt")
-            out.append(dict(stem=it.get("name") or f"{i:03d}_{slug(prompt)}", prompt=prompt))
+            out.append(dict(stem=it.get("name") or f"{i:03d}_{slug(prompt)}", prompt=prompt,
+                            tags=[str(t) for t in it.get("tags", [])]))
         return out
-    return [dict(stem=s, prompt=t) for s, t in parse_prompts(p)]
+    return [dict(stem=s, prompt=t, tags=[]) for s, t in parse_prompts(p)]
 
 
-def plan_day(jobs, done_today, per_day=DEFAULT_PER_DAY):
-    """Jobs not yet done today, cut to what is left of the daily prompt budget. -> (run, left_over)."""
-    todo = [j for j in jobs if j["stem"] not in done_today]
-    left = max(per_day - len(done_today), 0)
+def _entry_time(e):
+    try:
+        return datetime.fromisoformat(e.get("time", ""))
+    except ValueError:
+        return None
+
+
+def recent_entries(manifests, now, hours=24):
+    """Entries of the given day-manifests made within the last `hours` (the rolling window of Bing's limit)."""
+    cut = now - timedelta(hours=hours)
+    return [e for m in manifests for e in m["entries"] if (_entry_time(e) or datetime.min) >= cut]
+
+
+def done_stems(entries):
+    """Stems that need no rerun: images downloaded, or the prompt was blocked (logged, skipped)."""
+    return {e["stem"] for e in entries if e.get("files") or e.get("blocked")}
+
+
+def plan_day(jobs, recent, per_day=DEFAULT_PER_DAY):
+    """Jobs not done in the last 24 h, cut to what is left of the prompt budget (every attempt in the window
+    counts, blocked ones too). -> (run, left_over)."""
+    done = done_stems(recent)
+    todo = [j for j in jobs if j["stem"] not in done]
+    left = max(per_day - len(recent), 0)
     return todo[:left], todo[left:]
+
+
+def library_tags(job, base=("minh_hoa_chung", "bing"), extra=()):
+    """Tags for the asset library: fixed ones, --tags, then the prompt file's own, without repeats, order kept."""
+    seen, out = set(), []
+    for t in [*base, *extra, *job.get("tags", [])]:
+        t = str(t).strip()
+        if t and t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
+
+
+def library_add_cmd(assets_py, file, job, pham_vi="chung", extra_tags=(), python=None):
+    """argv of `library/tools/assets.py add` for one downloaded original. --allow-near: the 4 images of one
+    prompt are near-duplicates of each other and must not be rejected as such."""
+    return [python or sys.executable, str(assets_py), "add", str(file), "--pham-vi", pham_vi, "--ai",
+            "--prompt", job["prompt"], "--tags", ",".join(library_tags(job, extra=extra_tags)), "--allow-near"]
+
+
+def is_original(name):
+    return not Path(name).stem.endswith("_16x9")
 
 
 def crop_box_16x9(w, h):
@@ -83,6 +140,11 @@ def stop_reason(page_text):
     return next((ph for ph in STOP_PHRASES if ph in t), None)
 
 
+def block_reason(page_text):
+    t = (page_text or "").lower()
+    return next((ph for ph in BLOCK_PHRASES if ph in t), None)
+
+
 def file_name(stem, n, ext, tag=""):
     return f"{stem}_{n}{tag}{ext}"
 
@@ -94,9 +156,13 @@ GENERATE = "gm-generate-btn > button"
 
 
 async def check_stop(b):
-    reason = stop_reason(await b.text(target={"selector": "body"}))
+    text = await b.text(target={"selector": "body"})
+    reason = stop_reason(text)
     if reason:
         raise SystemExit(f"STOP: Bing shows '{reason}'. Not retrying, not changing settings or account.")
+    blocked = block_reason(text)
+    if blocked:
+        raise PromptBlocked(blocked)
 
 
 async def ensure_login(b):
@@ -120,16 +186,16 @@ async def ensure_ratio(b):
     await asyncio.sleep(1)
 
 
-async def wait_results(b, wait_s=180):
+async def wait_results(b, wait_s=DEFAULT_WAIT_S):
     deadline = time.time() + wait_s
     while time.time() < deadline:
-        await asyncio.sleep(4)
+        await asyncio.sleep(5)
         await check_stop(b)
         info = await b.call("page_getPageInfo", maxPerKind=60)
         thumbs, dl = pick_result_controls(info.get("interactive", {}).get("buttons", []))
         if dl and len(thumbs) >= 4:
             return thumbs[:4], dl
-    raise SystemExit(f"STOP: no result within {wait_s}s (check the Bing page).")
+    raise PromptTimeout(f"no result within {wait_s}s")
 
 
 def crop_to_16x9(src, dst):
@@ -142,7 +208,7 @@ def crop_to_16x9(src, dst):
     return dst
 
 
-async def one_prompt(b, job, folder, say=print, max_images=4):
+async def one_prompt(b, job, folder, say=print, max_images=4, wait_s=DEFAULT_WAIT_S):
     await b.call("page_navigate", url=URL)
     await asyncio.sleep(3)
     await ensure_ratio(b)
@@ -151,7 +217,7 @@ async def one_prompt(b, job, folder, say=print, max_images=4):
     await check_stop(b)
     t0 = time.time()
     await b.call("page_clickElement", target={"selector": GENERATE})
-    thumbs, dl = await wait_results(b)
+    thumbs, dl = await wait_results(b, wait_s)
     took = round(time.time() - t0)
     files = []
     for n, tsel in enumerate(thumbs[:max_images], 1):
@@ -184,10 +250,18 @@ async def one_prompt(b, job, folder, say=print, max_images=4):
     return files, took
 
 
-async def images(jobs, out, per_day=DEFAULT_PER_DAY, say=print, max_images=4):
+def load_recent(out, now=None):
+    now = now or datetime.now()
+    days = [(now - timedelta(days=d)).date().isoformat() for d in (0, 1)]
+    return recent_entries([load_manifest(day_dir(out, d)) for d in days], now)
+
+
+async def images(jobs, out, per_day=DEFAULT_PER_DAY, say=print, max_images=4, wait_s=DEFAULT_WAIT_S):
     folder = day_dir(out, None)
     manifest = load_manifest(folder)
-    todo, _ = plan_day(jobs, done_stems(manifest), per_day)
+    recent = load_recent(out)
+    todo, _ = plan_day(jobs, recent, per_day)
+    timeouts = 0
     async with browser() as b:
         tab_id = (await b.call("page_openTab", url=URL)).get("tabId")
         try:
@@ -195,11 +269,30 @@ async def images(jobs, out, per_day=DEFAULT_PER_DAY, say=print, max_images=4):
             await ensure_login(b)
             for k, job in enumerate(todo, 1):
                 say(f"[{k}/{len(todo)}] {job['stem']}")
-                files, took = await one_prompt(b, job, folder, say=say, max_images=max_images)
-                add_entry(manifest, dict(job, model=MODEL, size=RATIO, count=4), files, 0)
+                t0 = time.time()
+                entry_job = dict(job, model=MODEL, size=RATIO, count=4)
+                try:
+                    files, took = await one_prompt(b, job, folder, say=say, max_images=max_images, wait_s=wait_s)
+                except PromptBlocked as e:
+                    add_entry(manifest, entry_job, [], 0)
+                    manifest["entries"][-1].update(blocked=str(e), seconds=round(time.time() - t0))
+                    save_manifest(folder, manifest)
+                    say(f"    BLOCKED by Bing ({e}); logged, skipping this prompt.")
+                    timeouts = 0
+                    continue
+                except PromptTimeout as e:
+                    timeouts += 1
+                    say(f"    TIMEOUT {timeouts}/{MAX_TIMEOUTS}: {e} (not logged as done; a rerun retries it).")
+                    if timeouts >= MAX_TIMEOUTS:
+                        raise SystemExit(f"STOP: {MAX_TIMEOUTS} timeouts in a row.")
+                    continue
+                timeouts = 0
+                add_entry(manifest, entry_job, files, 0)
                 manifest["entries"][-1]["seconds"] = took
+                if job.get("tags"):
+                    manifest["entries"][-1]["tags"] = job["tags"]
                 save_manifest(folder, manifest)
-                say(f"    {len(files)} file(s) in {took}s (Generate to results); prompts today {len(done_stems(manifest))}/{per_day}")
+                say(f"    {len(files)} file(s), {took}s to results; prompts in last 24 h: {len(load_recent(out))}/{per_day}")
                 if k < len(todo):
                     await asyncio.sleep(GAP_S)
         finally:
@@ -209,6 +302,35 @@ async def images(jobs, out, per_day=DEFAULT_PER_DAY, say=print, max_images=4):
                 except Exception:
                     pass
     return manifest
+
+
+def assets_py():
+    return Path(__file__).resolve().parents[2] / "library" / "tools" / "assets.py"
+
+
+def import_library(out, day=None, pham_vi="chung", extra_tags=(), dry_run=False, say=print):
+    """Register the downloaded originals (not the 16:9 crops) of a day in the asset library, one `assets.py add`
+    per file. Files must sit inside the repo checkout (assets.py refuses others); `--out` has to point there."""
+    folder = day_dir(out, day)
+    manifest = load_manifest(folder)
+    tool = assets_py()
+    n = failed = 0
+    for e in manifest["entries"]:
+        for name in e.get("files", []):
+            if not is_original(name):
+                continue
+            cmd = library_add_cmd(tool, Path(folder) / name, e, pham_vi, extra_tags)
+            if dry_run:
+                say("  " + " ".join(cmd[2:]))
+                continue
+            r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", cwd=str(tool.parents[2]))
+            if r.returncode == 0:
+                n += 1
+            else:
+                failed += 1
+                say(f"    assets.py add failed for {name}: {(r.stderr or r.stdout).strip()[-200:]}")
+    say(f"imported {n} file(s), {failed} failed.")
+    return n, failed
 
 
 # ---- CLI --------------------------------------------------------------------------------------------------
@@ -221,18 +343,40 @@ def add_parser(sub):
     r.add_argument("--out", default=str(default_out("bing")), help="output root; images go to <out>/<date>/")
     r.add_argument("--per-day", type=int, default=DEFAULT_PER_DAY, help="prompts per day at most (default %(default)s)")
     r.add_argument("--max-images", type=int, default=4, choices=(1, 2, 3, 4), help="download only the first N of the 4 images")
+    r.add_argument("--wait", type=int, default=DEFAULT_WAIT_S, help="max seconds to wait for one prompt's images (default %(default)s)")
+    r.add_argument("--import-library", action="store_true", help="afterwards register the originals in library/tools/assets.py (out must be inside the repo)")
+    r.add_argument("--tags", default="", help="extra library tags, comma separated (with --import-library)")
     r.add_argument("--dry-run", action="store_true", help="only print the plan, open no browser")
     r.set_defaults(func=_run_images)
+    i = s.add_parser("import", help="register already downloaded originals in the asset library (assets.py add)")
+    i.add_argument("--out", required=True, help="the output root used for `bing images` (must be inside the repo)")
+    i.add_argument("--date", default=None, help="day folder YYYY-MM-DD (default today)")
+    i.add_argument("--pham-vi", default="chung")
+    i.add_argument("--tags", default="")
+    i.add_argument("--dry-run", action="store_true")
+    i.set_defaults(func=_run_import)
+
+
+def _extra_tags(text):
+    return [t.strip() for t in (text or "").split(",") if t.strip()]
 
 
 def _run_images(a):
     jobs = parse_prompt_file(a.prompts_file)
-    manifest = load_manifest(day_dir(a.out))
-    done = done_stems(manifest)
-    plan, left = plan_day(jobs, done, a.per_day)
-    print(f"{len(jobs)} prompts, {len(done)} done today, {len(plan)} to run (per-day {a.per_day}), {len(left)} left for another day.")
+    recent = load_recent(a.out)
+    plan, left = plan_day(jobs, recent, a.per_day)
+    print(f"{len(jobs)} prompts, {len(recent)} attempts in the last 24 h, {len(plan)} to run (per-day {a.per_day}), "
+          f"{len(left)} left for another day.")
     if a.dry_run:
         for j in plan:
             print(f"  {j['stem']}")
         return
-    run(images(plan, a.out, a.per_day, max_images=a.max_images))
+    run(images(plan, a.out, a.per_day, max_images=a.max_images, wait_s=a.wait))
+    if a.import_library:
+        import_library(a.out, pham_vi="chung", extra_tags=_extra_tags(a.tags))
+
+
+def _run_import(a):
+    n, failed = import_library(a.out, a.date, a.pham_vi, _extra_tags(a.tags), a.dry_run)
+    if failed:
+        raise SystemExit(1)
