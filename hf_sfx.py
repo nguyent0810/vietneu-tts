@@ -69,6 +69,26 @@ class Palette:
         b, a = butter(2, 2500 / (SR / 2), "high")
         return lfilter(b, a, self.rng.standard_normal(n)) * np.exp(-t / .006) * .8 + np.sin(2 * np.pi * 3200 * t) * np.exp(-t / .01) * .3
 
+    def drum(self, f0=62.0, dur=1.1):           # trống trận: nện trầm, tụt cao độ (sử, trận đánh)
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        f = f0 * (1 + 1.4 * np.exp(-t / .03))
+        body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / .28)
+        b, a = butter(2, [80 / (SR / 2), 900 / (SR / 2)], "band")
+        skin = lfilter(b, a, self.rng.standard_normal(n)) * np.exp(-t / .025)
+        return body + .5 * skin
+
+    def drum_roll(self, dur=1.4, hits=9):       # trống dồn: nhịp nhanh dần, mạnh dần, chốt một tiếng nện
+        n = int((dur + 1.1) * SR)
+        out = np.zeros(n)
+        for k in range(hits):
+            x = (k / (hits - 1)) ** .7
+            t0 = int(dur * (1 - (1 - x) ** 1.6) * SR)
+            g = .35 + .65 * x
+            h = self.drum(f0=70.0 if k < hits - 1 else 55.0, dur=1.1 if k == hits - 1 else .45) * (g if k < hits - 1 else 1.2)
+            out[t0:t0 + len(h)] += h[: n - t0]
+        return out
+
     def _noise(self, dur, lo, hi):
         n = int(dur * SR)
         b, a = butter(2, [lo / (SR / 2), hi / (SR / 2)], "band")

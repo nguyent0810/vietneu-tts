@@ -79,8 +79,10 @@ LEGACY = {"meditation_impromptu_01.mp3", "meditation_impromptu_02.mp3", "meditat
 TITLES = {f: t for rows in CATALOG.values() for f, t in rows} | {"asian_drums.mp3": "Asian Drums"}
 
 SHORT_FROM = "2026-11-18"   # short đã hẹn tới 15/11 (BUD), 17/11 (FS) giữ bài cũ, không render lại
-SHORT_REF = {"bud": ("meditation_impromptu_01.mp3", .33), "fs": ("asian_drums.mp3", .2)}
-SHORT_POOL = {"bud": [f for f, _ in CATALOG["bud"]], "fs": [f for f, _ in CATALOG["fs"]] + ["asian_drums.mp3"]}
+SHORT_REF = {"bud": ("meditation_impromptu_01.mp3", .33), "fs": ("asian_drums.mp3", .2), "vsd": ("asian_drums.mp3", .2)}
+SHORT_POOL = {"bud": [f for f, _ in CATALOG["bud"]], "fs": [f for f, _ in CATALOG["fs"]] + ["asian_drums.mp3"],
+              # Văn Sử Địa: kể sử cần nhịp trống, không mượn nhạc thiền BUD (theme archive trước đây trỏ "bud").
+              "vsd": ["asian_drums.mp3", "mystic_force.mp3", "lightless_dawn.mp3", "darkling.mp3", "ishikari_lore.mp3"]}
 SHORT_WINDOW = 8
 SHORT_DIR = ROOT / "chunks_cache" / "bgm_short"
 
@@ -304,6 +306,7 @@ def short_pick(row: dict, root: Path = ROOT) -> tuple[str, float]:
         have = [f for f in SHORT_POOL[series] if (root / "bgm" / f).exists()]
         h = lambda f: hashlib.sha1(f"{row['id']}|{f}".encode()).hexdigest()
         led[row["id"]] = {"day": key[0], "slot": key[1], "file": min(have, key=lambda f: (uses.get(f, 0), h(f)))}
+        led_path.parent.mkdir(parents=True, exist_ok=True)
         led_path.write_text(json.dumps(led, ensure_ascii=False, indent=0), encoding="utf-8")
     bed = short_bed(led[row["id"]]["file"], series, root)
     return str(bed.relative_to(root)), SHORT_REF[series][1]

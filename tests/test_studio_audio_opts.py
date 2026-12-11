@@ -1,0 +1,113 @@
+"""Khối "audio" của spec Short studio: bộ nhạc theo kênh, mốc tiếng động, khoảng lặng; trống trận trong hf_sfx."""
+import numpy as np
+import pytest
+
+import hf_music
+import hf_sfx
+import studio
+
+L = [{"start": 0.0, "end": 2.0, "text": "a b", "words": [{"w": "a", "t": 0.1}, {"w": "b", "t": 1.2}]},
+     {"start": 2.0, "end": 4.0, "text": "c d", "words": [{"w": "c", "t": 2.1}, {"w": "d", "t": 3.0}]}]
+
+
+def test_vsd_defaults_to_vsd_pool_and_other_channels_keep_theme():
+    assert studio.audio_opts({"channel": "vsd"}, L)["pool"] == "vsd"
+    assert studio.audio_opts({"channel": "fs"}, L)["pool"] is None
+    assert studio.audio_opts({"channel": "vsd", "audio": {"pool": "fs"}}, L)["pool"] == "fs"
+
+
+def test_cues_and_hush_resolve_anchors_to_seconds():
+    a = studio.audio_opts({"channel": "vsd", "audio": {"cues": [{"at": [1, "d"], "sfx": "drum_roll", "gain": .9}],
+                                                       "hush": [[[0, 0.5], [1, "d"]]]}}, L)
+    assert a["cues"] == [(3.0, "drum_roll", .9)]
+    assert a["hush"] == [(1.0, 3.0)]
+
+
+@pytest.mark.parametrize("audio", [
+    {"pool": "rock"},
+    {"bgm": "bgm/asian_drums.mp3"},
+    {"bgm": "khong_co.mp3"},
+    {"bgm_gain": "to"},
+    {"bgm_gain": -1},
+    {"hush": [[[1, "d"], [0, 0.5]]]},
+    {"hush": [[[1, "d"], [1, "d"]]]},
+])
+def test_bad_audio_block_fails_before_render(audio):
+    with pytest.raises(SystemExit):
+        studio.audio_opts({"channel": "vsd", "audio": audio}, L)
+
+
+def test_null_fields_fall_back_to_defaults():
+    a = studio.audio_opts({"channel": "vsd", "audio": {"pool": None, "cues": None, "hush": None, "bgm_gain": None}}, L)
+    assert (a["pool"], a["cues"], a["hush"], a["bgm_gain"]) == ("vsd", [], [], None)
+
+
+def test_pinned_bgm_must_exist_in_bgm_dir(monkeypatch, tmp_path):
+    (tmp_path / "bgm").mkdir()
+    (tmp_path / "bgm" / "asian_drums.mp3").write_bytes(b"x")
+    monkeypatch.setattr(studio, "ROOT", tmp_path)
+    assert studio.audio_opts({"channel": "vsd", "audio": {"bgm": "asian_drums.mp3", "bgm_gain": 0}}, L)["bgm_gain"] == 0.0
+
+
+def test_short_pick_vsd_creates_ledger_dir(monkeypatch, tmp_path):
+    (tmp_path / "bgm").mkdir()
+    for f in hf_music.SHORT_POOL["vsd"]:
+        (tmp_path / "bgm" / f).write_bytes(b"x")
+    monkeypatch.setattr(hf_music, "short_bed", lambda name, series, root: root / "bgm" / name)
+    bed, gain = hf_music.short_pick({"id": "vsd_x", "series": "vsd", "day": "2026-12-22", "slot": "11:00"}, tmp_path)
+    assert (tmp_path / "output/cl_staging/vsd/bgm_shorts.json").exists()
+    assert bed.startswith("bgm/") and gain == hf_music.SHORT_REF["vsd"][1]
+
+
+def test_unknown_sfx_and_missing_word_fail_before_render():
+    with pytest.raises(SystemExit):
+        studio.audio_opts({"audio": {"cues": [{"at": 1.0, "sfx": "cannon"}]}}, L)
+    with pytest.raises(SystemExit):
+        studio.audio_opts({"audio": {"cues": [{"at": [0, "zzz"], "sfx": "drum"}]}}, L)
+
+
+def test_vsd_pool_is_not_meditation_and_has_credits():
+    assert "meditation_impromptu_01.mp3" not in hf_music.SHORT_POOL["vsd"]
+    assert all(f in hf_music.TITLES for f in hf_music.SHORT_POOL["vsd"])
+    assert hf_music.SHORT_REF["vsd"][0] in hf_music.SHORT_POOL["vsd"]
+
+
+def test_drum_sounds_are_finite_and_audible():
+    p = hf_sfx.Mix(3.0, 1).p
+    for sig in (p.drum(), p.drum_roll()):
+        assert np.isfinite(sig).all() and np.abs(sig).max() > .1
+    assert len(p.drum_roll()) > len(p.drum())
+    a, b = hf_sfx.Mix(3.0, 7).p, hf_sfx.Mix(3.0, 7).p      # cùng seed -> cùng mẫu (render tất định)
+    assert np.array_equal(a.drum(), b.drum()) and np.array_equal(a.drum_roll(), b.drum_roll())
+
+
+def test_mix_audio_pins_bgm_applies_cues_and_hush(monkeypatch, tmp_path):
+    import hyperframes_bridge as HB
+    import hf_music as M
+    calls = []
+    monkeypatch.setattr(M, "short_bed", lambda name, series, root: root / "bgm" / name)
+    monkeypatch.setattr(M, "short_pick", lambda *a, **k: pytest.fail("không được xoay bài khi đã ghim"))
+    monkeypatch.setattr(studio, "ROOT", tmp_path)
+    monkeypatch.setattr(studio.subprocess, "run", lambda cmd, **k: calls.append(cmd))
+    monkeypatch.setattr(HB, "normalize_loudness", lambda *a, **k: None)
+    put = []
+    orig = hf_sfx.Mix.put
+    monkeypatch.setattr(hf_sfx.Mix, "put", lambda self, t, sig, g=1.0, pan=0.0: (put.append(round(t, 2)), orig(self, t, sig, g, pan)))
+    audio = {"pool": "vsd", "bgm": "asian_drums.mp3", "bgm_gain": 0.0, "cues": [(1.0, "drum", .7), (9.0, "drum_roll", .8)], "hush": [(2.0, 3.0)]}
+    bgm, gain = studio.mix_audio(tmp_path, tmp_path / "s.mp4", tmp_path / "v.wav", [(0.5, "whoosh", .3)], {"bgm": "bud"}, 4.0,
+                                 tmp_path / "o.mp4", "vsd_x", audio)
+    assert bgm == "bgm/asian_drums.mp3" and gain == 0.0
+    assert put == [0.5, 1.0]
+    fc = calls[0][calls[0].index("-filter_complex") + 1]
+    assert "volume=0.0,volume=enable='between(t,2.000,3.000)':volume=0" in fc
+
+
+def test_mix_audio_without_audio_block_keeps_theme_pool(monkeypatch, tmp_path):
+    import hyperframes_bridge as HB
+    import hf_music as M
+    seen = {}
+    monkeypatch.setattr(M, "short_pick", lambda row, root: (seen.update(row), ("bgm/x.mp3", .33))[1])
+    monkeypatch.setattr(studio.subprocess, "run", lambda cmd, **k: None)
+    monkeypatch.setattr(HB, "normalize_loudness", lambda *a, **k: None)
+    studio.mix_audio(tmp_path, tmp_path / "s.mp4", tmp_path / "v.wav", [], {"bgm": "bud"}, 2.0, tmp_path / "o.mp4", "bud_x")
+    assert seen["series"] == "bud"
