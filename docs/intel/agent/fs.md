@@ -1,15 +1,14 @@
-# Gói agent FS · 2026-12-10 (28 ngày)
-Đối thủ active: 173 video có r_proxy, 35 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
-Lưu ý — chỉ số tạm: view/ngày so trung vị kênh (chưa đủ 30 video có r; r ở dưới là r_proxy).
+# Gói agent FS · 2026-12-11 (28 ngày)
+Đối thủ active: 41 video có r, 9 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
 
 ## Việc nên làm
-- chưa có gì đủ ý nghĩa
+- Dùng khuôn danh sách: 'N điều/cách/dấu hiệu...': lift 2.28 (CI 1.44–3.45, n=11). [title_patterns[0]]
 
 ## Cụm đề (Fisher một phía, BH q < 0,1, n ≥ 8)
 - không có
 
 ## Mẫu tiêu đề
-- không có
+- dạng danh sách (N điều/cách...): lift 2.28 [1.44–3.45] q=0.052 n=11 (6 thắng) · ví dụ youtu.be/xKqvBwBW10c
 
 ## Định dạng / giờ đăng (Mann–Whitney, BH q < 0,05, mỗi nhóm ≥ 10)
 - không có
