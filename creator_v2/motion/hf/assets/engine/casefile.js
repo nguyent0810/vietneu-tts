@@ -697,7 +697,7 @@
      Mọi `at` đã quy ra giây (build.py). sfx: mỗi hàng/ô hiện = tick (không bắt buộc). */
   B.ucard = (s, d) => {
     // tween vào; mốc <= 0,15 s (cảnh mở) -> hiện sẵn từ khung 0 (thumbnail phải có hình)
-    const pop = (n, from, to, t, dur, ease) => { if (t <= 0.15) tl.set(n, { ...to }, 0); else tl.fromTo(n, from, { ...to, duration: dur, ease, immediateRender: false }, t); };
+    const pop = (n, from, to, t, dur, ease) => { if (t <= 0.15) { gsap.set(n, { ...to }); tl.set(n, { ...to }, 0); }   /* set ngay, không chờ timeline: khung n=0 phải đủ hình */ else tl.fromTo(n, from, { ...to, duration: dur, ease, immediateRender: false }, t); };
     const hue = s.hue || "blue", t0 = s.t0, step = !!s.step;
     el("div", "gctop " + hue, null, d); el("div", "gcglow " + hue, null, d);
     let y = s.top ?? (step ? 250 : 270);
