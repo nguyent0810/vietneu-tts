@@ -132,6 +132,13 @@ Trong `evidence`, chữ chú thích dùng `tag` hoặc `callouts`: engine bỏ q
 
 **Cảnh có footage (lỗi 04/11/2026):** không có loại cảnh `clip`. Dùng `{"type": "kinetic", "clip": "pexels:<id>", "win": "top", ...}` (hoặc ô `win-band`/`full`). `build.py` chỉ gắn video khi cảnh có trường `clip` dạng `pexels:<id>`; loại cảnh lạ làm `casefile.js` ném lỗi, render vẫn thoát mã 0 và video đứng ở khung mở. Sau mỗi render phải xem tờ khung và xác nhận hình đổi.
 
+## Theme `gridcard` và style sheet (11/12/2026, #727)
+
+- `"theme": "gridcard"`: diện mạo Short MIM "thẻ giao diện nổi trên sàn lưới" (giọng, nhạc, mood như `mim`; phụ đề từng từ trong ô trắng, từ khoá ô vàng). Chọn tay cho đề hợp (mẹo từng bước, bảng tra); theme `mim` vẫn là mặc định của kênh. `enqueue_mim.py` nhận cả hai theme.
+- Cảnh riêng `ucard`: `hue` (blue/red/green/orange), `step`, `icon`, `head`, `pill`, `cards[]` với `kind` là `window` (`title`, `rows[{t,v,st,at}]`), `chips` (`title`, `cols`, `items[{t,sub,st,at}]`), `stat` (`title`, `big`, `unit`, `sub`, `eg`, `bigAt`, `subAt`) hoặc `cta` (`k`, `t`, `btn`). Spec mẫu: `data/stier/specs/mim-lab-20261212-1-wifi-kenh-1-6-11.json`.
+- `python scripts/style_sheet.py <video> --out <thư mục>`: đo một video mẫu (khung mỗi giây, tờ khung, nhịp cắt, độ to, khoảng lặng) ra `measure.json`; người hoặc agent xem tờ khung rồi viết `style.json`. Chỉ giữ số đo và lời mô tả trong `data/style_sheets/<tên>/`, không giữ khung hình hay âm thanh của video mẫu.
+- Khi đăng Short theo khuôn rút từ style sheet, ghi sổ thí nghiệm kèm tên: `python scripts/shorts_lab.py add ... --style-sheet <tên>`; `report` gom thêm kết quả 24 giờ theo tên đó.
+
 ## Lịch và thời gian dựng một Short (luật Lead)
 
 - **Slot cùng ngày cần dựng xong, QA và duyệt trước giờ hẹn ít nhất 3 giờ.** `upload_one.py` chặn giờ hẹn cách bây giờ dưới 30 phút; phần còn lại là thời gian TTS, render (2–3 phút mỗi vòng, có thể 2 vòng), soi khung và chờ chủ kênh. Bắt đầu sản xuất quá muộn so với mốc này thì dời slot ngay từ đầu, đừng chạy đua.
