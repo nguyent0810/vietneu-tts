@@ -1,6 +1,6 @@
 # Công cụ Leonardo.ai dùng chung (ảnh 16:9, gói miễn phí 150 credit/ngày)
 
-Nguồn ảnh web thứ hai cạnh Google Flow (`docs/ops/flow.md`). Dành cho agent các kênh chạy trên Chrome đã đăng nhập của chính đội mình.
+Nguồn ảnh web thứ hai cạnh Google Flow (`docs/ops/flow.md`); nguồn thứ ba, Bing Image Creator, ở `docs/ops/bing.md`. Dành cho agent các kênh chạy trên Chrome đã đăng nhập của chính đội mình.
 
 ## 1. Đây là gì
 

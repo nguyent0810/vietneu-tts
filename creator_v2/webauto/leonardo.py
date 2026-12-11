@@ -219,14 +219,36 @@ async def read_cost(b):
     return parse_generate_cost(data.get("content", ""))
 
 
+def find_dismiss(buttons):
+    """Selector of a button that closes a "What's New" / welcome modal (they cover the page and the Model
+    button is not there until they are closed). Only plain dismiss buttons: never Upgrade/Subscribe/Buy."""
+    for x in buttons:
+        reg = str(x.get("region", ""))
+        if reg.startswith("dialog") and "Discover key features" not in reg and str(x.get("text", "")).strip() in ("Close", "Let's Go!", "Got it"):
+            return x["selector"]
+    return None
+
+
+async def wait_ready(b, timeout_s=90, say=print):
+    """Wait until the settings panel is there (page renders in ~20 s), closing welcome modals on the way."""
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        info = await b.call("page_getPageInfo", maxPerKind=80)
+        buttons = info.get("interactive", {}).get("buttons", [])
+        if any(str(x.get("text", "")).startswith("Model") for x in buttons):
+            return buttons
+        sel = find_dismiss(buttons)
+        if sel:
+            await b.call("page_clickElement", target={"selector": sel})
+        await asyncio.sleep(2)
+    raise SystemExit("STOP: Leonardo model picker not found after 90s (page layout changed or not signed in?).")
+
+
 async def select_model(b, key):
     m = CATALOG[key]
-    info = await b.call("page_getPageInfo", maxPerKind=60)
-    btns = [x for x in info.get("interactive", {}).get("buttons", []) if str(x.get("text", "")).startswith("Model")]
-    if btns and btns[0]["text"] == "Model" + m["shown"]:
+    btns = [x for x in await wait_ready(b) if str(x.get("text", "")).startswith("Model")]
+    if btns[0]["text"] == "Model" + m["shown"]:
         return
-    if not btns:
-        raise SystemExit("STOP: Leonardo model picker not found (page layout changed?).")
     await b.call("page_clickElement", target={"selector": btns[0]["selector"]})
     await b.call("page_waitForElement", target={"selector": SEARCH})
     await b.call("page_fillInput", target={"selector": SEARCH}, value=m.get("search", m["shown"]))

@@ -153,3 +153,14 @@ def test_ssh_host_theo_bien_moi_truong(monkeypatch):
     assert L._ssh_host() == "mint"
     monkeypatch.setenv("LEONARDO_SSH_HOST", "box")
     assert L._ssh_host() == "box"
+
+
+def test_find_dismiss_chi_dong_modal_khong_dung_nut_mua():
+    btns = [
+        {"selector": "a", "text": "Upgrade Plan", "region": "banner"},
+        {"selector": "#upg", "text": "Upgrade", "region": "dialog “What's New”"},
+        {"selector": "#chk", "text": "Close checklist", "region": "dialog “Discover key features”"},
+        {"selector": "#ok", "text": "Let's Go!", "region": "dialog “What's New”"},
+    ]
+    assert L.find_dismiss(btns) == "#ok"
+    assert L.find_dismiss(btns[:3]) is None
