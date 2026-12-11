@@ -29,11 +29,12 @@ window.makeBeat = ({ tl, el, esc, rnd }) => {
       tl.fromTo(e, { scale: 1.07 }, { scale: 1, duration: 0.6, ease: "power2.out", immediateRender: true }, Math.max(0, q.at)); },
     pop: (e, q) => tl.fromTo(e, { opacity: 0, scale: 1.3, y: -16 }, { opacity: 1, scale: 1, y: 0, duration: 0.2, ease: "power4.in", immediateRender: false }, q.at - 0.08),
     // từng chữ trồi lên từ sau một mép che (kiểu Vox)
-    "soft-fade": (e, q) => tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "sine.out", immediateRender: false }, q.at),
-    "soft-rise": (e, q) => tl.fromTo(e, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.8, ease: "sine.out", immediateRender: false }, q.at),
-    "soft-drift": (e, q) => tl.fromTo(e, { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.8, ease: "sine.out", immediateRender: false }, q.at),
-    "soft-zoom": (e, q) => tl.fromTo(e, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.8, ease: "sine.out", immediateRender: false }, q.at),
-    "soft-blur": (e, q) => tl.fromTo(e, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.8, ease: "sine.out", immediateRender: false }, q.at),
+    // soft-*: chữ đọc được TRƯỚC hoặc ngay khi từ được đọc: bắt đầu sớm 0.12 s, 0.35 s (trước đây 0.8 s sine.out, tới 90% sau ~0.57 s tức đã nói xong)
+    "soft-fade": (e, q) => tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power2.out", immediateRender: false }, Math.max(0, q.at - 0.12)),
+    "soft-rise": (e, q) => tl.fromTo(e, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, Math.max(0, q.at - 0.12)),
+    "soft-drift": (e, q) => tl.fromTo(e, { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, Math.max(0, q.at - 0.12)),
+    "soft-zoom": (e, q) => tl.fromTo(e, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out", immediateRender: false }, Math.max(0, q.at - 0.12)),
+    "soft-blur": (e, q) => tl.fromTo(e, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.35, ease: "power2.out", immediateRender: false }, Math.max(0, q.at - 0.12)),
     rise: (e, q) => { e.innerHTML = wrapWords(q.text, (w) => `<span class="rw"><span>${w}</span></span>`);
       tl.set(e, { opacity: 1 }, q.at - 0.12);
       tl.fromTo(e.querySelectorAll(".rw > span"), { yPercent: 115 }, { yPercent: 0, duration: 0.42, ease: "power3.out", stagger: 0.055, immediateRender: false }, q.at - 0.12); },
