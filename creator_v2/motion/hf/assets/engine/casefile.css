@@ -275,3 +275,27 @@ html, body { width:1080px; height:1920px; overflow:hidden; background:#060505; }
 .sid-k,.sid-name,.sid-desc,.sid-row { opacity:0; }
 
 .pd-chip { position:absolute; left:64px; top:200px; z-index:46; padding:10px 18px; background:rgba(15,27,46,.95); border-left:6px solid #fbbf24; color:#fff; font:800 36px "Be Vietnam Pro",sans-serif; opacity:0; }
+
+/* ---- #733: 3 cảnh tuỳ chọn escape / glass / zoom (chỉ dùng khi spec ghi type) ---- */
+.fxe-frame { position:absolute; border:18px solid #ece6d6; background:#10141b; box-shadow:0 40px 100px rgba(0,0,0,.7), inset 0 0 0 2px rgba(0,0,0,.35); transform-origin:50% 50%; }
+.fxe-hole { position:absolute; inset:0; overflow:hidden; }
+.fxe-hole img { position:absolute; display:block; }
+.fxe-dim { position:absolute; inset:0; background:#000; opacity:0; }
+.fxe-cut { position:absolute; z-index:3; will-change:transform; }
+.fxe-cut img { position:absolute; left:0; top:0; display:block; }
+.fxe-head { position:absolute; left:60px; right:60px; text-align:center; z-index:4; }
+.fxe-head .hw { display:inline-block; margin:0 .14em; font-weight:900; color:#fff; text-shadow:0 6px 30px rgba(0,0,0,.7); opacity:0; }
+.fxg { --bl:30px; position:absolute; left:70px; width:940px; padding:64px 56px 58px; border-radius:56px; z-index:4; overflow:hidden;
+       background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07) 55%, rgba(255,255,255,.12));
+       -webkit-backdrop-filter:blur(var(--bl)) saturate(1.5) brightness(1.08); backdrop-filter:blur(var(--bl)) saturate(1.5) brightness(1.08);
+       box-shadow:0 30px 90px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(255,255,255,.14); }
+.fxg-edge { position:absolute; inset:0; border-radius:56px; padding:2.5px; pointer-events:none;
+            background:linear-gradient(120deg, rgba(255,255,255,.95), rgba(255,255,255,.12) 38%, rgba(255,255,255,.04) 62%, rgba(255,255,255,.7));
+            -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+.fxg-shine { position:absolute; top:-20%; bottom:-20%; left:0; width:34%; transform:skewX(-20deg); pointer-events:none;
+             background:linear-gradient(90deg, transparent, rgba(255,255,255,.30), transparent); }
+.fxg-k { position:relative; font-size:26px; letter-spacing:.24em; font-weight:800; color:rgba(255,255,255,.82); margin-bottom:22px; }
+.fxg-t { position:relative; font-weight:800; line-height:1.2; color:#fff; text-shadow:0 2px 18px rgba(0,0,0,.35); }
+.fxg-t b { color:var(--red); text-shadow:0 2px 14px rgba(0,0,0,.4); }
+.fxg-t .gw { display:inline-block; opacity:0; margin-right:.28em; }
+.fxg-by { position:relative; margin-top:26px; font-size:24px; letter-spacing:.2em; color:rgba(255,255,255,.72); }

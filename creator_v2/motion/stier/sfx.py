@@ -373,6 +373,12 @@ def build(case: dict, dst: Path, drone: bool = True) -> None:
             for c in s["cards"]:
                 M.put(c["at"] - 0.15, M.whoosh(0.35), 0.22)
                 M.put(c["at"] + 0.25, M.thud(0.4), 0.5)
+        elif ty == "escape":     # #733: chủ thể bật khỏi khung
+            ta = s.get("pushAt", T0 + 0.7)
+            M.put(ta - 0.25, M.whoosh(0.4), 0.45)
+            M.put(ta + 0.12, M.thud(0.5), 0.7)
+        elif ty == "zoom":       # #733: cú lao xuyên ảnh
+            M.put(T1 - 0.48 * s.get("dive", 0.8) - 0.3, M.whoosh(0.8), 0.5)
         elif ty == "slam":
             fx = s.get("fx", "punch")
             if fx in ("slice", "zoom"):
