@@ -1,13 +1,13 @@
-<!-- intel 2026-12-10 -->
+<!-- intel 2026-12-12 -->
 ## CL
 ### Đề nóng (top 5)
 | # | Đề | Điểm | Vì sao (bằng chứng) | Tin cậy | Định dạng gợi ý |
 |---|---|---|---|---|---|
-| 1 | Cục Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu | 11.7 | Wikipedia [Cục Cảnh sát hình sự (Việt Nam)](https://vi.wikipedia.org/wiki/C%E1%BB%A5c_C%E1%BA%A3nh_s%C3%A1t_h%C3%ACnh_s%E1%BB%B1_%28Vi%E1%BB%87t_Nam%29) gấp 1.88 lần trung vị 28 ngày (141 lượt) | thấp | chưa rõ |
-| 2 | Vụ án Hồ Duy Hải | 10.65 | Wikipedia [Vụ án Hồ Duy Hải](https://vi.wikipedia.org/wiki/V%E1%BB%A5_%C3%A1n_H%E1%BB%93_Duy_H%E1%BA%A3i) gấp 1.76 lần trung vị 28 ngày (544 lượt) | thấp | chưa rõ |
-| 3 | Vụ Án Bảo Mẫu Giáp Thị Huyền Trang: Bắt Cóc Đòi 1,5 Tỷ Tiền Chuộc Ở H… (qua đỉnh) | 7.72 | [video đối thủ](https://youtu.be/bsVuLXPxO5E) r = 1.89 lúc 168 giờ (86.562 view) | thấp | Long |
-| 4 | Năm 2026 số vụ phạm tội hình sự ở Cà Mau giảm gần 37% so với năm trước | 4.5 | [tin](https://thanhnien.vn/ca-mau-mau-thuan-doi-thuong-van-la-nguyen-nhan-chu-yeu-dan-den-an-thuong-tich-185261209120551334.htm) từ 1 nhóm báo độc lập (1 bài) | thấp | chưa rõ |
-| 5 | Bà nội khai gì trong vụ đánh đập người cháu 3 tuổi ở Đồng Nai? | 2.25 | [tin](https://thanhnien.vn/ba-noi-khai-gi-trong-vu-danh-dap-nguoi-chau-3-tuoi-o-dong-nai-185261209082318209.htm) từ 1 nhóm báo độc lập (1 bài) | thấp | chưa rõ |
+| 1 | cơ quan an ninh điều tra bộ công an | 20.67 | Wikipedia [Cơ quan An ninh điều tra Bộ Công an](https://vi.wikipedia.org/wiki/C%C6%A1_quan_An_ninh_%C4%91i%E1%BB%81u_tra_B%E1%BB%99_C%C3%B4ng_an) gấp 5.11 lần trung vị 28 ngày (194 lượt); Trends VN “cơ quan an ninh điều tra bộ công an” ~500+ | vừa | chưa rõ |
+| 2 | Sát nhân thành phố Dnipro | 20 | Wikipedia [Sát nhân thành phố Dnipro](https://vi.wikipedia.org/wiki/S%C3%A1t_nh%C3%A2n_th%C3%A0nh_ph%E1%BB%91_Dnipro) gấp 23 lần trung vị 28 ngày (207 lượt) | thấp | chưa rõ |
+| 3 | Án Mạng 49 Nhát Dao Ở An Giang: Rủ Cháu Ruột Sát Hại Người Tình Hơn 1… | 10.92 | [video đối thủ](https://youtu.be/2-M2K7vtaYc) r = 1.99 lúc 72 giờ (104.377 view) | thấp | Long |
+| 4 | Vụ Án Bảo Mẫu Giáp Thị Huyền Trang: Bắt Cóc Đòi 1,5 Tỷ Tiền Chuộc Ở H… | 9.21 | [video đối thủ](https://youtu.be/bsVuLXPxO5E) r = 1.92 lúc 168 giờ (87.721 view) | thấp | Long |
+| 5 | Danh sách phim điện ảnh Thám tử lừng danh Conan | 5.64 | Wikipedia [Danh sách phim điện ảnh Thám tử lừng danh Conan](https://vi.wikipedia.org/wiki/Danh_s%C3%A1ch_phim_%C4%91i%E1%BB%87n_%E1%BA%A3nh_Th%C3%A1m_t%E1%BB%AD_l%E1%BB%ABng_danh_Conan) gấp 1.33 lần trung vị 28 ngày (227 lượt) | thấp | chưa rõ |
 ### Đã có trên kênh (không đề xuất lại)
 - không có
 ### Thắng/thua 7 ngày qua · Đặc điểm chung nhóm thắng
