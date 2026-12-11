@@ -370,7 +370,7 @@ def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
         out.append(f"{nw} từ — ngoài {20 if bangtra else 55}-{400 if contem else 135}")
     if spec.get("rules") == 2 and lines_txt[-1].rstrip().endswith("?"):
         out.append(f"Short rules-2 không kết bằng câu hỏi: {lines_txt[-1]!r}")
-    if spec.get("theme") in ("mim", "ck"):
+    if spec.get("theme") in ("mim", "ck", "gridcard"):
         shown = json.dumps(spec.get("scenes", []), ensure_ascii=False)
         tilde = re.findall(r"~\s*\d[\d.,]*", shown)
         tilde += [f"{scene.get('prefix')}{scene.get('to')}" for scene in spec.get("scenes", [])
@@ -681,7 +681,7 @@ from beatfx import apply_sync, assign_beats  # noqa: E402  (motion/beatfx.py —
 MODE = {"kinetic": "T", "slam": "T", "question": "T", "quote": "T",
         "photo": "M", "doc": "M", "hero": "M", "evidence": "M", "mug": "M", "split": "M", "file": "M", "crowd": "M",
         "chart": "D", "counter": "D", "ledger": "D", "timeline": "D", "calendar": "D", "clock": "D", "date": "D", "table": "D",
-        "map": "G", "board": "G", "cards3d": "G", "source": "G",
+        "map": "G", "board": "G", "cards3d": "G", "source": "G", "ucard": "G",
         # BUD v2.1: thiết bị Shorts Studio (tiền tố hf_ để không đụng split/calendar của MIM/CK)
         "hf_wheel": "G", "hf_cycle_draw": "G", "hf_myth_strike": "G", "hf_split": "G", "hf_list_build": "D",
         "hf_time_spine": "D", "hf_calendar": "D", "hf_count_ring": "D", "hf_unit_grid": "D", "hf_stamp": "T"}
@@ -849,7 +849,7 @@ def plan(spec: dict, lines: list[dict], dur: float) -> list[dict]:
     # Khung 0 PHẢI có chữ (12/10/2026, quy tắc Short 1): dòng mở (at < 0,3 s) của cảnh kinetic đầu, kênh MIM/CK, chưa ghi
     # fx -> "hold" (hiện sẵn từ khung 0). Trước đây nó nhận rise/outline/scramble: khung 0 trống, và scramble đặt mốc ÂM
     # (at - 0,35) làm cảnh mở đè lên cảnh sau (ck-nha-dat-kho-ban). Spec "hold_open": false -> giữ cách cũ.
-    if spec.get("theme") in ("mim", "ck", "bud"):   # "size" ghi tay vượt khung 980 px -> chữ bị cắt mép (100 ĐỒNG, NOBEL VẬT LÝ)
+    if spec.get("theme") in ("mim", "ck", "bud", "gridcard"):   # "size" ghi tay vượt khung 980 px -> chữ bị cắt mép (100 ĐỒNG, NOBEL VẬT LÝ)
         from beatfx import text_em
         wide = [f'"{q["text"]}" size {q["size"]} ≈ {q["size"] * text_em(q["text"]):.0f}px'
                 for r in sc if r["type"] == "kinetic" for q in r["items"]

@@ -1,0 +1,38 @@
+{
+  "source": "video mẫu dọc 720x1280, 72 s (phân tích nội bộ, không giữ khung/âm thanh)",
+  "captions": {
+    "position": "dải dưới thẻ giao diện, khoảng 62-64% chiều cao, canh giữa; nằm trên sàn lưới",
+    "size": "chữ đậm cỡ lớn (~48 px trên khổ 720), mỗi từ một ô riêng, khoảng cách ô ~6 px, góc bo nhẹ",
+    "case": "IN HOA toàn bộ, sans đậm (Inter/Arial Black kiểu)",
+    "box": "mỗi từ trong ô trắng chữ đen; từ khoá trong ô vàng chữ đen",
+    "highlight": "1 từ khoá mỗi cụm (số, động từ chính, tên công cụ) tô vàng; còn lại trắng",
+    "words_per_flash": "1-4 từ, cụm hiện cộng dồn từng từ theo lời, hết cụm thì xoá hẳn; thường dừng ở dấu phẩy/chấm"
+  },
+  "palette": {
+    "bg": ["#04060f", "#0a1230", "#101a46"],
+    "scene_light": {"blue": "#2a46ff", "red": "#c81e3c", "green": "#18b45a", "orange": "#c8741e"},
+    "card": ["#12151d", "#1b1f2a"],
+    "accent_pill": "#e11d48",
+    "caption_hl": "#ffd400",
+    "text": "#ffffff"
+  },
+  "background": "gần đen xanh navy; sàn lưới 3D phối cảnh (đường mảnh sáng hội tụ về chân trời ở khoảng 60% khung), quầng sáng màu ở sàn; màu quầng đổi theo bước: xanh, đỏ, xanh lá, đỏ, quay lại xanh; vài cảnh hạ màu cam khi mở ứng dụng",
+  "layout": [
+    "thẻ giao diện kiểu cửa sổ máy tính (3 chấm, thanh tiêu đề, bo góc, viền sáng mảnh) trên đế như laptop, chiếm nửa trên khung",
+    "thẻ phụ nhỏ: bảng giá '$0', thanh giới hạn chia ô, ô 2x2 công cụ có chấm trạng thái, hàng danh sách đánh số 01-04",
+    "một khối trung tâm duy nhất mỗi cảnh; thẻ lớn dần/nhỏ dần thay vì nhiều thứ cùng lúc",
+    "lớp con trỏ chuột và hiệu ứng gõ chữ vào ô nhập"
+  ],
+  "steps": {
+    "label": "pill nhỏ viền đỏ 'STEP 01' chữ giãn rộng, dưới biểu tượng",
+    "numeral": "số bước khổng lồ mờ nằm sau biểu tượng",
+    "title": "tiêu đề 2 dòng: dòng 1 trắng đậm, dòng 2 là viên thuốc đỏ chữ nghiêng kiểu viết tay (từ khoá)",
+    "icon": "biểu tượng lớn bo góc phía trên nhãn"
+  },
+  "transitions": "cắt thẳng hoặc nhoè mờ ngắn (~0.3 s) khi đổi thẻ; trong cảnh các phần tử tự dựng dần (thanh nạp, đánh dấu tick, ô sáng lên); đổi màu quầng sáng ở ranh giới bước",
+  "cut_cadence": {"mean_s": 4.2, "median_s": 3.6, "note": "đo bằng scene-th 0.08: 16 mốc/72 s; cảnh dài nhất ~17 s là thẻ giao diện tự dựng nhiều pha, không phải một hình tĩnh. Thay đổi hình (thẻ/ô/hàng) mỗi ~1-2 s"},
+  "opening_3s": "khung 0 đã có đủ: biểu tượng -> hình, nhãn TOTAL COST, con số $0 lớn trong khối đỏ, phụ đề hiện từng từ ('ZERO DOLLARS.'); nền đỏ; hook là con số ngạc nhiên",
+  "music_sfx": "đo: LUFS -14.1, LRA 2.8, TP -1.5; không có đoạn lặng; có nhạc/nền liên tục dưới giọng; tick/whoosh nhẹ ở mỗi hình hiện (suy từ nhịp)",
+  "ending": "thẻ CTA: tiêu đề 'GET THE EXACT SETUP', ô nút đỏ 'Comment', khung tin nhắn mô phỏng, nhãn 'LINK SENT'; kết bằng lời kêu gọi bình luận",
+  "own_adaptation": "không dùng logo/tên hãng/nội dung; tự vẽ thẻ HTML/CSS; font Be Vietnam Pro/JetBrains Mono có sẵn; màu lấy sơ bộ"
+}

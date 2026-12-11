@@ -1,0 +1,84 @@
+/* Giao diện "gridcard" (GH #727): thẻ giao diện nổi trên sàn lưới 3D, phụ đề từng từ trong ô trắng/vàng,
+   nhãn BƯỚC + số khổng lồ mờ + viên thuốc đỏ. Rút từ style.json (data/style_sheets/gridcard), tự vẽ bằng HTML/CSS:
+   không logo, không tên hãng. Chỉ có tác dụng khi #root có class "theme-gridcard". */
+.theme-gridcard { --red:#e11d48; --gold:#ffd400; --paper:#12151d; --ink:#ffffff; --dim:#8a94ad; --glow:rgba(42,70,255,.55); }
+.theme-gridcard #bed { background: radial-gradient(130% 60% at 50% 22%, #101a46 0%, #0a1230 45%, #04060f 100%); overflow:hidden; }
+/* sàn lưới phối cảnh: mặt phẳng nghiêng, đường mảnh hội tụ về chân trời ~ 60% khung */
+.theme-gridcard #bed::before { content:""; position:absolute; left:-60%; right:-60%; top:1140px; height:1500px;
+  background:
+    linear-gradient(rgba(150,180,255,.55) 2px, transparent 2px) 0 0 / 100% 110px,
+    linear-gradient(90deg, rgba(150,180,255,.55) 2px, transparent 2px) 0 0 / 120px 100%;
+  transform: perspective(700px) rotateX(64deg); transform-origin:50% 0; -webkit-mask-image: linear-gradient(#000 0%, transparent 85%); mask-image: linear-gradient(#000 0%, transparent 85%); }
+.theme-gridcard #grain, .theme-gridcard #leak { display:none; }
+.theme-gridcard .mote { width:5px; height:5px; background:rgba(180,200,255,.5); filter:blur(1px); }
+.theme-gridcard #vig { background: radial-gradient(120% 85% at 50% 45%, transparent 62%, rgba(0,0,0,.65) 100%); }
+.theme-gridcard #kicker .bar { background:var(--gold); }
+.theme-gridcard #prog i { background:var(--gold); }
+
+/* quầng sáng màu theo bước (mỗi cảnh ucard tự thêm một lớp .gcglow, mờ vào/ra cùng cảnh) */
+.gcglow { position:absolute; left:-20%; right:-20%; top:1080px; height:840px; opacity:.9; mix-blend-mode:screen;
+  background: radial-gradient(50% 55% at 50% 30%, var(--gh, #2a46ff) 0%, transparent 70%); }
+.gcglow.red { --gh:#c81e3c; } .gcglow.green { --gh:#18b45a; } .gcglow.blue { --gh:#2a46ff; } .gcglow.orange { --gh:#c8741e; }
+.gctop { position:absolute; left:0; right:0; top:0; height:1100px; opacity:.35;
+  background: radial-gradient(60% 40% at 50% 38%, var(--gh, #2a46ff) 0%, transparent 75%); mix-blend-mode:screen; }
+.gctop.red { --gh:#c81e3c; } .gctop.green { --gh:#18b45a; } .gctop.blue { --gh:#2a46ff; } .gctop.orange { --gh:#c8741e; }
+
+/* thẻ cửa sổ */
+.gcwin { position:absolute; left:90px; right:90px; background:linear-gradient(#1b1f2a, #12151d); border:2px solid rgba(255,255,255,.14);
+  border-radius:34px; box-shadow:0 0 0 2px rgba(0,0,0,.6), 0 40px 120px rgba(0,0,0,.75), 0 0 80px var(--wg, rgba(42,70,255,.25)); padding:0 0 34px; }
+.gcwin::after { content:""; position:absolute; left:-30px; right:-30px; bottom:-36px; height:30px; border-radius:0 0 40px 40px; background:linear-gradient(#262b38,#12151d); }
+.gcbar { display:flex; align-items:center; gap:12px; height:76px; padding:0 30px; border-bottom:2px solid rgba(255,255,255,.08); }
+.gcbar i { width:18px; height:18px; border-radius:50%; background:#ff5f57; } .gcbar i:nth-child(2){ background:#febc2e; } .gcbar i:nth-child(3){ background:#28c840; }
+.gcbar b { flex:1; text-align:center; margin-right:76px; font:600 28px 'Be Vietnam Pro', sans-serif; color:#cdd5ea; letter-spacing:.02em; white-space:nowrap; }
+.gcrows { padding:26px 34px 0; display:flex; flex-direction:column; gap:20px; }
+.gcrow { display:flex; align-items:center; gap:22px; min-height:92px; padding:0 28px; border-radius:24px; background:rgba(255,255,255,.05);
+  border:2px solid rgba(255,255,255,.1); font:700 38px 'Be Vietnam Pro', sans-serif; color:#aab3cb; opacity:0; }
+.gcrow .n { flex:none; min-width:50px; height:50px; border-radius:14px; background:#2a2f3d; color:#fff; font:800 26px 'JetBrains Mono'; display:flex; align-items:center; justify-content:center; padding:0 8px; }
+.gcrow .t { flex:1; white-space:nowrap; overflow:hidden; text-overflow:clip; }
+.gcrow .v { flex:none; font:800 34px 'JetBrains Mono'; color:#fff; }
+.gcrow.hot { color:#fff; border-color:var(--hot, #ffd400); background:rgba(255,212,0,.1); box-shadow:0 0 36px rgba(255,212,0,.25); }
+.gcrow.hot .n { background:var(--hot, #ffd400); color:#101010; }
+.gcrow.bad { border-color:#ef4444; background:rgba(239,68,68,.1); color:#fff; } .gcrow.bad .n { background:#ef4444; }
+.gcrow.ok { border-color:#22c55e; background:rgba(34,197,94,.12); color:#fff; } .gcrow.ok .n { background:#22c55e; color:#04140a; }
+
+/* thẻ ô (chips) */
+.gcchips { padding:28px 34px 0; display:grid; gap:16px; }
+.gcchip { height:112px; border-radius:22px; background:rgba(255,255,255,.05); border:2px solid rgba(255,255,255,.1);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; font:800 46px 'JetBrains Mono'; color:#7d88a6; opacity:0; }
+.gcchip small { font:600 20px 'Be Vietnam Pro'; letter-spacing:.06em; margin-top:2px; }
+.gcchip.ok { color:#fff; border-color:#22c55e; background:rgba(34,197,94,.16); box-shadow:0 0 36px rgba(34,197,94,.35); }
+.gcchip.bad { color:#fff; border-color:#ef4444; background:rgba(239,68,68,.16); box-shadow:0 0 30px rgba(239,68,68,.3); }
+.gcchip.hot { color:#101010; border-color:var(--gold); background:var(--gold); box-shadow:0 0 40px rgba(255,212,0,.45); }
+
+/* thẻ số (stat) */
+.gcstat { padding:34px 40px 0; text-align:left; }
+.gcstat .gbig { font:800 190px/1 'Be Vietnam Pro'; letter-spacing:-.04em; color:#fff; font-style:italic; opacity:0; }
+.gcstat .gbig small { font:600 44px 'JetBrains Mono'; color:#8a94ad; font-style:normal; letter-spacing:0; margin-left:14px; }
+.gcstat .gsub { margin-top:14px; font:700 38px 'Be Vietnam Pro'; color:#aab3cb; opacity:0; }
+.gcstat .geg { display:inline-block; margin-top:22px; padding:8px 22px; border-radius:999px; background:var(--gold); color:#101010; font:800 26px 'JetBrains Mono'; letter-spacing:.14em; opacity:0; }
+
+/* nhãn bước */
+.gcnum { position:absolute; left:0; right:0; text-align:center; font:900 640px/1 'Be Vietnam Pro'; color:rgba(120,150,255,.14); letter-spacing:-.06em; opacity:0; }
+.gcstep { position:absolute; left:0; right:0; text-align:center; opacity:0; }
+.gcstep span { display:inline-block; padding:12px 38px; border-radius:999px; border:3px solid #e11d48; background:rgba(120,10,30,.45); color:#ff5d7e;
+  font:800 30px 'JetBrains Mono'; letter-spacing:.34em; }
+.gcttl { position:absolute; left:40px; right:40px; text-align:center; opacity:0; }
+.gcttl .l1 { font:800 108px/1.1 'Be Vietnam Pro'; color:#fff; letter-spacing:-.02em; white-space:nowrap; text-shadow:0 8px 40px rgba(0,0,0,.7); }
+.gcttl .l2 { display:inline-block; margin-top:14px; padding:6px 40px 10px; border-radius:30px; background:#e11d48; color:#fff;
+  font:italic 800 104px/1.15 'Be Vietnam Pro'; letter-spacing:-.02em; white-space:nowrap; box-shadow:0 0 60px rgba(225,29,72,.55); transform:rotate(-1.5deg); }
+.gcicon { position:absolute; left:50%; margin-left:-140px; width:280px; height:280px; border-radius:64px; background:linear-gradient(145deg,#2a3355,#141a30);
+  border:3px solid rgba(255,255,255,.16); box-shadow:0 0 90px var(--ig, rgba(42,70,255,.5)), 0 30px 80px rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center;
+  font:800 150px 'JetBrains Mono'; color:#fff; opacity:0; }
+.gcicon.red { --ig:rgba(225,29,72,.5); } .gcicon.green { --ig:rgba(24,180,90,.5); }
+
+/* CTA */
+.gccta { position:absolute; left:90px; right:90px; text-align:center; opacity:0; }
+.gccta .k { font:800 34px 'JetBrains Mono'; letter-spacing:.3em; color:#d4daee; }
+.gccta .t { margin-top:30px; padding:40px 36px; border-radius:34px; background:#12151d; border:2px solid rgba(255,255,255,.14); font:800 64px/1.2 'Be Vietnam Pro'; color:#fff; }
+.gccta .b { margin-top:34px; padding:34px 40px; border-radius:999px; background:#e11d48; color:#fff; font:800 56px 'Be Vietnam Pro'; box-shadow:0 0 70px rgba(225,29,72,.6); }
+
+/* phụ đề: mỗi từ một ô trắng chữ đen, từ khoá ô vàng */
+.theme-gridcard #caps { top:1190px; left:30px; right:30px; height:240px; }
+.theme-gridcard .cap { font-weight:900; font-size:64px; line-height:1.55; text-transform:uppercase; letter-spacing:0; }
+.theme-gridcard .cw { margin:0 7px; padding:2px 18px 6px; border-radius:12px; background:#fff; color:#0a0a0a; opacity:0; text-shadow:none; box-shadow:0 8px 24px rgba(0,0,0,.45); }
+.theme-gridcard .cw.acc { background:#ffd400; color:#0a0a0a; text-shadow:none; }
