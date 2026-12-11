@@ -679,3 +679,118 @@ html, body { width:1920px; height:1080px; overflow:hidden; background:#060505; }
 .id3-blueprint { left:260px; top:90px; width:1400px; min-height:760px; padding:55px; background:#173f62; color:#d9f4ff; } .id3-blue-grid { position:absolute; inset:0; background-image:linear-gradient(#fff2 1px,transparent 1px),linear-gradient(90deg,#fff2 1px,transparent 1px); background-size:30px 30px; } .id3-blueprint .id2-title,.id3-blueprint .id3-text { position:relative; } .id3-dimensions { position:absolute; left:100px; top:200px; width:900px; height:400px; } .id3-spec-table { position:absolute; right:45px; bottom:45px; width:380px; border:2px solid #c9ebf7; padding:15px; } .id3-spec-row { border-bottom:1px solid #c9ebf7; }
 .id3-phone { left:600px; top:50px; width:720px; min-height:840px; padding:80px 55px 45px; border:15px solid #222; border-radius:65px; background:#f4f6fa; color:#202b42; } .id3-phone-notch { position:absolute; top:12px; left:250px; width:190px; height:24px; border-radius:20px; background:#222; } .id3-bubble { margin:14px 20% 14px 0; padding:15px 22px; border-radius:22px; background:#dbe5f1; } .id3-bubble.right { margin:14px 0 14px 20%; background:#a9d9c9; }
 .id3-slate { left:310px; top:200px; width:1300px; min-height:580px; padding:90px 60px 50px; background:#252525; color:white; border:8px solid #eee; } .id3-clapper { position:absolute; left:-8px; top:-85px; width:1300px; height:95px; border:7px solid #eee; background:repeating-linear-gradient(130deg,#eee 0 75px,#222 76px 150px); } .id3-slate-cols { display:grid; grid-template-columns:1fr 1fr; gap:45px; } .id3-slate-col { border:3px solid #ddd; padding:30px; } .id3-slate-label { font:900 43px/1.4 var(--sans),sans-serif; border-bottom:3px solid #ddd; padding-bottom:12px; }
+
+/* ================= LOOK "collage" (spec "look": "collage") — giải thích cắt dán giấy, kiểu Vox =================
+   Chỉ tác dụng khi casewide.js thêm class lk-collage vào #root (C.look.name === "collage"); look khác không đổi một dòng.
+   Kỹ thuật: giấy xé = feTurbulence + feDisplacementMap trên lớp giấy RỖNG (nội dung không bị méo); halftone = radial-gradient;
+   băng dính = hình chữ nhật xoay, bán trong suốt, đầu răng cưa; hình cắt rời = PNG alpha + viền giấy bằng feMorphology;
+   chuyển động stop-motion = ease bậc thang 12 fps + rung nhẹ 6 fps (xem collage trong casewide.js). Mọi kết cấu sinh bằng CSS/SVG. */
+#root.lk-collage { --red:#c8321f; --gold:#f2c230; --paper:#f4eedd; --ink:#1a1814; --dim:#5d564b; --kraft:#c9a877; --news:#e3dac2; --yel:#f2c230;
+  --paper-tex:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .28  0 0 0 0 .18  0 0 0 .55 -.12'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>");
+  color:var(--ink); }
+#root.lk-collage #bed { background:var(--paper-tex), radial-gradient(120% 100% at 50% 40%, #ebe3cd 0%, #ddd2b6 70%, #cfc19f 100%) !important; }
+#root.lk-collage #bed::before { content:""; position:absolute; right:-40px; top:-40px; width:760px; height:560px;
+  background:radial-gradient(circle, rgba(26,24,20,.30) 2.2px, transparent 2.8px) 0 0/16px 16px;
+  -webkit-mask-image:radial-gradient(closest-side at 70% 30%, #000 0%, transparent 100%); mask-image:radial-gradient(closest-side at 70% 30%, #000 0%, transparent 100%); }
+#root.lk-collage #bed::after { content:""; position:absolute; left:-40px; bottom:120px; width:620px; height:480px;
+  background:radial-gradient(circle, rgba(200,50,31,.24) 2.4px, transparent 3px) 0 0/18px 18px;
+  -webkit-mask-image:radial-gradient(closest-side at 30% 70%, #000 0%, transparent 100%); mask-image:radial-gradient(closest-side at 30% 70%, #000 0%, transparent 100%); }
+#root.lk-collage #grain { mix-blend-mode:multiply; opacity:.10; }
+#root.lk-collage #vig { background:radial-gradient(95% 95% at 50% 48%, transparent 62%, rgba(70,48,20,.30) 100%); }
+#root.lk-collage #leak, #root.lk-collage .mote { display:none; }
+#root.lk-collage #scrims { inset:auto -40px -60px -40px; height:225px; background:#1a1814; filter:url(#cj-rough); }
+#root.lk-collage #hud .t { color:var(--ink); }
+#root.lk-collage #hud .t b { color:var(--red); }
+#root.lk-collage #hud .bar { background:var(--red); }
+#root.lk-collage #prog { background:rgba(26,24,20,.15); }
+#root.lk-collage #prog i { background:var(--yel); }
+#root.lk-collage .cap { color:#f6f0df; text-shadow:none; }
+#root.lk-collage .cw.acc { color:var(--yel); }
+#root.lk-collage .credit { bottom:226px; color:var(--ink); background:rgba(244,238,221,.85); border-left-color:var(--red); }
+#root.lk-collage .lower { bottom:226px; padding:10px 40px 12px 16px; background:var(--paper); filter:drop-shadow(0 6px 8px rgba(0,0,0,.28)); transform:rotate(-1deg); }
+#root.lk-collage .lower .k { background:var(--ink); color:#f6f0df; }
+#root.lk-collage .lower .v { color:var(--ink); text-shadow:none; }
+#root.lk-collage .lower .s { color:var(--dim); }
+#root.lk-collage .tagt { background:var(--yel); color:var(--ink); box-shadow:0 8px 14px rgba(0,0,0,.28); }
+#root.lk-collage .illus { top:100px; right:56px; color:var(--ink); background:rgba(242,194,48,.88); border:0; transform:rotate(2deg); padding:6px 16px; box-shadow:0 4px 8px rgba(0,0,0,.2); clip-path:polygon(0 0,2% 25%,0 50%,2% 75%,0 100%,100% 100%,98% 75%,100% 50%,98% 25%,100% 0); }
+#root.lk-collage .stamp { mix-blend-mode:multiply; color:var(--red); border-color:var(--red); text-shadow:none; }
+/* chữ trên giấy */
+#root.lk-collage .kin { color:var(--ink); text-shadow:none; }
+#root.lk-collage .kin.acc { color:var(--red); }
+#root.lk-collage .kin.sm { color:#3a352c; }
+#root.lk-collage .onvid .kin { color:#fff; text-shadow:0 4px 18px rgba(0,0,0,.85), 0 0 4px rgba(0,0,0,.8); }
+#root.lk-collage .onvid .kin.acc { color:var(--yel); }
+#root.lk-collage .slam { color:var(--red); text-shadow:5px 5px 0 var(--yel); }
+#root.lk-collage .dsub, #root.lk-collage .countsub { color:var(--dim); }
+#root.lk-collage .ask { color:var(--ink); }
+#root.lk-collage .count { color:var(--ink); text-shadow:6px 6px 0 var(--yel); }
+#root.lk-collage .countlbl { color:var(--red); }
+#root.lk-collage .side .h { color:var(--ink); }
+#root.lk-collage .side .ln { color:#2c2820; border-left-color:var(--red); }
+#root.lk-collage .side .ln b { color:var(--ink); }
+#root.lk-collage .evbg { background:none; }
+#root.lk-collage .co { background:var(--ink); color:#f6f0df; border-left-color:var(--yel); }
+#root.lk-collage svg path[stroke="#fff"] { stroke:var(--ink); }
+#root.lk-collage .blurbg { display:none; }
+#root.lk-collage .tlh { background:var(--ink); height:6px; }
+#root.lk-collage .tlp .dot { background:var(--red); box-shadow:none; border:4px solid var(--paper); outline:3px solid var(--ink); }
+#root.lk-collage .tlp .yr { color:var(--ink); line-height:1.2; }
+#root.lk-collage .tlp .tx { color:#2c2820; font-weight:700; }
+#root.lk-collage .bch .t { color:var(--ink); }
+#root.lk-collage .bch .u { color:var(--dim); }
+#root.lk-collage .bch .base { background:var(--ink); height:5px; }
+#root.lk-collage .bb { background:var(--ink); filter:url(#cj-rough); }
+#root.lk-collage .bb.acc { background:var(--red); }
+#root.lk-collage .bv2 { color:var(--ink); }
+#root.lk-collage .bk { color:#2c2820; }
+#root.lk-collage .sign { color:var(--red); text-shadow:5px 5px 0 var(--yel); }
+#root.lk-collage .spt, #root.lk-collage .splitw .lb { color:var(--ink); }
+#root.lk-collage .dg { background:var(--paper); border-color:var(--ink); }
+#root.lk-collage .dg .reel div { color:var(--ink); }
+#root.lk-collage .day { color:var(--ink); text-shadow:none; }
+/* thẻ giấy: nền giấy RỖNG xé mép (::before) nằm sau chữ, bóng đổ ở lớp cha */
+#root.lk-collage :is(.ledger, .qpaper, .fcard, .print, .fpic, .cj-card) { background:none !important; border:0 !important; border-radius:0 !important; box-shadow:none !important;
+  isolation:isolate; filter:drop-shadow(0 18px 18px rgba(40,28,10,.38)); color:var(--ink); }
+#root.lk-collage :is(.ledger, .qpaper, .fcard, .print, .fpic, .cj-card)::before { content:""; position:absolute; inset:0; z-index:-1; background:var(--paper-tex), #f6f1e3; filter:url(#cj-torn); }
+#root.lk-collage :is(.ledger, .qpaper, .fcard, .cj-card)::after { content:""; position:absolute; left:50%; top:-26px; width:150px; height:46px; margin-left:-75px; transform:rotate(-3deg);
+  background:rgba(242,224,150,.82); box-shadow:0 2px 4px rgba(0,0,0,.22); clip-path:polygon(0 0,3% 20%,0 40%,3% 60%,0 80%,0 100%,100% 100%,97% 80%,100% 60%,97% 40%,100% 20%,100% 0); z-index:3; }
+#root.lk-collage .print::after { content:""; position:absolute; right:30px; top:-22px; width:120px; height:40px; transform:rotate(5deg); background:rgba(242,224,150,.82); box-shadow:0 2px 4px rgba(0,0,0,.22);
+  clip-path:polygon(0 0,3% 20%,0 40%,3% 60%,0 80%,0 100%,100% 100%,97% 80%,100% 60%,97% 40%,100% 20%,100% 0); z-index:3; }
+#root.lk-collage .ledger { color:var(--ink); }
+#root.lk-collage .ledger .lt { color:var(--ink); }
+#root.lk-collage .ledger .row { color:var(--ink); }
+#root.lk-collage .ledger .row span:first-child, #root.lk-collage .ledger .row span:last-child { color:var(--ink); }
+#root.lk-collage .ledger .row.tot, #root.lk-collage .ledger .row.tot span { color:var(--red); border-top-color:var(--ink); }
+#root.lk-collage .qpaper .qt { color:var(--ink); }
+#root.lk-collage .qpaper .by, #root.lk-collage .qpaper .vt { color:var(--dim); }
+#root.lk-collage .qpaper .dy { color:var(--red); border-color:var(--red); }
+#root.lk-collage .fcard .n, #root.lk-collage .fcard .d, #root.lk-collage .fcard .row span:last-child { color:var(--ink); }
+#root.lk-collage .cj-card, #root.lk-collage .cj-card div { color:var(--ink) !important; }
+#root.lk-collage .cj-card .mono { color:var(--red) !important; }
+#root.lk-collage .splitw .lb { overflow:visible; line-height:1.3; bottom:16px; }
+#root.lk-collage .splitw .print img { filter:contrast(1.04) saturate(.88); }
+/* thẻ chương + ảnh dán */
+.cjw { position:absolute; transform-origin:50% 50%; }
+.cjw .jt { position:absolute; inset:0; }
+.cjp { position:absolute; filter:drop-shadow(0 22px 20px rgba(40,28,10,.42)); }
+.cjp .pp { position:absolute; inset:0; background:var(--paper-tex), #f8f4e8; filter:url(#cj-torn); }
+.cjp img { position:absolute; display:block; filter:contrast(1.05) saturate(.9) sepia(.08); }
+.cjp .ht { position:absolute; background:radial-gradient(circle, rgba(26,24,20,.55) 1.3px, transparent 1.8px) 0 0/8px 8px; mix-blend-mode:multiply; opacity:.32;
+  -webkit-mask-image:linear-gradient(125deg, transparent 52%, #000 100%); mask-image:linear-gradient(125deg, transparent 52%, #000 100%); }
+.cjs { position:absolute; filter:url(#cj-torn); }
+.cjcut { position:absolute; filter:url(#cj-cut); }
+.cjt { position:absolute; width:150px; height:46px; background:rgba(238,222,150,.80); box-shadow:0 2px 4px rgba(0,0,0,.22);
+  clip-path:polygon(0 0,3% 20%,0 40%,3% 60%,0 80%,0 100%,100% 100%,97% 80%,100% 60%,97% 40%,100% 20%,100% 0); z-index:3; }
+.cjwin { position:absolute; left:-70px; top:-70px; right:-70px; bottom:-70px; border-style:solid; border-color:#ece4cf; border-width:160px 160px 260px 160px;
+  background:none; box-shadow:inset 0 0 26px rgba(0,0,0,.35); filter:url(#cj-torn) drop-shadow(0 0 10px rgba(0,0,0,.3)); pointer-events:none; }
+.cjline { position:absolute; display:flex; gap:.14em; align-items:center; }
+.cjline .cjstrip { position:relative; }
+.cjstrip { position:absolute; white-space:nowrap; font-weight:900; line-height:1.18; padding:.14em .34em .22em; }
+.cjstrip.s0 { background:#f8f4e8; color:var(--ink); font-family:var(--serif),serif; }
+.cjstrip.s1 { background:var(--ink); color:#f6f0df; font-family:var(--sans),sans-serif; }
+.cjstrip.s2 { background:var(--yel); color:var(--ink); font-family:var(--sans),sans-serif; }
+.cjstrip.s3 { background:var(--kraft); color:var(--ink); font-family:var(--serif),serif; }
+.cjstrip.s4 { background:var(--red); color:#f8f4e8; font-family:var(--sans),sans-serif; }
+.cjstrip { filter:drop-shadow(4px 6px 5px rgba(40,28,10,.4)); }
+.cjnum { position:absolute; font-family:var(--serif),serif; font-weight:900; line-height:1; color:var(--ink); text-align:center; }
+.cjlbl { position:absolute; white-space:nowrap; font-family:'JetBrains Mono'; font-weight:700; letter-spacing:.2em; background:var(--ink); color:#f6f0df; padding:6px 16px; }

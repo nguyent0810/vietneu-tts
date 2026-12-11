@@ -15,6 +15,8 @@
   const el = (tag, cls, html, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
   const ROOT = document.getElementById("root");
   if (C.theme) ROOT.classList.add("th-" + C.theme);
+  const COLLAGE = !!(C.look && C.look.name === "collage");   // look "collage" (cắt dán giấy, #732): mọi nhánh riêng nằm sau cờ này, look khác không đổi
+  if (COLLAGE) { ROOT.classList.add("lk-collage"); ["--serif", "--sans"].forEach((k) => ROOT.style.setProperty(k, C.look.vars[k])); }   // theme (chart/lab...) ghi đè --serif trên #root: đặt lại
   if (C.theme === "noir") { el("div", "lbx t", null, ROOT); el("div", "lbx b", null, ROOT); el("div", "layer", null, ROOT).id = "flick"; }   // khung điện ảnh + nhấp nháy phim
   if (C.theme === "shanghai") { const dc = el("div", null, '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>', ROOT); dc.id = "deco";
     el("div", "layer", null, ROOT).id = "flick"; }   // khung deco mạ vàng
@@ -64,6 +66,99 @@
   const stage = $("#stage");
   const B = {};
 
+  /* ================= LOOK "collage" — giấy xé, hình cắt rời, băng dính, halftone, stop-motion (#732) =================
+     Kỹ thuật mượn từ skill cộng đồng vox-explainer (hyperframes-community-skills): chuyển động phần tử theo bậc 12 fps (stepEase),
+     camera mượt; giấy/bóng/viền sinh bằng CSS + SVG filter, không có tài nguyên ngoài. Mọi hàm chỉ chạy khi COLLAGE. */
+  const stepEase = (base, dur, fps = 12) => { const e = gsap.parseEase(base), n = Math.max(1, Math.round(dur * fps)); return (p) => e(Math.floor(p * n) / n); };
+  // rung stop-motion: nhảy vị trí/góc vài px mỗi 1/6 giây (tất định theo PRNG có hạt của chương)
+  const cjJit = (node, t0, t1, amp = 2.2, rot = 0.5, fps = 6) => { for (let t = Math.max(0, t0); t < t1; t += 1 / fps) tl.set(node, { x: (rnd() - 0.5) * 2 * amp, y: (rnd() - 0.5) * 2 * amp, rotation: (rnd() - 0.5) * 2 * rot }, t); };
+  if (COLLAGE) {
+    const svg = sv("svg", { width: 0, height: 0, style: "position:absolute;left:0;top:0" }, ROOT), defs = sv("defs", {}, svg);
+    const flt = (id, region, kids) => { const f = sv("filter", { id, ...region, "color-interpolation-filters": "sRGB" }, defs); kids.forEach(([tag, at]) => sv(tag, at, f)); };
+    const R = { x: "-5%", y: "-5%", width: "110%", height: "110%" };
+    // mép giấy xé: dịch điểm ảnh theo nhiễu fractal (dùng trên lớp giấy RỖNG để nội dung không bị méo)
+    flt("cj-torn", R, [["feTurbulence", { type: "fractalNoise", baseFrequency: "0.045", numOctaves: "3", seed: "5", result: "n" }],
+      ["feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "16", xChannelSelector: "R", yChannelSelector: "G" }]]);
+    flt("cj-rough", R, [["feTurbulence", { type: "fractalNoise", baseFrequency: "0.09", numOctaves: "2", seed: "2", result: "n" }],
+      ["feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "5", xChannelSelector: "R", yChannelSelector: "G" }]]);
+    // hình cắt rời: viền giấy trắng (dilate alpha) + bóng đổ + đường cắt kéo hơi run
+    flt("cj-cut", { x: "-8%", y: "-8%", width: "116%", height: "116%" }, [
+      ["feMorphology", { in: "SourceAlpha", operator: "dilate", radius: "10", result: "d" }],
+      ["feTurbulence", { type: "fractalNoise", baseFrequency: "0.05", numOctaves: "2", seed: "9", result: "n" }],
+      ["feDisplacementMap", { in: "d", in2: "n", scale: "7", xChannelSelector: "R", yChannelSelector: "G", result: "dd" }],
+      ["feFlood", { "flood-color": "#f8f4e8", result: "fl" }], ["feComposite", { in: "fl", in2: "dd", operator: "in", result: "paper" }],
+      ["feGaussianBlur", { in: "dd", stdDeviation: "9", result: "b" }], ["feOffset", { in: "b", dx: "8", dy: "16", result: "o" }],
+      ["feFlood", { "flood-color": "#281c0a", "flood-opacity": ".45", result: "f2" }], ["feComposite", { in: "f2", in2: "o", operator: "in", result: "sh" }],
+      ["feMerge", {}]]);
+    const mg = defs.querySelector("#cj-cut feMerge"); ["sh", "paper", "SourceGraphic"].forEach((r) => sv("feMergeNode", { in: r }, mg));
+  }
+  // chữ kinetic cạnh ảnh dán: cột hẹp -> ngắt thành vài dòng cân bằng (mỗi dòng một mục, vào lệch 0,12 s) để chữ đủ lớn
+  const cjWrap = (items, maxChars = 13) => items.flatMap((q) => { const text = String(q.text), n = Math.ceil(text.length / maxChars);
+    if (n <= 1 || q.size) return [q];
+    const words = text.split(/\s+/), target = text.length / n, lines = []; let cur = "";
+    words.forEach((w) => { if (cur && (cur + " " + w).length > target * 1.15 && lines.length < n - 1) { lines.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; });
+    lines.push(cur);
+    return lines.map((t, i) => ({ ...q, text: t, ...(typeof q.at === "number" ? { at: q.at + i * 0.12 } : {}) })); });
+  const cjTape = (host, x, y, rot, w = 150) => { const t = el("div", "cjt", null, host); Object.assign(t.style, { left: px(x), top: px(y), width: px(w), transform: `rotate(${rot}deg)` }); return t; };
+  // cửa sổ giấy xé quanh video b-roll: video nằm trong "lỗ" cắt trên tờ giấy báo, dán băng dính hai góc
+  const cjWindow = (s, d) => {
+    d.classList.add("onvid");
+    const w = el("div", "cjwin", null, d); cjTape(d, 70, 62, -32, 170); cjTape(d, 1690, 846, -28, 170);
+    tl.fromTo(w, { scale: 1.04 }, { scale: 1, duration: 0.3, ease: stepEase("power2.out", 0.3), immediateRender: false }, Math.max(0, s.t0 - 0.05));
+  };
+  // ảnh trong cảnh photo: PNG cắt rời (m.cut) nếu có, không thì ảnh in khung giấy xé; băng dính; rung stop-motion
+  const collagePhoto = (s, d, m) => {
+    const hasText = !!(s.kin && s.kin.length), cut = !!m.cut, P = 20;
+    const k = Math.min((hasText ? 860 : 1180) / m.w, 700 / m.h, 1.6), iw = Math.round(m.w * k), ih = Math.round(m.h * k);
+    const cx = hasText ? 1330 : W / 2, cy = 470, rot = hasText ? 1.6 : -1.2, dur = Math.max(0.3, s.t1 - s.t0 + 0.3);
+    const wrap = el("div", "cjw", null, d), jt = el("div", "jt", null, wrap);
+    const bw = cut ? iw + 120 : iw + 2 * P, bh = cut ? ih + 100 : ih + 2 * P;
+    Object.assign(wrap.style, { left: px(cx - bw / 2), top: px(cy - bh / 2), width: px(bw), height: px(bh) });
+    let holder;
+    if (cut) {   // mảnh giấy màu xé phía sau + hình cắt rời đè lên
+      const sc = el("div", "cjs", null, jt); Object.assign(sc.style, { left: px(0), top: px(bh * 0.18), width: px(bw), height: px(bh * 0.74), background: hasText ? "var(--yel)" : "var(--kraft)", transform: "rotate(-3deg)" });
+      holder = el("div", "cjcut", null, jt); Object.assign(holder.style, { left: px(60), top: px(30), width: px(iw), height: px(ih) });
+      const im = el("img", "abs", null, holder); im.src = m.cut; Object.assign(im.style, { left: 0, top: 0, width: px(iw), height: px(ih) });
+    } else {
+      const cp = el("div", "cjp", null, jt); Object.assign(cp.style, { left: 0, top: 0, width: px(bw), height: px(bh) }); el("div", "pp", null, cp);
+      holder = el("div", "abs", null, cp); Object.assign(holder.style, { left: px(P), top: px(P), width: px(iw), height: px(ih), overflow: "hidden" });
+      const im = el("img", "", null, holder); im.src = m.src; Object.assign(im.style, { left: 0, top: 0, width: px(iw), height: px(ih) });
+      const ht = el("div", "ht", null, holder); Object.assign(ht.style, { left: 0, top: 0, width: px(iw), height: px(ih) });
+      cjTape(jt, bw * 0.5 - 75, -24, -4); if (rnd() > 0.5) cjTape(jt, bw - 90, bh - 26, 22, 120);
+    }
+    const svg = sv("svg", { width: iw, height: ih }, holder); svg.style.cssText = "position:absolute;left:0;top:0;overflow:visible";
+    (s.circles || []).forEach((c) => circleMark(svg, c.x * iw, c.y * ih, (c.r || 60) * 0.7, c.at));
+    tl.set(wrap, { opacity: 0 }, 0);
+    tl.fromTo(wrap, { opacity: 0, scale: 1.12, rotation: rot - 5 }, { opacity: 1, scale: 1, rotation: rot, duration: 0.42, ease: stepEase("back.out(1.5)", 0.42), immediateRender: false }, s.t0);
+    tl.to(wrap, { scale: 1.035, duration: Math.max(0.2, dur - 0.5), ease: "none" }, s.t0 + 0.45);   // trôi chậm: máy quay đẩy nhẹ
+    cjJit(jt, s.t0 + 0.5, s.t1 + 0.3);
+    cineFx(s.fx, d, s.t0 - 0.15, dur, "ph" + s.t0);
+    if (hasText) { const box = el("div", "abs", null, d); Object.assign(box.style, { left: 0, top: 0, width: px(cx - bw / 2 - 40), height: px(H) }); kinetic(cjWrap(s.kin), box, "l", cx - bw / 2 - 150); }
+    common(s, d);
+  };
+  // thẻ chương: ô vàng xé mang số chương + tên chương xếp từ các mảnh chữ cắt dán (mỗi từ một mảnh, chất liệu xen kẽ)
+  const collageChapter = (s, d) => {
+    bg(s, d, 0.2);
+    const t0 = Math.max(0, s.t0), ta = Math.max(0, s.titleAt ?? s.t0 + 0.2), onv = !!s.vid;
+    const sc = el("div", "cjs", null, d); Object.assign(sc.style, { left: "96px", top: "100px", width: "340px", height: "300px", background: "var(--yel)", transform: "rotate(-2deg)" });
+    const no = el("div", "cjnum", esc(s.no), d); Object.assign(no.style, { left: "96px", top: "110px", width: "340px", fontSize: "210px" });
+    const kl = el("div", "cjlbl", esc(s.k || "CHƯƠNG " + s.no), d); Object.assign(kl.style, { left: "126px", top: "338px", fontSize: "24px" });
+    const lines = (s.title || "").split("\n"), longest = lines.reduce((a, b) => (a.length > b.length ? a : b)), fs = fsz(longest, 112, 1180, 0.8);
+    let wi = 0, y = onv ? 470 : 480;
+    const pieces = [no, kl];
+    lines.forEach((ln, li) => { const row = el("div", "cjline", null, d); Object.assign(row.style, { left: "130px", top: px(y) }); y += fs * 1.42;
+      ln.split(/\s+/).filter(Boolean).forEach((w) => { const st = el("div", "cjstrip s" + (wi % 4), esc(w), row); st.style.fontSize = px(fs);
+        const r = ((wi * 37) % 7 - 3) * 0.7; tl.set(st, { opacity: 0 }, 0);
+        tl.fromTo(st, { opacity: 0, y: 36, rotation: r - 6, scale: 1.18 }, { opacity: 1, y: 0, rotation: r, scale: 1, duration: 0.36, ease: stepEase("back.out(1.5)", 0.36), immediateRender: false }, ta + wi * 0.13);
+        wi++; });
+      cjJit(row, ta + 0.6, s.t1 + 0.3, 2, 0); });
+    if (s.sub) { const sb = el("div", "cjlbl", esc(s.sub), d); Object.assign(sb.style, { left: "130px", top: px(y + 8), fontSize: "26px", background: "var(--yel)", color: "var(--ink)" }); pieces.push(sb);
+      tl.set(sb, { opacity: 0 }, 0); tl.to(sb, { opacity: 1, duration: 0.01 }, ta + wi * 0.13 + 0.1); }
+    [sc, no, kl].forEach((n, i) => { tl.set(n, { opacity: 0 }, 0);
+      tl.fromTo(n, { opacity: 0, scale: 1.2, rotation: -8 }, { opacity: 1, scale: 1, rotation: i === 1 ? 0 : i === 0 ? -2 : -2, duration: 0.34, ease: stepEase("back.out(1.6)", 0.34), immediateRender: false }, t0 + 0.02 + i * 0.06); });
+    cjJit(sc, t0 + 0.5, s.t1 + 0.3, 2, 0.4);
+  };
+
   /* ---- lớp phủ dùng chung cho mọi cảnh ----
      label {k, v, s, at}: nhãn góc dưới trái (sfx: tick ở at)
      tag {text, at}: thẻ tang vật góc trên trái; credit: dòng ghi nguồn ảnh; illus: "ẢNH/VIDEO MINH HỌA"
@@ -98,11 +193,12 @@
     tl.fromTo(v, { scale: z0, x: dx }, { scale: z1, x: -dx, duration: dur, ease: "none", immediateRender: false }, s.t0 - 0.15);
     const vl = el("div", "veil", null, d);
     vl.style.background = `linear-gradient(90deg, rgba(5,4,4,${veil + 0.12}) 0%, rgba(5,4,4,${veil}) 55%, rgba(5,4,4,${Math.max(0, veil - 0.1)}) 100%)`;
+    if (COLLAGE) cjWindow(s, d);
   };
   const imgbg = (s, d, key, veil = 0.6) => {   // nền ảnh tĩnh mờ cho cảnh chữ
-    const m = IM(key), im = el("img", "abs " + toneCls(s.bgTone || "dim"), null, d); im.src = m.src; const k = Math.max(W / m.w, H / m.h);
+    const m = IM(key), im = el("img", "abs " + (COLLAGE ? "bw" : toneCls(s.bgTone || "dim")), null, d); im.src = m.src; const k = Math.max(W / m.w, H / m.h);
     const tall = m.w / m.h < 1.25, top = tall ? Math.min(0, Math.max(H - m.h * k, H / 2 - 0.3 * m.h * k)) : H / 2 - m.h * k / 2;   // ảnh dọc/vuông: giữ phần trên, không cắt mất đầu
-    Object.assign(im.style, { width: px(m.w * k), height: px(m.h * k), left: px(W / 2 - m.w * k / 2), top: px(top), opacity: 1 - veil * 0.5 });
+    Object.assign(im.style, { width: px(m.w * k), height: px(m.h * k), left: px(W / 2 - m.w * k / 2), top: px(top), opacity: COLLAGE ? 0.2 : 1 - veil * 0.5 });   // collage: ảnh nền chỉ là vân mờ trên giấy
     if (s.cam && CAM[s.cam]) camTween(im, s.cam, s.t0, Math.max(0.2, s.t1 - s.t0));
     else tl.fromTo(im, altIn() ? { scale: 1.0 } : { scale: 1.1 }, { scale: altN % 2 ? 1.08 : 1.0, duration: Math.max(0.2, s.t1 - s.t0), ease: "none", immediateRender: false }, s.t0);
   };
@@ -132,6 +228,7 @@
 
   B.chapter = (s, d) => {
     if (C.theme === "shanghai" && !s.classic) return decoChapter(s, d);
+    if (COLLAGE) return collageChapter(s, d);
     bg(s, d, 0.62);
     const no = el("div", "chno", esc(s.no), d);
     const k = el("div", "chk", esc(s.k || "CHƯƠNG " + s.no), d);
@@ -258,6 +355,7 @@
 
   B.photo = (s, d) => {
     const m = IM(s.img), fx = (s.focus || [0.5, 0.4])[0], fy = (s.focus || [0.5, 0.4])[1];
+    if (COLLAGE) return collagePhoto(s, d, m);
     // ảnh dọc/gần vuông LUÔN vào khung (chủ kênh 25/11/2026: mặt nhân vật HKV bị cắt khi "focus" ép tràn 16:9);
     // chỉ "frame": false mới trải tràn. Việc làm toàn diện theo tỉ lệ: #532.
     if (s.frame ?? (m.w / m.h < 1.25)) return photoFramed(s, d, m);
@@ -764,6 +862,7 @@
   B.source = (s, d) => {
     bg(s, d, 0.84);
     const card = abs("", null, d, { left: "260px", width: "1400px", top: "190px", padding: "50px 60px 56px", background: "rgba(12,20,34,.92)", border: "2px solid var(--red)", borderRadius: "10px", boxSizing: "border-box" });
+    if (COLLAGE) card.classList.add("cj-card");
     const sr = el("div", "mono", esc(s.source || ""), card); Object.assign(sr.style, { fontSize: "26px", letterSpacing: ".18em", color: "var(--red)", whiteSpace: "nowrap" });
     const rf = el("div", "", esc(s.ref || ""), card); Object.assign(rf.style, { fontWeight: 900, fontSize: px(fsz(s.ref || " ", 72, 1260, 0.56)), lineHeight: 1.1, margin: "14px 0 24px", color: "#fff", whiteSpace: "nowrap" });
     const sn = el("div", "", null, card); Object.assign(sn.style, { fontSize: "44px", lineHeight: 1.36, color: "#e6edf7", fontStyle: "italic" });

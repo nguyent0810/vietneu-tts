@@ -61,6 +61,9 @@ LOOKS = {
              "vars": {"--red": "#c9457d", "--gold": "#e7c58f", "--paper": "#efe3d6", "--bed1": "#170d12", "--bed2": "#09060a"}},
     "sulfur": {"serif": ("Noto Serif", "0,700;0,900;1,700"), "sans": ("Roboto Condensed", "0,400;0,600;0,700;0,800;0,900;1,600"),
                "vars": {"--red": "#e2c534", "--gold": "#f0e2a0", "--paper": "#efe8cf", "--bed1": "#15140b", "--bed2": "#090905"}},
+    # "collage" (#732): giải thích cắt dán giấy (giấy xé, hình cắt rời, băng dính, halftone). Nền giấy sáng do casewide.css (.lk-collage) vẽ nên KHÔNG có --bed1/--bed2.
+    "collage": {"serif": ("Bitter", "0,700;0,900;1,700"), "sans": ("Archivo", "0,400;0,600;0,700;0,800;0,900;1,600"),
+                "vars": {"--red": "#c8321f", "--gold": "#f2c230", "--paper": "#f4eedd"}},
 }
 
 
@@ -383,12 +386,17 @@ def audit(topic: str) -> list[str]:
     return problems
 
 
+# Look chỉ chọn tay trong spec, không vào gợi ý tự động: chủ kênh 11/12/2026 dặn dùng collage có chủ đích
+# (cảnh/chủ đề hợp), không dùng đại trà kẻo trùng lặp nhàm chán.
+HAND_PICKED_LOOKS = {"collage"}
+
+
 def next_look(channel: str = "CL", exclude: str = "") -> str:
     rows = [r for r in ledger() if r["channel"] == channel and r["topic"] != exclude]
     last = {}
     for i, r in enumerate(sorted(rows, key=lambda r: r.get("date", ""))):
         last[r["look"]] = i
-    return min(LOOKS, key=lambda k: (last.get(k, -1), k))
+    return min((k for k in LOOKS if k not in HAND_PICKED_LOOKS), key=lambda k: (last.get(k, -1), k))
 
 
 def record(topic: str, when: str | None = None) -> dict:
