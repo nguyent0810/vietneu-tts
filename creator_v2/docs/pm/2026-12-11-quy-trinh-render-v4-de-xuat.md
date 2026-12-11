@@ -48,7 +48,7 @@ Cổng tự động hiện có (`floor.py`, `visual_mix`, `variety.py audit`, `l
 | 4 | Soi tờ khung (`final_sheet.jpg` / `qa_sheet.png`) | Tay | như cũ | không đổi |
 | 5 | Enqueue, lên lịch | Lead | `enqueue_mim.py` / `enqueue_ck.py` | không đổi |
 | **5a** | **Ghi sổ thí nghiệm** | Lead | `shorts_lab.py add … --style-sheet <tên>` | Nối khuôn rút từ style sheet với kết quả 24 giờ |
-| 6 | Chấm 24 giờ | Tự động | `shorts_lab.py check`, `report` | Báo cáo có thêm cột style sheet |
+| 6 | Chấm 24 giờ | Tự động | `shorts_lab.py check`, `report` | Báo cáo có thêm mục gom theo style sheet |
 
 ## 3. Mỗi công cụ mới cắm vào đâu
 
