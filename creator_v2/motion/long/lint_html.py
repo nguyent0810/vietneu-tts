@@ -359,26 +359,3 @@ def hdr_problem(chapter: str, index: int, vid: str, tags: dict) -> str | None:
         f"{chapter} cảnh {index}: clip {vid} là HDR ({reason}). "
         "Chuyển sang SDR bt709 yuv420p rồi chạy lại html."
     )
-
-
-def lint_chapters(chapters: list[tuple[str, dict]], color_of) -> list[str]:
-    """``color_of(vid)`` trả dict ffprobe, hoặc None nếu file chưa có (để bước html báo thiếu file như cũ)."""
-    problems: list[str] = []
-    for name, chapter in chapters:
-        scenes = chapter.get("scenes") or []
-        problems.extend(check_scenes(name, scenes))
-        seen: set[str] = set()
-        for i, scene in enumerate(scenes):
-            if not scene.get("vid"):
-                continue
-            vid = str(scene["vid"])
-            if vid in seen:
-                continue
-            seen.add(vid)
-            tags = color_of(vid)
-            if tags is None:
-                continue
-            msg = hdr_problem(name, i, vid, tags)
-            if msg:
-                problems.append(msg)
-    return problems

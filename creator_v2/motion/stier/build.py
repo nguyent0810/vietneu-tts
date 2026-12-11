@@ -147,10 +147,6 @@ def engine_registry() -> tuple[set[str], dict[str, str]]:
     return set(types), picked
 
 
-def engine_scene_types() -> set[str]:
-    return engine_registry()[0]
-
-
 def hfs_devices() -> dict[str, str]:
     return engine_registry()[1]
 
