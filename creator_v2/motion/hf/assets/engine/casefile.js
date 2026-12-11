@@ -689,6 +689,70 @@
       if (j + 1 === hl.length) tl.to(all, { opacity: 1, duration: 0.3 }, end); });
   };
 
+  /* ---------- ucard: thẻ giao diện nổi trên sàn lưới (theme "gridcard", GH #727; style ở theme-gridcard.css) ----------
+     {hue: blue|red|green|orange, step?: "01", icon?, head?, pill?, headAt?, top?, cards: [card]}
+     card.kind: "window" (title, rows[{n?,t,v?,st?: hot|bad|ok,at}]) | "chips" (title?, cols?, items[{t,sub?,st?,at}])
+                | "stat" (title?, big, unit?, sub?, eg?, bigAt?, subAt?) | "cta" (k, t, btn)
+     Có step: nhãn BƯỚC + số khổng lồ mờ + tiêu đề 2 dòng (dòng 2 = viên thuốc đỏ). Không step: head/pill nằm dưới thẻ.
+     Mọi `at` đã quy ra giây (build.py). sfx: mỗi hàng/ô hiện = tick (không bắt buộc). */
+  B.ucard = (s, d) => {
+    // tween vào; mốc <= 0,15 s (cảnh mở) -> hiện sẵn từ khung 0 (thumbnail phải có hình)
+    const pop = (n, from, to, t, dur, ease) => { if (t <= 0.15) tl.set(n, { ...to }, 0); else tl.fromTo(n, from, { ...to, duration: dur, ease, immediateRender: false }, t); };
+    const hue = s.hue || "blue", t0 = s.t0, step = !!s.step;
+    el("div", "gctop " + hue, null, d); el("div", "gcglow " + hue, null, d);
+    let y = s.top ?? (step ? 250 : 270);
+    if (step) { const nm = el("div", "gcnum", esc(s.step), d); nm.style.top = px(s.numTop ?? 150);
+      pop(nm, { opacity: 0, scale: 1.15 }, { opacity: 1, scale: 1 }, t0, 0.5, "power2.out"); }
+    if (s.icon) { const ic = el("div", "gcicon " + hue, esc(s.icon), d); ic.style.top = px(y); y += 320;
+      pop(ic, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1 }, t0, 0.4, "back.out(1.6)"); }
+    (s.cards || []).forEach((c) => {
+      const kind = c.kind || "window", at0 = c.at ?? t0;
+      const card = el("div", "gcwin", null, d); card.style.top = px(y);
+      if (c.title !== undefined || kind === "window") el("div", "gcbar", `<i></i><i></i><i></i><b>${esc(c.title || "")}</b>`, card);
+      const stagger = [];
+      let h = 76;
+      if (kind === "window") {
+        const rows = el("div", "gcrows", null, card);
+        (c.rows || []).forEach((r) => { const e = el("div", "gcrow" + (r.st ? " " + r.st : ""), `${r.n != null ? `<span class="n">${esc(r.n)}</span>` : ""}<span class="t">${esc(r.t)}</span>${r.v != null ? `<span class="v">${esc(r.v)}</span>` : ""}`, rows);
+          e.querySelector(".t").style.fontSize = px(fsz(r.t, 38, r.v != null ? 440 : 640, 0.58)); stagger.push([e, r.at ?? at0 + 0.2]); });
+        h += 26 + (c.rows || []).length * 112 + 34;
+      } else if (kind === "chips") {
+        const cols = c.cols || 7, n = (c.items || []).length, rows = Math.ceil(n / cols), g = el("div", "gcchips", null, card);
+        g.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+        c.items.forEach((it) => { const e = el("div", "gcchip" + (it.st ? " " + it.st : ""), `${esc(it.t)}${it.sub ? `<small>${esc(it.sub)}</small>` : ""}`, g); stagger.push([e, it.at ?? at0 + 0.2]); });
+        h += 28 + rows * 128 + 34;
+      } else if (kind === "stat") {
+        const g = el("div", "gcstat", null, card), big = el("div", "gbig", `${esc(c.big)}${c.unit ? `<small>${esc(c.unit)}</small>` : ""}`, g);
+        big.style.fontSize = px(fsz(String(c.big), 190, 700, 0.7)); stagger.push([big, c.bigAt ?? at0 + 0.2]); h += 34 + 190 + 14;
+        if (c.sub) { const e = el("div", "gsub", esc(c.sub), g); stagger.push([e, c.subAt ?? at0 + 0.6]); h += 52; }
+        if (c.eg) { const e = el("div", "geg", esc(c.eg), g); stagger.push([e, c.egAt ?? at0 + 0.2]); h += 76; }
+        h += 34;
+      } else if (kind === "cta") {
+        card.className = "gccta"; card.innerHTML = "";
+        el("div", "k", esc(c.k || ""), card); el("div", "t", esc(c.t || ""), card); if (c.btn) el("div", "b", esc(c.btn), card);
+        h = 520;
+      }
+      if (kind !== "cta") card.style.height = px(h);
+      gsap.set(card, { transformPerspective: 1300, transformOrigin: "50% 100%" });
+      pop(card, { opacity: 0, y: 70, rotationX: -22 }, { opacity: 1, y: 0, rotationX: 0 }, at0 - 0.1, 0.5, "power3.out");
+      tl.to(card, { y: -14, rotationX: 2, duration: Math.max(0.6, s.t1 - at0 - 0.6), ease: "sine.inOut" }, at0 + 0.45);
+      stagger.forEach(([e, t]) => pop(e, { opacity: 0, y: 26, scale: 0.94 }, { opacity: 1, y: 0, scale: 1 }, t, 0.28, "back.out(1.5)"));
+      y += h + 60;
+    });
+    if (step) {
+      const lb = el("div", "gcstep", `<span>BƯỚC ${esc(s.step)}</span>`, d); lb.style.top = px(s.labelTop ?? 720);
+      pop(lb, { opacity: 0, y: 20 }, { opacity: 1, y: 0 }, t0 + 0.05, 0.3);
+    }
+    if (s.head) {
+      const tt = el("div", "gcttl", `<div class="l1">${esc(s.head)}</div>${s.pill ? `<div class="l2">${esc(s.pill)}</div>` : ""}`, d);
+      tt.style.top = px(step ? (s.titleTop ?? 800) : Math.max(y, 780));
+      tt.querySelector(".l1").style.fontSize = px(fsz(s.head, 108, 980, 0.56));
+      if (s.pill) tt.querySelector(".l2").style.fontSize = px(fsz(s.pill, 104, 920, 0.56));
+      pop(tt, { opacity: 0, y: 30 }, { opacity: 1, y: 0 }, s.headAt ?? t0 + 0.12, 0.35, "power3.out");
+      if (s.pill) pop(tt.querySelector(".l2"), { scale: 0.7 }, { scale: 1 }, s.headAt ?? t0 + 0.12, 0.3, "back.out(2)");
+    }
+  };
+
   // ---------- dựng cảnh ----------
   if (window.__SCENE_TYPES_ONLY) { window.__SCENE_TYPES = Object.keys(B).filter((name) => typeof B[name] === "function"); return; }
   if (window.HFS && window.HFS.mount) window.HFS.mount(tl, C, B);   // BUD v2.1: thiết bị Shorts Studio -> B.hf_* (chỉ khi bridge được nạp)

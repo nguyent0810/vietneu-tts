@@ -204,6 +204,21 @@ THEMES = {
         "js": {"cls": "theme-ck", "css": "theme-ck.css", "frame": "print", "tone": "color", "pop": True,
                "karaoke": True, "drift": True, "labels": {"unit": "THÁNG", "file": "SỐ LIỆU"}},
     },
+    # Gridcard (GH #727, style_sheet từ video mẫu): MIM với diện mạo "thẻ giao diện nổi trên sàn lưới 3D" -- cùng giọng/nhạc/mood như mim,
+    # phụ đề từng từ trong ô trắng + từ khoá vàng (theme-gridcard.css), cảnh riêng "ucard". Không flicker/glitch.
+    "gridcard": {
+        "voice": "Thanh Bình",
+        "img_license": "by",
+        "accent": "#ffd400",
+        "sound": "music",
+        "music_gain": 0.16,
+        "music_moods": MIM_MOODS,
+        "allowed_music_moods": frozenset({"calm", "tense", "wonder"}),
+        "pools": {"N": ["rise", "blur"], "A": ["marker", "outline"], "S": ["rise", "blur"], "D": ["scramble", "rise"],
+                  "X": ["punch", "zoom", "outline"], "per_line": True, "sync": True},
+        "js": {"cls": "theme-gridcard", "css": "theme-gridcard.css", "frame": "print", "tone": "color", "pop": False,
+               "karaoke": False, "drift": False, "labels": {"unit": "NGÀY", "file": "GIẢI MÃ"}},
+    },
     # Phật Giáo (BUD): ấm, tĩnh, một màu nhấn vàng nghệ trên nền nâu trầm (theme-bud.css). Giọng nữ "Ngọc Huyền"
     # (giọng của 35 bundle BUD). Beat Text tiết chế: không flicker/glitch/slice (không giật gân với lời Phật dạy).
     "bud": {

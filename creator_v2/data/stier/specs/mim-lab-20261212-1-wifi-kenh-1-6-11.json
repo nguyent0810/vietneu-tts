@@ -1,0 +1,684 @@
+{
+ "theme": "gridcard",
+ "voice": "Thanh Bình",
+ "kicker": "MẸO WI-FI",
+ "sub": "KÊNH 1 · 6 · 11",
+ "title": "Wi-Fi chậm vì hàng xóm? Chỉ kênh 1, 6, 11 không đè nhau",
+ "description": "Wi-Fi 2,4 GHz có 14 kênh trên giấy, cách nhau 5 MHz, mà mỗi mạng rộng khoảng 20 MHz, nên các kênh gần nhau đè lên nhau; theo Wikipedia chỉ kênh 1, 6 và 11 đứng riêng. Ở khu đông router (chung cư), nhiều router 2,4 GHz mặc định cùng một kênh khi khởi động, và hai mạng cùng kênh phải thay phiên phát nên ai cũng chậm đi. Mẹo: vào cài đặt router, xem kênh 2,4 GHz đang là số mấy; nếu không phải 1, 6 hoặc 11 thì thử đổi. (Apple khuyên để kênh Auto và đặt mỗi router một kênh khác nhau: nếu để Auto mà vẫn chậm mới cần đặt tay.) Các con số mạng và tốc độ trong hình đánh dấu VÍ DỤ chỉ để minh hoạ, không phải đo thật.\n\nNguồn: Wikipedia, List of WLAN channels và Wi-Fi; Apple Support, Recommended settings for Wi-Fi routers and access points. Nội dung do kênh biên soạn; giọng đọc tổng hợp.",
+ "tags": [
+  "Wi-Fi",
+  "kênh Wi-Fi",
+  "2,4 GHz",
+  "router",
+  "wifi chậm",
+  "công nghệ",
+  "mẹo",
+  "Shorts"
+ ],
+ "acc": [
+  "xóm",
+  "mười",
+  "đè",
+  "riêng",
+  "cùng",
+  "tám",
+  "phiên",
+  "chậm",
+  "đổi",
+  "sáu"
+ ],
+ "say": {
+  "Wi-Fi": "Oai-phai",
+  "GHz": "gi-ga-héc",
+  "MHz": "mê-ga-héc",
+  "router": "ru-tơ"
+ },
+ "lines": [
+  "Wi-Fi nhà bạn chậm vì hàng xóm?",
+  "Băng tần hai phẩy bốn GHz có mười bốn kênh trên giấy.",
+  "Nhưng mỗi mạng rộng khoảng hai mươi MHz, nên các kênh gần nhau đè lên nhau.",
+  "Chỉ kênh một, sáu và mười một đứng riêng, không đè nhau.",
+  "Theo Wikipedia, nhiều router mặc định cùng một kênh khi khởi động.",
+  "Ví dụ hai mươi bốn mạng, rải đều ba kênh thì mỗi kênh tám mạng.",
+  "Mạng cùng kênh phải thay phiên nhau phát, nên ai cũng chậm đi.",
+  "Vào cài đặt router, xem kênh hai phẩy bốn của bạn đang là số mấy.",
+  "Nếu là ba hay tám, thử đổi sang một, sáu hoặc mười một.",
+  "Kênh nhà bạn đang là số mấy, bình luận cho mình biết."
+ ],
+ "imgs": {},
+ "scenes": [
+  {
+   "type": "ucard",
+   "hue": "red",
+   "head": "Wi-Fi chậm",
+   "pill": "vì hàng xóm?",
+   "cards": [
+    {
+     "kind": "stat",
+     "title": "VÍ DỤ · GÓI 300 MBPS",
+     "big": "12",
+     "unit": "Mbps",
+     "sub": "ĐO Ở PHÒNG NGỦ",
+     "eg": "VÍ DỤ",
+     "at": 0,
+     "bigAt": 0,
+     "subAt": 0,
+     "egAt": 0
+    }
+   ]
+  },
+  {
+   "type": "ucard",
+   "at": 1,
+   "hue": "blue",
+   "step": "01",
+   "head": "Có 14 kênh",
+   "pill": "trên giấy",
+   "cards": [
+    {
+     "kind": "chips",
+     "title": "2,4 GHZ · CÁC KÊNH",
+     "cols": 7,
+     "at": 1,
+     "items": [
+      {
+       "t": "1",
+       "at": [
+        1,
+        null,
+        0,
+        0.16999999999999998
+       ]
+      },
+      {
+       "t": "2",
+       "at": [
+        1,
+        null,
+        0,
+        0.29
+       ]
+      },
+      {
+       "t": "3",
+       "at": [
+        1,
+        null,
+        0,
+        0.41
+       ]
+      },
+      {
+       "t": "4",
+       "at": [
+        1,
+        null,
+        0,
+        0.53
+       ]
+      },
+      {
+       "t": "5",
+       "at": [
+        1,
+        null,
+        0,
+        0.65
+       ]
+      },
+      {
+       "t": "6",
+       "at": [
+        1,
+        null,
+        0,
+        0.77
+       ]
+      },
+      {
+       "t": "7",
+       "at": [
+        1,
+        null,
+        0,
+        0.89
+       ]
+      },
+      {
+       "t": "8",
+       "at": [
+        1,
+        null,
+        0,
+        1.01
+       ]
+      },
+      {
+       "t": "9",
+       "at": [
+        1,
+        null,
+        0,
+        1.1300000000000001
+       ]
+      },
+      {
+       "t": "10",
+       "at": [
+        1,
+        null,
+        0,
+        1.25
+       ]
+      },
+      {
+       "t": "11",
+       "at": [
+        1,
+        null,
+        0,
+        1.3699999999999999
+       ]
+      },
+      {
+       "t": "12",
+       "at": [
+        1,
+        null,
+        0,
+        1.49
+       ]
+      },
+      {
+       "t": "13",
+       "at": [
+        1,
+        null,
+        0,
+        1.61
+       ]
+      },
+      {
+       "t": "14",
+       "at": [
+        1,
+        null,
+        0,
+        1.73
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ucard",
+   "at": 2,
+   "hue": "blue",
+   "step": "01",
+   "head": "Kênh gần nhau",
+   "pill": "đè lên nhau",
+   "cards": [
+    {
+     "kind": "stat",
+     "title": "MỖI MẠNG",
+     "big": "20",
+     "unit": "MHz",
+     "sub": "RỘNG · KÊNH CÁCH NHAU 5 MHz",
+     "at": 2,
+     "bigAt": [
+      2,
+      "hai"
+     ],
+     "subAt": [
+      2,
+      "nhau"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ucard",
+   "at": 3,
+   "hue": "green",
+   "step": "01",
+   "head": "Chỉ ba kênh",
+   "pill": "không đè nhau",
+   "cards": [
+    {
+     "kind": "chips",
+     "title": "2,4 GHZ · CÁC KÊNH",
+     "cols": 7,
+     "at": 3,
+     "items": [
+      {
+       "t": "1",
+       "st": "ok",
+       "at": [
+        3,
+        null,
+        0,
+        0.04
+       ]
+      },
+      {
+       "t": "2",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.08
+       ]
+      },
+      {
+       "t": "3",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.12
+       ]
+      },
+      {
+       "t": "4",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.16
+       ]
+      },
+      {
+       "t": "5",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.2
+       ]
+      },
+      {
+       "t": "6",
+       "st": "ok",
+       "at": [
+        3,
+        null,
+        0,
+        0.24
+       ]
+      },
+      {
+       "t": "7",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.28
+       ]
+      },
+      {
+       "t": "8",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.32
+       ]
+      },
+      {
+       "t": "9",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.36
+       ]
+      },
+      {
+       "t": "10",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.4
+       ]
+      },
+      {
+       "t": "11",
+       "st": "ok",
+       "at": [
+        3,
+        null,
+        0,
+        0.44
+       ]
+      },
+      {
+       "t": "12",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.48
+       ]
+      },
+      {
+       "t": "13",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.52
+       ]
+      },
+      {
+       "t": "14",
+       "st": "bad",
+       "at": [
+        3,
+        null,
+        0,
+        0.56
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ucard",
+   "at": 4,
+   "hue": "red",
+   "step": "02",
+   "head": "Mặc định",
+   "pill": "cùng một kênh",
+   "cards": [
+    {
+     "kind": "window",
+     "title": "LÚC KHỞI ĐỘNG · VÍ DỤ",
+     "at": 4,
+     "rows": [
+      {
+       "n": "A",
+       "t": "Router nhà bạn",
+       "v": "kênh 6",
+       "st": "bad",
+       "at": [
+        4,
+        "router"
+       ]
+      },
+      {
+       "n": "B",
+       "t": "Router nhà bên",
+       "v": "kênh 6",
+       "st": "bad",
+       "at": [
+        4,
+        "mặc"
+       ]
+      },
+      {
+       "n": "C",
+       "t": "Router nhà kế",
+       "v": "kênh 6",
+       "st": "bad",
+       "at": [
+        4,
+        "cùng"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ucard",
+   "at": 5,
+   "hue": "red",
+   "step": "02",
+   "head": "Mỗi kênh",
+   "pill": "tám mạng",
+   "cards": [
+    {
+     "kind": "window",
+     "title": "VÍ DỤ · 24 MẠNG, 3 KÊNH",
+     "at": 5,
+     "rows": [
+      {
+       "n": "1",
+       "t": "Kênh 1",
+       "v": "8 mạng",
+       "at": [
+        5,
+        "hai"
+       ]
+      },
+      {
+       "n": "6",
+       "t": "Kênh 6",
+       "v": "8 mạng",
+       "at": [
+        5,
+        "ba"
+       ]
+      },
+      {
+       "n": "11",
+       "t": "Kênh 11",
+       "v": "8 mạng",
+       "at": [
+        5,
+        "tám"
+       ],
+       "st": "hot"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ucard",
+   "at": 6,
+   "hue": "red",
+   "step": "02",
+   "head": "Thay phiên",
+   "pill": "ai cũng chậm",
+   "cards": [
+    {
+     "kind": "window",
+     "title": "CÙNG MỘT KÊNH · VÍ DỤ",
+     "at": 6,
+     "rows": [
+      {
+       "n": "A",
+       "t": "Mạng A đang phát",
+       "st": "ok",
+       "at": [
+        6,
+        "cùng"
+       ]
+      },
+      {
+       "n": "B",
+       "t": "Mạng B chờ",
+       "st": "bad",
+       "at": [
+        6,
+        "thay"
+       ]
+      },
+      {
+       "n": "C",
+       "t": "Mạng bạn chờ",
+       "st": "bad",
+       "at": [
+        6,
+        "chậm"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ucard",
+   "at": 7,
+   "hue": "green",
+   "step": "03",
+   "head": "Xem kênh",
+   "pill": "trong router",
+   "cards": [
+    {
+     "kind": "window",
+     "title": "CÀI ĐẶT ROUTER · VÍ DỤ",
+     "at": 7,
+     "rows": [
+      {
+       "n": "1",
+       "t": "Băng tần",
+       "v": "2,4 GHz",
+       "at": [
+        7,
+        "cài"
+       ]
+      },
+      {
+       "n": "2",
+       "t": "Kênh",
+       "v": "3",
+       "st": "bad",
+       "at": [
+        7,
+        "kênh"
+       ]
+      },
+      {
+       "n": "3",
+       "t": "Độ rộng",
+       "v": "20 MHz",
+       "at": [
+        7,
+        "số"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ucard",
+   "at": 8,
+   "hue": "green",
+   "step": "03",
+   "head": "Đổi sang",
+   "pill": "1, 6 hoặc 11",
+   "cards": [
+    {
+     "kind": "window",
+     "title": "SAU KHI ĐỔI · VÍ DỤ",
+     "at": 8,
+     "rows": [
+      {
+       "n": "1",
+       "t": "Băng tần",
+       "v": "2,4 GHz",
+       "at": 8
+      },
+      {
+       "n": "2",
+       "t": "Kênh",
+       "v": "6",
+       "st": "ok",
+       "at": [
+        8,
+        "đổi"
+       ]
+      },
+      {
+       "n": "3",
+       "t": "Độ rộng",
+       "v": "20 MHz",
+       "at": [
+        8,
+        "sáu"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ucard",
+   "at": 9,
+   "hue": "red",
+   "top": 420,
+   "cards": [
+    {
+     "kind": "cta",
+     "k": "KÊNH NHÀ BẠN LÀ SỐ MẤY?",
+     "t": "Viết số kênh của bạn xuống bình luận",
+     "btn": "Bình luận",
+     "at": 9
+    }
+   ]
+  }
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/List_of_WLAN_channels",
+  "https://en.wikipedia.org/wiki/Wi-Fi",
+  "https://support.apple.com/en-us/102766"
+ ],
+ "factcheck": [
+  {
+   "claim": "2,4 GHz có 14 kênh trên giấy, cách nhau 5 MHz",
+   "source": "https://en.wikipedia.org/wiki/List_of_WLAN_channels: verified 11/12/2026 (Long mim-t1-wifi-nha-cham factcheck A1)"
+  },
+  {
+   "claim": "Mỗi mạng rộng khoảng 20-22 MHz nên chỉ kênh 1, 6, 11 không đè nhau",
+   "source": "cùng trang: verified 11/12/2026 (A2)"
+  },
+  {
+   "claim": "Nhiều router 2,4 GHz mặc định cùng một kênh khi khởi động",
+   "source": "https://en.wikipedia.org/wiki/Wi-Fi: verified 11/12/2026 (A5)"
+  },
+  {
+   "claim": "Cùng kênh: kênh dùng bán song công, hai thiết bị cùng phát thì mỗi bên còn một nửa; đè kênh gây chậm",
+   "source": "Wi-Fi + List of WLAN channels: verified 11/12/2026 (A3, A4)"
+  },
+  {
+   "claim": "Cài đặt khuyến nghị: băng 2,4 GHz đặt 20 MHz; kênh Auto; mỗi router một kênh khác",
+   "source": "https://support.apple.com/en-us/102766: verified 11/12/2026 (A20)"
+  },
+  {
+   "claim": "VÍ DỤ gói 300 Mbps đo 12 Mbps; 24 mạng chia đều 3 kênh = 8 mạng/kênh; các hàng router/kênh 3, 6 trên hình",
+   "source": "ví dụ giả định có nhãn VÍ DỤ trên hình và 'Ví dụ' trong lời (B1, B3); không phải đo thật"
+  }
+ ],
+ "lab": {
+  "date": "2026-12-12",
+  "format": "MIM mẹo công nghệ: một nghịch lý quen (wifi chậm) -> 3 bước, 28-35 s",
+  "variable": "theme gridcard (thẻ giao diện nổi trên sàn lưới 3D + phụ đề ô trắng/vàng + nhãn BƯỚC), rút từ video mẫu bằng scripts/style_sheet.py (GH #727)",
+  "hypothesis": "khuôn thẻ giao diện + nhãn bước giữ người xem hơn khuôn chữ động kinetic của mim ở cùng loại mẹo",
+  "controls": "mim-lab-20261211-*: cùng giọng/nhạc, cùng độ dài, nguồn Wikipedia"
+ },
+ "slug": "mim-lab-20261212-1-wifi-kenh-1-6-11",
+ "mix": false,
+ "rules": 2,
+ "min_words": 20,
+ "tail": 3.4,
+ "music_gain": 0.15,
+ "upload": false,
+ "short_type": "S",
+ "hook_kind": "nghich_ly"
+}

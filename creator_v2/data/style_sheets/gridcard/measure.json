@@ -1,0 +1,74 @@
+{
+ "video": "(video mẫu nội bộ)",
+ "width": 720,
+ "height": 1280,
+ "fps": 30.0,
+ "duration": 71.9,
+ "has_audio": true,
+ "scene_th": 0.08,
+ "scene_cuts": [
+  1.0,
+  8.133,
+  13.033,
+  30.367,
+  34.233,
+  35.467,
+  36.1,
+  39.9,
+  42.833,
+  46.933,
+  49.733,
+  50.133,
+  53.767,
+  61.067,
+  63.167,
+  69.767
+ ],
+ "cadence": {
+  "cuts": 16,
+  "segments": [
+   1.0,
+   7.133,
+   4.9,
+   17.334,
+   3.866,
+   1.234,
+   0.633,
+   3.8,
+   2.933,
+   4.1,
+   2.8,
+   0.4,
+   3.634,
+   7.3,
+   2.1,
+   6.6,
+   2.133
+  ],
+  "mean_s": 4.23,
+  "median_s": 3.63,
+  "min_s": 0.4,
+  "max_s": 17.334,
+  "cuts_per_10s": 2.23
+ },
+ "frames": 72,
+ "sheets": [
+  "contact_01.jpg",
+  "contact_02.jpg",
+  "contact_03.jpg"
+ ],
+ "audio": {
+  "lufs": -14.1,
+  "lra": 2.8,
+  "true_peak_db": -1.5,
+  "silences": [],
+  "silence_total_s": 0,
+  "music": {
+   "present": true,
+   "floor_db": -53.477326,
+   "mean_db": -17.028606,
+   "spread_db": 36.4,
+   "why": "nền không bao giờ xuống dưới -60 dB và không có đoạn lặng"
+  }
+ }
+}

@@ -181,9 +181,9 @@ def contemplative(spec, L, cum, bad, W):
         W.append("C8 có câu > 16 từ -- giọng chậm cần câu ngắn")
 
 # Short MIM / CK / CL (theme "case" = kênh CL). Gọi từ build.py --preflight; --allow-hook bỏ qua.
-SHORT_THEMES = {"mim", "ck", "case"}
+SHORT_THEMES = {"mim", "ck", "case", "gridcard"}
 HOOK_VISUAL_TYPES = {"photo", "split", "counter", "hero", "doc", "evidence", "mug", "file", "crowd", "map",
-                     "chart", "cards3d", "board"}
+                     "chart", "cards3d", "board", "ucard"}
 HOOK_VISUAL_KEYS = ("img", "bg", "vid", "clip")
 # Không có "ai" (trùng "AI" của MIM) và "sao" trơn (trùng "ngôi sao"): câu hỏi kiểu đó phải có dấu "?".
 QUESTION_WORDS = ("vì sao", "tại sao", "làm sao", "điều gì", "chuyện gì", "bao nhiêu", "thế nào")
