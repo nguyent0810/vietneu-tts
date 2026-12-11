@@ -12,6 +12,8 @@ description: "Thêm hoặc sửa cảnh / hiệu ứng trong kho video dài (lon
 - Bố cục ảnh: `layouts.<name> = { build, enter?, enterCont?, motion?(tl, clip, ln, mEnd) }`
   (motion trả true = tự lo chuyển động clip); thêm vào `MEDIA_LAYOUTS` (+ `LAYOUT_POOL`).
 - Biến thể: `variantOf("<họ>", spec, [...])` — bộ chọn lo luân phiên.
+- Hành vi mới cho Long đã đăng KHÔNG được đổi khung: gác sau biến `V.mp === "v2"` (plan `motion_policy: "v2"`,
+  bridge chỉ ghi biến khi plan có khoá) như `motion2` / `transition()` / ledger / stat; thử `python hf_showreel.py draft v2`.
 - CSS: `longform.css`; màu theo biến `--lf-*` (nền giấy ghi đè trong `inkwash_long.html`).
 - Bộ style bổ sung (#258: woodcut, papercut, oneline, film16, blueprint, pencil): `longform_styles.js` + `.css`,
   nạp SAU longform.js ở 7 style Long, `register(name, def)` chỉ THÊM khoá mới vào `HF_LONG.visuals`. Opt-in, trần

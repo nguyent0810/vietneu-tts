@@ -1127,3 +1127,14 @@ body.wide #capzone .ck .cw.lit { opacity: 1; color: var(--accent); }
   pointer-events: none;
   z-index: -2;
 }
+
+/* ===== motion v2 (hf_motion_v2, plan "motion_policy": "v2"): light_leak + letterbox PHỎNG DỰNG ===== */
+.lf-cine-trans-leak { position: absolute; pointer-events: none; opacity: 0; overflow: hidden; mix-blend-mode: screen; }
+.lf-cine-trans-leak > i { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(255, 90, 20, 0) 0%, rgba(255, 120, 30, .55) 28%,
+  rgba(255, 170, 70, .95) 46%, rgba(255, 70, 40, .7) 62%, rgba(255, 110, 30, .25) 80%, rgba(255, 90, 20, 0) 100%); }
+.lf-lbx { position: absolute; inset: 0; z-index: 55; pointer-events: none; }
+.lf-lbx > i { position: absolute; left: 0; right: 0; height: 138px; background: #000; transform: scaleY(0); }
+.lf-lbx > i.t { top: 0; transform-origin: 50% 0; }
+.lf-lbx > i.b { bottom: 0; transform-origin: 50% 100%; }
+.lf-lbx-lab { position: absolute; right: 64px; padding: 6px 14px; border: 1.5px solid rgba(255, 255, 255, .7); border-radius: 4px;
+  background: rgba(0, 0, 0, .55); color: #f4efe4; font: 700 20px/1 'JetBrains Mono', 'Be Vietnam Pro', monospace; letter-spacing: .16em; opacity: 0; }
