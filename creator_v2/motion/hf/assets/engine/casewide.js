@@ -34,6 +34,13 @@
   const W = 1920, H = 1080;
 
   const tl = gsap.timeline({ paused: true });
+  // bảng ease cho chuyển động chữ/thẻ (hàm thuần theo t, tất định; sao từ motionmaxxing, Apache-2.0)
+  const EZ = (() => { const g = (f) => (t) => (t <= 0 ? 0 : t >= 1 ? 1 : f(t));
+    const k = 3.41, n = 1 - Math.exp(-k), c = 1.34, om = 5.07, bf = (t) => 1 - Math.exp(-c * t) * (Math.cos(om * t) + (c / om) * Math.sin(om * t)), bn = bf(1), a = 0.15;
+    return { softLand: g((t) => (1 - Math.exp(-k * t)) / n), accelExit: g((t) => Math.pow(t, 2.6)), bounceHard: g((t) => bf(t) / bn),
+      // cruise: tăng tốc ngắn rồi đều -- cắt cảnh khi cam còn đang chạy, không nghỉ cuối (thay sine.inOut)
+      cruise: g((t) => (t < a ? t * t / (2 * a) : a / 2 + t - a) / (1 - a / 2)) }; })();
+  let altN = 0; const altIn = () => (altN++ % 2 === 0);   // xen kẽ đẩy vào / lùi ra khi cảnh không đặt cam (tất định theo thứ tự dựng)
   const show = (node, t0, t1, fade = 0.25) => {
     if (t0 > 0.001) tl.set(node, { autoAlpha: 0 }, 0);
     if (t0 <= 0.001) { node.style.opacity = 1; node.style.visibility = "visible"; tl.set(node, { autoAlpha: 1 }, 0); }   // khung 0 phải có hình
@@ -97,7 +104,7 @@
     const tall = m.w / m.h < 1.25, top = tall ? Math.min(0, Math.max(H - m.h * k, H / 2 - 0.3 * m.h * k)) : H / 2 - m.h * k / 2;   // ảnh dọc/vuông: giữ phần trên, không cắt mất đầu
     Object.assign(im.style, { width: px(m.w * k), height: px(m.h * k), left: px(W / 2 - m.w * k / 2), top: px(top), opacity: 1 - veil * 0.5 });
     if (s.cam && CAM[s.cam]) camTween(im, s.cam, s.t0, Math.max(0.2, s.t1 - s.t0));
-    else tl.fromTo(im, { scale: 1.1 }, { scale: 1.0, duration: Math.max(0.2, s.t1 - s.t0), ease: "none", immediateRender: false }, s.t0);
+    else tl.fromTo(im, altIn() ? { scale: 1.0 } : { scale: 1.1 }, { scale: altN % 2 ? 1.08 : 1.0, duration: Math.max(0.2, s.t1 - s.t0), ease: "none", immediateRender: false }, s.t0);
   };
   const bg = (s, d, veil) => { if (s.vid) vidbg(s, d, veil); else if (s.bg) imgbg(s, d, s.bg, veil); };
 
@@ -132,13 +139,17 @@
     const tt = el("div", "cht", lines.map(esc).join("<br/>"), d); tt.style.fontSize = px(fs);
     const bar = el("div", "chbar", null, d); const by = 650 + fs * 1.02 * lines.length + 26; Object.assign(bar.style, { top: px(by), width: px(260) });
     let sb; if (s.sub) { sb = el("div", "chs", esc(s.sub), d); sb.style.top = px(by + 34); }
-    const ta = s.titleAt ?? s.t0 + 0.35;
-    tl.fromTo(no, { opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: 0.8, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
-    tl.to(no, { x: 40, duration: Math.max(0.3, s.t1 - s.t0 - 0.8), ease: "none" }, s.t0 + 0.85);
-    tl.fromTo(k, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, s.t0 + 0.2);
-    tl.fromTo(tt, { opacity: 0, y: 40, clipPath: "inset(-30% -5% 100% -5%)" }, { opacity: 1, y: 0, clipPath: "inset(-30% -5% -30% -5%)", duration: 0.5, ease: "power3.out", immediateRender: false }, ta - 0.05);
-    tl.fromTo(bar, { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power3.inOut", immediateRender: false }, ta + 0.25);
-    if (sb) tl.fromTo(sb, { opacity: 0 }, { opacity: 1, duration: 0.4, immediateRender: false }, ta + 0.5);
+    const ta = Math.max(0, s.titleAt ?? s.t0 + 0.35), t0 = Math.max(0, s.t0);
+    // trạng thái đầu đặt TẠI 0: khung 0 đúng điểm xuất phát (trước đây tween bắt đầu ở mốc âm, khung 0 hiện sẵn tiêu đề rồi tắt, chạy lại)
+    tl.set(no, { opacity: 0, x: -60 }, 0); tl.set(k, { opacity: 0 }, 0); tl.set(tt, { opacity: 0, y: 28, clipPath: "inset(-30% -5% 100% -5%)" }, 0);
+    tl.set(bar, { scaleX: 0 }, 0); if (sb) tl.set(sb, { opacity: 0 }, 0);
+    tl.to(no, { opacity: 1, x: 0, duration: 0.45, ease: EZ.softLand, immediateRender: false }, t0 + 0.02);
+    tl.to(no, { x: 40, duration: Math.max(0.3, s.t1 - s.t0 - 0.5), ease: "none", immediateRender: false }, t0 + 0.5);
+    tl.to(k, { opacity: 1, duration: 0.2, ease: "none", immediateRender: false }, t0 + 0.1);
+    tl.to(tt, { opacity: 1, y: 0, clipPath: "inset(-30% -5% -30% -5%)", duration: 0.38, ease: "power3.out", immediateRender: false }, ta);
+    tl.to(bar, { scaleX: 1, duration: 0.4, ease: "power3.inOut", immediateRender: false }, ta + 0.15);
+    if (sb) tl.to(sb, { opacity: 1, duration: 0.3, immediateRender: false }, ta + 0.35);
+    tl.fromTo(tt, { scale: 1.0 }, { scale: 1.025, duration: Math.max(0.3, s.t1 - ta - 0.4), ease: "none", immediateRender: false }, ta + 0.4);   // không đứng im sau khi tiêu đề vào
   };
 
   /* ---------- broll: video tư liệu tràn khung + chữ phủ tuỳ chọn ----------
@@ -153,10 +164,10 @@
     a = (a ^ (C.seed || 1)) >>> 0;
     return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
-  // cam: chậm, ease sine.inOut; biên độ nằm trong phần dư của khung (scale >= 1.12 -> dư >= 115px ngang, 65px dọc)
+  // cam: chậm, ease cruise (không dừng cuối); biên độ nằm trong phần dư của khung (scale >= 1.12 -> dư >= 115px ngang, 65px dọc)
   const CAM = { push_in: [{ scale: 1.0 }, { scale: 1.16 }], pull_out: [{ scale: 1.16 }, { scale: 1.0 }],
     dolly: [{ scale: 1.03, x: 36 }, { scale: 1.15, x: -36 }], pan: [{ scale: 1.12, x: 90 }, { scale: 1.12, x: -90 }], tilt_up: [{ scale: 1.12, y: 56 }, { scale: 1.12, y: -56 }] };
-  const camTween = (node, cam, at, dur) => { const c = CAM[cam]; tl.fromTo(node, c[0], { ...c[1], duration: dur, ease: "sine.inOut", immediateRender: false }, at); };
+  const camTween = (node, cam, at, dur) => { const c = CAM[cam]; tl.fromTo(node, c[0], { ...c[1], duration: dur, ease: EZ.cruise, immediateRender: false }, at); };
 
   // fx: lớp phủ nhẹ, mỗi lớp chạy theo nhịp riêng suốt cảnh. o = {r (PRNG), eff, t0, dur, w, h, parts}
   const CINE_FX = {
@@ -257,7 +268,7 @@
     const im = el("img", toneCls(s.tone || "sepia"), null, holder); im.src = m.src; Object.assign(im.style, { left: px(il), top: px(it), width: px(iw), height: px(ih) });
     const svg = sv("svg", { width: W, height: H }, holder);
     (s.circles || []).forEach((c) => circleMark(svg, il + c.x * iw, it + c.y * ih, c.r || 60, c.at));
-    const mv = s.move || "in", dur = Math.max(0.3, s.t1 - s.t0 + 0.3);
+    const mv = s.move || (altIn() ? "in" : "out"), dur = Math.max(0.3, s.t1 - s.t0 + 0.3);
     const from = mv === "out" ? { scale: 1.14 } : mv === "pan" ? { scale: 1.12, x: 60 } : { scale: 1.0 };
     const to = mv === "out" ? { scale: 1.0 } : mv === "pan" ? { scale: 1.12, x: -60 } : { scale: 1.12 };
     if (s.cam && CAM[s.cam]) camTween(holder, s.cam, s.t0 - 0.15, dur);   // cam (tuỳ chọn) thay move/pan cố định
@@ -685,8 +696,14 @@
     const str = cpre(s) + vn(s.to) + (s.suffix || ""), fs = fsz(str, 260, cw - 80, /[MWmw]/.test(str) ? 0.7 : 0.6);
     const ct = el("div", "count", esc(cpre(s) + vn(s.from || 0) + (s.suffix || "")), d); Object.assign(ct.style, { fontSize: px(fs), top: px(s.top ?? 360 - fs / 2 + 40), left: px(cx0), width: px(cw), right: "auto" });
     const top = (s.top ?? 360 - fs / 2 + 40) + fs * 1.06 + 34, o = { v: s.from || 0 };
-    tl.fromTo(ct, { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, s.at - 0.15);
-    tl.to(o, { v: s.to, duration: Math.max(0.2, s.until - s.at), ease: "power2.out", onUpdate: () => { ct.textContent = cpre(s) + vn(o.v) + (s.suffix || ""); } }, s.at);
+    tl.fromTo(ct, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.3, ease: EZ.softLand, immediateRender: false }, s.at - 0.2);
+    // số đáp sớm (~72% thời gian) rồi nhích nhẹ, không bò tới tận lúc đọc xong và không đứng im: lớn dần 0.92 -> 1, chạm đích thì nảy nhẹ, sau đó trôi chậm
+    const cd = Math.max(0.2, s.until - s.at), land = cd * 0.72, tEnd = Math.max(s.at + cd + 0.4, s.t1 ?? 0);
+    tl.fromTo(ct, { scale: 0.92 }, { scale: 1, duration: land, ease: "power2.out", immediateRender: false }, s.at);
+    tl.fromTo(ct, { scale: 1 }, { scale: 1.04, duration: 0.12, ease: "power2.out", immediateRender: false }, s.at + land);
+    tl.fromTo(ct, { scale: 1.04 }, { scale: 1, duration: 0.3, ease: EZ.softLand, immediateRender: false }, s.at + land + 0.12);
+    tl.fromTo(ct, { scale: 1 }, { scale: 1.025, duration: Math.max(0.3, tEnd - (s.at + land + 0.42)), ease: "none", immediateRender: false }, s.at + land + 0.42);
+    tl.to(o, { v: s.to, duration: land, ease: "power3.out", onUpdate: () => { ct.textContent = cpre(s) + vn(o.v) + (s.suffix || ""); } }, s.at);
     if (s.label) { const lb = el("div", "countlbl", esc(s.label), d); Object.assign(lb.style, { top: px(top), left: px(cx0), width: px(cw), right: "auto", fontSize: px(fsz(s.label, 44, cw - 60, 0.82)) });
       tl.fromTo(lb, { opacity: 0, scale: 1.2 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out", immediateRender: false }, s.labelAt ?? s.until - 0.1); }
     if (s.sub) { const sb = el("div", "countsub", esc(s.sub.text), d); Object.assign(sb.style, { top: px(top + 76), left: px(cx0), width: px(cw), right: "auto" }); tl.to(sb, { opacity: 1, duration: 0.3 }, s.sub.at); }
@@ -706,8 +723,14 @@
       const kk = el("div", "bk", esc(q.k), ch); Object.assign(kk.style, { left: px(x - 150), width: "300px" });
       tl.to(kk, { opacity: 1, duration: 0.2 }, s.t0 + 0.1 + k * 0.05);
       tl.to(b, { scaleY: 1, duration: 0.5, ease: "power3.out" }, q.at);
-      tl.fromTo(v, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, immediateRender: false }, q.at + 0.35); });
-    tl.fromTo(ch, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, s.t0);
+      tl.fromTo(v, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, q.at + 0.35);
+      if (q.acc) {   // cột chốt: nhấn MỘT lần khi chạm đỉnh (nhãn nảy nhẹ + cột sáng lên rồi về)
+        tl.fromTo(v, { scale: 1 }, { scale: 1.14, duration: 0.14, ease: "power2.out", immediateRender: false }, q.at + 0.5);
+        tl.fromTo(v, { scale: 1.14 }, { scale: 1, duration: 0.4, ease: EZ.softLand, immediateRender: false }, q.at + 0.64);
+        tl.fromTo(b, { filter: "brightness(1)" }, { filter: "brightness(1.3)", duration: 0.14, ease: "power2.out", immediateRender: false }, q.at + 0.5);
+        tl.fromTo(b, { filter: "brightness(1.3)" }, { filter: "brightness(1)", duration: 0.5, ease: "power2.inOut", immediateRender: false }, q.at + 0.64); } });
+    tl.fromTo(ch, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.3, ease: EZ.softLand, immediateRender: false }, s.t0);
+    tl.fromTo(ch, { scale: 1 }, { scale: 1.025, duration: Math.max(0.5, s.t1 - s.t0 - 0.3), ease: "none", immediateRender: false }, s.t0 + 0.3);   // không đứng im khi giữ biểu đồ
     // Retro 5 (14/10/2026): "label" của bars từng là thẻ .lower góc dưới trái, đè lên nhãn trục. Giờ là một dòng chú thích ngay dưới tiêu đề.
     if (s.label && typeof s.label === "object") { const txt = [s.label.k, s.label.v, s.label.s].filter(Boolean).join(" · ");
       const cap = el("div", "mono", esc(txt), ch); Object.assign(cap.style, { position: "absolute", left: "0", top: "-4px", fontSize: px(fsz(txt, 22, 1600, 0.74)), letterSpacing: ".14em", color: "var(--dim)", whiteSpace: "nowrap", opacity: 0 });
@@ -884,8 +907,19 @@
     const lg = el("div", "ledger", null, d); if (s.title) el("div", "lt", esc(s.title), lg);
     const rows = [...(s.rows || []), ...(s.total ? [{ ...s.total, tot: true }] : [])];
     rows.forEach((r) => { const e = el("div", "row" + (r.tot ? " tot" : ""), `<span>${esc(r.k)}</span><span>${esc(r.v)}</span>`, lg);
-      tl.fromTo(e, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.25, immediateRender: false }, r.at - 0.05); });
-    tl.fromTo(lg, { opacity: 0, y: 80, rotation: 1.5 }, { opacity: 1, y: 0, rotation: -1, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0);
+      const vv = e.children[1], t = Math.max(0, r.at - 0.12);   // chữ đến 0-2 khung TRƯỚC khi được đọc
+      if (r.tot) {   // dòng chốt = MỘT lò xo nhìn thấy được, đúng một lần
+        tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none", immediateRender: false }, t);
+        tl.fromTo(e, { scale: 0.8, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.73, ease: EZ.bounceHard, immediateRender: false }, t);
+      } else {   // dòng thường: opacity 6 khung + trượt 12 khung; giá trị cắt cứng sau 2 khung
+        tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none", immediateRender: false }, t);
+        tl.fromTo(e, { x: -36 }, { x: 0, duration: 0.4, ease: EZ.softLand, immediateRender: false }, t);
+        tl.set(vv, { opacity: 0 }, 0); tl.set(vv, { opacity: 1 }, r.at + 0.07);
+      } });
+    tl.fromTo(lg, { opacity: 0, y: 80, rotation: 1.5 }, { opacity: 1, y: 0, rotation: -1, duration: 0.4, ease: EZ.softLand, immediateRender: false }, s.t0);
+    // không khung chết: thẻ trôi nhẹ tuyến tính suốt phần giữ; rời bằng accelExit (chữ cảnh cũ đã thoát nhanh ở vòng dựng cảnh)
+    tl.fromTo(lg, { scale: 1, yPercent: 0 }, { scale: 1.035, yPercent: -4, duration: Math.max(0.5, s.t1 - s.t0 - 0.85), ease: "none", immediateRender: false }, s.t0 + 0.4);
+    tl.fromTo(lg, { y: 0, rotation: -1 }, { y: -70, rotation: -3, duration: 0.43, ease: EZ.accelExit, immediateRender: false }, s.t1 - 0.45);
     common(s, d);
   };
 
@@ -897,8 +931,10 @@
     [["a", 300, -3], ["b", 1060, 3]].forEach(([key, left, rot]) => { const q = s[key]; const w = el("div", "splitw", null, d); w.style.left = px(left);
       const pr = el("div", "print", null, w); const im = el("img", toneCls(q.tone || "bw"), null, pr); im.src = IM(q.img).src; if (q.pos) im.style.objectPosition = q.pos;
       if (s.cam && CAM[s.cam]) camTween(im, s.cam, s.t0, Math.max(0.3, s.t1 - s.t0));
+      else { const dir = key === "a" ? 1 : -1;   // không đặt cam: hai ảnh trôi ngược chiều nhẹ suốt phần giữ (trước đây đứng im tới 5 s)
+        tl.fromTo(im, { scale: 1, x: -8 * dir }, { scale: 1.03, x: 8 * dir, duration: Math.max(0.3, s.t1 - q.at + 0.2), ease: "none", immediateRender: false }, q.at - 0.1); }
       const lb = el("div", "lb", esc(q.label || ""), pr); lb.style.fontSize = px(fsz(q.label || "", 26, 500, 0.62));
-      tl.fromTo(w, { opacity: 0, y: 120, rotation: rot * 3 }, { opacity: 1, y: 0, rotation: rot, duration: 0.4, ease: "power3.out", immediateRender: false }, q.at - 0.2); });
+      tl.fromTo(w, { opacity: 0, y: 120, rotation: rot * 3 }, { opacity: 1, y: 0, rotation: rot, duration: 0.4, ease: "power3.out", immediateRender: false }, q.at - 0.2 + (key === "b" ? 0.04 : 0)); });
     cineFx(s.fx, d, s.t0, Math.max(0.3, s.t1 - s.t0), "split" + s.t0);
     if (s.sign) { const sg = el("div", "sign", esc(s.sign), d); tl.fromTo(sg, { opacity: 0, scale: 2 }, { opacity: 1, scale: 1, duration: 0.2, ease: "power4.in", immediateRender: false }, s.signAt - 0.1); }
     common(s, d);
@@ -1477,6 +1513,10 @@
     const d = el("div", "scene", null, stage); show(d, s.t0, s.t1, s.type === "question" ? 0.12 : s.fade ?? 0.3);
     if (!B[s.type]) throw new Error("loại cảnh lạ: " + s.type);
     B[s.type](s, d);
+    // lớp CHỮ của cảnh cũ thoát nhanh (0.13 s) trong khi ảnh/nền vẫn mờ chéo mềm: hết chữ đè lên chữ giữa hai cảnh
+    if (s.t1 != null && s.t1 < DUR - 0.01) [...d.children].forEach((c) => {
+      if (c.tagName === "IMG" || c.tagName === "VIDEO" || c.querySelector("img,video") || !c.textContent.trim()) return;
+      tl.to(c, { opacity: 0, duration: 0.13, ease: "power1.in", immediateRender: false }, Math.max(0, s.t1 - 0.15)); });
     if (i > 0) {
       let tr = s.tr || (s.type === "chapter" ? "leak" : "cut");
       if (C.autoTr && !s.tr && !s.transition_in && !["chapter", "question", "slam"].includes(s.type)) tr = pickTr();
