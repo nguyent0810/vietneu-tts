@@ -198,4 +198,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from factory.console import utf8_console  # noqa: E402
+    utf8_console()
     raise SystemExit(main())
