@@ -448,9 +448,12 @@ def assets_py():
     return Path(__file__).resolve().parents[2] / "library" / "tools" / "assets.py"
 
 
-def import_library(out, day=None, pham_vi="chung", extra_tags=(), dry_run=False, say=print):
+def import_library(out, day=None, pham_vi="chung", extra_tags=(), dry_run=False, say=print, upscale=False, upscaler=None):
     """Register the downloaded originals (not the 16:9 crops) of a day in the asset library, one `assets.py add`
-    per file. Files must sit inside the repo checkout (assets.py refuses others); `--out` has to point there."""
+    per file. Files must sit inside the repo checkout (assets.py refuses others); `--out` has to point there.
+    upscale=True: each original also gets `<stem>_up2x.jpg` (hf_upscale, 2x); the library then registers the up2x file INSTEAD
+    of the original (assets.py add registers in place; the original stays on disk beside it). Failure -> original is registered."""
+    from . import upscale as U
     folder = day_dir(out, day)
     manifest = load_manifest(folder)
     tool = assets_py()
@@ -459,7 +462,16 @@ def import_library(out, day=None, pham_vi="chung", extra_tags=(), dry_run=False,
         for name in e.get("files", []):
             if not is_original(name):
                 continue
-            cmd = library_add_cmd(tool, Path(folder) / name, e, pham_vi, extra_tags)
+            f = Path(folder) / name
+            tags = list(extra_tags)
+            if upscale:
+                if dry_run:
+                    up = U.up_path(f)
+                else:
+                    up = U.upscale_many([f], say=say, upscaler=upscaler).get(f)
+                if up:
+                    f, tags = Path(up), tags + ["up2x"]
+            cmd = library_add_cmd(tool, f, e, pham_vi, tags)
             if dry_run:
                 say("  " + " ".join(cmd[2:]))
                 continue
@@ -489,6 +501,7 @@ def add_parser(sub):
     r.add_argument("--wait", type=int, default=DEFAULT_WAIT_S, help="max seconds to wait for one prompt's images (default %(default)s)")
     r.add_argument("--import-library", action="store_true", help="afterwards register the originals in library/tools/assets.py (out must be inside the repo)")
     r.add_argument("--tags", default="", help="extra library tags, comma separated (with --import-library)")
+    r.add_argument("--upscale", action="store_true", help="with --import-library: 2x upscale each original and register the up2x file")
     r.add_argument("--dry-run", action="store_true", help="only print the plan, open no browser")
     add_engine_args(r, DEFAULT_PROFILE)
     r.set_defaults(func=_run_images)
@@ -498,6 +511,7 @@ def add_parser(sub):
     i.add_argument("--pham-vi", default="chung")
     i.add_argument("--tags", default="")
     i.add_argument("--dry-run", action="store_true")
+    i.add_argument("--upscale", action="store_true", help="also write <stem>_up2x.jpg (Real-ESRGAN 2x) and register that instead of the original")
     i.set_defaults(func=_run_import)
 
 
@@ -521,7 +535,7 @@ def _run_images(a):
     else:
         print("Nothing to run; no browser opened.")
     if a.import_library:
-        import_library(a.out, pham_vi="chung", extra_tags=_extra_tags(a.tags))
+        import_library(a.out, pham_vi="chung", extra_tags=_extra_tags(a.tags), upscale=a.upscale)
 
 
 def _run_login(a):
@@ -530,6 +544,6 @@ def _run_login(a):
 
 
 def _run_import(a):
-    n, failed = import_library(a.out, a.date, a.pham_vi, _extra_tags(a.tags), a.dry_run)
+    n, failed = import_library(a.out, a.date, a.pham_vi, _extra_tags(a.tags), a.dry_run, upscale=a.upscale)
     if failed:
         raise SystemExit(1)
