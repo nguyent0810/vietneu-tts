@@ -61,7 +61,7 @@ def ask(agent, prompt) -> str:
     agy = ["agy", "--model", MODEL, "--input-format", "stream-json", "--output-format", "stream-json", "--print-timeout", "1800s", "-p="]
     if agent == "c":
         remote = f'agy --model {MODEL} --input-format stream-json --output-format stream-json --print-timeout 1800s "-p="'
-        cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-l", "du bi", "100.65.218.98", remote]
+        cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=4", "-l", "du bi", "100.65.218.98", remote]
     elif agent == "local":
         cmd = agy
     else:

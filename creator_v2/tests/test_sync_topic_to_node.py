@@ -62,7 +62,7 @@ def test_cung_kich_thuoc_khac_noi_dung_van_gui(tmp_path, monkeypatch):
         def __enter__(self): return self
         def __exit__(self, *a): pass
         def add(self, p, arcname=None, recursive=False): sent.append(arcname)
-    monkeypatch.setattr(sn.subprocess, "Popen", lambda *a, **k: type("Q", (), {"stdin": type("S", (), {"close": lambda s: None})(), "wait": lambda s: 0})())
+    monkeypatch.setattr(sn.subprocess, "Popen", lambda *a, **k: type("Q", (), {"stdin": type("S", (), {"close": lambda s: None})(), "wait": lambda s, *a, **k: 0})())
     monkeypatch.setattr(sn.tarfile, "open", lambda *a, **k: Tar())
     sn.push("h", files, False)
     assert [s for s in sent if s.endswith("qa_imgs.ok")] and not [s for s in sent if s.endswith("a01.jpg")]

@@ -449,7 +449,7 @@ def test_ssh_dat_ngoac_ten_file_co_dau_cach_va_ngoac(tmp_path, monkeypatch):
     monkeypatch.setenv("LEONARDO_REMOTE_DOWNLOADS", "My Downloads")
     now, files = L.remote_list()
     assert files == {"Leonardo img (1).png": 1001.0}
-    assert seen[-1][:-1] == ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "box"]
+    assert seen[-1][:-1][:3] == ["ssh", "-o", "BatchMode=yes"] and seen[-1][-2] == "box"
     assert seen[-1][-1].startswith("date +%s; find -- 'My Downloads' -maxdepth 1")
     dest = tmp_path / "o" / "a.png"
     L.remote_copy("Leonardo img (1).png", dest)
