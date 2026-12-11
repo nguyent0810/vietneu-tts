@@ -55,7 +55,8 @@ FF = (os.environ.get("FFMPEG_DIR") or (_FF_VENDOR if os.path.isdir(_FF_VENDOR) e
 VOICE = "Anh Khôi"
 UA = {"User-Agent": "yt-factory/1.0 (documentary research; contact via channel)"}
 ANCHORS = {"at", "until", "cross", "reveal", "strike", "swap", "plusAt", "dayAt", "headAt", "signAt", "labelAt", "imgAt", "dimAt",
-           "gapAt"}   # gapAt: cảnh chart (CK) -- phần hụt của cột
+           "gapAt",   # gapAt: cảnh chart (CK) -- phần hụt của cột
+           "pushAt", "panelAt", "textAt"}   # #733: escape / glass (mốc từ riêng của từng cảnh, mặc định theo t0)
 ANCHOR_LISTS = {"groupAt", "headTimes"}
 _engine = None
 
@@ -225,10 +226,13 @@ def scene_schema_errors(spec: dict, soft: bool = False) -> list[str]:
             "photo": ("img",), "counter": ("to",), "calendar": ("n",),
             "question": ("text",), "slam": ("text",), "evidence": ("img",),
             "split": ("a", "b"),
+            "escape": ("img",), "glass": ("text",), "zoom": ("img",),   # #733: chỉ bật khi spec ghi rõ type
         }.get(ty, ()):
             missing(scene, key, where)
         if ty == "quote":
             missing(scene, "line" if scene.get("mode") == "karaoke" else "text", where)
+        if ty == "escape" and not (spec.get("cuts") or {}).get(scene.get("img")):
+            errors.append(f"{where}: ảnh {scene.get('img')!r} chưa có PNG cắt rời trong spec.cuts (motion/long/cutout.py)")
         if ty == "timeline":
             array(scene, "items", ("year", "text", "at"), where, True, True)
         elif ty == "kinetic":
@@ -680,6 +684,7 @@ from beatfx import apply_sync, assign_beats  # noqa: E402  (motion/beatfx.py —
 # cộng đồng, số liệu (biểu đồ/bộ đếm) và sơ đồ (bảng trắng/thẻ 3D/bản đồ) phải đan nhau. Spec ghi "mix": true để bật.
 MODE = {"kinetic": "T", "slam": "T", "question": "T", "quote": "T",
         "photo": "M", "doc": "M", "hero": "M", "evidence": "M", "mug": "M", "split": "M", "file": "M", "crowd": "M",
+        "escape": "M", "glass": "M", "zoom": "M",   # #733
         "chart": "D", "counter": "D", "ledger": "D", "timeline": "D", "calendar": "D", "clock": "D", "date": "D", "table": "D",
         "map": "G", "board": "G", "cards3d": "G", "source": "G", "ucard": "G",
         # BUD v2.1: thiết bị Shorts Studio (tiền tố hf_ để không đụng split/calendar của MIM/CK)
@@ -1198,6 +1203,14 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
         elif th.get("img_license", "pd") != "pd":
             # ảnh tải trước khi có ghi công: CC BY mà thiếu dòng ghi công là vi phạm giấy phép -> tải lại cho có
             raise SystemExit(f"{slug}: ảnh {key} thiếu {meta.name} (ghi công) -- xoá {key}.jpg rồi dựng lại")
+    for key, file in (spec.get("cuts") or {}).items():   # #733: PNG cắt rời (alpha) cho cảnh escape; không có spec.cuts thì không chạm gì
+        src = ROOT / file[6:] if file.startswith("local:") else None
+        if src is None or not src.is_file() or key not in imgs:
+            raise SystemExit(f"{slug}: cuts.{key} cần 'local:<png>' có thật và khoá ảnh {key} trong imgs")
+        dst = adir / f"{key}_cut.png"
+        adir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dst)
+        imgs[key]["cut"] = f"assets/cases/{slug}/{key}_cut.png"
     geo = None
     if spec.get("map"):
         hf_geo.BOX = (70, 330, 1010, 1330)

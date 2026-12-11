@@ -1015,6 +1015,7 @@ STYLE_VISUAL_TYPES = frozenset({"woodcut", "papercut", "oneline", "film16", "blu
 FRAME_TYPES = {"chapter", "brand", "endcard", "question", "quote", "ledger", "bars", "chat", "print", "photo", "pano", "broll", "file",
                "candles", "race", "breadth", "basket", "book", "map", "guess", "nn", "go", "qr", "barcode", "flap", "captcha", "keyboard",
                "myth", "source", "units", "chess", "waterfall", "heat", "stack",
+               "escape", "glass", "zoom",   # #733: khung/kính/ảnh nền dựng ngay đầu cảnh
                *STYLE_VISUAL_TYPES}   # style: khung đầy từ build(); 3 tên trước style: lab.js (khung ≤ t0+0.2)
 _NOT_START = {"t0", "t1", "until", "voiceEnd", "endAt", "typeDur", "burnDur", "dur"}
 _DATA_LISTS = {"dots", "rects", "vals", "bars", "candles", "ohlc", "series", "cells", "keys"}     # mảng số liệu biểu đồ, không phải mốc
@@ -1708,6 +1709,9 @@ def do_html(topic, only=None, allow_opening=False):
                 with Image.open(tp) as im:
                     imgs[key].update(src=f"assets/long/{topic}/tone/{key}.jpg", w=im.size[0], h=im.size[1])
     if spec.get("look") == "collage":   # #732: PNG cắt rời cạnh ảnh (img/<khoá>_cut.png) -> cảnh photo vẽ hình cắt; không có thì khung giấy xé
+        import collage as collage_look
+        collage_look.attach_cuts(imgs, od, topic)
+    elif any(sc.get("type") == "escape" for _n, _c in chs for sc in (_c.get("scenes") or [])):   # #733: cảnh escape cần PNG cắt rời img/<khoá>_cut.png (look khác collage cũng nhận)
         import collage as collage_look
         collage_look.attach_cuts(imgs, od, topic)
     geo = {}

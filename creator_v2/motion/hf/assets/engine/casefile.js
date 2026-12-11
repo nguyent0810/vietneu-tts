@@ -753,11 +753,85 @@
     }
   };
 
+  /* ---------- 3 cảnh tuỳ chọn #733 — CHỈ chạy khi spec ghi đúng type (escape | glass | zoom); không nằm trong gợi ý/bộ chọn nào ----------
+     escape: ảnh trong khung + PNG cắt rời (spec.cuts) cùng toạ độ; chủ thể bật ra khỏi khung (push) và đè lên viền.
+       {img, cut sẵn ở spec.cuts[img], focus?, anchor?, frame?{x,y,w,h}, push?{s,x,y,r}, pushAt?, head?, headAt?, tone?}
+     glass: tấm kính mờ (backdrop-filter) chứa một câu trên nền ảnh bg / clip. {text, bg?|clip, k?, by?, y?, textAt?}
+     zoom: cảnh ảnh kết bằng cú lao xuyên ảnh vào cảnh kế (cảnh kế bung từ lớn về 1). {img, focus?, dive?, to?, over?}
+     sfx: escape pushAt -> whoosh; zoom lúc lao -> whoosh; glass at -> không có */
+  const fxWords = (ln) => { let on = false; return ln.split(/\s+/).filter(Boolean).map((w) => { const o = on, k = (w.match(/\*/g) || []).length; if (k % 2) on = !on; const x = esc(w.replace(/\*/g, "")); return (o || k) ? "<b>" + x + "</b>" : x; }); };   // *từ nhấn*: nhấn theo từng từ (không để thẻ b vắt qua nhiều span)
+  const fxRich = (t) => esc(t).replace(/\*(.+?)\*/g, "<b>$1</b>");
+  const fxDiveOver = (s) => (s.type === "zoom" ? (s.over ?? (0.4 * (s.dive ?? 0.8) + 0.05)) : 0);   // cảnh zoom còn hiện thêm phần chồng sang cảnh kế
+  const fxCover = (m, w, h, fo) => { const k = Math.max(w / m.w, h / m.h), iw = m.w * k, ih = m.h * k;
+    return { iw, ih, il: Math.min(0, Math.max(w - iw, w / 2 - fo[0] * iw)), it: Math.min(0, Math.max(h - ih, h / 2 - fo[1] * ih)) }; };
+  B.escape = (s, d) => {
+    const m = IM(s.img); if (!m.cut) throw new Error("escape: ảnh " + s.img + " chưa có PNG cắt rời (spec.cuts)");
+    const fr = Object.assign({ x: 150, y: 300, w: 780, h: 960 }, s.frame || {}), BD = s.border ?? 18, hw = fr.w - 2 * BD, hh = fr.h - 2 * BD;
+    const fo = s.focus || [0.5, 0.5], an = s.anchor || [0.5, 0.9], g = fxCover(m, hw, hh, fo);
+    const frame = el("div", "fxe-frame", null, d); Object.assign(frame.style, { left: px(fr.x), top: px(fr.y), width: px(fr.w), height: px(fr.h), borderWidth: px(BD) });
+    const hole = el("div", "fxe-hole", null, frame);
+    const bg = s.bg ? IM(s.bg) : m, bgc = s.bg ? fxCover(bg, hw, hh, s.bgFocus || [0.5, 0.5]) : g;
+    const pic = el("img", toneCls(s.tone || "color"), null, hole); pic.src = bg.src; Object.assign(pic.style, { left: px(bgc.il), top: px(bgc.it), width: px(bgc.iw), height: px(bgc.ih) });
+    const dim = el("div", "fxe-dim", null, hole);
+    // lớp cắt rời: đúng toạ độ ảnh trong khung; ban đầu bị cắt theo lỗ khung (không lộ ra ngoài), lúc push mở hết
+    const cut = el("div", "fxe-cut", null, d); Object.assign(cut.style, { left: px(fr.x + BD + g.il), top: px(fr.y + BD + g.it), width: px(g.iw), height: px(g.ih), transformOrigin: `${an[0] * g.iw}px ${an[1] * g.ih}px` });
+    const ci = el("img", null, null, cut); ci.src = m.cut; Object.assign(ci.style, { width: px(g.iw), height: px(g.ih) });
+    const clip0 = `inset(${-g.it}px ${g.iw + g.il - hw}px ${g.ih + g.it - hh}px ${-g.il}px)`, clip1 = "inset(-900px -900px -900px -900px)";
+    tl.set(cut, { clipPath: clip0 }, 0);
+    const P = Object.assign({ s: 1.32, x: 0, y: 0, r: -3 }, s.push || {}), ta = s.pushAt ?? s.t0 + 0.7, dur = Math.max(0.3, s.t1 - s.t0);
+    if (s.t0 > 0.05) tl.fromTo(frame, { y: 90, opacity: 0, rotation: 3 }, { y: 0, opacity: 1, rotation: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0);
+    else tl.fromTo(frame, { scale: 1.05 }, { scale: 1, duration: 0.6, ease: "power2.out", immediateRender: false }, 0);
+    tl.to(cut, { clipPath: clip1, duration: 0.01 }, ta - 0.01);
+    tl.fromTo(cut, { scale: 1, x: 0, y: 0, rotation: 0, filter: "drop-shadow(0px 0px 0px rgba(0,0,0,0))" },
+      { scale: P.s, x: P.x, y: P.y, rotation: P.r, filter: "drop-shadow(0px 44px 46px rgba(0,0,0,.72))", duration: 0.6, ease: "back.out(1.7)", immediateRender: false }, ta);
+    tl.fromTo(cut, { scale: P.s, y: P.y }, { scale: P.s * 1.04, y: P.y - 14, duration: Math.max(0.4, s.t1 - ta - 0.6), ease: "sine.inOut", immediateRender: false }, ta + 0.6);
+    tl.to(dim, { opacity: 0.5, duration: 0.5, ease: "power2.out" }, ta);
+    tl.to(frame, { scale: 0.975, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }, ta);
+    flash(ta, 0.18);
+    if (s.head) { const lines = String(s.head).split("\n").filter(Boolean), fs = fsz(lines.reduce((a, b) => (a.length > b.length ? a : b)), 92, 960, 0.66), ht = fr.y + fr.h + 40;
+      lines.forEach((ln, li) => { const hl = el("div", "fxe-head", null, d); hl.style.top = px(ht + li * fs * 1.1);
+        ln.split(" ").forEach((w, wi) => { const e = el("span", "hw", esc(w), hl); e.style.fontSize = px(fs); tl.fromTo(e, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, (s.headAt ?? ta + 0.2) + li * 0.2 + wi * 0.07); }); }); }
+    credit(d, s.credit, 1400, s.t0 + 0.3);
+  };
+  B.glass = (s, d) => {
+    if (s.bg) { const m = IM(s.bg), g = fxCover(m, 1080, 1920, s.focus || [0.5, 0.5]), pic = el("img", "abs " + toneCls(s.tone || "color"), null, d); pic.src = m.src;
+      Object.assign(pic.style, { left: px(g.il), top: px(g.it), width: px(g.iw), height: px(g.ih) });
+      tl.fromTo(pic, { scale: 1.0 }, { scale: 1.1, duration: Math.max(0.3, s.t1 - s.t0 + 0.3), ease: "none", immediateRender: false }, s.t0);
+      const vl = el("div", "vveil", null, d); vl.style.background = `rgba(4,8,16,${s.veil ?? 0.28})`; }
+    const lines = String(s.text).split("\n").filter(Boolean), fs = fsz(lines.reduce((a, b) => (a.replace(/\*/g, "").length > b.replace(/\*/g, "").length ? a : b)).replace(/\*/g, ""), s.size || 88, 800, 0.56);
+    const panel = el("div", "fxg", null, d); panel.style.top = px(s.y ?? 600);
+    el("div", "fxg-edge", null, panel); const sh = el("div", "fxg-shine", null, panel);
+    if (s.k) el("div", "fxg-k mono", esc(s.k), panel);
+    const tx = el("div", "fxg-t", null, panel); tx.style.fontSize = px(fs);
+    const wordEls = []; lines.forEach((ln, li) => { const row = el("div", null, null, tx);
+      fxWords(ln).forEach((w) => { wordEls.push(el("span", "gw", w, row)); }); });
+    if (s.by) el("div", "fxg-by mono", esc(s.by), panel);
+    const pa = s.panelAt ?? s.t0 + 0.25, ta = s.textAt ?? pa + 0.35;
+    tl.set(panel, { opacity: 0 }, 0);
+    tl.fromTo(panel, { opacity: 0, y: 80, scale: 0.94, "--bl": "0px" }, { opacity: 1, y: 0, scale: 1, "--bl": "30px", duration: 0.55, ease: "power3.out", immediateRender: false }, pa);
+    tl.fromTo(sh, { xPercent: -140 }, { xPercent: 260, duration: 1.2, ease: "power2.inOut", immediateRender: false }, pa + 0.3);
+    wordEls.forEach((w, i) => tl.fromTo(w, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.28, ease: "power2.out", immediateRender: false }, ta + i * 0.08));
+    tl.fromTo(panel, { y: 0 }, { y: -18, duration: Math.max(0.3, s.t1 - pa - 0.6), ease: "sine.inOut", immediateRender: false }, pa + 0.6);
+    credit(d, s.credit, 1400, s.t0 + 0.3);
+  };
+  B.zoom = (s, d) => {
+    const m = IM(s.img), fo = s.focus || [0.5, 0.45], g = fxCover(m, 1080, 1920, fo), dv = s.dive ?? 0.8, tD = s.t1 - dv * 0.6;
+    const area = el("div", "abs", null, d); Object.assign(area.style, { left: 0, top: 0, width: px(1080), height: px(1920), overflow: "hidden" }); d.style.zIndex = 5;
+    const holder = el("div", "phw", null, area); Object.assign(holder.style, { left: 0, top: 0, width: px(1080), height: px(1920), transformOrigin: `${g.il + fo[0] * g.iw}px ${g.it + fo[1] * g.ih}px` });
+    const im = el("img", toneCls(s.tone || "color"), null, holder); im.src = m.src; Object.assign(im.style, { left: px(g.il), top: px(g.it), width: px(g.iw), height: px(g.ih) });
+    if (s.veil) { const vl = el("div", "vveil", null, area); vl.style.background = `rgba(4,8,16,${s.veil})`; }
+    tl.fromTo(holder, { scale: 1.0 }, { scale: 1.1, duration: Math.max(0.2, tD - s.t0), ease: "none", immediateRender: false }, s.t0);
+    tl.fromTo(holder, { scale: 1.1, filter: "blur(0px)" }, { scale: s.to ?? 9, filter: "blur(9px)", duration: dv, ease: "power3.in", immediateRender: false }, tD);
+    tl.to(area, { opacity: 0, duration: dv * 0.5, ease: "power1.in" }, tD + dv * 0.5);
+    credit(d, s.credit, 1400, s.t0 + 0.3);
+  };
+
   // ---------- dựng cảnh ----------
   if (window.__SCENE_TYPES_ONLY) { window.__SCENE_TYPES = Object.keys(B).filter((name) => typeof B[name] === "function"); return; }
   if (window.HFS && window.HFS.mount) window.HFS.mount(tl, C, B);   // BUD v2.1: thiết bị Shorts Studio -> B.hf_* (chỉ khi bridge được nạp)
   C.scenes.forEach((s, i) => {
-    const d = el("div", "scene", null, stage); show(d, s.t0, s.t1, s.type === "question" ? 0.06 : 0.1);
+    const d = el("div", "scene", null, stage); show(d, s.t0, s.t1 + fxDiveOver(s), s.type === "question" ? 0.06 : 0.1);
+    if (i && C.scenes[i - 1].type === "zoom") tl.fromTo(d, { scale: 1.3 }, { scale: 1, duration: 0.7, ease: "power3.out", immediateRender: false }, s.t0);   // #733: cảnh sau cú lao xuyên ảnh bung từ lớn về 1
     if (!B[s.type]) throw new Error("loại cảnh lạ: " + s.type);
     if (s.vid) {   // nền video: đẩy máy chậm + màn che (chữ phía trên vẫn đọc rõ); thẻ <video> do build.py nướng sẵn
       const v = document.getElementById(s.vid) || (window.__HF_CHECK ? el("div", "clip bv", null, document.getElementById("root")) : null); if (!v) throw new Error("thiếu video " + s.vid);   // __HF_CHECK: bản sao cho `hyperframes check` (BUD v2) -- trình kiểm tách thẻ video

@@ -680,6 +680,36 @@ html, body { width:1920px; height:1080px; overflow:hidden; background:#060505; }
 .id3-phone { left:600px; top:50px; width:720px; min-height:840px; padding:80px 55px 45px; border:15px solid #222; border-radius:65px; background:#f4f6fa; color:#202b42; } .id3-phone-notch { position:absolute; top:12px; left:250px; width:190px; height:24px; border-radius:20px; background:#222; } .id3-bubble { margin:14px 20% 14px 0; padding:15px 22px; border-radius:22px; background:#dbe5f1; } .id3-bubble.right { margin:14px 0 14px 20%; background:#a9d9c9; }
 .id3-slate { left:310px; top:200px; width:1300px; min-height:580px; padding:90px 60px 50px; background:#252525; color:white; border:8px solid #eee; } .id3-clapper { position:absolute; left:-8px; top:-85px; width:1300px; height:95px; border:7px solid #eee; background:repeating-linear-gradient(130deg,#eee 0 75px,#222 76px 150px); } .id3-slate-cols { display:grid; grid-template-columns:1fr 1fr; gap:45px; } .id3-slate-col { border:3px solid #ddd; padding:30px; } .id3-slate-label { font:900 43px/1.4 var(--sans),sans-serif; border-bottom:3px solid #ddd; padding-bottom:12px; }
 
+/* ---- #733: 3 cảnh tuỳ chọn escape / glass / zoom (chỉ dùng khi spec ghi type) ---- */
+.fxe-frame { position:absolute; border:14px solid #ece6d6; background:#10141b; box-shadow:0 34px 90px rgba(0,0,0,.7), inset 0 0 0 2px rgba(0,0,0,.35); transform-origin:50% 50%; }
+.fxe-hole { position:absolute; inset:0; overflow:hidden; }
+.fxe-hole img { position:absolute; display:block; }
+.fxe-dim { position:absolute; inset:0; background:#000; opacity:0; }
+.fxe-cut { position:absolute; z-index:3; will-change:transform; }
+.fxe-cut img { position:absolute; left:0; top:0; display:block; }
+.fxe-head { position:absolute; left:160px; right:160px; text-align:center; z-index:4; font-family:var(--serif),serif; font-weight:900; line-height:1.1; color:#fff; text-shadow:0 6px 30px rgba(0,0,0,.7); opacity:0; }
+.fxg { --bl:28px; position:absolute; left:360px; width:1200px; padding:70px 84px 64px; border-radius:64px; z-index:4; overflow:hidden;
+       background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07) 55%, rgba(255,255,255,.12));
+       -webkit-backdrop-filter:blur(var(--bl)) saturate(1.5) brightness(1.08); backdrop-filter:blur(var(--bl)) saturate(1.5) brightness(1.08);
+       box-shadow:0 30px 90px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(255,255,255,.14); }
+.fxg-edge { position:absolute; inset:0; border-radius:64px; padding:2.5px; pointer-events:none;
+            background:linear-gradient(120deg, rgba(255,255,255,.95), rgba(255,255,255,.12) 38%, rgba(255,255,255,.04) 62%, rgba(255,255,255,.7));
+            -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+.fxg-shine { position:absolute; top:-20%; bottom:-20%; left:0; width:30%; transform:skewX(-20deg); pointer-events:none; background:linear-gradient(90deg, transparent, rgba(255,255,255,.30), transparent); }
+.fxg-k { position:relative; font-size:24px; letter-spacing:.24em; font-weight:800; color:rgba(255,255,255,.82); margin-bottom:20px; }
+.fxg-t { position:relative; font-family:var(--serif),serif; font-weight:900; line-height:1.2; color:#fff; text-shadow:0 2px 18px rgba(0,0,0,.35); }
+.fxg-t b { color:var(--red); text-shadow:0 2px 14px rgba(0,0,0,.4); }
+.fxg-t .gw { display:inline-block; opacity:0; margin-right:.28em; }
+.fxg-by { position:relative; margin-top:24px; font-size:22px; letter-spacing:.2em; color:rgba(255,255,255,.72); }
+#root.lk-collage .fxe-frame { background:transparent; border-color:transparent; box-shadow:none; }
+#root.lk-collage .fxe-frame .fxe-hole { filter:contrast(1.05) saturate(.9) sepia(.08); }
+#root.lk-collage .fxe-head { color:var(--ink); text-shadow:none; }
+#root.lk-collage .fxg-cj { background:rgba(248,244,232,.40); border-radius:6px; box-shadow:0 18px 22px rgba(40,28,10,.35); filter:url(#cj-rough); }
+#root.lk-collage .fxg-cj .fxg-edge, #root.lk-collage .fxg-cj .fxg-shine { display:none; }
+#root.lk-collage .fxg-cj .fxg-t { color:var(--ink); text-shadow:none; }
+#root.lk-collage .fxg-cj .fxg-t b { color:var(--red); text-shadow:none; }
+#root.lk-collage .fxg-cj .fxg-k, #root.lk-collage .fxg-cj .fxg-by { color:var(--dim); }
+
 /* ================= LOOK "collage" (spec "look": "collage") — giải thích cắt dán giấy, kiểu Vox =================
    Chỉ tác dụng khi casewide.js thêm class lk-collage vào #root (C.look.name === "collage"); look khác không đổi một dòng.
    Kỹ thuật: giấy xé = feTurbulence + feDisplacementMap trên lớp giấy RỖNG (nội dung không bị méo); halftone = radial-gradient;

@@ -87,6 +87,10 @@ SCENE_KEYS: dict[str, set[str]] = {
     "calendar": {"from", "days", "endAt", "label", "months"},
     "sticker": {"items"},
     "sketch": {"art", "drawDur", "title"},
+    # #733: 3 cảnh tuỳ chọn, chỉ bật khi spec ghi rõ type (casewide.js B.escape / B.glass / B.zoom)
+    "escape": {"img", "bg", "bgFocus", "anchor", "border", "frame", "push", "pushAt", "head", "headAt", "tone"},
+    "glass": {"text", "k", "by", "y", "size", "panelAt", "textAt", "bgTone"},
+    "zoom": {"img", "dive", "to", "over"},
     # Bộ style #258 (hf_styles.js gọi HF_LONG.visuals.<style>). Khoá đúng spec longform_styles.js.
     "woodcut": {"text", "motif", "value", "tone", "steps", "suggested", "role", "words", "until", "sid"},
     "papercut": {"scene", "time", "text", "sub", "steps", "suggested", "role", "words", "until", "sid"},

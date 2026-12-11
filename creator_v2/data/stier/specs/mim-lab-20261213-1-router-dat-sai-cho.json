@@ -1,0 +1,172 @@
+{
+  "theme": "mim",
+  "voice": "Thanh Bình",
+  "kicker": "MẸO WI-FI",
+  "sub": "ĐẶT ROUTER",
+  "title": "Router đặt sai chỗ làm Wi-Fi yếu: đổi chỗ trước khi đổi gói",
+  "description": "Tường, cột và đồ gia dụng có thể làm sóng Wi-Fi ngắn đi nhiều, và kim loại ảnh hưởng rất mạnh (theo Wikipedia, Wi-Fi). Trang hướng dẫn đặt router của một hãng thiết bị khuyên: đặt router ở vị trí trung tâm để sóng toả đều, nhấc nó lên giá hoặc bàn thay vì để dưới sàn, tránh xa vật kim loại, lò vi sóng và điện thoại không dây; tường dày, bề mặt phản chiếu, đồ đạc và bể cá làm sóng kém hiệu quả. Trước khi nghĩ đến chuyện đổi gói cước, thử đổi chỗ đặt router.\n\nNguồn: Wikipedia, Wi-Fi; Netgear, Best WiFi router location. Ảnh: Pexels (Jaycee300s, Magda Ehlers); ảnh router đã xoá logo hãng. Nội dung do kênh biên soạn; giọng đọc tổng hợp.",
+  "tags": [
+    "Wi-Fi",
+    "router",
+    "đặt router",
+    "wifi yếu",
+    "mẹo wifi",
+    "công nghệ",
+    "Shorts"
+  ],
+  "acc": [
+    "sai",
+    "chỗ",
+    "nhấc",
+    "giữa",
+    "kim",
+    "loại",
+    "đổi"
+  ],
+  "say": {
+    "Wi-Fi": "Oai-phai",
+    "wifi": "oai-phai",
+    "router": "ru-tơ"
+  },
+  "lines": [
+    "Router của bạn có đang đứng sai chỗ?",
+    "Tường, cột và đồ gia dụng có thể làm sóng wifi ngắn đi nhiều.",
+    "Trang hướng dẫn của một hãng thiết bị gợi ý mấy việc đơn giản.",
+    "Một, đặt router ở vị trí trung tâm để sóng toả đều.",
+    "Hai, nhấc nó lên giá hoặc bàn, đừng để dưới sàn.",
+    "Ba, tránh xa kim loại, lò vi sóng và điện thoại không dây.",
+    "Bể cá, tường dày và đồ đạc cũng làm sóng yếu đi.",
+    "Nên trước khi đổi gói cước, thử đổi chỗ đặt router.",
+    "Chỗ đặt là thứ bạn tự chỉnh được ngay hôm nay."
+  ],
+  "imgs": {
+    "rt": "local:output/shorts_lab/2026-12-13/cuts/router-src.jpg",
+    "ap": "local:output/long/mim-t1-wifi-nha-cham/img/ap10.jpg"
+  },
+  "cuts": {
+    "rt": "local:output/shorts_lab/2026-12-13/cuts/router-cut.png"
+  },
+  "scenes": [
+    {
+      "type": "escape",
+      "img": "rt",
+      "focus": [
+        0.42,
+        0.5
+      ],
+      "anchor": [
+        0.42,
+        0.87
+      ],
+      "frame": {
+        "x": 150,
+        "y": 350,
+        "w": 780,
+        "h": 960
+      },
+      "push": {
+        "s": 1.22,
+        "x": 40,
+        "y": 0,
+        "r": -3
+      },
+      "pushAt": 0.8,
+      "head": "ĐẶT SAI CHỖ?",
+      "headAt": 0.3
+    },
+    {
+      "type": "ledger",
+      "at": 2,
+      "title": "ĐẶT ROUTER CHO ĐÚNG",
+      "rows": [
+        {
+          "k": "1",
+          "v": "Ở GIỮA NHÀ",
+          "at": [
+            3,
+            "trung"
+          ]
+        },
+        {
+          "k": "2",
+          "v": "NHẤC LÊN GIÁ HOẶC BÀN",
+          "at": [
+            4,
+            "nhấc"
+          ]
+        },
+        {
+          "k": "3",
+          "v": "TRÁNH KIM LOẠI · LÒ VI SÓNG",
+          "at": [
+            5,
+            "tránh"
+          ]
+        },
+        {
+          "k": "!",
+          "v": "BỂ CÁ · TƯỜNG DÀY",
+          "at": [
+            6,
+            "Bể"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "glass",
+      "at": 7,
+      "bg": "ap",
+      "focus": [
+        0.52,
+        0.5
+      ],
+      "k": "MẸO",
+      "text": "Đổi chỗ đặt trước,\n*đổi gói* sau.",
+      "by": "THEO HƯỚNG DẪN CỦA HÃNG THIẾT BỊ",
+      "y": 640,
+      "textAt": [
+        8,
+        "Chỗ"
+      ]
+    }
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/Wi-Fi",
+    "https://netgear.com/hub/wifi/routers/best-wifi-router-location"
+  ],
+  "factcheck": [
+    {
+      "claim": "Tường, cột, đồ gia dụng có thể làm giảm tầm phủ nhiều; sóng chịu ảnh hưởng rất mạnh của kim loại",
+      "source": "https://en.wikipedia.org/wiki/Wi-Fi: 'Common obstructions, such as walls, pillars, home appliances, etc., may greatly reduce range'; 'very strongly affected by metallic structures' (factcheck.md A6, mở 11/12/2026)"
+    },
+    {
+      "claim": "Đặt router ở vị trí trung tâm; nhấc khỏi sàn lên giá/bàn; tránh vật kim loại",
+      "source": "https://netgear.com/hub/wifi/routers/best-wifi-router-location (factcheck.md A19, mở 11/12/2026)"
+    },
+    {
+      "claim": "Tránh lò vi sóng và điện thoại không dây gần router; tường dày, đồ đạc, bể cá làm giảm hiệu quả",
+      "source": "cùng trang Netgear (A19)"
+    },
+    {
+      "claim": "Lời khuyên 'đổi chỗ trước khi đổi gói' là gợi ý của kênh, không phải số đo",
+      "source": "nhận định của kênh, không nêu số liệu"
+    }
+  ],
+  "lab": {
+    "date": "2026-12-13",
+    "format": "MIM: mẹo đặt đồ quen thuộc, 25-35 s",
+    "variable": "cảnh Frame Escape (router cắt rời bật khỏi khung) ở 3 s đầu + Liquid Glass chốt",
+    "hypothesis": "chủ thể bật khỏi khung giữ người xem 3 s đầu tốt hơn thẻ chữ tĩnh",
+    "controls": "cùng khuôn một mẹo, giọng/nhạc MIM, nguồn trong factcheck của Long mim-t1-wifi-nha-cham"
+  },
+  "slug": "mim-lab-20261213-1-router-dat-sai-cho",
+  "mix": false,
+  "rules": 2,
+  "min_words": 20,
+  "tail": 3.4,
+  "music_gain": 0.15,
+  "upload": false,
+  "short_type": "S",
+  "hook_kind": "nghich_ly"
+}
