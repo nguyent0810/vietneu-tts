@@ -32,7 +32,7 @@ def credit_lines(od: Path) -> list[str]:
 
 def bundle_for(slug: str, when_vn: str) -> Bundle:
     spec = json.loads((SPECS / f"{slug}.json").read_text(encoding="utf-8"))
-    if spec.get("theme") != "mim":
+    if spec.get("theme") not in ("mim", "gridcard"):  # gridcard: theme Short MIM (#727)
         raise SystemExit(f"{slug}: không phải spec kênh MIM (theme={spec.get('theme')!r})")
     music = json.loads((OUT / slug / "music.json").read_text(encoding="utf-8"))
     when = (datetime.strptime(when_vn, "%Y-%m-%d %H:%M") - timedelta(hours=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
