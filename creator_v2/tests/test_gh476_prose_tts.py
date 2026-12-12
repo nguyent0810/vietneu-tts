@@ -25,6 +25,19 @@ def test_conversion_and_preservation():
     assert [m['raw'] for m in prose.script_lines.parse(result)[0]['marks']] == ['pd', 'pd']
 
 
+def test_pd_sentence_without_pause_mark_unchanged():
+    assert prose.convert('## CH00 · T\n\n[PD]Một câu.[/PD]\n') == '## CH00 · T\n\nMột câu. {pd}\n'
+
+
+def test_pd_pause_roundtrip_through_script_lines_parser():
+    result = prose.convert('## CH00 · T\n\n[PD]Một câu.[/PD] ‖\n')
+    ch = prose.script_lines.parse(result)[0]
+    sent = ch['lines'][0]
+    assert 'pd' not in sent['t'].lower().split() and 'pd' not in sent['t']
+    assert sent.get('p')
+    assert [m['raw'] for m in ch['marks']] == ['pd']
+
+
 def test_sample_with_fake_engine():
     class Engine:
         def __init__(self):
@@ -60,4 +73,4 @@ def test_shared_vietnamese_splitter():
 
 def test_pause_mark_after_pd_close_stays_on_sentence_line():
     source = '## CH00 · T\n\n[PD]Một câu.[/PD] ‖\n\n[PD]Hai câu.[/PD]‖\n'
-    assert prose.convert(source) == '## CH00 · T\n\nMột câu. {pd} ‖\n\nHai câu. {pd} ‖\n'
+    assert prose.convert(source) == '## CH00 · T\n\nMột câu. ‖ {pd}\n\nHai câu. ‖ {pd}\n'
