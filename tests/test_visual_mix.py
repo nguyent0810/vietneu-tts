@@ -35,7 +35,7 @@ def test_visual_mix_styles_are_separate_reuse_identities_but_not_new_files():
     metrics = VM.measure([_scene(image="./a.jpg") for _ in range(4)] +
                          [_scene(image="a.jpg", style="woodcut") for _ in range(4)] +
                          [_scene(image="a.jpg", style="papercut")])
-    assert metrics["max_repeat"] == len(VM.FULLSCREEN_TEXT_KINDS)
+    assert metrics["max_repeat"] == 4
     assert metrics["unique_images"] == 1
     assert not any("ảnh tĩnh" in msg for _, msg in VM.issues(metrics, is_new=True, is_long=True))
 
@@ -77,7 +77,7 @@ def test_visual_mix_tracks_stock_by_duration_and_prints_shares():
 def test_visual_mix_fullscreen_text_beds_do_not_evade_budget():
     metrics = VM.measure([_scene(k, 10, "bed.jpg") for k in VM.FULLSCREEN_TEXT_KINDS])
     assert metrics["text_share"] == 1
-    assert metrics["max_repeat"] == 4
+    assert metrics["max_repeat"] == len(VM.FULLSCREEN_TEXT_KINDS)
 
 
 def test_visual_mix_no_images_density_is_warning_only_and_empty_is_safe():
