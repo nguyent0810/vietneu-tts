@@ -75,3 +75,12 @@ def test_remote_hashes_mot_lan_ssh(monkeypatch):
     out = sn.remote_hashes("h", ["x/y.json", "z.ok"])
     assert out == {"x/y.json": "a" * 64, "z.ok": "b" * 64}
     assert len(calls) == 1 and calls[0][1]["input"] == "x/y.json\nz.ok\n"
+
+
+def test_ssh_stdin_not_combined_with_input(monkeypatch):
+    calls = []
+    monkeypatch.setattr(sn.subprocess, "run", lambda *a, **k: calls.append(k))
+    sn.ssh("h", "ls", input="x")
+    sn.ssh("h", "ls")
+    assert "stdin" not in calls[0] and calls[0]["input"] == "x"
+    assert calls[1]["stdin"] == sn.subprocess.DEVNULL
