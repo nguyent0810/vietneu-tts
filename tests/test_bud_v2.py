@@ -201,7 +201,8 @@ def test_chunks_do_not_overlap():
 # ------------------------------------------------------------------ QA gates
 def _gates(**kw):
     base = {"motion_median": 20.0, "scene_durations": [3.0, 3.5, 4.0], "title": "Voi chúa bỏ đàn đi theo ai?",
-            "lufs": -14.1, "true_peak": -1.6, "gap_db": -50.0}
+            "lufs": -14.1, "true_peak": -1.6, "gap_db": -25.0, "voice_margin_db": 10.5,
+            "events": {"n_events": 12, "max_gap_s": 1.8, "max_gap_at": 3.0, "events_per_s": 0.7}}
     base.update(kw)
     return {g.name: g for g in Q.evaluate(**base)}
 
@@ -216,7 +217,12 @@ def test_gates_all_pass():
     ({"title": "x" * 36}, "c_title"),
     ({"lufs": -15.5}, "d_loudness"),
     ({"true_peak": -0.5}, "d_loudness"),
-    ({"gap_db": -39.6}, "e_gap"),
+    ({"gap_db": -39.6}, "e_gap"),             # nhạc quá nhỏ (luật cũ ≤ −45 dB đã bỏ)
+    ({"gap_db": -50.0}, "e_gap"),
+    ({"gap_db": -15.0}, "e_gap"),             # nhạc quá to
+    ({"voice_margin_db": 6.0}, "e_gap"),      # nhạc lấn giọng lúc đọc
+    ({"events": {"n_events": 12, "max_gap_s": 2.9, "max_gap_at": 3.0, "events_per_s": 0.7}}, "f_events"),
+    ({"events": {"n_events": 5, "max_gap_s": 2.0, "max_gap_at": 3.0, "events_per_s": 0.4}}, "f_events"),
 ])
 def test_each_gate_fails(kw, gate):
     g = _gates(**kw)
@@ -227,7 +233,9 @@ def test_each_gate_fails(kw, gate):
 
 def test_gate_results_are_json_serialisable():
     json.dumps(Q.as_json(Q.evaluate(motion_median=np.float64(20.0), scene_durations=[np.float64(3.0)],
-                                    title="t", lufs=-14.0, true_peak=-2.0, gap_db=np.float64(-50.0))))
+                                    title="t", lufs=-14.0, true_peak=-2.0, gap_db=np.float64(-25.0),
+                                    voice_margin_db=np.float64(10.0),
+                                    events=Q.event_stats([np.float64(0.0), np.float64(1.5)], 3.0))))
 
 
 def test_frame_diffs_static_vs_moving():
@@ -333,7 +341,7 @@ def _write_spec(tmp_path, s, name="spec.json"):
 
 def _fake_gates(ok=True):
     return Q.evaluate(motion_median=30.0 if ok else 1.0, scene_durations=[3.0], title="t", lufs=-14.0,
-                      true_peak=-2.0, gap_db=-50.0)
+                      true_peak=-2.0, gap_db=-25.0)
 
 
 def _fake_tl(spec):
@@ -632,20 +640,21 @@ def test_spec_rejects_missing_music_file(tmp_path):
         S.validate(s)
 
 
-def test_mix_with_gap_target_lowers_music_until_quiet(tmp_path, monkeypatch):
+def test_mix_with_gap_target_moves_music_into_window(tmp_path, monkeypatch):
     calls = []
 
     def fake_mix(*, music_under_db, **kw):
         calls.append(music_under_db)
         return {"voice_lufs": -18.0}
-    levels = iter([-38.0, -44.0, -50.0])
+    levels = iter([-14.0, -38.0, -26.0])         # quá to -> quá nhỏ -> vừa
     monkeypatch.setattr(A, "mix", fake_mix)
     monkeypatch.setattr(A, "decode_mono", lambda p: np.zeros(10, dtype=np.float32))
     monkeypatch.setattr(A, "gap_level_db", lambda *a, **k: next(levels))
     info = A.mix_with_gap_target(gaps=[(1.0, 1.5)], whooshes=[], voice=Path("v"), voice_delay=0.0, duration=5.0,
                                  music=Path("m.mp3"), sfx=None, out_wav=tmp_path / "o.wav")
-    assert info["gap_db"] == -50.0
-    assert calls[0] < calls[1] < calls[2]
+    assert info["gap_db"] == -26.0
+    assert calls[0] == A.MUSIC_UNDER_VOICE_DB
+    assert calls[1] > calls[0] and calls[2] < calls[1]   # nhạc nhỏ đi rồi to lên lại
 
 
 # review vòng 2: immediateRender, reframe không ăn lượt whip, cue ở cảnh 1
@@ -669,3 +678,275 @@ def test_first_scene_cue_rejected():
     s["scenes"][0]["at"] = {"line": 0, "cue": "voi"}
     with pytest.raises(S.SpecError):
         S.validate(s, check_files=False)
+
+
+# ------------------------------------------------------------------ lớp vẽ đè + nhịp sự kiện + nhạc khe (#BUD v2 overlay)
+def _ov_spec(overlays, scene=3):
+    s = _spec()
+    s["scenes"][scene]["overlays"] = overlays
+    return s
+
+
+def test_overlay_spec_accepts_all_types_and_normalises():
+    s = S.validate(_ov_spec([
+        {"type": "circle", "at": 0.4, "box": [0.3, 0.2, 0.3, 0.15]},
+        {"type": "circle", "at": {"cue": "khác"}, "point": [0.5, 0.3], "r": 0.12},
+        {"type": "strike", "at": [2, 1], "from": [0.2, 0.4], "to": [0.8, 0.42]},
+        {"type": "arrow", "at": {"line": 2, "cue": "kể"}, "from": [0.2, 0.75], "to": [0.6, 0.72], "hold": 1.0},
+        {"type": "sticker", "at": 0.2, "text": "Hoá ra…", "pos": [0.5, 0.2]},
+    ]), check_files=False)
+    ovs = s["scenes"][3]["overlays"]
+    assert [o["type"] for o in ovs] == ["circle", "circle", "strike", "arrow", "sticker"]
+    assert ovs[0]["at"] == {"sec": 0.4}
+    assert ovs[1]["at"] == {"cue": "khác"} and len(ovs[1]["box"]) == 4
+    assert ovs[2]["at"] == {"line": 2, "word": 1}
+    assert ovs[4]["tone"] == "red"
+
+
+@pytest.mark.parametrize("ov,msg", [
+    ({"type": "scribble", "at": 0}, "type"),
+    ({"type": "circle", "at": 0}, "circle cần"),
+    ({"type": "circle", "at": -1, "box": [0.3, 0.2, 0.3, 0.15]}, "âm"),
+    ({"type": "circle", "at": 0, "box": [0.3, 0.45, 0.3, 0.15]}, "phụ đề"),          # đè dải phụ đề
+    ({"type": "arrow", "at": 0, "from": [0.2, 0.3], "to": [0.6, 0.6]}, "phụ đề"),
+    ({"type": "strike", "at": 0, "from": [0.2, 0.9], "to": [0.8, 0.9]}, "vùng an toàn"),
+    ({"type": "strike", "at": 0, "from": [0.5, 0.3], "to": [0.52, 0.3]}, "quá ngắn"),
+    ({"type": "sticker", "at": 0, "text": "Một câu dài quá nhiều chữ", "pos": [0.5, 0.2]}, "quá dài"),
+    ({"type": "sticker", "at": 0, "text": "ChatGPT", "pos": [0.5, 0.2]}, "ghi công"),
+    ({"type": "sticker", "at": 0, "text": "Sai!", "pos": [0.5, 0.2], "tone": "blue"}, "tone"),
+    ({"type": "sticker", "at": 0, "text": "Sai!", "pos": [0.5, 0.2], "hold": 0.2}, "hold"),
+])
+def test_overlay_spec_rejects(ov, msg):
+    with pytest.raises(S.SpecError, match=msg):
+        S.validate(_ov_spec([ov]), check_files=False)
+
+
+def test_overlay_bbox_of_circle_covers_drawn_path():
+    import re as _re
+    box = [0.3, 0.2, 0.3, 0.15]
+    x0, y0, x1, y1 = S.overlay_bbox({"type": "circle", "box": box})
+    nums = [float(v) for v in _re.findall(r"-?\d+\.\d", K.circle_path(box, seed=3))]
+    xs, ys = nums[0::2], nums[1::2]
+    assert x0 * K.W <= min(xs) and max(xs) <= x1 * K.W
+    assert y0 * K.H <= min(ys) and max(ys) <= y1 * K.H
+
+
+def _ov_timeline(overlays):
+    lines = ["a b c d e f", "g h i j", "k l m n"]
+    words = _words(lines, seg_len=3.0, gap=0.3)
+    spec_scenes = [{"image": "0.jpg", "at": {"line": 0, "word": 0}},
+                   {"image": "1.jpg", "at": {"line": 1, "word": 0}, "overlays": overlays},
+                   {"image": "2.jpg", "at": {"line": 2, "word": 0}}]
+    sched = T.schedule_scenes(spec_scenes, words, card_start=9.0, max_scene=4.5)
+    return T.overlays_timeline(spec_scenes, sched, words, 9.0), sched, words
+
+
+def test_overlays_timeline_resolves_seconds_cue_and_word_and_holds_to_cut():
+    ovs, sched, words = _ov_timeline([
+        {"type": "sticker", "text": "Sai!", "pos": [0.5, 0.2], "at": {"sec": 0.5}},
+        {"type": "circle", "box": [0.3, 0.2, 0.3, 0.1], "at": {"cue": "i"}, "hold": 0.8},
+        {"type": "strike", "from": [0.2, 0.3], "to": [0.8, 0.3], "at": {"line": 1, "word": 1}},
+    ])
+    s1 = next(x for x in sched if x["src_index"] == 1)
+    by = {o["type"]: o for o in ovs}
+    assert by["sticker"]["t0"] == pytest.approx(s1["t0"] + 0.5, abs=1e-3)
+    assert by["sticker"]["t1"] == s1["t1"]                         # tới lần cắt kế tiếp
+    i_word = next(w for w in words if w["w"] == "i")
+    assert by["circle"]["t0"] == i_word["t0"] and by["circle"]["t1"] == pytest.approx(i_word["t0"] + 0.8, abs=1e-3)
+    assert by["strike"]["t0"] == next(w for w in words if w["w"] == "h")["t0"]
+    assert [o["t0"] for o in ovs] == sorted(o["t0"] for o in ovs)
+    assert "overlays" not in s1                                    # không chép nét vẽ vào từng khung cảnh
+
+
+@pytest.mark.parametrize("at", [{"sec": 2.9}, {"cue": "zzz"}, {"line": 0, "word": 1}])
+def test_overlays_timeline_rejects_outside_scene(at):
+    with pytest.raises(ValueError):
+        _ov_timeline([{"type": "sticker", "text": "Sai!", "pos": [0.5, 0.2], "at": at}])
+
+
+def test_overlay_html_is_deterministic_and_draws_on():
+    ovs = [{"type": "circle", "box": [0.3, 0.2, 0.3, 0.1], "t0": 1.0, "t1": 3.0},
+           {"type": "arrow", "from": [0.2, 0.75], "to": [0.6, 0.72], "t0": 1.5, "t1": 3.0},
+           {"type": "strike", "from": [0.2, 0.3], "to": [0.8, 0.3], "t0": 3.0, "t1": 4.0},
+           {"type": "sticker", "text": "Hoá ra…", "tone": "yellow", "pos": [0.5, 0.2], "t0": 3.2, "t1": 4.0}]
+    assert K.overlay_tracks(ovs) == [8, 9, 8, 9]
+    scenes = [{"t0": 0.0, "t1": 6.0, "transition": "cut", "kind": "image", "asset": "s00.jpg", "size": (1080, 1920),
+               "motion": "push_in", "focus": [0.5, 0.5]}]
+    kw = dict(rid="t", scenes=scenes, caps=[], labels=[], card={"question": "Q?", "a": "A", "b": "B"},
+              card_start=6.0, duration=8.6, media_rel="_media/x", fonts="", overlays=ovs)
+    html = K.build_html(**kw)
+    assert html == K.build_html(**kw)
+    assert "Math.random" not in html and "Date" not in html
+    assert 'id="o0" class="ov clip" data-start="1.000" data-duration="2.000" data-track-index="8"' in html
+    assert html.count('pathLength="100"') == 2 * 3 + 2           # nét + bóng; mũi tên thêm đầu
+    assert f'strokeDashoffset:{K.DASH_HIDE}}}, {{strokeDashoffset:0' in html
+    assert "stroke-dasharray: 101 102" in html and K.DASH_HIDE > 101   # dash nằm hẳn trước điểm đầu: không chấm đầu nét
+    assert "immediateRender:false" not in html.split("#o1 .hd")[1].split(";")[0]
+    assert ".hd" in html and "HOÁ RA…" in html
+    assert 'xPercent:-50, yPercent:-50, scale:0' in html
+
+
+def test_visual_events_and_stats():
+    tl = {"card_start": 10.0,
+          "scenes": [{"t0": 0.0, "transition": "cut"}, {"t0": 2.5, "transition": "whip"}, {"t0": 5.0, "transition": "cut"}],
+          "overlays": [{"t0": 3.6, "type": "circle"}, {"t0": 5.05, "type": "sticker"}],
+          "captions": [{"t0": 0.0, "words": [{"w": "A", "kw": True}]}, {"t0": 1.2, "words": [{"w": "B", "kw": False}]},
+                       {"t0": 7.0, "words": [{"w": "C", "kw": True}]}],
+          "labels": [{"t0": 0.0, "text": "X"}, {"t0": 9.9, "text": "Y"}, {"t0": 10.0, "text": "Z"}]}
+    ev = Q.visual_events(tl)
+    assert [e["t"] for e in ev] == [0.0, 2.5, 3.6, 5.0, 7.0, 9.9]   # gộp 5,0/5,05; bỏ ≥ thẻ kết; chụm thường không tính
+    assert ev[3]["kind"] == "cut+sticker"
+    two = Q.visual_events({"card_start": 5.0, "scenes": [{"t0": 1.0, "transition": "cut"}, {"t0": 1.15, "transition": "cut"}]})
+    assert [e["t"] for e in two] == [1.0, 1.15]                       # cách đúng 0,15 s: không gộp
+    st = Q.event_stats([e["t"] for e in ev], 10.0)
+    assert st["n_events"] == 6 and st["max_gap_s"] == pytest.approx(2.9) and st["max_gap_at"] == 7.0
+    assert st["events_per_s"] == 0.6
+    assert Q.event_stats([], 4.0)["max_gap_s"] == 4.0
+
+
+def test_motion_gate_soft_only_when_events_pass():
+    ok_ev = {"n_events": 12, "max_gap_s": 1.8, "max_gap_at": 0.0, "events_per_s": 0.7}
+    bad_ev = {"n_events": 3, "max_gap_s": 4.0, "max_gap_at": 0.0, "events_per_s": 0.3}
+    g = _gates(motion_median=11.0, events=ok_ev)
+    assert g["a_motion"].ok and g["a_motion"].warn and "CẢNH BÁO" in Q.report(list(g.values()))
+    assert not _gates(motion_median=11.0, events=bad_ev)["a_motion"].ok
+    assert not _gates(motion_median=5.0, events=ok_ev)["a_motion"].ok     # dưới sàn 8 px/s
+    assert not _gates(motion_median=11.0, events=None)["a_motion"].ok     # timeline cũ: cổng cứng
+    assert "f_events" not in _gates(events=None)
+
+
+def test_gap_gate_window_and_no_music():
+    assert _gates(gap_db=-18.0)["e_gap"].ok and _gates(gap_db=-32.0)["e_gap"].ok
+    assert not _gates(gap_db=-17.9)["e_gap"].ok and not _gates(gap_db=-32.1)["e_gap"].ok
+    assert _gates(gap_db=-110.0, has_music=False)["e_gap"].ok
+    assert _gates(gap_db=None)["e_gap"].ok
+
+
+def test_voice_over_music_estimate():
+    # giọng cao hơn nhạc đúng 8 dB: đoạn đọc = 10·log10(10^0,8 + 1) ≈ 8,64 dB trên khe
+    assert Q.voice_over_music_db(-26.0 + 8.64, -26.0) == pytest.approx(8.0, abs=0.05)
+    assert Q.voice_over_music_db(-30.0, -26.0) == -99.0
+    assert Q.voice_over_music_db(None, -26.0) is None
+
+
+@pytest.mark.parametrize("gap,margin,sign", [(-26.0, 11.0, 0), (-17.0, 11.0, 1), (-34.0, 11.0, -1), (-26.0, 8.5, 0), (-26.0, 7.0, 1),
+                                             (None, None, 0)])
+def test_music_correction_direction(gap, margin, sign):
+    d = A.music_correction(gap, margin)
+    assert (d > 0) - (d < 0) == sign
+
+
+def test_default_mix_aims_inside_window():
+    assert Q.GAP_MIN_DB < A.GAP_AIM_DB < Q.GAP_MAX_DB
+    assert -14.0 - A.MUSIC_UNDER_VOICE_DB == pytest.approx(A.GAP_AIM_DB, abs=2.0)   # khe ≈ −14 LUFS − độ hạ nhạc
+
+
+# ------------------------------------------------------------------ vòng sửa review (7 điểm)
+def test_music_correction_does_not_spend_more_than_margin():
+    # bản trộn đã đạt cổng thì không chỉnh nữa (khe −31,5 / biên 10,5 từng nhảy về −26 / 5 rồi trượt)
+    assert A.music_correction(-31.5, 10.5) == 0.0
+    assert A.music_correction(-31.5, 9.5) == 0.0
+    assert A.music_correction(-31.7, 8.3) == 0.0                       # đạt sát sàn: không hạ nhạc ra ngoài cửa sổ
+    assert 0 < A.music_correction(-17.0, -99.0) <= 15.0                # nhạc lấn giọng (sentinel): hạ có chừng, ≥ sàn
+    assert A.music_correction(-30.0, 5.0) == pytest.approx(1.5)        # biên hụt: hạ nhưng khe không dưới −31,5
+    assert A.music_correction(-34.0, 9.0) == pytest.approx(-0.5)     # khe dưới sàn: chừa biên 0,5 dB
+    assert A.music_correction(-34.0, None) < -7
+
+
+def test_mix_with_gap_target_no_ping_pong_with_spans(tmp_path, monkeypatch):
+    """Mô hình: khe = −14 − under, đoạn đọc RMS −21 dBFS (giọng khẽ). Bản cũ nhảy −26/−31,5 rồi kết thúc ở bản trượt."""
+    state = {"under": None}
+    calls = []
+
+    def fake_mix(*, music_under_db, **kw):
+        state["under"] = music_under_db
+        calls.append(music_under_db)
+        return {"voice_lufs": -18.0}
+    monkeypatch.setattr(A, "mix", fake_mix)
+    monkeypatch.setattr(A, "decode_mono", lambda p: np.zeros(10, dtype=np.float32))
+    monkeypatch.setattr(A, "gap_level_db", lambda *a, **k: round(-14.0 - state["under"], 2))
+    monkeypatch.setattr(A, "speech_level_db", lambda *a, **k: -21.0)
+    info = A.mix_with_gap_target(gaps=[(1.0, 1.5)], whooshes=[], spans=[(0.1, 0.9), (1.6, 3.0)], voice=Path("v"),
+                                 voice_delay=0.0, duration=5.0, music=Path("m.mp3"), sfx=None, out_wav=tmp_path / "o.wav")
+    assert info["voice_over_music_db"] is not None and 1 <= len(calls) <= 3
+    g = {x.name: x for x in Q.evaluate(motion_median=20, scene_durations=[3], title="t", lufs=-14, true_peak=-2,
+                                       gap_db=info["gap_db"], voice_margin_db=info["voice_over_music_db"])}
+    assert g["e_gap"].ok, info
+
+
+def test_overlay_in_reframed_scene_stops_at_reframe_cut():
+    lines = ["a b c d e f", "g h i j k l m n o p", "q r s t"]
+    words = _words(lines, seg_len=6.0, gap=0.3)
+    spec_scenes = [{"image": "0.jpg", "at": {"line": 0, "word": 0}},
+                   {"image": "1.jpg", "at": {"line": 1, "word": 0},
+                    "overlays": [{"type": "sticker", "text": "Sai!", "pos": [0.5, 0.2], "at": {"sec": 0.5}}]},
+                   {"image": "2.jpg", "at": {"line": 2, "word": 0}}]
+    sched = T.schedule_scenes(spec_scenes, words, card_start=18.0, max_scene=4.5)
+    frames = [x for x in sched if x["src_index"] == 1]
+    assert len(frames) == 2 and frames[1]["reframe"]
+    (ov,) = T.overlays_timeline(spec_scenes, sched, words, 18.0)
+    assert ov["t1"] == frames[0]["t1"]                     # tắt ở lần cắt reframe, không kéo sang khung sau
+    near = round(frames[0]["t1"] - frames[0]["t0"] - 0.3, 3)
+    spec_scenes[1]["overlays"][0]["at"] = {"sec": near}
+    with pytest.raises(ValueError, match="< 0.5"):
+        T.overlays_timeline(spec_scenes, sched, words, 18.0)
+
+
+def test_overlay_exactly_min_seconds_before_end_is_accepted():
+    words = [{"line": 0, "i": 0, "w": "a", "kw": False, "t0": 0.0, "t1": 0.5}]
+    spec_scenes = [{"overlays": [{"type": "sticker", "text": "x", "pos": [0.5, 0.2], "at": {"sec": 0.9}}]}]
+    sched = [{"src_index": 0, "t0": 0.0, "t1": 1.4}]
+    (ov,) = T.overlays_timeline(spec_scenes, sched, words, 9.0)   # 1,4 − 0,5 = 0,8999… trong IEEE-754
+    assert ov["t0"] == 0.9 and ov["t1"] == 1.4
+
+
+def test_overlay_cue_uses_rounded_word_time_and_ignores_empty_tokens():
+    words = [{"line": 0, "i": 0, "w": "trước", "kw": False, "t0": 1.0, "t1": 2.0},
+             {"line": 0, "i": 1, "w": "phép", "kw": False, "t0": 2.3446, "t1": 2.6},
+             {"line": 0, "i": 2, "w": "—", "kw": False, "t0": 2.6, "t1": 2.7},
+             {"line": 0, "i": 3, "w": "lạ.", "kw": False, "t0": 2.7, "t1": 3.0}]
+    sched = [{"src_index": 0, "t0": 0.0, "t1": 2.345}, {"src_index": 1, "t0": 2.345, "t1": 5.0}]
+    spec_scenes = [{}, {"overlays": [{"type": "sticker", "text": "x", "pos": [0.5, 0.2], "at": {"cue": "phép — lạ"}}]}]
+    (ov,) = T.overlays_timeline(spec_scenes, sched, words, 9.0)
+    assert ov["t0"] == 2.345
+    spec_scenes[1]["overlays"][0]["at"] = {"cue": "…"}
+    with pytest.raises(ValueError, match="cue"):
+        T.overlays_timeline(spec_scenes, sched, words, 9.0)
+
+
+def test_validate_is_idempotent_with_overlays():
+    s1 = S.validate(_ov_spec([
+        {"type": "circle", "at": 0.4, "box": [0.3, 0.2, 0.3, 0.15]},
+        {"type": "sticker", "at": {"cue": "kinh"}, "text": "Hoá ra…", "pos": [0.5, 0.3]},
+        {"type": "arrow", "at": [2, 1], "from": [0.2, 0.72], "to": [0.6, 0.74]},
+    ]), check_files=False)
+    assert S.validate(s1, check_files=False) == s1
+
+
+@pytest.mark.parametrize("ov", [
+    {"type": "sticker", "at": 0, "text": "Hoá ra thật?", "pos": [0.5, 0.48]},   # thẳng thì vừa, xoay 6° thì chạm
+    {"type": "strike", "at": 0, "from": [0.1, 0.51], "to": [0.9, 0.51]},         # cong + bóng chạm dải
+    {"type": "sticker", "at": 0, "text": None, "pos": [0.5, 0.2]},
+    {"type": "sticker", "at": 0, "text": 12, "pos": [0.5, 0.2]},
+])
+def test_overlay_bbox_counts_tilt_bow_and_text_type(ov):
+    with pytest.raises(S.SpecError):
+        S.validate(_ov_spec([ov]), check_files=False)
+
+
+def test_run_qa_with_old_timeline_without_events(monkeypatch):
+    tl = {"duration": 10.0, "card_start": 8.0, "gaps": [[1.0, 1.3]], "whooshes": [],
+          "scenes": [{"t0": 0.0, "t1": 4.0}, {"t0": 4.0, "t1": 8.0}], "captions": [], "labels": []}
+    rng = np.random.default_rng(1)
+    monkeypatch.setattr(Q, "probe_frames", lambda mp4: rng.integers(0, 255, size=(5, 160, 90), dtype=np.uint8))
+    monkeypatch.setattr(A, "decode_mono", lambda p: np.full(A.SR * 10, 0.03, dtype=np.float32))
+    monkeypatch.setattr(A, "lufs", lambda p: -14.0)
+    monkeypatch.setattr(A, "true_peak", lambda p: -2.0)
+    s = S.validate(_spec(), check_files=False)
+    gates, metrics = B.run_qa(s, tl, Path("x.mp4"))
+    names = [g.name for g in gates]
+    assert "f_events" not in names and metrics["events"] is None
+    assert metrics["voice_over_music_db"] is None and metrics["n_overlays"] == 0
+    tl2 = dict(tl, events=[], overlays=[], spans=[[0.1, 0.9]])
+    gates2, _ = B.run_qa(s, tl2, Path("x.mp4"))
+    assert "f_events" in [g.name for g in gates2]

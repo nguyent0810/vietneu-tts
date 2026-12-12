@@ -130,7 +130,7 @@ def schedule_scenes(scenes: list[dict], words: list[dict], card_start: float, *,
         step = (t1 - t0) / n
         motion = sc.get("motion", "push_in")
         for k in range(n):
-            item = {**{k2: v for k2, v in sc.items() if k2 != "at"}, "src_index": i,
+            item = {**{k2: v for k2, v in sc.items() if k2 not in ("at", "overlays")}, "src_index": i,
                     "reframe": k > 0, "motion": motion if k % 2 == 0 else ALT_MOTION.get(motion, "push_in"),
                     "t0": round(t0 + k * step, 3), "t1": round(t1, 3) if k == n - 1 else round(t0 + (k + 1) * step, 3)}
             if k > 0:
@@ -151,6 +151,53 @@ def schedule_scenes(scenes: list[dict], words: list[dict], card_start: float, *,
         if tr == "auto":
             tr = "whip" if (whoosh_every and (cut_no - 1) % whoosh_every == 0) else "cut"
         sc["transition"] = tr
+    return out
+
+
+OVERLAY_MIN_S = 0.5     # nét vẽ hiện ít nhất chừng này trước lần cắt kế tiếp
+
+
+def overlays_timeline(spec_scenes: list[dict], scheduled: list[dict], words: list[dict], card_start: float) -> list[dict]:
+    """Nét vẽ đè theo giây tuyệt đối. Mốc: giây trong cảnh / cue kể từ đầu cảnh / mốc từ. Nét hiện tới lần cắt kế tiếp
+    (hết khung đang chiếu, kể cả khung reframe) hoặc `hold` giây nếu sớm hơn; không bao giờ đè thẻ kết.
+    Mốc rơi ngoài cảnh, hoặc còn < OVERLAY_MIN_S trước lần cắt -> ValueError (spec sai, không tự đoán).
+    Trả [{"type", "t0", "t1", "scene", "n", ...hình học}] xếp theo t0."""
+    out = []
+    for i, sc in enumerate(spec_scenes):
+        ovs = sc.get("overlays") or []
+        if not ovs:
+            continue
+        items = [x for x in scheduled if x["src_index"] == i]
+        s0, s1 = items[0]["t0"], min(items[-1]["t1"], card_start)
+        for n, ov in enumerate(ovs):
+            at, where = ov["at"], f"cảnh {i + 1} nét {n + 1}"
+            if "sec" in at:
+                t = s0 + at["sec"]
+            elif "line" in at:
+                t = anchor_time(words, at)
+            else:
+                # so theo t0 làm tròn 3 chữ số như s0/s1 (schedule_scenes); bỏ token rỗng (dấu câu rời, "—", "…")
+                cue = [c for c in (_norm_tok(x) for x in at["cue"].split()) if c]
+                pairs = [(tok, w) for w in words if s0 - 1e-6 <= round(w["t0"], 3) < s1 - 1e-6
+                         for tok in [_norm_tok(w["w"])] if tok]
+                toks, ws = [p[0] for p in pairs], [p[1] for p in pairs]
+                hit = next((k for k in range(len(toks) - len(cue) + 1) if toks[k:k + len(cue)] == cue), None) if cue else None
+                if hit is None:
+                    raise ValueError(f"{where}: không thấy cue {at['cue']!r} trong lời đọc của cảnh")
+                t = ws[hit]["t0"]
+            t = round(t, 3)
+            frame = next((x for x in items if x["t0"] - 1e-6 <= t < x["t1"]), None)
+            if frame is None or t > s1 - OVERLAY_MIN_S + 1e-6:
+                raise ValueError(f"{where}: mốc {t:.2f} s ngoài cảnh ({s0:.2f}–{s1:.2f} s) hoặc sát thẻ kết")
+            t1 = min(frame["t1"], card_start)
+            if ov.get("hold") is not None:
+                t1 = min(t1, t + float(ov["hold"]))
+            if t1 - t < OVERLAY_MIN_S - 1e-6:
+                raise ValueError(f"{where}: chỉ hiện {t1 - t:.2f} s trước lần cắt (< {OVERLAY_MIN_S} s) — dời mốc 'at'")
+            item = {k: v for k, v in ov.items() if k not in ("at", "hold", "point", "r")}
+            item.update(t0=t, t1=round(t1, 3), scene=i, n=n)
+            out.append(item)
+    out.sort(key=lambda o: (o["t0"], o["scene"], o["n"]))
     return out
 
 

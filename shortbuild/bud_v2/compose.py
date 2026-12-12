@@ -1,4 +1,5 @@
-"""Dựng HTML HyperFrames cho Short v2: cảnh ảnh/clip có chuyển động rõ, cắt/whip, phụ đề 1–3 từ, nhãn pill, thẻ hỏi A/B.
+"""Dựng HTML HyperFrames cho Short v2: cảnh ảnh/clip có chuyển động rõ, cắt/whip, phụ đề 1–3 từ, nhãn pill, thẻ hỏi A/B,
+lớp vẽ đè (vòng đỏ, gạch, mũi tên, sticker — nét SVG kẻ ra bằng stroke-dashoffset trên cùng timeline).
 
 Hiện/ẩn mọi phần tử theo thời gian do HyperFrames lo (`class="clip"` + data-start/data-duration) — GSAP chỉ lo
 chuyển động, nên tua khung nào cũng ra cùng hình (tất định). Cảnh 1 và phụ đề 1 có data-start=0: hình + câu mở ở khung 0.
@@ -7,12 +8,14 @@ from __future__ import annotations
 
 import html as _html
 import json
+import math
 import subprocess
 from pathlib import Path
 
 from PIL import Image, ImageEnhance, ImageOps
 
 from . import captions as C
+from .spec import ARROW_HEAD_PX, CIRCLE_PAD, LINE_BOW, STICKER_PX, STICKER_TILT_DEG, STROKE_PX
 
 W, H = C.W, C.H
 WHIP_S = 0.2
@@ -22,6 +25,12 @@ PREP = {  # khung ảnh chuẩn bị (px hiển thị) theo chuyển động
     "tilt_up": (W, round(H * 1.3)), "tilt_down": (W, round(H * 1.3)),
 }
 OVERSAMPLE = 1.25   # ảnh lưu lớn hơn khung hiển thị để phóng 1,24 lần vẫn nét
+INK = "#ff2b2b"     # đỏ bút dạ của lớp vẽ
+STROKE = STROKE_PX
+DASH_HIDE = 102     # dashoffset lúc chưa kẻ: dash 101 + gap 102 > pathLength 100 -> không lộ chấm đầu nét (linecap round)
+DRAW_S = {"circle": 0.45, "strike": 0.24, "arrow": 0.32}
+STICKER_TONE = {"red": ("#e8231f", "#fff"), "yellow": ("#ffd21f", "#1b130a"), "green": ("#2fbf71", "#fff")}
+OVERLAY_TRACK0 = 8
 
 
 def esc(s: str) -> str:
@@ -101,6 +110,12 @@ video.scene { object-fit: cover; }
 .pill { position: absolute; top: 92px; left: 0; width: 1080px; z-index: 70; text-align: center; }
 .pill span { display: inline-block; padding: 10px 30px; border-radius: 999px; background: rgba(12,9,6,.62);
   border: 2px solid rgba(255,210,31,.85); color: #ffe27a; font-weight: 800; font-size: 40px; letter-spacing: .08em; }
+.ov { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 50; pointer-events: none; }
+.ov svg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+.ov .d { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 101 102; }
+.ov .u { stroke: rgba(0,0,0,.5); }
+.stk { position: absolute; padding: 18px 32px; border-radius: 22px; font-weight: 900; line-height: 1; white-space: nowrap;
+  letter-spacing: .02em; border: 5px solid #fff; box-shadow: 0 12px 30px rgba(0,0,0,.55); }
 #card { position: absolute; inset: 0; z-index: 80; background: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.72) 40%, rgba(0,0,0,.78)); }
 #card .q { position: absolute; top: 560px; left: 60px; width: 960px; text-align: center; color: #fff; font-weight: 900;
   font-size: 92px; line-height: 1.1; -webkit-text-stroke: 12px #000; paint-order: stroke fill; text-shadow: 0 8px 22px rgba(0,0,0,.9); }
@@ -121,6 +136,99 @@ def caption_html(k: int, c: dict) -> str:
             f'data-track-index="5" style="top:{top}px"><span class="ci" style="font-size:{c["px"]}px">{inner}</span></div>')
 
 
+def _xy(p) -> tuple[float, float]:
+    return p[0] * W, p[1] * H
+
+
+def circle_path(box, seed: int = 0, steps: int = 64) -> str:
+    """Vòng vẽ tay quanh hộp chuẩn hoá [x, y, w, h]: ~1,12 vòng, bán kính nở dần + gợn nhẹ (tất định theo seed),
+    nét đầu-cuối không trùng nhau nên trông như bút dạ khoanh."""
+    x, y, w, h = box
+    cx, cy = (x + w / 2) * W, (y + h / 2) * H
+    rx, ry = w * W / 2 * (1 + CIRCLE_PAD), h * H / 2 * (1 + CIRCLE_PAD)   # × r tối đa ~1,06 -> hộp bao ≈ CIRCLE_PAD
+    a0, sweep = -2.3 + 0.37 * (seed % 5), 2 * math.pi * 1.12
+    pts = []
+    for k in range(steps + 1):
+        f = k / steps
+        a = a0 + sweep * f
+        r = (0.95 + 0.08 * f) * (1 + 0.03 * math.sin(3 * a + seed))
+        pts.append(f"{cx + rx * r * math.cos(a):.1f} {cy + ry * r * math.sin(a):.1f}")
+    return "M" + " L".join(pts)
+
+
+def line_path(a, b, seed: int = 0, bow: float = 0.04) -> str:
+    """Nét kẻ tay hơi cong (bow theo chiều dài, chiều cong theo seed) từ a tới b (chuẩn hoá)."""
+    (ax, ay), (bx, by) = _xy(a), _xy(b)
+    dx, dy = bx - ax, by - ay
+    ln = math.hypot(dx, dy) or 1.0
+    sgn = 1 if seed % 2 == 0 else -1
+    mx, my = (ax + bx) / 2 - dy / ln * ln * bow * sgn, (ay + by) / 2 + dx / ln * ln * bow * sgn
+    return f"M{ax:.1f} {ay:.1f} Q{mx:.1f} {my:.1f} {bx:.1f} {by:.1f}"
+
+
+def arrow_head(a, b, size: float = ARROW_HEAD_PX) -> str:
+    """Hai cánh đầu mũi tên tại b, cánh 28° quanh hướng tới (tiếp tuyến cuối của đường cong ~ hướng a->b)."""
+    (ax, ay), (bx, by) = _xy(a), _xy(b)
+    ang = math.atan2(by - ay, bx - ax)
+    pts = [(bx - size * math.cos(ang + s * 0.49), by - size * math.sin(ang + s * 0.49)) for s in (1, -1)]
+    return f"M{pts[0][0]:.1f} {pts[0][1]:.1f} L{bx:.1f} {by:.1f} L{pts[1][0]:.1f} {pts[1][1]:.1f}"
+
+
+def _strokes(d: str, cls: str = "") -> str:
+    """Nét đỏ + bóng tối bên dưới; cả hai có class `d` (kẻ ra bằng stroke-dashoffset, pathLength 100)."""
+    return (f'<path class="d u{cls}" pathLength="100" d="{d}" style="stroke-width:{STROKE + 10}px;stroke-dashoffset:{DASH_HIDE}" />'
+            f'<path class="d{cls}" pathLength="100" d="{d}" style="stroke:{INK};stroke-width:{STROKE}px;stroke-dashoffset:{DASH_HIDE}" />')
+
+
+def overlay_tracks(overlays: list[dict]) -> list[int]:
+    """Track HyperFrames cho từng nét: nét chồng thời gian sang track khác (greedy), bắt đầu từ OVERLAY_TRACK0."""
+    ends: list[float] = []
+    out = []
+    for o in overlays:
+        k = next((i for i, e in enumerate(ends) if e <= o["t0"] + 1e-6), None)
+        if k is None:
+            ends.append(o["t1"])
+            k = len(ends) - 1
+        else:
+            ends[k] = o["t1"]
+        out.append(OVERLAY_TRACK0 + k)
+    return out
+
+
+def overlay_html(m: int, o: dict, track: int) -> tuple[str, list[str]]:
+    """Một nét vẽ đè: (thẻ HTML, các tween GSAP). Hiện/ẩn do data-start/duration; GSAP chỉ kẻ nét / bật sticker."""
+    t0, dur = o["t0"], o["t1"] - o["t0"]
+    head = (f'<div id="o{m}" class="ov clip" data-start="{t0:.3f}" data-duration="{dur:.3f}" '
+            f'data-track-index="{track}" data-overlay="{o["type"]}">')
+    tw = []
+    sel = f"#o{m}"
+    if o["type"] == "sticker":
+        bg, fg = STICKER_TONE[o.get("tone", "red")]
+        x, y = _xy(o["pos"])
+        body = (f'<div class="stk" style="left:{x:.0f}px;top:{y:.0f}px;font-size:{STICKER_PX}px;background:{bg};color:{fg}">'
+                f'{esc(o["text"].upper())}</div>')
+        rot = -STICKER_TILT_DEG if m % 2 == 0 else STICKER_TILT_DEG - 1
+        tw.append(f'tl.fromTo("{sel} .stk", {{xPercent:-50, yPercent:-50, scale:0, rotation:{rot * 3}}}, '
+                  f'{{xPercent:-50, yPercent:-50, scale:1, rotation:{rot}, duration:0.24, ease:"back.out(2.6)"}}, {t0:.3f});')
+        return head + body + "</div>", tw
+    if o["type"] == "circle":
+        paths = _strokes(circle_path(o["box"], seed=m))
+    elif o["type"] == "strike":
+        paths = _strokes(line_path(o["from"], o["to"], seed=m, bow=LINE_BOW["strike"]))
+    else:
+        paths = (_strokes(line_path(o["from"], o["to"], seed=m, bow=LINE_BOW["arrow"]))
+                 + _strokes(arrow_head(o["from"], o["to"]), " hd"))
+    d = DRAW_S[o["type"]]
+    main = f"{sel} .d:not(.hd)" if o["type"] == "arrow" else f"{sel} .d"
+    tw.append(f'tl.fromTo("{main}", {{strokeDashoffset:{DASH_HIDE}}}, {{strokeDashoffset:0, duration:{d}, ease:"power2.out"}}, '
+              f'{t0:.3f});')
+    if o["type"] == "arrow":       # đầu mũi tên: dash nằm hẳn trước điểm đầu nét (DASH_HIDE) tới lúc thân kẻ gần xong
+        tw.append(f'tl.fromTo("{sel} .hd", {{strokeDashoffset:{DASH_HIDE}}}, {{strokeDashoffset:0, duration:0.12, ease:"none"}}, '
+                  f'{t0 + d - 0.02:.3f});')
+    svg = f'<svg viewBox="0 0 {W} {H}" width="{W}" height="{H}" xmlns="http://www.w3.org/2000/svg">{paths}</svg>'
+    return head + svg + "</div>", tw
+
+
 def shown_seconds(scenes: list[dict], j: int, duration: float) -> float:
     """Thời lượng cảnh j thực hiện trên hình (= data-duration): cảnh cuối kéo tới hết video (nền thẻ kết),
     cảnh đứng trước một cú whip giữ thêm WHIP_S. Clip phải dài ít nhất chừng này."""
@@ -131,8 +239,9 @@ def shown_seconds(scenes: list[dict], j: int, duration: float) -> float:
 
 
 def build_html(*, rid: str, scenes: list[dict], caps: list[dict], labels: list[dict], card: dict,
-               card_start: float, duration: float, media_rel: str, fonts: str) -> str:
-    """scenes: lịch cảnh đã có `asset` (tên file trong media_rel), `size`, `kind` (image|clip)."""
+               card_start: float, duration: float, media_rel: str, fonts: str, overlays: list[dict] = ()) -> str:
+    """scenes: lịch cảnh đã có `asset` (tên file trong media_rel), `size`, `kind` (image|clip).
+    overlays: timing.overlays_timeline (giây tuyệt đối, toạ độ chuẩn hoá theo khung)."""
     tags, tw = [], []
     for j, sc in enumerate(scenes):
         t0, dur = sc["t0"], shown_seconds(scenes, j, duration)
@@ -157,6 +266,11 @@ def build_html(*, rid: str, scenes: list[dict], caps: list[dict], labels: list[d
         if t1 - lab["t0"] > 0.05:
             tags.append(f'<div class="pill clip" data-start="{lab["t0"]:.3f}" data-duration="{t1 - lab["t0"]:.3f}" '
                         f'data-track-index="6"><span>{esc(lab["text"].upper())}</span></div>')
+    ovs = list(overlays)
+    for m, (o, track) in enumerate(zip(ovs, overlay_tracks(ovs))):
+        tag, otw = overlay_html(m, o, track)
+        tags.append(tag)
+        tw += otw
     cd = duration - card_start
     tags.append(f'<div id="card" class="clip" data-start="{card_start:.3f}" data-duration="{cd:.3f}" data-track-index="7">'
                 f'<div class="q">{esc(card["question"].upper())}</div>'

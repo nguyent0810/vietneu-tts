@@ -2,10 +2,10 @@
 
     .venv/bin/python -m shortbuild.bud_v2 build SPEC.json [--out-root DIR] [--work DIR] [--html-only] [--keep]
     .venv/bin/python -m shortbuild.bud_v2 check SPEC.json          # chỉ kiểm spec (không TTS)
-    .venv/bin/python -m shortbuild.bud_v2 qa SPEC.json MP4 [--work DIR]   # chạy lại 5 cổng trên mp4 đã có
+    .venv/bin/python -m shortbuild.bud_v2 qa SPEC.json MP4 [--work DIR]   # chạy lại các cổng trên mp4 đã có
 
 Mặc định ghi như builder cũ: output/cl_staging/bud/{out/<id>.mp4, out/<id>.render.json, plan_<batch_id>.json,
-packaging/<id>.json, qa/<id>/qa_sheet.jpg}. CHỈ KHI ĐẠT ĐỦ 5 CỔNG mới ghi out/ + plan + packaging + content_sha1
+packaging/<id>.json, qa/<id>/qa_sheet.jpg}. CHỈ KHI ĐẠT ĐỦ CỔNG (qa.py: a–f) mới ghi out/ + plan + packaging + content_sha1
 (upload_bud không đọc cổng QA, nên video trượt không được nằm ở out/); trượt thì mp4 nằm ở qa/<id>/<id>.mp4.
 Row đã duyệt/khoá (frozen_plan) mà nội dung spec khác -> dừng TRƯỚC khi TTS/render, không ghi đè gì.
 
@@ -134,9 +134,12 @@ def timeline(spec: dict, voice_wav: Path, segs: list[dict]) -> dict:
                                max_scene=float(spec.get("max_scene_s", 4.5)),
                                whoosh_every=int(spec["audio"].get("whoosh_every", 3)))
     caps = C.finalize(C.chunk_words(words), card_start)
-    return {"words": words, "spans": spans, "duration": duration, "card_start": card_start, "scenes": scenes,
-            "captions": caps, "labels": T.labels_timeline(scenes), "gaps": T.sentence_gaps(spans),
-            "whooshes": A.whoosh_times(scenes)}
+    overlays = T.overlays_timeline(spec["scenes"], scenes, words, card_start)
+    tl = {"words": words, "spans": spans, "duration": duration, "card_start": card_start, "scenes": scenes,
+          "captions": caps, "labels": T.labels_timeline(scenes), "overlays": overlays, "gaps": T.sentence_gaps(spans),
+          "whooshes": A.whoosh_times(scenes)}
+    tl["events"] = Q.visual_events(tl)
+    return tl
 
 
 def compose(spec: dict, tl: dict, hf_dir: Path) -> Path:
@@ -152,7 +155,8 @@ def compose(spec: dict, tl: dict, hf_dir: Path) -> Path:
             sc["kind"], sc["asset"] = "image", f"s{j:02d}.jpg"
             sc["size"] = K.prepare_image(Path(sc["image"]), media_dir / sc["asset"], sc["motion"], tuple(sc["focus"]))
     html = K.build_html(rid=rid, scenes=tl["scenes"], caps=tl["captions"], labels=tl["labels"], card=spec["end_card"],
-                        card_start=tl["card_start"], duration=tl["duration"], media_rel=media_rel, fonts=K.font_css(hf_dir))
+                        card_start=tl["card_start"], duration=tl["duration"], media_rel=media_rel, fonts=K.font_css(hf_dir),
+                        overlays=tl.get("overlays", []))
     html_guard([], html)          # cấm phần tử/chữ ghi công trên hình (shortbuild.guards)
     comp = hf_dir / "compositions" / f"_bv2_{rid}.html"
     comp.write_text(html, encoding="utf-8")
@@ -204,11 +208,19 @@ def run_qa(spec: dict, tl: dict, mp4: Path) -> tuple[list[Q.Gate], dict]:
     ms = Q.motion_stats(diffs)
     y = A.decode_mono(mp4)
     gap = A.gap_level_db(y, A.SR, [tuple(g) for g in tl["gaps"]], tl["whooshes"])
+    speech = A.speech_level_db(y, A.SR, [tuple(s) for s in tl.get("spans", [])], tl["whooshes"])
+    margin = Q.voice_over_music_db(speech, gap)
     lufs, tp = A.lufs(mp4), A.true_peak(mp4)
     scene_d = [round(sc["t1"] - sc["t0"], 3) for sc in tl["scenes"]]
+    ev = None
+    if "events" in tl:                      # timeline.json cũ (trước lớp vẽ đè) không có -> bỏ cổng (f)
+        ev = Q.event_stats([e["t"] for e in Q.visual_events(tl)], float(tl["card_start"]))
+    has_music = spec["audio"].get("music") not in (None, "none", False)
     gates = Q.evaluate(motion_median=ms["motion_median_px"], scene_durations=scene_d, title=spec["title"],
-                       lufs=lufs, true_peak=tp, gap_db=gap)
+                       lufs=lufs, true_peak=tp, gap_db=gap, voice_margin_db=margin, has_music=has_music, events=ev)
     return gates, {**ms, "scene_durations": scene_d, "lufs": lufs, "true_peak": tp, "gap_db": gap,
+                   "speech_db": speech, "voice_over_music_db": margin, "events": ev,
+                   "n_overlays": len(tl.get("overlays", [])),
                    "n_scenes": len(scene_d), "n_whip": len(tl["whooshes"]), "duration": tl["duration"]}
 
 
@@ -302,7 +314,11 @@ def build(spec_path: Path, *, out_root: Path, work_root: Path, hf_dir: Path, htm
     music, bgm_name = (None, "") if html_only else music_for(spec)   # thiếu nhạc: báo trước khi tốn TTS/render
     print(f"[{rid}] TTS")
     voice, segs = tts(spec, work)
-    tl = timeline(spec, voice, segs)
+    try:
+        tl = timeline(spec, voice, segs)
+    except ValueError as exc:          # mốc cảnh/nét vẽ sai so với lời đọc thật (chỉ biết sau TTS)
+        print(f"SPEC LỖI (mốc theo lời đọc): {exc}", file=sys.stderr)
+        return 2
     errs = C.caption_errors(tl["captions"])
     if errs:
         print("LỖI phụ đề:\n  " + "\n  ".join(errs), file=sys.stderr)
@@ -311,7 +327,7 @@ def build(spec_path: Path, *, out_root: Path, work_root: Path, hf_dir: Path, htm
     (work / "timeline.json").write_text(json.dumps({k: v for k, v in tl.items() if k != "words"}, ensure_ascii=False,
                                                    indent=1), encoding="utf-8")
     print(f"[{rid}] {tl['duration']:.2f} s, {len(tl['scenes'])} cảnh, {len(tl['captions'])} chụm phụ đề, "
-          f"whip {len(tl['whooshes'])}, thẻ kết từ {tl['card_start']:.2f} s -> {comp}")
+          f"whip {len(tl['whooshes'])}, {len(tl.get('overlays', []))} nét vẽ, thẻ kết từ {tl['card_start']:.2f} s -> {comp}")
     for sc in tl["scenes"]:
         print(f"   {sc['t0']:6.2f}-{sc['t1']:6.2f}  {sc['motion']:9s} {sc['transition']:5s} {Path(sc.get('image') or sc.get('clip')).name}"
               f"{'  (reframe)' if sc['reframe'] else ''}")
@@ -329,7 +345,8 @@ def build(spec_path: Path, *, out_root: Path, work_root: Path, hf_dir: Path, htm
     sfx = work / f"{rid}_sfx.wav"
     bowls = [0.0, tl["card_start"]] if spec["audio"].get("ambience") == "bowl" else []
     A.sfx_track(sfx, tl["duration"], whooshes=tl["whooshes"], bowls=bowls, seed=sfx_seed(rid))
-    info = A.mix_with_gap_target(gaps=[tuple(g) for g in tl["gaps"]], whooshes=tl["whooshes"], voice=voice,
+    info = A.mix_with_gap_target(gaps=[tuple(g) for g in tl["gaps"]], whooshes=tl["whooshes"],
+                                 spans=[tuple(s) for s in tl["spans"]], voice=voice,
                                  voice_delay=VOICE_DELAY, duration=tl["duration"], music=music, sfx=sfx, out_wav=mixed)
     A.mux(silent, mixed, mp4)
     gates, metrics = run_qa(spec, tl, mp4)
