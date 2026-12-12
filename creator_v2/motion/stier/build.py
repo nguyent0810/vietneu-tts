@@ -881,7 +881,7 @@ def plan(spec: dict, lines: list[dict], dur: float) -> list[dict]:
     if long_sub:
         raise SystemExit("dòng phụ dài quá 52 ký tự (rút gọn hoặc đưa vào mô tả): " + "; ".join(long_sub))
     bad_pre = [f"cảnh {i}: prefix {r['prefix']!r}" for i, r in enumerate(sc)
-               if r["type"] == "counter" and any(ch.isdigit() or ch in ("<>≈~" if spec.get("theme") in ("mim", "ck") else "<") for ch in str(r.get("prefix") or "")) and r.get("from", 0) != r["to"]]   # "<": "< 9 GIÂY" giữa chừng là sai chiều; ">"/"≈": "> 1.478 QUYẾT ĐỊNH" giữa chừng (retro 15/10)
+               if r["type"] == "counter" and any(ch.isdigit() or ch in ("<>≈~" if spec.get("theme") in ("mim", "ck", "gridcard") else "<") for ch in str(r.get("prefix") or "")) and r.get("from", 0) != r["to"]]   # "<": "< 9 GIÂY" giữa chừng là sai chiều; ">"/"≈": "> 1.478 QUYẾT ĐỊNH" giữa chừng (retro 15/10)
     if bad_pre:
         raise SystemExit("counter có chữ số trong prefix: số trung gian sẽ đọc như dữ kiện thật (dùng kinetic/cards3d): " + "; ".join(bad_pre))
     # Cảnh chart cần khối CSS ".ch*" của theme (theme-ck.css, theme-mim.css). Theme chưa có khối ấy -> cột và chữ dồn lên
@@ -890,7 +890,7 @@ def plan(spec: dict, lines: list[dict], dur: float) -> list[dict]:
         css = HF / "assets" / "engine" / f"theme-{spec.get('theme')}.css"
         if not (css.exists() and ".chbar" in css.read_text(encoding="utf-8")):
             raise SystemExit(f"cảnh chart: theme {spec.get('theme')!r} chưa có CSS biểu đồ (.chbar) trong {css.name}")
-    if spec.get("theme") in ("mim", "ck", "bud") and spec.get("mix"):
+    if spec.get("theme") in ("mim", "ck", "bud", "gridcard") and spec.get("mix"):
         bad = mix_lint(sc)
         if bad:
             raise SystemExit("phối cảnh chưa đạt (luật mix 12/10/2026): " + "; ".join(bad))
@@ -900,7 +900,7 @@ def plan(spec: dict, lines: list[dict], dur: float) -> list[dict]:
             raise SystemExit("bố cục/hướng chuyển động chưa đạt (BUD v2): " + "; ".join(bad))
         for w in bad:
             print(f"  ! WARNING bố cục: {w}", flush=True)
-    if spec.get("theme") in ("mim", "ck", "bud") and spec.get("hold_open", True) and sc and sc[0]["type"] == "kinetic":
+    if spec.get("theme") in ("mim", "ck", "bud", "gridcard") and spec.get("hold_open", True) and sc and sc[0]["type"] == "kinetic":
         for q in sc[0]["items"]:
             if q["at"] < 0.3 and not q.get("fx"):
                 q["fx"] = "hold"

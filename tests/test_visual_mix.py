@@ -35,7 +35,7 @@ def test_visual_mix_styles_are_separate_reuse_identities_but_not_new_files():
     metrics = VM.measure([_scene(image="./a.jpg") for _ in range(4)] +
                          [_scene(image="a.jpg", style="woodcut") for _ in range(4)] +
                          [_scene(image="a.jpg", style="papercut")])
-    assert metrics["max_repeat"] == 4
+    assert metrics["max_repeat"] == len(VM.FULLSCREEN_TEXT_KINDS)
     assert metrics["unique_images"] == 1
     assert not any("ảnh tĩnh" in msg for _, msg in VM.issues(metrics, is_new=True, is_long=True))
 
@@ -254,3 +254,10 @@ def test_parallax_counts_in_video_share():
     metrics = VM.measure(HBR.visual_mix_scenes(row, _segments(3)))
     assert metrics["parallax_count"] == 2 and metrics["clip_count"] == 0 and metrics["pano_count"] == 0
     assert metrics["video_share"] == pytest.approx(2 / 3)
+
+
+def test_visual_mix_glass_counts_as_fullscreen_text():
+    assert "glass" in VM.FULLSCREEN_TEXT_KINDS
+    metrics = VM.measure([_scene("glass", 10), _scene("glass", 10, "bed.jpg"), _scene("map", 80)])
+    assert metrics["text_seconds"] == 20
+    assert metrics["text_share"] == .2
