@@ -87,7 +87,9 @@ class UploadInDoubt(YouTubeUploadError):
 #    (200/201 = video đã tạo xong, nhận id; 308 = upload tiếp từ offset) thay vì upload lại thành video thứ hai.
 #  - đếm theo GIỜ UPLOAD (không phải giờ lên sóng): đăng dồn video riêng tư hẹn giờ cũng bị coi là dồn.
 UPLOAD_LOG = Path(__file__).resolve().parent / "output" / "upload_log.json"
-GUARDED = {"phat_giao.json": 24, "phong_thuy.json": 24}
+# Trần số upload/24 giờ: None = không chặn (PO 12/12/2026 bỏ trần; chống trùng nhờ sổ + khung đã có video).
+# Đặt số nguyên dương để bật lại trần cho kênh đó.
+GUARDED = {"phat_giao.json": None, "phong_thuy.json": None}
 
 
 def _guard_key(credentials_path) -> str | None:
@@ -112,10 +114,15 @@ def _entry_id(key: str, video_path: Path, size: int) -> str:
 
 def pacing_hold_until(key: str, log: dict, now: datetime | None = None) -> datetime | None:
     """Mốc được upload tiếp nếu kênh đã đủ trần trong 24 giờ qua, không thì None."""
+    cap = GUARDED.get(key)
+    if cap is None:
+        return None
+    if isinstance(cap, bool) or not isinstance(cap, int) or cap <= 0:
+        raise ValueError(f"GUARDED[{key!r}] phải là số nguyên dương hoặc None, nhận {cap!r}")
     now = now or datetime.now(timezone.utc)
     ts = sorted(datetime.fromisoformat(e["ts"]) for e in log.values()
                 if e["key"] == key and now - datetime.fromisoformat(e["ts"]) < timedelta(hours=24))
-    return ts[-GUARDED[key]] + timedelta(hours=24) if len(ts) >= GUARDED[key] else None
+    return ts[-cap] + timedelta(hours=24) if len(ts) >= cap else None
 
 
 def _query_session(upload_url: str, total_size: int) -> tuple[str, object]:

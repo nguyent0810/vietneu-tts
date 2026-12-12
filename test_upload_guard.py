@@ -1,4 +1,4 @@
-"""Sổ upload BUD/FS: giữ chỗ trước byte đầu, hỏi lại phiên khi đứt, trần 24 upload/24 giờ, CL không đổi."""
+"""Sổ upload BUD/FS: giữ chỗ trước byte đầu, hỏi lại phiên khi đứt, trần upload/24 giờ mặc định tắt (bật lại bằng GUARDED), CL không đổi."""
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -45,7 +45,23 @@ def test_dead_session_needs_human(env):
     assert U.forget(vid) == 1
 
 
-def test_pacing_cap_24_per_24h_by_upload_time():
+def test_no_cap_by_default():
+    now = datetime(2026, 10, 5, 12, tzinfo=timezone.utc)
+    log = {f"phat_giao.json|/v{i}|1": {"key": "phat_giao.json", "ts": (now - timedelta(minutes=i)).isoformat()}
+           for i in range(60)}
+    assert U.pacing_hold_until("phat_giao.json", log, now) is None
+    assert U.pacing_hold_until("phong_thuy.json", log, now) is None
+
+
+@pytest.mark.parametrize("bad", [0, -1, True, "24"])
+def test_bad_cap_rejected(monkeypatch, bad):
+    monkeypatch.setitem(U.GUARDED, "phat_giao.json", bad)
+    with pytest.raises(ValueError):
+        U.pacing_hold_until("phat_giao.json", {}, datetime(2026, 10, 5, tzinfo=timezone.utc))
+
+
+def test_pacing_cap_24_per_24h_by_upload_time(monkeypatch):
+    monkeypatch.setitem(U.GUARDED, "phat_giao.json", 24)
     now = datetime(2026, 10, 5, 12, tzinfo=timezone.utc)
     log = {f"phat_giao.json|/v{i}|1": {"key": "phat_giao.json", "ts": (now - timedelta(hours=1, minutes=i)).isoformat()}
            for i in range(24)}

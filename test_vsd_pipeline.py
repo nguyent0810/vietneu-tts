@@ -68,6 +68,7 @@ def test_render_success_runs_qa(monkeypatch):
 
 
 def test_rolling_limit_duplicate_and_upload_dry_run(monkeypatch):
+    monkeypatch.setattr(p, "MAX_UPLOADS_24H", 24)   # mặc định không trần (12/12); bật lại thì vẫn chặn
     now = datetime.now(timezone.utc)
     p._atomic_json(p.LEDGER, [{"id": f"old{i}", "uploaded_at": (now - timedelta(hours=1)).isoformat()} for i in range(24)])
     put("rendered", item())
@@ -150,6 +151,7 @@ def test_stale_rendering_lease_recovery_and_attempt_cap(monkeypatch):
 
 
 def test_remote_uploads_count_toward_daily_cap(monkeypatch):
+    monkeypatch.setattr(p, "MAX_UPLOADS_24H", 24)
     monkeypatch.setenv("VSD_CREDS", "/fake/not-read.json")
     now = datetime.now(timezone.utc).isoformat()
     put("rendered", item())

@@ -23,7 +23,7 @@ LOG = BASE / "logs" / "vsd_pipeline.jsonl"
 LEDGER = BASE / "uploaded.json"
 PREDICTIONS = ROOT / "output" / "cl_staging" / "ops" / "predictions.jsonl"   # cổng dự đoán #672, khoá = id mục hàng đợi
 JOBS = ROOT / "hyperframes_short" / "jobs"   # = studio.JOBS: nơi studio ghi qa.json
-MAX_UPLOADS_24H = 24
+MAX_UPLOADS_24H: int | None = None   # PO 12/12/2026 bỏ trần; đặt số nguyên dương để bật lại
 MIN_LEAD = timedelta(minutes=20)
 DEFAULT_SLOTS = ("05:00", "12:00")
 EXIT_OK, EXIT_EMPTY, EXIT_ITEM_FAIL = 0, 10, 20
@@ -513,7 +513,7 @@ def _next_upload_locked(dry_run: bool = False, use_coverage: bool = True, no_pre
                 log_event("upload", item_id, "deferred", f"channel lister failed: {exc}")
                 transition(path, "rendered")
                 return EXIT_DEFERRED
-        if _combined_recent_count(ledger, remote_rows, now) >= MAX_UPLOADS_24H:
+        if MAX_UPLOADS_24H is not None and _combined_recent_count(ledger, remote_rows, now) >= MAX_UPLOADS_24H:
             raise RuntimeError("rolling 24-hour upload limit reached")
         occupied = set()
         if use_coverage and creds and not dry_run:
