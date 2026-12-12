@@ -45,6 +45,9 @@ def convert(md):
         if quote:
             pairs = quote_sentences(pairs)
         for sent, pd in pairs:
+            if sent.strip() == '‖' and out:      # `[/PD] ‖`: dấu ngắt dính vào cuối câu trước, không đứng riêng
+                out[-1] = out[-1].rstrip('\n') + ' ‖\n'
+                continue
             out.append(sent + (' {pd}' if pd else '') + '\n')
 
     for raw in lines:
