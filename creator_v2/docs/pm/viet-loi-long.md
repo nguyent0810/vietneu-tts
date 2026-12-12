@@ -1,0 +1,29 @@
+# Viết lời Long: đứng trên cương vị người sáng tạo (MIM, CK, CL)
+
+Chủ kênh đã nói nhiều lần rằng người viết lời phải đứng ở vị trí một nhà sáng tạo, không phải người đi qua checklist. Lời Long MS-13 bị chê là "giọng máy, không truyền cảm" vì người viết nhận một lời giao nhồi luật, tên cổng và số liệu, rồi đọc tài liệu kỹ thuật trước khi viết, nên viết để qua kiểm tra. Từ 12/12/2026, lời giao cho người viết chỉ còn câu chuyện, chất liệu và một giọng mẫu. Mọi cổng vẫn chạy, nhưng chạy sau, trên bản đã viết xong. Bản cũ của các luật viết lời nằm ở [archive/luat-viet-loi-cu-2026-12.md](archive/luat-viet-loi-cu-2026-12.md), không còn áp dụng cho người viết.
+
+## Ba lượt
+
+Lượt một là gói dữ kiện: người nghiên cứu gom `factcheck.md` và hồ sơ truyện, mỗi dữ kiện có nhãn nguồn, làm xong trước khi ai viết chữ nào. Lượt hai là viết: agy Gemini viết văn xuôi liền mạch, hai đến ba bản, rồi chọn một bản; người viết chỉ kể lại từ gói, không tự lo chuyện dữ kiện đúng sai, vì việc đó đã xong ở lượt một. Lượt ba là biên tập nhẹ của Lead: chỉ sửa dữ kiện sai, câu làm TTS hụt hơi, tên đọc sai; không cắt chất kể.
+
+## Mẫu lời giao cho người viết
+
+Lời giao chia thành các khối, mỗi khối nói một việc.
+
+Khối CHỈ DẪN cho biết kênh nào, câu chuyện nào, người nghe là ai, và điều muốn họ mang theo sau khi nghe. Khối này không bao giờ được đọc thành lời. Khối CHI TIẾT ĐƯỢC DÙNG liệt kê dữ kiện lấy từ gói, người viết kể lại bằng lời của mình, không chép nguyên. Câu bắt buộc phải có (một lời trích thật, một tên, một con số phải nguyên vẹn) ghi riêng, kèm chữ "được diễn đạt lại" khi cho phép đổi cách nói. Khối GIỌNG MẪU trỏ tới file của kênh trong [giong-mau/](giong-mau/) (`MIM.md`, `CK.md`, `CL.md`): đọc để học nhịp và cách gọi người nghe, không chép câu.
+
+Cuối lời giao có vài dòng "kể cho tai", là cách viết chứ không phải cổng. Chi tiết cụ thể thay cho tính từ. Câu để người nghe tự hiểu hay hơn câu giải thích hộ. Sau một câu trừu tượng thì cho một câu cảnh. Gặp một con số thì nói nó nghĩa gì với người nghe. Ngoài những dòng này, lời giao không có số chữ, số phút, ngưỡng lint hay tên cổng QA.
+
+Người viết làm ở một thư mục riêng chỉ chứa câu chuyện, chất liệu và giọng mẫu. Họ không đọc `CLAUDE.md` hay `AGENTS.md` trước khi viết.
+
+## Duyệt và soát
+
+Lead đọc to bản viết như một người nghe, trước mọi việc khác; nghe có hay không là câu hỏi đầu tiên. Máy chỉ chặn lỗi cứng: sai số liệu so với `factcheck.md`, câu mà TTS không đọc nổi. Lint, `floor.py` và các cổng khác chạy sau trên bản đã viết, và kết quả của chúng không được đẩy ngược vào lời giao để người viết sửa theo checklist.
+
+## Giới hạn cứng
+
+Chỉ còn mấy điều sau. Không bịa lời, cảm xúc hay chuyện của người còn sống. Không bịa lời trích thật; thoại phỏng dựng cho người đã mất từ lâu thì được, có nhãn PHỎNG DỰNG trên hình (đánh `{pd}` cuối câu). Không tả máu me chi tiết. Nội dung có hình hay giọng tổng hợp thì khai khi đăng. Phần còn lại là phán đoán của người sáng tạo.
+
+## Định dạng cho TTS
+
+Người viết ra `prose.md`: văn xuôi, mỗi chương mở bằng dòng `## CH00 · Tên chương`. Chỗ phỏng dựng bọc trong `[PD]…[/PD]`. Lời trích thật đặt trên một dòng riêng bắt đầu bằng `»`, kèm nhãn [TRÍCH DỊCH] hoặc [DIỄN Ý]. Chỗ cần nghỉ lâu thì thêm `‖` ở cuối câu. Rồi chạy `python scripts/prose_to_script.py prose.md script.md`: script chỉ tách ở cuối câu, không đổi chữ. Viết và đọc thử CH00 và CH01 trước (`python scripts/tts_sample.py <topic> script.md CH00 CH01`), Lead nghe duyệt rồi mới viết các chương còn lại. Độ dài do câu chuyện quyết định; chỉ `floor.py` còn giữ sàn tối thiểu, và việc đó thuộc khâu máy soát.

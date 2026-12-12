@@ -33,22 +33,11 @@ Bản v3 của Short `cl-bao-s2-loi-cam`, dựa trên dữ kiện trong spec; đ
 
 Dùng [phiếu tám mục và vòng sửa](../../../docs/script/audio-script.md#7-viết--tự-chấm--sửa), không tạo trường vùng hay điểm sàn. Khi dùng tên/biệt danh/vai phim phải có dòng factcheck riêng (lỗi cũ: nhầm Lưu Dung với Hòa Thân). Đo thử ghép cùng chủ đề/khuôn/tuổi phát; giữ đối chứng, so AVP và xem tiếp sau7 ngày, ghi nhiễu; không suy nhân quả từ một cặp.
 
-## 13. Mạch kể Long (từ review của chủ kênh, Mata Hari ch03, 11/11/2026)
+## 13. Mạch kể Long
 
-Các ví dụ gợi ý cho Long V2; quyền phỏng dựng mới trong hồ sơ V2 đè gợi ý cũ khi mâu thuẫn. Ví dụ lấy từ review của chủ kênh, không phải dữ kiện đã kiểm. Khi dùng phải đối chiếu `factcheck.md` của bài.
-
-| # | Luật | Trước (lỗi) | Sau (gợi ý) |
-|---|---|---|---|
-| 1 | **Gộp dữ kiện thành một chặng đời.** Không tách nơi ở, năm sinh, tên con thành từng câu ngang nhau như đọc hồ sơ. Kết đoạn bằng một điểm đọng lấy từ chính dữ kiện. | Bà sống ở Java. Sau đó ở Sumatra. Năm 1897 sinh Norman-John. Năm 1898 sinh Louise Jeanne. | Theo chồng sang Đông Ấn Hà Lan, vùng đất ngày nay là Indonesia, bà sống ở Java, rồi Sumatra. Hai người có hai con: Norman-John, sinh năm 1897, và Louise Jeanne, sinh năm 1898. Bà trở thành mẹ khi còn rất trẻ. |
-| 2 | **Nói giới hạn của nguồn một lần**, ngay cạnh nhận định cần giới hạn. Không dừng câu chuyện để bình về phương pháp. | “Ta chỉ có thể nói…”, “phải nói chậm hơn…”, “người kể thường có lý do để kể…” | Nhưng cuộc hôn nhân ấy không êm đềm. Qua lời kể của bà và một số người quen, MacLeod hiện lên là người hay uống rượu, dễ nổi giận. Đó là những lời kể còn lại; chúng chưa đủ để tái hiện trọn vẹn cuộc sống bên trong gia đình. |
-| 3 | **Mạch kể đi tới.** Bối cảnh, địa lý cần thiết thì đặt trước; phần không tạo diễn biến thì bỏ. Câu gợi không khí không gánh thêm kết luận lịch sử. | (Kể xong chuyện gia đình mới quay lại giải thích Java ở phía nam, Sumatra ở phía tây; câu “một thế giới hoàn toàn khác” nối ngay sang nguồn gốc nghệ danh.) | Đưa địa lý lên câu mở của đoạn. Giữ câu không khí nếu mốc tuổi đúng, nhưng tách khỏi mọi kết luận cần nguồn. |
-| 4 | **Mất mát lớn có khoảng lặng bằng một dữ kiện cụ thể** (ví dụ tuổi, sau khi xác minh) **trước** khi bàn nguyên nhân hay tranh cãi. Không thêm “nỗi đau xé lòng”, không tưởng tượng cảnh khóc. | (Cái chết của đứa con được kể như đối chiếu các tài liệu về nguyên nhân.) | Năm 1899, Norman-John qua đời. Cậu bé mới hai tuổi. Một số tài liệu cho rằng cả hai đứa trẻ đã bị đầu độc và chỉ Louise Jeanne sống sót. Tuy nhiên, nguyên nhân cái chết của Norman-John vẫn còn tranh cãi. |
-| 5 | **Giữ trình tự thời gian.** Kết cục xa (hàng chục năm sau) để đúng chỗ của nó. Hai nguồn trông như đối lập có thể cùng đúng: kiểm trước khi kể như hai phiên bản. | “Bà được quyền nuôi con” rồi “người chồng đưa cô bé đi”, kể như hai bản đối lập; chen tin con gái mất năm 1919 vào đoạn bà sắp đi Paris. | Bà được trao quyền nuôi con gái. Nhưng trên thực tế, cô bé vẫn ở với cha. (Chưa xác minh được thì viết hẹp: “Những tài liệu còn lại chưa thống nhất về việc ai trực tiếp nuôi Louise Jeanne sau cuộc chia tay.”) |
-| 6 | **Không kể hộ động cơ người thật.** Kết tiết chế; sức kéo đến từ một câu hỏi tự nhiên, không từ lời bình lạnh. | “Không còn chồng, không còn con trai, và không có nghề.” “Ánh nhìn… có thể bán.” | Cuộc hôn nhân đổ vỡ. Con trai đã mất. Ở tuổi hai mươi lăm, bà phải tìm một cách kiếm sống. Điểm đến tiếp theo là Paris. (Câu hỏi người nghe tự đặt: bà sẽ sống bằng cách nào?) |
+Sáu luật mạch kể và bảng ví dụ cũ đã chuyển vào kho lưu trữ (`docs/pm/archive/luat-viet-loi-cu-2026-12.md`), không còn áp dụng cho người viết; cách viết hiện hành ở [viet-loi-long.md](viet-loi-long.md). Lint cảnh báo trong `motion/long/script_lines.py` vẫn chạy sau khi viết, chỉ cảnh báo.
 
 **Bước review câu chuyện (bắt buộc với Long mới, từ 11/11/2026).** Sau cổng kiểm dữ kiện và trước khi Lead duyệt kịch bản, chạy `python scripts/long_story_review.py <topic>`. Script gửi từng chương kèm `factcheck.md` cho model thứ hai, dùng nguyên văn prompt `docs/pm/prompts/long-story-review.md`. Kết quả nằm ở `data/long/<topic>/story_review/chNN.md`. Người viết hoặc Lead áp bản viết lại. Chi tiết bị đánh dấu "cần xác minh" phải đối chiếu `factcheck.md` trước khi vào lời đọc.
-
-**Lint cảnh báo** (`motion/long/script_lines.py`, chỉ cảnh báo, theo §12): `RAO_NGUON` (luật 2), `NHIP_DEU` (luật 1), `NHAY_MOC` (luật 5), `META_NGUOI_KE` (luật 2 và 6).
 
 
 ### GH-337: giữ chân Long mới
@@ -89,7 +78,7 @@ Mục 5 `plan.md` phải có ít nhất một phương án theo mẫu này. Khô
 
 ## 14. Cách viết lời Long — nguồn chuẩn
 
-Quyền kể/phỏng dựng, giới hạn người còn sống, nhãn và routing Sonnet/Gemini được chuyển nguyên quyết định PO15–16/11 sang [hồ sơ V2](../../../docs/script/profiles/v2-narrative.md). Phần câu trọn, nguồn và vòng tự sửa theo [lõi §2–7](../../../docs/script/audio-script.md#2-hợp-đồng-giao-lời). Không biến gợi ý §13 thành cổng.
+Cách viết lời Long theo [viet-loi-long.md](viet-loi-long.md). Giới hạn cứng (người còn sống, lời trích thật, nhãn PHỎNG DỰNG) nằm ở đó và ở [hồ sơ V2](../../../docs/script/profiles/v2-narrative.md); phần câu trọn, nguồn theo [lõi §2–7](../../../docs/script/audio-script.md#2-hợp-đồng-giao-lời).
 
 ## 15. Hình phỏng tác nhân vật (chủ kênh 17/11/2026, cả MIM, CK, CL)
 
@@ -105,6 +94,8 @@ Chủ kênh: "cho phép phỏng tác hình ảnh nhân vật rõ mặt dựa the
 
 
 ## 16. Kể theo góc người xem, không cần nhân vật hư cấu (chủ kênh 06/12/2026)
+
+> Mục này là góc kể và phạm vi đề tài. Cách viết lời (văn xuôi, giọng mẫu, ví dụ câu mở chỉ để tham khảo, không để chép) theo [viet-loi-long.md](viet-loi-long.md); các điều cấm nội dung ở đây vẫn giữ.
 
 **Quyết định:** từ 06/12/2026, video MỚI của MIM, CK, CL **không dùng nhân vật hư cấu** (chị Hạnh, anh Khang...). Người xem chính là nhân vật. Video đã đăng hoặc đã hẹn giờ giữ nguyên, không sửa. Mọi chỗ khác trong repo nói về nhân vật hư cấu, nhân vật giả định xuyên suốt, nhãn "NHÂN VẬT HƯ CẤU", câu thú nhận hư cấu ở cuối bài, hồ sơ nhân vật để vẽ mặt, **chỉ áp dụng video đã làm trước 06/12**. Ví dụ tiền hoặc số tự đặt vẫn phải ghi rõ là ví dụ (nhãn VÍ DỤ GIẢ ĐỊNH trên thẻ số), nhưng không gắn vào một người có tên.
 
