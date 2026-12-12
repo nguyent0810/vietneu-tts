@@ -56,3 +56,8 @@ def test_shared_vietnamese_splitter():
     text = 'Có 1.800 người ở TP.HCM. Có hoa, lá, v.v. trên bàn... rồi đèn tắt. “Đi thôi!”'
     assert prose.split_sentences(text) == [
         'Có 1.800 người ở TP.HCM.', 'Có hoa, lá, v.v. trên bàn... rồi đèn tắt.', '“Đi thôi!”']
+
+
+def test_pause_mark_after_pd_close_stays_on_sentence_line():
+    source = '## CH00 · T\n\n[PD]Một câu.[/PD] ‖\n\n[PD]Hai câu.[/PD]‖\n'
+    assert prose.convert(source) == '## CH00 · T\n\nMột câu. {pd} ‖\n\nHai câu. {pd} ‖\n'
