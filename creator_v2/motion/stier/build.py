@@ -606,6 +606,8 @@ def fetch_img(file: str, dst: Path, mode: str = "pd") -> dict:
                 ii = info()
                 # upload.wikimedia.org chặn tải bản gốc (429) -> luôn xin ảnh thu nhỏ CỠ CHUẨN, nhỏ hơn bản gốc
                 W = next((w for w in (1920, 1280, 960, 500, 330) if w < ii["width"]), None)
+                if W is None and (file.lower().endswith(".svg") or str(ii.get("url", "")).lower().endswith(".svg")):
+                    W = 1280  # SVG nhỏ: bản gốc không đọc được bằng PIL -> luôn xin PNG thu nhỏ (Commons vẽ lại ở mọi cỡ)
                 if W:
                     ii = info(W)
                 em = ii.get("extmetadata", {})
