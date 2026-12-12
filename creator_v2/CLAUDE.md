@@ -15,6 +15,8 @@ Code này chuyển từ repo `Youtube_Creator_V2` sang ngày 03/11/2026 (issue #
 
 ## Quy trình một Long (đủ cả 8 bước, không bước nào tự bỏ)
 
+Lệnh chính xác từ cảnh đến hẹn giờ, bẫy đã gặp và mẫu brief cho agent: skill `.claude/skills/creator-long/SKILL.md` (kiến thức tra cứu, không thêm luật).
+
 > Bước 1 (chọn đề): đọc thêm báo cáo intel chung của 6 kênh — `docs/intel/latest/<cl|mim|ck>.md` và `docs/intel/agent/<kênh>.md` (khi có) ở gốc repo (cách đọc: `docs/ops/intel.md`).
 
 1. **Chọn đề tài**: viết `data/long/<topic>/plan.md` (vì sao đề tài này, cold open, các vòng lặp mở). Trước khi gửi plan cho chủ kênh, chạy `python scripts/plan_sources.py <topic> --write`; plan chỉ do model mạnh viết (không giao Gemini Flash), số ảnh đếm bằng API Commons (#291). Chờ chủ kênh duyệt.
