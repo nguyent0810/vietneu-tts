@@ -180,3 +180,36 @@ def test_check_gate_missing_clip_names_the_clip(tmp_path, monkeypatch):
     comp.write_text(TPL.format(tl=MOVE, js="", extra='<video src="assets/clips/pexels-999.mp4"></video>'), encoding="utf-8")
     with pytest.raises(SystemExit, match="pexels-999.mp4"):
         B.check_gate("syn", comp, [{"t0": 0, "t1": 8, "type": "kinetic"}], od, strict=True, runtime_only=True)
+
+
+# --- #734: gridcard chạy cùng luật với mim: mix lint, hold khung 0, ký hiệu trước số của counter ---
+def _plan_theme(theme, scenes, monkeypatch, **extra):
+    row = {"lines": ["Một câu đầu tiên.", "Câu thứ hai ở đây.", "Câu cuối cùng."], "theme": theme,
+           "scenes": scenes, **extra}
+    lines, dur = B.estimated_word_lines(row["lines"])
+    monkeypatch.setattr(B.themes, "theme", lambda _: {"pools": {}})
+    monkeypatch.setattr(B, "assign_beats", lambda *a, **kw: None)
+    return B.plan(row, lines, dur)
+
+
+def _kin(at=0):
+    return {"type": "kinetic", "at": at, "items": [{"text": "MỞ", "at": 0.1}]}
+
+
+@pytest.mark.parametrize("theme", ["mim", "gridcard"])
+def test_theme_hold_open_frame0(theme, monkeypatch):
+    sc = _plan_theme(theme, [_kin(0), _kin(1), _kin(2)], monkeypatch)
+    assert sc[0]["items"][0]["fx"] == "hold"
+
+
+@pytest.mark.parametrize("theme", ["mim", "gridcard"])
+def test_theme_mix_lint_blocks_text_only(theme, monkeypatch):
+    with pytest.raises(SystemExit, match="phối cảnh chưa đạt"):
+        _plan_theme(theme, [_kin(0), _kin(1), _kin(2)], monkeypatch, mix=True)
+
+
+@pytest.mark.parametrize("theme", ["mim", "gridcard"])
+def test_theme_counter_symbol_prefix_blocked(theme, monkeypatch):
+    ctr = {"type": "counter", "at": 1, "prefix": "≈", "from": 0, "to": 5}
+    with pytest.raises(SystemExit, match="counter có chữ số trong prefix"):
+        _plan_theme(theme, [_kin(0), ctr, _kin(2)], monkeypatch)

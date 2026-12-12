@@ -77,7 +77,7 @@ def test_visual_mix_tracks_stock_by_duration_and_prints_shares():
 def test_visual_mix_fullscreen_text_beds_do_not_evade_budget():
     metrics = VM.measure([_scene(k, 10, "bed.jpg") for k in VM.FULLSCREEN_TEXT_KINDS])
     assert metrics["text_share"] == 1
-    assert metrics["max_repeat"] == 4
+    assert metrics["max_repeat"] == len(VM.FULLSCREEN_TEXT_KINDS)
 
 
 def test_visual_mix_no_images_density_is_warning_only_and_empty_is_safe():
@@ -254,3 +254,10 @@ def test_parallax_counts_in_video_share():
     metrics = VM.measure(HBR.visual_mix_scenes(row, _segments(3)))
     assert metrics["parallax_count"] == 2 and metrics["clip_count"] == 0 and metrics["pano_count"] == 0
     assert metrics["video_share"] == pytest.approx(2 / 3)
+
+
+def test_visual_mix_glass_counts_as_fullscreen_text():
+    assert "glass" in VM.FULLSCREEN_TEXT_KINDS
+    metrics = VM.measure([_scene("glass", 10), _scene("glass", 10, "bed.jpg"), _scene("map", 80)])
+    assert metrics["text_seconds"] == 20
+    assert metrics["text_share"] == .2

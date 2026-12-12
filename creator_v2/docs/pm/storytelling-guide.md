@@ -163,7 +163,7 @@ Hồ sơ kênh: [CK](../../../docs/script/profiles/ck.md), [MIM](../../../docs/s
 
 ## Ngân sách chữ & lặp ảnh (076, 18/11/2026)
 
-`floor.py` dùng `tools/visual_mix.py` chung 5 kênh, đo theo **giây**, in bảng phân bố và số cảnh ở bước `html`. Long mới theo danh sách legacy `_legacy_topics.json` hiện có (#275): chữ >12% cảnh báo, >15% lỗi; `spec.text_budget_reason` có nội dung hạ lỗi chữ thành cảnh báo. Chữ gồm kinetic/slam/quote/question kể cả có ảnh/clip nền và date/counter **nền trống**; chữ khoá overlay trên cảnh ảnh/clip không tính. Thẻ chương, bảng tra, ledger và đồ hoạ dữ liệu không tính. MAX_KINETIC 38% và tỷ lệ nền trống cũ chỉ giữ cho legacy; các cổng khác giữ nguyên.
+`floor.py` dùng `tools/visual_mix.py` chung 5 kênh, đo theo **giây**, in bảng phân bố và số cảnh ở bước `html`. Long mới theo danh sách legacy `_legacy_topics.json` hiện có (#275): chữ >12% cảnh báo, >15% lỗi; `spec.text_budget_reason` có nội dung hạ lỗi chữ thành cảnh báo. Chữ gồm kinetic/slam/quote/question/glass kể cả có ảnh/clip nền và date/counter **nền trống**; chữ khoá overlay trên cảnh ảnh/clip không tính. Thẻ chương, bảng tra, ledger và đồ hoạ dữ liệu không tính. MAX_KINETIC 38% và tỷ lệ nền trống cũ chỉ giữ cho legacy; các cổng khác giữ nguyên.
 
 Một file ảnh tĩnh >4 lượt cảnh báo, >6 lỗi; đổi crop/camera/layout vẫn là cùng ảnh, đổi style #258 là danh tính lặp khác. Số file ảnh khác nhau <4/phút chỉ cảnh báo; style không tăng số file gốc. Long cũ và Short chỉ in số của cổng mới. Ưu tiên TTS và neo chữ đã align; thiếu TTS thì in rõ ước 215 tiếng/phút + khoảng nghỉ `line_pause` (.32/.45/.6s hoặc `p`) và TAIL .9s/chương của runner; thiếu align thì nội suy neo chữ và ghi rõ. Không thêm trần độ dài cảnh, không đổi cổng 120s đầu.
 
