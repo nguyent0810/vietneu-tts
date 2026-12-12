@@ -1,6 +1,6 @@
 # Sổ tay đạo diễn hình ảnh (Long và Short, CL / MIM / CK)
 
-> Trạng thái: **tài liệu học và phán đoán**, viết 12/12/2026 theo định hướng của chủ kênh: không thêm hạn mức làm video rập khuôn; đạo diễn phải hiểu sâu rồi quyết theo từng nội dung, hợp lý, có nghệ thuật, đặt người xem lên trước. File này **không phải luật**, không cổng nào đọc nó, không đặt trần hay sàn nào. Mọi con số trong đây là số đo từ video của ta hoặc trích nguồn ngoài, dùng để hiểu chứ không để tuân theo. Luật và cổng đang hiệu lực vẫn là `CLAUDE.md`, `AGENTS.md`, `floor.py`, `visual_mix` và `storytelling-guide.md`. Phần "Lượt đạo diễn" ở mục 7 là đề xuất cắm vào bước 3a của `2026-12-11-quy-trinh-render-v4-de-xuat.md`; chưa áp dụng cho tới khi chủ kênh duyệt (mục 6 của file v4).
+> Trạng thái: **tài liệu học và phán đoán**, viết 12/12/2026 theo định hướng của chủ kênh: không thêm hạn mức làm video rập khuôn; đạo diễn phải hiểu sâu rồi quyết theo từng nội dung, hợp lý, có nghệ thuật, đặt người xem lên trước. File này **không phải luật**, không cổng nào đọc nó, không đặt trần hay sàn nào. Mọi con số trong đây là số đo từ video của ta hoặc trích nguồn ngoài, dùng để hiểu chứ không để tuân theo. Luật và cổng đang hiệu lực vẫn là `CLAUDE.md`, `AGENTS.md`, `floor.py`, `visual_mix` và `storytelling-guide.md`. Phần "Lượt đạo diễn" ở mục 7 cắm vào bước 3a của `2026-12-11-quy-trinh-render-v4-de-xuat.md`. Chủ kênh đã duyệt (#734, quyết định 6) đưa lượt đạo diễn vào quy trình Long chính thức, vẫn là phán đoán, không có hạn mức; `CLAUDE.md` đã có một dòng về nó.
 
 Cách đọc: mục 1 là nghề (lấy từ ngoài), mục 2 là đồ nghề của ta, mục 3 là bằng chứng về người xem của ta (và độ yếu của nó), mục 4 là các nguyên lý rút ra, mục 5 là ví dụ mổ xẻ từ chính video của ta, mục 6 là bộ câu hỏi theo cảnh, mục 7 là thủ tục một lượt đạo diễn, mục 8 là chỗ ta chưa biết.
 
@@ -261,7 +261,7 @@ Dùng như một người dựng phim tự hỏi mình, không như danh sách �
 
 ---
 
-## 7. Lượt đạo diễn (đề xuất cho bước 3a, chưa áp dụng)
+## 7. Lượt đạo diễn (bước 3a, đã duyệt đưa vào quy trình Long)
 
 Mục tiêu: giữa lúc kịch bản được Lead duyệt (bước 3) và lúc người viết cảnh bắt đầu (bước 4), có một người đọc **cả bài** và để lại **ghi chú đạo diễn cho từng chương**. Người viết cảnh áp dụng ghi chú; ghi chú là lời khuyên nghệ thuật có lý do, không phải danh sách hạn mức.
 
@@ -282,7 +282,7 @@ Mục tiêu: giữa lúc kịch bản được Lead duyệt (bước 3) và lúc
 4. **Viết ghi chú từng chương** (mẫu 7.3). Ghi **lý do** cho mỗi gợi ý quan trọng (vì cơ chế, vì cảm xúc, vì chuyển chương).
 5. **Đánh dấu khoảnh khắc đặc biệt**: chỉ nơi nào lời nói thật sự có cử chỉ hình ảnh (một vật thoát ra, đi vào nơi khác, đối chiếu, câu chốt cần yên). Không có thì không đánh dấu.
 6. **Rà soát đạo đức**: người còn sống, nạn nhân, bạo lực; nhãn PHỎNG DỰNG; điều gì có thể làm thân nhân tổn thương mà không cần thiết (N6).
-7. **Giao**: ghi chú vào `data/long/<topic>/director.md` (đề xuất tên file; chưa có cổng nào đọc). Người viết cảnh (Codex/agent, hoặc Lead) đọc và áp dụng, **được phản biện bằng lý do** nếu hình thật không hợp ý ghi chú; khi đó ghi lý do vào chính file ấy.
+7. **Giao**: ghi chú vào `data/long/<topic>/director.md` (chưa có cổng nào đọc). Người viết cảnh (Codex/agent, hoặc Lead) đọc và áp dụng, **được phản biện bằng lý do** nếu hình thật không hợp ý ghi chú; khi đó ghi lý do vào chính file ấy.
 8. **Sau khi có bản dựng**: đạo diễn (hoặc Lead) xem `qa_mac/grid.jpg` / `final_sheet.jpg` và đối chiếu với ghi chú; ghi một đoạn ngắn *điều gì đã thành, điều gì không* vào cuối `director.md`. Đây là đầu vào cho lần sau, không phải điểm số.
 
 ### 7.3 Mẫu ghi chú một chương
@@ -309,7 +309,7 @@ Hình đang thiếu: <chỗ nào> -> cách giải: <sơ đồ / bản đồ / �
 
 ### 7.4 Cắm vào đâu
 
-Bước **3a** của v4 (`2026-12-11-quy-trinh-render-v4-de-xuat.md`, bảng mục 1): sau bước 3 (kịch bản được duyệt) và 2a/2b (có ảnh), trước bước 4 (viết cảnh tay) và 4a (cắt PNG). Đầu ra của 3a là `director.md`; bước 4a cắt đúng các ảnh mà ghi chú nêu. Chưa có cổng, brief hay `CLAUDE.md` nào nói về file này; thêm một dòng vào mục "Quy trình một Long" là quyết định của chủ kênh (mục 6 của file v4). Với Short: cùng tinh thần, nhưng nhẹ hơn nhiều, một đoạn ghi chú cho hook 3 giây, cảnh bằng chứng, và nhịp cú chốt; bước 1 của quy trình Short.
+Bước **3a** của v4 (`2026-12-11-quy-trinh-render-v4-de-xuat.md`, bảng mục 1): sau bước 3 (kịch bản được duyệt) và 2a/2b (có ảnh), trước bước 4 (viết cảnh tay) và 4a (cắt PNG). Đầu ra của 3a là `director.md`; bước 4a cắt đúng các ảnh mà ghi chú nêu. `CLAUDE.md` mục "Quy trình một Long" đã có một dòng về lượt này (chủ kênh duyệt ở #734). Chưa có cổng tự động nào đọc `director.md`, và không nên có cổng đo hạn mức; đây là phán đoán. Với Short: cùng tinh thần, nhưng nhẹ hơn nhiều, một đoạn ghi chú cho hook 3 giây, cảnh bằng chứng, và nhịp cú chốt; bước 1 của quy trình Short.
 
 ---
 
