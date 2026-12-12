@@ -63,6 +63,7 @@ DEVICES = {
     "unit_grid":   dict(purpose="number", framing="grid", axis="Z", circle=0),
     "month_sheet": dict(purpose="time", framing="grid", axis="draw", circle=0),
     "thiep_cuoi":  dict(purpose="statement", framing="card-on-field", axis="static", circle=0),
+    "con_giap_card": dict(purpose="hook", framing="card-on-field", axis="static", circle=0),
 }
 STAMP_KEYS = ("stampAt", "sealAt", "strikeAt")
 LAND_KEYS = ("at", "litAt", "diffAt", "valueAt")
@@ -402,7 +403,7 @@ HOOK_VISUAL_TYPES = {
     "photo", "split", "counter", "hero", "doc", "evidence", "mug", "file", "crowd", "map",
     "chart", "cards3d", "board", "pan_tour", "cycle_draw", "wheel", "count_ring",
     "thiep_cuoi", "calendar", "month_sheet", "statue_cards", "ai_cards", "dustbeam",
-    "lightfield", "silence", "inkwash", "mudra_grid", "oai_nghi_table"
+    "lightfield", "silence", "inkwash", "mudra_grid", "oai_nghi_table", "con_giap_card"
 }
 HOOK_VISUAL_KEYS = ("img", "bg", "vid", "clip", "photo", "image")
 HOOK_TEXT_KEYS = (
