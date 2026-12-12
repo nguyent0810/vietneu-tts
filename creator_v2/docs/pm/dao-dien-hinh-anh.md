@@ -2,7 +2,7 @@
 
 > Trạng thái: **tài liệu học và phán đoán**, viết 12/12/2026 theo định hướng của chủ kênh: không thêm hạn mức làm video rập khuôn; đạo diễn phải hiểu sâu rồi quyết theo từng nội dung, hợp lý, có nghệ thuật, đặt người xem lên trước. File này **không phải luật**, không cổng nào đọc nó, không đặt trần hay sàn nào. Mọi con số trong đây là số đo từ video của ta hoặc trích nguồn ngoài, dùng để hiểu chứ không để tuân theo. Luật và cổng đang hiệu lực vẫn là `CLAUDE.md`, `AGENTS.md`, `floor.py`, `visual_mix` và `storytelling-guide.md`. Phần "Lượt đạo diễn" ở mục 7 cắm vào bước 3a của `2026-12-11-quy-trinh-render-v4-de-xuat.md`. Chủ kênh đã duyệt (#734, quyết định 6) đưa lượt đạo diễn vào quy trình Long chính thức, vẫn là phán đoán, không có hạn mức; `CLAUDE.md` đã có một dòng về nó.
 
-Cách đọc: mục 1 là nghề (lấy từ ngoài), mục 2 là đồ nghề của ta, mục 3 là bằng chứng về người xem của ta (và độ yếu của nó), mục 4 là các nguyên lý rút ra, mục 5 là ví dụ mổ xẻ từ chính video của ta, mục 6 là bộ câu hỏi theo cảnh, mục 7 là thủ tục một lượt đạo diễn, mục 8 là chỗ ta chưa biết.
+Cách đọc: mục 1 là nghề (lấy từ ngoài), mục 2 là đồ nghề của ta, mục 3 là bằng chứng về người xem của ta (và độ yếu của nó), mục 4 là các nguyên lý rút ra, mục 5 là ví dụ mổ xẻ từ chính video của ta, mục 6 là bộ câu hỏi theo cảnh, mục 7 là thủ tục một lượt đạo diễn, mục 8 là chỗ ta chưa biết, mục 9 là âm thanh và sự hài hoà (nhạc, im lặng, tiếng động, motif) với bản đồ đòn bẩy trong engine.
 
 ---
 
@@ -281,6 +281,7 @@ Mục tiêu: giữa lúc kịch bản được Lead duyệt (bước 3) và lúc
 3. **Chọn giọng hình cho video** (look, nhịp, chất liệu) theo chủ đề và giọng kể; kiểm tra `variety.py audit` để khỏi lặp video gần. `collage` và các cảnh mới chỉ khi chủ đề hợp (bảng 2.3).
 4. **Viết ghi chú từng chương** (mẫu 7.3). Ghi **lý do** cho mỗi gợi ý quan trọng (vì cơ chế, vì cảm xúc, vì chuyển chương).
 5. **Đánh dấu khoảnh khắc đặc biệt**: chỉ nơi nào lời nói thật sự có cử chỉ hình ảnh (một vật thoát ra, đi vào nơi khác, đối chiếu, câu chốt cần yên). Không có thì không đánh dấu.
+5b. **Đường âm thanh** (mục 9): gạch câu đẩy / giữ / nghỉ, vẽ đường căng theo chương, quyết điểm im, điểm đổi nhạc, motif; nhìn kho nhạc thật còn gì trước khi hứa một mood.
 6. **Rà soát đạo đức**: người còn sống, nạn nhân, bạo lực; nhãn PHỎNG DỰNG; điều gì có thể làm thân nhân tổn thương mà không cần thiết (N6).
 7. **Giao**: ghi chú vào `data/long/<topic>/director.md` (chưa có cổng nào đọc). Người viết cảnh (Codex/agent, hoặc Lead) đọc và áp dụng, **được phản biện bằng lý do** nếu hình thật không hợp ý ghi chú; khi đó ghi lý do vào chính file ấy.
 8. **Sau khi có bản dựng**: đạo diễn (hoặc Lead) xem `qa_mac/grid.jpg` / `final_sheet.jpg` và đối chiếu với ghi chú; ghi một đoạn ngắn *điều gì đã thành, điều gì không* vào cuối `director.md`. Đây là đầu vào cho lần sau, không phải điểm số.
@@ -305,7 +306,25 @@ Chữ không nên chép lại lời: <chỗ nào>
 
 Cẩn thận: <người còn sống, nạn nhân, nhãn, chi tiết đổi nghĩa>
 Hình đang thiếu: <chỗ nào> -> cách giải: <sơ đồ / bản đồ / ảnh tượng trưng / thêm nguồn>
+
+Đường cảm xúc của chương (căng 1-5 theo câu): <vd: 2 (câu 0-8) -> 4 (9-13) -> 1 (14, giọng một mình) -> 3>
+Nhạc: <vào ở câu N, mood/bài, mức; đổi ở câu M vì <cảm xúc đổi gì>; ra ở câu K>
+Im lặng (nhạc rút, giọng một mình): <câu nào, vì sao; có tiếng thật của nơi chốn thay nhạc không>
+Tiếng/SFX: <điểm chạm cần giữ; điểm nên bỏ; tiếng thật của nơi chốn (ambience: loại, câu từ-đến)>
+Motif: <hình hoặc nhạc lặp lại ở đâu, mỗi lần quay về mang nghĩa gì khác>
+Nghe trên điện thoại: <đoạn nào dễ mất lời / mất bass>
 ```
+
+Và ở **đầu** `director.md` (một lần cho cả video), ngoài chọn look:
+
+```
+Đường âm thanh cả video: <đường căng theo chương, vd 3-2-4-4-5-2-4-3-4-3-1>
+Motif nhạc / hình: <là gì, lặp ở đâu>
+Kho nhạc thật còn gì cho mood cần dùng: <số bài, bài đề cử và vì sao; chưa nghe thì ghi "chọn theo số đo">
+Điểm im lớn nhất của video: <chương/câu>
+```
+
+(Mục 9 giải thích từng ô; mọi ô là phán đoán, được bỏ trống nếu không cần.)
 
 ### 7.4 Cắm vào đâu
 
@@ -321,6 +340,121 @@ Bước **3a** của v4 (`2026-12-11-quy-trinh-render-v4-de-xuat.md`, bảng m�
 4. **Cái người xem kênh ta thật sự thích**: bình luận, tua lại, đoạn có spike. Ta có ít dữ liệu.
 5. **Nguồn ngoài chưa đọc**: kênh khám phá (LEMMiNO) và phim tài liệu tội phạm cụ thể qua khung hình; lý thuyết dựng ngoài Murch; nghiên cứu độ chú ý thật với video giải thích.
 6. **Liệu "cảnh có chữ lớn" thật sự gây rời đi hay chỉ ở cạnh nó.** Hiện không biết.
+7. **Âm thanh**: đường giữ chân theo giây quanh chỗ nhạc rút hoặc đổi (nếu người xem rời hoặc quay lại tại chỗ im, ta chưa biết). Ta chưa có bản nghe so nhạc catalog với `bgm_source: score` trên cùng một đề tài, và chưa có số về người xem nghe qua loa nào.
+
+---
+
+---
+
+## 9. Âm thanh và sự hài hoà
+
+> Cũng như các mục trước: đây là tài liệu học và phán đoán, không phải luật, không cổng nào đọc nó. Số trong mục này là số đo từ code và kho nhạc của ta ngày 12/12/2026 hoặc trích nguồn ngoài (mức tin cậy ghi từng chỗ). Mục 9.7 liệt kê cái engine chưa có; đó là đề xuất, chưa phải việc đã duyệt.
+
+Một Long của ta là một giọng người đọc 30 phút, đặt trên hình và âm thanh khác. Giọng là phần "kể"; mọi thứ còn lại (nhạc, im lặng, tiếng động, không khí của nơi chốn) là phần "cảm". Việc của đạo diễn là làm cho hai phần ấy chạy thành **một đường cảm xúc**, thay vì mỗi lớp tự chạy một nhịp. Dưới đây là điều đã đọc, rồi ánh xạ vào đồ nghề của ta.
+
+### 9.1 Giọng là tiếng "mã hoá", nhạc là tiếng "thể hiện" (Murch)
+
+Walter Murch xếp mọi âm thanh trên một dải: ở một đầu là tiếng **mã hoá** (encoded), điển hình là lời nói, mà não phải giải mã mới hiểu; ở đầu kia là tiếng **thể hiện** (embodied), điển hình là nhạc, đi thẳng vào cảm giác; hiệu ứng nằm giữa (một tiếng chuông cửa vẫn là mã: "có người đến"). Ông cũng nói tiếng thể hiện dễ đặt lên khắp không gian hơn tiếng mã hoá. (Mức tin cậy: trích lại từ phỏng vấn Web of Stories do công cụ tìm kiếm tóm tắt; không đọc nguyên văn.) Ông còn có bài "Dense Clarity - Clear Density" (Transom Review): độ phức tạp của đường tiếng không tỉ lệ thẳng với độ đông của thứ nghe ra ("đơn giản mà phức tạp, phức tạp mà đơn giản"). Ý "người nghe chỉ theo kịp khoảng hai ba lớp tách biệt cùng lúc" là điều tôi nhớ từ bài gốc, chưa kiểm lại nguyên văn.
+
+Với ta, điều này dịch thành ba phán đoán:
+- Giọng đã chiếm hết kênh "mã hoá". Nhạc **không nên nói lại điều lời đã nói**; việc của nhạc là cái lời không viết ra được (sức nặng, nỗi sợ chậm, thương tiếc). Khi nhạc và lời cùng đòi người nghe giải mã, người nghe mất lời.
+- Lớp thứ ba (tiếng động, không khí) chỉ nên vào khi giọng thưa. Một đoạn đang đọc số liệu dày không phải chỗ cho hai lớp nữa.
+- Nhạc càng "thể hiện" thì càng cần rõ chỗ vào và chỗ ra (9.3). Nhạc chạy suốt 30 phút không đổi là nhạc không còn nói gì: nó thành tiếng ồn dễ chịu.
+
+**Worldizing.** Murch phát biểu việc "làm cho âm thanh nghe như tồn tại trong không gian thật", ví dụ phát nhạc qua loa trong một phòng thật rồi thu lại và trộn với bản sạch, để người xem nghe nhạc "như nhân vật nghe nó"; ông ví hiệu quả với độ sâu trường ảnh của tiếng. (Nguồn: OpenCulture, tóm tắt Murch; mức tin cậy vừa.) Ta không có phòng để thu, nhưng cùng ý ấy có hai dạng rẻ hơn: **không khí tổng hợp** (`spec.ambience`: mưa, gió, sông, chợ, hang...) đặt rất thấp dưới giọng để nơi trên hình "có tiếng"; và nhạc ở mức đủ thấp để nghe như từ phòng bên chứ không đứng trước giọng. Một đạo diễn nên hỏi: nơi này, lúc này, có tiếng gì thật? Nếu người xem sẽ không nhận ra tiếng ấy mà chỉ thấy cảnh "đầy" hơn, nó đã đúng mức.
+
+### 9.2 Im lặng là một lựa chọn có tương phản, không phải khoảng trống
+
+Hướng dẫn của IDA (documentary.org) coi im lặng và tiếng "futz" (tiếng lọc như qua điện thoại, loa rẻ) là hai công cụ mạnh nhất, vì tai phản ứng theo **so sánh**: đoạn nhẹ làm đoạn nặng dội hơn, tiếng hẹp dải làm nhạc sau nó nghe rộng hơn. Hướng dẫn ấy cũng khuyên vẽ "hồ sơ âm thanh" từng đoạn, luân phiên ồn, lặng, giai điệu, mong manh, mạnh, để cả chương trình có nhịp có chủ ý. Với nhạc: ở bài phân tích điểm phim tài liệu (DocumentaryTube), điểm vào và điểm ra của một khúc đều là lựa chọn: bắt đầu ở nhát cắt, dưới một chữ hay sau một hơi thở mỗi kiểu đóng khung cảnh một cách khác; ra đột ngột lộ ra giọng và tiếng phòng; và nên nghe **tiếng đầu tiên không nhạc** ngay sau khi khúc dừng. Bớt một lớp (bản dày rút còn một nhạc cụ, một nhịp rơi mất) cũng quan trọng ngang thêm lớp; và gần-như-im lặng cho lời khai nặng hơn.
+
+Ánh xạ vào cách ta kể:
+- **Cắt nhạc TRƯỚC câu nặng, không đè lên nó.** Câu đó đứng một mình thì người xem nghe thấy nó hai lần: một lần bằng tai, một lần bằng sự vắng mặt của nhạc. Ví dụ rõ nhất trong lời của ta: khoảnh khắc nhà nước chịu thua, một con số tử vong, một bản án chung thân, một câu "tôi không biết".
+- **Giọng một mình cũng là giọng thành thật.** Đoạn người kể nói rõ mình không biết, hoặc nêu cái lệch giữa các nguồn, nghe đáng tin hơn khi không có nhạc dẫn đường cảm xúc. Đó cũng là điều hướng dẫn Tribeca nói về sự tiết chế: nhạc không nên chỉ tay vào nhân vật hay đẩy người xem tới một phán xét (nofilmschool, buổi Dolby masterclass).
+- **Im lặng cần chỗ tương phản để có nghĩa.** Một chương im lặng đều đều không là im lặng; nó là chương không nhạc. Hãy để nhạc có mặt và rõ ràng ở cạnh đoạn im.
+- **Không dùng im lặng như công thức.** Nếu mọi chương đều rút nhạc ở "câu số liệu thứ ba", người nghe sẽ học được mẫu đó trong hai chương. Im lặng có hạn dùng, và hết hạn khi nó thành thói quen. Ghi lý do từng chỗ trong `director.md`.
+
+### 9.3 Nhạc: đặt chỗ vào, chỗ ra, chỗ đổi theo đường cảm xúc (spotting)
+
+Trong nghề, "spotting" là cuộc bàn giữa đạo diễn và nhạc sĩ: nhạc bắt đầu ở đâu, dừng ở đâu, và đang làm việc gì. Bài phỏng vấn nhạc sĩ phim tài liệu (Script) và bài Sherri Chung (nofilmschool) cùng nhấn: nhạc được lập kế hoạch như một mạch cảm xúc của cả phim, không rải từng cảnh. Buổi Tribeca còn khuyên **không cắt với nhạc tạm** vì nó cài sẵn cảm xúc sai vào đôi tai của cả nhóm. Với true crime, Variety nhắc nhạc nên có chỗ cho điều không chỉ rùng rợn hay thương hại, và người làm cần tránh khai thác nỗi đau thật (mức tin cậy: bài báo, không phải nghiên cứu).
+
+Với ta, mỗi video có sẵn một "bản đồ" nhạc: kịch bản. Gợi ý đọc:
+1. Đánh dấu **ba loại câu** trong lời: câu *đẩy* (sự kiện, tiến), câu *giữ* (con số, lời khai, người mất), câu *nghỉ* (người kể bình luận, nối chương). Nhạc thường nên dày ở câu đẩy, mỏng hoặc vắng ở câu giữ, và quay lại ở câu nghỉ.
+2. Chọn **mood theo việc của chương**, không theo chủ đề chung của video. Một video về băng đảng không có nghĩa mọi chương cần nhạc "đen"; chương nói về người dân đi chợ có thể cần nhạc nhẹ hơn các chương nói về nhát súng, và độ tương phản đó làm các chương căng nghe căng hơn.
+3. Đổi nhạc **ở chỗ cảm xúc đổi**, ưu tiên thẻ chương (khi đó `build_long` còn nâng nhạc lên, bảng ở 9.7) và các bước ngoặt trong chương. Đổi bài chỉ vì "đã 60 giây" là một lỗi nhỏ nhưng lộ.
+4. Mỗi **ô nhạc có một việc** ghi được bằng một câu ("căng chậm", "bình thường vờ yên", "sau cú sốc"). Nếu không ghi được, ô đó không cần.
+5. Nhạc tiết kiệm là nhạc tốt dưới giọng: IDA khuyên giữ nhạc thưa và thử tắt nhạc khi nghe lại để xem nó có thêm gì không.
+
+### 9.4 Ducking và trộn trên điện thoại
+
+Quy tắc chung của mọi nguồn: lời ở trên cùng, nhạc dưới, hiệu ứng dưới nhạc; nhạc tự lùi khi có giọng (ducking), nhưng chỉnh sai thì nghe "thở/bơm" (pumping). Các blog đo âm đề nghị nhạc nền nhỏ hơn giọng khoảng 18 đến 24 dB trong lúc có lời (nguồn yếu, chỉ để tham khảo); số của ta nằm trong khoảng ấy: `MUSIC_UNDER_VOICE_DB = 16`, mở đầu thêm 3 dB, kèm `sidechaincompress` ratio 4, threshold 0,05, attack 40 ms, release 600 ms, và cổng `check_mix_level` buộc nhạc nhỏ hơn giọng từ 12 đến 21 dB (chủ kênh 25/11/2026 vì nhạc mở quá to). Thành phẩm được `loudnorm` về −14 LUFS và giới hạn đỉnh −1,5 dBTP (ngưỡng YouTube phổ biến; nguồn blog thống nhất).
+
+Người xem phần lớn nghe qua loa điện thoại hoặc laptop gộp mono, loa không phát được dưới khoảng 100 Hz, và giọng sống ở dải 1 đến 4 kHz. Hệ quả cho đạo diễn:
+- Nhạc có nội dung quan trọng ở **bass** thì mất trên điện thoại; nhạc có nội dung ở **1 đến 4 kHz** thì cạnh tranh với giọng. Cái đáng giữ là tiếng nền ấm 150 đến 800 Hz (trọng tâm phổ thấp), và đó cũng là thứ `motion/bgm/score.py` ép khi tự sinh nhạc (lọc dải 1 đến 4 kHz thưa).
+- Một đoạn nghe được rõ lời trên studio có thể vẫn không rõ trên điện thoại. Việc kiểm cuối là nghe qua loa điện thoại, không chỉ tai nghe.
+- `gain` của từng ô trong `chNN.json` **chỉ hạ được** nhạc (hệ số tối đa 1, mốc 0,12): `gain 0,10` hạ khoảng 1,6 dB, `gain 0,06` hạ khoảng 6 dB. Mức "chuẩn" nằm sẵn; đạo diễn không "tăng" nhạc ở một đoạn mà chỉ rút nó xuống hoặc ra.
+
+### 9.5 Tiếng động là dấu câu, không phải trang trí
+
+Hướng dẫn IDA: cú "shock cut" (tiếng đột ngột lớn) làm nhịp và làm chuyển cảnh; tiếng nền không rõ nguồn thì cho thấy nguồn trong cảnh dựng; tiếng thực, kể cả foley bằng bàn ủi hơi nước làm sóng, được dùng khi chúng phục vụ chân thực. Murch cũng nhấn rằng độ dày trong phần trộn là chuyện chọn, không chuyện chồng chất.
+
+Trong nhà: `motion/long/sfx_long.py` tự phát tiếng theo cảnh (whoosh khi đổi cảnh, màn trập khi ảnh, thud khi chữ đập, tick dòng hồ sơ, boom thẻ chương, cú slam), mức rất thấp ("video 30 phút mà cảnh nào cũng đập thì tai mỏi", chính lời docstring). Hai phán đoán:
+- Tiếng nên **đi theo cử chỉ trên hình** (một thứ rơi, một thứ lật, một con số hiện); khi hình không có cử chỉ, tiếng chỉ làm ồn. Cái hay thường là **bỏ bớt**.
+- `sfx_source: ytal | mix` (tiếng thật từ thư viện YouTube Audio Library theo từ khoá trong lời) khớp từ khoá, không khớp cảm xúc. Với đề tài có nạn nhân (tiếng súng khi lời nói "súng", tiếng còi khi nói "cảnh sát"), nó dễ thành kịch hoá rẻ. Chỉ bật khi từng chỗ đã được nghĩ, không bật cả video; và chưa thấy thư viện này có đủ file trên máy.
+
+### 9.6 Motif: một ý lặp lại và đổi nghĩa mỗi lần quay về
+
+Bài DocumentaryTube nhắc: trong phim tài liệu, "sợi chỉ nối" có thể là ý, nơi chốn, thời kỳ hay lập luận chứ không nhất thiết là nhân vật; và một chủ đề quay lại sau khi hoàn cảnh đã đổi có thể ghi nhận sự đổi ấy, tạo mỉa mai, hoặc giữ mạch. Mẹo: tìm ý nhỏ nhất lặp lại được (một đường nét, một nhịp, một màu nhạc cụ), mô tả bằng lời, rồi ghi mỗi lần nó quay lại thì cái gì đã đổi.
+
+Của ta có hai dạng motif:
+- **Motif hình**: một hình, một cử chỉ, một kiểu chữ lặp theo chương (ví dụ chiếc ghim bản đồ của Sinaloa; các thẻ chương).
+- **Motif nhạc**: nhạc ở catalog thì chỉ có tính chất chung của một bài; để nhạc "lặp mà đổi nghĩa" ta chỉ có hai đường: (a) dùng cùng một file ở hai chỗ có chủ ý (mở và đóng, hoặc khi hình motif quay lại), với mức khác nhau; `variety.py audit` chỉ so **giữa các video** nên dùng một bài hai lần trong cùng video không vi phạm; (b) `spec.bgm_source: "score"` tự sinh nhạc theo kịch bản (một chủ đề cho cả video, nói trọn ở cold open, khoảng 50% và kết; nhạc dâng 20 giây trước câu đỉnh, rút gần im quanh câu đỉnh, riser/stinger tối đa một lần mỗi 90 giây). Phương án (b) có sẵn và đã dùng ở vài video MIM/CK/CL nhưng chưa có bản so nghe với catalog trên cùng một đề tài.
+- Điều cần tránh: dùng một bài nhạc làm "chữ ký" xuyên **nhiều video**. Chính sách Spam của YouTube nêu đích danh ví dụ lặp lại cùng nhạc nền (`motion/variety.py` đã ghi). Motif chỉ được sống trong một video.
+
+### 9.7 Bản đồ đồ nghề âm thanh của ta, và cái còn thiếu
+
+| Đòn bẩy | Nằm ở đâu | Làm gì | Ghi chú |
+|---|---|---|---|
+| Ô nhạc theo chương | `chNN.json` `bgm`: dict (cả chương) hoặc list ô `{mood\|file, at, gain, start, end, fin, fout}` | `start`/`end` neo theo câu (số nguyên = đầu câu, `[i,null,0,độ lệch]`, hoặc từ trong câu) | **Khoảng trống giữa hai ô = nhạc im.** Không có trường "im" riêng |
+| Chọn bài theo mood | `variety.resolve_bgm` + `bgm_picks.json` | Chọn cả bộ để Jaccard thấp với 3 video gần nhất cùng kênh (≤ 0,35), mỗi bài tối đa 5 lần dài hạn | Ô có `file` tường minh **không được tự chép** vào `output/long/<t>/bgm/`; chép tay hoặc đi qua `bgm_picks.json` |
+| Mức nhạc | `gain` mỗi ô | Chỉ hạ (≤ 0,12), hiệu chuẩn tự động theo giọng | Cổng `check_mix_level` chặn nhạc quá nhỏ (> 21 dB dưới giọng) hoặc quá to (< 12 dB) |
+| Cảnh `question` | `scenes[].type: question` | Nhạc hạ về 0,12 (khoảng −18 dB) trong cảnh | Là "im lặng" duy nhất có sẵn theo cảnh |
+| Cảnh `slam` | `scenes[].type: slam` | Nhạc hạ quanh `at` từ −1,0 đến +0,4 giây (`spec.slamDrop`) | |
+| Thẻ chương | `scenes[].type: chapter` | `music_lift`: nhạc thoát khỏi nén theo giọng, nổi lên trong thẻ | Chỗ tự nhiên cho nhạc đổi |
+| Mở đầu | `ch00` | Nhạc thấp hơn 3 dB (`OPEN_EXTRA_DB`) | |
+| Không khí | `spec.ambience`: `{chapter, from, to, kind, gain_db}`; kind: rain, wind, forest, river, temple_bell_far, market, night_insects, fire, cave, none | Tổng hợp, dưới giọng 15 dB trở lên; ưu tiên câu > chương > cả video | CL tự có mặc định theo từ khoá "mưa", "gió", "côn trùng" nếu spec không khai |
+| Nhạc tự sinh | `spec.bgm_source: gen \| score` | Nhạc theo mood hoặc theo kịch bản (motif, cường độ, stinger) | Chưa có số so sánh hiệu quả với catalog |
+| Tiếng động | `sfx_long.build`, `spec.sfx_source` | Theo loại cảnh; tuỳ chọn tiếng thật theo từ khoá | Không có tắt theo chương hay theo cảnh |
+| Kiểm kỹ thuật | `audio_lint.py`, `check_mix_level`, loudnorm | Cạnh nối, clip, đỉnh thật, buzz giọng | Không có kiểm "đường cảm xúc" |
+
+**Cái còn thiếu (đề xuất, chưa phải việc đã duyệt):**
+1. **Không có cách khai "im lặng" trực tiếp.** Muốn im ở câu 10 đến 14 phải tách ô nhạc làm hai và chọn hai `file`. Nếu muốn nhạc **tiếp tục** sau đoạn im thì phải chép tay file và đặt `at` thích hợp. Một trường `hold`/`rest` theo câu (nhạc rút xuống, hoặc tắt hẳn rồi quay lại cùng bài) sẽ đơn giản hơn và ít bị đổi bài chỉ vì cần im.
+2. **Chưa có đường âm lượng nhạc theo thời gian trong báo cáo QA.** `music_level.json` chỉ ghi mức trung bình trong lúc có cả giọng và nhạc, nên một chương im nửa đoạn vẫn "đạt". Một tờ `audio_sheet` (lòng nhạc, giọng, tiếng động theo giây, đánh dấu cảnh) giúp đạo diễn nhìn đường cảm xúc như nhìn sheet ảnh.
+3. **Kho nhạc CL mỏng ở đúng chỗ cần tương phản.** Ngày 12/12 đối với kênh CL, bài chưa nằm trong cửa sổ tránh trùng và dưới trần 5 lần: mood `dark` 6, `tense` 4, `mystery` 2, `calm` 1, `warm` 0, `curious` 0; còn `sad` 27 và `quiet` 25. Chương tối nếu cần nhiều bài khác nhau sẽ sớm cạn, và `resolve_bgm` sẽ lặng lẽ rơi sang mood lân cận với dòng cảnh báo. Cần thêm bài (đúng giấy phép) hoặc dùng `gen`/`score`.
+4. **Chưa có nghe thử.** Tôi chọn nhạc bằng số đo (mức, độ dao động, trọng tâm phổ) vì không nghe được; mọi lựa chọn bài trong `director.md` là giả thuyết cần một lần nghe của người.
+5. **Tiếng động theo loại cảnh, không theo cảm xúc.** Mỗi `photo` có màn trập, mỗi thẻ chương có boom; không có mức "yên" tắt nhóm tiếng ở một đoạn. Một cờ `sfx: quiet` theo cảnh hoặc theo chương sẽ cho đạo diễn nút để bỏ bớt.
+6. **Motif nhạc chỉ có ở `score`.** Catalog không có khái niệm "bài này là chủ đề, quay lại ở cảnh X".
+7. **Không có cảnh "tờ im lặng"** (một khung tối hoặc ảnh tĩnh có đồng hồ im lặng trên nhạc và tiếng) để làm điểm nhấn thuần âm thanh.
+
+### 9.8 Cách làm ở bước 3a: đường âm thanh
+
+Khi viết `director.md` (mục 7), thêm cho cả video một đoạn "Đường âm thanh", và cho từng chương một khối ngắn (mẫu ở 7.3). Thứ tự gợi ý:
+1. Đọc lại kịch bản và gạch **câu đẩy / câu giữ / câu nghỉ** (9.3). Ghi chỗ nào lời tự nó đã nặng (đừng thêm nhạc), chỗ nào lời trung tính mà hình/nhạc phải gánh.
+2. Vẽ **đường căng (1 đến 5) theo chương** cho cả video; kiểm không có hai chương liền cùng mức và cùng kiểu.
+3. Quyết **điểm im** (9.2) và **điểm đổi nhạc** (9.3) từng chương, kèm lý do. Ít mà rõ tốt hơn nhiều mà đều.
+4. Chọn **motif** (9.6) và nơi nó quay lại.
+5. Nhìn kho nhạc thật còn gì (mục 9.7 #3) trước khi hứa một mood; cần bài ngoài kho thì ghi rõ để người quyết.
+6. Sau khi dựng: nghe **qua điện thoại**, ghi vào cuối `director.md` điều đã thành và điều không.
+
+### 9.9 Câu hỏi âm thanh cho từng chỗ
+
+1. Câu này, nếu bỏ nhạc, có hay hơn không? Nếu có, bỏ.
+2. Nhạc đang nói điều gì mà lời chưa nói? Nếu "không gì", nó là nền, không phải bản nhạc; vẫn được, nhưng nên thấp và thưa.
+3. Ngay trước chỗ nặng nhất của chương, nhạc đang ở đâu?
+4. Nhạc đổi ở đây vì cảm xúc đổi hay vì đã đến lúc đổi?
+5. Có tiếng thật nào (nơi chốn) làm người xem tin vào cảnh? Nó có cần nhạc cùng lúc không?
+6. Tiếng động này đi theo cử chỉ nào trên hình?
+7. Điều gì lặp lại (hình, nhạc) và mỗi lần quay về nó mang nghĩa gì khác?
+8. Trên loa điện thoại nghe có còn lời không?
 
 ---
 
@@ -333,6 +467,8 @@ Nghề (ngoài):
 - Study Breaks, [Johnny Harris: Mapping History](https://studybreaks.com/college/johnny-harris-mapping-history); Nieman Lab, [Explanatory video](https://www.niemanlab.org/explanatory-video).
 - IDA, [documentary.org](https://documentary.org/node/35085) (dựng lại và nạn nhân); [State News, đạo đức true crime](https://statenews.com/article/2024/10/what-are-the-ethics-to-true-crime-documentaries-portrayals).
 - YouTube Help, [Measure key moments for audience retention](https://support.google.com/youtube/answer/9314415).
+
+- Âm thanh (mục 9): StudioBinder và NoFilmSchool về Murch (đã ở trên); OpenCulture, [How Walter Murch revolutionized the sound of modern cinema](https://www.openculture.com/2020/02/how-walter-murch-revolutionized-the-sound-of-modern-cinema.html) (worldizing); Murch, "Dense Clarity - Clear Density", Transom Review, qua [Designing Sound](https://designingsound.org/2009/10/15/walter-murch-special-womb-tone-and-dense-clarityclear-density/) (chỉ đọc phần mở đầu; ý về số lớp nhớ từ bài gốc); Web of Stories, Murch về tiếng mã hoá và thể hiện ([play/56543](https://webofstories.com/play/56543), qua tóm tắt tìm kiếm); IDA, [Heard any good docs lately? The secrets of sound design, part 1](https://documentary.org/feature/heard-any-good-docs-latelythe-secrets-sound-design-part-1); NoFilmSchool, [Documentary filmmakers talk sound design (Dolby masterclass, Tribeca)](https://nofilmschool.com/2018/04/documentary-filmmakers-talk-sound-design-during-dolby-masterclass-tribeca); DocumentaryTube, [How to listen to a documentary score](https://www.documentarytube.com/blog/how-to-listen-to-a-documentary-score-themes-texture-and-emotional-cues/); NoFilmSchool, [Sherri Chung](https://nofilmschool.com/sherri-chung-interview); Variety, [scores of Adolescence và Monsters](https://variety.com/2025/tv/focus/scores-adolescence-monsters-lyle-and-erik-menendez-story-1236417474). Số mức nhạc dưới giọng và -14 LUFS: các blog âm thanh (Sweetwater, HackerNoon, vidpros), nguồn yếu, chỉ để tham khảo. Các trang đọc qua công cụ tóm tắt, kiểm nguyên văn trước khi trích công khai.
 
 Trong nhà: `docs/pm/storytelling-guide.md` (§13–16), `docs/pm/retention-audit-2026-11.md`, `docs/pm/2026-11-17-chuan-hinh-anh-5-kenh.md`, `docs/pm/2026-12-11-quy-trinh-render-v4-de-xuat.md`, `docs/pm/youtube-mastery/05–07`, `motion/long/README.md`, `motion/long/RETENTION.md`, `motion/stier/README.md`, `motion/variety.py`; issue #328, #329, #330, #334; `output/ops/` (bảng điểm 09/12, sổ dự đoán); các tờ khung `output/long/<topic>/qa_mac/grid.jpg`.
 
