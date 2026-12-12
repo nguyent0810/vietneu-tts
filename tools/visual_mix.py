@@ -24,10 +24,10 @@ MIN_VIDEO_SHARE = 0.10
 VIDEO_FLOOR_MIN_SECONDS = 600
 SECONDS_PER_VIDEO_SCENE = 180
 TEXT_KINDS = frozenset({"kinetic", "slam", "quote", "question", "date", "counter",
-                        "word", "ask", "chữ khoá", "list"})
+                        "word", "ask", "chữ khoá", "list", "glass"})
 # These are full-screen text treatments even with decorative photo/video beds.
 # An actual keyword overlay on a photo must arrive as a media kind instead.
-FULLSCREEN_TEXT_KINDS = frozenset({"kinetic", "slam", "quote", "question"})
+FULLSCREEN_TEXT_KINDS = frozenset({"kinetic", "slam", "quote", "question", "glass"})
 
 
 def media_motion_kind(spec, *, video_ext=VIDEO_EXT) -> str | None:
