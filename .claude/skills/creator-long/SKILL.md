@@ -6,6 +6,7 @@ description: "Làm Long cho CL / MIM / CK từ kịch bản đã duyệt đến 
 # Long CL / MIM / CK: từ kịch bản duyệt đến hẹn giờ
 
 Đây là kiến thức tra cứu, không phải luật mới. Luật và cổng nằm ở `creator_v2/CLAUDE.md`; skill `long-video` lo BUD/FS.
+Lời Long (trước bước 1): `creator_v2/docs/pm/viet-loi-long.md`; mẫu brief dưới đây chỉ cho khâu cảnh, không phải brief người viết lời.
 Mọi lệnh chạy từ `creator_v2/`. `<t>` là tên topic (`data/long/<t>/`, `output/long/<t>/`).
 
 ## 1. Thứ tự lệnh
