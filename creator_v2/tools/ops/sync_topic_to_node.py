@@ -63,8 +63,10 @@ def _match(name: str, pats) -> bool:
 
 def ssh(host: str, cmd: str, **kw):
     kw.setdefault("timeout", 600)
+    if "input" not in kw:  # subprocess.run cấm đưa cả stdin lẫn input
+        kw.setdefault("stdin", subprocess.DEVNULL)
     return subprocess.run(["ssh", *SSH_OPTS, host, cmd], capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", stdin=subprocess.DEVNULL, **kw)
+                          errors="replace", **kw)
 
 
 def remote_hashes(host: str, rels: list[str]) -> dict[str, str]:
