@@ -14,7 +14,8 @@ Khuôn cũ có nhiều luật: khối "KỂ CHO TAI", giọng mẫu, chỉ dẫn
 4. `{DU_KIEN}`: dán thẳng dữ kiện, xoá tên file và tên ticket, vì Gemini web không đọc được file.
 5. Long dài: `{DAN_HOI}` là dàn hồi **gợi ý** do Lead dựng, mỗi hồi 3–4 dòng. Gemini được phép đổi thứ tự, gộp hoặc thêm hồi.
 6. Gửi bằng `creator_v2/scripts/gemini_chat.py ask <prompt> --out <file>`. Long dài thì dùng thêm `--chat <link>` cho các lượt viết tiếp.
-7. Biên tập theo `bien_tap.md`: **chỉ sửa thông tin cần chính xác**, không cắt xén. Độ dài theo chất liệu, không khoá cứng.
+7. agy hết lượt (và Gemini web cũng hết): Sonnet viết dự phòng bằng `tools/long/sonnet_v3.py` với đúng prompt này, xem `sonnet_du_phong.md`.
+8. Biên tập theo `bien_tap.md`: **chỉ sửa thông tin cần chính xác**, không cắt xén. Độ dài theo chất liệu, không khoá cứng.
 
 ## Tinh thần
 - Ít luật. Khuôn chỉ giữ luật bắt buộc tối thiểu của kênh; luật an toàn kiểm ở khâu biên tập.
