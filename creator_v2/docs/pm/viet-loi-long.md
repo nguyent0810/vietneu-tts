@@ -4,7 +4,7 @@ Chủ kênh đã nói nhiều lần rằng người viết lời phải đứng 
 
 ## Ba lượt
 
-Lượt một là gói dữ kiện: người nghiên cứu gom `factcheck.md` và hồ sơ truyện, mỗi dữ kiện có nhãn nguồn, làm xong trước khi ai viết chữ nào. Lượt hai là viết: agy Gemini viết văn xuôi liền mạch, hai đến ba bản, rồi chọn một bản; người viết chỉ kể lại từ gói, không tự lo chuyện dữ kiện đúng sai, vì việc đó đã xong ở lượt một. Lượt ba là biên tập nhẹ của Lead: chỉ sửa dữ kiện sai, câu làm TTS hụt hơi, tên đọc sai; không cắt chất kể.
+Lượt một là gói dữ kiện: người nghiên cứu gom `factcheck.md` và hồ sơ truyện, mỗi dữ kiện có nhãn nguồn, làm xong trước khi ai viết chữ nào. Lượt hai là viết: agy Gemini viết văn xuôi liền mạch, hai đến ba bản, rồi chọn một bản; người viết chỉ kể lại từ gói, không tự lo chuyện dữ kiện đúng sai, vì việc đó đã xong ở lượt một. agy hết lượt thì Sonnet viết dự phòng bằng `tools/long/sonnet_v3.py` ở gốc repo. Script nhận prompt theo khuôn v3 Long vừa (`docs/prompts/long-v3/khuon_long_vua.md`), không nhận lời giao dạng CHỈ DẪN / CHI TIẾT ĐƯỢC DÙNG của mục dưới (kèm giọng mẫu, chạy ngoài repo, viết rồi tự đọc lại một lượt; cách làm và số đo ở [docs/prompts/long-v3/sonnet_du_phong.md](../../../docs/prompts/long-v3/sonnet_du_phong.md), chủ kênh duyệt 12/12/2026). Không giao Sonnet biên tập bản agy: thử 12/12 nó cắt 40% bài và mất câu khép. Lượt ba là biên tập nhẹ của Lead: chỉ sửa dữ kiện sai, câu làm TTS hụt hơi, tên đọc sai; không cắt chất kể.
 
 ## Mẫu lời giao cho người viết
 
