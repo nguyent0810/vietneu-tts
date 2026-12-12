@@ -1,0 +1,163 @@
+{
+ "id": "bv2_demo_voi",
+ "day": "2026-12-20",
+ "slot": "08:00",
+ "series": "bud",
+ "lane": "hoa_ra_la",
+ "style": "v2_scenes",
+ "batch_id": "bud_v2_demo",
+ "test_cell": "BV2_demo",
+ "hypothesis": "khuôn v2 (cảnh 3-4 s động, phụ đề 1-3 từ, thẻ A/B) tăng tỉ lệ ở lại so với 1 ảnh tĩnh",
+ "title": "Voi chúa bỏ đàn đi theo ai?",
+ "script": [
+  "Một **con voi chúa** bỏ cả đàn, chỉ để theo hầu một vị sư.",
+  "Nhiều người nghĩ, voi được cảm hoá bằng **phép lạ**.",
+  "Nhưng **kinh kể** khác.",
+  "Ở Kosambi, người kéo đến quá đông, Đức Phật thấy **mệt mỏi**.",
+  "Ngài lặng lẽ vào rừng, sống **một mình**.",
+  "Con voi chúa cũng chán cảnh chen chúc, tìm đến chỗ Ngài.",
+  "Bạn tin bên nào: **phép lạ**, hay hai kẻ cùng tìm **sự tĩnh lặng**?"
+ ],
+ "scenes": [
+  {
+   "image": "output/cl_staging/grokbot/bud001c_fix/grok/bud001c_01.jpg",
+   "at": 0,
+   "motion": "punch_in",
+   "focus": [
+    0.66,
+    0.5
+   ],
+   "label": "CHUYỆN LẠ"
+  },
+  {
+   "image": "output/cl_staging/grokbot/bud001c_fix/grok/bud001c_01.jpg",
+   "at": [
+    0,
+    9
+   ],
+   "motion": "pan_right",
+   "focus": [
+    0.3,
+    0.5
+   ]
+  },
+  {
+   "image": "output/cl_staging/grokbot/bud001c_fix/grok/bud001c_10.jpg",
+   "at": 1,
+   "motion": "push_in",
+   "focus": [
+    0.45,
+    0.45
+   ],
+   "label": "DÂN GIAN KỂ"
+  },
+  {
+   "image": "output/cl_staging/grokbot/bud001c_fix/grok/bud001c_07.jpg",
+   "at": 2,
+   "motion": "pull_out",
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "label": "KINH KỂ"
+  },
+  {
+   "image": "output/cl_staging/grokbot/bud001c_fix/grok/bud001c_05.jpg",
+   "at": 3,
+   "motion": "pan_left",
+   "focus": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "image": "output/cl_staging/grokbot/bud001c_fix/grok/bud001c_05.jpg",
+   "at": [
+    3,
+    7
+   ],
+   "motion": "push_in",
+   "focus": [
+    0.42,
+    0.4
+   ]
+  },
+  {
+   "image": "output/cl_staging/grokbot/bud001c_fix/grok/bud001c_07.jpg",
+   "at": 4,
+   "motion": "pan_right",
+   "focus": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "image": "output/cl_staging/grokbot/bud001c_fix/grok/bud001c_01.jpg",
+   "at": 5,
+   "motion": "push_in",
+   "focus": [
+    0.68,
+    0.5
+   ]
+  },
+  {
+   "image": "output/cl_staging/grokbot/bud001c_fix/grok/bud001c_10.jpg",
+   "at": {
+    "line": 5,
+    "cue": "tìm đến"
+   },
+   "motion": "pan_left",
+   "focus": [
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "image": "output/cl_staging/grokbot/bud001c_fix/grok/bud001c_01.jpg",
+   "at": 6,
+   "motion": "pull_out",
+   "focus": [
+    0.5,
+    0.5
+   ]
+  }
+ ],
+ "end_card": {
+  "question": "Bạn tin bên nào?",
+  "a": "Kinh kể: cùng tìm sự tĩnh lặng",
+  "b": "Dân gian: nhờ phép lạ",
+  "seconds": 2.6
+ },
+ "audio": {
+  "music": "bgm/white_lotus.mp3",
+  "ambience": "bowl",
+  "whoosh_every": 3
+ },
+ "packaging": {
+  "insight": "Kinh kể Đức Phật và một con voi chúa cùng rời chốn đông người ở Kosambi để tìm sự tĩnh lặng.",
+  "cta": "Bạn tin bên nào: phép lạ hay sự tĩnh lặng? Chọn A hoặc B ở bình luận nhé.",
+  "tags": [
+   "duc phat",
+   "voi chua",
+   "kosambi"
+  ],
+  "tags_vi": [
+   "Đức Phật",
+   "voi chúa",
+   "Kosambi"
+  ],
+  "hashtags": [
+   "#Shorts",
+   "#phậtpháp",
+   "#lờiphậtdạy"
+  ],
+  "source": "Kinh Phật Tự Thuyết (Udāna) 4.5, bản Bhikkhu Sujato (CC0): https://suttacentral.net/ud4.5/en/sujato",
+  "media_credits": [
+   {
+    "kind": "ai",
+    "credit": "Ảnh minh hoạ AI (ChatGPT / DALL-E 3), phong cách sơn dầu cổ điển"
+   }
+  ],
+  "ai_faces": true
+ }
+}
