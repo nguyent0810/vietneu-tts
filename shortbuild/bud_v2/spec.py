@@ -8,6 +8,20 @@ scenes (list cảnh: image hoặc clip + at), end_card (question, a, b), packagi
 Đường dẫn ảnh/clip/nhạc: tuyệt đối thì dùng nguyên; tương đối thì thử theo thư mục chứa spec trước, rồi theo GỐC REPO
 CỦA CODE ĐANG CHẠY (`shortbuild/bud_v2` nằm ở đâu thì gốc ở đó). Chạy từ một git worktree thì `output/...` và `bgm/...`
 (gitignore) không có trong worktree -> ghi đường dẫn tuyệt đối tới repo chính.
+
+Lớp vẽ đè (tuỳ chọn, mỗi cảnh): `scenes[i].overlays` = list nét vẽ tay hiện lên trên hình (dưới phụ đề):
+
+    {"type": "circle",  "at": 0.6, "box": [x, y, w, h]}            # vòng đỏ tự vẽ quanh hộp (hoặc "point": [x, y], "r": 0.12)
+    {"type": "strike",  "at": {"cue": "phép lạ"}, "from": [x, y], "to": [x, y]}   # gạch ngang (nét kẻ ra)
+    {"type": "arrow",   "at": 1.2, "from": [x, y], "to": [x, y]}    # mũi tên kẻ từ from tới to
+    {"type": "sticker", "at": {"line": 2, "word": 1}, "text": "Hoá ra…", "pos": [x, y], "tone": "red"}  # nhãn bật ra
+
+- Toạ độ chuẩn hoá theo KHUNG HÌNH 1080×1920 (0..1, gốc trên-trái), không theo ảnh (ảnh còn đang chạy chuyển động).
+- `at`: số = giây tính từ đầu cảnh (cảnh theo spec, gồm cả các khung reframe); {"cue": "từ"} = từ đầu tiên khớp kể từ
+  đầu cảnh; {"line", "word"|"cue"} hoặc [câu, từ] = mốc từ như `scenes[].at`. Mốc phải rơi trong cảnh.
+- Hiện tới lần cắt kế tiếp (hết khung đang chiếu); `hold` (giây, ≥ 0,5) để tắt sớm hơn.
+- Vùng an toàn: y trong 0,10–0,80, x trong 0,04–0,96, KHÔNG chạm dải phụ đề y 0,52–0,66 (builder dừng nếu vi phạm).
+- sticker: ≤ 3 từ, ≤ 16 ký tự; tone red | yellow | green (mặc định red); cùng luật chữ trên hình (không ghi công).
 """
 from __future__ import annotations
 
@@ -21,6 +35,19 @@ LABEL_MAX_CHARS = 22
 LABEL_MAX_WORDS = 4
 MOTIONS = ("push_in", "pull_out", "pan_left", "pan_right", "tilt_up", "tilt_down", "punch_in")
 TRANSITIONS = ("cut", "whip", "auto")
+OVERLAY_TYPES = ("circle", "strike", "arrow", "sticker")
+STICKER_TONES = ("red", "yellow", "green")
+STICKER_MAX_CHARS, STICKER_MAX_WORDS = 16, 3
+SAFE_X = (0.04, 0.96)
+SAFE_Y = (0.10, 0.80)          # trên: dưới pill nhãn; dưới: chừa nút/tiêu đề của trình phát Shorts
+CAPTION_BAND = (0.52, 0.66)    # dải phụ đề (tâm 0,58 H, chữ ≤ 135 px + viền): nét vẽ không được đè
+CIRCLE_PAD = 0.065             # vòng vẽ tay to hơn hộp ~6% mỗi chiều (shortbuild.bud_v2.compose.circle_path)
+STICKER_PX = 64
+STICKER_TILT_DEG = 6           # compose.overlay_html xoay −6° / 5°
+STICKER_POP = 1.05
+STROKE_PX = 15                 # compose.STROKE
+LINE_BOW = {"strike": 0.025, "arrow": 0.04}   # độ cong nét kẻ tay (compose.line_path)
+ARROW_HEAD_PX = 58
 
 # Chữ trên hình không được ghi công / tên công cụ AI (luật 04/11) — cùng tinh thần shortbuild.guards._CREDIT.
 _CREDIT = re.compile(r"\b(?:credit|credits|generated\s+by|made\s+with|chatgpt|grok|grokbot|midjourney|dall-?e|"
@@ -88,6 +115,122 @@ def _at(raw, n_lines: int, where: str) -> dict:
     return at
 
 
+def _pt(v) -> bool:
+    return (isinstance(v, (list, tuple)) and len(v) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool)
+                                                                   for x in v) and all(0 <= float(x) <= 1 for x in v))
+
+
+def _overlay_at(raw, n_lines: int, where: str) -> dict:
+    """Mốc nét vẽ: số giây trong cảnh -> {"sec"}; {"cue"} -> từ khớp kể từ đầu cảnh; còn lại như mốc cảnh."""
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        if raw < 0:
+            raise SpecError(f"{where}: at (giây trong cảnh) âm: {raw!r}")
+        return {"sec": float(raw)}
+    if isinstance(raw, dict) and "sec" in raw and not ({"line", "cue"} & raw.keys()):   # đã chuẩn hoá (gọi lại validate)
+        return _overlay_at(raw["sec"], n_lines, where)
+    if isinstance(raw, dict) and "line" not in raw:
+        if not isinstance(raw.get("cue"), str) or not raw["cue"].strip():
+            raise SpecError(f"{where}: at phải là giây, {{cue}}, {{line, word|cue}} hoặc [câu, từ]: {raw!r}")
+        return {"cue": str(raw["cue"])}
+    return _at(raw, n_lines, where)
+
+
+def overlay_bbox(ov: dict) -> tuple[float, float, float, float]:
+    """Hộp bao (x0, y0, x1, y1) chuẩn hoá mà nét vẽ chiếm trên khung (đã gồm độ to của nét/vòng vẽ tay)."""
+    import math
+
+    from .captions import H, W, text_width
+    t = ov["type"]
+    half_stroke = (STROKE_PX + 10) / 2                      # nét bóng dưới dày hơn nét đỏ 10 px
+    if t == "circle":
+        x, y, w, h = ov["box"]
+        px, py = w * CIRCLE_PAD + half_stroke / W, h * CIRCLE_PAD + half_stroke / H
+        return x - px, y - py, x + w + px, y + h + py
+    if t in ("strike", "arrow"):
+        (ax, ay), (bx, by) = ov["from"], ov["to"]
+        ln = math.hypot((bx - ax) * W, (by - ay) * H)
+        pad = half_stroke + 0.5 * ln * LINE_BOW[t]          # Bezier bậc 2 lệch tối đa nửa độ lệch điểm điều khiển
+        if t == "arrow":
+            pad += ARROW_HEAD_PX
+        return min(ax, bx) - pad / W, min(ay, by) - pad / H, max(ax, bx) + pad / W, max(ay, by) + pad / H
+    cx, cy = ov["pos"]
+    text = nfc(ov["text"]).upper()
+    # hộp sticker (compose.CSS .stk): chữ + letter-spacing .02em, padding 32/18, viền 5; xoay tối đa STICKER_TILT_DEG,
+    # bật ra bằng back.out (vượt ~5%)
+    bw = text_width(text, STICKER_PX) + 0.02 * STICKER_PX * len(text) + 2 * 32 + 2 * 5
+    bh = STICKER_PX + 2 * 18 + 2 * 5
+    a = math.radians(STICKER_TILT_DEG)
+    hw = (bw / 2 * math.cos(a) + bh / 2 * math.sin(a)) * STICKER_POP
+    hh = (bw / 2 * math.sin(a) + bh / 2 * math.cos(a)) * STICKER_POP
+    return cx - hw / W, cy - hh / H, cx + hw / W, cy + hh / H
+
+
+def overlay_errors(ov: dict, where: str) -> list[str]:
+    """Kiểm hình học + chữ của một nét vẽ đã chuẩn hoá (vùng an toàn, không đè phụ đề)."""
+    errs = []
+    x0, y0, x1, y1 = overlay_bbox(ov)
+    if x0 < SAFE_X[0] - 1e-9 or x1 > SAFE_X[1] + 1e-9 or y0 < SAFE_Y[0] - 1e-9 or y1 > SAFE_Y[1] + 1e-9:
+        errs.append(f"{where}: ra ngoài vùng an toàn (x {SAFE_X}, y {SAFE_Y}): hộp "
+                    f"[{x0:.2f}, {y0:.2f}, {x1:.2f}, {y1:.2f}]")
+    if y0 < CAPTION_BAND[1] and y1 > CAPTION_BAND[0]:
+        errs.append(f"{where}: đè dải phụ đề y {CAPTION_BAND} (hộp y {y0:.2f}–{y1:.2f}) — đặt cao hơn hoặc thấp hơn")
+    return errs
+
+
+def _overlay(raw, n_lines: int, where: str) -> tuple[dict | None, list[str]]:
+    if not isinstance(raw, dict):
+        return None, [f"{where}: phải là object"]
+    ov = dict(raw)
+    t = ov.get("type")
+    if t not in OVERLAY_TYPES:
+        return None, [f"{where}: type {t!r} không có (chọn {OVERLAY_TYPES})"]
+    errs = []
+    try:
+        ov["at"] = _overlay_at(ov.get("at"), n_lines, where)
+    except SpecError as exc:
+        errs.append(str(exc))
+    if ov.get("hold") is not None:
+        h = ov["hold"]
+        if isinstance(h, bool) or not isinstance(h, (int, float)) or h < 0.5:
+            errs.append(f"{where}: hold phải là số giây ≥ 0,5: {h!r}")
+    if t == "circle":
+        if "box" in ov:
+            b = ov["box"]
+            if not (isinstance(b, list) and len(b) == 4 and _pt(b[:2]) and _pt(b[2:]) and b[2] > 0 and b[3] > 0
+                    and b[0] + b[2] <= 1 and b[1] + b[3] <= 1):
+                return None, errs + [f"{where}: box phải là [x, y, w, h] trong 0..1: {b!r}"]
+        elif _pt(ov.get("point")):
+            r = ov.get("r", 0.12)
+            if isinstance(r, bool) or not isinstance(r, (int, float)) or not 0.03 <= r <= 0.4:
+                return None, errs + [f"{where}: r (bán kính theo bề ngang) phải 0,03–0,4: {r!r}"]
+            from .captions import H, W
+            ry = r * W / H
+            ov["box"] = [round(ov["point"][0] - r, 4), round(ov["point"][1] - ry, 4), round(2 * r, 4), round(2 * ry, 4)]
+        else:
+            return None, errs + [f"{where}: circle cần box [x, y, w, h] hoặc point [x, y]"]
+    elif t in ("strike", "arrow"):
+        if not (_pt(ov.get("from")) and _pt(ov.get("to"))):
+            return None, errs + [f"{where}: {t} cần from và to là [x, y] trong 0..1"]
+        if abs(ov["from"][0] - ov["to"][0]) * 1080 + abs(ov["from"][1] - ov["to"][1]) * 1920 < 80:
+            errs.append(f"{where}: {t} quá ngắn (< 80 px)")
+    else:
+        raw_text = ov.get("text")
+        text = nfc(raw_text).strip() if isinstance(raw_text, str) else ""
+        if not text:
+            return None, errs + [f"{where}: sticker cần text là chuỗi không rỗng"]
+        if len(text) > STICKER_MAX_CHARS or len(text.split()) > STICKER_MAX_WORDS:
+            errs.append(f"{where}: sticker quá dài (≤{STICKER_MAX_WORDS} từ, ≤{STICKER_MAX_CHARS} ký tự): {text!r}")
+        errs += onscreen_text_errors(text, where)
+        ov["text"] = text
+        ov.setdefault("tone", "red")
+        if ov["tone"] not in STICKER_TONES:
+            errs.append(f"{where}: tone {ov['tone']!r} không có (chọn {STICKER_TONES})")
+        if not _pt(ov.get("pos")):
+            return None, errs + [f"{where}: sticker cần pos [x, y] trong 0..1"]
+    errs += overlay_errors(ov, where)
+    return ov, errs
+
+
 def validate(spec: dict, *, check_files: bool = True) -> dict:
     """Kiểm + chuẩn hoá spec. Trả spec mới (không sửa spec vào). Lỗi gộp một lần trong SpecError."""
     s = json.loads(json.dumps(spec, ensure_ascii=False))
@@ -142,6 +285,19 @@ def validate(spec: dict, *, check_files: bool = True) -> dict:
         focus = sc.setdefault("focus", [0.5, 0.45])
         if not (isinstance(focus, list) and len(focus) == 2 and all(0 <= float(v) <= 1 for v in focus)):
             errs.append(f"{where}: focus phải là [x, y] trong 0..1")
+        ovs = sc.get("overlays")
+        if ovs is not None:
+            if not isinstance(ovs, list):
+                errs.append(f"{where}: overlays phải là list")
+                sc["overlays"] = []
+            else:
+                norm = []
+                for k, raw in enumerate(ovs):
+                    ov, oe = _overlay(raw, len(script), f"{where} nét {k + 1}")
+                    errs += oe
+                    if ov is not None:
+                        norm.append(ov)
+                sc["overlays"] = norm
     if scenes and isinstance(scenes[0].get("at"), dict) and ((scenes[0]["at"]["line"], scenes[0]["at"]["word"]) != (0, 0) or scenes[0]["at"].get("cue")):
         errs.append("cảnh 1 phải bắt đầu ở câu 0 từ 0 (giây 0 là hình gây chú ý)")
     card = s["end_card"]
