@@ -371,6 +371,7 @@ def main() -> int:
             print("\nHẾT QUOTA YouTube hôm nay -- dừng. Quota reset lúc 00:00 giờ Thái Bình Dương; chạy lại là đăng tiếp.")
             return 2
         ledger[r["id"]] = vid
+        taken[creds].add(publish_at[:16])   # hai row trùng khung trong cùng lần chạy không đăng đôi
         LEDGER.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"   -> https://youtu.be/{vid}", flush=True)
         # 07/12: hồ sơ dấu vết sáng tạo (answer/1311392, bằng chứng khi kháng nghị). Lỗi chỉ in, không chặn.
