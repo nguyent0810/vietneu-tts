@@ -216,16 +216,37 @@ def occupied_slots(credentials: str) -> set[str]:
     """Mọi khung giờ đã có video của CHÍNH kênh này -- dò CẢ playlist lẫn
     search.list. Chỉ dựa vào playlist từng bỏ sót 256 video đã hẹn giờ của
     nguồn đăng khác, và kết quả là 29 khung phát hai video cùng lúc
-    (28/09/2026). Uploader phải gọi hàm này trước khi đăng."""
+    (28/09/2026). Uploader và công cụ đổi giờ hẹn phải gọi hàm này trước khi ghi."""
+    return slots_taken(channel_rows(credentials))
+
+
+def channel_rows(credentials: str) -> list[dict]:
+    """Trạng thái mọi video của CHÍNH kênh: playlist + search.list + sổ ID bền vững
+    + sổ đã đăng của mọi pipeline (`ledger_ids`). Sổ đã đăng bắt được video vừa
+    đăng mà playlist/search chưa kịp trả (13/12: Short FS đăng cách nhau 6 giây
+    vẫn ra hai video cùng khung 23:00Z)."""
     _get, CHANNELS_URL, _, _ = _api()
     me = _get(credentials, CHANNELS_URL, {"part": "id", "mine": "true"})["items"][0]["id"]
     found, _, _ = discover_ids(credentials)
     index = load_index(channel=me)
     found |= discover_ids_deep(credentials, known=index)
     found |= index
+    found |= set(ledger_ids())
     rows = rows_of_channel(fetch_status(credentials, sorted(found)), me)
     save_index({r["id"] for r in rows}, channel=me)
-    return slots_taken(rows)
+    return rows
+
+
+def duplicate_slots(rows: list[dict], since: str = "") -> dict[str, list[dict]]:
+    """{khung YYYY-MM-DDTHH:MM: [video...]} cho khung có >= 2 video sẽ/đã phát từ `since`.
+    Video riêng tư không hẹn giờ không chiếm khung (như `slots_taken`)."""
+    by: dict[str, list[dict]] = collections.defaultdict(list)
+    for r in rows:
+        if r.get("privacy") == "private" and not r.get("scheduled"):
+            continue
+        if r["when"] >= since:
+            by[r["when"][:16]].append(r)
+    return {k: v for k, v in sorted(by.items()) if len(v) > 1}
 
 
 def main(argv: list[str] | None = None) -> int:
