@@ -39,7 +39,7 @@
   "cap_nhat": "2026-10-26",
   "dang_dung_o": {},
   "nguon_su_that": [
-    "hyperframes_short/compositions/lens-flare.html"
+    "hf_motion_v2.py"
   ],
   "alias": [],
   "de_xuat_boi": "codex-p2"
@@ -56,9 +56,9 @@ Short chuyển hồi ức hoặc đổi chương; Long dùng ở một điểm c
 
 ## Cách dựng trong HyperFrames
 
-Nhánh dựng cho light leak nằm tại `hyperframes_short/compositions/lens-flare.html:1`; caller hoặc phần cấu hình tương ứng ở `output/cl_staging/grok/build_nx_v3.py:1`.
+Nhánh dựng cho light leak nằm tại `hf_motion_v2.py` (khối `lens-flare` WebGPU đã gỡ 13/12); caller hoặc phần cấu hình tương ứng ở `output/cl_staging/grok/build_nx_v3.py:1`.
 
-composition `lens-flare.html`; lớp flare độc lập, đặt ngoài vùng chữ và fade về 0.
+lớp sáng độc lập, đặt ngoài vùng chữ và fade về 0.
 
 ## Rủi ro
 

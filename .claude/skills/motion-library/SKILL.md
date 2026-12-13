@@ -93,7 +93,7 @@ Mượn từ hồ sơ S-tier của Youtube_Creator_V2. Mỗi row short thêm:
 234 mẫu prompt-motion.com phân loại cho FS/BUD (25/10/2026). Đọc `quy_uoc.md` trước khi chọn cảnh hay viết cảnh mới:
 12 luật chung (một cảnh một ý, chuyển động bám lời, cấm crossfade / hạt bung / lens flare / glow / HUD góc, mọi khung là hàm
 thuần của t, soát khung tĩnh trước render), 12 dạng cảnh D1–D12 kèm spec và mẫu, hàng đợi cảnh MỚI (ưu tiên `shadow_theatre`,
-`paint_over`), và các thành phần engine đang vướng danh sách cấm (`blurfade`, hạt bung thẻ chương, `lens-flare`).
+`paint_over`), và các thành phần engine đang vướng danh sách cấm (`blurfade`, hạt bung thẻ chương; `lens-flare` đã gỡ 13/12).
 Giao thợ viết cảnh mới bằng `prompt_mau.md`.
 
 ## Xoay chữ toàn Long (151, PO 25/11)

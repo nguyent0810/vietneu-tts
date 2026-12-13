@@ -44,7 +44,6 @@ Lead đã cài đặt sẵn các khối registry chính vào `hyperframes_short/
 4. `components/particle-text-dissolve`: Tụ hạt hoặc làm tan chữ thành bụi vàng lấp lánh.
 5. `components/constellation-hub`: Đồ thị trung tâm với các nút liên kết quay quỹ đạo (rất hợp ngũ hành, tương sinh).
 6. `ui-3d-reveal.html`: Khung hiển thị giao diện / thẻ lật 3D phối cảnh.
-7. `lens-flare.html`: Hiệu ứng lóe sáng quang học.
 
 ### Cách nối và sử dụng:
 - Các components được nhúng trực tiếp vào composition HTML hoặc template thông qua thẻ `<template>` hoặc custom element.
@@ -56,9 +55,6 @@ Lead đã cài đặt sẵn các khối registry chính vào `hyperframes_short/
 - Hoặc kết hợp các hạt `particle-text-dissolve` vào giai đoạn hook đầu video để tạo chữ ký riêng.
 
 ### Cảnh báo kỹ thuật quan trọng:
-> [!WARNING]
-> **CẢNH BÁO SHADER**: Khối `lens-flare` mang thuộc tính `data-requires-webgpu data-no-timeline` với canvas shader. Bắt buộc phải render thử độc lập trước khi đưa vào lô để đảm bảo trình duyệt headless không bị crash hay drop frame.
-
 > [!CAUTION]
 > **Luật 18 (Quy định bắt buộc)**: Thợ **KHÔNG chạy `hyperframes add`** (hệ thống tự động sẽ chặn lệnh này). Khi cần khối registry mới chưa có trong danh sách trên, thợ ghi rõ tên khối vào báo cáo để Lead xem xét và cài đặt.
 

@@ -184,7 +184,7 @@ Mỗi cảnh mới: viết theo `motion-scene-dev`, thử bằng showreel + hf_q
 |---|---|---|
 | Chuyển cảnh `blurfade` (longform.js) | luật 3: crossfade / blur-in | Bỏ khỏi bộ chọn tự động, giữ cho trường hợp ép bằng spec |
 | Chùm hạt bung ở thẻ chương (`lf-burst`) | luật 4: particle burst | Thay bằng vệt sáng mảnh hoặc bỏ; đo trước/sau trên đường giữ chân |
-| Khối registry `lens-flare.html` | luật 4: lens flare | Không dùng trong cảnh mới |
+| Khối registry `lens-flare.html` | luật 4: lens flare | Đã gỡ khỏi repo 13/12/2026 |
 | Layout `card3d` | luật 11: opacity trên `preserve-3d` | Kiểm cách fade hiện tại; nếu fade thẳng phần tử 3D thì chuyển sang lớp bọc |
 | Không khí hạt bụi vàng / cánh hoa | luật 4 (nếu dày) | Giữ nhưng thưa; không thêm hạt vào cảnh mới |
 

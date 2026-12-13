@@ -39,11 +39,6 @@
       "name": "constellation-hub",
       "type": "hyperframes:component",
       "target": "compositions/components/constellation-hub.html"
-    },
-    {
-      "name": "lens-flare",
-      "type": "hyperframes:block",
-      "target": "compositions/lens-flare.html"
     }
   ]
 }
