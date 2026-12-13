@@ -200,6 +200,6 @@ def test_render_chapters_lock_wraps_concat_mix_and_mux():
     body = src[src.index("def render_chapters("):]
     body = body[:body.index("\ndef ", 10)]
     i_lock = body.index("with final_mix_lock(rid):")
-    for step in ('"-f", "concat"', "HB.build_lines(", "hf_foley.mix_long(", "HB.mux_audio(", '.render.json").write_text'):
+    for step in ("write_concat_list(", "HB.build_lines(", "hf_foley.mix_long(", "HB.mux_audio(", '.render.json").write_text'):
         assert body.index(step) > i_lock, step
     assert "except FinalMixLockTimeout" in body

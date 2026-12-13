@@ -484,8 +484,16 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
     txt, wav, mp4 = out_dir / f"{rid}.txt", out_dir / f"{rid}.wav", out_dir / f"{rid}.mp4"
     cdir = out_dir / f"{rid}_chapters"
     silent = cdir / "silent.mp4"
-    if not (wav.exists() and txt.exists() and silent.exists()):
-        return True, "bỏ qua (thiếu wav/txt/silent.mp4 -- render lại)"
+    chapters = chapter_parts(cdir)
+    if not (wav.exists() and txt.exists() and (silent.exists() or chapters)):
+        return True, "bỏ qua (thiếu wav/txt/chương -- render lại)"
+    vrate = None
+    raw_rate = row.get("final_video_bitrate")
+    if raw_rate is not None and str(raw_rate).strip():
+        try:
+            vrate = parse_bitrate(raw_rate)[0]
+        except ValueError:
+            return False, f"final_video_bitrate không hợp lệ: {raw_rate!r}"
     total = float(json.loads(wav.with_suffix(".json").read_text(encoding="utf-8"))["duration_s"])
     bgm, _ = pick_bgm(row, wav)
     try:
@@ -507,7 +515,13 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
             used = note_bgm(row, mixed)
             sfx_ids = hf_foley.sfx_used(mixed, sound_spec)
             tmp = mp4.with_name(f"{rid}.remix.mp4")
-            HB.mux_audio(silent, mixed, tmp, duration=total, loudness=HB.LOUD_TARGET["long"])
+            # Chương là nguồn hình mới nhất; silent.mp4 (đời trước 13/12) chỉ dùng khi không còn chương.
+            if chapters:
+                HB.mux_audio(write_concat_list(cdir, chapters), mixed, tmp, duration=total,
+                             loudness=HB.LOUD_TARGET["long"], video_concat=True, video_bitrate=vrate)
+            else:
+                HB.mux_audio(silent, mixed, tmp, duration=total, loudness=HB.LOUD_TARGET["long"],
+                             video_bitrate=vrate)
             tmp.replace(mp4)
             rj = out_dir / f"{rid}.render.json"
             if rj.exists():
@@ -892,14 +906,58 @@ def mix_wav_expected_bytes(duration_s: float, mix: Path) -> int:
     return MIX_WAV_HEADER + n * MIX_WAV_CHANNELS * MIX_WAV_BYTES_PER_SAMPLE
 
 
-def disk_shortfall_message(expected_bytes: int, free_bytes: int) -> str | None:
-    """None nếu còn >= 2 lần kích thước dự kiến (chương + mix.wav). Ngược lại câu lỗi, dừng trước khi ghép."""
-    need = expected_bytes * 2
-    if free_bytes >= need:
-        return None
-    free_gb = f"{free_bytes / (1024 ** 3):.2f}"
-    need_gb = f"{need / (1024 ** 3):.2f}"
-    return f"đĩa không đủ chỗ: còn {free_gb} GB, cần ~{need_gb} GB"
+FINAL_REENCODE_BITRATE = "8M"   # YouTube khuyên ~8 Mbps cho 1080p30 SDR
+DISK_MARGIN_BYTES = 1024 ** 3   # chừa 1 GB
+
+
+def parse_bitrate(rate) -> tuple[str, float]:
+    """("8M", 8e6) từ "8M"/"8m"/" 8 M"/8000000. Chỉ nhận số thập phân + hậu tố K/M/G (viết hoa cho ffmpeg:
+    'm' thường của ffmpeg là milli). Sai định dạng hoặc <= 0 -> ValueError."""
+    r = str(rate).strip().upper().replace(" ", "")
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)([KMG]?)", r)
+    if not m:
+        raise ValueError(f"bitrate không hợp lệ: {rate!r}")
+    bps = float(m.group(1)) * {"": 1.0, "K": 1e3, "M": 1e6, "G": 1e9}[m.group(2)]
+    if not (math.isfinite(bps) and bps > 0):
+        raise ValueError(f"bitrate không hợp lệ: {rate!r}")
+    return r, bps
+
+
+def final_video_plan(parts_bytes: int, duration_s: float, mix_bytes: int, free_bytes: int,
+                     forced_bitrate: str | None = None) -> tuple[str | None, str | None]:
+    """(bitrate hoặc None = chép luồng, lỗi hoặc None) cho bước ghép cuối Long.
+    Nối chương thẳng vào file cuối (concat), không còn bản nối câm trung gian. Chỗ cần = mix.wav + 2 wav tạm của
+    mux_audio (f32, mỗi cái ~4/3 mix.wav) + file cuối + 1 GB. Không đủ chỗ để chép luồng thì tự nén lại ở 8 Mbps;
+    plan ghi `final_video_bitrate` thì luôn nén ở bitrate đó."""
+    audio = int(mix_bytes * (1 + 8 / 3))
+    def need(rate):
+        video = parts_bytes if rate is None else int(parse_bitrate(rate)[1] * float(duration_s) / 8)
+        return audio + video + DISK_MARGIN_BYTES
+    forced = ""
+    if forced_bitrate is not None and str(forced_bitrate).strip():
+        try:
+            forced = parse_bitrate(forced_bitrate)[0]
+        except ValueError:
+            return None, f"final_video_bitrate không hợp lệ: {forced_bitrate!r}"
+    rates = [forced] if forced else [None, FINAL_REENCODE_BITRATE]
+    for rate in rates:
+        if free_bytes >= need(rate):
+            return rate, None
+    gb = 1024 ** 3
+    least = min(need(r) for r in rates)
+    return None, f"đĩa không đủ chỗ: còn {free_bytes / gb:.2f} GB, cần ~{least / gb:.2f} GB"
+
+
+def chapter_parts(cdir: Path) -> list[Path]:
+    """ch00.mp4, ch01.mp4, ..., ch100.mp4 theo số chương."""
+    found = [p for p in cdir.glob("ch*.mp4") if re.fullmatch(r"ch\d+\.mp4", p.name)]
+    return sorted(found, key=lambda p: int(p.stem[2:]))
+
+
+def write_concat_list(cdir: Path, parts: list[Path]) -> Path:
+    lst = cdir / "concat.txt"
+    lst.write_text("".join(f"file '{p.name}'\n" for p in parts), encoding="utf-8")
+    return lst
 
 
 def newer_than_inputs(output: Path, inputs: list[Path]) -> bool:
@@ -2560,7 +2618,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         print(f"    {name}: câu {a + 1}-{b}, {t1 - t0:.0f}s, render {time.time() - t:.0f}s", flush=True)
 
     final_mp4 = out_dir / f"{rid}.mp4"
-    silent = cdir / "silent.mp4"
+    silent = cdir / "silent.mp4"   # bản nối câm đời cũ (trước 13/12); còn thì vẫn tính vào mốc mtime
     mixed = cdir / "mix.wav"
     # File cuối cũ còn đọc được không có nghĩa là đã ghép bản chương mới.
     # Chỉ "đã có" khi mtime file cuối > mọi chương và > mix.wav/silent.mp4 nếu chúng có.
@@ -2571,29 +2629,15 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
     # Nối hình + trộn tiếng cả video: nạp WAV cả video vào RAM (~11 GB với Long 30 phút) -> khoá toàn máy.
     try:
         with final_mix_lock(rid):
-            # Ước file cuối ~ tổng các chương (chép luồng). Cần chỗ cho bản nối câm, mix.wav và bản cuối cùng.
-            expected = sum(p.stat().st_size for p in parts) + mix_wav_expected_bytes(total, mixed)
-            short = disk_shortfall_message(expected, dest_free_bytes(out_dir))
+            # Nối chương thẳng vào file cuối (concat demuxer), không ghi bản nối câm: Long 2 giờ đỡ ~18 GB đĩa (13/12).
+            vrate, short = final_video_plan(sum(p.stat().st_size for p in parts), total,
+                                            mix_wav_expected_bytes(total, mixed), dest_free_bytes(out_dir),
+                                            row.get("final_video_bitrate"))
             if short:
                 return False, short
-            # Nối hình (cùng bộ mã hoá, cùng thông số -> chép luồng), rồi trộn tiếng cả video một lần.
-            lst = cdir / "concat.txt"
-            lst.write_text("".join(f"file '{p.name}'\n" for p in parts), encoding="utf-8")
-            res = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(silent)],
-                                 capture_output=True, text=True)
-            if res.returncode != 0:
-                extra = ""
-                if silent.is_file():
-                    dest = quarantine_broken_mp4(silent)
-                    extra = f" -- {silent.name} đã chuyển vào {dest}"
-                return False, f"nối chương lỗi: {res.stderr[-300:]}{extra}"
-            if probe_duration_s(silent) is None:
-                extra = ""
-                if silent.is_file():
-                    dest = quarantine_broken_mp4(silent)
-                    extra = f" -- chuyển vào {dest}"
-                return False, (f"nối chương ra file hỏng ({silent.name}: ffprobe không đọc được duration > 0)"
-                               f"{extra}")
+            if vrate:
+                print(f"    ghép cuối: nén lại hình ở {vrate}", flush=True)
+            lst = write_concat_list(cdir, parts)
             import hyperframes_bridge as HB  # noqa: PLC0415
             import hf_foley  # noqa: PLC0415
             glines = HB.build_lines(txt, wav.with_suffix(".json"), align_audio=wav)
@@ -2612,7 +2656,14 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
             sfx_ids = hf_foley.sfx_used(mixed, sound_spec)
             # Tên tạm. File dở (đĩa đầy, thiếu moov) không bao giờ mang tên .mp4 thật.
             part = out_dir / f"{rid}.part.mp4"
-            HB.mux_audio(silent, mixed, part, duration=total, loudness=HB.LOUD_TARGET["long"])
+            try:
+                HB.mux_audio(lst, mixed, part, duration=total, loudness=HB.LOUD_TARGET["long"],
+                             video_concat=True, video_bitrate=vrate)
+            except (HB.HyperFramesError, subprocess.CalledProcessError, OSError) as exc:
+                extra = ""
+                if part.is_file():
+                    extra = f" -- chuyển vào {quarantine_broken_mp4(part)}"
+                return False, f"ghép cuối lỗi: {str(exc)[-300:]}{extra}"
             if probe_duration_s(part) is None:
                 extra = " -- chưa đổi tên thành .mp4"
                 if part.is_file():

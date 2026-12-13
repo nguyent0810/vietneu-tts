@@ -92,11 +92,22 @@ def test_mix_wav_expected_bytes_uoc_va_file_co(tmp_path):
     assert HBR.mix_wav_expected_bytes(4.0, mix) == 99
 
 
-def test_disk_shortfall_dung_2_lan_va_dung_cau():
+def test_final_video_plan_chep_luong_khi_du_cho_neu_khong_nen_8M():
     GiB = 1024 ** 3
-    assert HBR.disk_shortfall_message(3 * GiB, 5 * GiB) == "đĩa không đủ chỗ: còn 5.00 GB, cần ~6.00 GB"
-    assert HBR.disk_shortfall_message(3 * GiB, 6 * GiB) is None
-    assert HBR.disk_shortfall_message(3 * GiB, 6 * GiB - 1) is not None
+    mix = 1 * GiB
+    audio = int(mix * (1 + 8 / 3))
+    copy_need = audio + 18 * GiB + HBR.DISK_MARGIN_BYTES
+    enc_need = audio + int(8e6 * 7200 / 8) + HBR.DISK_MARGIN_BYTES
+    assert HBR.final_video_plan(18 * GiB, 7200, mix, copy_need) == (None, None)
+    assert HBR.final_video_plan(18 * GiB, 7200, mix, copy_need - 1) == ("8M", None)
+    assert HBR.final_video_plan(18 * GiB, 7200, mix, enc_need) == ("8M", None)
+    rate, msg = HBR.final_video_plan(18 * GiB, 7200, mix, enc_need - 1)
+    assert rate is None and msg.startswith("đĩa không đủ chỗ: còn ") and msg.endswith(" GB")
+
+
+def test_final_video_plan_plan_ep_bitrate():
+    GiB = 1024 ** 3
+    assert HBR.final_video_plan(1 * GiB, 60, 1000, 100 * GiB, "6M") == ("6M", None)
 
 
 def test_quarantine_hau_to_gio_va_khong_de(tmp_path, monkeypatch):
@@ -259,25 +270,24 @@ def test_file_cuoi_hong_khong_bo_qua_roi_doi_ten_sau_khi_ghep(chap):
     assert not part.exists()
     assert chap["state"]["mux_out"] == part
     assert chap["state"]["final_during_mux"] is None   # mux ghi vào .part, chưa có tên thật
-    assert chap["state"]["ffmpeg"] == 1
+    assert chap["state"]["ffmpeg"] == 0                # nối chương đi thẳng vào mux (concat), không còn silent.mp4
     trashed = list(chap["trash"].iterdir())
     assert len(trashed) == 1 and trashed[0].read_bytes() == b"BROKEN-moov"
     assert re.fullmatch(rf"{chap['rid']}\.mp4\.broken_\d{{8}}_\d{{6}}", trashed[0].name)
 
 
-def _expected_mux_bytes(chap, mix=None):
+def _plan_note(chap, free, mix=None):
     ch = chap["chapter"].stat().st_size
     mix_path = mix if mix is not None else chap["cdir"] / "mix.wav"
-    return ch + HBR.mix_wav_expected_bytes(4.0, mix_path)
+    return HBR.final_video_plan(ch, 4.0, HBR.mix_wav_expected_bytes(4.0, mix_path), free)[1]
 
 
 def test_thieu_cho_dung_truoc_khi_ghep(chap, monkeypatch):
-    expected = _expected_mux_bytes(chap)
-    free = expected * 2 - 1
+    free = 0
     monkeypatch.setattr(HBR, "dest_free_bytes", lambda _p: free)
     ok, note = _render(chap)
     assert not ok
-    assert note == HBR.disk_shortfall_message(expected, free)
+    assert note == _plan_note(chap, free)
     assert note.startswith("đĩa không đủ chỗ: còn ") and "cần ~" in note and note.endswith(" GB")
     assert chap["state"]["ffmpeg"] == 0 and chap["state"]["mux_out"] is None
     assert not (chap["cdir"] / "silent.mp4").exists()
@@ -288,13 +298,15 @@ def test_thieu_cho_dung_truoc_khi_ghep(chap, monkeypatch):
 def test_nguong_cho_cong_mix_wav_da_co(chap, monkeypatch):
     mix = chap["cdir"] / "mix.wav"
     mix.write_bytes(b"M" * 1000)
-    expected = _expected_mux_bytes(chap, mix)
-    assert expected == chap["chapter"].stat().st_size + 1000
-    free = expected * 2 - 1
+    assert HBR.mix_wav_expected_bytes(4.0, mix) == 1000
+    ch = chap["chapter"].stat().st_size
+    copy_need = int(1000 * (1 + 8 / 3)) + ch + HBR.DISK_MARGIN_BYTES   # ngưỡng có cộng mix.wav đã có
+    assert HBR.final_video_plan(ch, 4.0, 1000, copy_need) == (None, None)
+    free = copy_need - 1
     monkeypatch.setattr(HBR, "dest_free_bytes", lambda _p: free)
     ok, note = _render(chap)
     assert not ok
-    assert note == HBR.disk_shortfall_message(expected, free)
+    assert note == _plan_note(chap, free, mix)
     assert chap["state"]["ffmpeg"] == 0 and chap["state"]["mux_out"] is None
 
 
@@ -307,7 +319,7 @@ def test_part_hong_khong_doi_ten(chap):
     assert not final.exists()
     assert not part.exists()
     assert chap["state"]["mux_out"] == part
-    assert chap["state"]["ffmpeg"] == 1
+    assert chap["state"]["ffmpeg"] == 0
     trashed = list(chap["trash"].iterdir())
     assert len(trashed) == 1 and trashed[0].read_bytes() == b"PART-BAD"
     assert re.fullmatch(rf"{chap['rid']}\.part\.mp4\.broken_\d{{8}}_\d{{6}}", trashed[0].name)
@@ -368,7 +380,7 @@ def test_resume_chuong_doi_ghep_hong_lan_2_khong_bao_da_co(chap, monkeypatch):
     assert ok and note == "xong"
     assert final.read_bytes() == b"FINAL-NEW"
     assert chap["state"]["mux_out"] is not None
-    assert chap["state"]["ffmpeg"] == 1
+    assert chap["state"]["ffmpeg"] == 0
 
 
 def test_file_cuoi_cu_hon_mix_phai_ghep_lai(chap):
@@ -421,35 +433,56 @@ def test_newer_than_inputs(tmp_path):
     assert not HBR.newer_than_inputs(outp, [a, b])
 
 
-def test_silent_hong_chuyen_vao_trash(chap, monkeypatch):
-    def run(cmd, **_k):
-        if cmd and cmd[0] == "ffmpeg":
-            chap["state"]["ffmpeg"] += 1
-            Path(cmd[-1]).write_bytes(b"BROKEN-SILENT")
-            return _cp(cmd, 0)
-        raise AssertionError("không được gọi bridge khi nối silent hỏng")
+def test_ghep_cuoi_loi_tra_loi_va_part_vao_trash(chap, monkeypatch):
+    import hyperframes_bridge as HB
 
-    monkeypatch.setattr(HBR.subprocess, "run", run)
+    def mux(video, _narration, output, **k):
+        assert k.get("video_concat") is True and Path(video).name == "concat.txt"
+        Path(output).write_bytes(b"PART-HALF")
+        raise HB.HyperFramesError("ffmpeg mux audio lỗi: concat hỏng")
+
+    monkeypatch.setattr(HB, "mux_audio", mux)
     ok, note = _render(chap)
-    assert not ok and "silent.mp4" in note
-    assert not (chap["cdir"] / "silent.mp4").exists()
-    assert chap["state"]["mux_out"] is None
+    assert not ok and note.startswith("ghép cuối lỗi:") and "concat hỏng" in note
+    assert not (chap["out"] / f"{chap['rid']}.part.mp4").exists()
+    assert not (chap["out"] / f"{chap['rid']}.mp4").exists()
     trashed = list(chap["trash"].iterdir())
-    assert len(trashed) == 1 and trashed[0].read_bytes() == b"BROKEN-SILENT"
-    assert "silent.mp4.broken_" in trashed[0].name
+    assert len(trashed) == 1 and trashed[0].read_bytes() == b"PART-HALF"
 
 
-def test_silent_ffmpeg_loi_cung_chuyen_vao_trash(chap, monkeypatch):
-    def run(cmd, **_k):
-        if cmd and cmd[0] == "ffmpeg":
-            chap["state"]["ffmpeg"] += 1
-            Path(cmd[-1]).write_bytes(b"BROKEN-FF")
-            return _cp(cmd, 1, "", "concat error")
-        raise AssertionError("không được gọi bridge khi ffmpeg nối lỗi")
+def test_ghep_cuoi_thieu_cho_chep_luong_thi_nen_lai(chap, monkeypatch):
+    import hyperframes_bridge as HB
+    seen = {}
 
-    monkeypatch.setattr(HBR.subprocess, "run", run)
+    def mux(video, _narration, output, **k):
+        seen.update(k)
+        Path(output).write_bytes(b"FINAL-NEW")
+
+    monkeypatch.setattr(HB, "mux_audio", mux)
+    monkeypatch.setattr(HBR, "final_video_plan", lambda *a, **k: ("8M", None))
     ok, note = _render(chap)
-    assert not ok and "nối chương lỗi" in note
-    assert not (chap["cdir"] / "silent.mp4").exists()
-    trashed = list(chap["trash"].iterdir())
-    assert len(trashed) == 1 and trashed[0].read_bytes() == b"BROKEN-FF"
+    assert ok and seen["video_bitrate"] == "8M" and seen["video_concat"] is True
+
+
+def test_render_chapters_dung_bitrate_trong_plan(chap, monkeypatch):
+    import hyperframes_bridge as HB
+    seen = {}
+
+    def mux(video, _narration, output, **k):
+        seen.update(k)
+        Path(output).write_bytes(b"FINAL-NEW")
+
+    monkeypatch.setattr(HB, "mux_audio", mux)
+    chap["row"]["final_video_bitrate"] = "6m"
+    ok, _ = _render(chap)
+    assert ok and seen["video_bitrate"] == "6M"
+
+
+def test_render_chapters_bitrate_sai_dung_truoc_khi_tron(chap, monkeypatch):
+    import hf_foley
+    import hyperframes_bridge as HB
+    monkeypatch.setattr(hf_foley, "mix_long", lambda *a, **k: (_ for _ in ()).throw(AssertionError("không được trộn")))
+    monkeypatch.setattr(HB, "mux_audio", lambda *a, **k: (_ for _ in ()).throw(AssertionError("không được ghép")))
+    chap["row"]["final_video_bitrate"] = "bad"
+    ok, note = _render(chap)
+    assert not ok and "không hợp lệ" in note
