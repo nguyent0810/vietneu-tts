@@ -3533,11 +3533,32 @@ def normalize_loudness(src: Path, dst: Path, target: float, *, true_peak: float 
     return got, gain
 
 
+def h264_encoder() -> str:
+    """Bộ mã H.264 phần cứng nếu ffmpeg có (Mac: h264_videotoolbox), không thì libx264."""
+    try:
+        out = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
+    except OSError:
+        out = ""
+    return "h264_videotoolbox" if "h264_videotoolbox" in out else "libx264"
+
+
+def h264_encode_args(bitrate: str) -> list[str]:
+    """Tham số nén lại hình ở `bitrate` (vd "8M"), yuv420p High, hợp chuẩn tải lên YouTube."""
+    enc = h264_encoder()
+    args = ["-c:v", enc, "-b:v", str(bitrate), "-pix_fmt", "yuv420p", "-profile:v", "high"]
+    if enc == "libx264":
+        args += ["-preset", "medium"]
+    return args
+
+
 def mux_audio(video: Path, narration: Path, output: Path, *, bgm: Path | None = None,
               bgm_gain: float = 0.16, duration: float = 0.0, sfx: Path | None = None,
               sfx_gain: float = 0.42, quiet: list[tuple[float, float]] | None = None,
-              loudness: float = LOUD_TARGET["short"]) -> None:
+              loudness: float = LOUD_TARGET["short"], video_concat: bool = False,
+              video_bitrate: str | None = None) -> None:
     """Ghép tiếng vào video câm, độ to `loudness` LUFS, đỉnh thật <= -1 dBTP.
+    `video_concat`: `video` là danh sách concat (ffmpeg concat demuxer) -- nối chương thẳng vào file cuối, không ghi bản
+    nối câm trung gian. `video_bitrate` (vd "8M"): nén lại hình H.264 ở bitrate đó thay vì chép luồng (13/12/2026).
     Làm ở đây thay vì để HyperFrames xử lý audio vì compiler của nó chỉ đếm media KHAI BÁO TĨNH
     trong HTML -- thẻ <audio> do script dựng ra bị bỏ qua (audioCount:0), video ra câm mà không báo lỗi."""
     fade_at = max(0.0, float(duration) - 1.4)
@@ -3562,8 +3583,10 @@ def mux_audio(video: Path, narration: Path, output: Path, *, bgm: Path | None = 
         if res.returncode != 0:
             raise HyperFramesError(f"ffmpeg trộn tiếng lỗi: {(res.stderr or '')[-800:]}")
         normalize_loudness(mixed, final, loudness)
-        res = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", str(final),
-                              "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+        vin = (["-f", "concat", "-safe", "0"] if video_concat else []) + ["-i", str(video)]
+        vcodec = h264_encode_args(video_bitrate) if video_bitrate else ["-c:v", "copy"]
+        res = subprocess.run(["ffmpeg", "-v", "error", "-y", *vin, "-i", str(final),
+                              "-map", "0:v", "-map", "1:a", *vcodec, "-c:a", "aac", "-b:a", "192k",
                               "-ar", "48000", "-ac", "2", "-shortest", str(output)], capture_output=True, text=True)
     finally:
         mixed.unlink(missing_ok=True)
