@@ -82,9 +82,6 @@ Lead đã cài sẵn các khối registry vào thư mục `hyperframes_short/com
   - `components/constellation-hub`: Đồ thị sao / vòng liên kết chòm sao/ngũ hành.
 - **Compositions**:
   - `ui-3d-reveal.html`: Lật thẻ 3D phối cảnh cho bảng danh sách.
-  - `lens-flare.html`: Lóe sáng ống kính.
-- > [!WARNING]
-  > **CẢNH BÁO SHADER**: Khối `lens-flare` sử dụng WebGPU shader canvas (`data-requires-webgpu data-no-timeline`), cần render thử trước trên môi trường thực tế để tránh crash headless browser.
 - > [!CAUTION]
   > **Luật 18**: Thợ **KHÔNG chạy `hyperframes add`** (chế độ tự động bị chặn). Khi cần khối registry mới, ghi tên khối vào báo cáo để Lead cài đặt.
 
