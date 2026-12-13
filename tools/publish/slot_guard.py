@@ -41,8 +41,11 @@ def creds_of(channel: str) -> str:
 
 def normalize_slot(text: str) -> str:
     """'2026-12-17T12:00' / '...:00Z' -> '2026-12-17T12:00:00Z' (UTC)."""
-    t = text.strip().rstrip("Z")
-    dt = datetime.fromisoformat(t)
+    t = text.strip().rstrip("Zz")
+    try:
+        dt = datetime.fromisoformat(t)
+    except ValueError:
+        raise SystemExit(f"Giờ không hợp lệ: {text!r} (dạng 2026-12-17T12:00, UTC)")
     if dt.tzinfo is not None:
         dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
     return dt.strftime("%Y-%m-%dT%H:%M:00Z")
@@ -95,7 +98,10 @@ def move(channel: str, video_id: str, slot: str, confirm: bool) -> int:
     ok, got = False, {}
     for wait in VERIFY_WAITS:   # 13/12: đọc ngay sau update còn trả giờ cũ (2/5 video), vài giây sau mới đúng
         time.sleep(wait)
-        got = _get(creds, VIDEOS_URL, {"part": "status", "id": video_id})["items"][0]["status"]
+        res = _get(creds, VIDEOS_URL, {"part": "status", "id": video_id}).get("items") or []
+        if not res:
+            continue
+        got = res[0]["status"]
         ok = got.get("publishAt", "").startswith(new_at[:16]) and got.get("privacyStatus") == "private"
         if ok:
             break

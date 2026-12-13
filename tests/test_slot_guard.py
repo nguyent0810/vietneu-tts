@@ -10,7 +10,7 @@ from tools.publish import slot_guard as G  # noqa: E402
 
 NOW = datetime(2026, 12, 13, 15, 0, tzinfo=timezone.utc)
 ST = {"privacyStatus": "private", "publishAt": "2026-12-16T12:00:00Z", "selfDeclaredMadeForKids": False,
-      "uploadStatus": "processed", "embeddable": True}
+      "uploadStatus": "processed", "embeddable": True, "containsSyntheticMedia": True, "madeForKids": False}
 
 
 def test_duplicate_slots_finds_same_minute_only():
@@ -65,4 +65,9 @@ def test_plan_move_refuses_past_and_public():
 def test_plan_move_keeps_writable_status_fields():
     body = G.plan_move(ST, "2026-12-17T12:00:00Z", set(), NOW)
     assert body == {"privacyStatus": "private", "publishAt": "2026-12-17T12:00:00Z",
-                    "selfDeclaredMadeForKids": False, "embeddable": True}
+                    "selfDeclaredMadeForKids": False, "embeddable": True, "containsSyntheticMedia": True}
+
+
+def test_normalize_slot_rejects_garbage():
+    with pytest.raises(SystemExit, match="không hợp lệ"):
+        G.normalize_slot("17/12 19h")
