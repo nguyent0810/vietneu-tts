@@ -190,3 +190,5 @@ Luật cho thợ (BUD ai_cards/statue_cards và mọi Short có plan đã duyệ
 5. Hero BUD: trước khi tạo ảnh nền, `.venv/bin/python -m tools.short.hero_ledger check bud <plan>` (dHash ≤ 10 bit so 8 short gần
    nhất cùng kênh và trong lô → đổi ảnh); prompt nền ghép từ bible tối thiểu `hero_ledger.hero_prompt(row)` (Ấn Độ cổ, trang nghiêm,
    cấm con giáp/đồ hiện đại/chữ); sau duyệt `… hero_ledger record bud <plan>`. FS bảng tra không dùng lớp này.
+
+> Bài học gần đây (13/12/2026): xem [ap-dung-short-1213.md](../../../docs/research/viral-2026-12/ap-dung-short-1213.md). Builder Short phải tự chuẩn hoá -14 LUFS sau render (lời tra cứu có đuôi lặng đo thấp); bước ngoặt "Nhưng đừng lo" và thẻ chữ khung 0 là hai thử cho kênh khác mượn.

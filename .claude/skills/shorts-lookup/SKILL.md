@@ -170,3 +170,5 @@ Theo [lõi §9](../../../docs/script/audio-script.md#9-adapter-và-mức-kiểm)
 
 ### Giọng FS/BUD (PO 28/11/2026)
 FS dùng giọng thầy phong thủy uyên thâm, nói thẳng, có kịch tính/nghịch lý; có thể luận sao hạn, Thái Tuế, nạp âm, Kim Lâu, Hoang Ốc theo niềm tin người kể. Không rào đón đầu; “tham khảo” chỉ một lần ở cuối bài. Short mở bằng câu kịch tính hoặc nghịch lý ngay trong 3 giây đầu, không chào/rào. BUD nhẹ nhàng, uyên thâm, nhân văn và chữa lành; kể chuyện thấm, không giảng khô; lời Phật đối chiếu kinh.
+
+> Bài học gần đây (13/12/2026): xem [ap-dung-short-1213.md](../../../docs/research/viral-2026-12/ap-dung-short-1213.md). Builder Short phải tự chuẩn hoá -14 LUFS sau render (lời tra cứu có đuôi lặng đo thấp); bước ngoặt "Nhưng đừng lo" và thẻ chữ khung 0 là hai thử cho kênh khác mượn.

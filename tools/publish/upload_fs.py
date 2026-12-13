@@ -131,6 +131,11 @@ def description(r: dict) -> str:
     return synthetic_media_description(desc, r.get("ai_faces") is True, r.get("ai_realistic") is True)
 
 
+def skip_held(row: dict) -> bool:
+    """Hàng plan (đã gộp packaging/<id>.json) có hold truthy thì không đăng, như upload_long."""
+    return bool(row.get("hold"))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--confirm", action="store_true", help="Đăng thật (mặc định chỉ in kế hoạch)")
@@ -163,7 +168,7 @@ def main() -> int:
 
     ledger = json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
     # Bài đã đăng thì mp4 đã được dọn khỏi out/ -- chỉ xét bài chưa đăng.
-    missing = [r["id"] for r in rows if r["id"] not in ledger and not (OUT / f"{r['id']}.mp4").exists()]
+    missing = [r["id"] for r in rows if r["id"] not in ledger and not skip_held(r) and not (OUT / f"{r['id']}.mp4").exists()]
     if missing:
         print(f"THIẾU {len(missing)} video chưa render: {', '.join(missing)}", file=sys.stderr)
         if args.confirm:
@@ -183,6 +188,9 @@ def main() -> int:
         enforce_lane("fs", r.get("lane"))
         if r["id"] in ledger:
             print(f"  (đã đăng) {r['id']} -> {ledger[r['id']]}")
+            continue
+        if skip_held(r):
+            print(f"  GIỮ {r['id']} -- {r['hold']} (plan hoặc packaging có hold: true, không đăng)")
             continue
         mp4 = OUT / f"{r['id']}.mp4"
         publish_at = f"{r['day']}T{r['slot']}:00Z"

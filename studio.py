@@ -165,7 +165,9 @@ def resolve_tree(node, L, path="scene"):
 
 
 # ---------------- luật đa dạng + sổ kênh ----------------
-def variety(scenes: list[dict], channel: str, use_ledger: bool) -> list[str]:
+def variety(scenes: list[dict], channel: str, use_ledger: bool, no_card: bool = False) -> list[str]:
+    """no_card=True (spec `"hook_card": false`): cho phép mở thẳng bằng cảnh ảnh/tư liệu, không bắt cảnh 0 là thiết bị móc
+    (nhánh A/B 'không thẻ chữ' của Short VSD giai thoại)."""
     warn = []
     devs = [s["device"] for s in scenes]
     for d in devs:
@@ -181,7 +183,7 @@ def variety(scenes: list[dict], channel: str, use_ledger: bool) -> list[str]:
             warn.append(f"cảnh {i - 1}->{i} cùng trục chuyển động '{DEVICES[devs[i]]['axis']}'")
     if sum(DEVICES[d]["circle"] for d in devs) > 1:
         warn.append("quá 1 cơ chế tròn trong video (wheel/cycle_draw/count_ring)")
-    if DEVICES[devs[0]]["purpose"] != "hook":
+    if DEVICES[devs[0]]["purpose"] != "hook" and not (no_card and DEVICES[devs[0]]["purpose"] == "evidence"):
         warn.append(f"cảnh 0 nên là thiết bị móc (hook_*), đang là {devs[0]}")
     if use_ledger:
         led = ledger(channel)
@@ -751,7 +753,7 @@ def build(spec_path: Path, render: bool, do_qa: bool, strict: bool, use_ledger: 
                 src = Path(s[k]) if Path(s[k]).is_absolute() else ROOT / s[k]
                 shutil.copy(src, job / "assets" / src.name); s[k] = f"assets/{src.name}"
         scenes.append(resolve_tree(s, L, f"scenes[{i}]"))
-    warn = variety(scenes, spec["channel"], use_ledger)
+    warn = variety(scenes, spec["channel"], use_ledger, spec.get("hook_card") is False)
     for w in warn:
         print("  !! đa dạng:", w)
     if strict and warn:
