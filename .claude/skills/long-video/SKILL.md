@@ -347,6 +347,7 @@ hoặc nhạc AI chủ đạo → `"ai_realistic": true` (cũng bật nhãn). Pl
 cộng dồn), mục lục chương có mốc, ghi nguồn ảnh + nhạc đúng track đã trộn, gắn thumbnail,
 thêm playlist (công khai, idempotent). Mỗi kênh một API project, quota riêng; hết quota
 search thì chờ reset 14:00 VN, không đăng mù. Kiểm lại bằng video ID (privacy, publishAt).
+**Đổi giờ hẹn chỉ qua `tools/publish/slot_guard.py move <kênh> <video_id> <giờ UTC> --confirm`** (dò khung đã có video, gửi đủ status, kiểm lại). Không gọi videos.update tay: 02/12 kéo lịch 11 Long FS tay -> 5 khung phát hai video cùng lúc. Soát trùng: `slot_guard.py audit fs bud vsd` (chỉ đọc).
 `upload_long` gọi `seo_check.check_row` (ticket 69) trước mỗi lần đăng: ERROR thì dừng (bỏ qua bằng `--seo-ok`).
 `seo_check` còn soát thân thiện quảng cáo (`library/ad_friendly_terms.json`: hứa chữa bệnh, xổ số/lô đề, tục, máu me = ERROR; dọa chết/bệnh = WARN). Sau khi đăng, uploader tự ghi hồ sơ dấu vết sáng tạo `output/cl_staging/ops/creative/<id>.json`.
 `upload_long` DỪNG khi (28/11): chưa có cổng QA duyệt đúng bản mp4 (`tools/long/qa_gate.py`, bỏ qua bằng
