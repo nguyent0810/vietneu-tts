@@ -1,13 +1,13 @@
-<!-- intel 2026-12-10 -->
+<!-- intel 2026-12-14 -->
 ## BUD
 ### Đề nóng (top 5)
 | # | Đề | Điểm | Vì sao (bằng chứng) | Tin cậy | Định dạng gợi ý |
 |---|---|---|---|---|---|
-| 1 | Vía Phật A Di Đà 17 tháng Mười Một 2026 | 34.99 | lịch: Vía Phật A Di Đà 17 tháng Mười Một 2026 ngày 25/12, còn 15 ngày | thấp | Long |
-| 2 | Ngày Phật thành đạo mùng 8 tháng Chạp 2027 | 17.14 | lịch: Ngày Phật thành đạo mùng 8 tháng Chạp 2027 ngày 15/01, còn 36 ngày | thấp | Long (còn xa) |
-| 3 | Rằm tháng Mười Một âm lịch 2026 | 12.5 | lịch: Rằm tháng Mười Một âm lịch 2026 ngày 23/12, còn 13 ngày | thấp | Long |
-| 4 | ĐÊM NGHE PHẬT DẠY: Lùi 1 Bước, Biển Rộng Trời Cao, Nhẫn 1 Chút, Bình… (đã đông, không ai thắng) | 11.24 | [video đối thủ](https://youtu.be/dIIKYtPSuXg) r = 5.15 lúc 168 giờ (14.997 view) | thấp | Long |
-| 5 | Mùng 1 tháng Chạp âm lịch 2027 | 11.07 | lịch: Mùng 1 tháng Chạp âm lịch 2027 ngày 08/01, còn 29 ngày | thấp | Long (còn xa) |
+| 1 | Vía Phật A Di Đà 17 tháng Mười Một 2026 (đã đông, không ai thắng) | 31.02 | [video đối thủ](https://youtu.be/is7CmvBsNoo) r = 8.76 lúc 72 giờ (90.757 view); lịch: Vía Phật A Di Đà 17 tháng Mười Một 2026 ngày 25/12, còn 11 ngày | vừa | Long |
+| 2 | Cô gái điếm và người tu sĩ / Nghe KHÔNG UỔNG Kiếp Người / Nhân Quả Bá… | 29.94 | [video đối thủ](https://youtu.be/WniICju32WY) r = 19.82 lúc 24 giờ (68.955 view) | thấp | Long |
+| 3 | Pháp Âm Phật Đà đang phát trực tiếp! (qua đỉnh) | 27.58 | [video đối thủ](https://youtu.be/WndwHjmTM5o) r = 8.55 lúc 24 giờ (463.471 view) | thấp | Long |
+| 4 | LỜI PHẬT DẠY: CHỊU KHỔ LÀ CÁCH TRẢ NGHIỆP NHANH NHẤT, NGHE ĐI CHO BỚT… | 22.2 | [video đối thủ](https://youtu.be/pMQ04ulRytE) r = 2.94 lúc 168 giờ (6.660 view) | thấp | Long |
+| 5 | Ngày Phật thành đạo mùng 8 tháng Chạp 2027 | 20 | lịch: Ngày Phật thành đạo mùng 8 tháng Chạp 2027 ngày 15/01, còn 32 ngày | thấp | Long (còn xa) |
 ### Đã có trên kênh (không đề xuất lại)
 - không có
 ### Thắng/thua 7 ngày qua · Đặc điểm chung nhóm thắng
