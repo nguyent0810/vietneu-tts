@@ -10,14 +10,17 @@ NAP_AM = ["Hải Trung Kim", "Lư Trung Hỏa", "Đại Lâm Mộc", "Lộ Bàng
           "Tích Lịch Hỏa", "Tùng Bách Mộc", "Trường Lưu Thủy", "Sa Trung Kim", "Sơn Hạ Hỏa", "Bình Địa Mộc",
           "Bích Thượng Thổ", "Kim Bạch Kim", "Phú Đăng Hỏa", "Thiên Hà Thủy", "Đại Trạch Thổ", "Thoa Xuyến Kim",
           "Tang Đố Mộc", "Đại Khê Thủy", "Sa Trung Thổ", "Thiên Thượng Hỏa", "Thạch Lựu Mộc", "Đại Hải Thủy"]
+# Nghĩa nạp âm theo Tam Mệnh Thông Hội q.1 "Luận nạp âm thủ tượng" (Wikisource, soát 13/12/2026): tên giữ cách gọi
+# quen của người Việt, nghĩa theo chữ gốc: 井泉水 (nước giếng, không phải suối), 金箔金 (vàng lá), 白鑞金 (thiếc trắng;
+# "vàng chân đèn" là đọc nhầm 鑞 thành 蠟 sáp), 大驛土 (đất đường lớn, trạm dịch; "đầm lớn" là đọc nhầm 驛 thành 澤).
 NGHIA = {"Hải Trung Kim": "vàng trong biển", "Lư Trung Hỏa": "lửa trong lò", "Đại Lâm Mộc": "gỗ rừng lớn",
          "Lộ Bàng Thổ": "đất ven đường", "Kiếm Phong Kim": "vàng mũi kiếm", "Sơn Đầu Hỏa": "lửa trên núi",
-         "Giản Hạ Thủy": "nước dưới khe", "Thành Đầu Thổ": "đất trên thành", "Bạch Lạp Kim": "vàng chân đèn",
-         "Dương Liễu Mộc": "gỗ cây dương liễu", "Tuyền Trung Thủy": "nước trong suối", "Ốc Thượng Thổ": "đất trên mái nhà",
+         "Giản Hạ Thủy": "nước dưới khe", "Thành Đầu Thổ": "đất trên thành", "Bạch Lạp Kim": "thiếc trắng trong lò luyện",
+         "Dương Liễu Mộc": "gỗ cây dương liễu", "Tuyền Trung Thủy": "nước giếng mạch", "Ốc Thượng Thổ": "đất trên mái nhà",
          "Tích Lịch Hỏa": "lửa sấm sét", "Tùng Bách Mộc": "gỗ tùng bách", "Trường Lưu Thủy": "nước chảy dài",
          "Sa Trung Kim": "vàng trong cát", "Sơn Hạ Hỏa": "lửa dưới núi", "Bình Địa Mộc": "gỗ đồng bằng",
-         "Bích Thượng Thổ": "đất trên vách", "Kim Bạch Kim": "vàng pha bạc", "Phú Đăng Hỏa": "lửa ngọn đèn",
-         "Thiên Hà Thủy": "nước trên sông trời", "Đại Trạch Thổ": "đất đầm lớn", "Thoa Xuyến Kim": "vàng trang sức",
+         "Bích Thượng Thổ": "đất trên vách", "Kim Bạch Kim": "vàng lá mỏng", "Phú Đăng Hỏa": "lửa ngọn đèn",
+         "Thiên Hà Thủy": "nước trên sông trời", "Đại Trạch Thổ": "đất đường lớn", "Thoa Xuyến Kim": "vàng trang sức",
          "Tang Đố Mộc": "gỗ cây dâu", "Đại Khê Thủy": "nước khe lớn", "Sa Trung Thổ": "đất trong cát",
          "Thiên Thượng Hỏa": "lửa trên trời", "Thạch Lựu Mộc": "gỗ cây thạch lựu", "Đại Hải Thủy": "nước biển lớn"}
 HANH_CHI = {"Tý": "Thủy", "Sửu": "Thổ", "Dần": "Mộc", "Mão": "Mộc", "Thìn": "Thổ", "Tỵ": "Hỏa",
@@ -153,11 +156,11 @@ NAP_QUERY = {
     "Hải Trung Kim": "golden light underwater ocean", "Lư Trung Hỏa": "fire burning in clay stove",
     "Đại Lâm Mộc": "ancient giant forest trees", "Lộ Bàng Thổ": "dirt road countryside", "Kiếm Phong Kim": "steel sword blade close up",
     "Sơn Đầu Hỏa": "wildfire on mountain ridge", "Giản Hạ Thủy": "mountain stream between rocks", "Thành Đầu Thổ": "ancient citadel brick wall",
-    "Bạch Lạp Kim": "brass candlestick candle", "Dương Liễu Mộc": "willow tree by lake", "Tuyền Trung Thủy": "spring water flowing from rocks",
+    "Bạch Lạp Kim": "molten silver tin in a crucible", "Dương Liễu Mộc": "willow tree by lake", "Tuyền Trung Thủy": "old stone village well clear water",
     "Ốc Thượng Thổ": "old clay roof tiles", "Tích Lịch Hỏa": "lightning strike night sky", "Tùng Bách Mộc": "pine trees on mountain",
     "Trường Lưu Thủy": "long winding river aerial", "Sa Trung Kim": "gold flakes in river sand", "Sơn Hạ Hỏa": "campfire at foot of mountain",
-    "Bình Địa Mộc": "trees on flat green plain", "Bích Thượng Thổ": "old earthen wall texture", "Kim Bạch Kim": "silver and gold metal",
-    "Phú Đăng Hỏa": "oil lamp flame dark", "Thiên Hà Thủy": "milky way night sky", "Đại Trạch Thổ": "wetland marsh landscape",
+    "Bình Địa Mộc": "trees on flat green plain", "Bích Thượng Thổ": "old earthen wall texture", "Kim Bạch Kim": "thin gold leaf foil",
+    "Phú Đăng Hỏa": "oil lamp flame dark", "Thiên Hà Thủy": "milky way night sky", "Đại Trạch Thổ": "wide ancient dirt road countryside",
     "Thoa Xuyến Kim": "gold bracelet jewelry", "Tang Đố Mộc": "mulberry tree leaves", "Đại Khê Thủy": "river rapids rocks",
     "Sa Trung Thổ": "sand dunes desert", "Thiên Thượng Hỏa": "sun shining in sky", "Thạch Lựu Mộc": "pomegranate tree fruit",
     "Đại Hải Thủy": "vast ocean waves",
