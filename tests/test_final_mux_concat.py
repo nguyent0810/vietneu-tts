@@ -86,9 +86,20 @@ def test_plan_ep_bitrate_chuan_hoa():
 def test_plan_chuong_nhe_bao_muc_chep_luong():
     parts = int(2e6 * 7200 / 8)            # 2 Mbps, nhẹ hơn 8M
     audio = int(GiB * (1 + 8 / 3))
-    copy_need = audio + parts + HBR.DISK_MARGIN_BYTES
+    copy_need = HBR.disk_need_with_margin(audio + parts)
     rate, msg = HBR.final_video_plan(parts, 7200, GiB, copy_need - 1)
     assert rate is None and f"cần ~{copy_need / GiB:.2f} GB" in msg
+
+
+def test_bien_dia_toi_thieu_4gb_va_25_phan_tram():
+    assert HBR.disk_need_with_margin(GiB) == 5 * GiB
+    assert HBR.disk_need_with_margin(40 * GiB) == 50 * GiB
+
+
+def test_long_2h12_con_35gb_khong_chep_luong():
+    """14/12: A Di Đà 2h12, chương 20 GB, mix.wav 2,28 GB, đĩa trống 35 GB -> chép luồng từng đầy đĩa; giờ phải nén 8M."""
+    rate, msg = HBR.final_video_plan(20 * GiB, 7930, int(2.28 * GiB), 35 * GiB)
+    assert (rate, msg) == ("8M", None)
 
 
 def _remix_env(tmp_path, monkeypatch, silent=False, chapters=("ch00", "ch100", "ch20")):

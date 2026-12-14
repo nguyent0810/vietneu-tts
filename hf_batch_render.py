@@ -907,7 +907,13 @@ def mix_wav_expected_bytes(duration_s: float, mix: Path) -> int:
 
 
 FINAL_REENCODE_BITRATE = "8M"   # YouTube khuyên ~8 Mbps cho 1080p30 SDR
-DISK_MARGIN_BYTES = 1024 ** 3   # chừa 1 GB
+DISK_MARGIN_BYTES = 4 * 1024 ** 3   # chừa tối thiểu 4 GB
+DISK_MARGIN_FRAC = 0.25            # và 25% phần ước tính (14/12: A Di Đà 2h12 ước 29 GB, còn trống 35 GB vẫn đầy đĩa)
+
+
+def disk_need_with_margin(est_bytes: int) -> int:
+    """Chỗ cần = ước tính + max(4 GB, 25% ước tính). Swap và file tạm của hệ thống ăn thêm đĩa lúc ghép Long dài."""
+    return int(est_bytes) + max(DISK_MARGIN_BYTES, int(est_bytes * DISK_MARGIN_FRAC))
 
 
 def parse_bitrate(rate) -> tuple[str, float]:
@@ -927,12 +933,12 @@ def final_video_plan(parts_bytes: int, duration_s: float, mix_bytes: int, free_b
                      forced_bitrate: str | None = None) -> tuple[str | None, str | None]:
     """(bitrate hoặc None = chép luồng, lỗi hoặc None) cho bước ghép cuối Long.
     Nối chương thẳng vào file cuối (concat), không còn bản nối câm trung gian. Chỗ cần = mix.wav + 2 wav tạm của
-    mux_audio (f32, mỗi cái ~4/3 mix.wav) + file cuối + 1 GB. Không đủ chỗ để chép luồng thì tự nén lại ở 8 Mbps;
+    mux_audio (f32, mỗi cái ~4/3 mix.wav) + file cuối + max(4 GB, 25%). Không đủ chỗ để chép luồng thì tự nén lại ở 8 Mbps;
     plan ghi `final_video_bitrate` thì luôn nén ở bitrate đó."""
     audio = int(mix_bytes * (1 + 8 / 3))
     def need(rate):
         video = parts_bytes if rate is None else int(parse_bitrate(rate)[1] * float(duration_s) / 8)
-        return audio + video + DISK_MARGIN_BYTES
+        return disk_need_with_margin(audio + video)
     forced = ""
     if forced_bitrate is not None and str(forced_bitrate).strip():
         try:
