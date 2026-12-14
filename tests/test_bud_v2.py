@@ -372,6 +372,7 @@ def fake_pipeline(monkeypatch, tmp_path):
     monkeypatch.setattr(A, "sfx_track", lambda *a, **k: None)
     monkeypatch.setattr(A, "mix_with_gap_target", lambda **k: {"voice_lufs": -18.0, "music_gain": 0.0})
     monkeypatch.setattr(A, "mux", lambda silent, wav, out: Path(out).write_bytes(b"mp4"))
+    monkeypatch.setattr(A, "true_peak", lambda p: -2.0)
     monkeypatch.setattr(Q, "qa_sheet", lambda mp4, out, **k: out)
     monkeypatch.setattr(B, "run_qa", fake_qa)
     return state

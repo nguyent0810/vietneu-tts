@@ -348,7 +348,10 @@ def build(spec_path: Path, *, out_root: Path, work_root: Path, hf_dir: Path, htm
     info = A.mix_with_gap_target(gaps=[tuple(g) for g in tl["gaps"]], whooshes=tl["whooshes"],
                                  spans=[tuple(s) for s in tl["spans"]], voice=voice,
                                  voice_delay=VOICE_DELAY, duration=tl["duration"], music=music, sfx=sfx, out_wav=mixed)
-    A.mux(silent, mixed, mp4)
+    peaks = A.mux_peak_safe(silent, mixed, mp4, tp_max=Q.TP_MAX)
+    if len(peaks) > 1:
+        print(f"[{rid}] đỉnh sau AAC {peaks[0]:.2f} dBTP > {Q.TP_MAX} -> hạ trần limiter, mux lại: {peaks[-1]:.2f} dBTP")
+        info["tp_remaster"] = peaks
     gates, metrics = run_qa(spec, tl, mp4)
     ok = all(g.ok for g in gates)
     Q.qa_sheet(mp4, qa_dir / "qa_sheet.jpg", duration=tl["duration"])
