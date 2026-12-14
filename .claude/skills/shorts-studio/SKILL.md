@@ -122,6 +122,14 @@ Uploader khai `status.containsSyntheticMedia: true` và thêm đúng một dòng
 "Một số hình là phỏng dựng bằng AI dựa trên tư liệu." Không có khoá thì giữ hành vi cũ;
 credit/AI chỉ ở mô tả, không in lên hình.
 
+## Sau khi đăng: đo mở đầu + chấm theo lô (#772)
+
+Đo, không phải cổng: không chặn render hay đăng, chỉ để đọc theo lô.
+`.venv/bin/python tools/ops/short_opening_measure.py --channels fs,bud,vsd [--limit N]` đo các mp4 đã render
+(giây vào lời, số quãng lặng > 0,3 s, chữ/giây 3 s đầu, đổi cảnh/10 s), ghép số xem, ghi
+`output/cl_staging/ops/short_opening/<ngày>.md` + `.csv`. Short chấm theo lô (trung vị view + % chạm 1.000 view,
+lô < 5 Short là chưa đủ mẫu) ở mục "Short theo lô" của `tools/ops/scorecard.py`, không phán đạt/thua từng Short.
+
 ## Tra kho trước khi tạo ảnh
 
 Ảnh AI tạo khi thiếu ảnh thật phải được lưu và lần sau tra kho dùng lại (`library/tools/assets.py`).
