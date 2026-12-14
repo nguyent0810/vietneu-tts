@@ -197,3 +197,22 @@ def mux(silent_mp4: Path, wav: Path, out_mp4: Path) -> None:
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(silent_mp4), "-i", str(wav), "-map", "0:v", "-map", "1:a",
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(out_mp4)],
                    check=True)
+
+
+def mux_peak_safe(silent_mp4: Path, wav: Path, out_mp4: Path, *, tp_max: float, tries: int = 2) -> list[float]:
+    """mux rồi đo đỉnh thật trên mp4. AAC có khi đẩy đỉnh từ −1,5 lên ~0 dBTP (lô 6 14/12: ech, nguoidoi) -> hạ trần
+    limiter của `wav` thêm đúng phần vượt (+0,5 dB) và mux lại, tối đa `tries` lần. Trả danh sách đỉnh đã đo."""
+    import hyperframes_bridge as HB
+    mux(silent_mp4, wav, out_mp4)
+    peaks = [true_peak(out_mp4)]
+    ceiling = TRUE_PEAK
+    for _ in range(tries):
+        if peaks[-1] <= tp_max:
+            break
+        ceiling -= peaks[-1] - tp_max + 0.5
+        fixed = wav.with_name(wav.stem + "_tp.wav")
+        HB.normalize_loudness(wav, fixed, TARGET_LUFS, true_peak=ceiling)
+        fixed.replace(wav)
+        mux(silent_mp4, wav, out_mp4)
+        peaks.append(true_peak(out_mp4))
+    return peaks
