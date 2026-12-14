@@ -56,3 +56,11 @@ def test_keyword_dai_hon_4_tu_dung_dau_tieu_de_van_dat():
 def test_keyword_bat_dau_o_tu_thu_4_dat_tu_thu_5_khong():
     assert "KEYWORD_NOT_EARLY" not in _codes("Một hai ba Kinh Pháp Cú dạy gì", "Kinh Pháp Cú")
     assert "KEYWORD_NOT_EARLY" in _codes("Một hai ba bốn Kinh Pháp Cú dạy gì", "Kinh Pháp Cú")
+
+
+def test_keyword_co_dau_ngoac_truoc_van_dat():
+    assert "KEYWORD_NOT_EARLY" not in _codes("[Kinh Pháp Cú] Dạy Gì", "Kinh Pháp Cú")
+    assert "KEYWORD_NOT_EARLY" not in _codes('Một hai ba "Kinh Pháp Cú" dạy gì', "Kinh Pháp Cú")
+    assert "KEYWORD_NOT_EARLY" in _codes('Một hai ba bốn "Kinh Pháp Cú" dạy gì', "Kinh Pháp Cú")
+    assert "KEYWORD_NOT_EARLY" in _codes("", "Kinh Pháp Cú")
+    assert "KEYWORD_NOT_EARLY" not in _codes("Kinh  Pháp Cú dạy gì", " Kinh Pháp  Cú ")

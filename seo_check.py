@@ -138,9 +138,11 @@ def check_row(row: dict[str, Any], plan_path: str = "") -> list[dict[str, str]]:
     if not keyword:
         add("WARN", "KEYWORD_MISSING", "Plan chưa khai báo keyword chính; không tự đoán để chấm.")
     else:
-        words = title.casefold().split()
+        norm_title = " ".join(title.casefold().split())
+        norm_kw = " ".join(keyword.casefold().split())
+        kw_pos = norm_title.find(norm_kw)
         # keyword phải BẮT ĐẦU trong 4 từ đầu (keyword dài hơn 4 từ, vd "Vía Phật A Di Đà", vẫn đạt khi đứng đầu)
-        if not any(" ".join(words[i:]).startswith(keyword.casefold()) for i in range(min(4, len(words)))):
+        if not norm_kw or kw_pos < 0 or norm_title[:kw_pos].count(" ") >= 4:
             add("ERROR", "KEYWORD_NOT_EARLY", "Keyword không xuất hiện trong 4 từ đầu tiêu đề.")
         pos = description.casefold().find(keyword.casefold())
         if pos < 0 or pos >= 150:
