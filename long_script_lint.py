@@ -162,8 +162,16 @@ HOOK_MARK = re.compile(r"(?i)(vì sao|chuyện gì|điều gì|liệu\b|hay khô
 # Cửa sổ sốc (PO 15/11/2026): Long dồn sốc / kịch tính / nghịch lý vào 40 giây đầu.
 SHOCK_WINDOW_S = 40
 # TN1 (#772, PO 14/12): câu lời hứa -- người xem sẽ biết/nghe/hiểu điều gì -- trong ~90 giây sau cold open.
-PROMISE = re.compile(r"(?i)(\bsẽ\b[^.?!]{0,60}\b(biết|hiểu|xem|nghe|thấy|nhận ra|tìm ra|trả lời)\b|câu trả lời"
-                     r"|\bđể (nghe|biết|hiểu|xem|thấy)\b|cuối (video|hành trình|chặng|câu chuyện)|\bbạn sẽ\b)")
+_P_SUBJ = r"\b(ta|chúng ta|mình|bạn|người xem|người nghe)\b"
+_P_VERB = r"(biết|hiểu|xem|nghe|thấy|nhận ra|tìm ra|trả lời|đi tìm|tìm hiểu|lần theo|nhìn lại|kể|nói rõ|giải thích|giải mã|mở ra|chỉ ra)"
+PROMISE = re.compile(
+    r"(?i)(" + _P_SUBJ + r"[^.?!]{0,25}\bsẽ\b[^.?!]{0,40}\b" + _P_VERB + r"\b"
+    r"|\bsẽ\s+(kể|nói rõ|trả lời|giải thích|chỉ ra)\b"
+    r"|câu trả lời"
+    r"|\b(ta|chúng ta|mình|bạn|cùng|ở lại|theo|ngồi lại)\b[^.?!]{0,45}\bđể (nghe|biết|hiểu|xem|thấy)\b"
+    r"|\b(ta|chúng ta|mình)\s+cùng\s+(xem|nghe|nhìn lại|lần theo|đi tìm|tìm hiểu)\b"
+    r"|\b(hôm nay|đêm nay|ở đây|trong câu chuyện này)\b[^.?!]{0,25}\b(ta|chúng ta|mình)\b[^.?!]{0,15}\b(xem|nghe|kể|đi tìm|nhìn lại|nói về)\b"
+    r"|cuối (video|hành trình|chặng|câu chuyện))")
 PARADOX_MARK = re.compile(r"(?i)(\bnhưng\b|vậy mà|thế mà|không ngờ|ngược lại|lại là|lại rơi|chưa chắc)")
 # Mở đầu bằng hình (PO 15/11/2026): giây đầu là clip / pano / ảnh có chuyển động máy quay hoặc hiệu ứng bắt mắt,
 # câu nói đầu là sốc / nghịch lý; KHÔNG ném chữ khoá hay thẻ chữ lên màn hình ngay.
@@ -1276,8 +1284,9 @@ def lint(row: dict, plan_path: Path | None = None, kind: str = "standard", rate:
                 break
 
     # 9b'. TN1: câu lời hứa trong cold open + 90 giây (mọi kind, cả Đêm nghe; chỉ GỢI Ý, không chặn).
-    promise_s = float(row.get("loi_hua_max_s", float(row.get("cold_open_max_s", 60)) + 90))
-    if sents and sents[-1][4] >= promise_s and not any(PROMISE.search(x[1]) for x in sents if x[4] < promise_s):
+    cold_max = float(row["cold_open_max_s"]) if row.get("cold_open_max_s") is not None else 60.0
+    promise_s = float(row["loi_hua_max_s"]) if row.get("loi_hua_max_s") is not None else cold_max + 90.0
+    if sents and total >= promise_s and not any(PROMISE.search(x[1]) for x in sents if x[4] < promise_s):
         add(INFO, "loi_hua", f"chưa thấy câu lời hứa trong {promise_s:g} giây đầu ({time_src}) -- một câu thật nói người "
             "xem sẽ biết/nghe/hiểu điều gì (TN1 #772, chỉ gợi ý)")
 

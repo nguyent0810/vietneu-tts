@@ -973,3 +973,34 @@ def test_loi_hua_chi_la_goi_y():
     rep = LL.lint(_row(_long_lines()))
     levels = [lv for lv, c, _ in rep["issues"] if c == "loi_hua"]
     assert levels and all(lv == LL.INFO for lv in levels)
+
+
+@pytest.mark.parametrize("line", [
+    "Ông ghé tai vào vách để nghe tiếng động.",
+    "Họ sợ hàng xóm sẽ biết chuyện.",
+    "Đặt giường hướng đó, bạn sẽ mất ngủ.",
+])
+def test_loi_hua_cau_canh_khong_tinh_la_hua(line):
+    assert "loi_hua" in codes(LL.lint(_row(_long_lines(line))))
+
+
+@pytest.mark.parametrize("line", [
+    "Ta cùng xem điều gì đang đứng chắn giữa hai người.",
+    "Đêm nay ta nghe người xưa nói gì về tính của nước.",
+])
+def test_loi_hua_cau_ke_tu_nhien(line):
+    assert "loi_hua" not in codes(LL.lint(_row(_long_lines(line))))
+
+
+def test_loi_hua_sau_cua_so_van_bao_va_nguong_tuy_chinh():
+    lines = _long_lines()
+    lines[-1] = "Ta sẽ xem điều gì thật sự đang đứng chắn giữa hai người thương nhau."
+    assert "loi_hua" in codes(LL.lint(_row(lines)))
+    early = _long_lines("Ta sẽ xem điều gì thật sự đang đứng chắn giữa hai người thương nhau.")
+    assert "loi_hua" in codes(LL.lint(_row(early, loi_hua_max_s=20)))
+    assert "loi_hua" not in codes(LL.lint(_row(early, loi_hua_max_s=None)))
+
+
+def test_loi_hua_bai_ngan_khong_bao_dem_nghe_van_bao():
+    assert "loi_hua" not in codes(LL.lint(_row(_long_lines(n=8))))
+    assert "loi_hua" in codes(LL.lint(_row(_long_lines()), kind="night"))
