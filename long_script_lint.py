@@ -161,6 +161,9 @@ GREET = re.compile(r"(?i)(kính thưa|xin chào|kính chào|chào mừng|chào q
 HOOK_MARK = re.compile(r"(?i)(vì sao|chuyện gì|điều gì|liệu\b|hay không)")
 # Cửa sổ sốc (PO 15/11/2026): Long dồn sốc / kịch tính / nghịch lý vào 40 giây đầu.
 SHOCK_WINDOW_S = 40
+# TN1 (#772, PO 14/12): câu lời hứa -- người xem sẽ biết/nghe/hiểu điều gì -- trong ~90 giây sau cold open.
+PROMISE = re.compile(r"(?i)(\bsẽ\b[^.?!]{0,60}\b(biết|hiểu|xem|nghe|thấy|nhận ra|tìm ra|trả lời)\b|câu trả lời"
+                     r"|\bđể (nghe|biết|hiểu|xem|thấy)\b|cuối (video|hành trình|chặng|câu chuyện)|\bbạn sẽ\b)")
 PARADOX_MARK = re.compile(r"(?i)(\bnhưng\b|vậy mà|thế mà|không ngờ|ngược lại|lại là|lại rơi|chưa chắc)")
 # Mở đầu bằng hình (PO 15/11/2026): giây đầu là clip / pano / ảnh có chuyển động máy quay hoặc hiệu ứng bắt mắt,
 # câu nói đầu là sốc / nghịch lý; KHÔNG ném chữ khoá hay thẻ chữ lên màn hình ngay.
@@ -1271,6 +1274,12 @@ def lint(row: dict, plan_path: Path | None = None, kind: str = "standard", rate:
             if hit:
                 add(WARN, "cold_open_chao", f"dòng {i}: cold open ({cold_open_max_s:g} giây, {time_src}) có lời chào ('{hit.group()}') -- vào thẳng cảnh, thì hiện tại")
                 break
+
+    # 9b'. TN1: câu lời hứa trong cold open + 90 giây (mọi kind, cả Đêm nghe; chỉ GỢI Ý, không chặn).
+    promise_s = float(row.get("loi_hua_max_s", float(row.get("cold_open_max_s", 60)) + 90))
+    if sents and sents[-1][4] >= promise_s and not any(PROMISE.search(x[1]) for x in sents if x[4] < promise_s):
+        add(INFO, "loi_hua", f"chưa thấy câu lời hứa trong {promise_s:g} giây đầu ({time_src}) -- một câu thật nói người "
+            "xem sẽ biết/nghe/hiểu điều gì (TN1 #772, chỉ gợi ý)")
 
     # 9c. bảng vòng trong plan (nếu có). Vòng thiếu cụm đóng, hoặc cụm không có trong lời sau chương mở.
     for msg in loop_table_issues(row, script):
