@@ -100,11 +100,11 @@ def load_pcm16k(path: str):
     np = optional_import("numpy")
     if np is None:
         raise RuntimeError("thiếu numpy")
-    p = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-f", "s16le", "-ac", "1",
+    p = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-vn", "-f", "s16le", "-ac", "1",
                         "-ar", "16000", "-"], capture_output=True, timeout=600)
     if p.returncode != 0:
         raise RuntimeError("ffmpeg giải mã lỗi: " + p.stderr.decode("utf-8", "replace")[-200:])
-    return np.frombuffer(p.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+    return np.frombuffer(p.stdout, dtype="<i2").astype(np.float32) / 32768.0
 
 
 def transcribe(wav: str) -> list[dict]:
