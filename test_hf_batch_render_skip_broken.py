@@ -96,8 +96,8 @@ def test_final_video_plan_chep_luong_khi_du_cho_neu_khong_nen_8M():
     GiB = 1024 ** 3
     mix = 1 * GiB
     audio = int(mix * (1 + 8 / 3))
-    copy_need = audio + 18 * GiB + HBR.DISK_MARGIN_BYTES
-    enc_need = audio + int(8e6 * 7200 / 8) + HBR.DISK_MARGIN_BYTES
+    copy_need = HBR.disk_need_with_margin(audio + 18 * GiB)
+    enc_need = HBR.disk_need_with_margin(audio + int(8e6 * 7200 / 8))
     assert HBR.final_video_plan(18 * GiB, 7200, mix, copy_need) == (None, None)
     assert HBR.final_video_plan(18 * GiB, 7200, mix, copy_need - 1) == ("8M", None)
     assert HBR.final_video_plan(18 * GiB, 7200, mix, enc_need) == ("8M", None)
@@ -300,7 +300,7 @@ def test_nguong_cho_cong_mix_wav_da_co(chap, monkeypatch):
     mix.write_bytes(b"M" * 1000)
     assert HBR.mix_wav_expected_bytes(4.0, mix) == 1000
     ch = chap["chapter"].stat().st_size
-    copy_need = int(1000 * (1 + 8 / 3)) + ch + HBR.DISK_MARGIN_BYTES   # ngưỡng có cộng mix.wav đã có
+    copy_need = HBR.disk_need_with_margin(int(1000 * (1 + 8 / 3)) + ch)   # ngưỡng có cộng mix.wav đã có
     assert HBR.final_video_plan(ch, 4.0, 1000, copy_need) == (None, None)
     free = copy_need - 1
     monkeypatch.setattr(HBR, "dest_free_bytes", lambda _p: free)

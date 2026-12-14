@@ -82,7 +82,7 @@ def chapters(row: dict) -> list[str]:
     return out
 
 
-def credits(rid: str, compact: bool = False, ids: bool = True) -> str:
+def credits(rid: str, compact: bool = False, ids: bool = True, tight: bool = False) -> str:
     """Khối ghi công trong mô tả. Render có `media_evidence` (bằng chứng có cấu trúc, từ 03/12): "Tư liệu hình ảnh:" mỗi
     dòng `• Nguồn — tiêu đề/tác giả (giấy phép): URL` (hf_evidence.description_lines), credit chưa có bằng chứng ghi theo
     kiểu cũ ngay sau. Render cũ (không có `media_evidence`): y như trước (`_legacy_credits`)."""
@@ -96,7 +96,7 @@ def credits(rid: str, compact: bool = False, ids: bool = True) -> str:
     import hf_evidence  # noqa: PLC0415
     have = {str(e.get("credit")) for e in ev}
     rest = [c for c in dict.fromkeys(data.get("media_credits") or []) if c and c not in have]
-    lines = hf_evidence.description_lines(ev, compact, ids=ids) + _legacy_parts(rest, compact, tail_note=False)
+    lines = hf_evidence.description_lines(ev, compact, ids=ids, tight=tight) + _legacy_parts(rest, compact, tail_note=False)
     return "Tư liệu hình ảnh:\n" + "\n".join(lines) if lines else ""
 
 
@@ -220,7 +220,7 @@ def description(row: dict) -> str:
     if c:
         i = parts.index(c)
         # thử bản ghi nguồn gọn trước khi dừng; Long ~2 giờ hàng trăm ảnh stock: bỏ thêm danh sách mã nền tảng
-        for kw in ({"compact": True}, {"compact": True, "ids": False}):
+        for kw in ({"compact": True}, {"compact": True, "ids": False}, {"compact": True, "ids": False, "tight": True}):
             if len(out.encode("utf-8")) <= 5000:
                 break
             parts[i] = credits(row["id"], **kw)

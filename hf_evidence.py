@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -190,17 +191,38 @@ def _cut(s: str, n: int) -> str:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
-def description_lines(evs: list[dict], compact: bool = False, ids: bool = True) -> list[str]:
+def description_lines(evs: list[dict], compact: bool = False, ids: bool = True, tight: bool = False) -> list[str]:
     """Dòng ghi công cho mô tả video (bảng mục 2.9). Thứ tự: theo nguồn (A–Z) rồi theo `line`.
     `ids=False` (chỉ khi bản gọn vẫn > 5000 byte): bỏ danh sách mã ảnh/clip nền tảng (Pexels/Pixabay không bắt buộc
-    ghi công); mã đầy đủ vẫn nằm trong `<id>.render.json`."""
+    ghi công); mã đầy đủ vẫn nằm trong `<id>.render.json`.
+    `tight=True` (bậc cuối, Long ~2 giờ nhiều ảnh CC, 14/12): CC BY/BY-SA còn `tác giả (giấy phép): trang`, link giấy
+    phép và câu chia sẻ tương tự gom một lần ở cuối; nền tảng chỉ ghi số tư liệu."""
     evs = sorted(evs, key=lambda e: (_name(e).lower(), int(e.get("line") or 0)))
     out: list[str] = []
     grouped: dict[tuple[str, str, str], list[dict]] = {}
+    legend: dict[str, str] = {}
+    noauth: dict[tuple[str, str], list[str]] = {}
+    sa_mod = False
     for ev in evs:
         lic = ev.get("licence") or {}
         fam, lname, lurl = lic.get("family", ""), lic.get("name", ""), lic.get("url", "")
         page = ev.get("page_url", "")
+        if tight and fam in ("by", "by-sa"):
+            who = _cut(ev.get("author"), 30)
+            mods = list(ev.get("modifications") or [])
+            if fam == "by":
+                mods = [m for m in mods if m != "resize"]
+            if lurl:
+                legend.setdefault(lname, lurl)
+            if not who and not mods:   # tư liệu bảo tàng không tên tác giả: gom một dòng theo nguồn, tiền tố URL chung
+                noauth.setdefault((_name(ev), lname), []).append(page)
+                continue
+            line = f"• {who or _name(ev)} ({lname}): {page}"
+            if mods:
+                line += " — đã chỉnh"
+                sa_mod = sa_mod or fam == "by-sa"
+            out.append(line)
+            continue
         if fam in ("by", "by-sa"):
             title = _cut(ev.get("title"), 30 if compact else 60)
             author = _cut(ev.get("author"), 40)
@@ -216,7 +238,7 @@ def description_lines(evs: list[dict], compact: bool = False, ids: bool = True) 
         elif ev.get("source") == "pdvideo" or (ev.get("cut") and fam in ("cc0", "pdm", "pd")):
             author = _cut(ev.get("author"), 40)
             out.append(f"• {_name(ev)} — «{_cut(ev.get('title'), 60)}»{' / ' + author if author else ''} ({lname}): {page}")
-        elif compact:
+        elif compact or tight:
             grouped.setdefault((_name(ev), lname, fam), []).append(ev)
         elif fam == "platform":
             out.append(f"• {_name(ev)} — {_cut(ev.get('author'), 40) or 'không rõ tác giả'} ({lname}): {page}")
@@ -228,11 +250,21 @@ def description_lines(evs: list[dict], compact: bool = False, ids: bool = True) 
             more = len(authors) - 12
             # mỗi asset vẫn nhận diện được (review 03/12): mã clip/ảnh trên trang nhà cung cấp, ngắn hơn URL
             codes = list(dict.fromkeys(str(e.get("asset_id") or "").split(":", 1)[-1] for e in items if e.get("asset_id")))
-            if not authors and not (codes and ids):
+            if tight or (not authors and not (codes and ids)):
                 out.append(f"• {name} ({lname}): {len(items)} tư liệu")
             else:
                 out.append(f"• {name} ({lname}): {', '.join(authors[:12])}" + (f" và {more} tác giả khác" if more > 0 else "")
                            + (f" — mã: {', '.join(codes)}" if codes and ids else ""))
         else:
             out.append(f"• {name} ({lname}): {len(items)} tư liệu")
+    for (name, lname), pages in noauth.items():
+        if len(pages) == 1:
+            out.append(f"• {name} ({lname}): {pages[0]}")
+            continue
+        head = os.path.commonprefix(pages)
+        head = head[:head.rfind("/") + 1]
+        out.append(f"• {name} ({lname}): {head} + " + ", ".join(pg[len(head):] for pg in pages))
+    if legend:
+        out.append("Giấy phép: " + "; ".join(f"{k} {v}" for k, v in legend.items())
+                   + (". Ảnh CC BY-SA đã chỉnh, phần chỉnh phát hành theo cùng giấy phép." if sa_mod else ""))
     return out

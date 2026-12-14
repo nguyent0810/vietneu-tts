@@ -143,3 +143,37 @@ def test_platform_khong_tac_gia_khong_ma_ra_dem_so():
     assert "• Pexels (Pexels License): 1 tư liệu" in E.description_lines(no_id, compact=True, ids=False)
     assert "• Pexels (Pexels License): 1 tư liệu" in E.description_lines(with_id, compact=True, ids=False)
     assert "• Pexels (Pexels License):  — mã: 1" in E.description_lines(with_id, compact=True)   # mức 2 giữ nguyên
+
+
+def test_ban_tight_gom_link_giay_phep_va_dem_nen_tang():
+    """14/12: Long 2h12 có 25 ảnh CC BY/BY-SA -> bản gọn vẫn 6,9 KB. Bậc tight: CC giữ tác giả + giấy phép + trang,
+    link giấy phép một lần ở cuối, bảo tàng không tác giả gom một dòng theo tiền tố URL, nền tảng chỉ đếm."""
+    import hf_evidence
+    cb = [_ev("colbase", f"cb:{i}", f"Amida {i}", "CC BY 4.0", "by", "https://creativecommons.org/licenses/by/4.0/",
+              f"https://colbase.nich.go.jp/collection_items/tnm/A-{i}", 20 + i) for i in range(3)]
+    sa_img = _ev("commons", "commons:File:Y.jpg", "Stone gate", "CC BY-SA 4.0", "by-sa",
+                 "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Y.jpg", 9,
+                 author="Basile Morin", mods=("resize",))
+    lines = hf_evidence.description_lines([*cb, sa_img, *PX], compact=True, ids=False, tight=True)
+    text = "\n".join(lines)
+    assert "• Basile Morin (CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:Y.jpg — đã chỉnh" in lines
+    assert any(l.startswith("• ") and "https://colbase.nich.go.jp/collection_items/tnm/ + A-0, A-1, A-2" in l for l in lines)
+    assert "• Pixabay (Pixabay Content License): 15 tư liệu" in lines
+    assert "Tác giả 1" not in text
+    assert lines[-1].startswith("Giấy phép: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/; CC BY-SA 4.0 ")
+    assert "phần chỉnh phát hành theo cùng giấy phép" in lines[-1]
+    assert text.count("creativecommons.org/licenses/by/4.0") == 1
+
+
+def test_description_xuong_bac_tight_khi_ban_gon_van_qua_5000(U, monkeypatch):
+    calls = []
+
+    def fake(rid, compact=False, ids=True, tight=False):
+        calls.append((compact, ids, tight))
+        return "Tư liệu hình ảnh:\n" + ("x" * 6000 if not tight else "gọn")
+    monkeypatch.setattr(U, "credits", fake)
+    row = {"id": "L_x", "series": "bud", "title": "T", "script": ["**Mở**", "a", "b"], "seo": {}}
+    monkeypatch.setattr(U, "chapters", lambda r: ["0:00 Mở"])
+    monkeypatch.setattr(U, "music_line", lambda r: "Nhạc")
+    out = U.description(row)
+    assert calls[-1] == (True, False, True) and "gọn" in out
