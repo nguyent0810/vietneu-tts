@@ -14,7 +14,8 @@ HFS.device("quote", {
         .qt-src{position:absolute;left:290px;top:760px;font-size:28px;color:var(--accent)}
         .qt-rule{position:absolute;left:290px;top:735px;width:220px;height:3px;background:var(--accent);transform-origin:0 50%}`,
   build(c, s, st) {
-    c.el("div", "qt-mark", "“", st);
+    const mark = c.el("div", "qt-mark", "“", st);
+    mark.setAttribute("data-layout-allow-overlap", "");  // dấu ngoặc trang trí: hộp chữ 260px chạm dòng trích là chủ ý
     const q = c.el("div", "qt", null, st), ws = c.words(q, s.text, { mask: s.mode === "rise" });
     const rule = c.el("div", "qt-rule", null, st), src = c.el("div", "qt-src mono", c.esc(s.source || ""), st);
     return { ws, rule, src };
