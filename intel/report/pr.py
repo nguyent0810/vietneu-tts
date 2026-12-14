@@ -1,7 +1,8 @@
 """`python -m intel pr`: một PR cuốn chiếu `intel/daily` chở báo cáo công khai lên `docs/intel/` (plan mục 4.1, T4).
 
 Mỗi lượt:
-1. Đọc `$INTEL_HOME/outbox/public/` (CHỈ thư mục này; `outbox/private/` không bao giờ được đọc để chép).
+1. Đọc `$INTEL_HOME/outbox/public/` (CHỈ thư mục này; `outbox/private/` và hộp thư video hot `inbox/` không bao giờ được
+   đọc để chép; cổng đường dẫn còn chặn mọi `inbox/`, `hot/`, `videos/`, `summary.json`, `status.json` dưới docs/intel/).
 2. Kho nháp trần `$INTEL_HOME/prwork/repo.git` (không đụng bản clone chạy code): fetch nông, không tải blob, `origin/main`.
 3. Ngày nào có file khác/thiếu trên main là ngày chờ. Dựng lại nhánh từ `origin/main`, mỗi ngày một commit
    (`intel: báo cáo <ngày>`), `latest/` đi cùng commit cuối. Dựng bằng plumbing (index tạm), không cần working tree.
@@ -57,6 +58,8 @@ DEFAULT_API = "https://api.github.com"
 VN = timezone(timedelta(hours=7))          # Việt Nam không có giờ mùa hè
 DAY_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 KENH_RE = re.compile(r"^[a-z0-9_]+$")
+RAW_HOT_PARTS = frozenset({"inbox", "hot", "videos"})          # hộp thư video hot không bao giờ lên docs/intel/
+RAW_HOT_FILES = frozenset({"summary.json", "status.json", "state.json", "plan.json"})
 COMMIT_RE = re.compile(r"^intel: báo cáo (\d{4}-\d{2}-\d{2})$")
 SECRET_SCAN = Path(__file__).resolve().parents[2] / "scripts" / "secret_scan.py"
 HOLD_LABEL = "intel-hold"
@@ -339,9 +342,12 @@ class Git:
 
 
 def safe_path(path: str) -> bool:
+    """Trong docs/intel/, không thoát ra ngoài, và không phải file THÔ của hộp thư video hot (`inbox/hot/<ngày>/`:
+    summary.json, status.json, videos/*.json): chỉ chữ bản tin (bảng số) được lên repo, file thô ở lại máy."""
     parts = path.split("/")
     return (path.startswith(PREFIX) and not path.startswith("/") and ".." not in parts and "" not in parts
-            and "\\" not in path and not any(ord(ch) < 32 for ch in path))
+            and "\\" not in path and not any(ord(ch) < 32 for ch in path)
+            and not RAW_HOT_PARTS.intersection(parts) and parts[-1] not in RAW_HOT_FILES)
 
 
 def hash_files(git: Git, paths: list[Path], write: bool = False) -> list[str]:

@@ -163,31 +163,69 @@ gốc tiếng Việt (`vi-orig`). Bản dịch máy từ tiếng khác bị lo�
 sudo apt update
 sudo apt install -y ffmpeg tesseract-ocr tesseract-ocr-vie tesseract-ocr-eng python3.12-venv git
 cd ~ && git clone <repo> vietneu-tts && cd vietneu-tts          # hoặc sparse checkout: tools/hot_analyze, docs/intel
-python3.12 -m venv ~/hot_venv
-~/hot_venv/bin/pip install -r tools/hot_analyze/requirements.txt
+mkdir -p ~/hot && python3.12 -m venv ~/hot/venv
+~/hot/venv/bin/pip install -r tools/hot_analyze/requirements.txt
 # tải trước mô hình whisper small (~480 MB) vào chỗ cố định, để lượt đêm không phải tải
 export HOT_ANALYZE_WHISPER_DIR=~/.cache/hot_analyze/whisper
-~/hot_venv/bin/python -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8', download_root='$HOT_ANALYZE_WHISPER_DIR')"
+~/hot/venv/bin/python -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8', download_root='$HOT_ANALYZE_WHISPER_DIR')"
 tesseract --list-langs | grep -E '^(vie|eng)$'                 # phải có cả hai dòng
-~/hot_venv/bin/python -m tools.hot_analyze run --date "$(date +%F)" --intel-json docs/intel/daily/... --out ~/hot_out --dry-run
+~/hot/venv/bin/python -m tools.hot_analyze run --date "$(date +%F)" --intel-json docs/intel/daily/... --out ~/hot_out --dry-run
 ```
 
 Biến môi trường (tuỳ chọn): `HOT_ANALYZE_WHISPER_DIR` (thư mục mô hình), `HOT_ANALYZE_WHISPER_MODEL` (mặc định `small`),
 `HOT_ANALYZE_THREADS` (mặc định 2), `HOT_ANALYZE_YTDLP` (lệnh yt-dlp nếu không dùng bản trong venv).
 Nếu thiếu thư viện tuỳ chọn (cv2, librosa, faster-whisper, pytesseract), công cụ vẫn chạy: chỉ số tương ứng là `null` kèm lý do.
-Mỗi tuần cập nhật yt-dlp một lần: `~/hot_venv/bin/pip install -U yt-dlp`.
+Mỗi tuần cập nhật yt-dlp một lần: `~/hot/venv/bin/pip install -U yt-dlp`.
 
 ## 8. Trình tự mỗi đêm (~03:00 giờ VN, xong trong 2,5 giờ)
 
-1. `git pull` (lấy intel JSON của ngày; nếu chưa có thì dùng ngày hôm trước).
-2. `~/hot_venv/bin/python -m tools.hot_analyze run --date <ngày> --intel-json <file> --out ~/hot_out`.
+1. `git pull --ff-only`, rồi lấy intel JSON MỚI NHẤT có trong `docs/intel/daily/` (03:00 thường chưa có file hôm nay).
+2. `~/hot/venv/bin/python -m tools.hot_analyze run --date <ngày> --intel-json <file> --out ~/hot_out`.
    Lệnh tự xoá media cũ hơn 48 giờ, kiểm xem đang nghỉ không, hỏi metadata, chọn video, rồi tải và đo từng video
    (nghỉ 20–60 s giữa các video). Sau 140 phút thì không bắt đầu video mới.
    Mã thoát: 0 = ok / partial / no_input / skipped_cooldown, 1 = error (lỗi công cụ), 3 = blocked_by_bot.
-3. Bước đẩy (shell riêng): chỉ đẩy `~/hot_out/<ngày>/` (gồm `*.json` và `*.md`) sang hộp thư của máy research. Không đẩy
+3. Bước đẩy (`deploy/macserver/hot_nightly.sh`, mục 9): chỉ đẩy `~/hot_out/<ngày>/` (gồm `*.json` và `*.md`) sang hộp thư của máy research. Không đẩy
    thư mục `--work`.
 4. Nếu mã thoát là 3 thì báo Lead. Hai đêm sau lệnh tự nghỉ, không cần sửa cron.
 
 Thời gian ước tính trên máy 2 lõi: metadata cùng thumbnail và phụ đề mất vài giây mỗi video. Short khoảng 60 s
 (media + whisper + OCR). Long 300 s đầu khoảng 3–6 phút (whisper chiếm phần lớn). Cộng thêm nghỉ 20–60 s giữa video.
 12 video (8 có media) thường xong trong 30–60 phút, nằm trong cửa sổ 2,5 giờ.
+
+## 9. Script đêm và đường đẩy sang máy research (`deploy/macserver/hot_nightly.sh`)
+
+Script làm đủ mục 8: khoá một bản chạy (`flock`), `git pull --ff-only` (hỏng thì chạy với bản đang có), chọn
+`docs/intel/daily/YYYY/MM/YYYY-MM-DD.json` mới nhất, chạy `~/hot/venv/bin/python -m tools.hot_analyze run` với
+`PATH=$HOME/hot/venv/bin:$PATH` (deno nằm trong venv) và `HOT_ANALYZE_WHISPER_DIR=$HOME/.cache/hot_analyze/whisper`, rồi
+rsync CHỈ `~/hot_out/<ngày>/` (`*.json`, `*.md`) sang hộp thư. Log: `~/hot_out/logs/<ngày>.log`.
+Script đọc file cấu hình theo dòng `KEY=VALUE` (không `source`, nên file không chạy được lệnh).
+
+Mã thoát: mã của `hot_analyze` (0 / 1 / 3); bị chặn bot (3) thì để lại `~/hot_out/logs/<ngày>.blocked_by_bot` và vẫn
+đẩy `status.json` để bản tin ghi "bị chặn". Phân tích 0 mà đẩy hỏng: 4. Không có intel JSON hoặc thiếu venv: 5.
+Thiếu `HOT_INBOX_HOST`: 6 (không đẩy). Đang có bản khác chạy: thoát 0, ghi `~/hot_out/logs/lock.log`.
+
+Máy nhà (một lần):
+
+```bash
+mkdir -p ~/.config/hot && chmod 700 ~/.config/hot
+printf 'HOT_INBOX_HOST=<tên máy research trong ~/.ssh/config hoặc tailnet>\n' > ~/.config/hot/env   # không vào git
+chmod 600 ~/.config/hot/env
+ssh-keygen -t ed25519 -N '' -f ~/.ssh/hot_to_oracle -C hot-inbox     # khoá riêng chỉ cho việc đẩy
+ssh -i ~/.ssh/hot_to_oracle intel@<máy research> true               # lần đầu: nhận host key (BatchMode không hỏi)
+crontab -e   # máy để giờ UTC: 20:00 UTC = 03:00 Asia/Ho_Chi_Minh, thêm dòng:
+0 20 * * * /bin/bash "$HOME/vietneu-tts/deploy/macserver/hot_nightly.sh"
+```
+
+Máy research (user `intel`): hộp thư mặc định `$INTEL_HOME/inbox/hot` (đổi bằng `INTEL_HOT_INBOX`). Khoá công khai ở
+trên chỉ được ghi vào hộp thư, không shell, không đọc:
+
+```
+# ~intel/.ssh/authorized_keys (một dòng; <INTEL_HOME> thay bằng đường dẫn thật)
+command="rrsync -wo <INTEL_HOME>/inbox/hot",restrict ssh-ed25519 AAAA... hot-inbox
+```
+
+Đích rsync là đường dẫn TƯƠNG ĐỐI trong hộp thư (`<ngày>/`). Bản tin sáng (`intel brief`) chỉ đọc `<ngày>/summary.json`
+mới nhất (ngày <= ngày bản tin, cũ tối đa 3 ngày), kiểm như đầu vào không tin cậy (<= 2 MB, đúng `schema_version`, đúng
+kiểu, số hữu hạn, bỏ khoá lạ, chỉ giữ link YouTube) rồi chép bảng trung vị vào mục "Đối thủ hot làm gì" của từng kênh.
+Mô hình chỉ viết tối đa 3 dòng "điều có thể học", dòng nào có số không có trong bảng của kênh đó thì bị bỏ. File thô
+(`videos/*.json`, `summary.md`) ở lại máy research: `intel pr` không bao giờ chép hộp thư lên `docs/intel/`.

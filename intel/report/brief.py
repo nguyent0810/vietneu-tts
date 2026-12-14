@@ -9,6 +9,11 @@ gợi ý). Đề, điểm, bằng chứng (link, r, view) và cờ "đã có tr�
 Soát sau: dòng chữ của mô hình có số, link hay tên miền trần không nằm trong dữ liệu CỦA CHÍNH ĐỀ ĐÓ (cộng lịch kênh), có
 "quý vị", hay có chuỗi dạng bí mật (`redact.findings`) thì bị bỏ. Gọi API không theo redirect (không lộ header khoá).
 
+Mục "Đối thủ hot làm gì" mỗi kênh (`intel/report/hot.py`): đọc `summary.json` mới nhất (ngày <= ngày bản tin, cũ tối đa
+3 ngày) trong hộp thư `$INTEL_HOME/inbox/hot/<ngày>/` (đổi bằng `INTEL_HOT_INBOX`) mà máy nhà đẩy lên. Bảng trung vị do
+code tính và chép; mô hình chỉ được viết <= 3 dòng "điều có thể học", mỗi dòng soát `line_ok` với nguồn là CHÍNH bảng của
+kênh đó. Thiếu/cũ/hỏng/`blocked_by_bot`: một dòng "Đêm qua không có phân tích video hot: <lý do>".
+
 Khoá chỉ đọc từ biến môi trường `CF_ACCOUNT_ID` + `CF_AI_TOKEN`. Thiếu khoá hoặc API hỏng: ghi bản dự phòng tất định
 (top 3 theo điểm, không lời bình) và ghi log; không bao giờ làm hỏng đường chạy hằng ngày (`run_safe`).
 """
@@ -27,6 +32,7 @@ from urllib.parse import urlsplit
 from .. import config
 from ..redact import findings, scrub
 from . import daily
+from . import hot as hotmod
 
 CHANNELS = ("fs", "bud", "vsd")
 BANNER = "Bản tin TƯ VẤN — Lead đối chiếu plan đã duyệt của từng kênh rồi quyết thêm/đổi/bỏ; không thay plan."
@@ -55,6 +61,13 @@ SYSTEM = (
     "xem là \"bạn\", không bao giờ dùng \"quý vị\". KHÔNG bịa số liệu: không viết con số, năm, ngày hay đường link nào không "
     "có nguyên văn trong dữ liệu. Không chọn đề đã có trên kênh. Chỉ trả về đúng một object JSON, không thêm chữ nào khác, "
     'dạng {"goi_y": [{"so": <số thứ tự đề>, "goc_ke": "...", "tieu_de": "..."}]}, tối đa 3 mục, đề mạnh nhất trước.'
+)
+LEARN_SYSTEM = (
+    "Bạn là biên tập viên một kênh YouTube tiếng Việt. Người dùng đưa bảng số đo video đối thủ đang hot (máy đo). Viết tối "
+    "đa 3 điều kênh có thể học, mỗi điều MỘT câu ngắn, CHỈ dựa vào số trong bảng, gọi người xem là \"bạn\", không bao giờ "
+    "dùng \"quý vị\". KHÔNG bịa số: mọi con số trong câu phải có nguyên văn trong bảng (giữ dấu phẩy thập phân như bảng); "
+    "không viết đường link. Tương quan không phải nhân quả: viết \"có thể thử\", không khẳng định. Chỉ trả về đúng một "
+    'object JSON, không thêm chữ nào khác, dạng {"hoc": ["...", "..."]}.'
 )
 
 
@@ -145,11 +158,11 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def call_model(cfg: dict, model: str, user: str, opener=None) -> str:
+def call_model(cfg: dict, model: str, user: str, opener=None, system: str = SYSTEM) -> str:
     """Một lượt POST /accounts/{id}/ai/run/{model}. Trả chữ mô hình sinh ra; lỗi -> BriefError (đã che khoá)."""
     _check_target(cfg["api"], cfg["account"], model)
     url = f"{cfg['api']}/accounts/{cfg['account']}/ai/run/{model}"
-    payload = {"messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}],
+    payload = {"messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                "max_tokens": MAX_TOKENS, "temperature": 0.4}
     request = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), method="POST", headers={
         "Authorization": f"Bearer {cfg['token']}", "Content-Type": "application/json", "User-Agent": "vietneu-intel-brief"})
@@ -177,9 +190,8 @@ def call_model(cfg: dict, model: str, user: str, opener=None) -> str:
     return text
 
 
-def parse_suggestions(text: str, count: int) -> list[dict]:
-    """Lấy object JSON đầu tiên trong chữ mô hình (raw_decode: chữ/`{}` phía sau không làm hỏng) -> [{"so", "goc_ke",
-    "tieu_de"}] hợp lệ (số nguyên trong 1..count, không trùng; bool và số thực không nguyên bị bỏ)."""
+def _first_object(text: str) -> dict:
+    """Object JSON đầu tiên trong chữ mô hình (raw_decode: chữ/`{}` phía sau không làm hỏng)."""
     if "{" not in text:
         raise BriefError("mô hình không trả JSON")
     decoder, data, start = json.JSONDecoder(), None, text.find("{")
@@ -194,6 +206,13 @@ def parse_suggestions(text: str, count: int) -> list[dict]:
         data, start = None, text.find("{", start + 1)
     if data is None:
         raise BriefError("JSON của mô hình hỏng")
+    return data
+
+
+def parse_suggestions(text: str, count: int) -> list[dict]:
+    """Lấy object JSON đầu tiên trong chữ mô hình -> [{"so", "goc_ke", "tieu_de"}] hợp lệ (số nguyên trong 1..count, không
+    trùng; bool và số thực không nguyên bị bỏ)."""
+    data = _first_object(text)
     items = data.get("goi_y")
     if not isinstance(items, list):
         raise BriefError("JSON thiếu goi_y")
@@ -301,7 +320,56 @@ def model_section(data: dict, picks: list[dict], model: str) -> list[str]:
     return lines
 
 
-def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], None] = print) -> str:
+def learn_prompt(name: str, table: list[str]) -> str:
+    return "\n".join([f"Kênh: {name}", "", "Số đo video đối thủ đang hot (máy đo, không phải ý kiến):", *table, "",
+                      f"Viết tối đa {SUGGEST} điều kênh có thể học, trả JSON như đã dặn."])
+
+
+def parse_learn(text: str) -> list[str]:
+    items = _first_object(text).get("hoc")
+    if not isinstance(items, list):
+        raise BriefError("JSON thiếu hoc")
+    out = [" ".join(item.split()) for item in items if isinstance(item, str) and item.strip()]
+    if not out:
+        raise BriefError("mô hình không viết được điều nào")
+    return out[:SUGGEST]
+
+
+def hot_section(kenh: str, name: str, hot_data: dict | None, cfg: dict, ready: bool, opener, log,
+                problems: list[str], used: set[str]) -> list[str]:
+    """Mục "Đối thủ hot làm gì": bảng số do code chép; mô hình (nếu có khoá) chỉ viết <= 3 dòng "điều có thể học", mỗi
+    dòng phải qua `line_ok` với nguồn là CHÍNH bảng của kênh này (mọi số phải có trong bảng)."""
+    if not hot_data or not hot_data.get("ok"):
+        reason = (hot_data or {}).get("reason") or "chưa đọc hộp thư"
+        return ["", f"Đêm qua không có phân tích video hot: {reason}."]
+    count, table = hotmod.channel_table(hot_data, kenh)
+    if not table:
+        return ["", f"Đêm qua không có phân tích video hot: không đo video nào của kênh này (ngày {hot_data['date']})."]
+    lines = ["", f"### Đối thủ hot làm gì (đo trên {count} video, ngày {hot_data['date']})",
+             "_Số do máy đo và chép nguyên (heuristic, n nhỏ: đọc như tín hiệu, không phải kết luận)._", "", *table]
+    if not (ready and count):
+        return lines
+    source = "\n".join(table)
+    for model in cfg["models"]:
+        try:
+            ideas = parse_learn(call_model(cfg, model, learn_prompt(name, table), opener, system=LEARN_SYSTEM))
+        except BriefError as exc:
+            problems.append(f"{kenh} hot: {exc}")
+            log(f"brief {kenh} hot: {exc}")
+            continue
+        used.add(model)
+        kept = [idea for idea in ideas if line_ok(idea, source)]
+        if kept:
+            lines += ["", f"Điều có thể học (mô hình {model} viết từ bảng trên):", *[f"- {idea}" for idea in kept]]
+        if len(kept) < len(ideas):
+            lines.append(f"_Máy bỏ {len(ideas) - len(kept)} dòng của mô hình vì có số/link không có trong bảng hoặc từ cấm._")
+        break
+    return lines
+
+
+def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], None] = print,
+          hot: dict | None = None) -> str:
+    """`hot` = kết quả `hot.load` (None: không thêm mục video hot, giữ hành vi cũ cho người gọi trực tiếp)."""
     sections: list[str] = []
     used: set[str] = set()
     problems: list[str] = []
@@ -310,8 +378,11 @@ def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], 
         problems.append(f"thiếu {ENV_ACCOUNT}/{ENV_TOKEN}")
     for kenh in CHANNELS:
         data = channel_input(report, kenh)
+        name = daily.CHANNEL_NAME.get(kenh, kenh.upper())
         if data is None:
-            sections += ["", f"## {daily.CHANNEL_NAME.get(kenh, kenh.upper())}", "- Báo cáo hôm nay không có kênh này."]
+            sections += ["", f"## {name}", "- Báo cáo hôm nay không có kênh này."]
+            if hot is not None:
+                sections += hot_section(kenh, name, hot, cfg, ready, opener, log, problems, used)
             continue
         lines = None
         if ready and data["candidates"]:
@@ -327,8 +398,11 @@ def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], 
                 used.add(model)
                 break
         sections += [""] + (lines or fallback_section(data))
+        if hot is not None:
+            sections += hot_section(kenh, name, hot, cfg, ready, opener, log, problems, used)
     head = [BANNER, "", f"# Bản tin sáng {day:%d/%m/%Y} (FS, BUD, VSD)",
-            f"Nguồn: `docs/intel/daily/{day:%Y}/{day:%m}/{day.isoformat()}.json`. "
+            f"Nguồn: `docs/intel/daily/{day:%Y}/{day:%m}/{day.isoformat()}.json`"
+            + (f" + phân tích video hot đêm {hot['date']}" if hot and hot.get("ok") else "") + ". "
             + (f"Mô hình: {', '.join(sorted(used))}." if used else "Bản dự phòng tất định (không có lời của mô hình).")]
     if problems:
         head.append("Ghi chú máy: " + "; ".join(sorted(set(problems)))[:400])
@@ -348,7 +422,13 @@ def run(day: date, env: dict | None = None, *, force: bool = False, opener=None,
         log(f"brief: đã có {target.name}, giữ nguyên (thêm --force để viết lại)")
         return target
     report = json.loads(source.read_text(encoding="utf-8"))
-    text = build(report, day, settings_from_env(env), opener=opener, log=log)
+    try:                                  # hộp thư video hot là đầu vào không tin cậy: hỏng thì chỉ ghi một dòng
+        hot = hotmod.load(hotmod.inbox_dir(home, env), day)
+    except Exception as exc:  # noqa: BLE001
+        hot = {"ok": False, "reason": f"không đọc được hộp thư ({type(exc).__name__})"}
+    if not hot.get("ok"):
+        log(f"brief: video hot: {hot.get('reason')}")
+    text = build(report, day, settings_from_env(env), opener=opener, log=log, hot=hot)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(".md.tmp")
     tmp.write_text(text, encoding="utf-8")
