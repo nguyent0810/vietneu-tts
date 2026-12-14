@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -200,7 +199,7 @@ def description_lines(evs: list[dict], compact: bool = False, ids: bool = True, 
     evs = sorted(evs, key=lambda e: (_name(e).lower(), int(e.get("line") or 0)))
     out: list[str] = []
     grouped: dict[tuple[str, str, str], list[dict]] = {}
-    legend: dict[str, str] = {}
+    legend: dict[tuple[str, str], None] = {}
     noauth: dict[tuple[str, str], list[str]] = {}
     sa_mod = False
     for ev in evs:
@@ -213,11 +212,14 @@ def description_lines(evs: list[dict], compact: bool = False, ids: bool = True, 
             if fam == "by":
                 mods = [m for m in mods if m != "resize"]
             if lurl:
-                legend.setdefault(lname, lurl)
-            if not who and not mods:   # tư liệu bảo tàng không tên tác giả: gom một dòng theo nguồn, tiền tố URL chung
+                legend[(lname, lurl)] = None
+            # CC 2.x/3.0 bắt buộc giữ tên tác phẩm nếu có (CC 4.0 thì không): giữ bản rút gọn.
+            old = "4.0" not in lname and "/4.0" not in lurl
+            title = _cut(ev.get("title"), 25) if old and ev.get("title") else ""
+            if not who and not mods and not title and page:   # tư liệu bảo tàng không tác giả: một nhãn, link đủ từng tác phẩm
                 noauth.setdefault((_name(ev), lname), []).append(page)
                 continue
-            line = f"• {who or _name(ev)} ({lname}): {page}"
+            line = f"• {who or _name(ev)}{' «' + title + '»' if title else ''} ({lname}): {page}"
             if mods:
                 line += " — đã chỉnh"
                 sa_mod = sa_mod or fam == "by-sa"
@@ -258,13 +260,12 @@ def description_lines(evs: list[dict], compact: bool = False, ids: bool = True, 
         else:
             out.append(f"• {name} ({lname}): {len(items)} tư liệu")
     for (name, lname), pages in noauth.items():
-        if len(pages) == 1:
-            out.append(f"• {name} ({lname}): {pages[0]}")
-            continue
-        head = os.path.commonprefix(pages)
-        head = head[:head.rfind("/") + 1]
-        out.append(f"• {name} ({lname}): {head} + " + ", ".join(pg[len(head):] for pg in pages))
+        out.append(f"• {name} ({lname}): " + ", ".join(dict.fromkeys(pages)))
+    tail = []
     if legend:
-        out.append("Giấy phép: " + "; ".join(f"{k} {v}" for k, v in legend.items())
-                   + (". Ảnh CC BY-SA đã chỉnh, phần chỉnh phát hành theo cùng giấy phép." if sa_mod else ""))
+        tail.append("Giấy phép: " + "; ".join(f"{k} {v}" for k, v in legend))
+    if sa_mod:
+        tail.append("Tư liệu CC BY-SA đã chỉnh, phần chỉnh phát hành theo cùng giấy phép.")
+    if tail:
+        out.append(". ".join(t.rstrip(".") for t in tail) + ".")
     return out

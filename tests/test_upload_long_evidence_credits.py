@@ -149,7 +149,7 @@ def test_ban_tight_gom_link_giay_phep_va_dem_nen_tang():
     """14/12: Long 2h12 có 25 ảnh CC BY/BY-SA -> bản gọn vẫn 6,9 KB. Bậc tight: CC giữ tác giả + giấy phép + trang,
     link giấy phép một lần ở cuối, bảo tàng không tác giả gom một dòng theo tiền tố URL, nền tảng chỉ đếm."""
     import hf_evidence
-    cb = [_ev("colbase", f"cb:{i}", f"Amida {i}", "CC BY 4.0", "by", "https://creativecommons.org/licenses/by/4.0/",
+    cb = [_ev("japansearch", f"cb:{i}", f"Amida {i}", "CC BY 4.0", "by", "https://creativecommons.org/licenses/by/4.0/",
               f"https://colbase.nich.go.jp/collection_items/tnm/A-{i}", 20 + i) for i in range(3)]
     sa_img = _ev("commons", "commons:File:Y.jpg", "Stone gate", "CC BY-SA 4.0", "by-sa",
                  "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Y.jpg", 9,
@@ -157,7 +157,8 @@ def test_ban_tight_gom_link_giay_phep_va_dem_nen_tang():
     lines = hf_evidence.description_lines([*cb, sa_img, *PX], compact=True, ids=False, tight=True)
     text = "\n".join(lines)
     assert "• Basile Morin (CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:Y.jpg — đã chỉnh" in lines
-    assert any(l.startswith("• ") and "https://colbase.nich.go.jp/collection_items/tnm/ + A-0, A-1, A-2" in l for l in lines)
+    assert ("• ColBase / Japan Search (CC BY 4.0): https://colbase.nich.go.jp/collection_items/tnm/A-0, "
+            "https://colbase.nich.go.jp/collection_items/tnm/A-1, https://colbase.nich.go.jp/collection_items/tnm/A-2") in lines
     assert "• Pixabay (Pixabay Content License): 15 tư liệu" in lines
     assert "Tác giả 1" not in text
     assert lines[-1].startswith("Giấy phép: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/; CC BY-SA 4.0 ")
@@ -176,4 +177,49 @@ def test_description_xuong_bac_tight_khi_ban_gon_van_qua_5000(U, monkeypatch):
     monkeypatch.setattr(U, "chapters", lambda r: ["0:00 Mở"])
     monkeypatch.setattr(U, "music_line", lambda r: "Nhạc")
     out = U.description(row)
-    assert calls[-1] == (True, False, True) and "gọn" in out
+    assert calls == [(False, True, False), (True, True, False), (True, False, False), (True, False, True)]
+    assert "gọn" in out
+
+
+def _tight(evs):
+    import hf_evidence
+    return hf_evidence.description_lines(evs, compact=True, ids=False, tight=True)
+
+
+def test_tight_nhanh_bien():
+    by_resize = _ev("commons", "c:1", "A", "CC BY 4.0", "by", "https://creativecommons.org/licenses/by/4.0/",
+                    "https://commons.wikimedia.org/wiki/File:A.jpg", 1, author="An", mods=("resize",))
+    by_crop = _ev("commons", "c:2", "B", "CC BY 4.0", "by", "https://creativecommons.org/licenses/by/4.0/",
+                  "https://commons.wikimedia.org/wiki/File:B.jpg", 2, author="Bình", mods=("crop",))
+    sa_plain = _ev("commons", "c:3", "C", "CC BY-SA 4.0", "by-sa", "https://creativecommons.org/licenses/by-sa/4.0",
+                   "https://commons.wikimedia.org/wiki/File:C.jpg", 3, author="Chi")
+    lines = _tight([by_resize, by_crop, sa_plain])
+    assert "• An (CC BY 4.0): https://commons.wikimedia.org/wiki/File:A.jpg" in lines
+    assert "• Bình (CC BY 4.0): https://commons.wikimedia.org/wiki/File:B.jpg — đã chỉnh" in lines
+    assert "phát hành theo cùng giấy phép" not in lines[-1]   # BY-SA không chỉnh, BY đã chỉnh -> không câu SA
+
+
+def test_tight_sa_chinh_khong_tac_gia_khong_bi_gom_va_giu_cau_sa_khi_thieu_link():
+    sa = _ev("commons", "c:4", "D", "CC BY-SA 4.0", "by-sa", "", "https://commons.wikimedia.org/wiki/File:D.jpg", 4,
+             mods=("resize",))
+    lines = _tight([sa])
+    assert lines[0] == "• Wikimedia Commons (CC BY-SA 4.0): https://commons.wikimedia.org/wiki/File:D.jpg — đã chỉnh"
+    assert lines[-1] == "Tư liệu CC BY-SA đã chỉnh, phần chỉnh phát hành theo cùng giấy phép."
+
+
+def test_tight_cc3_giu_ten_tac_pham_va_link_giay_phep_theo_cap():
+    a = _ev("commons", "c:5", "Tian Tan Buddha by Beria", "CC BY-SA 3.0", "by-sa",
+            "https://creativecommons.org/licenses/by-sa/3.0", "https://commons.wikimedia.org/wiki/File:T.jpg", 5)
+    b = _ev("commons", "c:6", "Dom", "CC BY-SA 3.0", "by-sa", "https://creativecommons.org/licenses/by-sa/3.0/de/",
+            "https://commons.wikimedia.org/wiki/File:D.jpg", 6, author="Hans")
+    lines = _tight([a, b])
+    assert lines[0] == "• Wikimedia Commons «Tian Tan Buddha by Beria» (CC BY-SA 3.0): https://commons.wikimedia.org/wiki/File:T.jpg"
+    assert "• Hans «Dom» (CC BY-SA 3.0): https://commons.wikimedia.org/wiki/File:D.jpg" in lines
+    assert "by-sa/3.0;" in lines[-1] and "by-sa/3.0/de/" in lines[-1]
+
+
+def test_tight_gom_bao_tang_khu_trung_url():
+    cb = [_ev("japansearch", f"cb:{i}", "", "CC BY 4.0", "by", "https://creativecommons.org/licenses/by/4.0/",
+              "https://colbase.nich.go.jp/collection_items/tnm/A-1", 10 + i) for i in range(2)]
+    lines = _tight(cb)
+    assert lines[0] == "• ColBase / Japan Search (CC BY 4.0): https://colbase.nich.go.jp/collection_items/tnm/A-1"
