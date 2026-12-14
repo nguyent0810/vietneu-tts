@@ -25,7 +25,12 @@ def main() -> int:
         vids.update(str(scene["vid"]) for scene in data.get("scenes", []) if scene.get("vid"))
 
     catalog = {}
-    for path in (ROOT / "output" / "long").glob("*/broll/index.json"):
+    # Danh mục = broll/index.json (clip đã tải) + broll_cands.json (ứng viên tìm kiếm, gen_scenes cũng chọn từ đây).
+    # Bài đang làm đọc trước (setdefault giữ bản đầu), rồi tới các bài khác.
+    long_dir = ROOT / "output" / "long"
+    cat_files = [long_dir / args.topic / "broll" / "index.json", long_dir / args.topic / "broll_cands.json"]
+    others = sorted(p for pat in ("*/broll/index.json", "*/broll_cands.json") for p in long_dir.glob(pat))
+    for path in cat_files + [p for p in others if p not in cat_files]:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
