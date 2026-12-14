@@ -161,7 +161,7 @@ def test_truy_van_ja_theo_chu_de_roi_mac_dinh_vai():
     assert set(q("japansearch", bt("CHAR"), "Đức Thích Ca ở Kiền Đà La", "bud_ancient")) <= {"ガンダーラ", "仏塔"}
     assert q("japansearch", bt("CHAR"), "Đức Thích Ca", "bud")[0] == "釈迦"
     assert q("japansearch", bt("INSERT"), "Đức Thích Ca", "bud") == []           # BUD: tranh/tượng ở CHAR/SYMBOL
-    assert q("smithsonian", bt("SYMBOL"), "hoa sen nở", "bud")[:2] == ["lotus", "mandala"]
+    assert q("smithsonian", bt("SYMBOL"), "hoa sen nở", "bud")[:2] == ["lotus", "Buddhist lotus"]   # chủ đề khớp lời trước, rồi mặc định vai
     assert q("commons", bt("PLACE"), "phố", "fs") == list(RC.PUBLIC_QUERIES["fs"]["PLACE"])
 
 

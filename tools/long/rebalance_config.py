@@ -303,14 +303,14 @@ DHASH_NEAR_LINES = 3
 # Truy vấn ảnh/video công cộng (bảo tàng CC0, Commons PD/CC) theo kênh/thế giới và vai. Chỉ dùng khi có catalog cục bộ
 # (`output/cl_staging/long/public_catalog.json`) hoặc `media_plan.py fill --online`.
 PUBLIC_QUERIES = {
-    "bud_ancient": {"CHAR": ("gandhara relief buddha", "ajanta painting", "ancient indian relief figures"),
-                    "INSERT": ("gandhara relief", "ancient indian bronze vessel", "buddhist reliquary"),
-                    "SYMBOL": ("lotus painting india", "buddhist relief stupa", "indian miniature painting landscape"),
-                    "ESTAB": ("stupa relief", "indian miniature painting landscape"),
-                    "PLACE": ("indian miniature painting landscape",), "BREATH": ("lotus painting india",)},
+    "bud_ancient": {"CHAR": ("gandhara relief buddha", "ajanta painting", "buddhist relief figures"),
+                    "INSERT": ("gandhara relief", "buddhist bronze", "buddhist reliquary"),
+                    "SYMBOL": ("buddhist lotus relief", "buddhist relief stupa", "ajanta painting"),
+                    "ESTAB": ("stupa relief", "buddhist cave temple"),
+                    "PLACE": ("buddhist cave temple",), "BREATH": ("buddhist lotus relief",)},
     "bud": {"CHAR": ("buddhist painting monk", "buddhist relief"), "INSERT": ("buddhist bronze", "buddhist manuscript"),
-            "SYMBOL": ("lotus painting", "buddhist painting"), "ESTAB": ("buddhist temple painting",),
-            "PLACE": ("landscape ink painting",), "BREATH": ("lotus painting",)},
+            "SYMBOL": ("buddhist lotus painting", "buddhist painting"), "ESTAB": ("buddhist temple painting",),
+            "PLACE": ("buddhist temple landscape painting",), "BREATH": ("buddhist lotus painting",)},
     "fs": {"CHAR": ("vietnamese woodblock print", "vietnamese painting people"),
            "INSERT": ("vietnamese ceramics", "dong son bronze"), "SYMBOL": ("vietnamese woodblock print", "vietnamese lacquer painting"),
            "ESTAB": ("vietnam photograph 1900",), "PLACE": ("vietnam photograph 1900",), "BREATH": ("vietnamese lacquer painting",)},
@@ -346,8 +346,8 @@ DPLA_ROLES_DENY = ("CHAR", "REACT")     # DPLA: ảnh người hiện đại/tư
 PUBLIC_QUERY_STYLE = {"smithsonian": "core", "rijksmuseum": "core", "dpla": "core", "japansearch": "ja"}    # còn lại: cụm PUBLIC_QUERIES
 PUBLIC_CORE_TERMS = {
     "bud_ancient": {"CHAR": ("Gandhara", "Buddha", "bodhisattva"), "INSERT": ("Buddhist reliquary", "Gandhara", "stupa"),
-                    "SYMBOL": ("stupa", "lotus", "Borobudur"), "*": ("Buddha", "Borobudur")},
-    "bud": {"CHAR": ("Buddha", "bodhisattva", "arhat"), "INSERT": ("sutra", "Buddhist"), "SYMBOL": ("lotus", "mandala"), "*": ("Buddha",)},
+                    "SYMBOL": ("stupa", "Buddhist lotus", "Borobudur"), "*": ("Buddha", "Borobudur")},
+    "bud": {"CHAR": ("Buddha", "bodhisattva", "arhat"), "INSERT": ("sutra", "Buddhist"), "SYMBOL": ("Buddhist lotus", "Buddhist mandala"), "*": ("Buddha",)},
     "fs": {"INSERT": ("incense", "Vietnam", "zodiac"), "SYMBOL": ("zodiac", "almanac"), "ESTAB": ("Annam", "Tonkin", "Hanoi"),
            "PLACE": ("Annam", "Tonkin", "Hanoi"), "*": ("Vietnam",)},
 }

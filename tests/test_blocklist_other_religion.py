@@ -26,6 +26,17 @@ BLOCKED = [
     "Calligraphy: Preface to the Anvar-i Suhaili Calligraphy",
     "Folio from a Quran",
     "Statue of Non-Buddhists",                                                   # mục có dấu `-` vẫn khớp
+    # QA lần 2 (15/12): tranh Mughal/Ba Tư, thần Vệ Đà/Hindu, Jain, Hy-La, rối Java, mẫu cây Lotus (không phải sen)
+    "Landscape with a lotus pool, from a Tuti-nama (Tales of a Parrot): Eighth Night Painting",
+    "Mughal album page", "Persian miniature, lovers parting",
+    "File:Watercolour painting on paper of Gaṅgā, the personification of the sacred river Ganges.jpg",
+    "File:Watercolour painting on paper of Bṛhaspati, a Vedic deity holding a lotus flower.jpg",
+    "File:India Himachal Pradesh Guler 18th C - Gods revere lotus - watercolour.jpg",
+    "Lotus-Headed Fertility Goddess Lajja Gauri Relief India", "Parshva Sculpture", "Jain Tirthankara",
+    "Bacchanalian Relief Stone", "Dancers and Musicians from Phrygia Sculpture",
+    "Javanese Wayang kulit puppet",
+    "Lotus sp. Dicotyledonae; Jones, M. E; Plantae; Fabales; Fabaceae; Lotus sp 18 Nov 2025 1",
+    "Painting of the Qutb Minar Painting",
 ]
 ALLOWED = [
     "Reliquary in the Shape of a Stupa Reliquary Sri Lanka (Kandy district) | buddhist reliquary",
@@ -38,6 +49,9 @@ ALLOWED = [
     "Mary Griggs Burke Collection, Buddhist painting",
     "Flying Angels (Apsaras), Dunhuang",
     "lotus pond painting",
+    "Ajanta Cave 1 Mahajanaka Jataka painting",
+    "Hamsa jataka, Ajanta, India",
+    "Ushnishavijaya Enthroned in the Womb of a Stupa Thangka Nepal",
 ]
 
 
@@ -63,3 +77,25 @@ def test_norm_caption():
 def test_bud_ancient_insert_query_is_buddhist():
     assert "reliquary" not in RC.PUBLIC_CORE_TERMS["bud_ancient"]["INSERT"]
     assert "Buddhist reliquary" in RC.PUBLIC_CORE_TERMS["bud_ancient"]["INSERT"]
+
+
+def test_bud_public_queries_are_buddhist():
+    """`lotus painting india` / `indian miniature painting` kéo tranh Mughal, Hindu vào Long BUD (QA 15/12)."""
+    for world in ("bud_ancient", "bud"):
+        for role, qs in RC.PUBLIC_QUERIES[world].items():
+            for q in qs:
+                ql = q.lower()
+                assert "india" not in ql.split() and "miniature" not in ql, (world, role, q)
+                assert any(w in ql.split() for w in ("buddhist", "gandhara", "ajanta", "stupa")), (world, role, q)
+
+
+def test_bud_core_symbol_terms_have_no_bare_lotus():
+    """`lotus` trần trên Smithsonian/DPLA kéo mẫu cây chi Lotus (họ Đậu) và đồ Ai Cập vào Long BUD."""
+    for world in ("bud_ancient", "bud"):
+        assert "lotus" not in RC.PUBLIC_CORE_TERMS[world]["SYMBOL"]
+        assert "Buddhist lotus" in RC.PUBLIC_CORE_TERMS[world]["SYMBOL"]
+
+
+def test_plain_ganga_not_blocked():
+    """Chỉ chặn bản IAST `Gaṅgā` (tranh thần sông); `Ganga` trơn là địa danh sông Hằng, vẫn cho qua."""
+    assert not MB.caption_blocked("Ganga river at Varanasi, Sarnath region", "bud", "bud_ancient")
