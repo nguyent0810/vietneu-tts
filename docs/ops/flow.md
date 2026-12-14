@@ -21,7 +21,8 @@ Dành cho agent các kênh (MIM/CK/CL, FS, BUD, Văn Sử Địa) chạy trên m
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `FLOW_PROJECT_URL` | bắt buộc | URL project Flow của đội, dạng `https://flow.google.com/project/<id>` |
+| `FLOW_PROJECT_URL` | bắt buộc (trừ khi `--new-project`) | URL project Flow của đội, dạng `https://flow.google.com/project/<id>` |
+| `FLOW_NEW_PROJECT` | không | `1` = như cờ `--new-project`: tạo project mới mỗi lượt (xem mục 5b); `daily_clips.sh` đặt mặc định `1` |
 | `FLOW_LIB` | `~/flowlib` | thư mục làm việc: hàng đợi, `clips/`, sổ credit, `status.txt`, `run.log`, ảnh chụp lúc dừng |
 | `FLOW_MCP_CMD` | `browsentic mcp` | lệnh MCP, cục bộ hoặc qua ssh |
 | `FLOW_MODEL` | `nano banana 3` | tên mô hình ảnh mà chip cài đặt phải hiển thị |
@@ -79,6 +80,15 @@ Cron mỗi sáng (chỉ clip):
 ```
 
 `daily_clips.sh` thoát êm nếu hôm nay không có hàng đợi, ghi log vào `$FLOW_LIB/run.log`, trạng thái ở `$FLOW_LIB/status.txt` (dòng `STOP:` kèm lý do khi dừng, kèm ảnh `stop_*.png`). Mã thoát 2 = dừng vì an toàn.
+
+### 5b. Mỗi lượt một project mới (`--new-project`)
+
+Ô cũ lỗi trong thư viện project ("Failed – The video failed to load") làm lớp quét an toàn dừng ở chữ `failed`. Quyết định của chủ kênh (14/12): không nới lớp quét (danh sách `BAD` giữ nguyên), mà dùng project rỗng mỗi lượt.
+
+- Bật bằng `--new-project` hoặc `FLOW_NEW_PROJECT=1`; khi đó không cần `FLOW_PROJECT_URL`.
+- Cách chạy: mở trang chủ Flow, bấm `New project`, chờ vào project, dùng URL đó cho cả lượt và ghi một dòng `<giờ> <url>` vào `$FLOW_LIB/projects.log`. Chế độ clip tự bấm tab `Video` (project mới mở ở chế độ ảnh); mô hình, 16:9, x1, số credit vẫn do bước kiểm cài đặt cũ kiểm, sai thì dừng.
+- `daily_clips.sh` bật chế độ này mặc định; muốn dùng project cố định thì `FLOW_NEW_PROJECT=0 FLOW_PROJECT_URL=... daily_clips.sh`.
+- Mỗi lượt sinh thêm một project trên trang chủ Flow; xoá project cũ bằng tay khi cần (công cụ không xoá gì).
 
 ## 6. Kết quả và nhập kho
 

@@ -5,9 +5,13 @@ Hai chế độ:
   flowloop.py [số ...] [--batch FILE] [--out DIR]      ảnh Nano Banana 3 (0 credit), prompt từ file markdown
   flowloop.py --video --queue FILE.md                  clip Veo 3.1 Lite 720p 8 s (10 credit/clip, trần 50 credit/ngày)
   flowloop.py --probe                                  in thông tin trang để chẩn đoán
+  thêm --new-project (hoặc FLOW_NEW_PROJECT=1)         tạo project Flow mới từ trang chủ cho lượt chạy này (xem bên dưới)
 
 Cấu hình (biến môi trường):
-  FLOW_PROJECT_URL    BẮT BUỘC. URL project Flow của đội (không ghi vào repo).
+  FLOW_PROJECT_URL    BẮT BUỘC, trừ khi dùng --new-project. URL project Flow của đội (không ghi vào repo).
+  FLOW_NEW_PROJECT    =1 giống cờ --new-project: mỗi lượt chạy tạo một project mới (rỗng) từ trang chủ Flow, dùng nó
+                      cho lượt này và ghi URL vào $FLOW_LIB/projects.log. Tránh các ô "Failed" cũ trong thư viện làm
+                      lớp quét an toàn dừng nhầm ở chữ "failed" (lớp quét không bị sửa).
   FLOW_LIB            thư mục làm việc, mặc định ~/flowlib (status.txt, clips/, sổ credit, ảnh chụp lúc dừng)
   FLOW_MCP_CMD        lệnh MCP, mặc định "browsentic mcp"; từ xa: "ssh <host> browsentic mcp"
   FLOW_MODEL          mô hình ảnh, mặc định "nano banana 3"
@@ -79,9 +83,11 @@ def load_config(env=None, argv=None, today=None):
     home = os.path.expanduser("~")
     lib = os.path.expanduser(env.get("FLOW_LIB") or os.path.join(home, "flowlib"))
     project = (env.get("FLOW_PROJECT_URL") or "").strip()
+    new_project = "--new-project" in argv or (env.get("FLOW_NEW_PROJECT") or "").strip().lower() in ("1", "true", "yes")
     cfg = {
         "lib": lib,
         "project_url": project,
+        "new_project": new_project,
         "mcp_cmd": shlex.split(env.get("FLOW_MCP_CMD") or "browsentic mcp"),
         "model": (env.get("FLOW_MODEL") or "nano banana 3").lower(),
         "day_budget": _int_env(env, "FLOW_DAILY_CREDITS", 50),
@@ -104,7 +110,10 @@ def load_config(env=None, argv=None, today=None):
 def validate_config(cfg):
     """Trả về danh sách lỗi (rỗng = hợp lệ)."""
     errs = []
-    if not re.match(r"^https://flow\.google\.com/project/[\w-]+/?$", cfg["project_url"]):
+    if cfg["new_project"]:
+        if cfg["project_url"] and not PROJECT_URL_RE.match(cfg["project_url"]):
+            errs.append("FLOW_PROJECT_URL sai dạng (bỏ trống khi dùng --new-project)")
+    elif not PROJECT_URL_RE.match(cfg["project_url"]):
         errs.append("FLOW_PROJECT_URL thiếu hoặc sai (dạng https://flow.google.com/project/<id>)")
     if cfg["video"]:
         if not cfg["queue"]:
@@ -114,6 +123,16 @@ def validate_config(cfg):
     if cfg["clip_budget"] > cfg["day_budget"]:
         errs.append("FLOW_CLIP_CREDITS lớn hơn FLOW_DAILY_CREDITS")
     return errs
+
+
+PROJECT_URL_RE = re.compile(r"^https://flow\.google\.com/project/[\w-]+/?$")
+FLOW_HOME = "https://flow.google.com"
+
+
+def project_url_from_info(info):
+    """Lấy URL project từ JSON page info; '' nếu tab chưa ở trong một project."""
+    mm = re.search(r'"url"\s*:\s*"(https://flow\.google\.com/project/[\w-]+)', info)
+    return mm.group(1) if mm else ""
 
 
 def project_id(url):
@@ -299,13 +318,57 @@ def _active_tab_url(info):
     return mm.group(1) if mm else ""
 
 
+def create_new_project(ctx):
+    """Từ trang chủ Flow bấm 'New project', chờ vào project rỗng, ghi URL vào cfg và $FLOW_LIB/projects.log."""
+    m = ctx.m
+    r, _ = m.call("page_switchTab", match="flow.google.com")
+    if r.get("isError"):
+        r, _ = m.call("page_openTab", url=FLOW_HOME)
+        if r.get("isError"):
+            stop(ctx, "cannot open Flow home")
+    else:
+        m.call("page_navigate", url=FLOW_HOME)
+    time.sleep(6)
+    if not m.wait("New project", "visible", 30000):
+        stop(ctx, "Flow home has no 'New project' button")
+    m.click_text("New project")
+    url = ""
+    for _ in range(15):
+        time.sleep(2)
+        url = project_url_from_info(m.info())
+        if url:
+            break
+    if not url:
+        stop(ctx, "new project did not open")
+    ctx.cfg["project_url"] = url
+    os.makedirs(ctx.cfg["lib"], exist_ok=True)
+    with open(os.path.join(ctx.cfg["lib"], "projects.log"), "a", encoding="utf-8") as f:
+        f.write("%s %s\n" % (time.strftime("%F %T"), url))
+    log("new project created (url in projects.log)")
+    time.sleep(3)
+
+
+def ensure_video_mode(ctx):
+    """Project mới mở ở chế độ ảnh: bấm tab Video trong bảng cài đặt (model/tỉ lệ/credit vẫn do video_settings kiểm)."""
+    m = ctx.m
+    m.click_sel(SETTINGS_BTN)
+    time.sleep(1.5)
+    m.click_text("Video")
+    time.sleep(1.5)
+    m.call("page_pressKey", key="Escape")
+    time.sleep(1)
+
+
 def open_flow_tab(ctx):
     """Nhớ tab đang mở của người dùng, rồi chuyển sang tab Flow của project (mở tab mới nếu chưa có)."""
-    m, pid = ctx.m, project_id(ctx.cfg["project_url"])
+    m = ctx.m
     try:
         ctx.user_tab = _active_tab_url(m.info())
     except Exception:
         ctx.user_tab = ""
+    if ctx.cfg["new_project"]:
+        create_new_project(ctx)
+    pid = project_id(ctx.cfg["project_url"])
     r, _ = m.call("page_switchTab", match=pid)
     if r.get("isError"):
         r, _ = m.call("page_openTab", url=ctx.cfg["project_url"])
@@ -492,6 +555,8 @@ def one_clip(ctx, name, prompt):
 def main_video(ctx):
     cfg = ctx.cfg
     os.makedirs(cfg["clipdir"], exist_ok=True)
+    if cfg["new_project"]:
+        ensure_video_mode(ctx)
     with open(cfg["queue"], encoding="utf-8") as f:
         clips = parse_clips(f.read())
     last = 0
