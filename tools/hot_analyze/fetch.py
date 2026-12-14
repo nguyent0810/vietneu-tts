@@ -18,7 +18,7 @@ import sys
 import time
 from pathlib import Path
 
-from .common import LONG_WINDOW_S, optional_import, run_cmd
+from .common import LONG_WINDOW_S, optional_import, run_cmd, sanitize  # noqa: F401 — sanitize dùng lại ở run.py
 
 FORMAT_720 = "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b[height<=720]/b"
 
@@ -41,15 +41,6 @@ class BotBlocked(RuntimeError):
 
 class VideoSkipped(RuntimeError):
     pass
-
-
-def sanitize(line: str) -> str:
-    """Bỏ IP, query URL, đường dẫn nhà khỏi thông điệp lỗi trước khi ghi ra JSON."""
-    line = re.sub(r"https?://\S+", "<url>", line)
-    line = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<ip>", line)
-    line = re.sub(r"\b(?:[0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}\b", "<ip>", line)
-    line = re.sub(r"(/Users|/home)/[^\s'\"]+", "<path>", line)
-    return line.strip()[:200]
 
 
 def detect_block(text: str) -> str | None:
@@ -154,6 +145,9 @@ class Fetcher:
         """Ghi info.json, thumbnail, phụ đề (nếu có/ cần), media (nếu want_media) vào work/<id>/. Trả đường dẫn + ghi chú."""
         d = self.work / video_id
         d.mkdir(parents=True, exist_ok=True)
+        for old in list(d.glob("src*")) + list(d.glob("media*")):   # file lượt trước (< 48 h) không được nhặt nhầm
+            if old.is_file():
+                old.unlink()
         info_path = d / "info.json"
         info_path.write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
         res: dict = {"dir": str(d), "info": str(info_path), "thumb": None, "subs": None, "sub_kind": None,
@@ -187,9 +181,10 @@ class Fetcher:
             args += ["--download-sections", f"*0-{int(LONG_WINDOW_S)}"]
         rc, so, se = self._run("media", args, 900)
         res["timings"]["media_s"] = round(time.monotonic() - t0, 2)
-        mp4 = [p for p in d.glob("media.*") if p.suffix in (".mp4", ".mkv", ".webm")]
-        if mp4:
-            res["media"] = str(mp4[0])
+        final = [d / f"media{ext}" for ext in (".mp4", ".mkv", ".webm")]
+        final = [p for p in final if p.exists() and p.stat().st_size > 0]
+        if rc == 0 and final:       # chỉ nhận file đích đã ghép; media.f136.mp4 (luồng trung gian) hay rc != 0 -> lỗi
+            res["media"] = str(final[0])
         else:
             why = detect_skip(se) or sanitize((se.strip().splitlines() or ["?"])[-1])
             res["notes"].append(f"tải media lỗi: {why}")

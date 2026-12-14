@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .common import have, optional_import
+from .common import have, optional_import, sanitize
 
 OCR_MIN_CONF = 60
 
@@ -21,13 +21,16 @@ def load_rgb(path: str) -> np.ndarray:
     if c is not None:
         bgr = c.imread(str(path), c.IMREAD_COLOR)
         if bgr is None:
-            raise ValueError(f"không đọc được ảnh {path}")
+            raise ValueError("không đọc được ảnh (file hỏng hoặc định dạng lạ)")
         return bgr[:, :, ::-1].copy()
     pil = optional_import("PIL.Image")
     if pil is None:
         raise Unavailable("thiếu cả opencv lẫn Pillow để đọc ảnh")
-    with pil.open(path) as im:
-        return np.asarray(im.convert("RGB")).copy()
+    try:
+        with pil.open(path) as im:
+            return np.asarray(im.convert("RGB")).copy()
+    except OSError as e:
+        raise ValueError("không đọc được ảnh (file hỏng hoặc định dạng lạ)") from e
 
 
 def resize(img: np.ndarray, w: int, h: int, up: bool = False) -> np.ndarray:
@@ -76,8 +79,12 @@ def kmeans_colors(img: np.ndarray, k: int = 3, iters: int = 20, seed: int = 0, s
     k = max(1, min(k, len(np.unique(px, axis=0))))
     centers = [px[rng.integers(len(px))]]
     for _ in range(1, k):
-        d2 = np.min(((px[:, None, :] - np.array(centers)[None]) ** 2).sum(-1), axis=1)
-        p = d2 / d2.sum() if d2.sum() > 0 else None
+        d2 = np.min(((px[:, None, :] - np.array(centers)[None]) ** 2).sum(-1), axis=1).astype(np.float64)
+        s = float(d2.sum())
+        p = None
+        if s > 0:   # float64 + chuẩn hoá lại: choice() đòi tổng xác suất đúng 1 (float32 lệch ~1e-6 -> ValueError)
+            p = d2 / s
+            p /= p.sum()
         centers.append(px[rng.choice(len(px), p=p)])
     c = np.array(centers)
     for _ in range(iters):
@@ -144,7 +151,7 @@ def ocr_words(img: np.ndarray, lang: str = "vie+eng", psm: int = 11, min_conf: i
     try:
         d = pt.image_to_data(pil.fromarray(img), lang=lang, config=f"--psm {psm}", output_type=pt.Output.DICT)
     except Exception as e:  # noqa: BLE001 — TesseractError (thiếu traineddata ...)
-        raise Unavailable(f"tesseract lỗi: {str(e)[:120]}") from e
+        raise Unavailable(f"tesseract lỗi: {sanitize(str(e))[:120]}") from e
     out = []
     for i, raw in enumerate(d.get("text", [])):
         w = _clean_word(raw or "")

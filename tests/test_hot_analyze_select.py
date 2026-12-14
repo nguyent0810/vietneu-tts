@@ -79,6 +79,15 @@ def test_select_respects_max_total_and_probe_cap():
     assert sum(1 for c in chosen if c["kenh"] == "fs") == 1
 
 
+def test_same_video_two_channels_probed_once():
+    intel = {"breakouts": [{"video_id": "SAMEVIDEO01", "kenh": "fs", "r": 5, "views": 1},
+                           {"video_id": "SAMEVIDEO01", "kenh": "bud", "r": 4, "views": 1}]}
+    probe, calls = _probe({"SAMEVIDEO01": 30})
+    chosen, skipped = SEL.select_videos(SEL.load_candidates(intel), probe, set())
+    assert calls == ["SAMEVIDEO01"] and [c["kenh"] for c in chosen] == ["fs"]
+    assert any(s["kenh"] == "bud" and "trùng" in s["reason"] for s in skipped)
+
+
 def test_select_skips_live_and_missing_duration():
     assert SEL.classify({"duration": 30, "live_status": "is_upcoming"})[0] is None
     assert SEL.classify({"title": "x"}) == (None, "metadata không có độ dài")
@@ -105,7 +114,7 @@ def test_state_recent_and_cooldown(tmp_path):
     st["last_blocked"] = "2026-12-14"
     SEL.save_state(p, st, date(2026, 12, 14))
     st2 = SEL.load_state(p)
-    assert not SEL.in_cooldown(st2, date(2026, 12, 14))      # chính đêm bị chặn: run đã dừng rồi
+    assert SEL.in_cooldown(st2, date(2026, 12, 14))          # chạy lại cùng ngày bị chặn cũng phải nghỉ
     assert SEL.in_cooldown(st2, date(2026, 12, 15))
     assert SEL.in_cooldown(st2, date(2026, 12, 16))
     assert not SEL.in_cooldown(st2, date(2026, 12, 17))

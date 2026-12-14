@@ -223,3 +223,43 @@ def test_thumb_basic_stats(tmp_path):
         assert v["ocr_word_count"] == 0 and v["legibility_168"] is None
     else:
         assert d["null_reasons"]["ocr_word_count"]
+
+
+# ---------------- sửa sau review ----------------
+def test_kmeans_on_noisy_multicolour_image():
+    rng = np.random.default_rng(7)
+    img = rng.integers(0, 256, (120, 200, 3), dtype=np.uint8)     # 24 000 điểm ảnh, gần như mọi màu khác nhau
+    for seed in range(5):
+        cols = V.kmeans_colors(img, 3, seed=seed)
+        assert len(cols) == 3 and abs(sum(c["share"] for c in cols) - 1) < 0.01
+
+
+def test_silent_total_clamped():
+    assert A.silent_total([(0.0, 6.04)], 6.0) == 6.0              # silence_end vượt nhẹ -t 6.0
+    assert A.silent_total([(5.0, 7.0), (7.5, None)], 6.0) == 1.0
+
+
+def test_audio_unknown_window_is_null():
+    d = A.analyze("x.mp4", None, None, None)
+    assert d["values"]["lufs_integrated"] is None and "độ dài" in d["null_reasons"]["lufs_integrated"]
+
+
+@needs_ffmpeg
+def test_speech_share_in_unit_range(syn_video):
+    d = A.analyze(str(syn_video), None, 6.0, None)
+    assert 0.0 <= d["values"]["speech_share_mix"] <= 1.0
+
+
+@needs_ffmpeg
+def test_edit_keeps_cut_metrics_when_frames_unreadable(syn_video, tmp_path, monkeypatch):
+    def boom(path):
+        raise V.Unavailable("thiếu cả opencv lẫn Pillow để đọc ảnh")
+    monkeypatch.setattr(V, "load_rgb", boom)
+    d = E.analyze(str(syn_video), 6.0, work=tmp_path)
+    assert d["values"]["cuts"] == 2 and d["values"]["fps"] == pytest.approx(30)
+    assert d["values"]["text_frame_share_60s"] is None and "opencv" in d["null_reasons"]["text_frame_share_60s"]
+
+
+@needs_ffmpeg
+def test_edit_unknown_window_uses_ffprobe_duration(syn_video, tmp_path):
+    assert E.analyze(str(syn_video), None, work=tmp_path)["values"]["cuts"] == 2

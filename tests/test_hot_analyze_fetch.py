@@ -57,14 +57,53 @@ def test_base_opts_no_cookies_no_proxy_small_retries():
     assert not any(x.startswith("--cookies") and x != "--cookies-from-browser" for x in o if x.startswith("--cookies"))
 
 
-def _fake_ytdlp(tmp_path, stderr="", stdout="", rc=0):
+@pytest.mark.parametrize("raw,leak", [("from 2001:db8::1 now", "2001:db8"), ("via 2607:f8b0:4005:80b::200e.", "f8b0"),
+                                      ("lo ::1 x", "::1"), ("full 2001:0db8:85a3:0000:0000:8a2e:0370:7334", "8a2e"),
+                                      ("mail owner.name+yt@example.com.vn", "example"),
+                                      ("open /Users/someone/x.wav failed", "someone")])
+def test_sanitize_ipv6_email_path(raw, leak):
+    assert leak not in F.sanitize(raw)
+
+
+def test_sanitize_keeps_timestamps():
+    assert F.sanitize("at 12:34:56 on 2026-12-14 03:00:00") == "at 12:34:56 on 2026-12-14 03:00:00"
+
+
+def _fake_ytdlp(tmp_path, stderr="", stdout="", rc=0, make=()):
+    """yt-dlp giả: ghi argv vào calls.jsonl; lệnh tải media (-o, không --skip-download) tạo các file `make` cạnh -o."""
     log = tmp_path / "calls.jsonl"
     script = tmp_path / "fake_ytdlp.py"
     script.write_text(
-        "import json, sys\n"
+        "import json, os, sys\n"
         f"open({str(log)!r}, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\n"
+        "a = sys.argv[1:]\n"
+        "if '-o' in a and '--skip-download' not in a:\n"
+        "    d = os.path.dirname(a[a.index('-o') + 1])\n"
+        f"    for n in {list(make)!r}:\n"
+        "        open(os.path.join(d, n), 'wb').write(b'x' * 10)\n"
         f"sys.stdout.write({stdout!r}); sys.stderr.write({stderr!r}); sys.exit({rc})\n")
     return [sys.executable, str(script)], log
+
+
+def test_fetch_media_rc_nonzero_rejects_intermediate_stream(tmp_path):
+    cmd, _ = _fake_ytdlp(tmp_path, stderr="ERROR: Postprocessing: audio failed\n", rc=1, make=["media.f136.mp4"])
+    f = F.Fetcher(tmp_path / "w", sleep_range=(0, 0), probe_sleep=(0, 0), cmd=cmd)
+    r = f.fetch("abcdefghijk", {"id": "abcdefghijk"}, "short", want_media=True, allow_auto_sub=False)
+    assert r["media"] is None and any("tải media lỗi" in n for n in r["notes"])
+
+
+def test_fetch_media_ignores_stale_file_and_picks_final(tmp_path):
+    stale = tmp_path / "w" / "abcdefghijk" / "media.mp4"
+    stale.parent.mkdir(parents=True)
+    stale.write_bytes(b"old")
+    cmd, _ = _fake_ytdlp(tmp_path, rc=1)
+    f = F.Fetcher(tmp_path / "w", sleep_range=(0, 0), probe_sleep=(0, 0), cmd=cmd)
+    r = f.fetch("abcdefghijk", {"id": "abcdefghijk"}, "short", want_media=True, allow_auto_sub=False)
+    assert r["media"] is None and not stale.exists()
+    cmd, _ = _fake_ytdlp(tmp_path, rc=0, make=["media.f136.mp4", "media.mp4"])
+    f = F.Fetcher(tmp_path / "w", sleep_range=(0, 0), probe_sleep=(0, 0), cmd=cmd)
+    r = f.fetch("abcdefghijk", {"id": "abcdefghijk"}, "short", want_media=True, allow_auto_sub=False)
+    assert r["media"].endswith("/media.mp4")
 
 
 def test_probe_bot_check_raises_once_no_retry(tmp_path):

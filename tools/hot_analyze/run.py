@@ -36,8 +36,11 @@ def _write_json(path: Path, obj) -> None:
     tmp.replace(path)
 
 
-def window_for(fmt: str, duration: float | None) -> float:
-    d = float(duration) if duration else LONG_WINDOW_S
+def window_for(fmt: str, duration: float | None) -> float | None:
+    """Độ dài đoạn phân tích; không biết độ dài -> None (không đoán 300 s)."""
+    if not isinstance(duration, (int, float)) or isinstance(duration, bool) or duration <= 0:
+        return None
+    d = float(duration)
     return min(d, LONG_WINDOW_S) if fmt == "long" else d
 
 
@@ -56,7 +59,7 @@ def transcript_for(paths: dict, wav: str | None) -> tuple[list[dict] | None, str
                 return segs, "whisper", None
             notes.append("whisper không nghe ra lời")
         except Exception as e:  # noqa: BLE001 — lỗi mô hình không được làm hỏng cả video
-            notes.append(f"whisper lỗi: {str(e)[:80]}")
+            notes.append(f"whisper lỗi: {sanitize(str(e))[:80]}")
     elif not S.whisper_available():
         notes.append("thiếu faster-whisper")
     if paths.get("subs") and paths.get("sub_kind") == "auto":
@@ -71,10 +74,10 @@ def transcript_for(paths: dict, wav: str | None) -> tuple[list[dict] | None, str
 def analyze_local(info: dict, fmt: str, paths: dict, work: Path, now_ts: float | None = None) -> tuple[dict, dict]:
     """Chạy 5 mảng đo trên file cục bộ. Trả (analysis, timings). Mỗi mảng lỗi riêng -> null cả mảng + lý do."""
     window = window_for(fmt, info.get("duration"))
-    if paths.get("media"):     # media ngắn hơn dự kiến (đoạn tải bị cắt) -> đo trên độ dài thật, không chia cho 300 s ảo
+    if paths.get("media"):     # media ngắn hơn dự kiến (đoạn tải bị cắt) / thiếu độ dài -> lấy độ dài thật của file
         real = (E.probe(paths["media"]) or {}).get("duration")
-        if real and real < window - 0.5:
-            window = real
+        if real and (window is None or real < window - 0.5):
+            window = min(real, LONG_WINDOW_S) if fmt == "long" else real
     budget = QuoteBudget()
     timings: dict = {}
     analysis: dict = {}
@@ -91,7 +94,7 @@ def analyze_local(info: dict, fmt: str, paths: dict, work: Path, now_ts: float |
     if paths.get("media"):
         t0 = time.monotonic()
         wp = Path(work) / "audio16k.wav"
-        wav = str(wp) if extract_wav(paths["media"], wp, window) else None
+        wav = str(wp) if window and extract_wav(paths["media"], wp, window) else None
         timings["wav_s"] = round(time.monotonic() - t0, 2)
     timed("seo", lambda: SEO.analyze(info, now_ts), ["views"])
     small = Path(work) / "thumb_168x94.png"
@@ -103,7 +106,7 @@ def analyze_local(info: dict, fmt: str, paths: dict, work: Path, now_ts: float |
     timed("audio", lambda: A.analyze(paths.get("media"), wav, window, S.clip_window(segs, window) if segs else None),
           ["lufs_integrated"])
     timed("edit", lambda: E.analyze(paths.get("media"), window, budget, work=Path(work)), ["cuts"])
-    analysis["window_s"] = round(window, 2)
+    analysis["window_s"] = round(window, 2) if window else None
     analysis["quote_chars_left"] = budget.left
     return analysis, timings
 
@@ -159,6 +162,8 @@ def run(day: date, intel_path: Path | None, out: Path, max_total: int = DEFAULT_
 
     fetcher_obj = None
     day_dir.mkdir(parents=True, exist_ok=True)
+    if not dry_run:   # luật 48 h giữ cả khi nghỉ / không đầu vào / bị chặn: dọn TRƯỚC mọi nhánh thoát sớm
+        status["media_deleted_old"] = cleanup_media(work)
     if not ignore_cooldown and SEL.in_cooldown(state, day):
         status["note"] = f"bị chặn ngày {state.get('last_blocked')} -> nghỉ {SEL.COOLDOWN_NIGHTS} đêm, không gọi mạng"
         return finish("skipped_cooldown")
@@ -182,7 +187,6 @@ def run(day: date, intel_path: Path | None, out: Path, max_total: int = DEFAULT_
     fetcher_obj = fetcher or Fetcher(work)
     if versions is None:
         versions = tool_versions(getattr(fetcher_obj, "cmd", None))
-    status["media_deleted_old"] = cleanup_media(work)
     deadline = t_start + deadline_min * 60
     try:
         chosen, skipped = SEL.select_videos(cands, fetcher_obj.probe, skip, max_total=max_total,

@@ -11,7 +11,7 @@ import wave
 
 import numpy as np
 
-from .common import Metrics, optional_import, run_cmd
+from .common import Metrics, optional_import, run_cmd, sanitize
 
 SILENCE_DB, SILENCE_D, PAUSE_MIN_S = -35, 0.1, 0.3
 SPEECH_BAND = "highpass=f=300,lowpass=f=3400"
@@ -65,7 +65,8 @@ def pauses(silences, fv: float | None, duration: float, min_s: float = PAUSE_MIN
 
 
 def silent_total(silences, duration: float) -> float:
-    return sum(((e if e is not None else duration) - s) for s, e in silences if s < duration)
+    """Tổng lặng trong [0, duration]; mốc ffmpeg vượt nhẹ cuối đoạn bị kẹp lại."""
+    return sum(max(0.0, (min(e, duration) if e is not None else duration) - s) for s, e in silences if s < duration)
 
 
 # ---------------- wav + numpy ----------------
@@ -164,7 +165,7 @@ def onset_times(y: np.ndarray, sr: int) -> tuple[np.ndarray, str]:
 
 
 # ---------------- phân tích ----------------
-def analyze(media: str | None, wav: str | None, window_s: float, segs: list[dict] | None) -> dict:
+def analyze(media: str | None, wav: str | None, window_s: float | None, segs: list[dict] | None) -> dict:
     m = Metrics("audio")
     keys_ff = ["lufs_integrated", "loudness_range_lu", "true_peak_dbfs", "first_voice_s_mix", "first_voice_s_speechband",
                "first_voice_s_transcript", "pauses_gt_0_3", "pauses_per_min", "speech_share_mix"]
@@ -173,12 +174,15 @@ def analyze(media: str | None, wav: str | None, window_s: float, segs: list[dict
     if not media:
         m.null_many(keys_ff + keys_np, "không có media (không tải hoặc tải lỗi)")
         return m.to_dict()
+    if not window_s:
+        m.null_many(keys_ff + keys_np, "không biết độ dài đoạn phân tích (ffprobe không đọc được)")
+        return m.to_dict()
     dur = window_s
     rc, _, se = run_cmd(["ffmpeg", "-hide_banner", "-nostats", "-nostdin", "-i", media, "-t", str(window_s), "-vn",
                          "-af", f"silencedetect=noise={SILENCE_DB}dB:d={SILENCE_D},ebur128=peak=true", "-f", "null", "-"],
                         timeout=900)
     if rc != 0:
-        m.null_many(keys_ff, "ffmpeg lỗi (" + (se.strip().splitlines() or ["?"])[-1][:100] + ")")
+        m.null_many(keys_ff, "ffmpeg lỗi (" + sanitize((se.strip().splitlines() or ["?"])[-1])[:100] + ")")
     else:
         e = parse_ebur128(se)
         m.set("lufs_integrated", e["I"], "ffmpeg ebur128 Integrated (LUFS); YouTube chuẩn hoá về ~-14", "không có Summary")
@@ -191,8 +195,8 @@ def analyze(media: str | None, wav: str | None, window_s: float, segs: list[dict
         p = pauses(sil, fv, dur)
         m.set("pauses_gt_0_3", p, f"quãng lặng > {PAUSE_MIN_S}s sau lúc vào tiếng, bỏ quãng chạm cuối ({meth})", "lặng cả đoạn")
         m.set("pauses_per_min", p / (dur / 60) if p is not None and dur else None, "pauses_gt_0_3 / phút", "lặng cả đoạn")
-        m.set("speech_share_mix", 1 - silent_total(sil, dur) / dur if dur else None,
-              "thời gian không lặng / đoạn (tiếng trộn)")
+        m.set("speech_share_mix", min(1.0, max(0.0, 1 - silent_total(sil, dur) / dur)) if dur else None,
+              "thời gian không lặng / đoạn (tiếng trộn), kẹp [0, 1]")
         rc2, _, se2 = run_cmd(["ffmpeg", "-hide_banner", "-nostats", "-nostdin", "-i", media, "-t", str(window_s), "-vn",
                                "-af", f"{SPEECH_BAND},silencedetect=noise={SILENCE_DB}dB:d={SILENCE_D}", "-f", "null", "-"],
                               timeout=900)
@@ -209,7 +213,7 @@ def analyze(media: str | None, wav: str | None, window_s: float, segs: list[dict
     try:
         y, sr = read_wav(wav)
     except (OSError, ValueError, wave.Error) as e:
-        m.null_many(keys_np, f"đọc wav lỗi: {e}")
+        m.null_many(keys_np, f"đọc wav lỗi: {sanitize(str(e))}")
         return m.to_dict()
     y = y[: int(window_s * sr)]
     db = frame_db(y, sr)

@@ -131,10 +131,31 @@ def test_script_empty_is_null_with_reason():
 def test_quote_budget_total_300():
     b = QuoteBudget(300)
     a = b.take("x " * 200, 150)
-    assert len(a) <= 151
+    assert len(a) <= 150
     b.take("y " * 200, 150)
     assert b.take("z", 60) is None or b.left >= 0
     assert b.left >= 0
+
+
+def test_quote_budget_no_spaces_never_exceeds():
+    b = QuoteBudget(300)
+    got = [b.take("x" * 200, 150), b.take("#tag" * 100, 150), b.take("y" * 50, 60)]
+    assert len(got[0]) <= 150 and len(got[1]) <= 150
+    assert sum(len(g or "") for g in got) <= 300 and b.left >= 0
+    b2 = QuoteBudget(1)
+    assert b2.take("abc", 10) is None and b2.left == 1          # không đủ chỗ cho chữ + "…"
+    assert QuoteBudget().take("   \n ", 50) is None             # chỉ khoảng trắng -> None, không phải ""
+    b3 = QuoteBudget(10)
+    assert b3.take("abcdefghijk", 50) == "abcdefghi…" and b3.left == 0
+
+
+def test_script_unknown_duration_and_empty_window():
+    segs, _ = S.parse_vtt(MANUAL_VTT)
+    d = S.analyze(segs, "manual_subs", None)
+    assert v(d, "words") > 0 and v(d, "wpm") is None and "độ dài" in d["null_reasons"]["wpm"]
+    assert v(d, "ban_per_min") is None and v(d, "window_s") is None
+    d = S.analyze([{"start": 400.0, "end": 402.0, "text": "Muộn."}], "whisper", 300.0)
+    assert v(d, "wpm") is None and d["null_reasons"]["sentences"] == "không có lời trong đoạn phân tích"
 
 
 def test_hook_types_and_repeat():

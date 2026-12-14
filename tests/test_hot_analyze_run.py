@@ -22,6 +22,12 @@ INTEL = {"breakouts": [
 VTT = "WEBVTT\n\n00:00:00.400 --> 00:00:03.000\nBạn có biết vì sao không?\n\n00:00:03.000 --> 00:00:05.000\nCuối video sẽ rõ.\n"
 
 
+@pytest.fixture(autouse=True)
+def _work_in_tmp(tmp_path, monkeypatch):
+    """Không bao giờ dọn/ghi ~/.cache/hot_analyze/work thật trong test."""
+    monkeypatch.setattr(RUN, "DEFAULT_WORK", tmp_path / "default_work")
+
+
 class FakeFetcher:
     def __init__(self, tmp, block_probe_at=None, block_fetch_at=None, media=None):
         self.tmp, self.requests, self.cmd = tmp, 0, None
@@ -134,6 +140,71 @@ def test_missing_ytdlp_is_error_not_crash(tmp_path):
     f.cmd = None
     st = RUN.run(DAY, write_intel(tmp_path), tmp_path / "out", fetcher=f, versions={}, repo_root=tmp_path)
     assert st["status"] == "error" and "yt-dlp" in st["errors"][0]
+
+
+def _old_media(work):
+    import os
+    import time
+    p = work / "someid" / "media.mp4"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(b"x")
+    past = time.time() - 49 * 3600
+    os.utime(p, (past, past))
+    return p
+
+
+def test_cleanup_runs_on_cooldown_and_no_input(tmp_path):
+    out, work = tmp_path / "out", tmp_path / "work"
+    (out).mkdir()
+    (out / "state.json").write_text(json.dumps({"analyzed": {}, "runs": [], "last_blocked": "2026-12-13"}))
+    p = _old_media(work)
+    f = FakeFetcher(tmp_path)
+    st = RUN.run(DAY, write_intel(tmp_path), out, fetcher=f, versions={}, repo_root=tmp_path, work=work)
+    assert st["status"] == "skipped_cooldown" and f.requests == 0 and not p.exists() and st["media_deleted_old"] == 1
+    p = _old_media(work)
+    st = RUN.run(date(2026, 12, 20), tmp_path / "missing.json", out, fetcher=f, versions={}, repo_root=tmp_path,
+                 work=work)
+    assert st["status"] == "no_input" and not p.exists()
+
+
+def test_rerun_same_day_after_block_is_cooldown(tmp_path):
+    out = tmp_path / "out"
+    st = RUN.run(DAY, write_intel(tmp_path), out, fetcher=FakeFetcher(tmp_path, block_probe_at=1), versions={},
+                 repo_root=tmp_path, work=tmp_path / "w")
+    assert st["status"] == "blocked_by_bot"
+    f2 = FakeFetcher(tmp_path)
+    st = RUN.run(DAY, write_intel(tmp_path), out, fetcher=f2, versions={}, repo_root=tmp_path, work=tmp_path / "w")
+    assert st["status"] == "skipped_cooldown" and f2.requests == 0
+
+
+def test_cli_error_exit_code_nonzero(tmp_path, monkeypatch):
+    from tools.hot_analyze import __main__ as CLI
+
+    class NoYtdlp(FakeFetcher):
+        def probe(self, vid):
+            raise RuntimeError("không có yt-dlp (cài vào venv hoặc đặt HOT_ANALYZE_YTDLP)")
+    monkeypatch.setattr(RUN, "Fetcher", lambda work: NoYtdlp(tmp_path))
+    monkeypatch.setattr(RUN, "tool_versions", lambda cmd=None: {})
+    rc = CLI.main(["run", "--date", "2026-12-14", "--intel-json", str(write_intel(tmp_path)), "--out",
+                   str(tmp_path / "out"), "--work", str(tmp_path / "w")])
+    assert rc == 1
+    monkeypatch.setattr(RUN, "Fetcher", lambda work: FakeFetcher(tmp_path, block_probe_at=1))
+    rc = CLI.main(["run", "--date", "2026-12-15", "--intel-json", str(write_intel(tmp_path)), "--out",
+                   str(tmp_path / "out2"), "--work", str(tmp_path / "w")])
+    assert rc == 3
+
+
+def test_cli_analyze_leaves_no_temp_media_and_no_guessed_duration(tmp_path):
+    from tools.hot_analyze import __main__ as CLI
+    vtt = tmp_path / "in" / "s.vtt"
+    vtt.parent.mkdir()
+    vtt.write_text(VTT, encoding="utf-8")
+    out = tmp_path / "res" / "x.json"
+    assert CLI.main(["analyze", "--subs", str(vtt), "--out", str(out)]) == 0
+    assert [p.name for p in out.parent.iterdir()] == ["x.json"]
+    sc = json.loads(out.read_text())["analysis"]["script"]
+    assert sc["values"]["words"] > 0 and sc["values"]["wpm"] is None and sc["null_reasons"]["wpm"]
+    assert RUN.window_for("short", None) is None and RUN.window_for("long", 0) is None
 
 
 def test_media_budget_prefers_shorts():

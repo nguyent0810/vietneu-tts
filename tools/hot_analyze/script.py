@@ -207,7 +207,7 @@ def first_match_time(segs: list[dict], rx: re.Pattern, until: float | None = Non
     return None, None
 
 
-def analyze(segs: list[dict] | None, source: str | None, window_s: float, budget: QuoteBudget | None = None,
+def analyze(segs: list[dict] | None, source: str | None, window_s: float | None, budget: QuoteBudget | None = None,
             word_times_exact: bool | None = None, null_reason: str | None = None) -> dict:
     """segs = bản lời đã có mốc; source = 'manual_subs'|'whisper'|'auto_subs'; window_s = độ dài đoạn phân tích."""
     m = Metrics("script")
@@ -220,13 +220,17 @@ def analyze(segs: list[dict] | None, source: str | None, window_s: float, budget
         m.null_many(keys, null_reason or "không có bản lời (không phụ đề, không whisper, hoặc video không lời)")
         return m.to_dict()
     segs = clip_window(segs, window_s)
+    if not segs:
+        m.null_many(keys, "không có lời trong đoạn phân tích")
+        return m.to_dict()
     full = " ".join(s["text"] for s in segs)
     toks = tokens(full)
     minutes = window_s / 60 if window_s else None
+    NO_DUR = "không biết độ dài video (thiếu duration và media) — không tính theo phút"
     m.set("source", source, "manual_subs > whisper(small,int8) > auto_subs (vi-orig)")
-    m.set("window_s", round(window_s, 2), "đoạn phân tích: Short cả video, Long 300 s đầu")
+    m.set("window_s", round(window_s, 2) if window_s else None, "đoạn phân tích: Short cả video, Long 300 s đầu", NO_DUR)
     m.set("words", len(toks), "số chữ (âm tiết tiếng Việt) trong đoạn")
-    m.set("wpm", len(toks) / minutes if minutes else None, "chữ / phút trên cả đoạn (tính cả quãng không lời)")
+    m.set("wpm", len(toks) / minutes if minutes else None, "chữ / phút trên cả đoạn (tính cả quãng không lời)", NO_DUR)
     speech = sum(max(0.0, s["end"] - s["start"]) for s in segs)
     m.set("words_per_s_speech", len(toks) / speech if speech > 0 else None, "chữ / giây trong các đoạn có lời",
           "đoạn lời không có độ dài")
@@ -249,18 +253,18 @@ def analyze(segs: list[dict] | None, source: str | None, window_s: float, budget
         m.set("sentence_len_median", statistics.median(lens), "chữ / câu")
         m.set("short_sentence_share", sum(1 for n in lens if n <= 6) / len(lens), "câu <= 6 chữ / tổng câu")
         q = sum(1 for s in sents if s.endswith("?"))
-        m.set("questions_per_min", q / minutes if minutes else None, "câu kết thúc bằng ? / phút")
+        m.set("questions_per_min", q / minutes if minutes else None, "câu kết thúc bằng ? / phút", NO_DUR)
     else:
         m.null_many(["sentences", "sentence_len_mean", "sentence_len_median", "short_sentence_share"],
                     "bản lời không có dấu câu (phụ đề tự động) — không tách câu được")
         q = sum(1 for s in segs if QUESTION_HEUR.search(nfc(s["text"]).casefold()))
         m.set("questions_per_min", q / minutes if minutes else None,
-              "dòng phụ đề có từ để hỏi (tại sao, là gì, có phải...) / phút — heuristic vì không có dấu ?")
+              "dòng phụ đề có từ để hỏi (tại sao, là gì, có phải...) / phút — heuristic vì không có dấu ?", NO_DUR)
     ac = address_counts(full)
     for k in ("ban", "cac_ban", "quy_vi", "other_group"):
         m.set(f"{k}_per_min", ac[k] / minutes if minutes else None,
               {"ban": "'bạn' (không tính 'các bạn') / phút", "cac_ban": "'các bạn' / phút", "quy_vi": "'quý vị' / phút",
-               "other_group": "'bà con|anh chị|cô chú' / phút"}[k])
+               "other_group": "'bà con|anh chị|cô chú' / phút"}[k], NO_DUR)
     first15 = " ".join(s["text"] for s in segs if s["start"] < 15.0)
     sents15 = split_sentences(first15) if is_punctuated(first15) else [first15]
     m.set("first15_quote", budget.take(" ".join(sents15[:2]), 150),

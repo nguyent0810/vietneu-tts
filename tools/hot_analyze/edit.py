@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from . import vision as V
-from .common import Metrics, QuoteBudget, run_cmd
+from .common import Metrics, QuoteBudget, run_cmd, sanitize
 
 DEC_FPS = 15
 DEC_W = DEC_H = 144
@@ -150,7 +150,7 @@ def sample_frames(media: str, span_s: float, out_dir: Path) -> list[Path]:
 
 
 # ---------------- phân tích ----------------
-def analyze(media: str | None, window_s: float, budget: QuoteBudget | None = None, work: Path | None = None) -> dict:
+def analyze(media: str | None, window_s: float | None, budget: QuoteBudget | None = None, work: Path | None = None) -> dict:
     m = Metrics("edit")
     budget = budget or QuoteBudget()
     keys = ["width", "height", "aspect", "fps", "cuts", "cuts_per_10s_all", "cuts_per_10s_0_15", "cuts_per_10s_15_60", "cuts_per_10s_rest",
@@ -167,7 +167,11 @@ def analyze(media: str | None, window_s: float, budget: QuoteBudget | None = Non
     m.set("height", pr["height"], "ffprobe")
     m.set("aspect", aspect_label(pr["width"], pr["height"]) if pr["width"] and pr["height"] else None, "rộng:cao")
     m.set("fps", pr["fps"], "ffprobe avg_frame_rate", "không có fps")
-    span = min(window_s, pr["duration"] or window_s)
+    cands = [x for x in (window_s, pr["duration"]) if x]
+    if not cands:
+        m.null_many(keys[4:], "không biết độ dài video (thiếu duration, ffprobe không đọc được)")
+        return m.to_dict()
+    span = min(cands)
     frames = decode_gray(media, span)
     if frames is None or len(frames) < 3:
         m.null_many(keys[4:12], "giải mã khung lỗi")
@@ -194,7 +198,11 @@ def analyze(media: str | None, window_s: float, budget: QuoteBudget | None = Non
         if not files:
             m.null_many(keys[12:], "không trích được khung mẫu")
             return m.to_dict()
-        imgs = [V.load_rgb(str(f)) for f in files]
+        try:
+            imgs = [V.load_rgb(str(f)) for f in files]
+        except (V.Unavailable, ValueError) as e:   # mất phần khung mẫu, giữ nguyên số cắt cảnh / fps đã đo
+            m.null_many(keys[12:], sanitize(str(e)))
+            return m.to_dict()
         m.set("saturation_mean", float(np.mean([V.saturation(i).mean() for i in imgs])),
               f"S HSV trung bình trên {len(imgs)} khung mẫu (1/{SAMPLE_EVERY_S:g}s, 60 s đầu)")
         m.set("warmth_mean", float(np.mean([V.warmth(i) for i in imgs])), "(R-B)/255 trung bình khung mẫu; > 0 ấm")
@@ -202,7 +210,7 @@ def analyze(media: str | None, window_s: float, budget: QuoteBudget | None = Non
             fc = [len(V.faces(i)) for i in imgs]
             m.set("face_frame_share_60s", sum(1 for c in fc if c) / len(fc), "khung mẫu có >= 1 mặt (Haar) / tổng")
         except V.Unavailable as e:
-            m.null("face_frame_share_60s", str(e))
+            m.null("face_frame_share_60s", sanitize(str(e)))
         try:
             ocr = []
             t_ocr = time.monotonic()
@@ -221,7 +229,7 @@ def analyze(media: str | None, window_s: float, budget: QuoteBudget | None = Non
             m.set("onscreen_text_sample", budget.take(first_txt, 60),
                   "chữ trên hình ở khung mẫu đầu tiên có chữ, <= 60 ký tự", "không thấy chữ hoặc hết ngân sách trích dẫn")
         except V.Unavailable as e:
-            m.null_many(["text_frame_share_60s", "text_words_mean_60s", "first_frame_text", "onscreen_text_sample"], str(e))
+            m.null_many(["text_frame_share_60s", "text_words_mean_60s", "first_frame_text", "onscreen_text_sample"], sanitize(str(e)))
     finally:
         for f in tmp.glob("*"):
             f.unlink(missing_ok=True)

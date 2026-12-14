@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -51,7 +52,7 @@ def main(argv=None) -> int:
                      ignore_cooldown=args.ignore_cooldown, ours_csv=args.ours_csv)
         print(json.dumps({k: st.get(k) for k in ("status", "analyzed", "failed", "ytdlp_requests", "blocked",
                                                   "cooldown_until", "elapsed_s")}, ensure_ascii=False))
-        return 3 if st["status"] == "blocked_by_bot" else 0
+        return {"blocked_by_bot": 3, "error": 1}.get(st["status"], 0)
     if args.cmd == "cleanup":
         print(cleanup_media(args.work, args.hours))
         return 0
@@ -60,11 +61,10 @@ def main(argv=None) -> int:
     if "duration" not in info and args.media:
         info["duration"] = (probe(str(args.media)) or {}).get("duration")
     fmt = args.format or ("short" if (info.get("duration") or 0) <= SEL.SHORT_MAX_S else "long")
-    work = args.out.parent / (args.out.stem + "_work")
-    work.mkdir(parents=True, exist_ok=True)
     paths = {"media": str(args.media) if args.media else None, "thumb": str(args.thumb) if args.thumb else None,
              "subs": str(args.subs) if args.subs else None, "sub_kind": args.sub_kind if args.subs else None}
-    analysis, timings = RUN.analyze_local(info, fmt, paths, work)
+    with tempfile.TemporaryDirectory(prefix="hot_analyze_") as work:   # wav/ảnh nhỏ tạm, xoá ngay, không cạnh --out
+        analysis, timings = RUN.analyze_local(info, fmt, paths, Path(work))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps({"format": fmt, "timings": timings, "analysis": analysis}, ensure_ascii=False,
                                    indent=1), encoding="utf-8")

@@ -109,6 +109,19 @@ def quartiles(xs) -> tuple[float, float] | None:
     return q[0], q[2]
 
 
+def sanitize(line: str) -> str:
+    """Bỏ URL, IPv4/IPv6 (cả dạng rút gọn ::), email, đường dẫn tuyệt đối khỏi thông điệp lỗi trước khi ghi ra JSON."""
+    line = str(line)
+    line = re.sub(r"https?://\S+", "<url>", line)
+    line = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "<email>", line)
+    line = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<ip>", line)
+    h = r"[0-9A-Fa-f]{1,4}"
+    line = re.sub(rf"(?<![\w:])(?:{h}:){{7}}{h}(?![\w:])", "<ip>", line)                        # IPv6 đủ 8 nhóm
+    line = re.sub(rf"(?<![\w:])(?:{h}(?::{h})*)?::(?:{h}(?::{h})*)?(?![\w:])", "<ip>", line)   # IPv6 rút gọn ::
+    line = re.sub(r"(?:/Users|/home|/private|/tmp|/var|/root|[A-Za-z]:\\Users)[^\s'\"]*", "<path>", line)
+    return line.strip()[:200]
+
+
 class QuoteBudget:
     """Giới hạn tổng ký tự trích nguyên văn mỗi video (mặc định 300). take() cắt theo ranh giới chữ."""
 
@@ -116,17 +129,21 @@ class QuoteBudget:
         self.left = total
 
     def take(self, text: str | None, cap: int) -> str | None:
+        text = re.sub(r"\s+", " ", text or "").strip()
         if not text:
             return None
         n = min(cap, self.left)
         if n <= 0:
             return None
-        text = re.sub(r"\s+", " ", text).strip()
         if len(text) > n:
-            cut = text[:n]
-            if " " in cut[:-1]:
-                cut = cut[: cut.rstrip().rfind(" ")]
-            text = cut.rstrip() + "…"
+            if n < 2:
+                return None
+            cut = text[: n - 1].rstrip()          # chừa 1 ký tự cho "…" -> luôn <= n
+            sp = cut.rfind(" ")
+            if sp > 0:
+                cut = cut[:sp].rstrip()
+            text = cut + "…"
+        assert len(text) <= n
         self.left -= len(text)
         return text
 

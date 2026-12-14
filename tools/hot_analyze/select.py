@@ -113,7 +113,7 @@ def cooldown_until(state: dict) -> date | None:
 
 def in_cooldown(state: dict, today: date) -> bool:
     until = cooldown_until(state)
-    return until is not None and date.fromisoformat(state["last_blocked"]) < today <= until
+    return until is not None and date.fromisoformat(state["last_blocked"]) <= today <= until
 
 
 def classify(info: dict | None) -> tuple[str | None, str | None]:
@@ -137,6 +137,7 @@ def select_videos(cands: dict[str, list[dict]], probe: Callable[[str], dict | No
     skipped: list[dict] = []
     need = {k: {"short": shorts_per_channel, "long": longs_per_channel} for k in cands}
     probes = {k: 0 for k in cands}
+    seen_ids: set[str] = set()     # cùng video_id ở 2 kênh: chỉ hỏi/chọn 1 lần mỗi lượt
     queues = {k: [c for c in v] for k, v in cands.items()}
     for k, q in queues.items():
         keep = []
@@ -158,6 +159,11 @@ def select_videos(cands: dict[str, list[dict]], probe: Callable[[str], dict | No
             if not q:
                 continue
             c = q.pop(0)
+            if c["video_id"] in seen_ids:
+                skipped.append({**_brief(c), "reason": "trùng video đã xét ở kênh khác trong lượt này"})
+                progressed = True
+                continue
+            seen_ids.add(c["video_id"])
             probes[k] += 1
             progressed = True
             info = probe(c["video_id"])

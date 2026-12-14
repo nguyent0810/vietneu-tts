@@ -17,11 +17,11 @@ Thiếu số thì để `null`, kèm lý do trong `null_reasons`. Không bao gi�
   HTTP 429 / Too Many Requests / rate-limit, ở **bất kỳ bước nào** (metadata, phụ đề, thumbnail, media). Khi đó:
   ném `BotBlocked`, không thử lại, không đổi cách (không cookie, không proxy, không đổi client),
   ghi `status.json` = `blocked_by_bot` kèm bước và dòng lỗi (đã xoá IP/URL), lệnh thoát với mã 3.
-- **Nghỉ sau khi bị chặn:** sổ `state.json` ghi `last_blocked`. Bị chặn đêm D thì đêm D+1 và D+2 lệnh tự thoát ngay với
-  `skipped_cooldown`, không gửi yêu cầu nào. Đêm D+3 chạy lại. `--ignore-cooldown` chỉ dùng khi PO cho phép.
+- **Nghỉ sau khi bị chặn:** sổ `state.json` ghi `last_blocked`. Bị chặn đêm D thì mọi lần chạy lại trong ngày D, đêm D+1
+  và D+2 đều tự thoát ngay với `skipped_cooldown`, không gửi yêu cầu nào. Đêm D+3 chạy lại. `--ignore-cooldown` chỉ dùng khi PO cho phép.
 - "Sign in to confirm your age" (video giới hạn tuổi) không phải chặn bot: chỉ bỏ video đó.
 - Media (video, tiếng, thumbnail, phụ đề, info JSON) nằm trong thư mục làm việc riêng (`--work`, mặc định
-  `~/.cache/hot_analyze/work`), **không** nằm trong `--out`. Đầu mỗi lượt, file nào cũ hơn 48 giờ bị xoá
+  `~/.cache/hot_analyze/work`), **không** nằm trong `--out`. Đầu mỗi lượt (kể cả lượt nghỉ, không đầu vào), file nào cũ hơn 48 giờ bị xoá
   (`python -m tools.hot_analyze cleanup` làm việc tương tự).
 - Thứ được rời máy: chỉ số đo, cùng tối đa **300 ký tự trích nguyên văn mỗi video**. Phần trích gồm câu mở đầu
   (≤ 150 ký tự), cụm lời hứa (≤ 60), chữ trên thumbnail (≤ 80) và chữ trên hình (≤ 60).
@@ -70,11 +70,13 @@ xem `errors` trong `status.json`.
 Nguồn là `docs/intel/daily/YYYY/MM/YYYY-MM-DD.json`: `breakouts[]` và `channels.<kênh>.candidates[].evidence[]` loại `V`.
 Các ứng viên trùng nhau được gộp, giữ r cao nhất, rồi xếp theo r và sau đó theo view. Độ dài chỉ biết sau khi hỏi
 metadata (`yt-dlp --skip-download -J`), nên mỗi kênh hỏi tối đa 4 video. Video ≤ 180 s là Short, dài hơn là Long.
-Video đang live hoặc sắp chiếu bị bỏ. Thứ tự chọn xen kẽ giữa các kênh để trần tổng chia đều.
+Video đang live hoặc sắp chiếu bị bỏ. Thứ tự chọn xen kẽ giữa các kênh để trần tổng chia đều. Một `video_id` có mặt ở
+hai kênh chỉ được hỏi và phân tích một lần (theo kênh tới lượt trước).
 
 ## 5. Đo gì và đọc thế nào
 
-Short được đo cả video. Long chỉ tải và đo 300 s đầu (`--download-sections "*0-300"`).
+Short được đo cả video. Long chỉ tải và đo 300 s đầu (`--download-sections "*0-300"`). Không biết độ dài (info thiếu
+`duration` và không có media đọc được) thì mọi chỉ số theo phút/độ dài là `null`, không lấy 300 s làm mặc định.
 
 ### SEO (`seo`, từ info JSON)
 | chỉ số | cách đọc |
@@ -180,7 +182,7 @@ Mỗi tuần cập nhật yt-dlp một lần: `~/hot_venv/bin/pip install -U yt-
 2. `~/hot_venv/bin/python -m tools.hot_analyze run --date <ngày> --intel-json <file> --out ~/hot_out`.
    Lệnh tự xoá media cũ hơn 48 giờ, kiểm xem đang nghỉ không, hỏi metadata, chọn video, rồi tải và đo từng video
    (nghỉ 20–60 s giữa các video). Sau 140 phút thì không bắt đầu video mới.
-   Mã thoát: 0 = ok / partial / no_input / skipped_cooldown, 3 = blocked_by_bot.
+   Mã thoát: 0 = ok / partial / no_input / skipped_cooldown, 1 = error (lỗi công cụ), 3 = blocked_by_bot.
 3. Bước đẩy (shell riêng): chỉ đẩy `~/hot_out/<ngày>/` (gồm `*.json` và `*.md`) sang hộp thư của máy research. Không đẩy
    thư mục `--work`.
 4. Nếu mã thoát là 3 thì báo Lead. Hai đêm sau lệnh tự nghỉ, không cần sửa cron.

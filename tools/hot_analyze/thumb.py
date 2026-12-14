@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import vision as V
-from .common import Metrics, QuoteBudget, optional_import
+from .common import Metrics, QuoteBudget, optional_import, sanitize
 
 OCR_WIDTH = 1280            # phóng/thu thumbnail về rộng 1280 trước khi OCR cho ổn định
 SMALL = (168, 94)           # cỡ thumbnail trong danh sách gợi ý / tìm kiếm trên điện thoại
@@ -35,7 +35,7 @@ def analyze(thumb_path: str | None, budget: QuoteBudget | None = None, small_out
     try:
         img = V.load_rgb(thumb_path)
     except (V.Unavailable, ValueError) as e:
-        m.null_many(all_keys, str(e))
+        m.null_many(all_keys, sanitize(str(e)))
         return m.to_dict()
     h, w = img.shape[:2]
     m.set("width", w, "ảnh gốc yt-dlp tải (bản lớn nhất)")
@@ -56,7 +56,7 @@ def analyze(thumb_path: str | None, budget: QuoteBudget | None = None, small_out
         m.set("largest_face_share", max((fw * fh for _, _, fw, fh in fs), default=0) / (w * h),
               "diện tích mặt lớn nhất / diện tích ảnh")
     except V.Unavailable as e:
-        m.null_many(["face_count", "largest_face_share"], str(e))
+        m.null_many(["face_count", "largest_face_share"], sanitize(str(e)))
     # OCR
     try:
         sc = OCR_WIDTH / w
@@ -87,5 +87,5 @@ def analyze(thumb_path: str | None, budget: QuoteBudget | None = None, small_out
         m.set("legibility_168", (leg / len(texts)) if texts else None, "legible_words_168 / ocr_word_count",
               "thumbnail không có chữ OCR đọc được")
     except V.Unavailable as e:
-        m.null_many(KEYS_OCR, str(e))
+        m.null_many(KEYS_OCR, sanitize(str(e)))
     return m.to_dict()
