@@ -1,13 +1,13 @@
-<!-- intel 2026-12-10 -->
+<!-- intel 2026-12-14 -->
 ## VSD (Văn Sử Địa)
 ### Đề nóng (top 5)
 | # | Đề | Điểm | Vì sao (bằng chứng) | Tin cậy | Định dạng gợi ý |
 |---|---|---|---|---|---|
-| 1 | Chăm Pa | 10.1 | Wikipedia [Chăm Pa](https://vi.wikipedia.org/wiki/Ch%C4%83m_Pa) gấp 1.7 lần trung vị 28 ngày (189 lượt) | thấp | chưa rõ |
-| 2 | Khởi nghĩa Lam Sơn | 7.47 | Wikipedia [Khởi nghĩa Lam Sơn](https://vi.wikipedia.org/wiki/Kh%E1%BB%9Fi_ngh%C4%A9a_Lam_S%C6%A1n) gấp 1.47 lần trung vị 28 ngày (204 lượt) | thấp | chưa rõ |
-| 3 | Quang Trung | 4.18 | Wikipedia [Quang Trung](https://vi.wikipedia.org/wiki/Quang_Trung) gấp 1.23 lần trung vị 28 ngày (363 lượt) | thấp | chưa rõ |
-| 4 | Truyện Kiều | 3.5 | Wikipedia [Truyện Kiều](https://vi.wikipedia.org/wiki/Truy%E1%BB%87n_Ki%E1%BB%81u) gấp 1.19 lần trung vị 28 ngày (195 lượt) | thấp | chưa rõ |
-| 5 | Danh sách hoàng đế nhà Minh | 3.23 | Wikipedia [Danh sách Chủ tịch nước Việt Nam](https://vi.wikipedia.org/wiki/Danh_s%C3%A1ch_Ch%E1%BB%A7_t%E1%BB%8Bch_n%C6%B0%E1%BB%9Bc_Vi%E1%BB%87t_Nam) gấp 1.18 lần trung vị 28 ngày (147 lượt) | thấp | chưa rõ |
+| 1 | Ngân hàng Nhà nước Việt Nam | 8.76 | Wikipedia [Ngân hàng Nhà nước Việt Nam](https://vi.wikipedia.org/wiki/Ng%C3%A2n_h%C3%A0ng_Nh%C3%A0_n%C6%B0%E1%BB%9Bc_Vi%E1%BB%87t_Nam) gấp 1.58 lần trung vị 28 ngày (119 lượt) | thấp | chưa rõ |
+| 2 | TẠI SAO NGƯỜI ÚC LẠI SỢ SINH SỐNG Ở VÙNG PHÍA BẮC ĐẤT NƯỚC ĐẾN VẬY? /… | 6.33 | [video đối thủ](https://youtu.be/RaAhirnQ9Cg) r = 1.37 lúc 168 giờ (17.426 view) | thấp | Long |
+| 3 | Danh sách hoàng đế nhà Minh | 4 | Wikipedia [Danh sách Chủ tịch nước Việt Nam](https://vi.wikipedia.org/wiki/Danh_s%C3%A1ch_Ch%E1%BB%A7_t%E1%BB%8Bch_n%C6%B0%E1%BB%9Bc_Vi%E1%BB%87t_Nam) gấp 1.22 lần trung vị 28 ngày (159 lượt) | thấp | chưa rõ |
+| 4 | Tết Nguyên Đán Đinh Mùi 2027 | 3.43 | lịch: Tết Nguyên Đán Đinh Mùi 2027 ngày 06/02, còn 54 ngày | thấp | Long (còn xa) |
+| 5 | Chăm Pa (qua đỉnh) | 2.82 | Wikipedia [Chăm Pa](https://vi.wikipedia.org/wiki/Ch%C4%83m_Pa) gấp 1.15 lần trung vị 28 ngày (144 lượt) | thấp | Short |
 ### Đã có trên kênh (không đề xuất lại)
 - không có
 ### Thắng/thua 7 ngày qua · Đặc điểm chung nhóm thắng
