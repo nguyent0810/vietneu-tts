@@ -40,3 +40,19 @@ def test_short_duration_does_not_trigger_long_chapter_rule():
     row = {"series": "bud", "dur": 28, "title": "Chủ đề", "tags": [], "script": []}
     codes = {x["code"] for x in seo_check.check_row(row)}
     assert "CHAPTERS_MISSING" not in codes
+
+
+def _codes(title, keyword):
+    row = {"id": "x", "series": "bud", "title": title, "keyword": keyword, "description": keyword,
+           "tags": [keyword] + [f"t{i}" for i in range(7)], "script": [keyword]}
+    return {x["code"] for x in seo_check.check_row(row)}
+
+
+def test_keyword_dai_hon_4_tu_dung_dau_tieu_de_van_dat():
+    """14/12: "Vía Phật A Di Đà" (5 từ) đứng đầu tiêu đề viết HOA bị báo KEYWORD_NOT_EARLY."""
+    assert "KEYWORD_NOT_EARLY" not in _codes("VÍA PHẬT A DI ĐÀ 17/11 ÂM: Nghe Trọn", "Vía Phật A Di Đà")
+
+
+def test_keyword_bat_dau_o_tu_thu_4_dat_tu_thu_5_khong():
+    assert "KEYWORD_NOT_EARLY" not in _codes("Một hai ba Kinh Pháp Cú dạy gì", "Kinh Pháp Cú")
+    assert "KEYWORD_NOT_EARLY" in _codes("Một hai ba bốn Kinh Pháp Cú dạy gì", "Kinh Pháp Cú")
