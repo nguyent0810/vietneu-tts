@@ -578,27 +578,6 @@
   {
    "scope": "bud",
    "kind": "caption",
-   "value": "Virgin",
-   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
-   "added": "2026-12-15"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
-   "value": "Saint",
-   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
-   "added": "2026-12-15"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
-   "value": "Saints",
-   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
-   "added": "2026-12-15"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
    "value": "Crucifix",
    "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
    "added": "2026-12-15"
@@ -606,21 +585,7 @@
   {
    "scope": "bud",
    "kind": "caption",
-   "value": "Cross",
-   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
-   "added": "2026-12-15"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
    "value": "Bible",
-   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
-   "added": "2026-12-15"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
-   "value": "Calligraphy",
    "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
    "added": "2026-12-15"
   },
@@ -683,13 +648,6 @@
   {
    "scope": "bud",
    "kind": "caption",
-   "value": "Angels",
-   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
-   "added": "2026-12-15"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
    "value": "Fruit Bat",
    "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
    "added": "2026-12-15"
@@ -697,7 +655,175 @@
   {
    "scope": "bud",
    "kind": "caption",
-   "value": "Mary",
+   "value": "Reliquary Cross",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Processional Cross",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Crucifixion",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Blessed Virgin",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Virgin Mary",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Madonna",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Church",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Cathedral",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Christian",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Gospel",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Apostle",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Jerome",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Islam",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Islamic",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Quran",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Koran",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Minaret",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Mihrab",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Assyria",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Hindu",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Hinduism",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Durga",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Hanuman",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Bahai",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Bahá'í",
    "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
    "added": "2026-12-15"
   }

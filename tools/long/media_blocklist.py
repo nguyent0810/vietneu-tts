@@ -76,9 +76,16 @@ def query_blocked(query, channel, world=None) -> str | None:
     return next((e.get("why") or e["value"] for e in _entries("query", channel, world) if q and _has(q, e["value"])), None)
 
 
+def _norm_caption(text) -> str:
+    """`-_./:` -> khoảng trắng, gộp khoảng trắng (Commons `File:Vietnam_flag_1900.jpg`, slug Pexels `man-smoking-...`).
+    Áp cho CẢ chú thích lẫn mục chặn, để mục có dấu (`Non-Buddhists`) vẫn khớp."""
+    return re.sub(r"\s+", " ", re.sub(r"[-_./:]+", " ", str(text or ""))).strip()
+
+
 def caption_blocked(text, channel, world=None) -> str | None:
-    t = re.sub(r"[-_./:]+", " ", str(text or ""))   # Commons `File:Vietnam_flag_1900.jpg`, slug Pexels `man-smoking-...`
-    return next((e.get("why") or e["value"] for e in _entries("caption", channel, world) if t and _has(t, e["value"])), None)
+    t = _norm_caption(text)
+    return next((e.get("why") or e["value"] for e in _entries("caption", channel, world)
+                 if t and _has(t, _norm_caption(e["value"]))), None)
 
 
 def ids(channel, world=None) -> set[str]:
