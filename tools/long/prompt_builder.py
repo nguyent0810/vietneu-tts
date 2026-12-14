@@ -115,7 +115,23 @@ def build_prompt(sl: dict, beat: dict, script: list[str]) -> str:
 
 
 def prompts_for(sl: dict, script: list[str]) -> dict[str, str]:
-    return {image_name(b): build_prompt(sl, b, script) for b in sl.get("beats", []) if b.get("source") in IMAGE_SOURCES}
+    """Câu lặp nguyên văn (vd "Nam mô A Di Đà Phật." nhiều lần) cho cùng prompt -> ảnh trùng: lần lặp thứ n thêm
+    góc máy reshoot theo vai, hết góc thì đánh số biến thể (14/12, A Di Đà câu 1179/1193)."""
+    out: dict[str, str] = {}
+    seen: dict[str, int] = {}
+    for b in sl.get("beats", []):
+        if b.get("source") not in IMAGE_SOURCES:
+            continue
+        p = base = build_prompt(sl, b, script)
+        n = seen.get(base, 0)
+        if n:
+            opts = RESHOOT.get(b.get("role"), GENERIC_RESHOOT)
+            p = f"{opts[(n - 1) % len(opts)]}. {base}"
+            if n > len(opts):
+                p = f"{p} (variation {n})"
+        seen[base] = n + 1
+        out[image_name(b)] = p
+    return out
 
 
 def reshoot_prefix(role: str, n: int) -> str:
