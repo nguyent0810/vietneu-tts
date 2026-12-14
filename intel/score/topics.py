@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
-from .. import config, deny, v2
+from .. import config, deny, noise, v2
 from ..sources import registry
 from ..sources.base import VN
 from ..store import iso
@@ -200,7 +200,7 @@ def breakout_ratios(conn: sqlite3.Connection, now: datetime, window: timedelta =
     Trả {video_id: {"at": {a: view}, "r": {a: r}, "best_r", "best_age", "best_views", "views"}}; video thiếu nền thì "r" rỗng."""
     since = iso(now - window)
     videos = conn.execute(
-        "SELECT video_id, channel_id, format, published_at FROM ext_video WHERE title != '' AND published_at IS NOT NULL "
+        "SELECT video_id, channel_id, title, format, published_at FROM ext_video WHERE title != '' AND published_at IS NOT NULL "
         "AND published_at >= ? AND published_at <= ? ORDER BY published_at, video_id", (since, iso(now))).fetchall()
     shots: dict[str, list] = collections.defaultdict(list)
     for row in conn.execute("SELECT s.video_id, s.captured_at, s.views FROM ext_video_snapshot s JOIN ext_video v "
@@ -209,6 +209,8 @@ def breakout_ratios(conn: sqlite3.Connection, now: datetime, window: timedelta =
     out: dict[str, dict] = {}
     groups: dict[tuple, list] = collections.defaultdict(list)
     for video in videos:
+        if noise.reason(video["title"]):           # phát trực tiếp/tổng hợp: không vào nền trung vị, không có r
+            continue
         born = _moment(video["published_at"])
         points = [((_moment(at) - born).total_seconds() / 3600.0, views) for at, views in shots.get(video["video_id"], [])]
         at = {age: value for age in AGES_H if (value := views_at_age(points, age)) is not None}
@@ -330,6 +332,7 @@ class ChannelResult:
     candidates: list = field(default_factory=list)      # mọi đề đã chấm, xếp điểm giảm dần
     blocked: list = field(default_factory=list)         # [{"kind", "text", "reason"}]
     dropped_fit: int = 0
+    dropped_noise: int = 0                              # video phát trực tiếp / tổng hợp (noise_filter.json)
     error: str | None = None                            # chấm kênh này lỗi (chi tiết là riêng tư)
 
 
@@ -487,6 +490,9 @@ def score_channel(conn: sqlite3.Connection, cfg: config.IntelConfig, now: dateti
     kept: list[Item] = []
     for item in collect_items(conn, cfg, now):
         item.text = normalize(item.text, cfg.kenh)
+        if item.kind == "V" and noise.reason(item.text):
+            result.dropped_noise += 1
+            continue
         why = deny.reason(item.text + (" " + item.data.get("summary", "") if item.kind == "N" else ""), cfg)
         if why:
             result.blocked.append({"kind": item.kind, "text": item.text, "reason": why})
@@ -645,7 +651,7 @@ def top_breakouts(conn: sqlite3.Connection, configs: dict, now: datetime, limit:
         # Sàn view áp cho TỪNG tuổi rồi mới lấy r lớn nhất (đúng như signal_v): r = 5 lúc 24 giờ với 1.500 view không được
         # che mất r = 4,5 lúc 72 giờ với 4.500 view.
         _, best = signal_v([row["video_id"]], ratios, cfg.floors["ext_min_views"])
-        if not best or best["r"] <= 1.0 or deny.reason(row["title"], cfg):
+        if not best or best["r"] <= 1.0 or deny.reason(row["title"], cfg) or noise.reason(row["title"]):
             continue
         seen.add(row["video_id"])
         out.append({"video_id": row["video_id"], "kenh": row["kenh"], "channel": row["name"], "title": normalize(row["title"], row["kenh"]),

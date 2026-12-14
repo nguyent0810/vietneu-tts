@@ -139,6 +139,7 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
             "blocked": {"count": len(result.blocked), "by_group": dict(sorted(reasons.items())),
                         "examples": [{"kind": b["kind"], "title": b["text"], "reason": b["reason"]} for b in result.blocked[:3]]},
             "dropped_off_niche": result.dropped_fit,
+            "dropped_noise": result.dropped_noise,
             "calendar": [{"event_date": row["event_date"], "name": row["name"]} for row in events],
             "error": bool(error),
         }
@@ -182,6 +183,7 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
              "T Trends, N tin tức, C lịch). Trọng số và ngưỡng là giả thuyết khởi điểm, chưa hiệu chỉnh.",
              "- r = view tại tuổi 24 giờ/72 giờ/7 ngày chia trung vị cùng tuổi của 20 video cùng định dạng gần nhất của chính kênh đó; "
              "cần tối thiểu 5 video nền nên những ngày đầu V thường bằng 0.",
+             "- Video đối thủ phát trực tiếp hoặc tổng hợp/playlist không làm nguồn tín hiệu (danh sách: intel/data/noise_filter.json).",
              "- Tin cậy = số loại tín hiệu độc lập có mặt (1 thấp, 2 vừa, từ 3 cao). Định dạng gợi ý chỉ là luật máy, Lead quyết.",
              "- yt_rss tắt vì robots.txt của YouTube cấm /feeds/videos.xml; video đối thủ lấy qua Data API khi có khoá."]
 

@@ -1,0 +1,6 @@
+{
+ "_ghi_chu": "Bộ lọc nhiễu đề nóng (PO 14/12, #778). Video đối thủ là buổi phát trực tiếp (đang/sắp phát, hoặc tiêu đề mang dấu phát trực tiếp) hay video tổng hợp/playlist không được làm nguồn tín hiệu V/A và không vào bảng 'bứt phá': view của chúng không so được với video thường. live_broadcast_drop: giá trị snippet.liveBroadcastContent của Data API bị bỏ ngay lúc chụp view (yt_api.parse_videos). live_title_markers / compilation_markers: khớp nguyên cụm theo từ trên tiêu đề, không phân biệt hoa thường, phân biệt dấu (như competitor_filter.json). Sửa danh sách ở đây, không sửa code.",
+ "live_broadcast_drop": ["live", "upcoming"],
+ "live_title_markers": ["live", "livestream", "live stream", "trực tiếp", "đang phát trực tiếp", "phát trực tiếp", "🔴"],
+ "compilation_markers": ["tổng hợp", "compilation", "playlist", "full playlist"]
+}

@@ -1,6 +1,7 @@
 # MẪU timer HỆ THỐNG cho intel-job@<lệnh>.service (chưa cài, chưa bật). Đặt tại /etc/systemd/system/intel-job@.timer.
 # Lịch thật từng job nằm ở plan mục 7.1 và do T4 chốt; dòng OnCalendar dưới đây chỉ minh hoạ cú pháp giờ Việt Nam
-# trên máy đặt múi giờ UTC.
+# trên máy đặt múi giờ UTC. #778: `intel-job@corpus-sync.timer` dùng đúng mốc 05:30 VN này (trước intel-pr 06:00) để
+# nạp video kênh mình vào corpus chống trùng (`python3 -m intel corpus-sync`, mặc định --kenh all).
 [Unit]
 Description=intel timer %i
 

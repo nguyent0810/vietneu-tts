@@ -8,11 +8,18 @@ Mỗi lượt:
 4. Cổng trước push: mọi đường dẫn đổi so với `origin/main` phải nằm trong `docs/intel/`; file mới không có bí mật.
    Trượt cổng thì dừng, không push gì.
 5. `push --force-with-lease`, rồi mở PR (chưa có) hoặc sửa tiêu đề/thân (đã có).
+6. Chỉ khi chạy với `--merge` (PO duyệt 14/12, #778): kiểm thuật toán trên CHÍNH danh sách file GitHub báo cho PR
+   (`auto_merge`), đạt hết thì merge (kiểu "merge", ghim sha đỉnh); trượt thì gắn nhãn `intel-hold` + một bình luận chỉ
+   ghi TÊN cổng trượt, PR để mở, mã thoát 4. PR đã mang nhãn `intel-hold` thì máy không merge nữa: Lead gỡ nhãn để thử lại.
+   Không có LLM nào trong cổng này.
 
-Không bao giờ merge, approve hay đóng PR: client REST chỉ cho phép đúng ba đường (liệt kê PR, tạo PR, sửa tiêu đề/thân
-PR) và một đường đọc commit của PR; mọi thứ khác bị chặn ngay trong `GitHub._call`.
+Không bao giờ approve hay đóng PR, không xoá nhánh: client REST chỉ cho phép đúng các đường trong `_ALLOWED` (liệt kê/
+tạo/sửa tiêu đề-thân PR, đọc commit/file/trạng thái PR, merge kiểu "merge", gắn nhãn `intel-hold`, bình luận), mỗi đường
+một tập khoá payload cố định; mọi thứ khác bị chặn ngay trong `GitHub._call`.
 
-PR mở quá 7 ngày mà ngày chờ cũ nhất cũng quá 7 ngày: ngừng thêm commit, chỉ sửa thân PR thành "tạm dừng, chờ Lead".
+PR mở quá 7 ngày mà ngày chờ cũ nhất cũng quá 7 ngày: ngừng thêm commit. Có `--merge` thì thử kiểm + merge PR đó
+trước (đạt cổng là merge, không ghi thân tạm dừng); không merge được (hoặc không `--merge`) thì chỉ sửa thân PR thành
+"tạm dừng, chờ Lead" rồi dừng lượt, không bao giờ vừa ghi tạm dừng vừa merge.
 Nhánh có commit không phải của máy (vd Lead ghi `decisions.jsonl` lên nhánh PR): không ghi đè, dừng với mã 3.
 
 Token (`INTEL_GH_TOKEN`) chỉ đi qua biến môi trường: git đọc bằng `GIT_ASKPASS` (script tạm đọc biến môi trường, không
@@ -28,6 +35,7 @@ import re
 import stat
 import subprocess
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -35,7 +43,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
-from ..redact import scrub
+from ..redact import findings, scrub
 
 BRANCH = "intel/daily"
 BASE = "main"
@@ -51,8 +59,16 @@ DAY_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 KENH_RE = re.compile(r"^[a-z0-9_]+$")
 COMMIT_RE = re.compile(r"^intel: báo cáo (\d{4}-\d{2}-\d{2})$")
 SECRET_SCAN = Path(__file__).resolve().parents[2] / "scripts" / "secret_scan.py"
+HOLD_LABEL = "intel-hold"
+MAX_FILE_BYTES = 512 * 1024                # một file báo cáo lớn nhất hiện ~60 KB
+MAX_TOTAL_BYTES = 4 * 1024 * 1024
+MAX_FILE_PAGES = 30                        # /pulls/N/files: GitHub trả tối đa 3.000 file
+MERGEABLE_POLLS = 6                        # GitHub tính `mergeable` bất đồng bộ: hỏi lại tối đa 6 lần
+MERGEABLE_WAIT = 10.0
+# Biến môi trường chứa bí mật: giá trị thô của chúng không được nằm trong file sắp merge.
+SECRET_ENV = ("INTEL_GH_TOKEN", "INTEL_YT_API_KEY", "CF_AI_TOKEN", "CF_ACCOUNT_ID")
 
-EXIT_OK, EXIT_ERROR, EXIT_CONFIG, EXIT_GUARD = 0, 1, 2, 3
+EXIT_OK, EXIT_ERROR, EXIT_CONFIG, EXIT_GUARD, EXIT_HOLD = 0, 1, 2, 3, 4
 
 
 class PrError(RuntimeError):
@@ -73,6 +89,9 @@ class Settings:
     today: date | None = None
     dry_run: bool = False
     log: Callable[[str], None] = print
+    merge: bool = False                                     # --merge: tự merge sau kiểm thuật toán
+    secrets: tuple[str, ...] = ()                           # giá trị bí mật khác (khoá API...) để soát nội dung
+    sleep: Callable[[float], None] = time.sleep
 
     def __post_init__(self):
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", self.repo):
@@ -88,7 +107,8 @@ class Settings:
         from .. import config
         values = {"home": config.home(env), "token": env.get("INTEL_GH_TOKEN", ""),
                   "repo": env.get("INTEL_GH_REPO") or DEFAULT_REPO, "api": env.get("INTEL_GH_API") or DEFAULT_API,
-                  "remote": env.get("INTEL_GH_REMOTE") or ""}
+                  "remote": env.get("INTEL_GH_REMOTE") or "",
+                  "secrets": tuple(v for v in ((env.get(name) or "").strip() for name in SECRET_ENV) if v)}
         values.update({key: value for key, value in overrides.items() if value is not None})
         return cls(**values)
 
@@ -118,7 +138,7 @@ def _regular(path: Path) -> bool:
 
 
 def scan_outbox(home: Path) -> Outbox:
-    """Chỉ duyệt `outbox/public/daily/YYYY/MM/<ngày>.{md,json}`, `outbox/public/latest/<kênh>.md` và
+    """Chỉ duyệt `outbox/public/daily/YYYY/MM/<ngày>.{md,json}`, `outbox/public/brief/<ngày>.md`, `outbox/public/latest/<kênh>.md` và
     `outbox/public/agent/<kênh>.{md,json}` (đi cùng latest, vào `docs/intel/agent/`).
     `outbox/private/` chỉ được nhìn tên file để ghi "có bản riêng tư: có/không", không bao giờ đọc nội dung."""
     public = home / "outbox" / "public"
@@ -138,6 +158,16 @@ def scan_outbox(home: Path) -> Outbox:
             except ValueError:
                 continue
             box.days.setdefault(stem, []).append((path, f"{PREFIX}daily/{year}/{month}/{path.name}"))
+    brief = public / "brief"                     # bản tin tư vấn (`intel brief`): public/brief/<ngày>.md, đi cùng ngày đó
+    if brief.is_dir() and not brief.is_symlink():
+        for path in sorted(brief.glob("*.md")):
+            if not DAY_RE.match(path.stem) or not _regular(path):
+                continue
+            try:
+                date.fromisoformat(path.stem)
+            except ValueError:
+                continue
+            box.days.setdefault(path.stem, []).append((path, f"{PREFIX}brief/{path.name}"))
     latest = public / "latest"
     if latest.is_dir() and not latest.is_symlink():
         for path in sorted(latest.glob("*.md")):
@@ -193,6 +223,15 @@ class Git:
         if rc:
             return proc.returncode
         return proc.stdout.decode("utf-8", "replace")
+
+    def blob(self, sha: str) -> bytes:
+        """Nội dung thô của một blob (không giải mã utf-8 kiểu 'replace' như __call__)."""
+        cmd = ["git", "-c", "credential.helper=", "-c", "core.askPass=" + self.env["GIT_ASKPASS"],
+               "--git-dir", str(self.dir), "cat-file", "blob", sha]
+        proc = subprocess.run(cmd, capture_output=True, env=self.env, timeout=600)
+        if proc.returncode != 0:
+            raise PrError(self.clean(f"git cat-file blob {sha[:12]} lỗi ({proc.returncode})"))
+        return proc.stdout
 
     def setup(self) -> None:
         if not (self.dir / "HEAD").is_file():
@@ -318,14 +357,17 @@ def hash_files(git: Git, paths: list[Path], write: bool = False) -> list[str]:
 
 # ---------------------------------------------------------------- GitHub REST
 
-_ALLOWED = (                                     # (phương thức, mẫu đường dẫn sau /repos/<repo>)
-    ("GET", re.compile(r"^/pulls\?[A-Za-z0-9_=&%:/.-]*$")),
-    ("POST", re.compile(r"^/pulls$")),
-    ("PATCH", re.compile(r"^/pulls/\d+$")),
-    ("GET", re.compile(r"^/pulls/\d+/commits\?[A-Za-z0-9_=&]*$")),
+_ALLOWED = (                                     # (phương thức, mẫu đường dẫn sau /repos/<repo>, khoá payload được phép)
+    ("GET", re.compile(r"/pulls\?[A-Za-z0-9_=&%:/.-]*\Z"), None),
+    ("POST", re.compile(r"/pulls\Z"), frozenset({"title", "body", "head", "base", "maintainer_can_modify"})),
+    ("PATCH", re.compile(r"/pulls/[0-9]+\Z"), frozenset({"title", "body"})),
+    ("GET", re.compile(r"/pulls/[0-9]+/commits\?[A-Za-z0-9_=&]*\Z"), None),
+    ("GET", re.compile(r"/pulls/[0-9]+\Z"), None),
+    ("GET", re.compile(r"/pulls/[0-9]+/files\?[A-Za-z0-9_=&]*\Z"), None),
+    ("PUT", re.compile(r"/pulls/[0-9]+/merge\Z"), frozenset({"merge_method", "sha", "commit_title"})),
+    ("POST", re.compile(r"/issues/[0-9]+/labels\Z"), frozenset({"labels"})),
+    ("POST", re.compile(r"/issues/[0-9]+/comments\Z"), frozenset({"body"})),
 )
-_PATCH_KEYS = frozenset({"title", "body"})
-_POST_KEYS = frozenset({"title", "body", "head", "base", "maintainer_can_modify"})
 
 
 class GitHub:
@@ -334,12 +376,17 @@ class GitHub:
         self.base = settings.api.rstrip("/") + f"/repos/{settings.repo}"
 
     def _call(self, method: str, path: str, payload: dict | None = None):
-        if not any(method == m and pattern.match(path) for m, pattern in _ALLOWED):
+        rule = next((keys for m, pattern, keys in _ALLOWED if method == m and pattern.fullmatch(path)), False)
+        if rule is False:
             raise GuardError(f"chặn lời gọi GitHub ngoài danh sách cho phép: {method} {path}")
-        if method == "PATCH" and set(payload or {}) - _PATCH_KEYS:
-            raise GuardError("PATCH PR chỉ được sửa title/body")
-        if method == "POST" and set(payload or {}) - _POST_KEYS:
-            raise GuardError("tạo PR: khoá lạ")
+        if rule is None and payload is not None:
+            raise GuardError(f"{method} {path}: không được gửi payload")
+        if rule is not None and (not isinstance(payload, dict) or set(payload) - rule):
+            raise GuardError(f"{method} {path}: khoá lạ trong payload")
+        if method == "PUT" and (payload.get("merge_method") != "merge" or not re.fullmatch(r"[0-9a-f]{40}", str(payload.get("sha")))):
+            raise GuardError("merge chỉ được kiểu 'merge' và phải ghim sha đỉnh")
+        if path.endswith("/labels") and payload.get("labels") != [HOLD_LABEL]:
+            raise GuardError(f"chỉ được gắn nhãn {HOLD_LABEL}")
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         request = urllib.request.Request(self.base + path, data=data, method=method, headers={
             "Authorization": f"Bearer {self.settings.token}", "Accept": "application/vnd.github+json",
@@ -379,6 +426,26 @@ class GitHub:
         payload = {"body": body} if title is None else {"title": title, "body": body}
         return self._call("PATCH", f"/pulls/{number}", payload)
 
+    def get_pr(self, number: int) -> dict:
+        return self._call("GET", f"/pulls/{number}") or {}
+
+    def pr_files(self, number: int) -> list[dict]:
+        """Mọi file của PR (đường dẫn, trạng thái, sha blob). Quá trần 3.000 file thì GuardError (không kiểm hết được)."""
+        files: list[dict] = []
+        for page in range(1, MAX_FILE_PAGES + 1):
+            batch = self._call("GET", f"/pulls/{number}/files?per_page=100&page={page}") or []
+            files.extend(batch)
+            if len(batch) < 100:
+                return files
+        raise GuardError(f"PR #{number} có quá {MAX_FILE_PAGES * 100} file, không kiểm hết được")
+
+    def merge(self, number: int, sha: str, title: str) -> dict:
+        return self._call("PUT", f"/pulls/{number}/merge", {"merge_method": "merge", "sha": sha, "commit_title": title})
+
+    def hold(self, number: int, comment: str) -> None:
+        self._call("POST", f"/issues/{number}/labels", {"labels": [HOLD_LABEL]})
+        self._call("POST", f"/issues/{number}/comments", {"body": comment})
+
 
 # ---------------------------------------------------------------- nội dung PR
 
@@ -386,7 +453,14 @@ def pr_title(days: list[str]) -> str:
     return f"intel: báo cáo ngày {days[0]}" + (f"…{days[-1]}" if days[-1] != days[0] else "")
 
 
-def pr_body(days: list[str], box: Outbox, latest: list[str]) -> str:
+MERGE_NOTE = {
+    True: (f"Máy tự merge sau kiểm thuật toán (chỉ `{PREFIX}`, cỡ file, JSON đọc được, không chuỗi dạng bí mật, GitHub "
+           f"báo merge được); trượt thì gắn nhãn `{HOLD_LABEL}` và chờ Lead. Lead vẫn đọc."),
+    False: "Lead merge bằng tay; lượt này máy không merge (chạy không có --merge).",
+}
+
+
+def pr_body(days: list[str], box: Outbox, latest: list[str], merge: bool = False) -> str:
     lines = ["Báo cáo intel tự động từ máy Oracle: nhánh `intel/daily`, mỗi ngày một commit, chỉ chạm `docs/intel/`.", "",
              "Ngày trong PR:"]
     for day in days:
@@ -394,15 +468,14 @@ def pr_body(days: list[str], box: Outbox, latest: list[str]) -> str:
                      f"{'có' if day in box.private_days else 'không'}")
     if latest:
         lines += ["", "Cập nhật bản mới nhất: " + ", ".join(f"`{p}`" for p in latest)]
-    lines += ["", "Lead merge bằng tay; máy không bao giờ merge."]
+    lines += ["", MERGE_NOTE[merge]]
     return "\n".join(lines) + "\n"
 
 
-def paused_body(days: list[str], oldest: str) -> str:
+def paused_body(days: list[str], oldest: str, merge: bool = False) -> str:
     listed = ", ".join(days) if days else "(không đọc được)"
     return (f"**Tạm dừng, chờ Lead.** PR mở quá {PAUSE_DAYS} ngày chưa merge (ngày chờ cũ nhất {oldest}); máy ngừng "
-            f"thêm commit cho tới khi PR này được merge.\n\nNgày đang có trong PR: {listed}\n\n"
-            "Lead merge bằng tay; máy không bao giờ merge.\n")
+            f"thêm commit cho tới khi PR này được merge.\n\nNgày đang có trong PR: {listed}\n\n{MERGE_NOTE[merge]}\n")
 
 
 def _secret_scanner() -> Callable[[str, bytes], list[str]] | None:
@@ -476,17 +549,31 @@ def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[s
             raise GuardError(f"nhánh {BRANCH} có commit không phải của máy ({commit['sha'][:10]}); không ghi đè. "
                              "Lead merge, hoặc xoá nhánh nếu bỏ.")
 
+    def merged_or_held(code: int = EXIT_OK, outcome: dict | None = None) -> int:
+        """Bước 6: chỉ khi --merge, có PR mở, nhánh PR có đỉnh đã biết, không chạy thử."""
+        if not (settings.merge and pr and remote_branch) or settings.dry_run:
+            return code
+        result = auto_merge(settings, git, gh, pr["number"], remote_branch, log, outcome)
+        return result if result != EXIT_OK else code
+
     if not pending and not latest:
         if pr:
             log(f"không có gì mới; PR #{pr['number']} giữ nguyên")
-        return EXIT_OK
+        return merged_or_held()
 
     today = settings.today
     if pr and pending:
         oldest = pending[0]
         created = _parse_time(pr.get("created_at"))
         if (today - date.fromisoformat(oldest)).days > PAUSE_DAYS and created and (today - created).days > PAUSE_DAYS:
-            body = paused_body(sorted(set(pr_days)), oldest)
+            # PR quá PAUSE_DAYS: với --merge thử kiểm + merge TRƯỚC (PR không nhãn intel-hold, đạt mọi cổng thì merge
+            # luôn, không ghi thân "Tạm dừng"); chỉ khi không merge được (giữ, GitHub chưa tính xong, đỉnh lệch, không
+            # --merge) mới ghi thân tạm dừng rồi dừng. Không bao giờ vừa ghi "Tạm dừng, chờ Lead" vừa merge cùng lượt.
+            outcome: dict = {}
+            code = merged_or_held(outcome=outcome)
+            if outcome.get("merged"):
+                return code
+            body = paused_body(sorted(set(pr_days)), oldest, settings.merge)
             if settings.dry_run:
                 log(f"[thử] tạm dừng PR #{pr['number']}")
             elif (pr.get("body") or "") != body:
@@ -494,7 +581,7 @@ def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[s
                 log(f"PR #{pr['number']}: tạm dừng, chờ Lead (ngày chờ cũ nhất {oldest})")
             else:
                 log(f"PR #{pr['number']} vẫn đang tạm dừng")
-            return EXIT_OK
+            return code
 
     # Dựng commit: index tạm chép từ origin/main, mỗi ngày một commit, latest/ đi cùng commit cuối.
     scan = _secret_scanner()
@@ -517,7 +604,7 @@ def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[s
             path = target_path(dst)
             if not safe_path(path):
                 raise GuardError(f"đường dẫn ngoài {PREFIX} hoặc sai dạng: {path!r}")
-            _check_secret(path, blob, settings.token, scan)
+            _check_secret(path, blob, settings.token, scan, settings.secrets)
             blob_sha = git("hash-object", "--no-filters", "-w", "--stdin", input=blob).strip()
             git("update-index", "--add", "--cacheinfo", f"100644,{blob_sha},{path}", env=idx_env)
         tree = git("write-tree", "--missing-ok", env=idx_env).strip()   # blob của main không tải về (blob:none)
@@ -537,9 +624,10 @@ def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[s
 
     days = pending                                 # nhánh vừa dựng lại chứa đúng các ngày này
     title = pr_title(days) if days else "intel: cập nhật latest"
-    body = pr_body(days, box, [target_path(d) for _, d in latest])
+    body = pr_body(days, box, [target_path(d) for _, d in latest], settings.merge)
     if settings.dry_run:
-        log(f"[thử] sẽ đẩy {len(groups)} commit ({', '.join(label for label, _ in groups)}), {len(changed)} file")
+        log(f"[thử] sẽ đẩy {len(groups)} commit ({', '.join(label for label, _ in groups)}), {len(changed)} file"
+            + ("; sau đó kiểm + merge" if settings.merge else ""))
         return EXIT_OK
 
     same_tree = bool(pr and remote_branch and branch_commits) and \
@@ -547,8 +635,10 @@ def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[s
         and branch_commits[-1]["parents"] == [git("rev-parse", main_ref).strip()] \
         and [c["subject"] for c in reversed(branch_commits)] == [git("log", "-1", "--format=%s", c).strip()
                                                                 for c in _chain(git, main_ref, parent)]
+    tip = parent
     if same_tree:
         log(f"nhánh {BRANCH} đã đúng nội dung, không push")
+        tip = remote_branch                        # đỉnh trên GitHub vẫn là commit cũ (cùng cây)
     else:
         git("push", "-q", "origin", f"{parent}:refs/heads/{BRANCH}",
             f"--force-with-lease=refs/heads/{BRANCH}:{remote_branch or ''}")
@@ -558,10 +648,132 @@ def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[s
         if pr.get("title") != title or (pr.get("body") or "") != body:
             gh.edit_pr(pr["number"], title, body)
         log(f"đã cập nhật PR #{pr['number']}: {title}")
+        number = pr["number"]
     else:
         created_pr = gh.create_pr(title, body)
         log(f"đã mở PR #{created_pr.get('number')}: {title}")
+        number = created_pr.get("number")
+    if settings.merge and isinstance(number, int):
+        return auto_merge(settings, git, gh, number, tip, log)
     return EXIT_OK
+
+
+# ---------------------------------------------------------------- tự merge (bước 6)
+
+def check_files(git: Git, files: list[dict], secrets: tuple[str, ...], scan=None) -> list[tuple[str, str]]:
+    """Cổng thuật toán trên danh sách file GitHub báo cho PR. Trả [(tên cổng, đường dẫn)] trượt; rỗng = đạt.
+
+    Cổng: path (mọi đường dẫn, kể cả tên cũ khi đổi tên, nằm trong docs/intel/), size (mỗi file <= 512 KB), total_size
+    (tổng <= 4 MB), utf8, json (file .json đọc được), secret:<luật> (hình dạng token, khối PEM, email, IPv4, `key=`,
+    giá trị bí mật trong env, scripts/secret_scan.py). Nội dung đọc từ ĐÚNG blob sha mà GitHub báo (không đọc outbox)."""
+    failed: list[tuple[str, str]] = []
+    if not files:
+        return [("empty", "")]
+    total = 0
+    for item in files:
+        path, status = str(item.get("filename") or ""), item.get("status")
+        old = item.get("previous_filename")
+        if not safe_path(path) or (old is not None and not safe_path(str(old))):
+            failed.append(("path", path))
+            continue
+        if status == "removed":
+            continue
+        sha = str(item.get("sha") or "")
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            failed.append(("blob", path))
+            continue
+        try:                                     # repo blob:none: git tự tải blob thiếu từ origin
+            if git("cat-file", "-t", sha).strip() != "blob":       # gitlink/submodule, tree...: không kiểm được
+                failed.append(("blob", path))
+                continue
+            size = int(git("cat-file", "-s", sha).strip())
+        except (PrError, ValueError):            # sha không có cả ở origin: giữ PR, không làm hỏng lượt chạy
+            failed.append(("blob", path))
+            continue
+        total += size
+        if size > MAX_FILE_BYTES:
+            failed.append(("size", path))
+            continue
+        try:
+            blob = git.blob(sha)
+        except PrError:
+            failed.append(("blob", path))
+            continue
+        try:
+            text = blob.decode("utf-8")
+        except UnicodeDecodeError:
+            failed.append(("utf8", path))
+            continue
+        if path.endswith(".json"):
+            try:
+                json.loads(text)
+            except ValueError:
+                failed.append(("json", path))
+        failed += [(f"secret:{name}", path) for name in findings(text, secrets)]
+        if scan and scan(path, blob):
+            failed.append(("secret:secret_scan", path))
+    if total > MAX_TOTAL_BYTES:
+        failed.append(("total_size", ""))
+    return failed
+
+
+def hold_comment(failed: list[tuple[str, str]]) -> str:
+    names = sorted({name for name, _ in failed})
+    rows = [f"- `{name}`" + (f": `{path}`" if path and name != "path" else "") for name, path in failed[:20]]
+    more = [f"- … và {len(failed) - 20} mục khác"] if len(failed) > 20 else []
+    return ("Máy **không merge** PR này: trượt kiểm thuật toán " + ", ".join(f"`{n}`" for n in names) + ".\n\n"
+            + "\n".join(rows + more) + "\n\n"
+            f"Lead xem diff (máy không chép nội dung trượt vào đây), sửa outbox hoặc merge tay. Gỡ nhãn `{HOLD_LABEL}` "
+            "để máy thử kiểm + merge lại ở lượt sau.\n")
+
+
+def auto_merge(settings: Settings, git: Git, gh: GitHub, number: int, tip: str, log: Callable[[str], None],
+               outcome: dict | None = None) -> int:
+    """Kiểm thuật toán rồi merge PR `number` có đỉnh `tip` (sha máy vừa đẩy / đã thấy). EXIT_OK khi đã merge hoặc chưa
+    tới lúc (GitHub chưa tính xong, đỉnh PR khác `tip`); EXIT_HOLD khi PR bị giữ (vừa gắn nhãn hoặc đã có nhãn).
+    `outcome` (nếu truyền) nhận `merged=True` khi lượt này merge thật, để người gọi phân biệt với "chưa tới lúc"."""
+    info: dict = {}
+    for attempt in range(MERGEABLE_POLLS):
+        info = gh.get_pr(number)
+        if info.get("state") != "open" or info.get("merged"):
+            log(f"PR #{number} không còn mở: không merge")
+            return EXIT_OK
+        if HOLD_LABEL in {str(label.get("name")) for label in info.get("labels") or [] if isinstance(label, dict)}:
+            log(f"PR #{number} đang mang nhãn {HOLD_LABEL}: máy không merge, chờ Lead (gỡ nhãn để thử lại)")
+            return EXIT_HOLD
+        if str((info.get("head") or {}).get("sha") or "") == tip and info.get("mergeable") is not None:
+            break                               # GitHub đã thấy commit vừa đẩy và tính xong trạng thái merge
+        if attempt + 1 < MERGEABLE_POLLS:
+            settings.sleep(MERGEABLE_WAIT)
+    head = str((info.get("head") or {}).get("sha") or "")
+    if head != tip:
+        log(f"PR #{number}: đỉnh trên GitHub ({head[:10] or '?'}) khác commit máy biết ({tip[:10]}); không merge lượt này")
+        return EXIT_OK
+    failed = check_files(git, gh.pr_files(number), (settings.token, *settings.secrets), _secret_scanner())
+    if info.get("mergeable") is None:
+        if not failed:
+            log(f"PR #{number}: GitHub chưa tính xong trạng thái merge; thử lại lượt sau")
+            return EXIT_OK
+    elif info.get("mergeable") is False or info.get("mergeable_state") == "dirty":
+        failed.append(("mergeable", ""))
+    if not failed:
+        try:
+            result = gh.merge(number, tip, f"intel: merge PR #{number} (tự merge sau kiểm thuật toán)") or {}
+        except GuardError:
+            raise
+        except PrError as exc:                  # 405 không merge được, 409 đỉnh đổi giữa chừng...
+            log(f"PR #{number}: GitHub từ chối merge ({exc})")
+            failed.append(("merge_api", ""))
+        else:
+            if result.get("merged"):
+                log(f"đã merge PR #{number} sau kiểm thuật toán ({tip[:10]})")
+                if outcome is not None:
+                    outcome["merged"] = True
+                return EXIT_OK
+            failed.append(("merge_api", ""))
+    gh.hold(number, hold_comment(failed))
+    log(f"GIỮ PR #{number} (nhãn {HOLD_LABEL}): trượt {', '.join(sorted({name for name, _ in failed}))}")
+    return EXIT_HOLD
 
 
 def _chain(git: Git, base_ref: str, tip: str) -> list[str]:
@@ -569,15 +781,20 @@ def _chain(git: Git, base_ref: str, tip: str) -> list[str]:
     return git("rev-list", "--reverse", tip, "--not", base_ref).split()
 
 
-def _check_secret(path: str, blob: bytes, token: str, scan) -> None:
+def _check_secret(path: str, blob: bytes, token: str, scan, secrets: tuple[str, ...] = ()) -> None:
+    """Cổng TRƯỚC push (dừng, không đẩy gì): token GitHub, mọi giá trị bí mật trong env, `redact.findings` (token
+    GitHub/Google/Cloudflare, PEM, email, IPv4, key=/Bearer), scripts/secret_scan.py. Cổng merge kiểm lại lần hai."""
     if token and token.encode("utf-8") in blob:
         raise GuardError(f"{path} chứa token GitHub")
     text = blob.decode("utf-8", "replace")
     if scrub(text) != text:
         raise GuardError(f"{path} có chuỗi dạng bí mật (key=/token=/Bearer)")
-    findings = scan(path, blob) if scan else []
-    if findings:
-        raise GuardError(f"quét bí mật: {findings[:3]}")
+    hits = findings(text, (token, *secrets))
+    if hits:
+        raise GuardError(f"{path} có chuỗi dạng bí mật: {', '.join(hits)}")
+    scanned = scan(path, blob) if scan else []
+    if scanned:
+        raise GuardError(f"quét bí mật: {scanned[:3]}")
 
 
 def _parse_time(value: object) -> date | None:
@@ -591,7 +808,13 @@ def _parse_time(value: object) -> date | None:
 
 def main_from_args(args) -> int:
     today = date.fromisoformat(args.today) if args.today else None
-    settings = Settings.from_env(home=args.home, today=today, dry_run=args.dry_run,
+    settings = Settings.from_env(home=args.home, today=today, dry_run=args.dry_run, merge=getattr(args, "merge", False),
                                  log=lambda text: print(text, flush=True))
+    if getattr(args, "brief", False) and not settings.dry_run:
+        # Bản tin tư vấn chạy TRƯỚC khi quét outbox để đi cùng commit của ngày. Hỏng kiểu gì cũng không chặn PR.
+        from . import brief
+        env = dict(os.environ)
+        env["INTEL_HOME"] = str(settings.home)
+        brief.run_safe(settings.today, env=env, log=settings.log)
     return run(settings)
 
