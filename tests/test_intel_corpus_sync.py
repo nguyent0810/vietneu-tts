@@ -42,6 +42,7 @@ class FakeGoogle:
 
     def __init__(self):
         self.log, self.channel_id, self.videos = [], OWN, {k: list(v) for k, v in VIDEOS.items()}
+        self.forbid, self.fail_videos = False, False      # 403 thiếu scope / videos.list hỏng
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -82,6 +83,8 @@ class FakeGoogle:
         parts = urlsplit(path)
         query = {k: v[0] for k, v in parse_qs(parts.query).items()}
         name = parts.path.rsplit("/", 1)[-1]
+        if self.forbid:
+            return 403, {"error": {"code": 403, "message": "insufficientPermissions"}}
         if name == "channels":
             assert query["mine"] == "true"
             return 200, {"items": [{"id": self.channel_id, "contentDetails": {"relatedPlaylists": {"uploads": "UU" + self.channel_id[2:]}}}]}
@@ -95,6 +98,8 @@ class FakeGoogle:
         if name == "search":
             assert query["forMine"] == "true" and query["type"] == "video"
             return 200, {"items": [{"id": {"kind": "youtube#video", "videoId": "sch00000005"}}]}
+        if name == "videos" and self.fail_videos:
+            return 500, {"error": "backend"}
         if name == "videos":
             items = [{"id": v, "snippet": {"title": self.videos[v][0]}, "status": {"privacyStatus": self.videos[v][1]},
                       "contentDetails": {"duration": "PT9M"}} for v in query["id"].split(",") if v in self.videos]
@@ -124,10 +129,11 @@ def setup(tmp_path, google):
     conn.close()
 
 
-def make_ctx(setup, now=NOW, cap: int | None = None) -> base.Ctx:
+def make_ctx(setup, now=NOW, cap: int | None = None, call_caps: dict | None = None) -> base.Ctx:
     clock = FakeClock(now.timestamp())
     client = polite.PoliteClient(setup["conn"], contact="test@example.invalid", clock=clock, sleep=clock.sleep)
-    ledger = quota.QuotaLedger(setup["conn"], daily_cap=cap) if cap else None
+    ledger = quota.QuotaLedger(setup["conn"], daily_cap=cap or quota.DEFAULT_DAILY_CAP, call_caps=call_caps) \
+        if cap or call_caps is not None else None
     return base.Ctx(setup["conn"], client, store.RawStore(setup["conn"], setup["tmp"] / "raw"), now,
                     {"fs": config.load("fs"), "bud": config.load("bud")}, env=setup["env"], ledger=ledger)
 
@@ -174,6 +180,37 @@ def test_search_skipped_when_quota_is_short(setup):
     result = own_channel.run(make_ctx(setup, cap=50), ["fs"])
     assert result["fs"]["search"] == "skipped:quota" and result["fs"]["imported"] == 4
     assert setup["google"].calls("search") == 0
+
+
+def test_search_quota_reserves_room_for_videos_list(setup):
+    # 1 channels + 2 playlist = 3 đơn vị đã dùng; còn đúng 100 cho search nhưng không còn cho videos.list -> bỏ search.
+    result = own_channel.run(make_ctx(setup, cap=103), ["fs"])
+    assert result["fs"]["search"] == "skipped:quota" and result["fs"]["imported"] == 4
+    assert setup["google"].calls("search") == 0
+
+
+def test_search_respects_daily_call_cap(setup):
+    result = own_channel.run(make_ctx(setup, call_caps={"search.list": 0}), ["fs"])
+    assert result["fs"]["search"] == "skipped:call_cap" and result["fs"]["imported"] == 4
+    assert setup["google"].calls("search") == 0
+
+
+def test_search_mark_written_only_after_import_succeeds(setup):
+    setup["google"].fail_videos = True
+    result = own_channel.run(make_ctx(setup), ["fs"])
+    assert "HTTP 500" in result["fs"]["error"] and own_rows(setup["conn"]) == {}
+    assert setup["conn"].execute("SELECT COUNT(*) FROM job_run WHERE job = 'corpus_search:fs'").fetchone()[0] == 0
+    setup["google"].fail_videos = False
+    again = own_channel.run(make_ctx(setup, NOW + timedelta(hours=1)), ["fs"])
+    assert again["fs"]["search"] == "ok" and again["fs"]["imported"] == 5       # không bị "skipped:7d" oan
+
+
+def test_oauth_403_does_not_trip_shared_circuit_breaker(setup):
+    setup["google"].forbid = True
+    for _ in range(4):
+        assert "HTTP 403" in own_channel.run(make_ctx(setup), ["fs"])["fs"]["error"]
+    rows = setup["conn"].execute("SELECT host, fail_count, open_until FROM http_host").fetchall()
+    assert all(r["fail_count"] == 0 and r["open_until"] == 0 for r in rows)        # radar (khoá API) không bị ngắt mạch
 
 
 def test_token_for_another_channel_is_refused(setup):
@@ -231,6 +268,8 @@ def test_cli_corpus_sync_all(setup, monkeypatch, capsys):
     ("Livestream giải đáp tử vi 2027", "live"),
     ("Tổng hợp 10 bài giảng hay nhất", "compilation"),
     ("Nhạc thiền | FULL PLAYLIST", "compilation"),
+    ("🔴Tụng kinh Dược Sư", "live"),
+    ("Tụng kinh🔴", "live"),
     ("Phật dạy sống an nhiên", None),
     ("Olive và sống khoẻ (alive)", None),
     ("Tử vi tuổi Mùi 2027", None),
@@ -270,5 +309,26 @@ def test_live_and_compilation_videos_drop_out_of_candidates_and_breakouts(tmp_pa
         assert report["public"]["channels"]["fs"]["dropped_noise"] == 0       # fixture gốc không có video nhiễu
         result = topics.score_channel(conn, ctx.configs[target["kenh"]], ctx.now, persist=False)
         assert result.dropped_noise >= 1
+    finally:
+        conn.close()
+
+
+def test_noise_videos_stay_out_of_breakout_baseline(tmp_path):
+    from intel.store import iso
+    conn = store.open_db(tmp_path / "intel.sqlite", NOW)
+    try:
+        def video(vid, born, views, title):
+            conn.execute("INSERT INTO ext_video (video_id, channel_id, title, published_at, format, source, first_seen_at) "
+                         "VALUES (?, 'UCcompetitor0000000000001', ?, ?, 'long', 'yt_api', ?)", (vid, title, iso(born), iso(born)))
+            conn.execute("INSERT INTO ext_video_snapshot (video_id, captured_at, views, source) VALUES (?, ?, ?, 'yt_api')",
+                         (vid, iso(born + timedelta(hours=24)), views))
+        start = NOW - timedelta(days=30)
+        for n in range(5):
+            video(f"base{n}", start + timedelta(days=n), 100, f"Bài giảng số {n}")
+            video(f"live{n}", start + timedelta(days=n, hours=12), 100_000, f"🔴 LIVE thời khoá {n}")
+        video("target", start + timedelta(days=10), 1000, "Bài giảng mới")
+        ratios = topics.breakout_ratios(conn, NOW)
+        assert not any(k.startswith("live") for k in ratios)
+        assert ratios["target"]["r"][24.0] == pytest.approx(10.0)        # nền chỉ gồm 5 video thường (100 view)
     finally:
         conn.close()

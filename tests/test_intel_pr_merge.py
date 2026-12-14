@@ -57,14 +57,42 @@ def _assert_held(env, check: str, logs: list, leaked: str | None = None):
     assert "docs/intel/daily/2026/12/2026-12-01.md" not in main_files(env)
 
 
-@pytest.mark.parametrize("text, check, leaked", [
+SECRET_CASES = [
     ("liên hệ bot.lead@example.org", "secret:email", "bot.lead@example.org"),
     ("máy chủ ở 10.20.30.40 cổng 22", "secret:ipv4", "10.20.30.40"),
-    # Khoá riêng, khoá Google API... đã bị cổng trước push (scripts/secret_scan.py) chặn; đây là dạng chỉ cổng merge bắt.
+    ("mạng 192.168.100.200 nội bộ", "secret:ipv4", "192.168.100.200"),
     ("-----BEGIN CERTIFICATE-----", "secret:pem_block", None),
-    ("phiên ya29." + "A0ARrdaM1234567890abcdefghij", "secret:google_oauth", "A0ARrdaM1234567890abcdefghij"),
-])
-def test_merge_holds_on_secret_like_content(env, text, check, leaked):
+    ("phiên ya29." + "c.b0AXv0zTN1234567890abcdefghij", "secret:google_oauth", "b0AXv0zTN1234567890abcdefghij"),
+]
+
+
+@pytest.fixture
+def no_prepush(monkeypatch):
+    """Giả lập cổng trước push bị lọt (lỗi/thiếu luật) để kiểm riêng lớp phòng thủ thứ hai ở bước merge."""
+    monkeypatch.setattr(pr, "_check_secret", lambda *args, **kwargs: None)
+
+
+@pytest.mark.parametrize("text, check, leaked", SECRET_CASES)
+def test_prepush_guard_stops_secret_like_content_before_push(env, text, check, leaked):
+    write_day(env["home"], "2026-12-01", text=text)
+    logs = []
+    assert run_merge(env, "2026-12-02", logs) == pr.EXIT_GUARD
+    assert branch_sha(env["origin"]) == "" and env["gh"].writes() == []          # không push, không mở PR
+    assert any(check.split(":", 1)[1] in line for line in logs)
+    if leaked:
+        assert not any(leaked in line for line in logs)
+
+
+def test_prepush_guard_stops_env_secret_values(env):
+    write_day(env["home"], "2026-12-01", text="lộ CFRAWVALUE0123456789")
+    logs = []
+    assert run_merge(env, "2026-12-02", logs, secrets=("CFRAWVALUE0123456789",)) == pr.EXIT_GUARD
+    assert branch_sha(env["origin"]) == "" and env["gh"].writes() == []
+    assert not any("CFRAWVALUE0123456789" in line for line in logs)
+
+
+@pytest.mark.parametrize("text, check, leaked", SECRET_CASES)
+def test_merge_holds_on_secret_like_content(env, no_prepush, text, check, leaked):
     write_day(env["home"], "2026-12-01", text=text)
     logs = []
     assert run_merge(env, "2026-12-02", logs) == pr.EXIT_HOLD
@@ -72,16 +100,25 @@ def test_merge_holds_on_secret_like_content(env, text, check, leaked):
 
 
 def test_view_counts_and_versions_are_not_ipv4(env):
-    write_day(env["home"], "2026-12-01", text="1.234.567.890 view · bản v1.2.3.4 · phiên bản 10.0.0.1")
+    write_day(env["home"], "2026-12-01", text="1.234.567.890 view · 1.123.145.200 lượt xem · bản v1.2.3.4 · "
+                                              "phiên bản 10.0.0.1")
     assert run_merge(env, "2026-12-02") == pr.EXIT_OK
     assert env["gh"].pulls[0]["merged"]
 
 
-def test_merge_holds_on_env_secret_value(env):
+def test_merge_holds_on_env_secret_value(env, no_prepush):
     write_day(env["home"], "2026-12-01", text="lộ CFRAWVALUE0123456789")
     logs = []
     assert run_merge(env, "2026-12-02", logs, secrets=("CFRAWVALUE0123456789",)) == pr.EXIT_HOLD
     _assert_held(env, "secret:env_secret", logs, "CFRAWVALUE0123456789")
+
+
+def test_merge_waits_until_github_shows_pushed_head(env):
+    write_day(env["home"], "2026-12-01")
+    env["gh"].head_seq = ["0" * 40]                             # lượt đầu: đỉnh cũ + mergeable=True
+    sleeps = []
+    assert run_merge(env, "2026-12-02", sleeps=sleeps) == pr.EXIT_OK
+    assert env["gh"].pulls[0]["merged"] and sleeps == [pr.MERGEABLE_WAIT]
 
 
 def test_merge_holds_on_broken_json(env):
@@ -153,7 +190,7 @@ def test_merge_unknown_mergeable_leaves_pr_open_without_label(env):
     assert any("thử lại lượt sau" in line for line in logs)
 
 
-def test_held_pr_is_not_merged_or_commented_again(env):
+def test_held_pr_is_not_merged_or_commented_again(env, no_prepush):
     write_day(env["home"], "2026-12-01", text="liên hệ bot.lead@example.org")
     assert run_merge(env, "2026-12-02") == pr.EXIT_HOLD
     write_day(env["home"], "2026-12-01")                        # outbox đã sạch, nhãn vẫn còn: chờ Lead
@@ -213,6 +250,17 @@ def test_findings_reports_rule_names_only():
     assert findings("ghp_" + "a" * 36) == ["github_token"]
     assert "email" in findings("x a@b.vn y") and "ipv4" in findings("ip 8.8.4.4")
     assert findings("Bearer abc.def") == ["key_param"]
+
+
+@pytest.mark.parametrize("text", ["192.168.100.200", "10.100.200.150", "ip 1.123.145.200 cổng", "1.123.145.200"])
+def test_ipv4_with_three_digit_octets_is_caught(text):
+    assert "ipv4" in findings(text)
+
+
+@pytest.mark.parametrize("text", ["1.123.145.200 view", "1.123.145.200 lượt xem", "2.100.200.250 người", "v1.2.3.4",
+                                  "1.234.567.890 view"])
+def test_ipv4_exemptions_are_narrow(text):
+    assert "ipv4" not in findings(text)
 
 
 def test_published_reports_pass_merge_content_checks():

@@ -205,6 +205,33 @@ def test_line_validation():
     assert not brief.line_ok("Xem https://youtu.be/ZZZ", source)
     assert not brief.line_ok("Kính thưa Quý Vị", source)
     assert not brief.line_ok("liên hệ a@b.vn", "a@b.vn")
+    # Số/link phải là token nguyên vẹn, không lọt nhờ chuỗi con của số/link thật.
+    assert not brief.line_ok("Có 7 triệu người xem", source)             # "7" nằm trong "2027"
+    assert not brief.line_ok("Top 20 tuổi", source)                       # "20" nằm trong "2027"
+    assert not brief.line_ok("12 bước", source)                           # "12" nằm trong "12.5"
+    assert not brief.line_ok("Xem https://youtu.be/AAA", source)          # link cắt cụt
+    assert brief.line_ok("r = 12.5 năm 2027", source)
+
+
+def test_prompt_scaffolding_numbers_are_not_allowed(home):
+    data = brief.channel_input(REPORT, "fs")
+    source = brief.facts(data)
+    assert "Lịch 21 ngày" in brief.prompt(data) and "#1" in brief.prompt(data)
+    assert not brief.line_ok("Lịch 21 ngày tới", source)                 # "21" chỉ có trong khung prompt
+    assert not brief.line_ok("Đề số 8 hay nhất", source)                 # số thứ tự #8 cũng vậy
+    assert brief.line_ok("Rằm ngày 23 tháng Mười Một", source)           # 23 có trong lịch (2026-12-23)
+    assert brief.line_ok("r = 12.5 với 169.409 view", source)
+
+
+def test_pr_dry_run_brief_calls_nothing_and_writes_nothing(home, ai, monkeypatch):
+    ai.answers[BIG] = good_answer
+    for key, value in env_for(home, ai).items():
+        monkeypatch.setenv(key, value)
+    from intel.report import pr
+    monkeypatch.setenv("INTEL_GH_TOKEN", "x")
+    monkeypatch.setattr(pr, "run", lambda settings: 0)
+    assert cli.main(["pr", "--today", "2026-12-14", "--brief", "--dry-run"]) == 0
+    assert ai.requests == [] and not (home / "outbox" / "public" / "brief").exists()
 
 
 def test_cli_brief_and_pr_hook(home, ai, monkeypatch):

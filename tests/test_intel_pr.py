@@ -43,6 +43,7 @@ class FakeGitHub:
         self.mergeable, self.mergeable_seq = True, []   # bước --merge: GitHub báo merge được không (None = đang tính)
         self.files_override: list | None = None
         self.merge_fail: tuple[int, dict] | None = None
+        self.head_seq: list[str] = []
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -101,7 +102,8 @@ class FakeGitHub:
             head = git("rev-parse", pr.BRANCH, cwd=self.origin).strip()
             if match.group(2) is None:
                 mergeable = self.mergeable_seq.pop(0) if self.mergeable_seq else self.mergeable
-                return 200, {**item, "head": {"ref": pr.BRANCH, "sha": head}, "mergeable": mergeable,
+                shown = self.head_seq.pop(0) if self.head_seq else head      # GitHub chậm cập nhật đỉnh sau push
+                return 200, {**item, "head": {"ref": pr.BRANCH, "sha": shown}, "mergeable": mergeable,
                              "mergeable_state": "clean" if mergeable else ("unknown" if mergeable is None else "dirty"),
                              "labels": item.get("labels", []), "merged": item.get("merged", False)}
             if match.group(2).startswith("/files"):

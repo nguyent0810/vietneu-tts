@@ -197,14 +197,32 @@ def parse_suggestions(text: str, count: int) -> list[dict]:
     return out
 
 
+def facts(data: dict) -> str:
+    """Chữ của DỮ LIỆU kênh (đề, điểm, bằng chứng, đã có trên kênh, lịch), không gồm khung prompt (#1..#8, "21 ngày",
+    "tối đa 3"): chỉ số và link xuất hiện ở đây mới được nằm trong dòng của mô hình."""
+    parts = []
+    for cand in data["candidates"]:
+        parts += [str(cand["label"]), str(cand.get("score")), str(cand.get("format_hint")), _own_flag(cand), _evidence(cand),
+                  " ".join(str(f) for f in cand.get("flags") or [])]
+    parts += [str(c["label"]) for c in data["already"]]
+    parts += [f"{e.get('event_date')} {e['name']}" for e in data["calendar"]]
+    return "\n".join(parts)
+
+
+def _tokens(source: str) -> tuple[set[str], set[str]]:
+    urls = {url.rstrip(".,;:") for url in _URL.findall(source)}
+    return urls, set(_NUMBER.findall(_URL.sub(" ", source)))
+
+
 def line_ok(text: str, source: str) -> bool:
-    """Dòng chữ của mô hình dùng được: không rỗng, mọi số và link có nguyên văn trong dữ liệu vào, không "quý vị",
-    không chuỗi dạng bí mật."""
+    """Dòng chữ của mô hình dùng được: không rỗng, mọi số và link là TOKEN NGUYÊN VẸN có trong dữ liệu (so tập, không so
+    chuỗi con: "7" không lọt nhờ "2027", link cắt cụt không lọt nhờ link thật), không "quý vị", không chuỗi dạng bí mật."""
     if not text or len(text) > 300 or _BANNED.search(text) or findings(text):
         return False
-    if any(url.rstrip(".,;:") not in source for url in _URL.findall(text)):
+    urls, numbers = _tokens(source)
+    if any(url.rstrip(".,;:") not in urls for url in _URL.findall(text)):
         return False
-    return all(number in source for number in _NUMBER.findall(_URL.sub(" ", text)))
+    return all(number in numbers for number in _NUMBER.findall(_URL.sub(" ", text)))
 
 
 # ---------------------------------------------------------------- dựng bản tin
@@ -228,7 +246,8 @@ def fallback_section(data: dict) -> list[str]:
     return lines
 
 
-def model_section(data: dict, picks: list[dict], source: str, model: str) -> list[str]:
+def model_section(data: dict, picks: list[dict], model: str) -> list[str]:
+    source = facts(data)
     lines = [f"## {data['name']}", f"_Góc kể và tiêu đề gợi ý do mô hình {model} viết; đề, điểm, bằng chứng chép từ báo cáo._"]
     dropped = 0
     for pick in picks:
@@ -268,7 +287,7 @@ def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], 
                     problems.append(f"{kenh}: {exc}")
                     log(f"brief {kenh}: {exc}")
                     continue
-                lines = model_section(data, picks, user, model)
+                lines = model_section(data, picks, model)
                 used.add(model)
                 break
         sections += [""] + (lines or fallback_section(data))

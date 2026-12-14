@@ -595,7 +595,7 @@ def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[s
             path = target_path(dst)
             if not safe_path(path):
                 raise GuardError(f"đường dẫn ngoài {PREFIX} hoặc sai dạng: {path!r}")
-            _check_secret(path, blob, settings.token, scan)
+            _check_secret(path, blob, settings.token, scan, settings.secrets)
             blob_sha = git("hash-object", "--no-filters", "-w", "--stdin", input=blob).strip()
             git("update-index", "--add", "--cacheinfo", f"100644,{blob_sha},{path}", env=idx_env)
         tree = git("write-tree", "--missing-ok", env=idx_env).strip()   # blob của main không tải về (blob:none)
@@ -719,8 +719,8 @@ def auto_merge(settings: Settings, git: Git, gh: GitHub, number: int, tip: str, 
         if HOLD_LABEL in {str(label.get("name")) for label in info.get("labels") or [] if isinstance(label, dict)}:
             log(f"PR #{number} đang mang nhãn {HOLD_LABEL}: máy không merge, chờ Lead (gỡ nhãn để thử lại)")
             return EXIT_HOLD
-        if info.get("mergeable") is not None:
-            break
+        if str((info.get("head") or {}).get("sha") or "") == tip and info.get("mergeable") is not None:
+            break                               # GitHub đã thấy commit vừa đẩy và tính xong trạng thái merge
         if attempt + 1 < MERGEABLE_POLLS:
             settings.sleep(MERGEABLE_WAIT)
     head = str((info.get("head") or {}).get("sha") or "")
@@ -757,15 +757,20 @@ def _chain(git: Git, base_ref: str, tip: str) -> list[str]:
     return git("rev-list", "--reverse", tip, "--not", base_ref).split()
 
 
-def _check_secret(path: str, blob: bytes, token: str, scan) -> None:
+def _check_secret(path: str, blob: bytes, token: str, scan, secrets: tuple[str, ...] = ()) -> None:
+    """Cổng TRƯỚC push (dừng, không đẩy gì): token GitHub, mọi giá trị bí mật trong env, `redact.findings` (token
+    GitHub/Google/Cloudflare, PEM, email, IPv4, key=/Bearer), scripts/secret_scan.py. Cổng merge kiểm lại lần hai."""
     if token and token.encode("utf-8") in blob:
         raise GuardError(f"{path} chứa token GitHub")
     text = blob.decode("utf-8", "replace")
     if scrub(text) != text:
         raise GuardError(f"{path} có chuỗi dạng bí mật (key=/token=/Bearer)")
-    findings = scan(path, blob) if scan else []
-    if findings:
-        raise GuardError(f"quét bí mật: {findings[:3]}")
+    hits = findings(text, (token, *secrets))
+    if hits:
+        raise GuardError(f"{path} có chuỗi dạng bí mật: {', '.join(hits)}")
+    scanned = scan(path, blob) if scan else []
+    if scanned:
+        raise GuardError(f"quét bí mật: {scanned[:3]}")
 
 
 def _parse_time(value: object) -> date | None:
@@ -781,7 +786,7 @@ def main_from_args(args) -> int:
     today = date.fromisoformat(args.today) if args.today else None
     settings = Settings.from_env(home=args.home, today=today, dry_run=args.dry_run, merge=getattr(args, "merge", False),
                                  log=lambda text: print(text, flush=True))
-    if getattr(args, "brief", False):
+    if getattr(args, "brief", False) and not settings.dry_run:
         # Bản tin tư vấn chạy TRƯỚC khi quét outbox để đi cùng commit của ngày. Hỏng kiểu gì cũng không chặn PR.
         from . import brief
         env = dict(os.environ)

@@ -28,9 +28,15 @@ def data() -> dict:
 
 @lru_cache(maxsize=4)
 def _patterns(key: str) -> tuple[re.Pattern, ...]:
-    """Khớp nguyên cụm theo từ, không phân biệt hoa thường, phân biệt dấu."""
-    return tuple(re.compile(r"(?<!\w)" + re.escape(unicodedata.normalize("NFC", word).casefold()) + r"(?!\w)")
-                 for word in data()[key])
+    """Khớp nguyên cụm theo từ, không phân biệt hoa thường, phân biệt dấu. Ranh giới từ chỉ đặt ở đầu/cuối là chữ-số:
+    dấu không phải chữ như "🔴" khớp cả khi viết liền ("🔴Tụng kinh", "Tụng kinh🔴")."""
+    out = []
+    for word in data()[key]:
+        word = unicodedata.normalize("NFC", word.strip()).casefold()
+        head = r"(?<!\w)" if re.match(r"\w", word) else ""
+        tail = r"(?!\w)" if re.search(r"\w$", word) else ""
+        out.append(re.compile(head + re.escape(word) + tail))
+    return tuple(out)
 
 
 def live_drop() -> frozenset[str]:

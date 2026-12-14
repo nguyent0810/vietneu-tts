@@ -24,7 +24,6 @@ from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
-from .. import http as polite
 from .. import quota
 from ..redact import scrub
 from ..score import novelty
@@ -90,27 +89,44 @@ def access_token(path: Path, token_url: str = TOKEN_URL, opener=None) -> str:
     return token
 
 
-class OwnApi:
-    """Data API bằng access token của chủ kênh (header Bearer, không có trong URL nên không vào http_cache/log)."""
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
 
-    def __init__(self, ctx: Ctx, token: str, base: str = yt_api.BASE, job: str = "corpus_sync"):
+
+class OwnApi:
+    """Data API bằng access token của chủ kênh (header Bearer, không có trong URL nên không vào http_cache/log).
+
+    Đi đường HTTP RIÊNG, không qua `PoliteClient` của radar: lỗi quyền OAuth của một kênh (403 do thiếu scope, token bị
+    thu hồi) không được cộng vào bộ ngắt mạch `http_host` của www.googleapis.com, kẻo radar (khoá API) tê liệt 24 giờ."""
+
+    def __init__(self, ctx: Ctx, token: str, base: str = yt_api.BASE, job: str = "corpus_sync", opener=None):
         _check_url(base)
         self.ctx, self.token, self.base, self.job = ctx, token, base.rstrip("/"), job
+        self.opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
     def call(self, method: str, params: dict) -> dict:
         self.ctx.ledger.reserve(method, job=self.job, now=self.ctx.now)
         url = f"{self.base}/{yt_api.PATHS[method]}?{urlencode(params)}"
+        request = urllib.request.Request(url, method="GET", headers={
+            "Authorization": f"Bearer {self.token}", "Accept": "application/json", "User-Agent": "vietneu-intel-corpus-sync"})
         try:
-            response = self.ctx.client.get(url, robots=False, conditional=False,
-                                           headers={"Authorization": f"Bearer {self.token}"})
-        except polite.HttpError as exc:
-            raise SourceError(scrub(str(exc)).replace(self.token, "***"), "http_error") from None
-        if response.status != 200 or response.body is None:
-            raise SourceError(f"{method}: HTTP {response.status}", "http_error")
-        data = json.loads(response.body or b"{}")
+            with self.opener.open(request, timeout=30) as response:
+                body = response.read(5_000_000)
+        except urllib.error.HTTPError as exc:
+            raise SourceError(f"{method}: HTTP {exc.code}", "http_error") from None
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            raise SourceError(scrub(f"{method}: {type(exc).__name__}").replace(self.token, "***"), "http_error") from None
+        data = json.loads(body or b"{}")
         if not isinstance(data, dict):
             raise SourceError(f"{method}: phản hồi không phải object", "parse_error")
         return data
+
+
+def _stale_count(conn, channel_id: str) -> int:
+    """Số video đã biết mà chưa công khai (sẽ hỏi lại videos.list lượt này)."""
+    return conn.execute("SELECT COUNT(*) FROM (SELECT 1 FROM video WHERE channel_id = ? AND (privacy_status IS NULL OR "
+                        "privacy_status != 'public') LIMIT ?)", (channel_id, MAX_REFRESH)).fetchone()[0]
 
 
 def _pages(api: OwnApi, method: str, params: dict, limit: int, stop=None):
@@ -163,11 +179,17 @@ def sync_channel(ctx: Ctx, kenh: str, api: OwnApi, *, full: bool = False, search
     if search_pages > 0:
         last = conn.execute("SELECT MAX(finished_at) FROM job_run WHERE job = ? AND status = 'ok'",
                             (f"corpus_search:{kenh}",)).fetchone()[0]
-        need = search_pages * quota.UNIT_COST["search.list"]
+        # Chỉ search khi còn đủ cho trọn các trang search VÀ các lượt videos.list sau đó (kể cả video search có thể thêm),
+        # và chưa chạm trần LƯỢT search.list/ngày: hết giữa chừng thì mất luôn video đã lấy từ playlist.
+        pending = len({i for i in ids if i not in known}) + _stale_count(conn, channel_id) + search_pages * 50
+        need = search_pages * quota.UNIT_COST["search.list"] + -(-pending // 50) * quota.UNIT_COST["videos.list"]
+        cap = ctx.ledger.call_caps.get("search.list")
         if not full and last and last > iso(ctx.now - SEARCH_EVERY):
             search_note = "skipped:7d"
         elif ctx.ledger.remaining(ctx.now) < need:
             search_note = "skipped:quota"
+        elif cap is not None and ctx.ledger.calls("search.list", ctx.now) + search_pages > cap:
+            search_note = "skipped:call_cap"
         else:
             for data in _pages(api, "search.list", {"part": "id", "forMine": "true", "type": "video", "order": "date",
                                                     "maxResults": 50}, search_pages):
@@ -175,8 +197,6 @@ def sync_channel(ctx: Ctx, kenh: str, api: OwnApi, *, full: bool = False, search
                        if isinstance(item.get("id"), dict) and item["id"].get("videoId")]
                 searched += len(got)
                 ids += got
-            conn.execute("INSERT INTO job_run (job, started_at, finished_at, status, exit_code, note) VALUES (?, ?, ?, 'ok', 0, '')",
-                         (f"corpus_search:{kenh}", ctx.stamp, ctx.stamp))
             search_note = "ok"
 
     stale = [r[0] for r in conn.execute(
@@ -189,6 +209,9 @@ def sync_channel(ctx: Ctx, kenh: str, api: OwnApi, *, full: bool = False, search
                                         "maxResults": 50})
         videos += parse_own_videos(data)
     imported = novelty.import_titles(conn, kenh, videos, ctx.now, channel_id)
+    if search_note == "ok":                    # chỉ ghi mốc giãn cách 7 ngày khi lượt search đã nạp xong
+        conn.execute("INSERT INTO job_run (job, started_at, finished_at, status, exit_code, note) VALUES (?, ?, ?, 'ok', 0, '')",
+                     (f"corpus_search:{kenh}", ctx.stamp, ctx.stamp))
     conn.execute("UPDATE competitor SET status = 'muted', note = 'kênh mình (corpus-sync)' "
                  "WHERE channel_id = ? AND status = 'active'", (channel_id,))
     return {"channel_id": channel_id, "listed": listed, "searched": searched, "imported": imported, "search": search_note}

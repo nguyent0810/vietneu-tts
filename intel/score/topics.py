@@ -200,7 +200,7 @@ def breakout_ratios(conn: sqlite3.Connection, now: datetime, window: timedelta =
     Trả {video_id: {"at": {a: view}, "r": {a: r}, "best_r", "best_age", "best_views", "views"}}; video thiếu nền thì "r" rỗng."""
     since = iso(now - window)
     videos = conn.execute(
-        "SELECT video_id, channel_id, format, published_at FROM ext_video WHERE title != '' AND published_at IS NOT NULL "
+        "SELECT video_id, channel_id, title, format, published_at FROM ext_video WHERE title != '' AND published_at IS NOT NULL "
         "AND published_at >= ? AND published_at <= ? ORDER BY published_at, video_id", (since, iso(now))).fetchall()
     shots: dict[str, list] = collections.defaultdict(list)
     for row in conn.execute("SELECT s.video_id, s.captured_at, s.views FROM ext_video_snapshot s JOIN ext_video v "
@@ -209,6 +209,8 @@ def breakout_ratios(conn: sqlite3.Connection, now: datetime, window: timedelta =
     out: dict[str, dict] = {}
     groups: dict[tuple, list] = collections.defaultdict(list)
     for video in videos:
+        if noise.reason(video["title"]):           # phát trực tiếp/tổng hợp: không vào nền trung vị, không có r
+            continue
         born = _moment(video["published_at"])
         points = [((_moment(at) - born).total_seconds() / 3600.0, views) for at, views in shots.get(video["video_id"], [])]
         at = {age: value for age in AGES_H if (value := views_at_age(points, age)) is not None}

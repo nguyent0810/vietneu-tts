@@ -22,24 +22,26 @@ def scrub(text: object) -> str:
 _SHAPES: tuple[tuple[str, re.Pattern], ...] = (
     ("github_token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}")),
     ("google_api_key", re.compile(r"AIza[A-Za-z0-9_-]{30,}")),
-    ("google_oauth", re.compile(r"\bya29\.[A-Za-z0-9_-]{20,}|1//[A-Za-z0-9_-]{30,}|GOCSPX-[A-Za-z0-9_-]{10,}")),
+    ("google_oauth", re.compile(r"\bya29\.[A-Za-z0-9._-]{20,}|1//[A-Za-z0-9_-]{30,}|GOCSPX-[A-Za-z0-9_-]{10,}")),
     ("cloudflare_token", re.compile(r"(?i)\b(?:cf|cloudflare)[_-]?(?:ai[_-]?)?(?:api[_-]?)?token\b\s*[:=]\s*\S{20,}")),
     ("pem_block", re.compile(r"-----BEGIN [A-Z ]*-----")),
     ("email", re.compile(r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")),
 )
 _IPV4 = re.compile(r"(?<![\w.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![.\w])")
 _VERSION_BEFORE = re.compile(r"(?i)(?:\bv|version\s*|phiên bản\s*|bản\s*)$")
+_COUNT_AFTER = re.compile(r"(?i)\s*(?:view|lượt|người|đồng|lần)")
 
 
 def _ipv4_hit(text: str) -> bool:
-    """Có địa chỉ IPv4 thật không. Bỏ qua: chuỗi kiểu số hiệu phiên bản (v1.2.3.4, "phiên bản 1.2.3.4"), số có dấu chấm
-    hàng nghìn kiểu Việt Nam (1.234.567.890: mọi nhóm sau nhóm đầu đúng 3 chữ số), bộ số có nhóm > 255 hay số 0 đứng đầu."""
+    """Có địa chỉ IPv4 thật không. Bỏ qua: chuỗi kiểu số hiệu phiên bản (v1.2.3.4, "phiên bản 1.2.3.4"), bộ số có nhóm
+    > 255 hay số 0 đứng đầu, và số đếm hàng tỷ kiểu Việt Nam CHỈ khi nhóm đầu 1 chữ số, ba nhóm sau đúng 3 chữ số và ngay
+    sau là đơn vị đếm ("1.123.145.200 view"). IP như 192.168.100.200 vẫn bị bắt."""
     for match in _IPV4.finditer(text):
         groups = match.groups()
         if any(int(g) > 255 or (len(g) > 1 and g.startswith("0")) for g in groups):
             continue
-        if all(len(g) == 3 for g in groups[1:]):
-            continue
+        if len(groups[0]) == 1 and all(len(g) == 3 for g in groups[1:]) and _COUNT_AFTER.match(text, match.end()):
+            continue                                    # số đếm hàng tỷ kiểu VN: "1.123.145.200 view"
         if _VERSION_BEFORE.search(text[max(0, match.start() - 12):match.start()]):
             continue
         return True
