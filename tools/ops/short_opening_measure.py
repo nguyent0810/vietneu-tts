@@ -10,6 +10,10 @@ Mỗi mp4 dọc 9:16 trong output/cl_staging/<kênh>/out/ (và `path` trong sổ
                    `words` thì dùng mốc từng chữ, không thì chia đều theo câu = ước lượng), thiếu manifest thì `<id>.srt`;
                    không có gì -> trống.
   cuts_per_10s     số lần đổi cảnh (select='gt(scene,0.3)' + showinfo, bỏ mốc < 0,1 s) trên 10 s, cả video.
+                   CHƯA TIN ĐƯỢC (crossfade): Short ta chuyển cảnh bằng crossfade / ken burns nên điểm cảnh gần như luôn
+                   dưới ngưỡng, cột ra ~0; sau này đếm từ plan thay cho đo hình.
+  ffmpeg lỗi, mp4 không có tiếng, không đọc được độ dài, hoặc lặng cả file -> first_voice_s / pauses_gt_0_3 trống
+  (UNKNOWN), có ghi chú; không tính vào "đo được".
 Ghép lượt xem theo sổ đăng (output/cl_staging/<kênh>/uploaded.json, pipelines/<kênh>/uploaded.json):
   views_24h  chưa có nguồn số 24 giờ cục bộ -> UNKNOWN; views_7d = hf_brief (chunks_cache/brief/metrics_<kênh>.json,
   cửa sổ 7 ngày đã đóng); views_life = cột lifetime_views của bản xuất Studio mới nhất. Thiếu số -> UNKNOWN, không đoán.
@@ -45,7 +49,8 @@ WINDOW_S = 3.0
 FAST_OPEN_S = 0.3          # nhóm "vào lời nhanh": first_voice_s <= mức này
 VIEW_KEYS = ("views_24h", "views_7d", "views_life")
 FIELDS = ("channel", "id", "video_id", "duration_s", "first_voice_s", "pauses_gt_0_3", "words_per_s_3s", "words_src",
-          "tts_first_s", "cuts_per_10s", "views_24h", "views_7d", "views_life", "path")
+          "tts_first_s", "cuts_per_10s", "views_24h", "views_7d", "views_life", "error", "path")
+_TS = r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?"     # ffmpeg in mốc bằng %.6g: có thể là 2.08333e-05
 
 
 # ---------------- hàm thuần: tách stderr ffmpeg ----------------
@@ -63,7 +68,7 @@ def parse_size(stderr: str) -> tuple[int, int] | None:
 def parse_silences(stderr: str) -> list[tuple[float, float | None]]:
     """[(bắt đầu, kết thúc | None)] từ silencedetect. Quãng lặng chưa có silence_end (tới hết file) -> kết thúc None."""
     out: list[tuple[float, float | None]] = []
-    for m in re.finditer(r"silence_(start|end):\s*(-?\d+(?:\.\d+)?)", stderr):
+    for m in re.finditer(rf"silence_(start|end):\s*({_TS})", stderr):
         t = max(0.0, float(m[2]))
         if m[1] == "start":
             out.append((t, None))
@@ -74,15 +79,25 @@ def parse_silences(stderr: str) -> list[tuple[float, float | None]]:
 
 def parse_scene_times(stderr: str) -> list[float]:
     """Mốc đổi cảnh từ showinfo (pts_time) sau select='gt(scene,..)'."""
-    return [float(x) for x in re.findall(r"\bpts_time:\s*(\d+(?:\.\d+)?)", stderr)]
+    return [float(x) for x in re.findall(rf"\bpts_time:\s*({_TS})", stderr)]
+
+
+def has_audio(stderr: str) -> bool:
+    """Đầu vào có luồng tiếng (dòng Stream ... Audio:)."""
+    return re.search(r"Stream #\d+:\d+.*?Audio:", stderr) is not None
 
 
 # ---------------- hàm thuần: chỉ số ----------------
-def first_voice(silences: list[tuple[float, float | None]], eps: float = 0.01) -> float | None:
-    """Giây đầu tiên có tiếng. Không có quãng lặng ở đầu -> 0.0; lặng từ đầu tới hết file -> None."""
+def first_voice(silences: list[tuple[float, float | None]], duration: float | None = None, eps: float = 0.01,
+                tail_eps: float = 0.1) -> float | None:
+    """Giây đầu tiên có tiếng. Không có quãng lặng ở đầu -> 0.0; lặng từ đầu tới hết file (không có silence_end, hoặc
+    silence_end sát cuối file như ffmpeg bản mới in) -> None."""
     if not silences or silences[0][0] > eps:
         return 0.0
-    return silences[0][1]
+    end = silences[0][1]
+    if end is None or (duration is not None and end >= duration - tail_eps):
+        return None
+    return end
 
 
 def count_pauses(silences: list[tuple[float, float | None]], voice_at: float | None, duration: float | None,
@@ -150,13 +165,22 @@ def parse_srt(text: str) -> list[dict]:
     return out
 
 
-def measure_from_stderr(stderr: str) -> dict:
-    """Mọi chỉ số đo được từ một lượt ffmpeg (silencedetect + select/showinfo)."""
+def measure_from_stderr(stderr: str, returncode: int = 0) -> dict:
+    """Mọi chỉ số đo được từ một lượt ffmpeg (silencedetect + select/showinfo). ffmpeg lỗi, không có tiếng, không có
+    độ dài hay lặng cả file thì chỉ số tiếng là None (UNKNOWN) kèm `error`, không đoán 0."""
     dur = parse_duration(stderr)
+    if returncode != 0:
+        return {"duration_s": dur, "first_voice_s": None, "pauses_gt_0_3": None, "cuts_per_10s": None,
+                "error": f"ffmpeg thoát mã {returncode}"}
+    cuts = cuts_per_10s(parse_scene_times(stderr), dur)
+    if dur is None or not has_audio(stderr):
+        return {"duration_s": dur, "first_voice_s": None, "pauses_gt_0_3": None, "cuts_per_10s": cuts,
+                "error": "không đọc được độ dài" if dur is None else "mp4 không có luồng tiếng"}
     sil = parse_silences(stderr)
-    fv = first_voice(sil)
+    fv = first_voice(sil, dur)
     return {"duration_s": dur, "first_voice_s": None if fv is None else round(fv, 3),
-            "pauses_gt_0_3": count_pauses(sil, fv, dur), "cuts_per_10s": cuts_per_10s(parse_scene_times(stderr), dur)}
+            "pauses_gt_0_3": count_pauses(sil, fv, dur), "cuts_per_10s": cuts,
+            "error": "lặng cả file" if fv is None else None}
 
 
 # ---------------- hàm thuần: tóm tắt ----------------
@@ -209,9 +233,11 @@ def render(rows: list[dict], channels: list[str], day: date, notes: dict[str, li
          "**Đo, không phải cổng.** Bảng chỉ để đọc theo lô; không chặn render hay đăng. Thiếu số ghi UNKNOWN.", "",
          f"first_voice_s đo trên tiếng đã trộn (silencedetect {SILENCE_DB} dB, d={SILENCE_D}): nhạc nền to thì tính là "
          "có tiếng từ 0 s; tts_first_s là giây bắt đầu câu đầu trong manifest TTS (giờ của file lời, chưa cộng phần dẫn "
-         "của khuôn) để đối chiếu. words_src = segments là ước lượng chia đều theo câu.", "",
+         "của khuôn) để đối chiếu. words_src = segments là ước lượng chia đều theo câu. "
+         "**Đổi cảnh/10 s chưa tin được (crossfade)**: Short chuyển cảnh bằng crossfade / ken burns nên đo hình ra ~0; "
+         "đếm từ plan sau. Dòng có cột Lỗi không tính vào \"đo được\".", "",
          "## Tóm tắt theo kênh", "",
-         "| Kênh | Video | Đo được | Trung vị first_voice_s | Vào lời <= 0,3 s và 0 quãng lặng | Trung vị đổi cảnh/10 s "
+         "| Kênh | Video | Đo được | Trung vị first_voice_s | Vào lời <= 0,3 s và 0 quãng lặng | Trung vị đổi cảnh/10 s (chưa tin được) "
          "| Trung vị chữ/giây 3 s đầu | Số xem dùng | Trung vị xem nhóm <= 0,3 s | Trung vị xem nhóm > 0,3 s |",
          "|---|---|---|---|---|---|---|---|---|---|"]
     for ch in channels:
@@ -226,23 +252,25 @@ def render(rows: list[dict], channels: list[str], day: date, notes: dict[str, li
             L.append(f"- {ch.upper()}: {line}")
     L += ["", "## Từng video", "",
           "| Kênh | Id | Video | Dài s | first_voice_s | Lặng > 0,3 s | Chữ/giây 3 s | Nguồn mốc chữ | tts_first_s "
-          "| Đổi cảnh/10 s | views_24h | views_7d | views_life |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+          "| Đổi cảnh/10 s (chưa tin được) | views_24h | views_7d | views_life | Lỗi |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         L.append(f"| {r['channel'].upper()} | {r['id']} | {r.get('video_id') or UNKNOWN} | {_fmt(r.get('duration_s'), 1)} | "
                  f"{_fmt(r.get('first_voice_s'))} | {_fmt(r.get('pauses_gt_0_3'))} | {_fmt(r.get('words_per_s_3s'))} | "
                  f"{r.get('words_src') or UNKNOWN} | {_fmt(r.get('tts_first_s'))} | {_fmt(r.get('cuts_per_10s'))} | "
-                 f"{_fmt(r.get('views_24h'), 0)} | {_fmt(r.get('views_7d'), 0)} | {_fmt(r.get('views_life'), 0)} |")
+                 f"{_fmt(r.get('views_24h'), 0)} | {_fmt(r.get('views_7d'), 0)} | {_fmt(r.get('views_life'), 0)} | "
+                 f"{r.get('error') or ''} |")
     return "\n".join(L) + "\n"
 
 
 # ---------------- đọc file + chạy ffmpeg ----------------
-def ffmpeg_stderr(mp4: Path) -> str:
-    """Một lượt ffmpeg: silencedetect trên tiếng + select/showinfo trên hình thu nhỏ (đỡ CPU, điểm cảnh gần như nhau)."""
+def ffmpeg_stderr(mp4: Path) -> tuple[int, str]:
+    """(mã thoát, stderr) của một lượt ffmpeg: silencedetect trên tiếng + select/showinfo trên hình thu nhỏ."""
     p = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-threads", "2", "-i", str(mp4),
                         "-af", f"silencedetect=noise={SILENCE_DB}dB:d={SILENCE_D}",
                         "-vf", f"scale=270:-2,select='gt(scene,{SCENE_TH})',showinfo", "-f", "null", "-"],
                        capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
-    return p.stderr
+    return p.returncode, p.stderr
 
 
 def ledger_map(root: Path, ch: str) -> dict[str, tuple[str, str | None]]:
@@ -257,19 +285,24 @@ def ledger_map(root: Path, ch: str) -> dict[str, tuple[str, str | None]]:
 
 
 def find_videos(root: Path, ch: str, ledger: dict) -> list[tuple[str, Path]]:
-    """(mã, mp4) mới nhất trước: <kênh>/out/*.mp4 + `path` của sổ còn file trên đĩa."""
+    """(mã, mp4) mới nhất trước (cùng mtime thì theo mã): <kênh>/out/*.mp4 + `path` của sổ còn file trên đĩa
+    (đường dẫn tương đối tính từ --root)."""
     found = {p.stem: p for p in (root / "output" / "cl_staging" / ch / "out").glob("*.mp4")}
     for rid, (_, path) in ledger.items():
-        if path and rid not in found and Path(path).is_file():
-            found[rid] = Path(path)
-    return sorted(found.items(), key=lambda kv: kv[1].stat().st_mtime, reverse=True)
+        if not path or rid in found:
+            continue
+        p = Path(path) if Path(path).is_absolute() else root / path
+        if p.is_file():
+            found[rid] = p
+    return sorted(found.items(), key=lambda kv: (-kv[1].stat().st_mtime, kv[0]))
 
 
-def manifest_index(root: Path, ids: set[str]) -> dict[str, list[Path]]:
-    """<id>.json ở mọi thư mục con của output/cl_staging (manifest TTS có thể nằm ở thư mục render của thợ)."""
+def manifest_index(root: Path, ch: str, ids: set[str]) -> dict[str, list[Path]]:
+    """<id>.json trong output/cl_staging/<kênh>/ và thư mục con, thứ tự cố định (đường dẫn sắp xếp)."""
     idx: dict[str, list[Path]] = {}
-    for dirpath, _, files in os.walk(root / "output" / "cl_staging"):
-        for f in files:
+    for dirpath, dirs, files in os.walk(root / "output" / "cl_staging" / ch):
+        dirs.sort()
+        for f in sorted(files):
             if f.endswith(".json") and f[:-5] in ids:
                 idx.setdefault(f[:-5], []).append(Path(dirpath) / f)
     return idx
@@ -318,23 +351,25 @@ def collect(root: Path, ch: str, day: date, limit: int | None) -> tuple[list[dic
     vids = find_videos(root, ch, ledger)
     v7, life, notes = view_sources(root, ch, day)
     rows, skipped = [], 0
-    idx = manifest_index(root, {rid for rid, _ in vids})
+    idx = manifest_index(root, ch, {rid for rid, _ in vids})
     for rid, mp4 in vids:
         if limit is not None and len(rows) >= limit:
             break
-        err = ffmpeg_stderr(mp4)
+        code, err = ffmpeg_stderr(mp4)
         size = parse_size(err)
         if size and size[0] >= size[1]:
             skipped += 1                   # không phải khung dọc: không phải Short
             continue
-        m = measure_from_stderr(err)
+        m = measure_from_stderr(err, code)
         wps, src, tts0 = word_timing(mp4, rid, idx)
         vid = ledger.get(rid, (None, None))[0]
         rows.append({"channel": ch, "id": rid, "video_id": vid, **m, "words_per_s_3s": wps, "words_src": src,
                      "tts_first_s": tts0, "views_24h": None,
                      "views_7d": _num(v7.get(vid)) if vid else None, "views_life": _num(life.get(vid)) if vid else None,
                      "path": str(mp4)})
+    errs = sum(1 for r in rows if r.get("error"))
     notes.insert(0, f"{len(vids)} mp4 tìm thấy, đo {len(rows)}" + (f", bỏ {skipped} không phải khung dọc" if skipped else "")
+                 + (f", {errs} dòng lỗi / không đo được tiếng (cột Lỗi)" if errs else "")
                  + f", {sum(1 for r in rows if r['video_id'])} có video_id trong sổ đăng.")
     return rows, notes
 
