@@ -258,6 +258,7 @@ class FakeSession:
     async def close(self): self.events.append("close")
     async def read_balance(self): return self.balance
     async def read_cost(self): return self.live
+    async def read_model(self): return getattr(self, "chip", "ModelAuto Image")
     async def check_stop(self): pass
     async def prepare(self, job): self.events.append(("prepare", job["stem"]))
     async def click_generate(self):
@@ -355,12 +356,12 @@ def test_so_du_that_thap_hon_cap_thi_dung(tmp_path, monkeypatch):
 
 
 def test_tai_hong_sau_khi_bam_van_ghi_manifest(tmp_path, monkeypatch):
-    s = FakeSession(live=9, fail=True, charge=9)
+    s = FakeSession(live=8, fail=True, charge=8)
     _patch_session(monkeypatch, s)
     with pytest.raises(SystemExit, match="download failed"):
         _run(L.images(_jobs_auto("a", "b"), tmp_path, say=lambda *_: None))
     m = L.load_manifest(L.day_dir(tmp_path))
-    assert [(e["stem"], e["files"], e["credits"]) for e in m["entries"]] == [("a", [], 9)]
+    assert [(e["stem"], e["files"], e["credits"]) for e in m["entries"]] == [("a", [], 8)]
     assert L.done_stems(m) == set() and "close" in s.events
 
 
@@ -552,3 +553,92 @@ def test_so_du_hien_muon_van_tinh_credit_that_va_khong_ghi_khong(tmp_path, monke
     with pytest.raises(SystemExit):
         _run(L.images(_jobs_auto("b"), tmp_path / "x", say=lambda *_: None))
     assert L.load_manifest(L.day_dir(tmp_path / "x"))["entries"] == []   # Generate bị từ chối: không ghi khống
+
+
+# ---- chọn mô hình theo tên đúng + soát chip/giá + tải file --------------------------------------------------
+
+def _card_buttons():
+    base = "#radix-x-content-image > div > div:nth-of-type(2) > div:nth-of-type({i}) > button:nth-of-type({j})"
+    names = ["Seedream 5.5", "Seedream 5.0 Flash", "Seedream 5.0 Pro"]
+    out = []
+    for i, n in enumerate(names, 1):
+        out.append(dict(selector=base.format(i=i, j=1), text=f"{n}Edit one image over many rounds"))
+        out.append(dict(selector=base.format(i=i, j=2), text=f"Add {n} to favorites"))
+    out.append(dict(selector="#radix-x-trigger-all", text="All"))
+    return out
+
+
+def test_pick_model_card_chon_dung_ten_khong_lay_the_dau_tien():
+    sel = L.pick_model_card(_card_buttons(), "Seedream 5.0 Flash")
+    assert sel.endswith("div:nth-of-type(2) > button:nth-of-type(1)")  # the Flash card, not 5.5 (nth-of-type(1) row)
+    assert "nth-of-type(2) > button:nth-of-type(1)" in sel and "div:nth-of-type(1) >" not in sel.split("div:nth-of-type(2) >")[-1]
+    assert L.pick_model_card(_card_buttons(), "Seedream 5.5").count("div:nth-of-type(1) > button:nth-of-type(1)") == 1
+    assert L.pick_model_card(_card_buttons(), "Seedream 9") is None
+    assert L.pick_model_card(_card_buttons(), "Seedream 5") is None  # no prefix matching
+
+
+def test_check_live_price():
+    L.check_live_price(None, 8, "Auto Image")
+    L.check_live_price(6, 8, "x")
+    L.check_live_price(8, 8, "x")
+    with pytest.raises(SystemExit, match="Generate shows 20"):
+        L.check_live_price(20, 8, "Auto Image")
+
+
+def test_chip_sai_thi_khong_bam_generate(tmp_path, monkeypatch):
+    s = FakeSession()
+    s.chip = "ModelLucid Origin"
+    _patch_session(monkeypatch, s)
+    with pytest.raises(SystemExit, match="Model chip reads"):
+        _run(L.images(_jobs_auto("a"), tmp_path, say=lambda *_: None))
+    assert "generate" not in s.events
+
+
+def test_gia_nut_dat_hon_bang_thi_khong_bam(tmp_path, monkeypatch):
+    s = FakeSession(live=20)
+    _patch_session(monkeypatch, s)
+    with pytest.raises(SystemExit, match="Generate shows 20"):
+        _run(L.images(_jobs_auto("a"), tmp_path, say=lambda *_: None))
+    assert "generate" not in s.events
+
+
+def test_pick_new_image_ten_trung_nhung_ghi_lai_sau_va_bo_file_da_nhan():
+    before = {"a.jpg": 100.0, "b.jpg": 100.0}
+    files = {"a.jpg": 200.0, "b.jpg": 100.0, "x.crdownload": 205.0}
+    assert L.pick_new_image(set(before), files, 150) is None  # old rule: same name = not new
+    assert L.pick_new_image(set(before), files, 150, before) == "a.jpg"
+    assert L.pick_new_image(set(before), files, 150, before, skip={"a.jpg"}) is None
+    assert L.has_partial(files, 150) and not L.has_partial(files, 300)
+
+
+def test_download_one_tim_file_ten_la_theo_mtime_va_bam_lai(monkeypatch):
+    import asyncio
+    seq = iter([  # click 1: nothing; click 2: file with an unexpected name
+        (100.0, {"old.jpg": 50.0}), (100.0, {"old.jpg": 50.0}),
+        (200.0, {"old.jpg": 50.0}), (200.0, {"old.jpg": 50.0}),
+        (200.0, {"old.jpg": 50.0, "weird name (2).webp": 205.0}),
+    ])
+    last = [None]
+
+    def fake_list():
+        try:
+            last[0] = next(seq)
+        except StopIteration:
+            pass
+        return last[0]
+
+    clicks = []
+
+    class B:
+        async def call(self, tool, **kw):
+            clicks.append(tool)
+            return {}
+
+    async def nosleep(_): pass
+    monkeypatch.setattr(L, "remote_list", fake_list)
+    monkeypatch.setattr(L.asyncio, "sleep", nosleep)
+    t = iter([0, 0, 1000, 1000, 1000, 1001, 1001, 1001, 1001])  # first wait window expires at once
+    monkeypatch.setattr(L.time, "time", lambda: next(t, 2000))
+    s = L.BrowsenticSession(B())
+    got = asyncio.run(s._download_one("sel", set(), say=lambda *_: None, wait_s=45))
+    assert got == "weird name (2).webp" and clicks == ["page_clickElement", "page_clickElement"]

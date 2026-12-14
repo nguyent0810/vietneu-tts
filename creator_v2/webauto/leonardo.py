@@ -275,6 +275,33 @@ def model_label_is(text, shown):
     return re.sub(r"\s+", "", text or "") == re.sub(r"\s+", "", "Model" + shown)
 
 
+FAV_RE = re.compile(r"^(?:Add|Remove)\s+(.+?)\s+(?:to|from)\s+favorites$", re.I)
+
+
+def pick_model_card(buttons, shown):
+    """Selector of the model card named exactly `shown` in the open model picker, or None.
+
+    A card is a button whose text is '<name><description>' with no separator ('Seedream 5.5Edit one image...'),
+    so matching the start of the text picks the wrong card ('Seedream 5.0 Flash' vs 'Seedream 5.5', the first
+    hit). Each card's sibling star button is named exactly 'Add <name> to favorites' (nth-of-type(2) next to the
+    card's nth-of-type(1)): the exact name comes from there and the card is its sibling."""
+    want = re.sub(r"\s+", " ", shown or "").strip().lower()
+    for x in buttons:
+        m = FAV_RE.match(str(x.get("text", "")).strip())
+        sel = str(x.get("selector", ""))
+        if m and re.sub(r"\s+", " ", m.group(1)).strip().lower() == want and sel.endswith("button:nth-of-type(2)"):
+            return sel[: -len("button:nth-of-type(2)")] + "button:nth-of-type(1)"
+    return None
+
+
+def check_live_price(live, expected, shown):
+    """Price on the Generate button vs the catalog price of the wanted model. A dearer button means the page is
+    on another model/size than asked: SystemExit (never silently pay more). A cheaper or absent one passes."""
+    if live is not None and live > expected:
+        raise SystemExit(f"STOP: Generate shows {live} credits but '{shown}' is expected at {expected}. Wrong model/size "
+                         "selected or prices changed; not clicked.")
+
+
 def count_action(options, want):
     """Pick the image-count button. `options`: [{"text", "on", "ref"}] for the quantity buttons on the page
     ('1'..'4'; locked ones read 'Premium option' and are never clicked).
@@ -356,6 +383,10 @@ class Session:
     async def read_balance(self):
         return parse_balance(await self.b.text(target={"selector": "header"}))
 
+    async def read_model(self):
+        """Text of the Model chip ('Model' + name), None if unreadable. Base: not available."""
+        return None
+
     async def read_cost(self):
         data = await self.b.call("page_extractText", target=GENERATE, maxLength=60)
         return parse_generate_cost(data.get("content", ""))
@@ -394,6 +425,10 @@ class BrowsenticSession(Session):
             await asyncio.sleep(2)
         raise SystemExit("STOP: Leonardo model picker not found after 90s (page layout changed or not signed in?).")
 
+    async def read_model(self):
+        btns = [x for x in await all_buttons(self.b, start=100) if str(x.get("text", "")).startswith("Model")]
+        return btns[0]["text"] if btns else None
+
     async def select_model(self, key):
         m = CATALOG[key]
         btns = [x for x in await self.wait_ready() if str(x.get("text", "")).startswith("Model")]
@@ -403,12 +438,17 @@ class BrowsenticSession(Session):
         await self.b.call("page_waitForElement", target={"selector": SEARCH})
         await self.b.call("page_fillInput", target={"selector": SEARCH}, value=m.get("search", m["shown"]))
         await asyncio.sleep(1.5)
-        await self.b.call("page_clickElement", target={"selector": MODEL_RESULT, "nth": 0})
-        await asyncio.sleep(1.5)
-        info = await self.b.call("page_getPageInfo", maxPerKind=60)
-        now = [x for x in info.get("interactive", {}).get("buttons", []) if str(x.get("text", "")).startswith("Model")]
-        if not now or not model_label_is(now[0]["text"], m["shown"]):
-            raise SystemExit(f"STOP: could not select model '{m['shown']}' (got '{now[0]['text'] if now else '?'}').")
+        sel = pick_model_card(await all_buttons(self.b), m["shown"])
+        if not sel:
+            raise SystemExit(f"STOP: model '{m['shown']}' not found in the model picker (renamed or not on this plan?).")
+        await self.b.call("page_clickElement", target={"selector": sel})
+        got = None
+        for _ in range(8):  # the dialog closes and the chip re-renders within a few seconds
+            await asyncio.sleep(1.5)
+            got = await self.read_model()
+            if got and model_label_is(got, m["shown"]):
+                return
+        raise SystemExit(f"STOP: could not select model '{m['shown']}' (got '{(got or '?').strip()}').")
 
     async def pick_count(self, want):
         opts = [dict(text=str(x.get("text", "")).strip(), on=_is_on(x), ref=x.get("selector"))
@@ -436,28 +476,42 @@ class BrowsenticSession(Session):
             sels = await self.download_selectors()
             if len(sels) >= self.before + n_img:
                 self.generated = True
+                await asyncio.sleep(3)  # let the gallery settle (the new card may still be swapping its placeholder)
+                sels = await self.download_selectors()
                 break
             if time.time() > deadline:
                 raise SystemExit(f"STOP: no result for '{job['stem']}' within {wait_s}s (check the page).")
+        claimed = set()
         for n, sel in enumerate(sels[:n_img], 1):  # newest generation is on top
+            got = await self._download_one(sel, claimed, say)
+            claimed.add(got)
+            dest = Path(folder) / file_name(job["stem"], n, n_img, Path(got).suffix.lower())
+            await asyncio.to_thread(remote_copy, got, dest)
+            files.append(dest)
+
+    async def _download_one(self, sel, claimed, say=print, attempts=3, wait_s=45):
+        """Click one image's Download button and find the file it left on the Chrome machine. The click is
+        repeated (never Generate) when nothing lands; the name may differ from the usual one, so the file is
+        found by mtime (newer than the click, not seen before, not already taken by this generation)."""
+        for attempt in range(1, attempts + 1):
             before_now, before = await asyncio.to_thread(remote_list)
             try:
                 await self.b.call("page_clickElement", target={"selector": sel})
             except RuntimeError as e:
                 raise SystemExit(f"STOP: download refused ({str(e)[:120]}). Set downloads to Allow in Browsentic > Guardrails; "
                                  "webauto does not work around it.")
+            deadline = time.time() + wait_s
             got = None
-            for _ in range(30):
-                await asyncio.sleep(1)
+            while time.time() < deadline:
+                await asyncio.sleep(1.5)
                 _, now_files = await asyncio.to_thread(remote_list)
-                got = pick_new_image(set(before), now_files, before_now)
-                if got:
-                    break
-            if not got:
-                raise SystemExit("STOP: download missing in the remote downloads folder (LEONARDO_REMOTE_DOWNLOADS).")
-            dest = Path(folder) / file_name(job["stem"], n, n_img, Path(got).suffix.lower())
-            await asyncio.to_thread(remote_copy, got, dest)
-            files.append(dest)
+                got = pick_new_image(set(before), now_files, before_now, before, claimed)
+                if got and not has_partial(now_files, before_now):
+                    return got
+                got = None
+            say(f"    download {attempt}/{attempts}: no new file yet, clicking Download again (no new generation).")
+        raise SystemExit("STOP: download missing in the remote downloads folder (LEONARDO_REMOTE_DOWNLOADS). The image IS generated "
+                         "and charged: fetch it by hand from the Leonardo gallery, do NOT generate again.")
 
 
 class PwSession(Session):
@@ -487,6 +541,10 @@ class PwSession(Session):
 
     async def read_cost(self):
         return parse_generate_cost(await self._generate().first.inner_text())
+
+    async def read_model(self):
+        b = self._model_button()
+        return await b.first.inner_text() if await b.count() else None
 
     async def click_radio(self, *parts):
         """Ratio radios are named '16:9'; size radios 'Small\\n1184×672' (the pixels change with the ratio), so
@@ -642,13 +700,24 @@ def parse_remote_listing(text):
     return now, files
 
 
-def pick_new_image(before_names, files, since):
-    """Newest image file that was not in `before_names` and is not older than `since` (remote clock).
-    Partial Chrome downloads (.crdownload) and non-image files are never picked."""
+def pick_new_image(before_names, files, since, before_mtimes=None, skip=()):
+    """Newest image file that is new (name not in `before_names`, or, when `before_mtimes` is given, the same name
+    rewritten later) and not older than `since` (remote clock). Names in `skip` (already taken by this
+    generation) are ignored. Partial Chrome downloads (.crdownload) and non-image files are never picked."""
+    def fresh(n, mt):
+        if n not in before_names:
+            return True
+        return bool(before_mtimes) and mt > before_mtimes.get(n, mt)
+
     cand = [(mt, n) for n, mt in files.items()
-            if n not in before_names and mt >= since and Path(n).suffix.lower() in IMAGE_EXT
+            if fresh(n, mt) and n not in skip and mt >= since and Path(n).suffix.lower() in IMAGE_EXT
             and "/" not in n and ".." not in n]
     return max(cand)[1] if cand else None
+
+
+def has_partial(files, since):
+    """A Chrome download is still running: a '.crdownload' file newer than `since`."""
+    return any(n.lower().endswith(".crdownload") and mt >= since for n, mt in files.items())
 
 
 def _ssh_host():
@@ -737,6 +806,11 @@ async def run_job(s, job, folder, manifest, cap, say=print, wait_s=240):
     if cost > left:
         say(f"STOP (budget): Generate shows {cost} credits for '{job['stem']}', {left} left (cap {cap}). Not clicked.")
         return False
+    chip = await s.read_model()
+    if chip is not None and not model_label_is(chip, CATALOG[job["model"]]["shown"]):
+        raise SystemExit(f"STOP: Model chip reads '{chip.strip()}', wanted '{CATALOG[job['model']]['shown']}'. Not clicked.")
+    if CATALOG[job["model"]]["count"] or job["count"] == 1:  # multi-image price of 1-image models is only assumed linear
+        check_live_price(live, job["credits"], CATALOG[job["model"]]["shown"])
     await s.check_stop()
     files = []
     await s.click_generate()

@@ -77,3 +77,11 @@ Nhập kho như Flow: `library/tools/assets.py add <file> --pham-vi <kênh|chung
 - Số ảnh mỗi lần tạo không chọn được (nút thiếu hoặc khoá "Premium option") thì dừng, không chạy tiếp với số khác.
 - Engine browsentic: Browsentic hỏi trước khi tải file. Nếu từ chối ("download refused") thì chủ máy đặt luật tải về là Allow trong Browsentic > Guardrails; công cụ không lách. Công cụ mở tab riêng của Leonardo và đóng lại khi xong, không đụng tab khác (Flow...).
 - Không ghi URL ảnh riêng tư, tên máy, IP, khoá vào repo, issue hay PR.
+
+## 6. Chọn mô hình và tải file (sửa 14/12/2026)
+
+- Chọn mô hình: thẻ trong bảng Models là nút `<tên><mô tả>` dính liền (vd "Seedream 5.5Edit one image..."), nên không còn bấm "kết quả đầu tiên" (trước đó tìm "Seedream 5.0 Flash" lại bấm nhầm Seedream 5.5). Công cụ đọc tên đúng từ nút sao kế bên ("Add <tên> to favorites"), so khớp nguyên tên rồi bấm thẻ cùng hàng; không có tên khớp thì dừng.
+- Trước khi bấm Generate: đọc lại chip "Model" và so với mô hình đã chọn; giá thật trên nút Generate mà **đắt hơn** bảng (mô hình 1 ảnh hoặc số ảnh cố định) thì dừng, không bấm. Không bao giờ tự đổi sang mô hình khác.
+- Auto Image tự chọn mô hình thật phía sau (14/12 ra tên file `lucid-origin_...-0.jpg`); chip vẫn ghi "Auto Image" và giá 8, đó là bình thường.
+- Tải (engine browsentic): sau khi đủ nút Download mới, chờ gallery ổn định rồi bấm; nếu không có file thì bấm Download lại (tối đa 3 lần, mỗi lần chờ 45 giây, đợi cả file `.crdownload`). File tìm trên máy chạy Chrome theo thời gian sửa (mtime) sau lúc bấm, nên tên lạ như `... (1).webp` vẫn nhận; tên trùng nhưng ghi lại sau cũng nhận; file đã nhận cho ảnh trước không bị nhận lại.
+- Nếu vẫn thiếu file: ảnh đã tạo và đã tính credit; công cụ dừng và nhắc tải tay từ gallery, **không tạo lại để bù**.
