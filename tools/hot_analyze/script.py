@@ -6,6 +6,7 @@ import html
 import os
 import re
 import statistics
+import subprocess
 import unicodedata
 from pathlib import Path
 
@@ -91,6 +92,21 @@ def whisper_available() -> bool:
     return optional_import("faster_whisper") is not None
 
 
+def load_pcm16k(path: str):
+    """Giải mã bằng ffmpeg ra float32 16 kHz mono rồi đưa mảng cho faster-whisper.
+
+    Không để faster-whisper tự giải mã qua PyAV: PyAV 19 bỏ tham số `metadata_errors` mà faster-whisper 1.2.0
+    vẫn truyền, nên cả lượt 14/12 mất hết bản lời ("open() got an unexpected keyword argument")."""
+    np = optional_import("numpy")
+    if np is None:
+        raise RuntimeError("thiếu numpy")
+    p = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-f", "s16le", "-ac", "1",
+                        "-ar", "16000", "-"], capture_output=True, timeout=600)
+    if p.returncode != 0:
+        raise RuntimeError("ffmpeg giải mã lỗi: " + p.stderr.decode("utf-8", "replace")[-200:])
+    return np.frombuffer(p.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+
+
 def transcribe(wav: str) -> list[dict]:
     """faster-whisper small int8 CPU, tiếng Việt, VAD bật, beam 1 (nhẹ cho máy 2 lõi)."""
     fw = optional_import("faster_whisper")
@@ -101,7 +117,7 @@ def transcribe(wav: str) -> list[dict]:
     if name not in _MODEL:
         _MODEL[name] = fw.WhisperModel(name, device="cpu", compute_type="int8",
                                        cpu_threads=int(os.environ.get("HOT_ANALYZE_THREADS", "2")), download_root=root)
-    segs, _ = _MODEL[name].transcribe(wav, language="vi", beam_size=1, vad_filter=True,
+    segs, _ = _MODEL[name].transcribe(load_pcm16k(wav), language="vi", beam_size=1, vad_filter=True,
                                       condition_on_previous_text=False)
     return [{"start": float(s.start), "end": float(s.end), "text": nfc(s.text.strip())} for s in segs if s.text.strip()]
 
