@@ -1,5 +1,5 @@
-# Gói agent CK · 2026-12-13 (28 ngày)
-Đối thủ active: 106 video có r, 22 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
+# Gói agent CK · 2026-12-14 (28 ngày)
+Đối thủ active: 89 video có r, 18 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
 
 ## Việc nên làm
 - chưa có gì đủ ý nghĩa
@@ -17,5 +17,4 @@
 - chờ T3 analytics
 
 ## Thiếu dữ liệu
-- corpus: kênh mình chưa có tiêu đề (corpus-import), chưa loại đề trùng
 - own: chờ T3 analytics
