@@ -4,11 +4,13 @@
     python motion/long/broll_search.py <topic> --pools          # lấy mọi câu query trong _Q của data/long/<topic>/gen_scenes.py
     thêm --src pexels,pixabay  để chỉ chạy một số nguồn
 
+Ứng viên còn được gộp vào output/long/<topic>/broll_cands.json (fetch_broll ghi đè index.json nên không mất).
 Hồ cảnh trong gen_scenes chọn clip theo trường "q", nên clip của cả ba nguồn vào cùng hồ với câu query giống nhau.
 Một nguồn lỗi (hết hạn mức, thiếu key, mạng) chỉ in cảnh báo, các nguồn còn lại vẫn chạy. Không in key.
 Sau đó: gen_scenes -> scripts/fetch_broll.py -> clip_sheet.py, soát và ghi id hỏng vào ban.txt.
 """
 import ast
+import json
 import re
 import sys
 from pathlib import Path
@@ -30,6 +32,19 @@ def pool_queries(topic: str) -> list[str]:
     return list(dict.fromkeys(q for v in qs.values() for q in v))
 
 
+def merge_cands(topic: str) -> int:
+    """Gộp broll/index.json của bài vào broll_cands.json (giữ ứng viên cũ, mục mới ghi đè cùng id)."""
+    base = Path(topic) if Path(topic).is_absolute() else ROOT / "output" / "long" / topic
+    idx_p = base / "broll" / "index.json"
+    if not idx_p.exists():
+        return 0
+    cands_p = base / "broll_cands.json"
+    cands = json.loads(cands_p.read_text(encoding="utf-8")) if cands_p.exists() else {}
+    cands.update(json.loads(idx_p.read_text(encoding="utf-8")))
+    cands_p.write_text(json.dumps(cands, ensure_ascii=False, indent=0), encoding="utf-8")
+    return len(cands)
+
+
 def run(topic: str, queries: list[str], sources=SOURCES) -> dict:
     import importlib
     done = {}
@@ -44,6 +59,7 @@ def run(topic: str, queries: list[str], sources=SOURCES) -> dict:
         except Exception as e:           # noqa: BLE001 - lỗi một nguồn không dừng các nguồn khác
             done[name] = type(e).__name__
             print(f"!! {name}: {type(e).__name__}")
+    merge_cands(topic)
     return done
 
 
