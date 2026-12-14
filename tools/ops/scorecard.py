@@ -12,6 +12,7 @@
   chunks_cache/brief/metrics_<kênh>.json                  hf_brief.collect: views/engagedViews cửa sổ 7 ngày
   output/cl_staging/{long,<kênh>}/uploaded.json           mã plan <-> video_id
   output/cl_staging/ops/predictions.jsonl                 dự đoán tới hạn chấm (chỉ liệt kê)
+  output/cl_staging/<kênh>/plan_*.json, pipelines/<kênh>/queue   nhãn lô của Short (test_cell, không thì lane) cho mục "Short theo lô"
   library/ypp_status.json                                 kênh nào đã vào YPP; kênh CHƯA vào thì in thêm mục "Soát trước YPP"
   output/cl_staging/{long,<kênh>}/plan_*.json + uploaded.json + <kênh>/hidden_*.json   lời + sổ đăng cho mục soát đó
 Lấy bản xuất mới nhất có ngày <= --date, tính riêng từng kênh. Ghi <out>/<date>/scorecard.md (output/ ngoài git).
@@ -45,6 +46,9 @@ SHORT_MIN_VIEWS = 300         # Short ít lượt hiện/lượt xem hơn mức 
 BASE_MIN_VIEWS = 50           # video dưới mức này không tham gia tính mốc của kênh
 BASE_MIN_N = 5                # ít hơn chừng này video thì không có mốc -> UNKNOWN
 RATIO = 0.8
+# Short chấm theo LÔ (PO 14/12, #772 câu 8): không phán đạt/thua từng Short.
+LOT_MIN_N = 5                 # lô ít Short có số hơn mức này: chưa đủ mẫu
+LOT_HIT_VIEWS = 1000          # mốc "Short chạm 1.000 view"
 PERIODS = ("7d", "28d", "90d", "365d", "lifetime")
 
 # Soát trước YPP (07/12/2026). Luật: YouTube Help answer/1311392 -- reused content: "Content that exclusively features
@@ -341,6 +345,56 @@ def weekly(videos: list[dict], hf: dict, plans: dict[str, str], day: date) -> di
             "no_format": sum(r["format"] == UNKNOWN for r in rows)}
 
 
+# ---------------- Short theo lô ----------------
+def lot_label(row: dict | None) -> str:
+    """Nhãn lô của một Short: ô thử nghiệm (`test_cell`) nếu có, không thì làn (`lane`)."""
+    if row is None:
+        return "không còn plan cục bộ"
+    for key, name in (("test_cell", "ô thử"), ("lane", "làn")):
+        if row.get(key):
+            return f"{name} {row[key]}"
+    return f"{UNKNOWN} (plan thiếu nhãn)"
+
+
+def lot_stats(items: list[tuple[str, float | None]]) -> dict:
+    """items = [(mã plan, lượt xem | None)] của một lô -> n, trung vị, % >= LOT_HIT_VIEWS, tốt nhất / kém nhất."""
+    got = sorted(((v, rid) for rid, v in items if v is not None), key=lambda x: (-x[0], x[1]))
+    vals = [v for v, _ in got]
+    return {"n": len(vals), "missing": len(items) - len(vals),
+            "median": statistics.median(vals) if vals else None,
+            "hit_share": (sum(v >= LOT_HIT_VIEWS for v in vals) / len(vals)) if vals else None,
+            "best": got[0] if got else None, "worst": got[-1] if got else None,
+            "enough": len(vals) >= LOT_MIN_N}
+
+
+def short_lots(root: Path, ch: str, videos: list[dict], hf: dict | None) -> dict:
+    """Short đã đăng (sổ output/cl_staging/<kênh>/uploaded.json + pipelines/<kênh>/uploaded.json) gom theo nhãn lô.
+    Số xem: view cửa sổ 7 ngày đầu của hf_brief nếu kênh có file (cùng tuổi, so được giữa các lô); không thì view trọn đời
+    trong bản xuất Studio (tuổi khác nhau, chỉ để tham khảo). Không có số 24 giờ cục bộ. Thiếu số thì không đoán."""
+    rows, entries = {}, []
+    for d in (root / "output" / "cl_staging" / ch, root / "pipelines" / ch):
+        rows.update({**_queue_rows(d), **_plan_rows(d)})
+        entries += _ledger_entries(read_json(d / "uploaded.json"))
+    if hf:
+        metric = "view 7 ngày đầu (hf_brief)"
+        views = {vid: num(m.get("views")) for vid, m in hf.items() if isinstance(m, dict)}
+    elif videos:
+        metric = "view trọn đời tới ngày bản xuất (Studio; tuổi video khác nhau)"
+        views = {v.get("id"): num(v.get("lifetime_views")) for v in videos}
+    else:
+        metric, views = None, {}
+    groups: dict[str, list] = {}
+    seen = set()
+    for rid, vid, _ in entries:
+        if vid in seen:
+            continue
+        seen.add(vid)
+        groups.setdefault(lot_label(rows.get(rid)), []).append((rid, views.get(vid)))
+    lots = [{"label": k, **lot_stats(v)} for k, v in groups.items()]
+    lots.sort(key=lambda x: (not x["enough"], -(x["median"] if x["median"] is not None else -1), x["label"]))
+    return {"metric": metric, "shorts": len(seen), "lots": lots}
+
+
 # ---------------- dự đoán ----------------
 def due_predictions(path: Path, day: date, channels: list[str]) -> list[dict] | None:
     """Dòng predictions.jsonl đã tới ngày chấm (check / check_at <= day). None nếu không có file."""
@@ -526,6 +580,12 @@ def reuse_audit(root: Path, ch: str, day: date) -> dict:
 # ---------------- gộp + in ----------------
 def channel_report(root: Path, ch: str, day: date) -> dict:
     rep = _channel_report(root, ch, day)
+    found = find_export(root, ch, day)
+    hf = read_json(root / "chunks_cache" / "brief" / f"metrics_{ch}.json")
+    lots = short_lots(root, ch, (read_csv(found[1] / "videos.csv") or []) if found else [],
+                      hf if isinstance(hf, dict) else None)
+    if lots["shorts"]:              # kênh chưa có Short nào trong sổ đăng: không in mục
+        rep["lots"] = lots
     in_ypp = ypp_status(root).get(ch)
     if in_ypp is not None:          # kênh chưa khai trạng thái (UNKNOWN): không thêm khoá, bản in nhắc một dòng
         rep["in_ypp"] = bool(in_ypp)
@@ -640,13 +700,12 @@ def _weekly_lines(w: dict, has_hf: bool) -> list[str]:
     if w["no_format"]:
         L += [f"_{w['no_format']} video trong 28 ngày thiếu loại video (format) trong bản xuất: không vào bảng đếm trên, "
               "liệt kê riêng bên dưới với giai đoạn UNKNOWN._", ""]
-    for fmt, label in (("long", "Long"), ("short", "Short"), (UNKNOWN, "Thiếu loại video (format)")):
+    # Short không liệt kê đạt/thua từng bài: chấm theo lô ở mục "Short theo lô" (PO 14/12).
+    for fmt, label in (("long", "Long"), (UNKNOWN, "Thiếu loại video (format)")):
         rows = [r for r in w["rows"] if r["format"] == fmt]
-        if fmt == "short":      # Short rất nhiều: chỉ in bài có giai đoạn thua rõ ràng
-            rows = [r for r in rows if r["stage"] in STAGES[:4]]
         if not rows:
             continue
-        L += [f"**{label}" + (" có giai đoạn thua" if fmt == "short" else "") + "**", "",
+        L += [f"**{label}**", "",
               "| Đăng | Tuổi | Plan | Video | Lượt xem | Hiển thị | CTR % | % xem | Giai đoạn thua | Ghi chú |",
               "|---|---|---|---|---|---|---|---|---|---|"]
         for r in rows:
@@ -656,6 +715,30 @@ def _weekly_lines(w: dict, has_hf: bool) -> list[str]:
                      f"{r['stage']} | {_cell(r['note'])} |")
         L.append("")
     return L
+
+
+def _lot_lines(lots: dict | None) -> list[str]:
+    if lots is None:
+        return []
+    L = ["### Short theo lô", "",
+         f"Short chấm theo lô, không đạt/thua từng bài: trung vị lượt xem + tỉ lệ chạm {LOT_HIT_VIEWS:,} view. "
+         f"Nhãn lô = `test_cell` của plan, không có thì `lane`. Lô dưới {LOT_MIN_N} Short có số: chưa đủ mẫu.", ""]
+    if lots["metric"] is None:
+        return L + [f"_Không có số xem (thiếu `chunks_cache/brief/metrics_<kênh>.json` và bản xuất Studio): UNKNOWN "
+                    f"cho {lots['shorts']} Short trong sổ đăng._", ""]
+    if not lots["lots"]:
+        return L + ["_Sổ đăng Short trống._", ""]
+    L += [f"Số xem dùng: {lots['metric']}; views_24h: UNKNOWN (không có nguồn số 24 giờ cục bộ). "
+          f"{lots['shorts']} Short trong sổ đăng.", "",
+          f"| Lô | n có số | Chưa có số | Trung vị view | % >= {LOT_HIT_VIEWS:,} | Tốt nhất | Kém nhất | Đánh giá |",
+          "|---|---|---|---|---|---|---|---|"]
+    for g in lots["lots"]:
+        best = f"{_cell(g['best'][1])} ({_n(g['best'][0])})" if g["best"] else UNKNOWN
+        worst = f"{_cell(g['worst'][1])} ({_n(g['worst'][0])})" if g["worst"] else UNKNOWN
+        hit = UNKNOWN if g["hit_share"] is None else f"{100 * g['hit_share']:.0f}%"
+        verdict = "đủ mẫu" if g["enough"] else f"chưa đủ mẫu (cần ≥{LOT_MIN_N})"
+        L.append(f"| {_cell(g['label'])} | {g['n']} | {g['missing']} | {_n(g['median'])} | {hit} | {best} | {worst} | {verdict} |")
+    return L + [""]
 
 
 def _audit_lines(r: dict) -> list[str]:
@@ -689,11 +772,11 @@ def render(reports: list[dict], preds: list[dict] | None, day: date) -> str:
     for r in reports:
         L += [f"## {r['channel'].upper()}", ""]
         if r.get("missing"):
-            L += [f"_{r['missing']}_", ""] + _audit_lines(r)
+            L += [f"_{r['missing']}_", ""] + _lot_lines(r.get("lots")) + _audit_lines(r)
             continue
         L += [f"Bản xuất {r['export']} (cũ {r['stale_days']} ngày), {r['videos']} video."
               + (" **Cảnh báo:** bản xuất quá 7 ngày, nên xuất lại trước khi đọc bảng." if r["stale_days"] > 7 else ""), ""]
-        L += _ypp_lines(r["ypp"]) + _weekly_lines(r["weekly"], r["has_hf"]) + _audit_lines(r)
+        L += _ypp_lines(r["ypp"]) + _weekly_lines(r["weekly"], r["has_hf"]) + _lot_lines(r.get("lots")) + _audit_lines(r)
     L += ["## Dự đoán tới hạn chấm", ""]
     if preds is None:
         L += ["_Chưa có `output/cl_staging/ops/predictions.jsonl`._"]
