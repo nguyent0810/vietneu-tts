@@ -199,6 +199,8 @@ Script làm đủ mục 8: khoá một bản chạy (`flock`), `git pull --ff-on
 `PATH=$HOME/hot/venv/bin:$PATH` (deno nằm trong venv) và `HOT_ANALYZE_WHISPER_DIR=$HOME/.cache/hot_analyze/whisper`, rồi
 rsync CHỈ `~/hot_out/<ngày>/` (`*.json`, `*.md`) sang hộp thư. Log: `~/hot_out/logs/<ngày>.log`.
 Script đọc file cấu hình theo dòng `KEY=VALUE` (không `source`, nên file không chạy được lệnh).
+Nếu `~/hot_out/<ngày>/summary.json` đã có `ok` / `partial` / `blocked_by_bot` (git pull hỏng nên vẫn là ngày cũ, hoặc chạy
+lại sau khi đẩy hỏng) thì KHÔNG phân tích lại (lượt lại sẽ chọn 0 video và ghi đè thành `no_input`), chỉ đẩy lại.
 
 Mã thoát: mã của `hot_analyze` (0 / 1 / 3); bị chặn bot (3) thì để lại `~/hot_out/logs/<ngày>.blocked_by_bot` và vẫn
 đẩy `status.json` để bản tin ghi "bị chặn". Phân tích 0 mà đẩy hỏng: 4. Không có intel JSON hoặc thiếu venv: 5.

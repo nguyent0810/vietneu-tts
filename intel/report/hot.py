@@ -10,8 +10,10 @@ Bảng số ở bản tin do code tính (trung vị từ `videos[].flat`) và ch
 """
 from __future__ import annotations
 
+import errno
 import json
 import math
+import os
 import re
 import stat
 from datetime import date, timedelta
@@ -22,6 +24,7 @@ SCHEMA_VERSIONS = frozenset({1})
 MAX_BYTES = 2 * 1024 * 1024
 MAX_AGE_DAYS = 3
 MAX_VIDEOS = 200
+MAX_ABS = 1e9                      # số đo thật (LUFS, chữ/phút, ký tự...) không bao giờ gần mức này
 ENV_INBOX = "INTEL_HOT_INBOX"
 USABLE = frozenset({"ok", "partial"})
 STATUSES = frozenset({"ok", "partial", "blocked_by_bot", "no_input", "skipped_cooldown", "error"})
@@ -72,10 +75,14 @@ def strip_foreign_urls(text: str) -> str:
 
 
 def _num(value) -> float | None:
+    """Số hữu hạn, |x| <= MAX_ABS. Số nguyên JSON khổng lồ (10**400) không ném OverflowError mà thành None."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    value = float(value)
-    return value if math.isfinite(value) else None
+    try:
+        value = float(value)
+    except OverflowError:
+        return None
+    return value if math.isfinite(value) and abs(value) <= MAX_ABS else None
 
 
 def _count(value) -> int:
@@ -87,16 +94,27 @@ def _reject_constant(name: str):
 
 
 def _read(path: Path) -> dict:
+    """Mở bằng O_NOFOLLOW rồi fstat trên CHÍNH fd đó (không TOCTOU giữa kiểm và đọc); mọi OSError -> HotError."""
     try:
-        info = path.lstat()
+        if path.is_symlink():
+            raise HotError("không phải file thường")
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0))
+    except HotError:
+        raise
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise HotError("không phải file thường") from None
+        raise HotError("không đọc được") from None
+    try:
+        with os.fdopen(fd, "rb") as handle:
+            info = os.fstat(handle.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                raise HotError("không phải file thường")
+            if info.st_size > MAX_BYTES:
+                raise HotError(f"quá lớn ({info.st_size} byte > {MAX_BYTES})")
+            blob = handle.read(MAX_BYTES + 1)
     except OSError:
         raise HotError("không đọc được") from None
-    if not stat.S_ISREG(info.st_mode):
-        raise HotError("không phải file thường")
-    if info.st_size > MAX_BYTES:
-        raise HotError(f"quá lớn ({info.st_size} byte > {MAX_BYTES})")
-    with open(path, "rb") as handle:
-        blob = handle.read(MAX_BYTES + 1)
     if len(blob) > MAX_BYTES:
         raise HotError("quá lớn")
     try:
@@ -113,16 +131,18 @@ def _read(path: Path) -> dict:
 def parse(data: dict, day_name: str) -> dict:
     """Kiểm + rút gọn summary.json -> {"date", "status", "videos": [{video_id, kenh, format, flat}], "ours": {kênh: [hàng]}}."""
     version = data.get("schema_version")
-    if isinstance(version, bool) or version not in SCHEMA_VERSIONS:
+    if type(version) is not int or version not in SCHEMA_VERSIONS:      # bool, 1.0, "1" đều bị từ chối
         raise HotError("schema_version không hỗ trợ")
     if data.get("date") != day_name:
         raise HotError("ngày trong file không khớp thư mục")
     status = data.get("status")
-    if status not in STATUSES:
+    if not isinstance(status, str) or status not in STATUSES:
         raise HotError("status lạ")
     videos, seen = [], set()
-    raw_videos = data.get("videos") or []
-    if not isinstance(raw_videos, list):
+    raw_videos = data.get("videos")
+    if raw_videos is None:
+        raw_videos = []
+    if not isinstance(raw_videos, list):                               # {}, "", 0, false: sai kiểu, không coi là rỗng
         raise HotError("videos không phải danh sách")
     for item in raw_videos[:MAX_VIDEOS]:
         if not isinstance(item, dict):
@@ -179,6 +199,8 @@ def load(inbox: Path, day: date, max_age: int = MAX_AGE_DAYS) -> dict:
             result = parse(_read(path), name)
         except HotError as exc:
             return {"ok": False, "reason": f"file {name} hỏng ({exc})"}
+        except Exception as exc:  # noqa: BLE001 — đầu vào không tin cậy: lỗi lạ cũng chỉ thành một dòng lý do
+            return {"ok": False, "reason": f"file {name} hỏng ({type(exc).__name__})"}
         if result["status"] not in USABLE:
             return {"ok": False, "reason": f"{result['status']} (ngày {name})"}
         return {"ok": True, **result}
@@ -188,7 +210,7 @@ def load(inbox: Path, day: date, max_age: int = MAX_AGE_DAYS) -> dict:
 # ---------------------------------------------------------------- bảng tất định
 
 def fmt(value: float | None, style: str) -> str:
-    if value is None:
+    if value is None or not math.isfinite(value) or abs(value) > MAX_ABS:
         return "—"
     if style == "%":
         text = f"{value * 100:.0f}%"
@@ -223,7 +245,9 @@ def channel_table(hot: dict, kenh: str) -> tuple[int, list[str]]:
         lines.append("| Kiểu móc mở đầu (số video) | " + " | ".join(cells) + " |")
     rows = hot["ours"].get(kenh) or []
     if rows:
-        lines += ["", "Mình vs đối thủ (Short; đối thủ gộp 14 ngày; chênh = mình − đối thủ):", "",
+        if lines:
+            lines.append("")
+        lines += ["Mình vs đối thủ (Short; đối thủ gộp 14 ngày; chênh = mình − đối thủ):", "",
                   "| chỉ số | mình (trung vị, n) | đối thủ (trung vị, n) | chênh | ghi chú |", "|---|---|---|---|---|"]
         for row in rows:
             style, note = OURS_ROWS[row["metric"]]

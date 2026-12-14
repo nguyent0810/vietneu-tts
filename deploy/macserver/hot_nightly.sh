@@ -5,7 +5,7 @@
 #
 # 1. git pull --ff-only (hỏng thì chạy với bản đang có);
 # 2. chọn file intel MỚI NHẤT docs/intel/daily/YYYY/MM/YYYY-MM-DD.json (03:00 thường chưa có file hôm nay);
-# 3. python -m tools.hot_analyze run --date <ngày đó> --intel-json <file> --out ~/hot_out;
+# 3. (ngày đó chưa có summary.json ok/partial/blocked_by_bot) python -m tools.hot_analyze run --date <ngày đó> --intel-json <file> --out ~/hot_out;
 # 4. rsync CHỈ ~/hot_out/<ngày>/ (*.json, *.md) sang hộp thư máy research (phía kia khoá bằng `rrsync -wo <hộp thư>`,
 #    nên đích là đường dẫn TƯƠNG ĐỐI trong hộp thư). Máy đích lấy từ HOT_INBOX_HOST trong ~/.config/hot/env.
 #
@@ -85,9 +85,20 @@ main() {
   fi
   echo "intel: ${intel#"$repo"/}"
 
-  local rc=0
-  (cd "$repo" && PATH="$venv/bin:$PATH" HOT_ANALYZE_WHISPER_DIR="${HOT_ANALYZE_WHISPER_DIR:-$HOME/.cache/hot_analyze/whisper}" \
-    "$venv/bin/python" -m tools.hot_analyze run --date "$day" --intel-json "$intel" --out "$out") || rc=$?
+  local rc=0 done_status=""
+  # Ngày này đã có kết quả xong (git pull hỏng, PR intel bị giữ, hay chạy lại sau lỗi rsync): KHÔNG chạy lại, vì lượt
+  # sau chọn 0 video (đã phân tích) và sẽ ghi đè summary.json tốt thành no_input. Chỉ đẩy lại.
+  if [ -f "$out/$day/summary.json" ]; then
+    done_status="$(grep -Eo '"status": *"(ok|partial|blocked_by_bot)"' "$out/$day/summary.json" | head -n 1 \
+      | sed -E 's/.*"([a-z_]+)"$/\1/')"
+  fi
+  if [ -n "$done_status" ]; then
+    echo "ngày $day đã có summary.json ($done_status); bỏ qua phân tích, chỉ đẩy lại"
+    [ "$done_status" = "blocked_by_bot" ] && rc=3
+  else
+    (cd "$repo" && PATH="$venv/bin:$PATH" HOT_ANALYZE_WHISPER_DIR="${HOT_ANALYZE_WHISPER_DIR:-$HOME/.cache/hot_analyze/whisper}" \
+      "$venv/bin/python" -m tools.hot_analyze run --date "$day" --intel-json "$intel" --out "$out") || rc=$?
+  fi
   echo "hot_analyze rc=$rc"
   if [ "$rc" -eq 3 ]; then
     echo "BỊ CHẶN BOT ngày $day — báo Lead; hai đêm sau công cụ tự nghỉ" | tee "$logs/$day.blocked_by_bot"

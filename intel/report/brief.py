@@ -345,7 +345,9 @@ def hot_section(kenh: str, name: str, hot_data: dict | None, cfg: dict, ready: b
     count, table = hotmod.channel_table(hot_data, kenh)
     if not table:
         return ["", f"Đêm qua không có phân tích video hot: không đo video nào của kênh này (ngày {hot_data['date']})."]
-    lines = ["", f"### Đối thủ hot làm gì (đo trên {count} video, ngày {hot_data['date']})",
+    title = (f"đo trên {count} video, ngày {hot_data['date']}" if count else
+             f"đêm {hot_data['date']} không đo video nào của kênh này; chỉ có bảng so 14 ngày")
+    lines = ["", f"### Đối thủ hot làm gì ({title})",
              "_Số do máy đo và chép nguyên (heuristic, n nhỏ: đọc như tín hiệu, không phải kết luận)._", "", *table]
     if not (ready and count):
         return lines
@@ -362,6 +364,8 @@ def hot_section(kenh: str, name: str, hot_data: dict | None, cfg: dict, ready: b
         if kept:
             lines += ["", f"Điều có thể học (mô hình {model} viết từ bảng trên):", *[f"- {idea}" for idea in kept]]
         if len(kept) < len(ideas):
+            if not kept:
+                lines.append("")          # dòng trống ngăn bảng markdown phía trên với dòng ghi chú
             lines.append(f"_Máy bỏ {len(ideas) - len(kept)} dòng của mô hình vì có số/link không có trong bảng hoặc từ cấm._")
         break
     return lines

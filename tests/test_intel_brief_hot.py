@@ -257,6 +257,100 @@ def test_pr_never_copies_hot_inbox(home):
     assert pr.safe_path("docs/intel/brief/2026-12-14.md") and pr.safe_path("docs/intel/daily/2026/12/2026-12-14.json")
 
 
+def _raw_summary(video_flat: str, extra: str = "") -> bytes:
+    return ('{"schema_version": 1, "date": "2026-12-13", "status": "ok", "videos": [{"video_id": "AAAAAAAAAAA", '
+            f'"kenh": "fs", "format": "short", "flat": {video_flat}}}]{extra}}}').encode()
+
+
+def test_huge_json_integers_and_floats_never_raise_or_print_inf(home):
+    big_int = "1" + "0" * 400                                              # số nguyên JSON 401 chữ số
+    raw = _raw_summary('{"wpm": %s, "lufs": 1e308, "title_chars": 1e300, "text_frame_share": 1e308}' % big_int,
+                       ', "compare": {"ours_vs_competitors": {"fs": [{"metric": "Vào tiếng (s)", "ours_median": 1e308, '
+                       f'"ours_n": {big_int}, "comp_median": -1e308, "comp_n": 2}}]}}}}')
+    put(home, None, raw=raw)
+    result = hot.load(home / "inbox" / "hot", DAY)
+    assert result["ok"]
+    f = result["videos"][0]["flat"]
+    assert f["wpm"] is None and f["lufs"] is None and f["title_chars"] is None and f["text_frame_share"] is None
+    row = result["ours"]["fs"][0]
+    assert row["ours"] is None and row["comp"] is None and row["ours_n"] == 0
+    _, table = hot.channel_table(result, "fs")
+    text = "\n".join(table)
+    assert "inf" not in text and "0" * 20 not in text
+    assert hot.fmt(float("inf"), "%") == "—" and hot.fmt(1e308, "0") == "—" and hot.fmt(float("nan"), "0.0") == "—"
+    assert brief.run_safe(DAY, env_for(home), log=lambda t: None)
+
+
+@pytest.mark.parametrize("videos", ["{}", "false", '""', "0", '{"a": 1}'])
+def test_falsy_or_wrong_typed_videos_are_rejected(home, videos):
+    put(home, None, raw=('{"schema_version": 1, "date": "2026-12-13", "status": "ok", "videos": %s}' % videos).encode())
+    result = hot.load(home / "inbox" / "hot", DAY)
+    assert not result["ok"] and "videos không phải danh sách" in result["reason"]
+
+
+@pytest.mark.parametrize("version", ["1.0", '"1"', "true"])
+def test_schema_version_must_be_int(home, version):
+    put(home, None, raw=('{"schema_version": %s, "date": "2026-12-13", "status": "ok", "videos": []}' % version).encode())
+    assert "schema_version không hỗ trợ" in hot.load(home / "inbox" / "hot", DAY)["reason"]
+
+
+def test_symlinked_day_directory_is_refused(home, tmp_path):
+    real = tmp_path / "elsewhere"
+    real.mkdir()
+    (real / "summary.json").write_text(json.dumps(summary()), encoding="utf-8")
+    inbox = home / "inbox" / "hot"
+    inbox.mkdir(parents=True)
+    os.symlink(real, inbox / HOT_DAY)
+    result = hot.load(inbox, DAY)
+    assert not result["ok"] and "symlink" in result["reason"]
+
+
+@pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0, reason="root đọc được file chmod 000")
+def test_unreadable_file_gives_reason_not_exception(home):
+    path = put(home, summary())
+    path.chmod(0)
+    try:
+        result = hot.load(home / "inbox" / "hot", DAY)
+        assert not result["ok"] and "không đọc được" in result["reason"]
+        assert brief.run_safe(DAY, env_for(home), log=lambda t: None)
+        assert "không đọc được" in section(read(home), "FS", "BUD")
+    finally:
+        path.chmod(0o644)
+
+
+def test_pr_blocks_raw_summary_md():
+    assert not pr.safe_path("docs/intel/daily/2026/12/summary.md")
+    assert not pr.safe_path("docs/intel/summary.md")
+
+
+def test_all_learn_lines_dropped_keeps_table_separated(home, ai):
+    put(home, summary())
+    ai.answers[BIG] = lambda p: (json.dumps({"hoc": ["Đối thủ nói 999 chữ mỗi phút."]}, ensure_ascii=False)
+                                 if "Số đo video" in p else good_answer(p))
+    brief.run(DAY, env_for(home, ai), log=lambda t: None)
+    fs = section(read(home), "FS", "BUD")
+    assert "999" not in fs and "Điều có thể học" not in fs
+    lines = fs.splitlines()
+    note = next(i for i, line in enumerate(lines) if line.startswith("_Máy bỏ 1 dòng của mô hình vì có số/link"))
+    assert lines[note - 1] == "" and lines[note - 2].startswith("|")       # bảng markdown không bị dính dòng ghi chú
+
+
+def test_channel_without_videos_but_with_ours_rows(home, ai):
+    data = summary()
+    data["videos"] = [v for v in data["videos"] if v["kenh"] != "fs"]
+    put(home, data)
+    ai.answers[BIG] = good_answer
+    brief.run(DAY, env_for(home, ai), log=lambda t: None)
+    fs = section(read(home), "FS", "BUD")
+    assert "### Đối thủ hot làm gì (đêm 2026-12-13 không đo video nào của kênh này; chỉ có bảng so 14 ngày)" in fs
+    assert "đo trên 0 video" not in fs and "\n\n\n" not in fs
+    assert "| Vào tiếng (s) | 1,10 (n=5) | 0,60 (n=2) | 0,50 | — |" in fs
+    learn = [b for _, _, b in ai.requests if "Số đo video đối thủ" in b["messages"][1]["content"]]
+    assert all("Kênh: FS" not in b["messages"][1]["content"] for b in learn)   # 0 video: không hỏi mô hình cho FS
+    count, table = hot.channel_table(hot.parse(json.loads(json.dumps(data)), HOT_DAY), "fs")
+    assert count == 0 and table[0].startswith("Mình vs đối thủ")
+
+
 def test_contract_with_real_hot_analyze_output(tmp_path, monkeypatch):
     """summary.json do tools/hot_analyze thật ghi (Fetcher giả, không mạng) phải đọc được; nhãn/khoá phải khớp compare.py."""
     from test_hot_analyze_run import FakeFetcher, write_intel

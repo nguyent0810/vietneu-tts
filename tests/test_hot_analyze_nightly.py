@@ -136,6 +136,34 @@ def test_nightly_single_instance(box):
     assert "đang có bản khác chạy" in (out / "logs" / "lock.log").read_text()
 
 
+def test_nightly_without_venv_exits_5(box):
+    shutil.rmtree(box["venv"])
+    assert run(box).returncode == 5
+    assert "thiếu venv" in (box["out"] / "logs" / "2026-12-13.log").read_text()
+    assert "rsync" not in (box["calls"].read_text() if box["calls"].exists() else "")
+
+
+@pytest.mark.parametrize("status,code", [("ok", 0), ("partial", 0), ("blocked_by_bot", 3)])
+def test_nightly_rerun_does_not_overwrite_finished_day(box, status, code):
+    day = box["out"] / "2026-12-13"
+    day.mkdir(parents=True)
+    good = '{\n "schema_version": 1,\n "date": "2026-12-13",\n "status": "%s",\n "videos": []\n}' % status
+    (day / "summary.json").write_text(good, encoding="utf-8")
+    proc = run(box)
+    assert proc.returncode == code
+    calls = box["calls"].read_text()
+    assert "tools.hot_analyze" not in calls and "rsync" in calls          # chỉ đẩy lại, không chạy lại phân tích
+    assert (day / "summary.json").read_text() == good
+
+
+def test_nightly_reruns_day_that_was_not_finished(box):
+    day = box["out"] / "2026-12-13"
+    day.mkdir(parents=True)
+    (day / "summary.json").write_text('{"status": "no_input"}', encoding="utf-8")
+    assert run(box).returncode == 0
+    assert "tools.hot_analyze run --date 2026-12-13" in box["calls"].read_text()
+
+
 def test_nightly_without_intel_json_exits_5(box):
     shutil.rmtree(box["home"] / "vietneu-tts" / "docs")
     assert run(box).returncode == 5
