@@ -4,7 +4,7 @@ HFS.device("count_ring", {
   css: `.cr-lab{position:absolute;left:100px;right:110px;top:320px;font-size:64px;font-weight:900;line-height:1.15}
         .cr-svg{position:absolute;left:190px;top:470px}
         .cr-num{position:absolute;left:0;right:0;top:760px;text-align:center;font-family:var(--font-display);font-weight:900;font-size:230px;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
-        .cr-suf{position:absolute;left:0;right:0;top:1010px;text-align:center;font-size:58px;font-weight:900}
+        .cr-suf{position:absolute;left:0;right:0;top:1040px;text-align:center;font-size:58px;font-weight:900}
         .cr-note{position:absolute;left:100px;right:110px;top:1260px;font-size:44px;font-weight:700;color:var(--soft-text,#6B6156);text-align:center}`,
   cssW: `.cr-lab{position:absolute;left:960px;right:150px;top:250px;font-size:62px;font-weight:900;line-height:1.15}
         .cr-svg{position:absolute;left:240px;top:130px;width:620px;height:620px}
