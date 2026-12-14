@@ -26,6 +26,7 @@ VTT = "WEBVTT\n\n00:00:00.400 --> 00:00:03.000\nBạn có biết vì sao không?
 def _work_in_tmp(tmp_path, monkeypatch):
     """Không bao giờ dọn/ghi ~/.cache/hot_analyze/work thật trong test."""
     monkeypatch.setattr(RUN, "DEFAULT_WORK", tmp_path / "default_work")
+    monkeypatch.setattr(RUN, "real_today", lambda: DAY)   # ngày thật cố định: nghỉ không phụ thuộc đồng hồ máy chạy test
 
 
 class FakeFetcher:
@@ -107,11 +108,11 @@ def test_bot_block_on_probe_stops_and_cools_down(tmp_path):
     assert "BỊ CHẶN" in (out / "2026-12-14" / "summary.md").read_text()
     for d in (date(2026, 12, 15), date(2026, 12, 16)):
         f2 = FakeFetcher(tmp_path)
-        st = RUN.run(d, write_intel(tmp_path), out, fetcher=f2, versions={}, repo_root=tmp_path)
+        st = RUN.run(d, write_intel(tmp_path), out, fetcher=f2, versions={}, repo_root=tmp_path, today=d)
         assert st["status"] == "skipped_cooldown" and f2.requests == 0
     f3 = FakeFetcher(tmp_path)
     st = RUN.run(date(2026, 12, 17), write_intel(tmp_path), out, fetcher=f3, versions={}, repo_root=tmp_path,
-                 media_mode="never")
+                 media_mode="never", today=date(2026, 12, 17))
     assert st["status"] == "ok" and f3.probes
 
 
@@ -132,6 +133,15 @@ def test_no_input_and_dry_run(tmp_path):
     assert f.requests == 0 and st["candidates"]["fs"] == 3
     plan = json.loads((out / "2026-12-14" / "plan.json").read_text())
     assert plan["candidates"]["fs"][0]["video_id"] == "fsShort0001"
+
+
+def test_bad_ytdlp_config_is_error_not_no_input(tmp_path):
+    """HOT_ANALYZE_YTDLP trỏ sai -> rc 127 -> status error (mã thoát 1), không phải no_input."""
+    from tools.hot_analyze.fetch import Fetcher
+    f = Fetcher(tmp_path / "w", sleep_range=(0, 0), probe_sleep=(0, 0), cmd=[str(tmp_path / "nonexistent" / "yt-dlp")])
+    st = RUN.run(DAY, write_intel(tmp_path), tmp_path / "out", fetcher=f, versions={}, repo_root=tmp_path,
+                 work=tmp_path / "w")
+    assert st["status"] == "error" and "yt-dlp" in st["errors"][0] and st["status"] != "no_input"
 
 
 def test_missing_ytdlp_is_error_not_crash(tmp_path):
@@ -163,7 +173,7 @@ def test_cleanup_runs_on_cooldown_and_no_input(tmp_path):
     assert st["status"] == "skipped_cooldown" and f.requests == 0 and not p.exists() and st["media_deleted_old"] == 1
     p = _old_media(work)
     st = RUN.run(date(2026, 12, 20), tmp_path / "missing.json", out, fetcher=f, versions={}, repo_root=tmp_path,
-                 work=work)
+                 work=work, today=date(2026, 12, 20))
     assert st["status"] == "no_input" and not p.exists()
 
 
@@ -175,6 +185,28 @@ def test_rerun_same_day_after_block_is_cooldown(tmp_path):
     f2 = FakeFetcher(tmp_path)
     st = RUN.run(DAY, write_intel(tmp_path), out, fetcher=f2, versions={}, repo_root=tmp_path, work=tmp_path / "w")
     assert st["status"] == "skipped_cooldown" and f2.requests == 0
+
+
+def test_earlier_date_cannot_bypass_cooldown(tmp_path):
+    """Bị chặn đêm 14 (ngày thật). Đêm 15 cron chạy intel lùi --date 13: vẫn phải nghỉ theo ngày THẬT."""
+    out = tmp_path / "out"
+    st = RUN.run(DAY, write_intel(tmp_path), out, fetcher=FakeFetcher(tmp_path, block_probe_at=1), versions={},
+                 repo_root=tmp_path, work=tmp_path / "w", today=DAY)
+    assert st["status"] == "blocked_by_bot"
+    for real in (date(2026, 12, 15), date(2026, 12, 16)):
+        f2 = FakeFetcher(tmp_path)
+        st = RUN.run(date(2026, 12, 13), write_intel(tmp_path), out, fetcher=f2, versions={}, repo_root=tmp_path,
+                     work=tmp_path / "w", today=real)
+        assert st["status"] == "skipped_cooldown" and f2.requests == 0 and st["cooldown_until"] == "2026-12-16"
+
+
+def test_block_with_earlier_date_records_real_day(tmp_path):
+    """Bị chặn khi chạy --date lùi: last_blocked = ngày thật, không rút ngắn nghỉ."""
+    out = tmp_path / "out"
+    st = RUN.run(date(2026, 12, 12), write_intel(tmp_path), out, fetcher=FakeFetcher(tmp_path, block_probe_at=1),
+                 versions={}, repo_root=tmp_path, work=tmp_path / "w", today=DAY)
+    assert st["status"] == "blocked_by_bot" and st["cooldown_until"] == "2026-12-16"
+    assert json.loads((out / "state.json").read_text())["last_blocked"] == "2026-12-14"
 
 
 def test_cli_error_exit_code_nonzero(tmp_path, monkeypatch):

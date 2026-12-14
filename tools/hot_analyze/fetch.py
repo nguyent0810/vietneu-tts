@@ -113,6 +113,8 @@ class Fetcher:
             raise RuntimeError("không có yt-dlp (cài vào venv hoặc đặt HOT_ANALYZE_YTDLP)")
         self.requests += 1
         rc, so, se = run_cmd(self.cmd + BASE_OPTS + args, timeout=timeout)
+        if rc in (126, 127):   # HOT_ANALYZE_YTDLP sai / không chạy được -> lỗi cấu hình, không phải 'không có đầu vào'
+            raise RuntimeError(f"yt-dlp không chạy được (rc={rc}): {sanitize(se)}")
         blocked = detect_block(se) or (detect_block(so) if rc != 0 else None)
         if blocked:
             raise BotBlocked(stage, blocked)

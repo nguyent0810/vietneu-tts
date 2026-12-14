@@ -112,8 +112,9 @@ def cooldown_until(state: dict) -> date | None:
 
 
 def in_cooldown(state: dict, today: date) -> bool:
+    """`today` phải là ngày THẬT (giờ VN), không phải --date: lùi --date không được lách nghỉ. Không chặn dưới."""
     until = cooldown_until(state)
-    return until is not None and date.fromisoformat(state["last_blocked"]) <= today <= until
+    return until is not None and today <= until
 
 
 def classify(info: dict | None) -> tuple[str | None, str | None]:

@@ -109,8 +109,8 @@ def quartiles(xs) -> tuple[float, float] | None:
     return q[0], q[2]
 
 
-def sanitize(line: str) -> str:
-    """Bỏ URL, IPv4/IPv6 (cả dạng rút gọn ::), email, đường dẫn tuyệt đối khỏi thông điệp lỗi trước khi ghi ra JSON."""
+def redact_pii(line: str) -> str:
+    """Thay URL, email, IPv4/IPv6 (cả dạng rút gọn ::) bằng <url>/<email>/<ip>. Không cắt độ dài."""
     line = str(line)
     line = re.sub(r"https?://\S+", "<url>", line)
     line = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", "<email>", line)
@@ -118,6 +118,12 @@ def sanitize(line: str) -> str:
     h = r"[0-9A-Fa-f]{1,4}"
     line = re.sub(rf"(?<![\w:])(?:{h}:){{7}}{h}(?![\w:])", "<ip>", line)                        # IPv6 đủ 8 nhóm
     line = re.sub(rf"(?<![\w:])(?:{h}(?::{h})*)?::(?:{h}(?::{h})*)?(?![\w:])", "<ip>", line)   # IPv6 rút gọn ::
+    return line
+
+
+def sanitize(line: str) -> str:
+    """Bỏ URL, IPv4/IPv6 (cả dạng rút gọn ::), email, đường dẫn tuyệt đối khỏi thông điệp lỗi trước khi ghi ra JSON."""
+    line = redact_pii(line)
     line = re.sub(r"(?:/Users|/home|/private|/tmp|/var|/root|[A-Za-z]:\\Users)[^\s'\"]*", "<path>", line)
     return line.strip()[:200]
 
@@ -129,7 +135,7 @@ class QuoteBudget:
         self.left = total
 
     def take(self, text: str | None, cap: int) -> str | None:
-        text = re.sub(r"\s+", " ", text or "").strip()
+        text = re.sub(r"\s+", " ", redact_pii(text or "")).strip()   # trích dẫn đối thủ hay có email/URL liên hệ
         if not text:
             return None
         n = min(cap, self.left)

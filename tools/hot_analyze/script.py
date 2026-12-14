@@ -2,6 +2,7 @@
 kiểu móc mở đầu, lời hứa, kêu gọi, liệt kê, lặp. Trích nguyên văn tối đa theo QuoteBudget (tổng <= 300 ký tự/video)."""
 from __future__ import annotations
 
+import html
 import os
 import re
 import statistics
@@ -61,11 +62,11 @@ def parse_vtt(text: str) -> tuple[list[dict], bool]:
                 words = []
                 head, *rest = re.split(r"(<\d{1,2}:\d{2}:\d{2}\.\d{3}>|<\d{2}:\d{2}\.\d{3}>)", ln)
                 t = c["start"]
-                for w in _ANY_TAG.sub("", head).split():
+                for w in html.unescape(_ANY_TAG.sub("", head)).split():
                     words.append((t, w))
                 for i in range(0, len(rest) - 1, 2):
                     t = ts_to_s(rest[i].strip("<>"))
-                    for w in _ANY_TAG.sub("", rest[i + 1]).split():
+                    for w in html.unescape(_ANY_TAG.sub("", rest[i + 1])).split():
                         words.append((t, w))
                 if words:
                     segs.append({"start": words[0][0], "end": c["end"], "text": " ".join(w for _, w in words),
@@ -73,7 +74,7 @@ def parse_vtt(text: str) -> tuple[list[dict], bool]:
     else:
         last = None
         for c in cues:
-            txt = " ".join(_ANY_TAG.sub("", ln).strip() for ln in c["lines"]).strip()
+            txt = " ".join(html.unescape(_ANY_TAG.sub("", ln)).strip() for ln in c["lines"]).strip()
             txt = re.sub(r"\s+", " ", txt)
             if not txt or txt == last:
                 continue

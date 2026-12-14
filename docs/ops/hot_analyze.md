@@ -19,6 +19,7 @@ Thiếu số thì để `null`, kèm lý do trong `null_reasons`. Không bao gi�
   ghi `status.json` = `blocked_by_bot` kèm bước và dòng lỗi (đã xoá IP/URL), lệnh thoát với mã 3.
 - **Nghỉ sau khi bị chặn:** sổ `state.json` ghi `last_blocked`. Bị chặn đêm D thì mọi lần chạy lại trong ngày D, đêm D+1
   và D+2 đều tự thoát ngay với `skipped_cooldown`, không gửi yêu cầu nào. Đêm D+3 chạy lại. `--ignore-cooldown` chỉ dùng khi PO cho phép.
+  D là ngày THẬT theo giờ VN (đồng hồ máy), không phải `--date`: chạy intel lùi ngày không lách được thời gian nghỉ.
 - "Sign in to confirm your age" (video giới hạn tuổi) không phải chặn bot: chỉ bỏ video đó.
 - Media (video, tiếng, thumbnail, phụ đề, info JSON) nằm trong thư mục làm việc riêng (`--work`, mặc định
   `~/.cache/hot_analyze/work`), **không** nằm trong `--out`. Đầu mỗi lượt (kể cả lượt nghỉ, không đầu vào), file nào cũ hơn 48 giờ bị xoá

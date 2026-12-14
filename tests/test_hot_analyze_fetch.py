@@ -54,7 +54,41 @@ def test_base_opts_no_cookies_no_proxy_small_retries():
     assert "--ignore-config" in o and "--no-cookies" in o and "--no-cookies-from-browser" in o
     assert o[o.index("--proxy") + 1] == ""
     assert int(o[o.index("--retries") + 1]) <= 2
-    assert not any(x.startswith("--cookies") and x != "--cookies-from-browser" for x in o if x.startswith("--cookies"))
+    assert not any(x.startswith("--cookies") for x in o)          # không --cookies / --cookies-from-browser nào
+    assert o.count("--proxy") == 1                                   # chỉ một --proxy, giá trị rỗng = tắt proxy
+
+
+def test_base_opts_check_catches_cookie_flags():
+    """Phép kiểm trên phải bắt được cờ cookie bị thêm nhầm (kể cả --cookies-from-browser)."""
+    for bad in ("--cookies-from-browser", "--cookies"):
+        o = F.BASE_OPTS + [bad, "chrome"]
+        assert any(x.startswith("--cookies") for x in o)
+
+
+def test_run_passes_no_cookie_or_proxy_args(tmp_path, monkeypatch):
+    """Lệnh yt-dlp thật sự gọi ra không có cookie/proxy nào ngoài BASE_OPTS."""
+    seen = []
+    monkeypatch.setattr(F, "run_cmd", lambda cmd, timeout=600: (seen.append(cmd), (0, "{}", ""))[1])
+    f = F.Fetcher(tmp_path, sleep_range=(0, 0), probe_sleep=(0, 0), cmd=["yt-dlp"])
+    f._run("metadata", ["--dump-json", "x"], 10)
+    cmd = seen[0]
+    assert not any(x.startswith("--cookies") for x in cmd)
+    assert cmd.count("--proxy") == 1 and cmd[cmd.index("--proxy") + 1] == ""
+
+
+@pytest.mark.parametrize("rc", [126, 127])
+def test_bad_ytdlp_binary_raises(tmp_path, monkeypatch, rc):
+    monkeypatch.setattr(F, "run_cmd", lambda cmd, timeout=600: (rc, "", "không tìm thấy /home/u/bin/yt-dlp"))
+    f = F.Fetcher(tmp_path, sleep_range=(0, 0), probe_sleep=(0, 0), cmd=["/home/u/bin/yt-dlp"])
+    with pytest.raises(RuntimeError, match="yt-dlp không chạy được") as ei:
+        f._run("metadata", ["x"], 10)
+    assert "/home/u" not in str(ei.value)
+
+
+def test_nonexistent_ytdlp_path_raises(tmp_path):
+    f = F.Fetcher(tmp_path, sleep_range=(0, 0), probe_sleep=(0, 0), cmd=["/nonexistent/yt-dlp"])
+    with pytest.raises(RuntimeError):
+        f.probe("abcdefghijk")
 
 
 @pytest.mark.parametrize("raw,leak", [("from 2001:db8::1 now", "2001:db8"), ("via 2607:f8b0:4005:80b::200e.", "f8b0"),

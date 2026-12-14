@@ -263,3 +263,19 @@ def test_edit_keeps_cut_metrics_when_frames_unreadable(syn_video, tmp_path, monk
 @needs_ffmpeg
 def test_edit_unknown_window_uses_ffprobe_duration(syn_video, tmp_path):
     assert E.analyze(str(syn_video), None, work=tmp_path)["values"]["cuts"] == 2
+
+
+@pytest.mark.parametrize("dur,rot,exp_dur,exp_wh", [
+    ("N/A", "-90.0", None, (1080, 1920)),
+    ("12.5", None, 12.5, (1920, 1080)),
+    (None, "abc", None, (1920, 1080)),
+    ("nan", "90", None, (1080, 1920)),
+])
+def test_probe_tolerates_bad_duration_and_rotation(monkeypatch, dur, rot, exp_dur, exp_wh):
+    """ffprobe WebM/MKV hay trả duration "N/A", rotation "-90.0" -> không được crash cả video."""
+    import json as _json
+    st = {"width": 1920, "height": 1080, "avg_frame_rate": "30/1", "side_data_list": [{"rotation": rot}]}
+    out = _json.dumps({"streams": [st], "format": {"duration": dur}})
+    monkeypatch.setattr(E, "run_cmd", lambda *a, **k: (0, out, ""))
+    p = E.probe("x.webm")
+    assert p["duration"] == exp_dur and (p["width"], p["height"]) == exp_wh and p["fps"] == 30.0

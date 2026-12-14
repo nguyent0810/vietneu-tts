@@ -118,3 +118,4 @@ def test_state_recent_and_cooldown(tmp_path):
     assert SEL.in_cooldown(st2, date(2026, 12, 15))
     assert SEL.in_cooldown(st2, date(2026, 12, 16))
     assert not SEL.in_cooldown(st2, date(2026, 12, 17))
+    assert SEL.in_cooldown(st2, date(2026, 12, 13))          # ngày trước last_blocked (lùi --date) vẫn nghỉ

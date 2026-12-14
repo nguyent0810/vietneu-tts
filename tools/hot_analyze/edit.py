@@ -119,12 +119,21 @@ def probe(media: str) -> dict | None:
     w, h = st.get("width"), st.get("height")
     rot = 0
     for sd in st.get("side_data_list") or []:
-        if "rotation" in sd:
-            rot = int(sd["rotation"])
+        if isinstance(sd, dict) and "rotation" in sd:
+            try:
+                rot = int(float(sd["rotation"]))
+            except (TypeError, ValueError, OverflowError):
+                rot = 0
     if w and h and abs(rot) % 180 == 90:
         w, h = h, w
+    try:   # WebM/MKV hoặc đoạn cắt hay trả "N/A"
+        dur = float((d.get("format") or {}).get("duration") or 0) or None
+    except (TypeError, ValueError, OverflowError):
+        dur = None
+    if dur is not None and dur != dur:   # NaN
+        dur = None
     return {"width": w, "height": h, "fps": parse_rate(st.get("avg_frame_rate")) or parse_rate(st.get("r_frame_rate")),
-            "duration": float((d.get("format") or {}).get("duration") or 0) or None}
+            "duration": dur}
 
 
 def decode_gray(media: str, window_s: float) -> np.ndarray | None:

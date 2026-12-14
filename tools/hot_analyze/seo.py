@@ -92,7 +92,12 @@ def analyze(info: dict, now_ts: float | None = None) -> dict:
     tags = info.get("tags")
     m.set("tag_count", len(tags) if isinstance(tags, list) else None, "len(info.tags)", "info không có tags")
     ch = info.get("chapters")
-    m.set("chapters_count", len(ch) if isinstance(ch, list) else 0, "len(info.chapters); không có = 0")
+    if isinstance(ch, list):
+        m.set("chapters_count", len(ch), "len(info.chapters)")
+    elif any(k in info for k in ("id", "title", "chapters")):   # có info JSON thật của yt-dlp: thiếu chapters = 0
+        m.set("chapters_count", 0, "len(info.chapters); info JSON không có chapters = 0")
+    else:
+        m.null("chapters_count", "không có info JSON")
     ts = info.get("timestamp") or info.get("release_timestamp")
     dt = vn_datetime(ts)
     m.set("upload_hour_vn", dt.hour if dt else None, "giờ đăng theo giờ VN (UTC+7) từ info.timestamp",
@@ -100,7 +105,7 @@ def analyze(info: dict, now_ts: float | None = None) -> dict:
     m.set("upload_weekday_vn", dt.isoweekday() if dt else None, "thứ trong tuần (1=Thứ Hai) giờ VN",
           "không có mốc giờ")
     now_ts = now_ts if now_ts is not None else time.time()
-    age_h = (now_ts - float(ts)) / 3600 if ts else None
+    age_h = (now_ts - dt.timestamp()) / 3600 if dt else None
     m.set("age_h_at_analysis", age_h, "giờ từ lúc đăng tới lúc phân tích", "không có mốc giờ")
     dur = info.get("duration")
     m.set("duration_s", float(dur) if isinstance(dur, (int, float)) else None, "info.duration", "không có độ dài")

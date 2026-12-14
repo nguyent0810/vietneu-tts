@@ -165,3 +165,55 @@ def test_hook_types_and_repeat():
     assert "story_scene" not in S.hook_types("năm 2027 tuổi tý")
     assert S.repeat_trigram_share("a b c a b c".split()) == 0.5
     assert S.repeat_trigram_share("a b".split()) is None
+
+
+def test_quote_budget_redacts_pii():
+    b = QuoteBudget(300)
+    q = b.take("Liên hệ thayboi.vn@gmail.com hoặc https://zalo.me/0123 ip 192.168.1.10 và 2001:db8::1", 300)
+    assert "gmail" not in q and "zalo" not in q and "192.168" not in q and "2001:db8" not in q
+    assert "<email>" in q and "<url>" in q and q.count("<ip>") == 2
+    assert b.left == 300 - len(q)                     # ngân sách tính trên chuỗi ĐÃ che
+
+
+def test_quote_redaction_reaches_script_quotes():
+    vtt = ("WEBVTT\n\n00:00:00.000 --> 00:00:03.000\nGhé https://example.com/x hoặc mail a.b@example.vn nhé.\n\n"
+           "00:00:03.000 --> 00:00:06.000\nCuối video sẽ rõ.\n")
+    segs, _ = S.parse_vtt(vtt)
+    d = S.analyze(segs, "manual_subs", 6.0, QuoteBudget())
+    q = d["values"].get("first15_quote") or ""
+    assert q and "example" not in q and "<url>" in q and "<email>" in q
+
+
+ENTITY_VTT = ("WEBVTT\n\n00:00:00.000 --> 00:00:02.000\n&gt;&gt; Tom&amp;Jerry&nbsp;nói &#39;chào&#39; &quot;bạn&quot;\n\n"
+              "00:00:02.000 --> 00:00:04.000\nhết.\n")
+ENTITY_AUTO = ("WEBVTT\nKind: captions\n\n00:00:00.000 --> 00:00:02.000\n"
+               "&gt;&gt;<00:00:00.500><c> xin&nbsp;chào</c><00:00:01.000><c> Tom&amp;Jerry</c>\n")
+
+
+def test_vtt_html_entities_decoded():
+    segs, _ = S.parse_vtt(ENTITY_VTT)
+    txt = segs[0]["text"]
+    assert txt.startswith(">> Tom&Jerry") and "'chào'" in txt and '"bạn"' in txt
+    assert not any(e in txt for e in ("&gt;", "&amp;", "&nbsp;", "&#39;", "&quot;"))
+    toks = [w.lower() for w in S.tokens(txt)]
+    assert "nbsp" not in toks and "gt" not in toks and "39" not in toks and "quot" not in toks
+    segs, word_mode = S.parse_vtt(ENTITY_AUTO)
+    assert word_mode
+    allw = " ".join(w for s in segs for _, w in s["words"])
+    assert "&" not in allw.replace("Tom&Jerry", "") and "nbsp" not in allw and "gt" not in allw
+
+
+def test_seo_no_info_json_chapters_null():
+    d = SEO.analyze({})
+    assert v(d, "chapters_count") is None and d["null_reasons"]["chapters_count"] == "không có info JSON"
+    d = SEO.analyze({"duration": 30.0})          # analyze --media không --info: chỉ có duration từ ffprobe
+    assert v(d, "chapters_count") is None
+    assert v(SEO.analyze({"id": "x", "title": "a"}), "chapters_count") == 0
+    assert v(SEO.analyze(INFO | {"chapters": [{}, {}]}), "chapters_count") == 2
+
+
+def test_seo_bad_timestamp_no_crash():
+    d = SEO.analyze({"id": "x", "title": "a", "timestamp": "bad", "view_count": 10}, now_ts=1765674000)
+    assert v(d, "age_h_at_analysis") is None and v(d, "upload_hour_vn") is None and v(d, "views_per_hour") is None
+    d = SEO.analyze(INFO, now_ts=1765674000 + 10 * 3600)
+    assert abs(v(d, "age_h_at_analysis") - 10.0) < 1e-6

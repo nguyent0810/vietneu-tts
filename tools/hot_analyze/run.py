@@ -19,7 +19,7 @@ from . import script as S
 from . import select as SEL
 from . import seo as SEO
 from . import thumb as T
-from .common import LONG_WINDOW_S, QuoteBudget, area_failed, tool_versions
+from .common import LONG_WINDOW_S, VN_TZ, QuoteBudget, area_failed, tool_versions
 from .fetch import BotBlocked, Fetcher, cleanup_media, extract_wav, sanitize
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -119,10 +119,18 @@ def _plan_media(chosen: list[dict], media_mode: str, max_media: int) -> set[str]
     return set(ids if media_mode == "always" else ids[:max_media])
 
 
+def real_today() -> date:
+    """Ngày thật theo giờ VN (đồng hồ máy). Nghỉ sau khi bị chặn tính theo ngày này, KHÔNG theo --date."""
+    return datetime.now(VN_TZ).date()
+
+
 def run(day: date, intel_path: Path | None, out: Path, max_total: int = DEFAULT_MAX, channels=SEL.CHANNELS,
         dry_run: bool = False, media_mode: str = "auto", max_media: int = DEFAULT_MAX_MEDIA, work: Path | None = None,
         state_path: Path | None = None, repo_root: Path = ROOT, fetcher=None, deadline_min: float = DEFAULT_DEADLINE_MIN,
-        ignore_cooldown: bool = False, ours_csv: Path | None = None, versions: dict | None = None) -> dict:
+        ignore_cooldown: bool = False, ours_csv: Path | None = None, versions: dict | None = None,
+        today: date | None = None) -> dict:
+    """`day` = ngày intel/thư mục ra (--date, có thể lùi); `today` = ngày thật (mặc định đồng hồ VN, chỉ test mới truyền)."""
+    today = today or real_today()
     t_start = time.monotonic()
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
     out = Path(out)
@@ -141,9 +149,9 @@ def run(day: date, intel_path: Path | None, out: Path, max_total: int = DEFAULT_
         if fetcher_obj is not None:
             status["ytdlp_requests"] = fetcher_obj.requests
         if st == "blocked_by_bot":
-            state["last_blocked"] = day.isoformat()
+            state["last_blocked"] = max(day, today).isoformat()   # lùi --date không được rút ngắn thời gian nghỉ
         cu = SEL.cooldown_until(state)
-        status["cooldown_until"] = cu.isoformat() if cu and cu >= day else None
+        status["cooldown_until"] = cu.isoformat() if cu and cu >= today else None
         if not dry_run:
             state.setdefault("runs", []).append({"date": day.isoformat(), "status": st, "analyzed": status["analyzed"]})
             SEL.save_state(state_path, state, day)
@@ -164,7 +172,7 @@ def run(day: date, intel_path: Path | None, out: Path, max_total: int = DEFAULT_
     day_dir.mkdir(parents=True, exist_ok=True)
     if not dry_run:   # luật 48 h giữ cả khi nghỉ / không đầu vào / bị chặn: dọn TRƯỚC mọi nhánh thoát sớm
         status["media_deleted_old"] = cleanup_media(work)
-    if not ignore_cooldown and SEL.in_cooldown(state, day):
+    if not ignore_cooldown and SEL.in_cooldown(state, today):
         status["note"] = f"bị chặn ngày {state.get('last_blocked')} -> nghỉ {SEL.COOLDOWN_NIGHTS} đêm, không gọi mạng"
         return finish("skipped_cooldown")
     try:
