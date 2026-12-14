@@ -153,7 +153,7 @@ def decode_gray(media: str, window_s: float) -> np.ndarray | None:
 def sample_frames(media: str, span_s: float, out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     rc, _, _ = run_cmd(["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-i", media, "-t", str(span_s),
-                        "-an", "-vf", f"fps=1/{SAMPLE_EVERY_S},scale={SAMPLE_W}:-2", "-q:v", "3",
+                        "-an", "-vf", f"fps=1/{SAMPLE_EVERY_S}:round=up,scale={SAMPLE_W}:-2", "-q:v", "3",
                         str(out_dir / "f_%04d.jpg")], timeout=600)
     return sorted(out_dir.glob("f_*.jpg")) if rc == 0 else []
 

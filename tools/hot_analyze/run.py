@@ -155,11 +155,15 @@ def run(day: date, intel_path: Path | None, out: Path, max_total: int = DEFAULT_
         if not dry_run:
             state.setdefault("runs", []).append({"date": day.isoformat(), "status": st, "analyzed": status["analyzed"]})
             SEL.save_state(state_path, state, day)
+        tv = versions if versions is not None else tool_versions()   # nhánh thoát sớm vẫn ghi đủ phiên bản (docs mục đầu ra)
+        status["tool_versions"] = tv
+        if dry_run:   # chạy thử không bao giờ ghi đè kết quả thật của ngày (status/summary); chỉ plan.json
+            return status
         _write_json(day_dir / "status.json", status)
         if write_summary:
             comp = comp or {"channels": {}, "ours_vs_competitors": {}, "min_n": C.MIN_N}
             _write_json(day_dir / "summary.json", {"schema_version": SCHEMA_VERSION, "tool_version": TOOL_VERSION,
-                                                   "date": day.isoformat(), "status": st, "tool_versions": versions,
+                                                   "date": day.isoformat(), "status": st, "tool_versions": tv,
                                                    "videos": [{"video_id": v["video_id"], "kenh": v["kenh"],
                                                                "format": v["format"], "r": v.get("r"),
                                                                "views": v.get("views"), "flat": C.flatten(v)}
@@ -186,7 +190,8 @@ def run(day: date, intel_path: Path | None, out: Path, max_total: int = DEFAULT_
     skip = SEL.recently_analyzed(state, day)
     if dry_run:
         plan = {k: [{**c, "skip_recent": c["video_id"] in skip} for c in v] for k, v in cands.items()}
-        _write_json(day_dir / "plan.json", {"date": day.isoformat(), "max_total": max_total, "candidates": plan})
+        _write_json(day_dir / "plan.json", {"schema_version": SCHEMA_VERSION, "tool_version": TOOL_VERSION,
+                                            "date": day.isoformat(), "max_total": max_total, "candidates": plan})
         status["note"] = "dry-run: chỉ liệt kê ứng viên, không gọi mạng"
         status["candidates"] = {k: len(v) for k, v in cands.items()}
         return finish("ok" if any(cands.values()) else "no_input", write_summary=False)

@@ -58,7 +58,8 @@ def main(argv=None) -> int:
         return 0
     from .edit import probe   # analyze: file cục bộ, không mạng
     info = json.loads(args.info.read_text(encoding="utf-8")) if args.info else {}
-    if "duration" not in info and args.media:
+    d = info.get("duration")
+    if not (isinstance(d, (int, float)) and not isinstance(d, bool) and d > 0) and args.media:
         info["duration"] = (probe(str(args.media)) or {}).get("duration")
     fmt = args.format or ("short" if (info.get("duration") or 0) <= SEL.SHORT_MAX_S else "long")
     paths = {"media": str(args.media) if args.media else None, "thumb": str(args.thumb) if args.thumb else None,
@@ -66,7 +67,9 @@ def main(argv=None) -> int:
     with tempfile.TemporaryDirectory(prefix="hot_analyze_") as work:   # wav/ảnh nhỏ tạm, xoá ngay, không cạnh --out
         analysis, timings = RUN.analyze_local(info, fmt, paths, Path(work))
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps({"format": fmt, "timings": timings, "analysis": analysis}, ensure_ascii=False,
+    args.out.write_text(json.dumps({"schema_version": RUN.SCHEMA_VERSION, "tool_version": RUN.TOOL_VERSION,
+                                    "tool_versions": RUN.tool_versions(), "format": fmt, "timings": timings,
+                                    "analysis": analysis}, ensure_ascii=False,
                                    indent=1), encoding="utf-8")
     print(args.out)
     return 0

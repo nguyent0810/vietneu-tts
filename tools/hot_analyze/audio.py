@@ -44,11 +44,15 @@ def parse_silences(stderr: str) -> list[tuple[float, float | None]]:
     return out
 
 
-def first_voice(silences, eps: float = 0.02) -> float | None:
-    """Giây hết lặng đầu tiên. Không có quãng lặng ở 0 -> 0.0; lặng từ 0 tới hết -> None."""
+def first_voice(silences, eps: float = 0.02, duration: float | None = None, tail_eps: float = 0.1) -> float | None:
+    """Giây hết lặng đầu tiên. Không có quãng lặng ở 0 -> 0.0; lặng từ 0 tới hết -> None (ffmpeg mới in silence_end
+    ngay ở EOF, nên quãng chạm cuối đoạn cũng là "lặng cả đoạn")."""
     if not silences or silences[0][0] > eps:
         return 0.0
-    return silences[0][1]
+    end = silences[0][1]
+    if end is None or (duration is not None and end >= duration - tail_eps):
+        return None
+    return end
 
 
 def pauses(silences, fv: float | None, duration: float, min_s: float = PAUSE_MIN_S) -> int | None:
@@ -189,7 +193,7 @@ def analyze(media: str | None, wav: str | None, window_s: float | None, segs: li
         m.set("loudness_range_lu", e["LRA"], "ebur128 LRA (LU): nhỏ = nén đều", "không có Summary")
         m.set("true_peak_dbfs", e["true_peak"], "ebur128 peak=true (dBTP)", "không có Summary")
         sil = parse_silences(se)
-        fv = first_voice(sil)
+        fv = first_voice(sil, duration=dur)
         meth = f"silencedetect noise={SILENCE_DB}dB d={SILENCE_D}s trên tiếng TRỘN (nhạc to hơn ngưỡng cũng tính là có tiếng)"
         m.set("first_voice_s_mix", fv, meth, "lặng cả đoạn")
         p = pauses(sil, fv, dur)
@@ -201,7 +205,7 @@ def analyze(media: str | None, wav: str | None, window_s: float | None, segs: li
                                "-af", f"{SPEECH_BAND},silencedetect=noise={SILENCE_DB}dB:d={SILENCE_D}", "-f", "null", "-"],
                               timeout=900)
         if rc2 == 0:
-            m.set("first_voice_s_speechband", first_voice(parse_silences(se2)),
+            m.set("first_voice_s_speechband", first_voice(parse_silences(se2), duration=dur),
                   f"silencedetect trên bản lọc {SPEECH_BAND} (giảm trầm/cao của nhạc; nhạc dải giữa vẫn lọt)", "lặng cả đoạn")
         else:
             m.null("first_voice_s_speechband", "ffmpeg lọc dải lỗi")

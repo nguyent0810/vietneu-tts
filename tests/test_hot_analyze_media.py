@@ -279,3 +279,25 @@ def test_probe_tolerates_bad_duration_and_rotation(monkeypatch, dur, rot, exp_du
     monkeypatch.setattr(E, "run_cmd", lambda *a, **k: (0, out, ""))
     p = E.probe("x.webm")
     assert p["duration"] == exp_dur and (p["width"], p["height"]) == exp_wh and p["fps"] == 30.0
+
+
+def test_first_voice_silent_to_eof_is_none():
+    """ffmpeg mới in silence_end ở EOF: lặng cả đoạn phải là None, không phải 6.0."""
+    assert A.first_voice([(0.0, 6.0)], duration=6.0) is None
+    assert A.first_voice([(0.0, 6.04)], duration=6.0) is None
+    assert A.first_voice([(0.0, 1.2)], duration=6.0) == 1.2
+    assert A.first_voice([(0.5, 1.0)], duration=6.0) == 0.0
+
+
+def test_sample_frames_first_frame_is_t0(tmp_path):
+    if not shutil.which("ffmpeg"):
+        pytest.skip("không có ffmpeg")
+    vid = tmp_path / "v.mp4"
+    # 0–1 s đen, 1–4 s trắng: khung mẫu đầu phải là đen (t = 0), không phải khung ~1 s
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=64x64:d=1:r=10", "-f", "lavfi",
+                    "-i", "color=white:s=64x64:d=3:r=10", "-filter_complex", "[0][1]concat=n=2:v=1", "-y", str(vid)],
+                   check=True)
+    frames = E.sample_frames(str(vid), 4.0, tmp_path / "f")
+    assert frames
+    from PIL import Image
+    assert np.asarray(Image.open(frames[0]).convert("L")).mean() < 60

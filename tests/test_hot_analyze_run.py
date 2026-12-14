@@ -316,3 +316,44 @@ def test_run_with_generated_media(tmp_path):
     assert a["edit"]["values"]["aspect"] == "9:16"
     assert v["timings"]["total_s"] >= 0 and "edit_s" in v["timings"]
     assert not any(p.suffix in (".mp4", ".wav", ".jpg", ".png") for p in out.rglob("*"))
+
+
+def test_dry_run_never_overwrites_real_day_outputs(tmp_path):
+    out = tmp_path / "out"
+    st = RUN.run(DAY, write_intel(tmp_path), out, fetcher=FakeFetcher(tmp_path), versions={}, repo_root=tmp_path,
+                 media_mode="never")
+    assert st["status"] == "ok"
+    day = out / "2026-12-14"
+    before = {p.name: p.read_bytes() for p in day.iterdir() if p.name in ("status.json", "summary.json", "summary.md")}
+    RUN.run(DAY, write_intel(tmp_path), out, fetcher=FakeFetcher(tmp_path), dry_run=True, versions={}, repo_root=tmp_path)
+    after = {p.name: p.read_bytes() for p in day.iterdir() if p.name in before}
+    assert after == before and (day / "plan.json").exists()
+    plan = json.loads((day / "plan.json").read_text())
+    assert plan["schema_version"] and plan["tool_version"]
+
+
+def test_early_exit_status_has_tool_versions(tmp_path, monkeypatch):
+    monkeypatch.setattr(RUN, "tool_versions", lambda *a, **k: {"yt-dlp": "x"})
+    st = RUN.run(DAY, tmp_path / "missing.json", tmp_path / "out", fetcher=FakeFetcher(tmp_path), repo_root=tmp_path)
+    assert st["status"] == "no_input" and st["tool_versions"] == {"yt-dlp": "x"}
+    summ = json.loads((tmp_path / "out" / "2026-12-14" / "summary.json").read_text())
+    assert summ["tool_versions"] == {"yt-dlp": "x"}
+
+
+def test_cli_analyze_null_duration_probes_media(tmp_path, monkeypatch):
+    """--info có "duration": null -> phải ffprobe, không đoán short."""
+    from tools.hot_analyze import __main__ as CLI
+    from tools.hot_analyze import edit as E
+    seen = {}
+    monkeypatch.setattr(E, "probe", lambda media: {"duration": 1200.0})
+    monkeypatch.setattr(RUN, "analyze_local", lambda info, fmt, paths, work: (seen.update(fmt=fmt, d=info["duration"]) or {}, {}))
+    monkeypatch.setattr(RUN, "tool_versions", lambda *a, **k: {})
+    info = tmp_path / "i.json"
+    info.write_text('{"duration": null}', encoding="utf-8")
+    media = tmp_path / "m.mp4"
+    media.write_bytes(b"x")
+    out = tmp_path / "o" / "r.json"
+    assert CLI.main(["analyze", "--info", str(info), "--media", str(media), "--out", str(out)]) == 0
+    assert seen == {"fmt": "long", "d": 1200.0}
+    doc = json.loads(out.read_text())
+    assert doc["schema_version"] and doc["tool_version"] and "tool_versions" in doc
