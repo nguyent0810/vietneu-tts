@@ -1,0 +1,2936 @@
+{
+ "_note": "Lịch 30 ngày 15/12/2026-15/01/2027. Sửa tay mỗi thứ Hai theo Oracle + analytics; chỉ là đề xuất. Giờ Short theo giờ VN; Long công khai 20:00 VN (13:00Z). Stage: queued/plan/script/scenes/voice/render/QA/scheduled/published. Máy: main, C, Mint. render_done_target = ngày đăng - 2 ngày.",
+ "range": [
+  "2026-12-15",
+  "2027-01-15"
+ ],
+ "shorts_per_day_per_channel": 3,
+ "machines": {
+  "main": "PC chính (MIM)",
+  "C": "máy C (CL)",
+  "Mint": "MacBook Mint (CK + upscale đêm)"
+ },
+ "capacity": {
+  "voice_h_per_long": 1.5,
+  "render_h_per_long": 2.5,
+  "machines": 3,
+  "usable_h_per_day": 16,
+  "compute_ceiling_longs_per_day": 12,
+  "owner_target_longs_per_day": 3,
+  "realistic_longs_per_day": 1,
+  "days": 32,
+  "target_slots": 96
+ },
+ "days": [
+  {
+   "date": "2026-12-15",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "mim-t2-pin-chai",
+      "status": "scheduled",
+      "stage": "scheduled",
+      "machine": null,
+      "render_done_target": "2026-12-13",
+      "note": "đã hẹn giờ (predictions.jsonl), 20:00 VN"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "cắt từ Long mim-t2-pin-chai",
+       "type": "L"
+      },
+      {
+       "time": "19:00",
+       "content": "cắt từ Long mim-t2-pin-chai",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "ck-k4-tra-sua",
+      "status": "scheduled",
+      "stage": "scheduled",
+      "machine": null,
+      "render_done_target": "2026-12-13",
+      "note": "đã hẹn giờ (predictions.jsonl), 20:00 VN"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long ck-k4-tra-sua",
+       "type": "L"
+      },
+      {
+       "time": "17:30",
+       "content": "cắt từ Long ck-k4-tra-sua",
+       "type": "L"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "cl-illuminati",
+      "status": "scheduled",
+      "stage": "scheduled",
+      "machine": null,
+      "render_done_target": "2026-12-13",
+      "note": "đã hẹn giờ (predictions.jsonl), 20:00 VN"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long cl-illuminati",
+       "type": "L"
+      },
+      {
+       "time": "18:00",
+       "content": "cắt từ Long cl-illuminati",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-16",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "mim-t4-otp-sms",
+      "status": "scheduled",
+      "stage": "scheduled",
+      "machine": null,
+      "render_done_target": "2026-12-14",
+      "note": "đã hẹn giờ (predictions.jsonl), 20:00 VN"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "cắt từ Long mim-t4-otp-sms",
+       "type": "L"
+      },
+      {
+       "time": "19:00",
+       "content": "cắt từ Long mim-t4-otp-sms",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "ck-k5-banh-mi",
+      "status": "scheduled",
+      "stage": "scheduled",
+      "machine": null,
+      "render_done_target": "2026-12-14",
+      "note": "đã hẹn giờ (predictions.jsonl), 20:00 VN"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long ck-k5-banh-mi",
+       "type": "L"
+      },
+      {
+       "time": "17:30",
+       "content": "cắt từ Long ck-k5-banh-mi",
+       "type": "L"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "cl-five-points",
+      "status": "scheduled",
+      "stage": "scheduled",
+      "machine": null,
+      "render_done_target": "2026-12-14",
+      "note": "đã hẹn giờ (predictions.jsonl), 20:00 VN"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long cl-five-points",
+       "type": "L"
+      },
+      {
+       "time": "18:00",
+       "content": "cắt từ Long cl-five-points",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-17",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "mim-t3-gia-xe-mua",
+      "status": "scheduled",
+      "stage": "scheduled",
+      "machine": null,
+      "render_done_target": "2026-12-15",
+      "note": "đã hẹn giờ (predictions.jsonl), 20:00 VN"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "cắt từ Long mim-t3-gia-xe-mua",
+       "type": "L"
+      },
+      {
+       "time": "19:00",
+       "content": "cắt từ Long mim-t3-gia-xe-mua",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "ck-k6-giao-do-an",
+      "status": "scheduled",
+      "stage": "scheduled",
+      "machine": null,
+      "render_done_target": "2026-12-15",
+      "note": "đã hẹn giờ (predictions.jsonl), 20:00 VN"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long ck-k6-giao-do-an",
+       "type": "L"
+      },
+      {
+       "time": "17:30",
+       "content": "cắt từ Long ck-k6-giao-do-an",
+       "type": "L"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "cl-tam-hoang",
+      "status": "planned",
+      "stage": "render",
+      "machine": "C",
+      "render_done_target": "2026-12-15",
+      "note": "đang render trên máy C"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long cl-tam-hoang",
+       "type": "L"
+      },
+      {
+       "time": "18:00",
+       "content": "cắt từ Long cl-tam-hoang",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-18",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "mim-t5-dien-thoai-nong",
+      "status": "scheduled",
+      "stage": "scheduled",
+      "machine": null,
+      "render_done_target": "2026-12-16",
+      "note": "đã hẹn giờ (predictions.jsonl), 20:00 VN"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "cắt từ Long mim-t5-dien-thoai-nong",
+       "type": "L"
+      },
+      {
+       "time": "19:00",
+       "content": "cắt từ Long mim-t5-dien-thoai-nong",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "ck-k7-the-gym",
+      "status": "planned",
+      "stage": "script",
+      "machine": "Mint",
+      "render_done_target": "2026-12-16",
+      "note": "kịch bản đang viết"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long ck-k7-the-gym",
+       "type": "L"
+      },
+      {
+       "time": "17:30",
+       "content": "cắt từ Long ck-k7-the-gym",
+       "type": "L"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-16",
+      "in_capacity": false,
+      "theme": "băng đảng ngoài đời thật gắn phim quen tên",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-19",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "mim-t6-bo-nho-day",
+      "status": "planned",
+      "stage": "voice",
+      "machine": "main",
+      "render_done_target": "2026-12-17",
+      "note": "voice xong, đang xem sheet"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "cắt từ Long mim-t6-bo-nho-day",
+       "type": "L"
+      },
+      {
+       "time": "19:00",
+       "content": "cắt từ Long mim-t6-bo-nho-day",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-17",
+      "in_capacity": false,
+      "theme": "cách X kiếm tiền: nghề quen mắt, con số thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-17",
+      "in_capacity": false,
+      "theme": "băng đảng ngoài đời thật gắn phim quen tên",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-20",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-18",
+      "in_capacity": false,
+      "theme": "công nghệ đời thường: vì sao thiết bị làm vậy",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-18",
+      "in_capacity": false,
+      "theme": "cách X kiếm tiền: nghề quen mắt, con số thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-18",
+      "in_capacity": true,
+      "theme": "băng đảng ngoài đời thật gắn phim quen tên",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-21",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-19",
+      "in_capacity": false,
+      "theme": "công nghệ đời thường: vì sao thiết bị làm vậy",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "ck-lai-suat-tiet-kiem-12-2026",
+      "status": "planned",
+      "stage": "queued",
+      "machine": "Mint",
+      "render_done_target": "2026-12-19",
+      "note": "làm lại plan ck-xang-dien-thue-11-2026 với lãi suất/tỷ giá tháng 12; slug tạm"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long ck-lai-suat-tiet-kiem-12-2026",
+       "type": "L"
+      },
+      {
+       "time": "17:30",
+       "content": "cắt từ Long ck-lai-suat-tiet-kiem-12-2026",
+       "type": "L"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-19",
+      "in_capacity": false,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-22",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "mim-thiet-bi-doi-cap-nhat",
+      "status": "planned",
+      "stage": "queued",
+      "machine": "main",
+      "render_done_target": "2026-12-20",
+      "note": "đề từ Oracle 14/12: vì sao thiết bị cứ đòi cập nhật; slug tạm"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "cắt từ Long mim-thiet-bi-doi-cap-nhat",
+       "type": "L"
+      },
+      {
+       "time": "19:00",
+       "content": "cắt từ Long mim-thiet-bi-doi-cap-nhat",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-20",
+      "in_capacity": false,
+      "theme": "cách X kiếm tiền: nghề quen mắt, con số thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-20",
+      "in_capacity": false,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-23",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-21",
+      "in_capacity": false,
+      "theme": "công nghệ đời thường: vì sao thiết bị làm vậy",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-21",
+      "in_capacity": false,
+      "theme": "cách X kiếm tiền: nghề quen mắt, con số thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-21",
+      "in_capacity": false,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-24",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-22",
+      "in_capacity": false,
+      "theme": "công nghệ đời thường: vì sao thiết bị làm vậy",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "ck-c16-quyen-mua-phat-hanh-them",
+      "status": "planned",
+      "stage": "queued",
+      "machine": "Mint",
+      "render_done_target": "2026-12-22",
+      "note": "làm lại, bỏ nhân vật hư cấu"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long ck-c16-quyen-mua-phat-hanh-them",
+       "type": "L"
+      },
+      {
+       "time": "17:30",
+       "content": "cắt từ Long ck-c16-quyen-mua-phat-hanh-them",
+       "type": "L"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-22",
+      "in_capacity": false,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-25",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-23",
+      "in_capacity": true,
+      "theme": "công nghệ đời thường: vì sao thiết bị làm vậy",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-23",
+      "in_capacity": false,
+      "theme": "cách X kiếm tiền: nghề quen mắt, con số thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "cl-ceausescu-25-12-1989",
+      "status": "planned",
+      "stage": "plan",
+      "machine": "C",
+      "render_done_target": "2026-12-23",
+      "note": "đặc biệt 25/12, chủ kênh duyệt ngoại lệ ngách"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long cl-ceausescu-25-12-1989",
+       "type": "L"
+      },
+      {
+       "time": "18:00",
+       "content": "cắt từ Long cl-ceausescu-25-12-1989",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-26",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-24",
+      "in_capacity": false,
+      "theme": "sự cố công nghệ có thật kể như chuyện",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-24",
+      "in_capacity": false,
+      "theme": "cách X kiếm tiền: nghề quen mắt, con số thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-24",
+      "in_capacity": false,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-27",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-25",
+      "in_capacity": false,
+      "theme": "sự cố công nghệ có thật kể như chuyện",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-25",
+      "in_capacity": true,
+      "theme": "cách X kiếm tiền: nghề quen mắt, con số thật",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-25",
+      "in_capacity": false,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-28",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-26",
+      "in_capacity": true,
+      "theme": "sự cố công nghệ có thật kể như chuyện",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-26",
+      "in_capacity": false,
+      "theme": "bảo vệ tiền: bẫy lãi suất/phí ẩn",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "cl-fbi-mafia-luat-su",
+      "status": "planned",
+      "stage": "queued",
+      "machine": "C",
+      "render_done_target": "2026-12-26",
+      "note": "đề mới từ Oracle 14/12 (luật sư nội gián FBI-mafia); slug tạm"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "cắt từ Long cl-fbi-mafia-luat-su",
+       "type": "L"
+      },
+      {
+       "time": "18:00",
+       "content": "cắt từ Long cl-fbi-mafia-luat-su",
+       "type": "L"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-29",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-27",
+      "in_capacity": false,
+      "theme": "mẹo thiết bị mà ai cũng gặp",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-27",
+      "in_capacity": false,
+      "theme": "bảo vệ tiền: bẫy lãi suất/phí ẩn",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-27",
+      "in_capacity": false,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-30",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-28",
+      "in_capacity": false,
+      "theme": "mẹo thiết bị mà ai cũng gặp",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-28",
+      "in_capacity": true,
+      "theme": "bảo vệ tiền: bẫy lãi suất/phí ẩn",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-28",
+      "in_capacity": false,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2026-12-31",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-29",
+      "in_capacity": true,
+      "theme": "mẹo thiết bị mà ai cũng gặp",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-29",
+      "in_capacity": false,
+      "theme": "tiền đi đâu: so sánh gửi tiết kiệm, vàng, chứng khoán",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-29",
+      "in_capacity": true,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-01",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-30",
+      "in_capacity": false,
+      "theme": "AI đời thường: nó làm gì với dữ liệu của bạn",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-30",
+      "in_capacity": false,
+      "theme": "tiền đi đâu: so sánh gửi tiết kiệm, vàng, chứng khoán",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-30",
+      "in_capacity": false,
+      "theme": "vụ án mafia/yakuza/triad có nhân vật thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-02",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-31",
+      "in_capacity": false,
+      "theme": "AI đời thường: nó làm gì với dữ liệu của bạn",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-31",
+      "in_capacity": true,
+      "theme": "tiền đi đâu: so sánh gửi tiết kiệm, vàng, chứng khoán",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2026-12-31",
+      "in_capacity": false,
+      "theme": "vụ án mafia/yakuza/triad có nhân vật thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-03",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-01",
+      "in_capacity": true,
+      "theme": "AI đời thường: nó làm gì với dữ liệu của bạn",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-01",
+      "in_capacity": false,
+      "theme": "bẫy vay/trả góp và cách tính thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-01",
+      "in_capacity": true,
+      "theme": "vụ án mafia/yakuza/triad có nhân vật thật",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-04",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-02",
+      "in_capacity": false,
+      "theme": "phần cứng bên trong đồ quen thuộc",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-02",
+      "in_capacity": false,
+      "theme": "bẫy vay/trả góp và cách tính thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-02",
+      "in_capacity": false,
+      "theme": "kẻ phản bội trong băng đảng và cái giá",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-05",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-03",
+      "in_capacity": false,
+      "theme": "phần cứng bên trong đồ quen thuộc",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-03",
+      "in_capacity": true,
+      "theme": "bẫy vay/trả góp và cách tính thật",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-03",
+      "in_capacity": false,
+      "theme": "kẻ phản bội trong băng đảng và cái giá",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-06",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-04",
+      "in_capacity": true,
+      "theme": "phần cứng bên trong đồ quen thuộc",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-04",
+      "in_capacity": false,
+      "theme": "cách kiếm tiền: mô hình nhỏ có lời mỏng",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-04",
+      "in_capacity": true,
+      "theme": "kẻ phản bội trong băng đảng và cái giá",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-07",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-05",
+      "in_capacity": false,
+      "theme": "công nghệ đời thường: vì sao thiết bị làm vậy",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-05",
+      "in_capacity": false,
+      "theme": "cách kiếm tiền: mô hình nhỏ có lời mỏng",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-05",
+      "in_capacity": false,
+      "theme": "đế chế tội phạm sụp đổ vì một chi tiết nhỏ",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-08",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-06",
+      "in_capacity": false,
+      "theme": "công nghệ đời thường: vì sao thiết bị làm vậy",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-06",
+      "in_capacity": true,
+      "theme": "cách kiếm tiền: mô hình nhỏ có lời mỏng",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-06",
+      "in_capacity": false,
+      "theme": "đế chế tội phạm sụp đổ vì một chi tiết nhỏ",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-09",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-07",
+      "in_capacity": true,
+      "theme": "công nghệ đời thường: vì sao thiết bị làm vậy",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-07",
+      "in_capacity": false,
+      "theme": "cách X kiếm tiền: nghề quen mắt, con số thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-07",
+      "in_capacity": true,
+      "theme": "đế chế tội phạm sụp đổ vì một chi tiết nhỏ",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-10",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-08",
+      "in_capacity": false,
+      "theme": "sự cố công nghệ có thật kể như chuyện",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-08",
+      "in_capacity": false,
+      "theme": "cách X kiếm tiền: nghề quen mắt, con số thật",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-08",
+      "in_capacity": false,
+      "theme": "băng đảng ngoài đời thật gắn phim quen tên",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-11",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-09",
+      "in_capacity": false,
+      "theme": "sự cố công nghệ có thật kể như chuyện",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-09",
+      "in_capacity": true,
+      "theme": "cách X kiếm tiền: nghề quen mắt, con số thật",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-09",
+      "in_capacity": false,
+      "theme": "băng đảng ngoài đời thật gắn phim quen tên",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-12",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-10",
+      "in_capacity": true,
+      "theme": "sự cố công nghệ có thật kể như chuyện",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-10",
+      "in_capacity": false,
+      "theme": "bảo vệ tiền: bẫy lãi suất/phí ẩn",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-10",
+      "in_capacity": true,
+      "theme": "băng đảng ngoài đời thật gắn phim quen tên",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-13",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-11",
+      "in_capacity": false,
+      "theme": "mẹo thiết bị mà ai cũng gặp",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-11",
+      "in_capacity": false,
+      "theme": "bảo vệ tiền: bẫy lãi suất/phí ẩn",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-11",
+      "in_capacity": false,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-14",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-12",
+      "in_capacity": false,
+      "theme": "mẹo thiết bị mà ai cũng gặp",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-12",
+      "in_capacity": true,
+      "theme": "bảo vệ tiền: bẫy lãi suất/phí ẩn",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-12",
+      "in_capacity": false,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "date": "2027-01-15",
+   "channels": {
+    "MIM": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-13",
+      "in_capacity": true,
+      "theme": "mẹo thiết bị mà ai cũng gặp",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "11:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "19:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CK": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-13",
+      "in_capacity": false,
+      "theme": "tiền đi đâu: so sánh gửi tiết kiệm, vàng, chứng khoán",
+      "note": "ngoài năng lực hiện tại (khoảng trống so với mục tiêu 1 Long/ngày/kênh)"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "17:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "20:30",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    },
+    "CL": {
+     "long": {
+      "topic": "TRỐNG",
+      "status": "empty",
+      "stage": null,
+      "machine": null,
+      "render_done_target": "2027-01-13",
+      "in_capacity": true,
+      "theme": "hội kín/tổ chức bí mật và nghịch lý của nó",
+      "note": "trong năng lực ~1 Long/ngày: cần chốt đề"
+     },
+     "shorts": [
+      {
+       "time": "12:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "18:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      },
+      {
+       "time": "21:00",
+       "content": "lab: định dạng thử (shorts_lab.py), chưa chọn",
+       "type": "lab"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}
