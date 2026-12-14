@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import shutil
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -268,3 +269,101 @@ def test_published_reports_pass_merge_content_checks():
     for path in (ROOT / "docs" / "intel").rglob("*"):
         if path.is_file():
             assert findings(path.read_text(encoding="utf-8")) == [], path
+
+
+# ---------------------------------------------------------------- vòng sửa 2 (#778)
+
+def test_merge_holds_when_renamed_from_outside_docs_intel(env):
+    write_day(env["home"], "2026-12-01")
+    env["gh"].files_override = [{"filename": "docs/intel/latest/fs.md", "status": "renamed",
+                                 "previous_filename": ".github/workflows/x.yml", "sha": "b" * 40}]
+    logs = []
+    assert run_merge(env, "2026-12-02", logs) == pr.EXIT_HOLD
+    _assert_held(env, "path", logs)
+
+
+def test_merge_holds_on_non_utf8_blob(env, no_prepush):
+    write_day(env["home"], "2026-12-01")
+    (env["home"] / "outbox" / "public" / "daily" / "2026" / "12" / "2026-12-01.md").write_bytes(b"# Intel \xff\xfe\n")
+    logs = []
+    assert run_merge(env, "2026-12-02", logs) == pr.EXIT_HOLD
+    _assert_held(env, "utf8", logs)
+
+
+@pytest.mark.parametrize("kind", ["missing", "tree"])
+def test_merge_holds_on_bad_or_non_blob_sha(env, kind):
+    write_day(env["home"], "2026-12-01")
+    sha = "c" * 40 if kind == "missing" else git("rev-parse", "main^{tree}", cwd=env["origin"]).strip()
+    env["gh"].files_override = [{"filename": "docs/intel/daily/2026/12/2026-12-01.md", "status": "added", "sha": sha}]
+    logs = []
+    assert run_merge(env, "2026-12-02", logs) == pr.EXIT_HOLD, logs           # không nổ PrError (mã 1)
+    _assert_held(env, "blob", logs)
+
+
+def test_pr_files_reads_every_page(env):
+    write_day(env["home"], "2026-12-01")
+    extra = [{"filename": f"docs/intel/latest/cu{i}.md", "status": "removed", "sha": "0" * 40} for i in range(150)]
+    env["gh"].files_override = extra + [{"filename": ".github/workflows/x.yml", "status": "added", "sha": "b" * 40}]
+    logs = []
+    assert run_merge(env, "2026-12-02", logs) == pr.EXIT_HOLD                 # file trượt nằm ở trang 2
+    _assert_held(env, "path", logs)
+    pages = [r[1] for r in env["gh"].requests if "/files?" in r[1]]
+    assert any("page=2" in path for path in pages)
+
+
+def test_pr_files_over_cap_is_a_guard_stop(env, monkeypatch):
+    write_day(env["home"], "2026-12-01")
+    monkeypatch.setattr(pr, "MAX_FILE_PAGES", 1)
+    env["gh"].files_override = [{"filename": f"docs/intel/latest/cu{i}.md", "status": "removed", "sha": "0" * 40}
+                                for i in range(100)]
+    logs = []
+    assert run_merge(env, "2026-12-02", logs) == pr.EXIT_GUARD
+    assert not env["gh"].pulls[0].get("merged") and not any(r[0] == "PUT" for r in env["gh"].requests)
+    assert any("không kiểm hết được" in line for line in logs)
+
+
+def test_paused_pr_with_merge_is_merged_without_paused_body(env):
+    write_day(env["home"], "2026-12-01")
+    env["gh"].now = "2026-12-01T23:30:00Z"
+    assert run(env, "2026-12-02") == 0                                        # PR mở, không --merge
+    write_day(env["home"], "2026-12-09")
+    logs = []
+    assert run_merge(env, "2026-12-10", logs) == pr.EXIT_OK, logs             # quá PAUSE_DAYS, không nhãn: merge
+    gh = env["gh"]
+    assert gh.pulls[0]["merged"] and "Tạm dừng" not in gh.pulls[0]["body"]
+    assert not any(r[0] == "PATCH" for r in gh.requests)
+    assert "docs/intel/daily/2026/12/2026-12-01.md" in main_files(env)
+
+
+def test_paused_pr_with_hold_label_gets_paused_body_and_no_merge(env):
+    write_day(env["home"], "2026-12-01")
+    env["gh"].now = "2026-12-01T23:30:00Z"
+    assert run(env, "2026-12-02") == 0
+    env["gh"].pulls[0]["labels"] = [{"name": pr.HOLD_LABEL}]
+    write_day(env["home"], "2026-12-09")
+    assert run_merge(env, "2026-12-10") == pr.EXIT_HOLD
+    assert not env["gh"].pulls[0].get("merged") and "Tạm dừng, chờ Lead" in env["gh"].pulls[0]["body"]
+    assert not any(r[0] == "PUT" for r in env["gh"].requests)
+
+
+@pytest.mark.parametrize("text", ["Nhật Bản 10.20.30.40", "văn bản 192.168.1.1", "kịch bản 8.8.8.8",
+                                  "bản 8.8.4.4", "conversion 8.8.8.8", "dev 1.2.3.4"])
+def test_ipv4_after_words_ending_in_ban_is_caught(text):
+    assert "ipv4" in findings(text)
+
+
+@pytest.mark.parametrize("text", ["phiên bản 10.0.0.1", "version 1.2.3.4", "Version  1.2.3.4", "bản v1.2.3.4"])
+def test_ipv4_version_exemption_still_works(text):
+    assert "ipv4" not in findings(text)
+
+
+@pytest.mark.parametrize("method, path, payload", [
+    ("POST", "/issues/1/labels\n", {"labels": ["khac"]}),
+    ("PUT", "/pulls/1/merge\n", {"merge_method": "squash", "sha": "x"}),
+    ("GET", "/pulls/1\n", None),
+])
+def test_github_call_allowlist_is_full_match(method, path, payload):
+    settings = types.SimpleNamespace(api="http://127.0.0.1:9", repo=REPO, token=TOKEN)
+    gh = pr.GitHub(settings, str)
+    with pytest.raises(pr.GuardError, match="ngoài danh sách"):
+        gh._call(method, path, payload)

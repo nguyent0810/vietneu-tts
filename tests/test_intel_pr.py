@@ -363,7 +363,7 @@ def test_module_has_no_approve_close_or_delete_call():
         assert not re.search(pattern, code, re.I), pattern
     assert {m for m, _, _ in pr._ALLOWED} == {"GET", "POST", "PATCH", "PUT"}
     puts = [pattern.pattern for m, pattern, _ in pr._ALLOWED if m == "PUT"]
-    assert puts == [r"^/pulls/\d+/merge$"]                      # PUT duy nhất là merge PR
+    assert puts == [r"/pulls/[0-9]+/merge\Z"]                    # PUT duy nhất là merge PR
 
 
 def test_github_client_blocks_unlisted_calls(env):

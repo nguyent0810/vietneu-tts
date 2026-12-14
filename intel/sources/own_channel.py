@@ -231,7 +231,7 @@ def run(ctx: Ctx, kenhs: list[str], *, full: bool = False, search_pages: int = 1
             continue
         try:
             token = access_token(path, token_url, opener)
-            out[kenh] = sync_channel(ctx, kenh, OwnApi(ctx, token, base), full=full, search_pages=search_pages)
+            out[kenh] = sync_channel(ctx, kenh, OwnApi(ctx, token, base, opener=opener), full=full, search_pages=search_pages)
         except (SyncError, SourceError, quota.QuotaExceeded, ValueError) as exc:
             if ctx.conn.in_transaction:
                 ctx.conn.execute("ROLLBACK")

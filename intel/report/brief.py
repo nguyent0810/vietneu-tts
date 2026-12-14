@@ -6,8 +6,8 @@
 Đầu vào CHỈ là báo cáo công khai của ngày (`outbox/public/daily/YYYY/MM/<ngày>.json`): đề nóng (điểm, bằng chứng, tỉ số
 r), "đã có trên kênh", lịch 21 ngày. Mô hình chỉ được CHỌN đề trong danh sách đánh số và viết hai dòng chữ (góc kể, tiêu đề
 gợi ý). Đề, điểm, bằng chứng (link, r, view) và cờ "đã có trên kênh?" do code chép nguyên văn từ dữ liệu, không qua mô hình.
-Soát sau: dòng chữ của mô hình có số hay link không nằm trong dữ liệu đầu vào, có "quý vị", hay có chuỗi dạng bí mật
-(`redact.findings`) thì bị bỏ.
+Soát sau: dòng chữ của mô hình có số, link hay tên miền trần không nằm trong dữ liệu CỦA CHÍNH ĐỀ ĐÓ (cộng lịch kênh), có
+"quý vị", hay có chuỗi dạng bí mật (`redact.findings`) thì bị bỏ. Gọi API không theo redirect (không lộ header khoá).
 
 Khoá chỉ đọc từ biến môi trường `CF_ACCOUNT_ID` + `CF_AI_TOKEN`. Thiếu khoá hoặc API hỏng: ghi bản dự phòng tất định
 (top 3 theo điểm, không lời bình) và ghi log; không bao giờ làm hỏng đường chạy hằng ngày (`run_safe`).
@@ -37,10 +37,15 @@ PROMPT_TOP = 8                    # số đề đưa vào prompt mỗi kênh
 SUGGEST = 3                       # số gợi ý tối đa mỗi kênh
 MAX_TOKENS = 900
 TIMEOUT = 90.0
-_MODEL = re.compile(r"^@cf/[A-Za-z0-9._/-]+$")
-_ACCOUNT = re.compile(r"^[A-Za-z0-9]{8,64}$")
+_MODEL = re.compile(r"@cf/[A-Za-z0-9._/-]+")              # dùng fullmatch (không lọt "\n" cuối như `$`)
+_ACCOUNT = re.compile(r"[A-Za-z0-9]{8,64}")
 _NUMBER = re.compile(r"\d+(?:[.,:/]\d+)*")
 _URL = re.compile(r"https?://[^\s)\]>\"']+")
+# Tên miền / link KHÔNG có scheme ("youtu.be/X", "www.a.com", "bit.ly/x", "example.com"): chỉ tính là link khi có
+# "www.", có đường dẫn "/…" hoặc đuôi miền phổ biến, để chữ thường như "TP.HCM", "v.v." không bị coi là link.
+_BARE = re.compile(r"(?i)(?<![\w@.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:/[^\s)\]>\"']*)?")
+_TLD = frozenset({"com", "net", "org", "vn", "be", "ly", "io", "co", "me", "info", "tv", "gl", "app", "xyz", "link",
+                  "to", "cc", "us", "uk", "site", "online", "page", "dev", "ai", "gg", "edu", "gov", "biz", "asia"})
 _BANNED = re.compile(r"(?i)quý\s+vị")
 LOOPBACK = frozenset({"127.0.0.1", "localhost", "::1"})
 
@@ -127,10 +132,17 @@ def _check_target(api: str, account: str, model: str) -> None:
         raise BriefError("CF_AI_API_BASE phải là https (http chỉ cho máy cục bộ)")
     if parts.username or parts.password:
         raise BriefError("CF_AI_API_BASE không được chứa thông tin đăng nhập")
-    if not _ACCOUNT.match(account):
+    if not _ACCOUNT.fullmatch(account):
         raise BriefError(f"{ENV_ACCOUNT} sai dạng")
-    if not _MODEL.match(model):
+    if not _MODEL.fullmatch(model) or ".." in model or "//" in model:
         raise BriefError(f"tên mô hình sai dạng: {model!r}")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Không theo redirect: urllib chép header Authorization sang URL mới, tức lộ `Bearer CF_AI_TOKEN` cho máy khác."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 
 def call_model(cfg: dict, model: str, user: str, opener=None) -> str:
@@ -141,7 +153,7 @@ def call_model(cfg: dict, model: str, user: str, opener=None) -> str:
                "max_tokens": MAX_TOKENS, "temperature": 0.4}
     request = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), method="POST", headers={
         "Authorization": f"Bearer {cfg['token']}", "Content-Type": "application/json", "User-Agent": "vietneu-intel-brief"})
-    opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
     clean = lambda text: scrub(text).replace(cfg["token"], "***") if cfg["token"] else scrub(text)  # noqa: E731
     try:
         with opener.open(request, timeout=TIMEOUT) as response:
@@ -166,24 +178,35 @@ def call_model(cfg: dict, model: str, user: str, opener=None) -> str:
 
 
 def parse_suggestions(text: str, count: int) -> list[dict]:
-    """Lấy object JSON đầu tiên trong chữ mô hình -> [{"so", "goc_ke", "tieu_de"}] hợp lệ (số trong 1..count, không trùng)."""
-    start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end <= start:
+    """Lấy object JSON đầu tiên trong chữ mô hình (raw_decode: chữ/`{}` phía sau không làm hỏng) -> [{"so", "goc_ke",
+    "tieu_de"}] hợp lệ (số nguyên trong 1..count, không trùng; bool và số thực không nguyên bị bỏ)."""
+    if "{" not in text:
         raise BriefError("mô hình không trả JSON")
-    try:
-        data = json.loads(text[start:end + 1])
-    except ValueError:
-        raise BriefError("JSON của mô hình hỏng") from None
-    items = data.get("goi_y") if isinstance(data, dict) else None
+    decoder, data, start = json.JSONDecoder(), None, text.find("{")
+    while start >= 0:
+        try:
+            data, _ = decoder.raw_decode(text, start)
+        except ValueError:
+            start = text.find("{", start + 1)
+            continue
+        if isinstance(data, dict):
+            break
+        data, start = None, text.find("{", start + 1)
+    if data is None:
+        raise BriefError("JSON của mô hình hỏng")
+    items = data.get("goi_y")
     if not isinstance(items, list):
         raise BriefError("JSON thiếu goi_y")
     out, seen = [], set()
     for item in items:
         if not isinstance(item, dict):
             continue
+        raw = item.get("so")
+        if isinstance(raw, bool) or (isinstance(raw, float) and not raw.is_integer()):
+            continue
         try:
-            number = int(item.get("so"))
-        except (TypeError, ValueError):
+            number = int(raw)
+        except (TypeError, ValueError, OverflowError):
             continue
         if not 1 <= number <= count or number in seen:
             continue
@@ -197,21 +220,30 @@ def parse_suggestions(text: str, count: int) -> list[dict]:
     return out
 
 
-def facts(data: dict) -> str:
-    """Chữ của DỮ LIỆU kênh (đề, điểm, bằng chứng, đã có trên kênh, lịch), không gồm khung prompt (#1..#8, "21 ngày",
-    "tối đa 3"): chỉ số và link xuất hiện ở đây mới được nằm trong dòng của mô hình."""
-    parts = []
-    for cand in data["candidates"]:
-        parts += [str(cand["label"]), str(cand.get("score")), str(cand.get("format_hint")), _own_flag(cand), _evidence(cand),
-                  " ".join(str(f) for f in cand.get("flags") or [])]
-    parts += [str(c["label"]) for c in data["already"]]
+def facts(data: dict, cand: dict) -> str:
+    """Chữ DỮ LIỆU của MỘT đề (tên, điểm, định dạng, cờ, bằng chứng, đã có trên kênh) cộng lịch của kênh; không gồm đề
+    khác, mục "đã có trên kênh" hay khung prompt (#1..#8, "21 ngày", "tối đa 3"). Chỉ số và link có ở đây mới được nằm
+    trong dòng mô hình viết cho đề này: đề #3 không mượn được số view/link của đề #1."""
+    parts = [str(cand["label"]), str(cand.get("score")), str(cand.get("format_hint")), _own_flag(cand), _evidence(cand),
+             " ".join(str(f) for f in cand.get("flags") or [])]
     parts += [f"{e.get('event_date')} {e['name']}" for e in data["calendar"]]
     return "\n".join(parts)
 
 
-def _tokens(source: str) -> tuple[set[str], set[str]]:
+def _bare_links(text: str) -> set[str]:
+    out = set()
+    for match in _BARE.finditer(text):
+        token = match.group(0).rstrip(".,;:")
+        host = token.split("/", 1)[0].lower()
+        if host.startswith("www.") or "/" in token or host.rsplit(".", 1)[-1] in _TLD:
+            out.add(token)
+    return out
+
+
+def _tokens(source: str) -> tuple[set[str], set[str], set[str]]:
     urls = {url.rstrip(".,;:") for url in _URL.findall(source)}
-    return urls, set(_NUMBER.findall(_URL.sub(" ", source)))
+    bare = _bare_links(_URL.sub(" ", source)) | {url.split("://", 1)[1] for url in urls}
+    return urls, bare, set(_NUMBER.findall(_URL.sub(" ", source)))
 
 
 def line_ok(text: str, source: str) -> bool:
@@ -219,10 +251,13 @@ def line_ok(text: str, source: str) -> bool:
     chuỗi con: "7" không lọt nhờ "2027", link cắt cụt không lọt nhờ link thật), không "quý vị", không chuỗi dạng bí mật."""
     if not text or len(text) > 300 or _BANNED.search(text) or findings(text):
         return False
-    urls, numbers = _tokens(source)
+    urls, bare, numbers = _tokens(source)
     if any(url.rstrip(".,;:") not in urls for url in _URL.findall(text)):
         return False
-    return all(number in numbers for number in _NUMBER.findall(_URL.sub(" ", text)))
+    rest = _URL.sub(" ", text)
+    if "://" in rest or any(link not in bare for link in _bare_links(rest)):   # scheme lạ, tên miền/link trần bịa
+        return False
+    return all(number in numbers for number in _NUMBER.findall(_BARE.sub(" ", rest)))
 
 
 # ---------------------------------------------------------------- dựng bản tin
@@ -247,12 +282,12 @@ def fallback_section(data: dict) -> list[str]:
 
 
 def model_section(data: dict, picks: list[dict], model: str) -> list[str]:
-    source = facts(data)
     lines = [f"## {data['name']}", f"_Góc kể và tiêu đề gợi ý do mô hình {model} viết; đề, điểm, bằng chứng chép từ báo cáo._"]
     dropped = 0
     for pick in picks:
         rank = pick["so"]
         cand = data["candidates"][rank - 1]
+        source = facts(data, cand)
         lines += _cand_line(rank, cand)
         for name, value in (("Góc kể", pick["goc_ke"]), ("Tiêu đề gợi ý", pick["tieu_de"])):
             if line_ok(value, source):

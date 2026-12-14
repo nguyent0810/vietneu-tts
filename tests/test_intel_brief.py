@@ -215,7 +215,7 @@ def test_line_validation():
 
 def test_prompt_scaffolding_numbers_are_not_allowed(home):
     data = brief.channel_input(REPORT, "fs")
-    source = brief.facts(data)
+    source = brief.facts(data, data["candidates"][0])
     assert "Lịch 21 ngày" in brief.prompt(data) and "#1" in brief.prompt(data)
     assert not brief.line_ok("Lịch 21 ngày tới", source)                 # "21" chỉ có trong khung prompt
     assert not brief.line_ok("Đề số 8 hay nhất", source)                 # số thứ tự #8 cũng vậy
@@ -247,3 +247,107 @@ def test_cli_brief_and_pr_hook(home, ai, monkeypatch):
     (home / "outbox" / "public" / "brief" / "2026-12-14.md").unlink()
     assert cli.main(["pr", "--today", "2026-12-14", "--brief"]) == 0
     assert ("docs/intel/brief/2026-12-14.md") in [dst for _, dst in seen["box"].days["2026-12-14"]]
+
+
+def test_bare_domains_and_links_must_be_verbatim_in_source():
+    source = "đề 2027 https://youtu.be/AAAAAAAAAAA"
+    for line in ("Xem youtu.be/FAKEVIDEOID", "Vào www.example.com nhé", "Link bit.ly/abc", "Trang example.com",
+                 "ftp://kho.example/x", "Xem youtu.be/AAAAAAAAAAB", "Xem youtu.be/aaaaaaaaaaa"):
+        assert not brief.line_ok(line, source), line
+    assert brief.line_ok("Xem youtu.be/AAAAAAAAAAA.", source)       # đúng link trong dữ liệu (bỏ scheme) vẫn được
+    assert brief.line_ok("Người ở TP.HCM, v.v. hỏi năm 2027", source)   # chữ thường có dấu chấm không bị coi là link
+
+
+def test_numbers_and_links_cannot_cross_between_candidates():
+    data = brief.channel_input(REPORT, "fs")
+    picks = [{"so": 1, "goc_ke": "Video đối thủ 169.409 view", "tieu_de": "Xem https://youtu.be/AAAAAAAAAAA"},
+             {"so": 3, "goc_ke": "Video đối thủ 169.409 view", "tieu_de": "Xem https://youtu.be/AAAAAAAAAAA"},
+             {"so": 4, "goc_ke": "Như đề Lịch Rằm, xem youtu.be/OWNOWNOWN01", "tieu_de": "Hướng bàn thờ 2027"}]
+    text = "\n".join(brief.model_section(data, picks, BIG))
+    first, third = text.split("1. **Đề:**", 1)[1].split("3. **Đề:**", 1)
+    third, fourth = third.split("4. **Đề:**", 1)
+    assert "Góc kể: Video đối thủ 169.409 view" in first and "Tiêu đề gợi ý: Xem https://youtu.be/AAAAAAAAAAA" in first
+    assert "Góc kể" not in third and "Tiêu đề gợi ý" not in third        # số/link của đề #1 không gán sang đề #3
+    assert "Góc kể" not in fourth and "Tiêu đề gợi ý: Hướng bàn thờ 2027" in fourth   # link của đề #2 cũng vậy
+    assert "Máy bỏ 3 dòng" in text
+
+
+@pytest.mark.parametrize("raw", [True, False, 1.9, "1.9", None, [1]])
+def test_parse_suggestions_rejects_bool_and_non_integer_numbers(raw):
+    with pytest.raises(brief.BriefError):
+        brief.parse_suggestions(json.dumps({"goi_y": [{"so": raw, "goc_ke": "a", "tieu_de": "b"}]}), 4)
+
+
+def test_parse_suggestions_reads_first_object_and_ignores_trailing_braces():
+    text = ('Ghi chú {nháp}: ' + json.dumps({"goi_y": [{"so": 2.0, "goc_ke": "a", "tieu_de": "b"}, {"so": 3}]})
+            + "\nLưu ý: dạng {\"so\": 1} chỉ là ví dụ {}.")
+    assert [p["so"] for p in brief.parse_suggestions(text, 4)] == [2, 3]
+    with pytest.raises(brief.BriefError):
+        brief.parse_suggestions("[1, 2] {hỏng", 4)
+
+
+class RedirectServer:
+    """Trả 302 sang /dich; ghi lại mọi header Authorization nhận ở /dich."""
+
+    def __init__(self):
+        self.leaked = []
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                if self.path.startswith("/dich"):
+                    outer.leaked.append(self.headers.get("Authorization"))
+                    data = json.dumps({"success": True, "result": {"response": "{}"}}).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{self.server.server_address[1]}/dich")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            do_GET = do_POST
+
+            def log_message(self, *args):
+                pass
+
+        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.base = f"http://127.0.0.1:{self._server.server_address[1]}/client/v4"
+        threading.Thread(target=self._server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+
+    def close(self):
+        self._server.shutdown()
+        self._server.server_close()
+
+
+def test_call_model_does_not_follow_redirects():
+    server = RedirectServer()
+    try:
+        cfg = {"api": server.base, "account": ACCOUNT, "token": TOKEN, "models": (BIG,)}
+        with pytest.raises(brief.BriefError) as err:
+            brief.call_model(cfg, BIG, "xin chào")
+        assert "HTTP 302" in str(err.value) and TOKEN not in str(err.value)
+        assert server.leaked == []                                       # header khoá không đi theo redirect
+    finally:
+        server.close()
+
+
+@pytest.mark.parametrize("model", ["@cf/meta/../../accounts/x", "@cf/meta//llama", "@cf/meta/llama\n", "@cf/a b"])
+def test_model_path_traversal_is_refused(model):
+    with pytest.raises(brief.BriefError, match="tên mô hình sai dạng"):
+        brief._check_target("https://api.cloudflare.com/client/v4", ACCOUNT, model)
+
+
+def test_cli_pr_brief_without_today_uses_vietnam_today(home, monkeypatch):
+    from datetime import datetime
+    from intel.report import pr
+    seen = {}
+    monkeypatch.setenv("INTEL_HOME", str(home))
+    monkeypatch.setenv("INTEL_GH_TOKEN", "x")
+    monkeypatch.setattr(brief, "run_safe", lambda day, env=None, **kw: seen.setdefault("day", day))
+    monkeypatch.setattr(pr, "run", lambda settings: seen.setdefault("today", settings.today) and 0)
+    assert cli.main(["pr", "--brief"]) == 0
+    assert seen["day"] == seen["today"] == datetime.now(pr.VN).date()

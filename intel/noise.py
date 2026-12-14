@@ -45,7 +45,7 @@ def live_drop() -> frozenset[str]:
 
 def reason(title: str) -> str | None:
     """'live' | 'compilation' nếu tiêu đề là nhiễu, None nếu sạch."""
-    folded = unicodedata.normalize("NFC", title or "").casefold()
+    folded = " ".join(unicodedata.normalize("NFC", title or "").split()).casefold()   # gom khoảng trắng: "Tổng  hợp"
     for name, key in (("live", "live_title_markers"), ("compilation", "compilation_markers")):
         if any(pattern.search(folded) for pattern in _patterns(key)):
             return name

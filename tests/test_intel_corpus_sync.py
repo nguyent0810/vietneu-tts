@@ -221,6 +221,29 @@ def test_token_for_another_channel_is_refused(setup):
     assert setup["conn"].execute("SELECT status FROM job_run WHERE job = 'corpus_sync:fs'").fetchone()[0] == "failed"
 
 
+def test_token_duplicating_another_kenh_channel_is_refused(setup):
+    setup["conn"].execute("INSERT INTO channel (kenh, channel_id, updated_at) VALUES ('bud', ?, '2026-12-01T00:00:00Z')",
+                          (OWN,))
+    result = own_channel.run(make_ctx(setup), ["fs"])
+    assert "trùng kênh của bud" in result["fs"]["error"] and own_rows(setup["conn"]) == {}
+
+
+def test_run_passes_opener_to_own_api(setup):
+    import urllib.request
+    inner = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    seen = []
+
+    class Recorder:
+        def open(self, request, *args, **kwargs):
+            seen.append(request.full_url)
+            return inner.open(request, *args, **kwargs)
+
+    result = own_channel.run(make_ctx(setup), ["fs"], opener=Recorder())
+    assert result["fs"]["imported"] == 5
+    assert any(url.endswith("/token") for url in seen)
+    assert any("/youtube/v3/channels?" in url for url in seen) and any("/youtube/v3/videos?" in url for url in seen)
+
+
 def test_missing_token_or_bad_refresh_does_not_stop_other_channels(setup):
     tokens = Path(setup["env"]["INTEL_YT_RO_DIR"])
     (tokens / "bud.json").write_text(json.dumps({"client_id": "c", "client_secret": "s", "refresh_token": "1//sai"}))
@@ -273,6 +296,9 @@ def test_cli_corpus_sync_all(setup, monkeypatch, capsys):
     ("Phật dạy sống an nhiên", None),
     ("Olive và sống khoẻ (alive)", None),
     ("Tử vi tuổi Mùi 2027", None),
+    ("Tổng  hợp 10 bài giảng hay nhất", "compilation"),            # khoảng trắng kép trong tiêu đề thô của DB
+    ("Pháp âm đang phát trực \t tiếp", "live"),
+    ("Tô\u0309ng hơ\u0323p bài giảng", "compilation"),                # NFD
 ])
 def test_noise_reason(title, expected):
     assert noise.reason(title) == expected

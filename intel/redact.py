@@ -28,7 +28,9 @@ _SHAPES: tuple[tuple[str, re.Pattern], ...] = (
     ("email", re.compile(r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")),
 )
 _IPV4 = re.compile(r"(?<![\w.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![.\w])")
-_VERSION_BEFORE = re.compile(r"(?i)(?:\bv|version\s*|phiên bản\s*|bản\s*)$")
+# Chỉ "v1.2.3.4", "version 1.2.3.4", "phiên bản 1.2.3.4" (có biên từ). KHÔNG miễn sau "bản" đơn lẻ: "Nhật Bản 10.20.30.40",
+# "văn bản 192.168.1.1", "kịch bản 8.8.8.8" vẫn là IP thật.
+_VERSION_BEFORE = re.compile(r"(?i)(?:\bv|(?<!\w)version\s+|(?<!\w)phiên bản\s+)$")
 _COUNT_AFTER = re.compile(r"(?i)\s*(?:view|lượt|người|đồng|lần)")
 
 

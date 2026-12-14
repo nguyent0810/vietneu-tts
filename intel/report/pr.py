@@ -17,7 +17,9 @@ Không bao giờ approve hay đóng PR, không xoá nhánh: client REST chỉ ch
 tạo/sửa tiêu đề-thân PR, đọc commit/file/trạng thái PR, merge kiểu "merge", gắn nhãn `intel-hold`, bình luận), mỗi đường
 một tập khoá payload cố định; mọi thứ khác bị chặn ngay trong `GitHub._call`.
 
-PR mở quá 7 ngày mà ngày chờ cũ nhất cũng quá 7 ngày: ngừng thêm commit, chỉ sửa thân PR thành "tạm dừng, chờ Lead".
+PR mở quá 7 ngày mà ngày chờ cũ nhất cũng quá 7 ngày: ngừng thêm commit. Có `--merge` thì thử kiểm + merge PR đó
+trước (đạt cổng là merge, không ghi thân tạm dừng); không merge được (hoặc không `--merge`) thì chỉ sửa thân PR thành
+"tạm dừng, chờ Lead" rồi dừng lượt, không bao giờ vừa ghi tạm dừng vừa merge.
 Nhánh có commit không phải của máy (vd Lead ghi `decisions.jsonl` lên nhánh PR): không ghi đè, dừng với mã 3.
 
 Token (`INTEL_GH_TOKEN`) chỉ đi qua biến môi trường: git đọc bằng `GIT_ASKPASS` (script tạm đọc biến môi trường, không
@@ -356,15 +358,15 @@ def hash_files(git: Git, paths: list[Path], write: bool = False) -> list[str]:
 # ---------------------------------------------------------------- GitHub REST
 
 _ALLOWED = (                                     # (phương thức, mẫu đường dẫn sau /repos/<repo>, khoá payload được phép)
-    ("GET", re.compile(r"^/pulls\?[A-Za-z0-9_=&%:/.-]*$"), None),
-    ("POST", re.compile(r"^/pulls$"), frozenset({"title", "body", "head", "base", "maintainer_can_modify"})),
-    ("PATCH", re.compile(r"^/pulls/\d+$"), frozenset({"title", "body"})),
-    ("GET", re.compile(r"^/pulls/\d+/commits\?[A-Za-z0-9_=&]*$"), None),
-    ("GET", re.compile(r"^/pulls/\d+$"), None),
-    ("GET", re.compile(r"^/pulls/\d+/files\?[A-Za-z0-9_=&]*$"), None),
-    ("PUT", re.compile(r"^/pulls/\d+/merge$"), frozenset({"merge_method", "sha", "commit_title"})),
-    ("POST", re.compile(r"^/issues/\d+/labels$"), frozenset({"labels"})),
-    ("POST", re.compile(r"^/issues/\d+/comments$"), frozenset({"body"})),
+    ("GET", re.compile(r"/pulls\?[A-Za-z0-9_=&%:/.-]*\Z"), None),
+    ("POST", re.compile(r"/pulls\Z"), frozenset({"title", "body", "head", "base", "maintainer_can_modify"})),
+    ("PATCH", re.compile(r"/pulls/[0-9]+\Z"), frozenset({"title", "body"})),
+    ("GET", re.compile(r"/pulls/[0-9]+/commits\?[A-Za-z0-9_=&]*\Z"), None),
+    ("GET", re.compile(r"/pulls/[0-9]+\Z"), None),
+    ("GET", re.compile(r"/pulls/[0-9]+/files\?[A-Za-z0-9_=&]*\Z"), None),
+    ("PUT", re.compile(r"/pulls/[0-9]+/merge\Z"), frozenset({"merge_method", "sha", "commit_title"})),
+    ("POST", re.compile(r"/issues/[0-9]+/labels\Z"), frozenset({"labels"})),
+    ("POST", re.compile(r"/issues/[0-9]+/comments\Z"), frozenset({"body"})),
 )
 
 
@@ -374,7 +376,7 @@ class GitHub:
         self.base = settings.api.rstrip("/") + f"/repos/{settings.repo}"
 
     def _call(self, method: str, path: str, payload: dict | None = None):
-        rule = next((keys for m, pattern, keys in _ALLOWED if method == m and pattern.match(path)), False)
+        rule = next((keys for m, pattern, keys in _ALLOWED if method == m and pattern.fullmatch(path)), False)
         if rule is False:
             raise GuardError(f"chặn lời gọi GitHub ngoài danh sách cho phép: {method} {path}")
         if rule is None and payload is not None:
@@ -547,11 +549,11 @@ def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[s
             raise GuardError(f"nhánh {BRANCH} có commit không phải của máy ({commit['sha'][:10]}); không ghi đè. "
                              "Lead merge, hoặc xoá nhánh nếu bỏ.")
 
-    def merged_or_held(code: int = EXIT_OK) -> int:
+    def merged_or_held(code: int = EXIT_OK, outcome: dict | None = None) -> int:
         """Bước 6: chỉ khi --merge, có PR mở, nhánh PR có đỉnh đã biết, không chạy thử."""
         if not (settings.merge and pr and remote_branch) or settings.dry_run:
             return code
-        result = auto_merge(settings, git, gh, pr["number"], remote_branch, log)
+        result = auto_merge(settings, git, gh, pr["number"], remote_branch, log, outcome)
         return result if result != EXIT_OK else code
 
     if not pending and not latest:
@@ -564,6 +566,13 @@ def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[s
         oldest = pending[0]
         created = _parse_time(pr.get("created_at"))
         if (today - date.fromisoformat(oldest)).days > PAUSE_DAYS and created and (today - created).days > PAUSE_DAYS:
+            # PR quá PAUSE_DAYS: với --merge thử kiểm + merge TRƯỚC (PR không nhãn intel-hold, đạt mọi cổng thì merge
+            # luôn, không ghi thân "Tạm dừng"); chỉ khi không merge được (giữ, GitHub chưa tính xong, đỉnh lệch, không
+            # --merge) mới ghi thân tạm dừng rồi dừng. Không bao giờ vừa ghi "Tạm dừng, chờ Lead" vừa merge cùng lượt.
+            outcome: dict = {}
+            code = merged_or_held(outcome=outcome)
+            if outcome.get("merged"):
+                return code
             body = paused_body(sorted(set(pr_days)), oldest, settings.merge)
             if settings.dry_run:
                 log(f"[thử] tạm dừng PR #{pr['number']}")
@@ -572,7 +581,7 @@ def _run(settings: Settings, box: Outbox, git: Git, gh: GitHub, log: Callable[[s
                 log(f"PR #{pr['number']}: tạm dừng, chờ Lead (ngày chờ cũ nhất {oldest})")
             else:
                 log(f"PR #{pr['number']} vẫn đang tạm dừng")
-            return merged_or_held()
+            return code
 
     # Dựng commit: index tạm chép từ origin/main, mỗi ngày một commit, latest/ đi cùng commit cuối.
     scan = _secret_scanner()
@@ -673,12 +682,23 @@ def check_files(git: Git, files: list[dict], secrets: tuple[str, ...], scan=None
         if not re.fullmatch(r"[0-9a-f]{40}", sha):
             failed.append(("blob", path))
             continue
-        size = int(git("cat-file", "-s", sha).strip())       # repo blob:none: git tự tải blob thiếu từ origin
+        try:                                     # repo blob:none: git tự tải blob thiếu từ origin
+            if git("cat-file", "-t", sha).strip() != "blob":       # gitlink/submodule, tree...: không kiểm được
+                failed.append(("blob", path))
+                continue
+            size = int(git("cat-file", "-s", sha).strip())
+        except (PrError, ValueError):            # sha không có cả ở origin: giữ PR, không làm hỏng lượt chạy
+            failed.append(("blob", path))
+            continue
         total += size
         if size > MAX_FILE_BYTES:
             failed.append(("size", path))
             continue
-        blob = git.blob(sha)
+        try:
+            blob = git.blob(sha)
+        except PrError:
+            failed.append(("blob", path))
+            continue
         try:
             text = blob.decode("utf-8")
         except UnicodeDecodeError:
@@ -707,9 +727,11 @@ def hold_comment(failed: list[tuple[str, str]]) -> str:
             "để máy thử kiểm + merge lại ở lượt sau.\n")
 
 
-def auto_merge(settings: Settings, git: Git, gh: GitHub, number: int, tip: str, log: Callable[[str], None]) -> int:
+def auto_merge(settings: Settings, git: Git, gh: GitHub, number: int, tip: str, log: Callable[[str], None],
+               outcome: dict | None = None) -> int:
     """Kiểm thuật toán rồi merge PR `number` có đỉnh `tip` (sha máy vừa đẩy / đã thấy). EXIT_OK khi đã merge hoặc chưa
-    tới lúc (GitHub chưa tính xong, đỉnh PR khác `tip`); EXIT_HOLD khi PR bị giữ (vừa gắn nhãn hoặc đã có nhãn)."""
+    tới lúc (GitHub chưa tính xong, đỉnh PR khác `tip`); EXIT_HOLD khi PR bị giữ (vừa gắn nhãn hoặc đã có nhãn).
+    `outcome` (nếu truyền) nhận `merged=True` khi lượt này merge thật, để người gọi phân biệt với "chưa tới lúc"."""
     info: dict = {}
     for attempt in range(MERGEABLE_POLLS):
         info = gh.get_pr(number)
@@ -745,6 +767,8 @@ def auto_merge(settings: Settings, git: Git, gh: GitHub, number: int, tip: str, 
         else:
             if result.get("merged"):
                 log(f"đã merge PR #{number} sau kiểm thuật toán ({tip[:10]})")
+                if outcome is not None:
+                    outcome["merged"] = True
                 return EXIT_OK
             failed.append(("merge_api", ""))
     gh.hold(number, hold_comment(failed))
