@@ -979,6 +979,11 @@ def test_loi_hua_chi_la_goi_y():
     "Ông ghé tai vào vách để nghe tiếng động.",
     "Họ sợ hàng xóm sẽ biết chuyện.",
     "Đặt giường hướng đó, bạn sẽ mất ngủ.",
+    "Người ta đồn rằng ai đến đây sẽ thấy người cũ.",
+    "Cô ngồi một mình bên cửa sổ để nghe tiếng mưa.",
+    "Bà ở lại bên giường để nghe ông dặn dò.",
+    "Ông hỏi ba lần mà chẳng nhận được câu trả lời nào.",
+    "Ở cuối hành trình, vị thương nhân chỉ còn hai bàn tay trắng.",
 ])
 def test_loi_hua_cau_canh_khong_tinh_la_hua(line):
     assert "loi_hua" in codes(LL.lint(_row(_long_lines(line))))
@@ -987,6 +992,9 @@ def test_loi_hua_cau_canh_khong_tinh_la_hua(line):
 @pytest.mark.parametrize("line", [
     "Ta cùng xem điều gì đang đứng chắn giữa hai người.",
     "Đêm nay ta nghe người xưa nói gì về tính của nước.",
+    "Hãy chậm lại một chút để nghe người xưa nói gì về tính của nước.",
+    "Chúng ta cùng nhau nhìn lại một ngày rất bình thường.",
+    "Câu trả lời cho điều đó sẽ không đến ngay lúc này.",
 ])
 def test_loi_hua_cau_ke_tu_nhien(line):
     assert "loi_hua" not in codes(LL.lint(_row(_long_lines(line))))
@@ -1004,3 +1012,10 @@ def test_loi_hua_sau_cua_so_van_bao_va_nguong_tuy_chinh():
 def test_loi_hua_bai_ngan_khong_bao_dem_nghe_van_bao():
     assert "loi_hua" not in codes(LL.lint(_row(_long_lines(n=8))))
     assert "loi_hua" in codes(LL.lint(_row(_long_lines()), kind="night"))
+
+
+def test_loi_hua_nguong_mac_dinh_la_cold_open_cong_90():
+    lines = _long_lines()
+    lines[22] = "Ta sẽ xem điều gì thật sự đang đứng chắn giữa hai người thương nhau."
+    assert "loi_hua" not in codes(LL.lint(_row(lines)))
+    assert "loi_hua" in codes(LL.lint(_row(lines, cold_open_max_s=20)))

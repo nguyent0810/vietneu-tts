@@ -162,16 +162,17 @@ HOOK_MARK = re.compile(r"(?i)(vì sao|chuyện gì|điều gì|liệu\b|hay khô
 # Cửa sổ sốc (PO 15/11/2026): Long dồn sốc / kịch tính / nghịch lý vào 40 giây đầu.
 SHOCK_WINDOW_S = 40
 # TN1 (#772, PO 14/12): câu lời hứa -- người xem sẽ biết/nghe/hiểu điều gì -- trong ~90 giây sau cold open.
-_P_SUBJ = r"\b(ta|chúng ta|mình|bạn|người xem|người nghe)\b"
+_P_SUBJ = (r"(\b(chúng ta|người xem|người nghe|bạn)\b|(?<!người )\bta\b"
+           r"|(?<!một )(?<!bên )(?<!cho )(?<!tự )(?<!với )(?<!chính )(?<!riêng )\bmình\b)")
 _P_VERB = r"(biết|hiểu|xem|nghe|thấy|nhận ra|tìm ra|trả lời|đi tìm|tìm hiểu|lần theo|nhìn lại|kể|nói rõ|giải thích|giải mã|mở ra|chỉ ra)"
+_P_INVITE = r"(" + _P_SUBJ + r"|\b(hãy|cứ|mời bạn|chậm lại)\b)"
 PROMISE = re.compile(
     r"(?i)(" + _P_SUBJ + r"[^.?!]{0,25}\bsẽ\b[^.?!]{0,40}\b" + _P_VERB + r"\b"
-    r"|\bsẽ\s+(kể|nói rõ|trả lời|giải thích|chỉ ra)\b"
-    r"|câu trả lời"
-    r"|\b(ta|chúng ta|mình|bạn|cùng|ở lại|theo|ngồi lại)\b[^.?!]{0,45}\bđể (nghe|biết|hiểu|xem|thấy)\b"
-    r"|\b(ta|chúng ta|mình)\s+cùng\s+(xem|nghe|nhìn lại|lần theo|đi tìm|tìm hiểu)\b"
-    r"|\b(hôm nay|đêm nay|ở đây|trong câu chuyện này)\b[^.?!]{0,25}\b(ta|chúng ta|mình)\b[^.?!]{0,15}\b(xem|nghe|kể|đi tìm|nhìn lại|nói về)\b"
-    r"|cuối (video|hành trình|chặng|câu chuyện))")
+    r"|\b(lát nữa|phần sau|chương sau|chặng sau|dần|sau đây)\b[^.?!]{0,15}\bsẽ\s+(kể|nói rõ|trả lời|giải thích|chỉ ra)\b"
+    r"|câu trả lời[^.?!]{0,30}\b(sẽ|nằm ở|ở chương|ở cuối|không đến ngay|đến sau|dần lộ)\b"
+    r"|" + _P_INVITE + r"[^.?!]{0,45}\bđể (nghe|biết|hiểu|xem|thấy)\b"
+    r"|" + _P_SUBJ + r"\s+cùng\s+(nhau\s+)?(xem|nghe|nhìn lại|lần theo|đi tìm|tìm hiểu)\b"
+    r"|\b(hôm nay|đêm nay|ở đây|trong câu chuyện này)\b[^.?!]{0,25}" + _P_SUBJ + r"[^.?!]{0,25}\b" + _P_VERB + r"\b)")
 PARADOX_MARK = re.compile(r"(?i)(\bnhưng\b|vậy mà|thế mà|không ngờ|ngược lại|lại là|lại rơi|chưa chắc)")
 # Mở đầu bằng hình (PO 15/11/2026): giây đầu là clip / pano / ảnh có chuyển động máy quay hoặc hiệu ứng bắt mắt,
 # câu nói đầu là sốc / nghịch lý; KHÔNG ném chữ khoá hay thẻ chữ lên màn hình ngay.
