@@ -946,3 +946,76 @@ def test_line_text_types_pass_render_gate():
         assert visual_empty({"type": typ}) == (False, [])
     assert visual_empty({"type": "timeline"})[0] is True
     assert visual_empty({"type": "napam"})[0] is True
+
+
+def _long_lines(extra=None, n=80):
+    body = ["Chiếc bát gốm nằm yên trên chạn gỗ cũ trong gian bếp nhỏ ấy suốt nhiều năm qua."] * n
+    if extra:
+        body[10] = extra
+    return body
+
+
+def test_loi_hua_goi_y_khi_thieu_cau_hua():
+    rep = LL.lint(_row(_long_lines()))
+    assert "loi_hua" in codes(rep)
+
+
+@pytest.mark.parametrize("line", [
+    "Ta sẽ xem điều gì thật sự đang đứng chắn giữa hai người thương nhau.",
+    "Câu trả lời cho điều đó sẽ không đến ngay lúc này.",
+    "Chúng ta cứ theo giọt nước ấy một đoạn, để nghe người xưa nói gì về tính của nước.",
+])
+def test_loi_hua_khong_bao_khi_co_cau_hua(line):
+    assert "loi_hua" not in codes(LL.lint(_row(_long_lines(line))))
+
+
+def test_loi_hua_chi_la_goi_y():
+    rep = LL.lint(_row(_long_lines()))
+    levels = [lv for lv, c, _ in rep["issues"] if c == "loi_hua"]
+    assert levels and all(lv == LL.INFO for lv in levels)
+
+
+@pytest.mark.parametrize("line", [
+    "Ông ghé tai vào vách để nghe tiếng động.",
+    "Họ sợ hàng xóm sẽ biết chuyện.",
+    "Đặt giường hướng đó, bạn sẽ mất ngủ.",
+    "Người ta đồn rằng ai đến đây sẽ thấy người cũ.",
+    "Cô ngồi một mình bên cửa sổ để nghe tiếng mưa.",
+    "Bà ở lại bên giường để nghe ông dặn dò.",
+    "Ông hỏi ba lần mà chẳng nhận được câu trả lời nào.",
+    "Ở cuối hành trình, vị thương nhân chỉ còn hai bàn tay trắng.",
+])
+def test_loi_hua_cau_canh_khong_tinh_la_hua(line):
+    assert "loi_hua" in codes(LL.lint(_row(_long_lines(line))))
+
+
+@pytest.mark.parametrize("line", [
+    "Ta cùng xem điều gì đang đứng chắn giữa hai người.",
+    "Đêm nay ta nghe người xưa nói gì về tính của nước.",
+    "Hãy chậm lại một chút để nghe người xưa nói gì về tính của nước.",
+    "Chúng ta cùng nhau nhìn lại một ngày rất bình thường.",
+    "Câu trả lời cho điều đó sẽ không đến ngay lúc này.",
+])
+def test_loi_hua_cau_ke_tu_nhien(line):
+    assert "loi_hua" not in codes(LL.lint(_row(_long_lines(line))))
+
+
+def test_loi_hua_sau_cua_so_van_bao_va_nguong_tuy_chinh():
+    lines = _long_lines()
+    lines[-1] = "Ta sẽ xem điều gì thật sự đang đứng chắn giữa hai người thương nhau."
+    assert "loi_hua" in codes(LL.lint(_row(lines)))
+    early = _long_lines("Ta sẽ xem điều gì thật sự đang đứng chắn giữa hai người thương nhau.")
+    assert "loi_hua" in codes(LL.lint(_row(early, loi_hua_max_s=20)))
+    assert "loi_hua" not in codes(LL.lint(_row(early, loi_hua_max_s=None)))
+
+
+def test_loi_hua_bai_ngan_khong_bao_dem_nghe_van_bao():
+    assert "loi_hua" not in codes(LL.lint(_row(_long_lines(n=8))))
+    assert "loi_hua" in codes(LL.lint(_row(_long_lines()), kind="night"))
+
+
+def test_loi_hua_nguong_mac_dinh_la_cold_open_cong_90():
+    lines = _long_lines()
+    lines[22] = "Ta sẽ xem điều gì thật sự đang đứng chắn giữa hai người thương nhau."
+    assert "loi_hua" not in codes(LL.lint(_row(lines)))
+    assert "loi_hua" in codes(LL.lint(_row(lines, cold_open_max_s=20)))
