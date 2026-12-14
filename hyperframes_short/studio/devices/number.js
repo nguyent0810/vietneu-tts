@@ -4,7 +4,7 @@ HFS.device("count_ring", {
   css: `.cr-lab{position:absolute;left:100px;right:110px;top:320px;font-size:64px;font-weight:900;line-height:1.15}
         .cr-svg{position:absolute;left:190px;top:470px}
         .cr-num{position:absolute;left:0;right:0;top:760px;text-align:center;font-family:var(--font-display);font-weight:900;font-size:230px;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
-        .cr-suf{position:absolute;left:0;right:0;top:1040px;text-align:center;font-size:58px;font-weight:900}
+        .cr-suf{position:absolute;left:0;right:0;top:1010px;text-align:center;font-size:58px;font-weight:900}
         .cr-note{position:absolute;left:100px;right:110px;top:1260px;font-size:44px;font-weight:700;color:var(--soft-text,#6B6156);text-align:center}`,
   cssW: `.cr-lab{position:absolute;left:960px;right:150px;top:250px;font-size:62px;font-weight:900;line-height:1.15}
         .cr-svg{position:absolute;left:240px;top:130px;width:620px;height:620px}
@@ -17,6 +17,7 @@ HFS.device("count_ring", {
     c.sv("circle", { r: 300, style: "fill:none;stroke:var(--line)", "stroke-width": 26 }, svg);
     const ring = c.sv("circle", { r: 300, style: "fill:none;stroke:var(--accent)", "stroke-width": 26, "stroke-linecap": "round", transform: "rotate(-90)" }, svg);
     const num = c.el("div", "cr-num", "", st), suf = c.el("div", "cr-suf", c.esc(s.suffix || ""), st);
+    num.setAttribute("data-layout-allow-overlap", "");  // hộp chữ số font display cao hơn line-height, chạm đơn vị là chủ ý (đơn vị nằm trong vòng)
     const nd = Math.round(Math.abs(s.value || 0)).toLocaleString("vi-VN").length;      // số dài (80.000) -> chữ nhỏ lại để nằm trong vòng
     if (nd > 3) num.style.fontSize = Math.round((c.L.wide ? 180 : 230) * Math.min(1, 3.6 / nd)) + "px";
     const note = s.note ? c.el("div", "cr-note", c.esc(s.note), st) : null;
