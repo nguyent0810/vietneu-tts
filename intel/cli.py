@@ -1,4 +1,5 @@
-"""`python -m intel <lệnh>`: selftest | migrate | status | radar | agent-pack | corpus-import | pr | feeds | competitor."""
+"""`python -m intel <lệnh>`: selftest | migrate | status | radar | agent-pack | corpus-import | corpus-sync | brief | pr |
+feeds | competitor."""
 from __future__ import annotations
 
 import argparse
@@ -224,6 +225,63 @@ def _feeds(args) -> int:
     return 0
 
 
+def _corpus_sync(args) -> int:
+    from . import radar
+    from .http import ContactMissing
+    from .sources import own_channel
+    try:
+        now = _now(args.now)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    if args.search_pages < 0:
+        print("--search-pages phải >= 0", file=sys.stderr)
+        return 2
+    conn = store.open_db(args.db or config.db_path())
+    try:
+        try:
+            ctx = radar.live_context(conn, now)
+        except ContactMissing as exc:
+            print(f"không chạy: {exc}", file=sys.stderr)
+            return 2
+        if args.kenh == "all":
+            kenhs = own_channel.default_kenhs(ctx.configs, ctx.env)
+            if not kenhs:
+                print("không kênh nào có file token chỉ-đọc", file=sys.stderr)
+                return 2
+        elif args.kenh in ctx.configs:
+            kenhs = [args.kenh]
+        else:
+            print(f"kênh lạ: {args.kenh}; có: {', '.join(sorted(ctx.configs))}, all", file=sys.stderr)
+            return 2
+        results = own_channel.run(ctx, kenhs, full=args.full, search_pages=args.search_pages)
+    finally:
+        conn.close()
+    for kenh, info in results.items():
+        if "error" in info:
+            print(f"  {kenh}: LỖI {info['error']}")
+        else:
+            print(f"  {kenh}: playlist {info['listed']} video, search {info['searched']} ({info['search']}), "
+                  f"nạp {info['imported']} tiêu đề vào corpus chống trùng")
+    return 0 if all("error" not in info for info in results.values()) else 1
+
+
+def _brief(args) -> int:
+    from datetime import date as _date
+    from .report import brief
+    from .sources.base import VN
+    env = dict(os.environ)
+    if args.home:
+        env["INTEL_HOME"] = str(args.home)
+    try:
+        day = _date.fromisoformat(args.date) if args.date else datetime.now(VN).date()
+    except ValueError:
+        print("--date phải là YYYY-MM-DD", file=sys.stderr)
+        return 2
+    path = brief.run_safe(day, env=env, force=args.force, log=lambda text: print(text, flush=True))
+    return 0 if path else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m intel", description="Máy research + analytics (T1 nền, T2 radar đề nóng).")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -250,13 +308,31 @@ def main(argv: list[str] | None = None) -> int:
     corpus_cmd.add_argument("--kenh", required=True)
     corpus_cmd.add_argument("--json", type=Path, required=True, dest="source", help='file {"videos": [{"id", "title"}]}')
     corpus_cmd.add_argument("--channel-id", default=None)
-    pr_cmd = sub.add_parser("pr", help="PR cuốn chiếu intel/daily: chép outbox/public vào docs/intel/ (không bao giờ merge)",
+    sync_cmd = sub.add_parser("corpus-sync", help="nạp video kênh mình (kể cả riêng tư/hẹn giờ) qua token OAuth chỉ-đọc",
+                              description="Token chỉ-đọc: $INTEL_YT_RO_DIR/<kênh>.json (mặc định ~/.config/intel/yt_ro). "
+                                          "Cùng đường ghi với corpus-import; trừ sổ quota như radar.")
+    sync_cmd.add_argument("--db", type=Path, default=None, help="mặc định $INTEL_HOME/db/intel.sqlite")
+    sync_cmd.add_argument("--kenh", default="all",
+                          help="fs | bud | vsd | … | all (mặc định: mọi kênh có file token; để chạy qua intel-job@corpus-sync)")
+    sync_cmd.add_argument("--full", action="store_true", help="đi hết playlist uploads và bỏ giãn cách 7 ngày của search")
+    sync_cmd.add_argument("--search-pages", type=int, default=1, help="số trang search.list forMine (100 đơn vị/trang); 0 = tắt")
+    sync_cmd.add_argument("--now", default=None, help=argparse.SUPPRESS)
+    brief_cmd = sub.add_parser("brief", help="bản tin sáng TƯ VẤN FS/BUD/VSD qua Cloudflare Workers AI (dự phòng tất định)",
+                               description="Đọc outbox/public/daily/<ngày>.json, ghi outbox/public/brief/<ngày>.md. Khoá: "
+                                           "$CF_ACCOUNT_ID, $CF_AI_TOKEN; mô hình: $INTEL_BRIEF_MODELS (phẩy). Không bao giờ hỏng.")
+    brief_cmd.add_argument("--date", default=None, help="YYYY-MM-DD (mặc định: hôm nay giờ VN)")
+    brief_cmd.add_argument("--home", type=Path, default=None, help="mặc định $INTEL_HOME")
+    brief_cmd.add_argument("--force", action="store_true", help="viết lại dù đã có bản tin của ngày")
+    pr_cmd = sub.add_parser("pr", help="PR cuốn chiếu intel/daily: chép outbox/public vào docs/intel/ (--merge: tự merge sau kiểm)",
                             description="Dựng lại nhánh intel/daily từ origin/main, mỗi ngày chờ một commit, push "
-                                        "--force-with-lease, mở/sửa PR. Token: $INTEL_GH_TOKEN. Đổi đích (test): "
+                                        "--force-with-lease, mở/sửa PR; --merge thì kiểm thuật toán rồi merge, trượt thì "
+                                        "gắn nhãn intel-hold (mã 4). Token: $INTEL_GH_TOKEN. Đổi đích (test): "
                                         "$INTEL_GH_REPO, $INTEL_GH_API, $INTEL_GH_REMOTE.")
     pr_cmd.add_argument("--home", type=Path, default=None, help="mặc định $INTEL_HOME")
     pr_cmd.add_argument("--today", default=None, help="ngày hôm nay YYYY-MM-DD (mặc định: giờ Việt Nam)")
     pr_cmd.add_argument("--dry-run", action="store_true", help="dựng commit, kiểm cổng, không push, không sửa PR")
+    pr_cmd.add_argument("--merge", action="store_true", help="sau khi mở/sửa PR: kiểm thuật toán rồi tự merge (không LLM)")
+    pr_cmd.add_argument("--brief", action="store_true", help="viết bản tin sáng của hôm nay trước khi chép outbox")
     comp_cmd = sub.add_parser("competitor", help="Lead quản lý đối thủ: list | mute | unmute | add | cleanup",
                               description="Đối thủ của từng kênh. mute = status 'muted' (giữ dữ liệu, feeds/radar bỏ qua); "
                                           "add = đối thủ cố định origin 'fixed' (@handle chờ vòng radar sau đổi ra channel_id); "
@@ -304,6 +380,10 @@ def main(argv: list[str] | None = None) -> int:
         except (pr.PrError, ValueError) as exc:
             print(f"lỗi: {pr._cleaner(os.environ.get('INTEL_GH_TOKEN', ''))(exc)}", file=sys.stderr)
             return 2
+    if args.cmd == "corpus-sync":
+        return _corpus_sync(args)
+    if args.cmd == "brief":
+        return _brief(args)
     if args.cmd == "corpus-import":
         from .score import novelty
         conn = store.open_db(args.db or config.db_path())

@@ -1,7 +1,10 @@
 # MẪU unit HỆ THỐNG (chưa cài, chưa bật; Lead tự cài sau khi PO duyệt). Đặt tại /etc/systemd/system/intel-pr.service.
 # Cập nhật PR cuốn chiếu `intel/daily` (plan mục 4.1): chép outbox/public vào docs/intel/, push nhánh, mở/sửa PR.
-# Không bao giờ merge. Kho nháp git nằm ở $INTEL_HOME/prwork (không đụng bản clone chạy code ở WorkingDirectory).
+# --brief: viết bản tin sáng TƯ VẤN (outbox/public/brief/<ngày>.md) trước khi chép; hỏng thì bỏ qua, không chặn PR.
+# --merge (PO duyệt 14/12, #778): kiểm thuật toán rồi tự merge; trượt thì nhãn intel-hold + mã thoát 4 (unit báo failed).
+# Kho nháp git nằm ở $INTEL_HOME/prwork (không đụng bản clone chạy code ở WorkingDirectory).
 # Token GitHub: INTEL_GH_TOKEN trong EnvironmentFile (quyền 600), git nhận qua GIT_ASKPASS, không vào URL hay .git/config.
+# Khoá Workers AI: CF_ACCOUNT_ID, CF_AI_TOKEN cùng EnvironmentFile; thiếu thì bản tin là bản dự phòng tất định.
 [Unit]
 Description=intel: cập nhật PR báo cáo ngày (intel/daily)
 Wants=network-online.target
@@ -13,7 +16,7 @@ User=intel
 Group=intel
 WorkingDirectory=/home/intel/intel/repo
 EnvironmentFile=/home/intel/.config/intel/env
-ExecStart=/usr/bin/python3 -m intel pr
+ExecStart=/usr/bin/python3 -m intel pr --brief --merge
 TimeoutStartSec=20min
 Nice=10
 # Vệ sinh (plan mục 6.3): không leo quyền, hệ thống chỉ-đọc, chỉ ghi được thư mục dữ liệu (= INTEL_HOME trong env).

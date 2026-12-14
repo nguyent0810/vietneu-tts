@@ -20,7 +20,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
-from .. import deny, quota
+from .. import deny, noise, quota
 from ..store import iso
 from . import competitors, registry
 from .base import Ctx, Skip, SourceError
@@ -76,11 +76,12 @@ def parse_playlist_items(data: dict) -> list[dict]:
 
 
 def parse_videos(data: dict) -> list[dict]:
-    """Chỉ video công khai có số view (kênh ẩn view hoặc video riêng tư bị bỏ)."""
+    """Chỉ video công khai có số view (kênh ẩn view hoặc video riêng tư bị bỏ). Video đang/sắp phát trực tiếp bị bỏ
+    theo `intel/data/noise_filter.json` (live_broadcast_drop)."""
     out = []
     for item in data.get("items", []):
         snippet, stats = item.get("snippet", {}), item.get("statistics", {})
-        if "viewCount" not in stats or not snippet.get("title") or snippet.get("liveBroadcastContent") in ("live", "upcoming"):
+        if "viewCount" not in stats or not snippet.get("title") or snippet.get("liveBroadcastContent") in noise.live_drop():
             continue
         length = seconds(item.get("contentDetails", {}).get("duration"))
         out.append({
@@ -335,6 +336,7 @@ def daily_budget(competitors: int = 150, own_videos: int = 4200, own_recent: int
         "T2 channels.list đổi handle (hiếm)": 6,
         "T3 liệt kê + snapshot video 6 kênh": pages(own_videos) * 2,
         "T3 video của mình dưới 7 ngày (4 lần/ngày)": pages(own_recent) * 4,
+        "T3 corpus-sync search.list forMine (6 kênh, 1 trang/7 ngày)": -(-6 * quota.UNIT_COST["search.list"] // 7),
         "dành sẵn: search.list theo cầu (<= 20 lượt, CHƯA bật)": 20 * quota.UNIT_COST["search.list"],
         "T5 bình luận": 150,
     }
