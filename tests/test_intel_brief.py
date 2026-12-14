@@ -351,3 +351,9 @@ def test_cli_pr_brief_without_today_uses_vietnam_today(home, monkeypatch):
     monkeypatch.setattr(pr, "run", lambda settings: seen.setdefault("today", settings.today) and 0)
     assert cli.main(["pr", "--brief"]) == 0
     assert seen["day"] == seen["today"] == datetime.now(pr.VN).date()
+
+
+@pytest.mark.parametrize("line", ["Video đạt 1.000.000.view", "Có 500.trieu người xem", "Top 10.cach hay", "123.shop mới"])
+def test_numbers_glued_to_dot_words_are_still_checked(line):
+    """Vòng review cuối 14/12: _BARE.sub từng xoá cả chuỗi không phải link -> số bịa lọt."""
+    assert not brief.line_ok(line, "đề 2027 https://youtu.be/AAAAAAAAAAA")

@@ -230,14 +230,13 @@ def facts(data: dict, cand: dict) -> str:
     return "\n".join(parts)
 
 
+def _is_bare_link(token: str) -> bool:
+    host = token.split("/", 1)[0].lower()
+    return host.startswith("www.") or "/" in token or host.rsplit(".", 1)[-1] in _TLD
+
+
 def _bare_links(text: str) -> set[str]:
-    out = set()
-    for match in _BARE.finditer(text):
-        token = match.group(0).rstrip(".,;:")
-        host = token.split("/", 1)[0].lower()
-        if host.startswith("www.") or "/" in token or host.rsplit(".", 1)[-1] in _TLD:
-            out.add(token)
-    return out
+    return {t for t in (m.group(0).rstrip(".,;:") for m in _BARE.finditer(text)) if _is_bare_link(t)}
 
 
 def _tokens(source: str) -> tuple[set[str], set[str], set[str]]:
@@ -257,7 +256,9 @@ def line_ok(text: str, source: str) -> bool:
     rest = _URL.sub(" ", text)
     if "://" in rest or any(link not in bare for link in _bare_links(rest)):   # scheme lạ, tên miền/link trần bịa
         return False
-    return all(number in numbers for number in _NUMBER.findall(_BARE.sub(" ", rest)))
+    # chỉ che chuỗi THẬT là link trần; "1.000.000.view" không phải link nên số trong đó vẫn bị soát
+    cleaned = _BARE.sub(lambda m: " " if _is_bare_link(m.group(0).rstrip(".,;:")) else m.group(0), rest)
+    return all(number in numbers for number in _NUMBER.findall(cleaned))
 
 
 # ---------------------------------------------------------------- dựng bản tin

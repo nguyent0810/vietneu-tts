@@ -61,6 +61,11 @@ def _check_url(url: str) -> None:
         raise SyncError("URL không được chứa thông tin đăng nhập")
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 def access_token(path: Path, token_url: str = TOKEN_URL, opener=None) -> str:
     """Đổi refresh_token chỉ-đọc lấy access_token (POST form). Lỗi -> SyncError không mang giá trị bí mật nào."""
     _check_url(token_url)
@@ -75,7 +80,8 @@ def access_token(path: Path, token_url: str = TOKEN_URL, opener=None) -> str:
                       "refresh_token": creds["refresh_token"], "grant_type": "refresh_token"}).encode("utf-8")
     request = urllib.request.Request(token_url, data=data, method="POST",
                                      headers={"Content-Type": "application/x-www-form-urlencoded"})
-    opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    # không theo chuyển hướng: 307 sẽ gửi lại nguyên body có client_secret/refresh_token sang chỗ khác
+    opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
     try:
         with opener.open(request, timeout=30) as response:
             body = json.loads(response.read(200_000))
@@ -87,11 +93,6 @@ def access_token(path: Path, token_url: str = TOKEN_URL, opener=None) -> str:
     if not isinstance(token, str) or not token:
         raise SyncError("máy chủ OAuth không trả access_token")
     return token
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
 
 
 class OwnApi:

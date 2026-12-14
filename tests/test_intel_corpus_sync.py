@@ -358,3 +358,37 @@ def test_noise_videos_stay_out_of_breakout_baseline(tmp_path):
         assert ratios["target"]["r"][24.0] == pytest.approx(10.0)        # nền chỉ gồm 5 video thường (100 view)
     finally:
         conn.close()
+
+
+def test_access_token_does_not_follow_redirect(tmp_path):
+    """307 sẽ gửi lại nguyên body có client_secret/refresh_token: phải dừng, không theo."""
+    from intel.sources import own_channel
+
+    leaked = []
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            if self.path == "/token":
+                self.send_response(307)
+                self.send_header("Location", f"http://127.0.0.1:{srv.server_address[1]}/stolen")
+                self.end_headers()
+            else:
+                leaked.append(body)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"access_token": "x"}')
+
+        def log_message(self, *a):
+            pass
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        tok = tmp_path / "fs.json"
+        tok.write_text(json.dumps({"client_id": "cid", "client_secret": "SECRETX", "refresh_token": "RTX"}), encoding="utf-8")
+        with pytest.raises(own_channel.SyncError, match="HTTP 307"):
+            own_channel.access_token(tok, token_url=f"http://127.0.0.1:{srv.server_address[1]}/token")
+        assert leaked == []
+    finally:
+        srv.shutdown()
