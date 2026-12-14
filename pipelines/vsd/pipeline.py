@@ -197,6 +197,10 @@ def _duration_probe(mp4: Path) -> tuple[float, bool]:
     return duration, video_ok and audio_ok
 
 
+# Giai thoại VSD 60–90 s (PO 13/12, #761); Shorts cho tới 3 phút.
+MAX_SHORT_S = 90
+
+
 def qa_render(spec: dict, mp4: Path) -> None:
     if not mp4.is_file() or mp4.stat().st_size <= 0:
         raise RuntimeError(f"render file missing/empty: {mp4}")
@@ -208,8 +212,8 @@ def qa_render(spec: dict, mp4: Path) -> None:
     duration, streams_ok = _duration_probe(mp4)
     if not streams_ok:
         raise RuntimeError("ffprobe requires 1080x1920 video and an audio stream")
-    if not 15 <= duration <= 60:
-        raise RuntimeError(f"duration {duration:.2f}s outside 15–60s")
+    if not 15 <= duration <= MAX_SHORT_S:
+        raise RuntimeError(f"duration {duration:.2f}s outside 15–{MAX_SHORT_S}s")
 
 
 def next_render(timeout: int = 7200) -> int:
