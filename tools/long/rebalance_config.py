@@ -345,7 +345,7 @@ OPENVERSE_ROLES_DENY = ("CHAR", "INSERT")
 DPLA_ROLES_DENY = ("CHAR", "REACT")     # DPLA: ảnh người hiện đại/tư liệu Mỹ -> không cho vai có mặt người (cả khi rơi về "*")
 PUBLIC_QUERY_STYLE = {"smithsonian": "core", "rijksmuseum": "core", "dpla": "core", "japansearch": "ja"}    # còn lại: cụm PUBLIC_QUERIES
 PUBLIC_CORE_TERMS = {
-    "bud_ancient": {"CHAR": ("Gandhara", "Buddha", "bodhisattva"), "INSERT": ("reliquary", "Gandhara", "stupa"),
+    "bud_ancient": {"CHAR": ("Gandhara", "Buddha", "bodhisattva"), "INSERT": ("Buddhist reliquary", "Gandhara", "stupa"),
                     "SYMBOL": ("stupa", "lotus", "Borobudur"), "*": ("Buddha", "Borobudur")},
     "bud": {"CHAR": ("Buddha", "bodhisattva", "arhat"), "INSERT": ("sutra", "Buddhist"), "SYMBOL": ("lotus", "mandala"), "*": ("Buddha",)},
     "fs": {"INSERT": ("incense", "Vietnam", "zodiac"), "SYMBOL": ("zodiac", "almanac"), "ESTAB": ("Annam", "Tonkin", "Hanoi"),
