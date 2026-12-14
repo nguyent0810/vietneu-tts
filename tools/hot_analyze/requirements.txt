@@ -1,7 +1,10 @@
 # Cài vào venv riêng trên máy chạy đêm (Ubuntu 24.04, Python 3.12). Xem docs/ops/hot_analyze.md.
 # yt-dlp phải mới (YouTube đổi liên tục): cập nhật hằng tuần bằng `pip install -U yt-dlp`, không chạy bản cũ hơn mốc này.
 yt-dlp>=2025.10.22
-numpy==2.3.4
+# numpy phải < 2.3: opencv-python-headless 4.12.0.88 khai báo numpy>=2,<2.3.0 (Python >= 3.9), nên numpy==2.3.4 làm pip
+# báo ResolutionImpossible. 2.2.6 (bản cuối dòng 2.2, có wheel cp312) hợp cả librosa 0.11 / numba (numba 0.61 cần
+# numpy < 2.3) và faster-whisper 1.2.0 (ctranslate2/onnxruntime chạy với numpy 2.x). Chỉ nâng khi opencv nới trần.
+numpy==2.2.6
 Pillow==11.3.0
 pytesseract==0.3.13
 opencv-python-headless==4.12.0.88

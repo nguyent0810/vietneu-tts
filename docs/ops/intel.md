@@ -32,6 +32,10 @@ công khai").
 Bản tin sáng (`intel pr --brief`, ngay trước khi chép outbox lên PR): mô hình miễn phí của Cloudflare Workers AI chỉ được
 chọn đề trong danh sách đã chấm và viết góc kể + tiêu đề gợi ý; số, link, bằng chứng do code chép từ báo cáo, dòng nào
 của mô hình có số/link không có trong dữ liệu thì bị bỏ. Không có khoá hoặc API hỏng: bản dự phòng top 3 theo điểm.
+Mỗi kênh còn có mục "Đối thủ hot làm gì": bảng trung vị (vào tiếng, chữ/phút, cắt 15 s đầu, chữ trên hình, LUFS, nhạc dưới
+lời, độ dài tiêu đề, chữ thumbnail, kiểu móc mở đầu, mình vs đối thủ) chép từ kết quả máy nhà đẩy vào hộp thư
+`$INTEL_HOME/inbox/hot/<ngày>/summary.json` (docs/ops/hot_analyze.md mục 9); không có/cũ quá 3 ngày/bị chặn bot thì
+chỉ một dòng "Đêm qua không có phân tích video hot".
 
 ## Đối thủ của từng kênh
 
