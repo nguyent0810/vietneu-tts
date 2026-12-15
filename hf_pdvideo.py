@@ -12,7 +12,7 @@ Nguồn (kênh bật kiếm tiền -> chỉ PD / PDM / CC0 / CC BY / CC BY-SA; K
     python hf_pdvideo.py search "Category:Films by Gabriel Veyre"           # liệt kê video trong 1 thể loại Commons
     python hf_pdvideo.py info  "ia:Tin-Minh-1918"                            # giấy phép + danh sách file video
     python hf_pdvideo.py strip "commons:File:X.webm" [--n 8]                # dải khung hình + mốc giây để chọn đoạn
-    python hf_pdvideo.py fetch "commons:File:X.webm" --start 12 --dur 15 [--fit cover|pad|blur]
+    python hf_pdvideo.py fetch "commons:File:X.webm" --start 12 --dur 15 [--fit cover|pad|blur|crop]
     media spec trong plan: {"kind": "pdvideo", "ref": "commons:File:X.webm", "start": 12, "dur": 15,
                             "fit": "cover", "label": "TƯ LIỆU 1900"}
 
@@ -38,7 +38,7 @@ CACHE = ROOT / "chunks_cache" / "pdvideo"
 UA_STR = "vietneu-tts/1.0 (educational documentaries; Buddhism & feng shui channels)"
 UA = {"User-Agent": UA_STR}
 MAX_DUR = 20.0
-FITS = ("cover", "pad", "blur")
+FITS = ("cover", "pad", "blur", "crop")
 SRC_NAME = {"commons": "Wikimedia Commons", "ia": "Internet Archive", "nasa": "NASA", "ob": "Open Beelden"}
 VIDEO_EXT = re.compile(r"\.(webm|ogv|ogg|mpe?g|mp4|m4v|mov|mkv|avi)$", re.I)
 # Bản phục chế/trích từ phim tài liệu mới (vd "from the film «Lumière, l'aventure continue» 2025") -> rủi ro Content ID.
@@ -435,7 +435,56 @@ def _download(url: str, ref: str) -> Path:
     raise RuntimeError("unreachable")
 
 
-def vf_for(fit: str) -> str:
+# ---------------- viền đen nướng sẵn (letterbox/pillarbox 4:3) -- #278 ----------------
+# Bản số hoá phim tư liệu (vd "The Battle of China" 1080p) thường có viền đen 4:3 nằm TRONG khung hình. fit "crop":
+# dò viền bằng ffmpeg cropdetect trên vài mốc của đoạn cắt, lấy HỢP các hộp khung (không bao giờ cắt vào hình),
+# cắt viền rồi mới phủ/đặt vào 1920x1080. Mặc định (cover/blur/pad) không đổi; kết quả nằm trong .json cạnh clip (cache).
+CROP_SAMPLES = (0.12, 0.38, 0.62, 0.88)   # vị trí các mốc dò trong đoạn cắt (tỉ lệ 0..1), cố định -> tất định
+CROP_MIN_BORDER = 0.02                     # viền < 2% mỗi chiều: coi như không có viền
+CROP_MIN_KEEP = 0.40                       # hộp còn < 40% diện tích: nhiều khả năng cảnh tối bị nhầm viền -> bỏ
+_CROP_RE = re.compile(r"crop=(\d+):(\d+):(\d+):(\d+)")
+
+
+def parse_cropdetect(text: str) -> tuple[int, int, int, int] | None:
+    """Hộp crop=w:h:x:y CUỐI CÙNG trong log cropdetect (reset=0: đã gộp mọi khung đã xem)."""
+    found = _CROP_RE.findall(text or "")
+    return tuple(int(v) for v in found[-1]) if found else None
+
+
+def choose_crop(boxes, sw: int, sh: int) -> tuple[int, int, int, int] | None:
+    """Gộp các hộp dò được (hợp thành một hộp) rồi quyết định có cắt không. None = giữ nguyên khung nguồn."""
+    boxes = [b for b in boxes if b and b[0] > 0 and b[1] > 0]
+    if not boxes or not sw or not sh:
+        return None
+    x0, y0 = min(b[2] for b in boxes), min(b[3] for b in boxes)
+    x1, y1 = max(b[2] + b[0] for b in boxes), max(b[3] + b[1] for b in boxes)
+    x0, y0, x1, y1 = max(0, x0 - x0 % 2), max(0, y0 - y0 % 2), min(sw, x1 + x1 % 2), min(sh, y1 + y1 % 2)
+    w, h = x1 - x0, y1 - y0
+    if w < 16 or h < 16 or w * h < CROP_MIN_KEEP * sw * sh:
+        return None
+    if (sw - w) / sw < CROP_MIN_BORDER and (sh - h) / sh < CROP_MIN_BORDER:
+        return None
+    return (w, h, x0, y0)
+
+
+def detect_borders(src: str, start: float, dur: float, sw: int, sh: int, net=()) -> tuple[int, int, int, int] | None:
+    boxes = []
+    for frac in CROP_SAMPLES:
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-v", "info", *net, "-ss", f"{start + dur * frac:.2f}", "-i", str(src), "-t", "1.5",
+                            "-an", "-vf", "cropdetect=limit=24:round=2:reset=0", "-f", "null", "-"],
+                           capture_output=True, text=True, timeout=300)
+        boxes.append(parse_cropdetect(r.stderr))
+    return choose_crop(boxes, sw, sh)
+
+
+def vf_for(fit: str, crop: tuple[int, int, int, int] | None = None) -> str:
+    pre = ""
+    aspect = None
+    if fit == "crop":
+        # cắt viền (nếu có) rồi chọn như auto: còn gần 16:9 thì phủ kín, hẹp hơn thì đặt trọn hình trên nền mờ
+        if crop:
+            pre, aspect = "crop={}:{}:{}:{},".format(*crop), crop[0] / crop[1]
+        fit = "cover" if aspect is None or aspect >= 1.6 else "blur"
     if fit == "pad":
         core = ("scale=1920:1080:force_original_aspect_ratio=decrease:flags=lanczos,"
                 "pad=1920:1080:(ow-iw)/2:(oh-ih)/2:black")
@@ -445,7 +494,7 @@ def vf_for(fit: str) -> str:
                 "[bg][fg]overlay=(W-w)/2:(H-h)/2")
     else:
         core = "scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080"
-    return core + ",setsar=1,fps=30,format=yuv420p"
+    return pre + core + ",setsar=1,fps=30,format=yuv420p"
 
 
 def fetch(ref: str, start: float = 0, dur: float = 15, fit: str = "cover") -> tuple[Path, str]:
@@ -484,8 +533,15 @@ def fetch(ref: str, start: float = 0, dur: float = 15, fit: str = "cover") -> tu
                     raise
     net = [] if row["src"] == "commons" else ["-user_agent", UA_STR, "-reconnect", "1", "-reconnect_streamed", "1",
                                               "-reconnect_delay_max", "30"]
+    crop = None
+    if fit == "crop":   # #278: dò viền đen nướng sẵn; kết quả ghi vào .json cạnh clip (cache) nên lần sau không dò lại
+        sw, sh = row.get("w"), row.get("h")
+        if not (sw and sh):
+            pr = _probe(str(src_in))
+            sw, sh = pr.get("w"), pr.get("h")
+        crop = detect_borders(str(src_in), s, d, int(sw or 0), int(sh or 0), net)
     cmd = ["ffmpeg", "-v", "error", "-y", *net, "-ss", f"{s}", "-i", str(src_in), "-t", f"{d}",
-           "-an", "-sn", "-dn", "-vf", vf_for(fit), "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+           "-an", "-sn", "-dn", "-vf", vf_for(fit, crop), "-c:v", "libx264", "-preset", "medium", "-crf", "20",
            "-profile:v", "high", "-movflags", "+faststart", str(tmp)]
     err = ""
     for k in range(3):
@@ -501,6 +557,8 @@ def fetch(ref: str, start: float = 0, dur: float = 15, fit: str = "cover") -> tu
     m |= {"ref_asked": ref, "original_url": row["media_url"], "file_url": row.get("url") or row["media_url"], "source_w": row.get("w"), "source_h": row.get("h"),
           "source_dur": total, "start": s, "dur": d, "fit": fit, "fetched": time.strftime("%Y-%m-%d"),
           "credit_note": row.get("credit_note", "")}
+    if fit == "crop":
+        m["crop"] = list(crop) if crop else None
     m["credit"] = credit_line(m)
     ev = _evidence(row, m, src_in, dst)
     if ev:

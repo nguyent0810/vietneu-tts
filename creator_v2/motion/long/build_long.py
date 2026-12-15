@@ -71,6 +71,7 @@ import img_sheet  # noqa: E402
 import sheet_stamp  # noqa: E402
 import channel_table  # noqa: E402
 import pdvideo  # noqa: E402
+import photo_layout  # noqa: E402
 import take_score  # noqa: E402  (chấm take: dùng chung với stt_takes.py)
 import tone_long  # noqa: E402  (spec "tone": true -> chỉnh tông ảnh/clip công cộng và stock, GH tone PR #631)
 
@@ -1699,6 +1700,11 @@ def do_html(topic, only=None, allow_opening=False):
     for key, file in spec.get("imgs", {}).items():
         wh = fetch_img(file, od / "img" / f"{key}.jpg", credits)
         imgs[key] = {"src": f"assets/long/{topic}/img/{key}.jpg", **wh}
+    if spec.get("photo_layout") == "auto":   # #532: bố cục ảnh theo tỉ lệ + vùng an toàn của mặt (không bật thì giữ nguyên như cũ)
+        for key in spec.get("imgs", {}):
+            box = photo_layout.ensure_face_box(od / "img" / f"{key}.jpg")
+            if box:
+                imgs[key]["face_box"] = box
     tone_on = tone_long.enabled(spec)
     if tone_on:   # opt-in: ảnh công cộng kéo về tông kênh; ảnh AI là tham chiếu, giữ nguyên
         from PIL import Image
@@ -1787,7 +1793,10 @@ def do_html(topic, only=None, allow_opening=False):
         chapter_errors = list(planned_check["errors"])
         for warning in planned_check["warnings"]:
             print(f"  ! WARNING tham số cảnh: {warning}", flush=True)
-        pano_bad = scene_params.pano_speed_problems(name, scenes, imgs)
+        layout_bad, layout_warn = photo_layout.apply(name, scenes, imgs, spec)   # #532 (chỉ gắn bố cục khi photo_layout = "auto" hoặc cảnh có layout)
+        for warning in layout_warn:
+            print(f"  ! WARNING {warning}", flush=True)
+        pano_bad = scene_params.pano_speed_problems(name, scenes, imgs) + layout_bad
         chapter_errors.extend(pano_bad)
         for i, scene in enumerate(scenes):
             if scene.get("type") == "date":

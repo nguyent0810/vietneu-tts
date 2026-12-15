@@ -331,22 +331,30 @@
      sfx: t0 -> màn trập + boom nhẹ; circle.at -> scratch */
   /* ảnh DỌC hoặc gần vuông trên khung 16:9: tràn khung sẽ cắt mất đầu/chân. Đặt nguyên ảnh vào khung giấy,
      nền là chính ảnh đó phóng to làm mờ. Có chữ (kin) thì khung lệch phải, chữ canh trái nửa còn lại.
-     Tự bật khi w/h < 1.25; ép bằng "frame": true/false trong spec. */
+     Tự bật khi w/h < 1.25; ép bằng "frame": true/false trong spec.
+     #532 layout "tilt" (ảnh dọc, build_long gắn khi spec.photo_layout = "auto" hoặc người viết ép): cửa sổ dọc 620x760, ảnh vừa bề rộng
+     rồi TRƯỢT dọc từ chân lên mặt (s.tilt = [bắt đầu, kết thúc], 0 = sát đỉnh ảnh, 1 = sát chân) thay cho zoom. */
   const photoFramed = (s, d, m) => {
     const kb = Math.max(W / m.w, H / m.h) * 1.15, bk = el("img", "abs " + toneCls(s.tone || "sepia"), null, d); bk.src = m.src;
     Object.assign(bk.style, { width: px(m.w * kb), height: px(m.h * kb), left: px(W / 2 - m.w * kb / 2), top: px(H / 2 - m.h * kb / 2), filter: "blur(30px) brightness(.34) saturate(.7)" });
     const dim = el("div", "veil", null, d); dim.style.background = "rgba(5,4,4,.35)";
     const hasText = !!(s.kin && s.kin.length), P = 14;
-    const k = Math.min((hasText ? 720 : 1300) / m.w, 760 / m.h), iw = m.w * k, ih = m.h * k, cx = hasText ? 1400 : W / 2, cy = 515;
-    const fr = el("div", "phframe", null, d); Object.assign(fr.style, { left: px(cx - iw / 2 - P), top: px(cy - ih / 2 - P), width: px(iw + 2 * P), height: px(ih + 2 * P) });
-    const holder = el("div", "phw", null, fr); Object.assign(holder.style, { left: px(P), top: px(P), width: px(iw), height: px(ih), overflow: "hidden" });
-    const im = el("img", toneCls(s.tone || "sepia"), null, holder); im.src = m.src; Object.assign(im.style, { left: 0, top: 0, width: px(iw), height: px(ih) });
-    const svg = sv("svg", { width: iw, height: ih }, holder);
+    const tilt = s.layout === "tilt" && Array.isArray(s.tilt);
+    const k = tilt ? 620 / m.w : Math.min((hasText ? 720 : 1300) / m.w, 760 / m.h), iw = m.w * k, ih = m.h * k, cx = hasText ? 1400 : W / 2, cy = 515;
+    const wh = tilt ? Math.min(ih, 760) : ih;   // chiều cao cửa sổ nhìn ảnh (tilt: ảnh cao hơn cửa sổ)
+    const fr = el("div", "phframe", null, d); Object.assign(fr.style, { left: px(cx - iw / 2 - P), top: px(cy - wh / 2 - P), width: px(iw + 2 * P), height: px(wh + 2 * P) });
+    const holder = el("div", "phw", null, fr); Object.assign(holder.style, { left: px(P), top: px(P), width: px(iw), height: px(wh), overflow: "hidden" });
+    const host = tilt ? el("div", "abs", null, holder) : holder;   // tilt: ảnh + vòng khoanh trượt cùng nhau
+    if (tilt) Object.assign(host.style, { left: 0, top: 0, width: px(iw), height: px(ih) });
+    const im = el("img", toneCls(s.tone || "sepia"), null, host); im.src = m.src; Object.assign(im.style, { left: 0, top: 0, width: px(iw), height: px(ih) });
+    const svg = sv("svg", { width: iw, height: ih }, host);
     (s.circles || []).forEach((c) => circleMark(svg, c.x * iw, c.y * ih, (c.r || 60) * 0.7, c.at));
     const dur = Math.max(0.3, s.t1 - s.t0 + 0.3), rot = hasText ? 1.4 : -1.1;
     tl.fromTo(fr, { opacity: 0, y: 70, rotation: rot * 3, scale: 0.94 }, { opacity: 1, y: 0, rotation: rot, scale: 1, duration: 0.5, ease: "power3.out", immediateRender: false }, s.t0);
-    tl.to(fr, { scale: 1.04, duration: Math.max(0.2, dur - 0.55), ease: "none" }, s.t0 + 0.5);
-    if (s.cam && CAM[s.cam]) camTween(im, s.cam, s.t0 - 0.15, dur);
+    if (tilt) { const span = Math.max(0, ih - wh), y0 = -s.tilt[0] * span, y1 = -s.tilt[1] * span;
+      tl.fromTo(host, { y: y0 }, { y: y1, duration: Math.max(0.4, dur - 0.55), ease: "sine.inOut", immediateRender: false }, s.t0 + 0.4); }
+    else tl.to(fr, { scale: 1.04, duration: Math.max(0.2, dur - 0.55), ease: "none" }, s.t0 + 0.5);
+    if (s.cam && CAM[s.cam] && !tilt) camTween(im, s.cam, s.t0 - 0.15, dur);
     tl.fromTo(bk, { scale: 1.0 }, { scale: 1.08, duration: dur, ease: "none", immediateRender: false }, s.t0 - 0.15);
     cineFx(s.fx, d, s.t0 - 0.15, dur, "ph" + s.t0);
     if (hasText) { const box = el("div", "abs", null, d); Object.assign(box.style, { left: 0, top: 0, width: px(cx - iw / 2 - 60), height: px(H) }); kinetic(s.kin, box, "l", (cx - iw / 2 - 260) * 0.8); }   // 0.8: chữ hoa đậm (M, O, N) rộng hơn ước lượng, không để khung ảnh che chữ
@@ -358,7 +366,8 @@
     if (COLLAGE) return collagePhoto(s, d, m);
     // ảnh dọc/gần vuông LUÔN vào khung (chủ kênh 25/11/2026: mặt nhân vật HKV bị cắt khi "focus" ép tràn 16:9);
     // chỉ "frame": false mới trải tràn. Việc làm toàn diện theo tỉ lệ: #532.
-    if (s.frame ?? (m.w / m.h < 1.25)) return photoFramed(s, d, m);
+    // #532: s.layout (build_long gắn theo tỉ lệ ảnh khi spec.photo_layout = "auto", hoặc người viết ép): framed | tilt -> khung; cover | wide -> tràn khung.
+    if (s.layout ? (s.layout === "framed" || s.layout === "tilt") : (s.frame ?? (m.w / m.h < 1.25))) return photoFramed(s, d, m);
     const area = el("div", "abs", null, d); Object.assign(area.style, { left: 0, top: 0, width: px(W), height: px(H), overflow: "hidden" });
     const k = Math.max(W / m.w, H / m.h), iw = m.w * k, ih = m.h * k;
     const il = Math.min(0, Math.max(W - iw, W / 2 - fx * iw)), it = Math.min(0, Math.max(H - ih, H / 2 - fy * ih));
@@ -367,9 +376,13 @@
     const svg = sv("svg", { width: W, height: H }, holder);
     (s.circles || []).forEach((c) => circleMark(svg, il + c.x * iw, it + c.y * ih, c.r || 60, c.at));
     const mv = s.move || (altIn() ? "in" : "out"), dur = Math.max(0.3, s.t1 - s.t0 + 0.3);
-    const from = mv === "out" ? { scale: 1.14 } : mv === "pan" ? { scale: 1.12, x: 60 } : { scale: 1.0 };
-    const to = mv === "out" ? { scale: 1.0 } : mv === "pan" ? { scale: 1.12, x: -60 } : { scale: 1.12 };
-    if (s.cam && CAM[s.cam]) camTween(holder, s.cam, s.t0 - 0.15, dur);   // cam (tuỳ chọn) thay move/pan cố định
+    const zc = s.zmax ?? 0.12;   // #532: 4:3..3:2 zoom <= 6% (zmax); mặc định giữ nguyên 1.12 / 1.14
+    const from = mv === "out" ? { scale: s.zmax != null ? 1 + zc : 1.14 } : mv === "pan" ? { scale: 1 + zc, x: 60 } : { scale: 1.0 };
+    const to = mv === "out" ? { scale: 1.0 } : mv === "pan" ? { scale: 1 + zc, x: -60 } : { scale: 1 + zc };
+    if (s.layout === "wide" && Array.isArray(s.glide)) {   // #532: ảnh siêu rộng: lia ngang chậm về phía tiêu điểm (không zoom)
+      tl.fromTo(im, { left: s.glide[0] }, { left: s.glide[1], duration: dur, ease: "sine.inOut", immediateRender: false }, s.t0 - 0.15);
+      tl.fromTo(svg, { x: s.glide[0] - il }, { x: s.glide[1] - il, duration: dur, ease: "sine.inOut", immediateRender: false }, s.t0 - 0.15); }
+    else if (s.cam && CAM[s.cam]) camTween(holder, s.cam, s.t0 - 0.15, dur);   // cam (tuỳ chọn) thay move/pan cố định
     else tl.fromTo(holder, from, { ...to, duration: dur, ease: "none", immediateRender: false }, s.t0 - 0.15);
     // 27/10/2026, thẻ thư viện FS/BUD (tuỳ chọn, video cũ không có trường này -> không đổi):
     // reveal {kind: "wipe"|"circle", at?, d?} = image_reveal/mask_reveal: ảnh mở dần qua mặt nạ (circle mở từ tiêu điểm).
