@@ -167,9 +167,6 @@ class _FakeM:
         self.pct_left = 0
 
     def call(self, name, **a):
-        if name == "page_runCode":
-            v = self.tiles.pop(0)
-            return {}, v
         if name == "page_extractText":
             if "target" in a:
                 return {}, "videocam veo 3.1 - lite 16:9 generating will use 10 credits"
@@ -264,7 +261,9 @@ def test_new_tile_appeared():
 
 
 def test_clip_fails_when_no_new_tile(tmp_path, monkeypatch):
-    ctx, m, c = _ctx(tmp_path, monkeypatch, ["t1", "t1"], "x1 page 50%", b"PREV")
+    ctx, m, c = _ctx(tmp_path, monkeypatch, [], "x1 page 50%", b"PREV")
+    ids = iter(["t1", "t1"])
+    monkeypatch.setattr(fl, "tile_identity", lambda m: next(ids))
     with pytest.raises(fl.GenFail, match="no new tile"):
         fl.one_clip(ctx, "clip01", "p")
     assert not (Path(c["clipdir"]) / "clip01.mp4").exists()
@@ -272,13 +271,13 @@ def test_clip_fails_when_no_new_tile(tmp_path, monkeypatch):
 
 def test_clip_never_started_not_counted(tmp_path, monkeypatch):
     # không thấy %, không đọc được nhận dạng ô -> không được coi là xong
-    ctx, m, c = _ctx(tmp_path, monkeypatch, ["", ""], "x1 idle", b"X")
+    ctx, m, c = _ctx(tmp_path, monkeypatch, [], "x1 idle", b"X")
     with pytest.raises(fl.GenFail, match="never started"):
         fl.one_clip(ctx, "clip01", "p")
 
 
 def test_clip_duplicate_of_older_day_fails(tmp_path, monkeypatch):
-    ctx, m, c = _ctx(tmp_path, monkeypatch, ["t1", "t2"], "x1 page 50%", b"OLDCLIP")
+    ctx, m, c = _ctx(tmp_path, monkeypatch, [], "x1 page 50%", b"OLDCLIP")
     old = Path(c["lib"]) / "clips" / "2026-12-14"
     old.mkdir(parents=True)
     (old / "clip05.mp4").write_bytes(b"OLDCLIP")
@@ -286,14 +285,24 @@ def test_clip_duplicate_of_older_day_fails(tmp_path, monkeypatch):
         fl.one_clip(ctx, "clip01", "p")
 
 
+def test_clip_ok_when_identity_unreadable(tmp_path, monkeypatch):
+    # tile_identity trả None (mặc định), thấy %, file mới hợp lệ -> OK
+    assert fl.tile_identity(None) is None
+    ctx, m, c = _ctx(tmp_path, monkeypatch, [],  "x1 page 50%", b"BRANDNEW")
+    fl.one_clip(ctx, "clip01", "p")
+    assert (Path(c["clipdir"]) / "clip01.mp4").read_bytes() == b"BRANDNEW"
+
+
 def test_clip_success_saves(tmp_path, monkeypatch):
-    ctx, m, c = _ctx(tmp_path, monkeypatch, ["t1", "t2"], "x1 page 50%", b"FRESH")
+    ctx, m, c = _ctx(tmp_path, monkeypatch, [], "x1 page 50%", b"FRESH")
     fl.one_clip(ctx, "clip01", "p")
     assert (Path(c["clipdir"]) / "clip01.mp4").read_bytes() == b"FRESH"
 
 
 def test_main_video_logs_fail_and_continues(tmp_path, monkeypatch, capsys):
-    ctx, m, c = _ctx(tmp_path, monkeypatch, ["t1", "t1", "t1", "t2"], "x1 page 50%", b"FRESH")
+    ctx, m, c = _ctx(tmp_path, monkeypatch, [], "x1 page 50%", b"FRESH")
+    ids = iter(["t1", "t1", "t1", "t2"])  # clip01: trước/sau giống nhau -> FAIL; clip02: khác -> OK
+    monkeypatch.setattr(fl, "tile_identity", lambda m: next(ids))
     q = tmp_path / "q.md"
     q.write_text("## clip01 — a\n- Prompt (tiếng Anh): one\n\n## clip02 — b\n- Prompt (tiếng Anh): two\n",
                  encoding="utf-8")

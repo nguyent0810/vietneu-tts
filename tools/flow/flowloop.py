@@ -516,17 +516,12 @@ def verify_download(path, files, own_path, label):
 
 
 def tile_identity(m):
-    """Nhận dạng ô mới nhất (src của ảnh trong ô đầu lưới). None nếu không đọc được."""
-    js = ("(()=>{const i=document.querySelector(%s);return i?(i.currentSrc||i.src||''):''})()"
-          % json.dumps(NEWEST_TILE))
-    try:
-        r, t = m.call("page_runCode", code=js)
-    except Exception:
-        return None
-    if r.get("isError"):
-        return None
-    t = t.strip().strip('"').strip()
-    return t[-400:] if t else None
+    """Nhận dạng ô mới nhất để so trước/sau khi tạo. Các lệnh Browsentic flowloop đang dùng
+    (page_extractText, page_getPageInfo, ...) không đọc được src của ảnh trong ô, và page_runCode cần
+    toolkit cài trước qua page_injectCode (người dùng duyệt từng site) nên không dùng. Hiện trả None:
+    khi đó quyết định dựa trên "đã thấy % tiến độ" + kiểm file (tồn tại, size > 0, md5 không trùng kho).
+    Khi có cách đọc đáng tin, chỉ cần trả chuỗi ở đây; phần so sánh phía dưới tự dùng."""
+    return None
 
 
 def new_tile_appeared(before, after):
