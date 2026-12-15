@@ -1,18 +1,17 @@
-# Gói agent BUD · 2026-12-14 (28 ngày)
-Đối thủ active: 153 video có r, 31 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
+# Gói agent BUD · 2026-12-15 (28 ngày)
+Đối thủ active: 194 video có r, 39 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
 
 ## Việc nên làm
-- Nêu năm (năm sinh hoặc năm mục tiêu) trong tiêu đề: lift 2.89 (CI 1.76–3.85, n=12). [title_patterns[0]]
-- Đưa một con số cụ thể vào tiêu đề: lift 1.67 (CI 1.16–2.29, n=44). [title_patterns[1]]
-- Tách tiêu đề hai vế bằng | hoặc :: lift 1.08 (CI 0.85–1.11, n=138). [title_patterns[2]]
+- Ưu tiên đề quanh “2026 thầy thích”: nhóm thắng đối thủ có cụm này gấp 3.91× (n=10, q=0.00075). [topics[0]]
+- Nêu năm (năm sinh hoặc năm mục tiêu) trong tiêu đề: lift 2.77 (CI 1.83–3.62, n=18). [title_patterns[0]]
+- Đưa một con số cụ thể vào tiêu đề: lift 1.67 (CI 1.24–2.2, n=62). [title_patterns[1]]
 
 ## Cụm đề (Fisher một phía, BH q < 0,1, n ≥ 8)
-- không có
+- “2026 thầy thích” lift 3.91 [2.69–4.63] q=0.00075 n=10 (8 thắng) · youtu.be/OeMec-jBvh0, youtu.be/w3SMXYTUte0, youtu.be/9kxjKegtV7k
 
 ## Mẫu tiêu đề
-- có năm 19xx/20xx: lift 2.89 [1.76–3.85] q=0.028 n=12 (7 thắng) · ví dụ youtu.be/OeMec-jBvh0
-- có chữ số: lift 1.67 [1.16–2.29] q=0.039 n=44 (15 thắng) · ví dụ youtu.be/OeMec-jBvh0
-- có dấu | : —: lift 1.08 [0.85–1.11] q=0.093 n=138 (31 thắng) · ví dụ youtu.be/WniICju32WY
+- có năm 19xx/20xx: lift 2.77 [1.83–3.62] q=0.0058 n=18 (10 thắng) · ví dụ youtu.be/OeMec-jBvh0
+- có chữ số: lift 1.67 [1.24–2.2] q=0.0077 n=62 (21 thắng) · ví dụ youtu.be/JUuVSZFFa-k
 
 ## Định dạng / giờ đăng (Mann–Whitney, BH q < 0,05, mỗi nhóm ≥ 10)
 - không có
