@@ -20,6 +20,39 @@ def test_sparse_images_and_text_windows():
     assert all(s["cam"] in {"push_in", "pan"} for s in scenes if s["type"] == "kinetic")
 
 
+def _broll_heavy(hand=False):
+    scenes = []
+    for i in range(30):
+        if i % 10 == 3:
+            scene = {"type": "photo", "img": "a", "cam": "push_in"}
+        elif i % 2:
+            scene = {"type": "ledger"}
+        else:
+            scene = {"type": "broll", "vid": f"v{i}"}
+            if hand:
+                scene["cam"] = "pull_out"
+        scene.update(t0=i * 10, t1=(i + 1) * 10)
+        scenes.append(scene)
+    return scenes
+
+
+def test_broll_heavy_windows_get_video_kinds():
+    scenes = _broll_heavy()
+    before = cine_auto.window_stats(scenes)["under_3"]
+    cine_auto.Director("broll").apply(scenes, {})
+    assert before > 0
+    assert cine_auto.window_stats(scenes)["under_3"] == 0
+    again = _broll_heavy()
+    cine_auto.Director("broll").apply(again, {})
+    assert again == scenes
+
+
+def test_hand_set_broll_untouched():
+    scenes = _broll_heavy(hand=True)
+    cine_auto.Director("broll").apply(scenes, {})
+    assert all(s["cam"] == "pull_out" for s in scenes if s["type"] == "broll")
+
+
 def test_manual_and_motion_count():
     manual = {"type": "photo", "img": "a", "cam": "pan", "fx": "dust", "frame": True, "transition_in": "whip", "t0": 0, "t1": 120}
     original = copy.deepcopy(manual)
@@ -27,7 +60,8 @@ def test_manual_and_motion_count():
     assert manual == original
     assert cine_auto.window_stats([manual])["under_3"] == 1
     assert cine_auto.motion_kind({"type": "pano", "cam": "push_in"}) == "pano"
-    assert cine_auto.motion_kind({"type": "broll", "cam": "push_in"}) == "video"
+    assert cine_auto.motion_kind({"type": "broll", "cam": "pull_out"}) == "video"
+    assert cine_auto.motion_kind({"type": "broll", "vid": "v", "cam": "push_in"}) == "video_push"
 
 
 def test_html_selected_chapter_matches_all():

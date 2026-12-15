@@ -39,6 +39,14 @@ def scene_years(scene):
     return found
 
 
+# Clip B-roll (scene_params chỉ cho cam push_in/pull_out): mặc định = 'video' (lùi nhẹ), push_in = 'video_push' (đẩy vào).
+VIDEO_CHOICES = (('video', {}), ('video_push', {'cam': 'push_in'}))
+
+
+def _hand_set_video(scene):
+    return any(k in scene for k in ('cam', 'z0', 'z1'))
+
+
 def _wide(meta):
     return isinstance(meta, dict) and bool(meta.get("h")) and meta.get("w", 0) / meta["h"] >= 1.25
 
@@ -64,6 +72,7 @@ class Director:
         self.pano_duration = pano_duration
         self.total_duration = total_duration
         self.history = []
+        self.video_index = 0
 
     def apply(self, scenes, imgs, offset=0, context='', ambience=()):
         context = (context + ' ' + json.dumps(ambience, ensure_ascii=False)).lower()
@@ -123,6 +132,12 @@ class Director:
             elif typ in {'kinetic', 'slam', 'question'} and s.get('bg') and 'cam' not in s:
                 s['cam'] = 'pan' if self.last_cam == 'push_in' else 'push_in' if self.last_cam == 'pan' else ('push_in', 'pan')[(self.index + self.seed) % 2]
                 self.last_cam = s['cam']
+            elif typ == 'broll' and s.get('vid') and not _hand_set_video(s):
+                # #274: clip B-roll chiếm nhiều cửa sổ; vidbg() đọc s.cam. Xoay vòng mặc định / push_in
+                # cho clip chưa ghi tay: mỗi cửa sổ có >= 2 clip đều có cả hai kiểu clip; kiểu thứ ba lấy từ ảnh.
+                choice = VIDEO_CHOICES[self.video_index % len(VIDEO_CHOICES)][1]
+                self.video_index += 1
+                s.update(choice)
             elif s.get('cam'):
                 self.last_cam = s['cam']
             kind = motion_kind(s)
@@ -176,6 +191,8 @@ class Director:
 def motion_kind(scene):
     typ = scene.get('type')
     if typ == 'broll' or scene.get('vid'):
+        if scene.get('cam') == 'push_in':
+            return 'video_push'
         return 'video'
     if typ == 'pano':
         return 'pano'
