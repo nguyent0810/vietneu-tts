@@ -15,6 +15,7 @@ Cấu hình (biến môi trường):
   FLOW_CLIP_CREDITS   trần credit/clip, mặc định 10
   FLOW_BATCH          file prompt ảnh (hoặc --batch)
   FLOW_OUT            thư mục ảnh ra (hoặc --out), mặc định $FLOW_LIB/<ngày>
+  FLOW_LIBRARY_DIRS   (tuỳ chọn) thêm thư mục kho, ngăn cách bằng dấu ';' (Windows) hoặc ':'; file tải về trùng md5 với file trong đó bị coi là hỏng
   FLOW_DOWNLOADS      thư mục Tải xuống của Chrome, mặc định ~/Downloads (phải thấy được từ máy chạy script)
 
 Luật cứng (không có công tắc tắt): gặp captcha / "unusual activity" / hết hạn mức / ô lỗi thì DỪNG.
@@ -88,6 +89,7 @@ def load_config(env=None, argv=None, today=None):
         "day_budget": _int_env(env, "FLOW_DAILY_CREDITS", 50),
         "clip_budget": _int_env(env, "FLOW_CLIP_CREDITS", 10),
         "downloads": os.path.expanduser(env.get("FLOW_DOWNLOADS") or os.path.join(home, "Downloads")),
+        "extra_libs": [d for d in (env.get("FLOW_LIBRARY_DIRS") or "").split(os.pathsep) if d.strip()],
         "batch": _opt(argv, "--batch") or env.get("FLOW_BATCH") or "",
         "out": _opt(argv, "--out") or env.get("FLOW_OUT") or os.path.join(lib, today),
         "queue": _opt(argv, "--queue") or "",
@@ -347,6 +349,7 @@ def one_image(ctx, name, prompt):
     if cfg["model"] not in txt and cfg["model"] not in info.lower():
         stop(ctx, "settings chip lost '%s'" % cfg["model"])
     type_prompt(m, prompt)
+    tile_before = tile_identity(m)
     t0 = time.time()
     m.click_sel(GENERATE_BTN)
     time.sleep(3)
@@ -363,6 +366,9 @@ def one_image(ctx, name, prompt):
         stop(ctx, "generation did not finish in time")
     time.sleep(2)
     safety(ctx, "after gen " + name)
+    if new_tile_appeared(tile_before, tile_identity(m)) is False:
+        _recover_ui(m)
+        raise GenFail("%s: no new tile after generate (generation did not produce an image)" % name)
     m.click_sel(NEWEST_TILE)
     time.sleep(3)
     ts = time.time()
@@ -377,7 +383,13 @@ def one_image(ctx, name, prompt):
             time.sleep(1)
             break
     if not f:
-        stop(ctx, "download missing after 30 s for " + name)
+        _recover_ui(m)
+        raise GenFail("%s: download missing after 30 s" % name)
+    try:
+        verify_download(f, library_files(cfg, ".png"), dst, name)
+    except GenFail:
+        _recover_ui(m)
+        raise
     shutil.move(f, dst)
     m.click_text("Done")
     time.sleep(2)
@@ -400,7 +412,7 @@ def main_image(ctx):
     if "will use 0 credits" not in t or cfg["model"] not in t or "x1" not in t:
         stop(ctx, "settings check failed (credits != 0 / model / x1)")
     log("settings ok: %s, x1, 0 credits; %d prompt(s) to do" % (cfg["model"], len(todo)))
-    problems, last = 0, 0
+    problems, last, fails = 0, 0, []
     for name, _num, prompt in todo:
         wait = GAP - (time.time() - last)
         if last and wait > 0:
@@ -413,12 +425,19 @@ def main_image(ctx):
             write_status(cfg, "last ok " + name)
         except SystemExit:
             raise
+        except GenFail as e:
+            problems += 1
+            fails.append(name)
+            log("FAIL %s %s" % (name, e))
+            write_status(cfg, "last fail %s: %s" % (name, e))
+            if problems >= 3:
+                stop(ctx, "3 consecutive failures: " + str(e)[:150])
         except Exception as e:
             problems += 1
             log("problem", name, repr(e)[:200])
             if problems >= 3:
                 stop(ctx, "3 consecutive problems: " + repr(e)[:150])
-    write_status(cfg, "DONE")
+    write_status(cfg, "DONE" + (" (%d FAIL: %s)" % (len(fails), " ".join(fails)) if fails else ""))
     log("DONE")
 
 
@@ -440,6 +459,89 @@ def duplicate_of(path, clipdir, own_name=""):
         if name != own_name and file_md5(q) == h:
             return name
     return None
+
+
+class GenFail(Exception):
+    """Một lượt tạo hỏng (không có ô mới, file tải về thiếu/rỗng/trùng kho). Ghi FAIL rồi chạy tiếp prompt sau.
+    Khác stop(): stop() dành cho captcha/hạn mức/giao diện lạ và kết thúc cả lượt chạy."""
+
+
+def library_files(cfg, ext, extra_dirs=()):
+    """Mọi file `ext` đã có trong kho: toàn bộ thư mục ngày của clips/ hoặc ảnh (không chỉ hôm nay),
+    thư mục --out và FLOW_LIBRARY_DIRS (đệ quy)."""
+    lib = cfg["lib"]
+    pats = [os.path.join(lib, "clips", "*", "*" + ext)] if ext == ".mp4" else [os.path.join(lib, "*", "*" + ext)]
+    if ext != ".mp4":
+        pats.append(os.path.join(cfg["out"], "*" + ext))
+    out = set()
+    for pat in pats:
+        out.update(glob.glob(pat))
+    for d in list(cfg.get("extra_libs") or []) + list(extra_dirs):
+        out.update(glob.glob(os.path.join(d, "**", "*" + ext), recursive=True))
+    return sorted(out)
+
+
+def duplicate_in_library(path, files, own_path=""):
+    """Đường dẫn file trong `files` có cùng nội dung (md5) với `path`, hoặc None. Bỏ qua chính own_path.
+    Lọc theo kích thước trước nên không băm cả kho."""
+    size = os.path.getsize(path)
+    own = os.path.abspath(own_path) if own_path else ""
+    h = None
+    for q in files:
+        if os.path.abspath(q) == own or os.path.abspath(q) == os.path.abspath(path):
+            continue
+        try:
+            if os.path.getsize(q) != size:
+                continue
+            h = h or file_md5(path)
+            if file_md5(q) == h:
+                return q
+        except OSError:
+            continue
+    return None
+
+
+def verify_download(path, files, own_path, label):
+    """Kiểm file vừa tải: tồn tại, size > 0, md5 không trùng file nào trong kho. Lỗi thì xoá file tải và ném GenFail."""
+    if not path or not os.path.isfile(path):
+        raise GenFail("%s: downloaded file missing" % label)
+    if os.path.getsize(path) <= 0:
+        os.remove(path)
+        raise GenFail("%s: downloaded file is empty" % label)
+    dup = duplicate_in_library(path, files, own_path)
+    if dup:
+        os.remove(path)
+        raise GenFail("%s: downloaded the same file as %s (generation probably failed, newest tile is old)"
+                      % (label, os.path.splitext(os.path.basename(dup))[0]))
+
+
+def tile_identity(m):
+    """Nhận dạng ô mới nhất (src của ảnh trong ô đầu lưới). None nếu không đọc được."""
+    js = ("(()=>{const i=document.querySelector(%s);return i?(i.currentSrc||i.src||''):''})()"
+          % json.dumps(NEWEST_TILE))
+    try:
+        r, t = m.call("page_runCode", code=js)
+    except Exception:
+        return None
+    if r.get("isError"):
+        return None
+    t = t.strip().strip('"').strip()
+    return t[-400:] if t else None
+
+
+def new_tile_appeared(before, after):
+    """True/False khi so được; None khi thiếu dữ liệu (không đọc được nhận dạng)."""
+    if before is None or after is None:
+        return None
+    return before != after
+
+
+def _recover_ui(m):
+    """Sau một lượt hỏng: đóng menu/hộp thoại đang mở (best effort)."""
+    try:
+        m.call("page_pressKey", key="Escape")
+    except Exception:
+        pass
 
 
 SETTINGS_PANEL = "flow-prompt-box-settings"
@@ -509,6 +611,7 @@ def one_clip(ctx, name, prompt):
     if not ok:
         stop(ctx, "%s %s" % (name, why))
     type_prompt(m, prompt)
+    tile_before = tile_identity(m)
     t0 = time.time()
     m.click_sel(GENERATE_BTN)
     with open(cfg["ledger"], "a", encoding="utf-8") as f:
@@ -528,6 +631,14 @@ def one_clip(ctx, name, prompt):
         stop(ctx, "video did not finish in 6 min for " + name)
     time.sleep(3)
     safety(ctx, "after gen " + name)
+    appeared = new_tile_appeared(tile_before, tile_identity(m))
+    if appeared is False:
+        _recover_ui(m)
+        raise GenFail("%s: no new tile after generate (generation did not start or failed)" % name)
+    if not seen and appeared is None:
+        # Không thấy % và cũng không có bằng chứng ô mới: không coi là đã tạo xong.
+        _recover_ui(m)
+        raise GenFail("%s: generation never started (no progress seen, new tile not confirmed)" % name)
     m.click_sel(NEWEST_TILE)
     time.sleep(5)
     ts = time.time()
@@ -543,12 +654,16 @@ def one_clip(ctx, name, prompt):
             break
         f = None
     if not f:
-        stop(ctx, "video download missing after 60 s for " + name)
-    dup = duplicate_of(f, cfg["clipdir"], name)
-    if dup:
-        os.remove(f)
-        stop(ctx, "%s downloaded the same video as %s (generation probably failed, newest tile is old)" % (name, dup))
+        _recover_ui(m)
+        raise GenFail("%s: video download missing after 60 s" % name)
+    try:
+        verify_download(f, library_files(cfg, ".mp4"), dst, name)
+    except GenFail:
+        _recover_ui(m)
+        raise
     shutil.move(f, dst)
+    if not os.path.isfile(dst) or os.path.getsize(dst) <= 0:
+        raise GenFail("%s: saved file missing or empty" % name)
     m.click_text("Done")
     time.sleep(2)
     return time.time() - t0
@@ -559,7 +674,7 @@ def main_video(ctx):
     os.makedirs(cfg["clipdir"], exist_ok=True)
     with open(cfg["queue"], encoding="utf-8") as f:
         clips = parse_clips(f.read())
-    last = 0
+    last, streak, fails = 0, 0, []
     for name, prompt in clips:
         if os.path.exists(os.path.join(cfg["clipdir"], name + ".mp4")):
             continue
@@ -567,10 +682,20 @@ def main_video(ctx):
         if last and wait > 0:
             time.sleep(wait)
         last = time.time()
-        d = one_clip(ctx, name, prompt)
+        try:
+            d = one_clip(ctx, name, prompt)
+        except GenFail as e:
+            streak += 1
+            fails.append(name)
+            log("FAIL %s %s" % (name, e))
+            write_status(cfg, "last fail %s: %s" % (name, e))
+            if streak >= 3:
+                stop(ctx, "3 consecutive failures: " + str(e)[:150])
+            continue
+        streak = 0
         log("OK %s %.0fs credits_today=%d" % (name, d, ledger_total(cfg["ledger"])))
         write_status(cfg, "last ok " + name)
-    write_status(cfg, "DONE video")
+    write_status(cfg, "DONE video" + (" (%d FAIL: %s)" % (len(fails), " ".join(fails)) if fails else ""))
     log("DONE video")
 
 

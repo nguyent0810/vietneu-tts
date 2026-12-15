@@ -142,3 +142,165 @@ def test_duplicate_of(tmp_path):
     assert fl.duplicate_of(str(new), str(d), "clip02") is None  # ghi đè chính nó thì không tính
     new.write_bytes(b"CCC")
     assert fl.duplicate_of(str(new), str(d), "clip03") is None
+
+
+# ---------------- F5: không ghi OK khi Flow tạo hỏng ----------------
+class _FakeTime:
+    def __init__(self):
+        self.now = 1000.0
+
+    def time(self):
+        return self.now
+
+    def sleep(self, s):
+        self.now += s
+
+    def strftime(self, *a):
+        return "00:00:00"
+
+
+class _FakeM:
+    """MCP giả: `tiles` là dãy nhận dạng ô mới nhất theo từng lần hỏi; `on_download` ghi file vào thư mục Tải xuống."""
+    def __init__(self, tiles, pct_text, on_download):
+        self.tiles, self.pct_text, self.on_download = list(tiles), pct_text, on_download
+        self.clicked = []
+        self.pct_left = 0
+
+    def call(self, name, **a):
+        if name == "page_runCode":
+            v = self.tiles.pop(0)
+            return {}, v
+        if name == "page_extractText":
+            if "target" in a:
+                return {}, "videocam veo 3.1 - lite 16:9 generating will use 10 credits"
+            return {}, self._txt()
+        return {}, ""
+
+    def _txt(self):
+        if self.pct_left > 0:
+            self.pct_left -= 1
+            return self.pct_text
+        return "x1 idle"
+
+    def click_sel(self, sel):
+        self.clicked.append(sel)
+        if sel == fl.GENERATE_BTN and "%" in self.pct_text:
+            self.pct_left = 3  # tiến độ hiện 3 lần hỏi rồi hết
+
+    def click_text(self, t, role=None):
+        self.clicked.append(t)
+        if t == "720p":
+            self.on_download()
+
+    def info(self):
+        return '{"url": "x"}'
+
+    def page_text(self):
+        return self._txt()
+
+    def shot(self, p):
+        return False
+
+
+def _ctx(tmp_path, monkeypatch, tiles, pct, content):
+    ft = _FakeTime()
+    monkeypatch.setattr(fl, "time", ft)
+    c = cfg({"FLOW_LIB": str(tmp_path / "lib"), "FLOW_DOWNLOADS": str(tmp_path / "dl")},
+            ["--video", "--queue", "q.md"])
+    (tmp_path / "dl").mkdir()
+    Path(c["clipdir"]).mkdir(parents=True)
+    Path(c["ledger"]).parent.mkdir(parents=True, exist_ok=True)
+
+    def on_dl():
+        if content is not None:
+            f = tmp_path / "dl" / "x.mp4"
+            f.write_bytes(content)
+            import os
+            os.utime(f, (ft.now + 5, ft.now + 5))
+
+    m = _FakeM(tiles, pct, on_dl)
+    ctx = fl.Ctx(c, m)
+    return ctx, m, c
+
+
+def test_library_files_spans_all_days(tmp_path):
+    c = cfg({"FLOW_LIB": str(tmp_path)})
+    for day in ("2026-12-08", "2026-12-10"):
+        d = tmp_path / "clips" / day
+        d.mkdir(parents=True)
+        (d / "clip01.mp4").write_bytes(b"A" + day.encode())
+    got = fl.library_files(c, ".mp4")
+    assert len(got) == 2
+    new = tmp_path / "n.mp4"
+    new.write_bytes(b"A2026-12-08")
+    assert fl.duplicate_in_library(str(new), got).endswith("clip01.mp4")
+
+
+def test_verify_download_cases(tmp_path):
+    lib = tmp_path / "old.mp4"
+    lib.write_bytes(b"OLD")
+    with pytest.raises(fl.GenFail):
+        fl.verify_download(str(tmp_path / "nope.mp4"), [str(lib)], "", "c")
+    empty = tmp_path / "e.mp4"
+    empty.write_bytes(b"")
+    with pytest.raises(fl.GenFail, match="empty"):
+        fl.verify_download(str(empty), [str(lib)], "", "c")
+    assert not empty.exists()
+    dup = tmp_path / "d.mp4"
+    dup.write_bytes(b"OLD")
+    with pytest.raises(fl.GenFail, match="same file"):
+        fl.verify_download(str(dup), [str(lib)], "", "c")
+    assert not dup.exists()
+    ok = tmp_path / "ok.mp4"
+    ok.write_bytes(b"NEW")
+    fl.verify_download(str(ok), [str(lib)], "", "c")
+    assert ok.exists()
+
+
+def test_new_tile_appeared():
+    assert fl.new_tile_appeared("a", "b") is True
+    assert fl.new_tile_appeared("a", "a") is False
+    assert fl.new_tile_appeared(None, "a") is None
+
+
+def test_clip_fails_when_no_new_tile(tmp_path, monkeypatch):
+    ctx, m, c = _ctx(tmp_path, monkeypatch, ["t1", "t1"], "x1 page 50%", b"PREV")
+    with pytest.raises(fl.GenFail, match="no new tile"):
+        fl.one_clip(ctx, "clip01", "p")
+    assert not (Path(c["clipdir"]) / "clip01.mp4").exists()
+
+
+def test_clip_never_started_not_counted(tmp_path, monkeypatch):
+    # không thấy %, không đọc được nhận dạng ô -> không được coi là xong
+    ctx, m, c = _ctx(tmp_path, monkeypatch, ["", ""], "x1 idle", b"X")
+    with pytest.raises(fl.GenFail, match="never started"):
+        fl.one_clip(ctx, "clip01", "p")
+
+
+def test_clip_duplicate_of_older_day_fails(tmp_path, monkeypatch):
+    ctx, m, c = _ctx(tmp_path, monkeypatch, ["t1", "t2"], "x1 page 50%", b"OLDCLIP")
+    old = Path(c["lib"]) / "clips" / "2026-12-14"
+    old.mkdir(parents=True)
+    (old / "clip05.mp4").write_bytes(b"OLDCLIP")
+    with pytest.raises(fl.GenFail, match="same file as clip05"):
+        fl.one_clip(ctx, "clip01", "p")
+
+
+def test_clip_success_saves(tmp_path, monkeypatch):
+    ctx, m, c = _ctx(tmp_path, monkeypatch, ["t1", "t2"], "x1 page 50%", b"FRESH")
+    fl.one_clip(ctx, "clip01", "p")
+    assert (Path(c["clipdir"]) / "clip01.mp4").read_bytes() == b"FRESH"
+
+
+def test_main_video_logs_fail_and_continues(tmp_path, monkeypatch, capsys):
+    ctx, m, c = _ctx(tmp_path, monkeypatch, ["t1", "t1", "t1", "t2"], "x1 page 50%", b"FRESH")
+    q = tmp_path / "q.md"
+    q.write_text("## clip01 — a\n- Prompt (tiếng Anh): one\n\n## clip02 — b\n- Prompt (tiếng Anh): two\n",
+                 encoding="utf-8")
+    c["queue"] = str(q)
+    monkeypatch.setattr(fl, "VGAP", 0)
+    fl.main_video(ctx)
+    out = capsys.readouterr().out
+    assert "FAIL clip01" in out and "OK clip02" in out and "OK clip01" not in out
+    st = Path(c["status"]).read_text(encoding="utf-8")
+    assert "DONE video (1 FAIL: clip01)" in st
