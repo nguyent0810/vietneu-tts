@@ -422,21 +422,62 @@ def main_image(ctx):
 
 
 # ---------------- video ----------------
+SETTINGS_PANEL = "flow-prompt-box-settings"
+
+
+def parse_video_settings(low):
+    """Kiểm tra chữ của bảng cài đặt. Trả về (credit, None) nếu đúng, (None, lý do) nếu sai.
+    Giao diện Flow mới: tab 'videocam Video', '16:9', 'Veo 3.1 - Lite', 'Generating will use N credits'
+    (cũ: 'will use N credits')."""
+    mc = re.search(r"will use (\d+) credits", low)
+    if "videocam" not in low or VIDEO_MODEL not in low or not mc or "16:9" not in low:
+        return None, "video settings mismatch: " + low[-200:].replace(chr(10), " ")
+    return int(mc.group(1)), None
+
+
+def _panel_text(m):
+    """Chữ của bảng cài đặt đang mở. Thử selector bảng, rồi cả trang (bảng nằm trong cdk-overlay)."""
+    r, t = m.call("page_extractText", target={"selector": SETTINGS_PANEL}, maxLength=2000)
+    low = t.lower()
+    if not r.get("isError") and "credits" in low:
+        return low
+    low = m.page_text().lower()
+    return low if "will use" in low else ""
+
+
+def open_settings(m):
+    """Mở bảng cài đặt. Giao diện Flow đổi nên thử lần lượt: nút 'Settings trigger' (theo chữ/aria),
+    selector cũ, rồi chip hiển thị tỉ lệ. Không bao giờ bấm nút tạo."""
+    attempts = (lambda: m.click_text("Settings trigger"),
+                lambda: m.click_sel(SETTINGS_BTN),
+                lambda: m.click_text("crop_16_9"))
+    for go in attempts:
+        try:
+            go()
+        except RuntimeError:
+            continue
+        time.sleep(1.5)
+        low = _panel_text(m)
+        if low:
+            return low
+    return ""
+
+
 def video_settings(ctx):
     """Mở bảng cài đặt, kiểm tra, trả về credit cho một clip."""
     m = ctx.m
-    m.click_sel(SETTINGS_BTN)
-    time.sleep(1.5)
-    low = m.call("page_extractText", target={"selector": "flow-prompt-box-settings"}, maxLength=2000)[1].lower()
-    mc = re.search(r"will use (\d+) credits", low)
-    if "videocam" not in low or VIDEO_MODEL not in low or not mc or "16:9" not in low:
-        m.call("page_pressKey", key="Escape")
-        stop(ctx, "video settings mismatch: " + low[-200:].replace(chr(10), " "))
+    low = open_settings(m)
+    if not low:
+        stop(ctx, "video settings mismatch: target_not_found: settings panel did not open")
+    cr, why = parse_video_settings(low)
     m.call("page_pressKey", key="Escape")
+    if why:
+        stop(ctx, why)
     time.sleep(1)
-    if "x1" not in m.page_text().lower():
+    chip = m.page_text().lower()
+    if "x1" not in chip:
         stop(ctx, "batch is not x1")
-    return int(mc.group(1))
+    return cr
 
 
 def one_clip(ctx, name, prompt):

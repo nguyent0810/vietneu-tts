@@ -117,3 +117,15 @@ def test_stop_phrases():
     for p in ("unusual activity", "captcha", "quota", "limit reached", "failed", "sign in"):
         assert fl.text_hits_stop("Some text " + p.upper() + " here") == p
     assert fl.text_hits_stop("all good, generating 42%") is None
+
+
+def test_parse_video_settings_new_ui():
+    low = ("image\nvideocam\nvideo\ncrop_free\nframes\ncrop_16_9\n16:9\ncrop_9_16\n9:16\n"
+           "veo 3.1 - lite\narrow_drop_down\nx1\nx2\nx3\nx4\ngenerating will use 10 credits")
+    assert fl.parse_video_settings(low) == (10, None)
+
+
+def test_parse_video_settings_rejects():
+    cr, why = fl.parse_video_settings("videocam video 16:9 veo 3.1 - fast will use 20 credits")
+    assert cr is None and "mismatch" in why
+    assert fl.parse_video_settings("videocam veo 3.1 - lite 9:16 will use 10 credits")[0] is None
