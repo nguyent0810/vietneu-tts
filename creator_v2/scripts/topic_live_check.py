@@ -61,6 +61,47 @@ def _check(topic, spec, ch, conn, titles_dir) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+OFF_FORMAT_LIMIT = 2      # #672: quá 2 Long liên tiếp ngoài khuôn đang thử thì cảnh báo
+
+
+def _format_code(plan_path: Path) -> str | None:
+    """Mã H# trong dòng `khuôn:` của plan.md (None nếu không có plan/không mã)."""
+    if not plan_path.is_file():
+        return None
+    sys.path.insert(0, str(ROOT / "motion" / "long"))
+    import plan_fields
+    return plan_fields.experiment_code(plan_path.read_text(encoding="utf-8"))
+
+
+def format_drift(topic: str, conn=None, data_dir: Path | None = None, limit: int = OFF_FORMAT_LIMIT) -> list[str]:
+    """Cảnh báo (KHÔNG chặn) khi kênh đã lệch khuôn đang thử quá `limit` Long liên tiếp, tính cả `topic` đang định làm.
+
+    Khuôn đang thử mỗi kênh khai trong data/long/_trial_formats.json: {"MIM": "H23", ...} (thiếu file/kênh thì bỏ qua).
+    Một Long là "ngoài khuôn" khi plan.md không có mã đó trong dòng `khuôn:`. Các Long trước lấy từ upload_log (state done).
+    """
+    data_dir = data_dir or ROOT / "data" / "long"
+    sp, tf = data_dir / topic / "spec.json", data_dir / "_trial_formats.json"
+    if not sp.is_file() or not tf.is_file():
+        return []
+    ch = json.loads(sp.read_text(encoding="utf-8")).get("channel", "CL")
+    code = json.loads(tf.read_text(encoding="utf-8")).get(ch)
+    if not code:
+        return []
+    if _format_code(data_dir / topic / "plan.md") == code:
+        return []
+    if conn is None:
+        from factory import store
+        with store.connect() as c:
+            return format_drift(topic, c, data_dir, limit)
+    rows = conn.execute("SELECT slug FROM upload_log WHERE channel = ? AND slug LIKE 'long-%' AND state = 'done' "
+                        "ORDER BY publish_at DESC LIMIT ?", (ch, limit)).fetchall()
+    prev = [r["slug"][5:] for r in rows]
+    if len(prev) >= limit and all(_format_code(data_dir / t / "plan.md") != code for t in prev):
+        return [f"{topic}: kênh {ch} đã {limit} Long liên tiếp ({', '.join(prev)}) ngoài khuôn đang thử {code}; "
+                f"Long này cũng ngoài khuôn (xem luat-tam.md, #672)"]
+    return []
+
+
 def main(argv: list[str]) -> int:
     from factory.console import utf8_console
     utf8_console()
@@ -74,6 +115,11 @@ def main(argv: list[str]) -> int:
         for p in probs:
             print("ĐÃ ĐĂNG/TRÙNG:", p)
         bad += bool(probs)
+        try:
+            for w in format_drift(t):
+                print("CẢNH BÁO:", w)
+        except Exception as e:      # noqa: BLE001  # cảnh báo không được làm hỏng kiểm tra chính
+            print(f"CẢNH BÁO: không kiểm được lệch khuôn ({e})")
         if not probs:
             print(f"{t}: chưa thấy đã đăng")
     return 1 if bad else 0
