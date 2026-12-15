@@ -42,6 +42,7 @@ Nguồn ảnh
 - `motion/long/publish_long.py` từ chối khi `output/ops/predictions.jsonl` chưa có dòng dự đoán của topic (mẫu: một dòng hiện có; khoá `topic`, `channel`, `made`, `check`, `pred.views_7d`). Upload xong thêm `video_id` vào dòng đó.
 - A/B Studio (`python -m webauto studio abtest ...`) lỗi ngay sau upload vì nút bị ẩn khi video còn xử lý: chạy lại sau 30-60 phút.
 - Bước `jobs.py` có tiêu đề trong ngoặc kép: chạy từ bash, không từ Windows PowerShell 5.1 (ngoặc kép bị tách).
+- Cảnh điểm nhấn #258 (`woodcut`, `film16`, `blueprint`, `pencil`, `oneline`, `papercut`): chỉ khi spec ghi tên, tối đa 3 mỗi Long, không liền nhau (`floor.py` chặn). Gợi ý: CL `woodcut`/`film16`, MIM `blueprint`/`pencil`, CK `oneline`; mẫu tĩnh `motion/long/style_demo.py`.
 
 Short
 - Spec CK cần `sources`; gói từ chối dòng "Nguồn:" rỗng.
