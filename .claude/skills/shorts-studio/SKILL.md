@@ -68,6 +68,7 @@ Toàn bộ bố cục dọc 9:16 phải tuân thủ nghiêm ngặt các mốc t�
 
 ### Lời đọc và hook
 [Chuẩn §2–7](../../../docs/script/audio-script.md#2-hợp-đồng-giao-lời), [Short kể](../../../docs/script/profiles/short-story.md), [Short thắng9–18s](../../../docs/script/profiles/short-win-9-18.md) sở hữu luật lời/ngân sách; [BUD](../../../docs/script/profiles/bud.md)/[FS](../../../docs/script/profiles/fs.md) sở hữu nguồn/giọng. Hook trừu tượng/danh từ cụ thể là gợi ý; khung đầu vẫn kiểm hình hiện có. Ví dụ số liệu ở [spec](references/spec.md); không coi tương quan stay là lệnh cấm cách hỏi.
+Gói cảm hứng cách dẫn dắt (ví dụ, không phải luật): [doc_truoc_khi_viet.md](../../../docs/prompts/short/doc_truoc_khi_viet.md); khi agy viết lời Short, dán khối sau `---` ngay sau đoạn vai trò của prompt.
 
 ---
 
