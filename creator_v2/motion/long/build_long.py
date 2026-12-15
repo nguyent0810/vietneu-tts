@@ -876,7 +876,13 @@ def plan(ch: dict, lines: list[dict], dur: float, name: str | None = None) -> li
     # ch["scenes"] giữ nguyên (mọi lint khác đọc nó); danh sách đã tách đặt ở ch["_aligned_scenes"], khớp chỉ số với kết quả plan
     # (dùng cho kinetic_style.apply qua aligned_source). Tính lại mỗi lần gọi từ spec gốc nên xác định và lặp lại không đổi.
     new_specs, split_n = autosplit.apply(ch["scenes"], lines, dur, A)
+    # Ngược lại: cảnh ảnh/clip NGẮN hơn MIN_SHOT_S (giọng thật nhanh hơn giờ ước lượng) được gộp vào cảnh kề, in từng lần gộp.
+    new_specs, merged, unmerged = autosplit.merge_short(new_specs, lines, dur, A)
     ch["_aligned_scenes"] = new_specs
+    for m in merged:
+        print(f"  automerge {name or ch.get('title') or '?'}: {m}", flush=True)
+    for m in unmerged:
+        print(f"  ! automerge {name or ch.get('title') or '?'}: {m} (cổng thời lượng sẽ báo)", flush=True)
     if split_n:
         print(f"  autosplit {name or ch.get('title') or '?'}: {sum(split_n.values())} cảnh dài đã tách ("
               + ", ".join(f"{k} {v}" for k, v in sorted(split_n.items())) + ")", flush=True)
@@ -885,6 +891,7 @@ def plan(ch: dict, lines: list[dict], dur: float, name: str | None = None) -> li
         r = resolve({k: v for k, v in s.items() if k != "at"}, A)
         r["t0"] = 0.0 if i == 0 else A(s["at"])
         sc.append(r)
+    errs = []      # báo MỌI cảnh quá ngắn của chương trong một lần, không dừng ở cảnh đầu tiên
     for i, r in enumerate(sc):
         r["t1"] = sc[i + 1]["t0"] if i + 1 < len(sc) else dur
         if r["t1"] <= r["t0"] + 0.6:
@@ -894,7 +901,10 @@ def plan(ch: dict, lines: list[dict], dur: float, name: str | None = None) -> li
                        + (" (thẻ chương luôn bắt đầu ở 0): neo cảnh sau vào câu 1 hoặc một từ ≥ 0,6 s sau đầu câu 0" if i == 0 and r["type"] == "chapter" else ""))
             else:
                 why = " — cảnh cuối chạm hết chương"
-            raise ValueError(f"cảnh {i} ({r['type']}) quá ngắn: {r['t0']:.2f}-{r['t1']:.2f}{why}")
+            errs.append(f"cảnh {i} ({r['type']}) quá ngắn: {r['t0']:.2f}-{r['t1']:.2f}{why}")
+    if errs:
+        raise ValueError("; ".join(errs))
+    for i, r in enumerate(sc):
         t0, t1, ty = r["t0"], r["t1"], r["type"]
         if ty == "candles":            # dữ liệu nến + chỉ báo tính ở Python (motion/long/chartdata.py), JS chỉ vẽ
             chartdata.attach(r)
@@ -2504,7 +2514,7 @@ if __name__ == "__main__":
     topic, cmd, *rest = sys.argv[1:]
     import plan_fields
     _skip = None
-    if cmd == "render":      # `--skip-plan-fields "<lý do>"` mang một đối số: tách trước only_arg
+    if cmd in ("render", "html"):      # `--skip-plan-fields "<lý do>"` mang một đối số: tách trước only_arg
         rest, _skip = plan_fields.pop_skip(rest)
     only = only_arg(cmd, rest)
     if cmd in ("tts", "takes", "html", "render"):   # tên chương sai -> dừng, không còn lặng lẽ làm 0 chương (mã thoát 0)
@@ -2513,6 +2523,7 @@ if __name__ == "__main__":
         spec, chs, _ = load(topic)
         integrity_gate(chs, allow_repeat="--allow-repeat-line" in rest, spec=spec)
     if cmd == "html":
+        plan_fields.gate(topic, ROOT, _skip)     # cùng cổng + thông báo với render: bắt thiếu plan.md trước khi tốn html/đồng bộ máy phụ
         spec, chs, _ = load(topic)
         integrity_gate(chs, allow_repeat="--allow-repeat-line" in rest, spec=spec)
     if cmd in ("tts", "takes", "html"):      # mốc cảnh trùng thẻ chương: báo mọi chương TRƯỚC khi tốn TTS/tải ảnh (retro 3 mục 13)
