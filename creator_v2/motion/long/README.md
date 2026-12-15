@@ -296,12 +296,14 @@ Chính sách Spam của YouTube lấy đúng ví dụ "the exact same background
 
 ### Cảnh điểm nhấn #258 (GH #279)
 
-Sáu cảnh `woodcut`, `papercut`, `oneline`, `film16`, `blueprint`, `pencil` (code: `hf_styles.js` gọi `longform_styles.js`, nạp trước `casewide.js`) có sẵn cho Long CL/MIM/CK. Dùng tiết chế, như BUD/FS:
+Sáu cảnh `woodcut`, `papercut`, `oneline`, `film16`, `blueprint`, `pencil` (code: `hf_styles.js` gọi `longform_styles.js`, nạp trước `casewide.js`) có sẵn cho Long CL/MIM/CK. Dùng tiết chế, như BUD/FS.
 
-- tối đa 3 cảnh style mỗi Long;
-- không hai cảnh style liền nhau (tính cả qua ranh giới chương);
+Gợi ý (không phải hạn mức; chủ kênh 12/12, #734: hướng hình ảnh học theo nội dung):
+
+- nên dùng tối đa 3 cảnh style mỗi Long;
+- nên không đặt hai cảnh style liền nhau (tính cả qua ranh giới chương);
 - chỉ xuất hiện khi spec ghi `"type": "<tên>"` (hoặc `"style"` trên cảnh); không bộ chọn nào tự chèn;
-- `floor.py` (`style_problems`) báo lỗi khi vượt hoặc liền nhau: `build_long.py render/final` và `publish_long.py` dừng.
+- `floor.py` (`style_warnings`) chỉ in cảnh báo ở bước `html` khi vượt hoặc liền nhau; không chặn `render`, `final`, `publish_long.py`.
 
 Tham số từng cảnh: bảng `PARAMS` trong `scene_params.py`. Gợi ý theo kênh (chọn theo nội dung, không phải hạn mức):
 
@@ -316,7 +318,7 @@ Tham số từng cảnh: bảng `PARAMS` trong `scene_params.py`. Gợi ý theo 
 {"type": "blueprint", "at": [20, "sơ đồ"], "scene": "house", "title": "MẶT BẰNG"}
 ```
 
-Ảnh mẫu tĩnh cho cả sáu: `python motion/long/style_demo.py` sinh `motion/hf/compositions/long/style_demo.html` (6 cảnh x 6 giây, không render); Lead chụp từng giây giữa mỗi cảnh. Trang mẫu đặt các cảnh liền nhau chỉ để chụp, Long thật thì không được.
+Ảnh mẫu tĩnh cho cả sáu: `python motion/long/style_demo.py` sinh `motion/hf/compositions/long/style_demo.html` (6 cảnh x 6 giây, không render); Lead chụp từng giây giữa mỗi cảnh. Trang mẫu đặt các cảnh liền nhau chỉ để chụp; Long thật nên tránh (chỉ cảnh báo).
 
 ## Sàn sản xuất (`floor.py`)
 
@@ -332,7 +334,6 @@ Một Long mới không được kém sáu Long đã đăng. `floor.py` đo kị
 | Tỷ lệ kinetic | cao nhất 34% | tối đa 38% |
 | Chữ trên nền trống | cao nhất 10% | tối đa 12% |
 
-- Cảnh điểm nhấn #258: tối đa 3 mỗi Long, không liền nhau (mục trên).
 - `scenes_from.py` gắn `"auto": true` cho mọi câu không có dấu. Đó là bộ khung nháp; còn một cảnh `auto` là sàn chặn.
 - `publish_long.py` còn đòi spec có `"approved"` (ngày và lời duyệt của chủ kênh) trước lần upload đầu.
 - `python motion/long/unschedule.py <CH> <topic…> [--dry]` gỡ lịch public, giữ video private, không xóa.

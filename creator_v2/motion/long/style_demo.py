@@ -2,7 +2,7 @@
 Không render; Lead render ảnh tĩnh bằng quy trình HyperFrames thường (still/snapshot). Chạy từ creator_v2:
     python motion/long/style_demo.py
 Ghi motion/hf/compositions/long/style_demo.html (thư mục git bỏ qua). Mỗi cảnh 6 giây, đặt liền nhau chỉ để chụp mẫu;
-Long thật bị floor.py chặn nếu đặt liền nhau hoặc quá 3 cảnh."""
+Long thật: floor.py chỉ cảnh báo nếu đặt liền nhau hoặc quá 3 cảnh."""
 from pathlib import Path
 import json
 import sys

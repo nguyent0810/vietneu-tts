@@ -2518,6 +2518,8 @@ if __name__ == "__main__":
         print(floor.visual_mix_report(_chs, topic), flush=True)
         for x in floor.problems(_chs, _spec["channel"], topic, bool(_spec.get("idcards"))):
             print("  ! floor:", x)
+        for x in floor.style_warnings(_chs):
+            print("  ! style (cảnh báo):", x)
     elif cmd == "render":
         _pf_conn = None      # #672: Long mới phải có đủ 5 trường plan trước khi tốn render
         try:
