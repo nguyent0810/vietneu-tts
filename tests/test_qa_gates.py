@@ -153,3 +153,56 @@ def test_upload_gate_missing_mp4(tmp_path, monkeypatch):
     (tmp_path / "out").mkdir()
     (tmp_path / "out" / "L_m.qa_gate.json").write_text(json.dumps({"approved": True, "mp4_sha256": "x"}), encoding="utf-8")
     assert "không thấy file mp4" in Q.upload_block_reason("L_m", tmp_path / "out" / "L_m.mp4")
+
+
+def test_blank_allowance_needs_reason_and_is_capped():
+    assert Q.blank_allowance(None) == 0.0
+    assert Q.blank_allowance({"qa_blank_ok": {"max_s": 2.5}}) == 0.0            # thiếu lý do -> chặn như cũ
+    assert Q.blank_allowance({"qa_blank_ok": {"max_s": "x", "why": "nghỉ"}}) == 0.0
+    assert Q.blank_allowance({"qa_blank_ok": {"max_s": 2.5, "why": "nghỉ giữa chương"}}) == 2.5
+    assert Q.blank_allowance({"qa_blank_ok": {"max_s": 30, "why": "nghỉ"}}) == Q.BLANK_OK_MAX_S
+    for bad in ({"max_s": 2, "why": "   "}, {"max_s": 2, "why": 5}, {"max_s": True, "why": "nghỉ"},
+                {"max_s": "2.5", "why": "nghỉ"}, {"max_s": float("nan"), "why": "nghỉ"}, {"max_s": -1, "why": "nghỉ"},
+                {"max_s": 0, "why": "nghỉ"}, "x"):
+        assert Q.blank_allowance({"qa_blank_ok": bad}) == 0.0, bad
+    assert Q.blank_allowance({"qa_blank_ok": {"max_s": float("inf"), "why": "nghỉ"}}) == Q.BLANK_OK_MAX_S
+
+
+def test_plan_digest_unchanged_without_blank_ok_and_tracks_it(monkeypatch):
+    row = {"id": "L_x", "script": ["a"], "title": "t"}
+    monkeypatch.setattr(Q, "find_row", lambda pid: row)
+    base = Q.plan_digest("L_x")
+    row["qa_blank_ok"] = {"max_s": 2, "why": "nghỉ"}
+    with_ok = Q.plan_digest("L_x")
+    row["qa_blank_ok"] = {"max_s": 3, "why": "nghỉ"}
+    assert len({base, with_ok, Q.plan_digest("L_x")}) == 3
+    row.pop("qa_blank_ok")
+    assert Q.plan_digest("L_x") == base
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="cần ffmpeg")
+def test_run_short_blank_allowed_only_when_plan_declares(tmp_path, monkeypatch):
+    data = tmp_path / "long"
+    (data / "out").mkdir(parents=True)
+    monkeypatch.setattr(Q, "DATA", data)
+    monkeypatch.setattr(Q, "ROOT", tmp_path)
+    monkeypatch.setattr(Q, "plan_issues", lambda pid: [])
+    mp4 = data / "out" / "L_x.mp4"
+    _make_mp4(mp4, black_mid=True)          # khoảng đen ~2 s giữa video
+    monkeypatch.setattr(Q, "find_row", lambda pid: {"id": pid})
+    assert Q.run("L_x")["status"] == "fail"
+    monkeypatch.setattr(Q, "find_row", lambda pid: {"id": pid, "qa_blank_ok": {"max_s": 1.0, "why": "nghỉ"}})
+    assert Q.run("L_x")["status"] == "fail"                     # đen dài hơn max_s vẫn chặn
+    monkeypatch.setattr(Q, "find_row", lambda pid: {"id": pid, "qa_blank_ok": {"max_s": 3, "why": "nghỉ giữa chương"}})
+    monkeypatch.setattr(Q, "find_row", lambda pid: {"id": pid, "qa_blank_ok": {"max_s": 3, "why": "  "}})
+    assert Q.run("L_x")["status"] == "fail"                     # lý do rỗng -> chặn
+    row = {"id": "L_x", "qa_blank_ok": {"max_s": 3, "why": "nghỉ giữa chương"}}
+    monkeypatch.setattr(Q, "find_row", lambda pid: row)
+    rep = Q.run("L_x")
+    assert rep["status"] == "pending_review" and rep["blank_ok"] and not rep["issues"]
+    assert rep["blank_allow"] == {"max_s": 3.0, "why": "nghỉ giữa chương"}
+    assert "chưa duyệt" in Q.upload_block_reason("L_x", mp4)
+    Q.approve("L_x")
+    assert Q.upload_block_reason("L_x", mp4) is None
+    row["qa_blank_ok"] = {"max_s": 3, "why": "đổi lý do"}      # sửa khai báo sau QA -> phải chạy lại
+    assert "plan" in (Q.upload_block_reason("L_x", mp4) or "")

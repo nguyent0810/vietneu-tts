@@ -26,6 +26,7 @@ BLANK_MIN_RUN = 2         # >= 2 mẫu liền (~1 s) mới tính là khung trố
 EDGE_S = 1.0              # bỏ fade 1 s đầu/cuối
 SHEET_EVERY_S = 15.0
 W, H = 160, 90
+BLANK_OK_MAX_S = 3.0      # trần cứng cho khoảnh tối cố ý (plan khai qa_blank_ok); dài hơn vẫn chặn
 
 
 def mp4_digest(path: Path) -> str:
@@ -117,6 +118,8 @@ def plan_digest(pid: str) -> str:
         return "missing"
     keys = ("script", "media", "visuals", "title", "thumbnail", "seo", "description", "chapters")
     payload = {k: row.get(k) for k in keys}
+    if "qa_blank_ok" in row:   # có điều kiện: plan không khai thì digest giữ nguyên như trước
+        payload["qa_blank_ok"] = row["qa_blank_ok"]
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(raw).hexdigest()
 
@@ -155,6 +158,21 @@ def plan_issues(pid: str) -> list[str]:
     return out
 
 
+def blank_allowance(row: dict | None) -> float:
+    """Plan khai `qa_blank_ok: {"max_s": 2.5, "why": "..."}` (vd Đêm nghe có khoảnh nghỉ tối giữa chương) thì khung
+    trống ngắn hơn max_s không chặn. Thiếu lý do (chuỗi) hoặc max_s không phải số dương -> 0 (chặn như cũ);
+    max_s bị kẹp ở BLANK_OK_MAX_S."""
+    cfg = (row or {}).get("qa_blank_ok")
+    if not isinstance(cfg, dict):
+        return 0.0
+    why, max_s = cfg.get("why"), cfg.get("max_s")
+    if not isinstance(why, str) or not why.strip():
+        return 0.0
+    if isinstance(max_s, bool) or not isinstance(max_s, (int, float)) or max_s != max_s:   # bool, chuỗi, NaN
+        return 0.0
+    return max(0.0, min(float(max_s), BLANK_OK_MAX_S))
+
+
 def qa_path(pid: str) -> Path:
     return DATA / "out" / f"{pid}.qa_gate.json"
 
@@ -165,11 +183,17 @@ def run(pid: str) -> dict:
         raise SystemExit(f"thiếu {mp4}")
     total = duration_s(mp4)
     blanks = blank_runs(scan_stds(mp4), total=total)
-    issues = [f"khung trống {b['start']}-{b['end']}s" for b in blanks] + plan_issues(pid)
+    row = find_row(pid)
+    allow = blank_allowance(row)
+    blank_ok, blank_bad = [], []
+    for b in blanks:
+        (blank_ok if b["end"] - b["start"] <= allow else blank_bad).append(b)
+    issues = [f"khung trống {b['start']}-{b['end']}s" for b in blank_bad] + plan_issues(pid)
     sheet = DATA / "out" / f"{pid}.qa_sheet.jpg"
     n = contact_sheet(mp4, sheet, total)
     rep = {"id": pid, "mp4_sha256": mp4_digest(mp4), "plan_sha256": plan_digest(pid), "shotlist_sha1": shotlist_digest(pid),
-           "duration_s": round(total, 1), "blank": blanks,
+           "duration_s": round(total, 1), "blank": blanks, "blank_ok": blank_ok,
+           "blank_allow": {"max_s": allow, "why": (row or {}).get("qa_blank_ok", {}).get("why")} if allow else None,
            "issues": issues, "sheet": str(sheet.relative_to(ROOT)), "sheet_tiles": n,
            "status": "fail" if issues else "pending_review", "approved": False,
            "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
