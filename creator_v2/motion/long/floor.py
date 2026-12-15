@@ -53,6 +53,7 @@ MAX_KINETIC = 0.38             # legacy only; new topics use visual_mix seconds
 MAX_NAKED = 0.12
 MAX_PANO = 6                   # cảnh pano (ảnh rộng lia theo lời) tối đa mỗi Long
 MAX_PANO_SHARE = 0.25          # và tối đa 25% thời lượng
+MAX_STYLE_SCENES = 3           # gợi ý (chỉ cảnh báo): cảnh điểm nhấn #258 mỗi Long (#279)
 MIN_FINAL_MIN = 20.0          # final.mp4 ngắn hơn thế này thì không đăng như một Long
 # MIM/CK thử Long 8–15 phút: đo theo giây thật để chặn slide chữ, nhưng không
 # ép các ngưỡng 20+ phút/tư liệu của CL vốn được rút từ sáu Long hồ sơ đã đăng.
@@ -279,6 +280,27 @@ def pano_problems(chapters, topic: str | None = None, out_root: Path | None = No
         _, share = pano_share(planned)
         if share > MAX_PANO_SHARE:
             out.append(f"pano chiếm {share:.0%} thời lượng, tối đa {MAX_PANO_SHARE:.0%}")
+    return out
+
+
+def style_warnings(chapters) -> list[str]:
+    """Cảnh điểm nhấn #258 (#279): gợi ý tối đa MAX_STYLE_SCENES mỗi Long và không hai cảnh liền nhau.
+    CHỈ CẢNH BÁO (chủ kênh 12/12, #734: hướng hình ảnh học theo nội dung, không hạn mức); không chặn render/final/publish.
+    Duyệt theo thứ tự chương rồi cảnh, liền nhau tính cả qua ranh giới chương.
+    Chỉ đếm cảnh spec ghi tên (type hoặc style thuộc _STYLE_TYPES); không bộ chọn nào tự chèn."""
+    seq = [(name, i + 1, bool(s.get("type") in _STYLE_TYPES or s.get("style") in _STYLE_TYPES), s)
+           for name, ch in chapters for i, s in enumerate(ch.get("scenes", []))]
+    out, count, prev = [], 0, None
+    for name, idx, is_style, scene in seq:
+        if is_style:
+            count += 1
+            if prev is not None:
+                out.append(f"hai cảnh style #258 liền nhau ({prev[0]} cảnh {prev[1]} và {name} cảnh {idx}): "
+                           "nên chen một cảnh khác giữa hai cảnh điểm nhấn")
+        prev = (name, idx) if is_style else None
+    if count > MAX_STYLE_SCENES:
+        out.append(f"{count} cảnh style #258 (woodcut, papercut, oneline, film16, blueprint, pencil), "
+                   f"gợi ý tối đa {MAX_STYLE_SCENES} mỗi Long (điểm nhấn là gia vị, không phải khuôn)")
     return out
 
 
