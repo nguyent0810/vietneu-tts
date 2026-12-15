@@ -1,7 +1,6 @@
 import importlib.util
 import json
 import sys
-import uuid
 from pathlib import Path
 
 import pytest
@@ -9,18 +8,12 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "fetch_broll.py"
 
 
-@pytest.fixture
-def tmp_path():
-    path = Path.cwd() / ("gh786-test-" + uuid.uuid4().hex)
-    path.mkdir()
-    return path
-
-
 def test_vid_only_in_broll_cands_is_downloaded_and_indexed(tmp_path, monkeypatch, capsys):
     spec = importlib.util.spec_from_file_location("fetch_broll_cands_test", SCRIPT)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     monkeypatch.setattr(mod, "ROOT", tmp_path)
+    monkeypatch.setattr(mod, "flag_dark", lambda *a, **k: [])
     monkeypatch.setattr(sys, "argv", ["fetch_broll.py", "topic"])
     chapter = tmp_path / "data/long/topic/ch01.json"
     chapter.parent.mkdir(parents=True)

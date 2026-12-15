@@ -31,3 +31,6 @@ bundles/
 # media nối/chép bởi scripts/setup_local.py, không commit (#100)
 .ref/
 motion/stier/ambience/*.wav
+
+# thư mục rác do test cũ tạo (#786)
+gh786-test-*/
