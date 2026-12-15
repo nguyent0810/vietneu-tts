@@ -170,9 +170,6 @@ def _row(t: dict) -> str:
 
 
 def main(argv=None) -> int:
-    for st in (sys.stdout, sys.stderr):
-        if hasattr(st, "reconfigure"):
-            st.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(prog="ab_log")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("list")
@@ -241,4 +238,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT))
+    from factory.console import utf8_console  # noqa: E402
+    utf8_console()
     sys.exit(main())
