@@ -112,6 +112,15 @@ Style ảnh #258 (`woodcut`, `pencil`, `film16`, `blueprint`, `papercut`, `oneli
 
 Thứ tự 8 bậc trong `CLAUDE.md` (clip PD, AI phỏng tác, ảnh pano/camera, đồ hoạ dữ liệu, map/timeline, vật thể tư liệu, style, minh hoạ chung) là một **gợi ý về cái gì có sẵn**, không phải thang chất lượng. Có lúc đồ hoạ dữ liệu đúng chỗ hay hơn một ảnh AI; có lúc một ảnh tư liệu duy nhất giữ yên 12 giây hay hơn mười cảnh.
 
+### 2.6 Hình "làm việc" hay hình "không khí" (ghi chú từ đợt nghiên cứu v5, 12/2026)
+
+Đợt 2 so ta với các video thắng cho thấy khoảng cách hay nằm ở chỗ này: một khung của họ **làm việc** (vẽ ra cơ chế, đưa bằng chứng, cho thấy con số), còn khung của ta nhiều khi là **không khí cộng chữ**. Đây là cách nhìn để hỏi, không phải chỉ tiêu; kể truyện thì không khí vẫn là hình đúng ở nhiều chỗ.
+- **Vẽ cơ chế thay vì mô tả.** Nếu lời đang giải thích một cơ chế (tiền đi đâu, ô nào nóng lên, đường đi, ai nối với ai), hình tốt thường là chính cơ chế ấy được vẽ dần theo từng chữ: bản đồ có đường chạy, lưới ô sáng lần lượt, cột mọc đúng lúc nói. Một chữ "BẢN ĐỒ NHIỆT" trên nền tối thì chỉ mô tả cái mà người xem cần thấy. MIM và CK hợp nhất với kiểu "một biểu đồ, một ý, vẽ dần theo lời, giữ đủ lâu để đọc". Cảnh nào trong kho vẽ dần được: xem bảng kiểm trong skill `motion-library`.
+- **Cold open dựng từ bằng chứng chính của đề** khi có: tài liệu gốc, bản đồ, biểu đồ đầu tiên của câu chuyện. Hỏi: "đâu là bằng chứng chính của đề này, và cold open có thể mở bằng nó không?" Chỉ lấy nguồn rõ bản quyền (Commons, OSM, PD, kho đã có), không lấy cảnh camera giám sát, tin tức hãng thông tấn, ảnh vệ tinh có bản quyền hay mặt tiền thương hiệu.
+- **Nhãn nguồn nhỏ** dưới biểu đồ và ảnh tư liệu: ta có nguồn thật nên rẻ, và nó tạo cảm giác đáng tin. Cảnh đã có khoá `srcnote` (dòng nhỏ góc dưới phải) và `credit`; dùng chúng thay vì thêm chữ vào lời.
+- **Một "grade" chung cho cả video**: màu, hạt, độ tương phản đủ để kéo ảnh từ nhiều nguồn về cùng một thế giới. Khi các nguồn lệch nhau (stock sáng cạnh ảnh tư liệu ố, ảnh AI sạch), ghi một dòng grade ở đầu `director.md` (mẫu 7.3) để người dựng biết kéo về đâu.
+- **Cảnh "vật thể chuyển động"** (một tờ giấy hay một cửa sổ nằm trong không gian nhẹ, máy lia nhẹ, chữ nhấn đúng chữ đang nói) là một hướng thử cho MIM và CL, theo tiền lệ `escape`, `zoom`, `desk`. Chưa thử; khi thử, thử trên một chương, bằng cảnh sẵn có trước, và không thay cảnh nào đang dùng.
+
 ---
 
 ## 3. Bằng chứng về người xem của ta, và độ yếu của nó
@@ -225,6 +234,7 @@ Dùng như một người dựng phim tự hỏi mình, không như danh sách �
 1. Câu này đang làm việc gì: kể sự kiện, giải thích cơ chế, cho thấy bằng chứng, tạo cảm xúc, hay chuyển ý?
 2. Tắt tiếng thì người xem còn biết đây là cảnh gì, ở đâu, ai không?
 3. Cái người xem cần *nhìn thấy* (số, đường đi, cơ chế, vật) là gì, và hình của ta có cho thấy nó không?
+3b. Cảnh này là **vật làm việc** (cơ chế, bằng chứng, con số đang hiện ra) hay **không khí cộng chữ**? Không khí không sai, nhưng nếu lời đang giải thích mà hình chỉ là không khí thì người xem phải tự tưởng tượng phần việc đó (2.6).
 4. Người xem đang ở chỗ nào trong chuyện: mới vào, đang căng, vừa mất mát, sắp kết? Hình đã đúng cảm xúc ở chỗ này chưa (Murch: cảm xúc trước nhịp)?
 
 **Về chữ.**
@@ -277,8 +287,8 @@ Mục tiêu: giữa lúc kịch bản được Lead duyệt (bước 3) và lúc
 ### 7.2 Quy trình
 
 1. **Đọc kịch bản như người xem**: một lần, không nhìn sheet ảnh. Ghi bằng chữ: (a) chỗ nào người xem cần *hiểu cơ chế*, (b) chỗ nào cần *thấy bằng chứng*, (c) chỗ nào là *cảm xúc/mất mát*, (d) chỗ nào là *chuyển* (thời gian, nơi chốn, chương), (e) nghịch lý và cú nhấn then chốt.
-2. **Kiểm kê hình thật**: sheet ảnh, clip, nguồn có thể thêm (Flow, Leonardo, Bing, kho SDXL, PD). Ghi rõ nơi **hình đủ** và nơi **thiếu**. Thiếu hình ở đâu thì ghi cách giải: sơ đồ, bản đồ, số, ảnh tượng trưng, hoặc yêu cầu thêm ảnh trước khi viết cảnh. Không ghi "dùng chữ" làm cách giải mặc định.
-3. **Chọn giọng hình cho video** (look, nhịp, chất liệu) theo chủ đề và giọng kể; kiểm tra `variety.py audit` để khỏi lặp video gần. `collage` và các cảnh mới chỉ khi chủ đề hợp (bảng 2.3).
+2. **Kiểm kê hình thật**: sheet ảnh, clip, nguồn có thể thêm (Flow, Leonardo, Bing, kho SDXL, PD). Ghi rõ nơi **hình đủ** và nơi **thiếu**. Thiếu hình ở đâu thì ghi cách giải: sơ đồ, bản đồ, số, ảnh tượng trưng, hoặc yêu cầu thêm ảnh trước khi viết cảnh. Không ghi "dùng chữ" làm cách giải mặc định. Khi kiểm kê, hỏi thêm: **đâu là bằng chứng chính của đề, và cold open có thể mở bằng nó không** (tài liệu gốc, bản đồ, biểu đồ đầu tiên; 2.6).
+3. **Chọn giọng hình cho video** (look, nhịp, chất liệu) theo chủ đề và giọng kể; kiểm tra `variety.py audit` để khỏi lặp video gần. `collage` và các cảnh mới chỉ khi chủ đề hợp (bảng 2.3). Ghi thêm **một dòng grade chung** (2.6) nếu các nguồn hình lệch nhau.
 4. **Viết ghi chú từng chương** (mẫu 7.3). Ghi **lý do** cho mỗi gợi ý quan trọng (vì cơ chế, vì cảm xúc, vì chuyển chương).
 5. **Đánh dấu khoảnh khắc đặc biệt**: chỉ nơi nào lời nói thật sự có cử chỉ hình ảnh (một vật thoát ra, đi vào nơi khác, đối chiếu, câu chốt cần yên). Không có thì không đánh dấu.
 5b. **Đường âm thanh** (mục 9): gạch câu đẩy / giữ / nghỉ, vẽ đường căng theo chương, quyết điểm im, điểm đổi nhạc, motif; nhìn kho nhạc thật còn gì trước khi hứa một mood.
@@ -311,7 +321,7 @@ Hình đang thiếu: <chỗ nào> -> cách giải: <sơ đồ / bản đồ / �
 Nhạc: <vào ở câu N, mood/bài, mức; đổi ở câu M vì <cảm xúc đổi gì>; ra ở câu K>
 Im lặng (nhạc rút, giọng một mình): <câu nào, vì sao; có tiếng thật của nơi chốn thay nhạc không>
 Tiếng/SFX: <điểm chạm cần giữ; điểm nên bỏ; tiếng thật của nơi chốn (ambience: loại, câu từ-đến)>
-Motif: <hình hoặc nhạc lặp lại ở đâu, mỗi lần quay về mang nghĩa gì khác>
+Motif: <hình hoặc nhạc lặp lại ở đâu, mỗi lần quay về mang nghĩa gì khác; vd "callback cảnh mở": cảnh mở quay lại với một chi tiết mới>
 Nghe trên điện thoại: <đoạn nào dễ mất lời / mất bass>
 ```
 
@@ -322,6 +332,7 @@ Và ở **đầu** `director.md` (một lần cho cả video), ngoài chọn loo
 Motif nhạc / hình: <là gì, lặp ở đâu>
 Kho nhạc thật còn gì cho mood cần dùng: <số bài, bài đề cử và vì sao; chưa nghe thì ghi "chọn theo số đo">
 Điểm im lớn nhất của video: <chương/câu>
+Grade chung của video: <màu / hạt / độ tương phản kéo mọi nguồn về một thế giới; bỏ trống nếu các nguồn đã hợp nhau>
 ```
 
 (Mục 9 giải thích từng ô; mọi ô là phán đoán, được bỏ trống nếu không cần.)
@@ -408,6 +419,7 @@ Bài DocumentaryTube nhắc: trong phim tài liệu, "sợi chỉ nối" có th�
 Của ta có hai dạng motif:
 - **Motif hình**: một hình, một cử chỉ, một kiểu chữ lặp theo chương (ví dụ chiếc ghim bản đồ của Sinaloa; các thẻ chương).
 - **Motif nhạc**: nhạc ở catalog thì chỉ có tính chất chung của một bài; để nhạc "lặp mà đổi nghĩa" ta chỉ có hai đường: (a) dùng cùng một file ở hai chỗ có chủ ý (mở và đóng, hoặc khi hình motif quay lại), với mức khác nhau; `variety.py audit` chỉ so **giữa các video** nên dùng một bài hai lần trong cùng video không vi phạm; (b) `spec.bgm_source: "score"` tự sinh nhạc theo kịch bản (một chủ đề cho cả video, nói trọn ở cold open, khoảng 50% và kết; nhạc dâng 20 giây trước câu đỉnh, rút gần im quanh câu đỉnh, riser/stinger tối đa một lần mỗi 90 giây). Phương án (b) có sẵn và đã dùng ở vài video MIM/CK/CL nhưng chưa có bản so nghe với catalog trên cùng một đề tài.
+- **Callback cảnh mở (CL, thử ở khoảng 50%).** Với truyện có cảnh mở mạnh, một cách dùng motif hình là cho chính cảnh ấy quay lại giữa bài: dùng lại đúng ảnh hoặc clip mở (cùng khoá trong `scenes`, không cần nguồn mới) nhưng lần này có **một chi tiết mới** mà lần đầu người xem chưa thấy hoặc chưa hiểu: một dòng chữ trên giấy, một người ở rìa khung, một vật vừa được nhắc tên. Lần quay về phải mang nghĩa khác lần đầu (như đoạn đầu mục này: "ghi nhận sự đổi"); nếu không có chi tiết mới, đừng quay lại. Ghi ở ô Motif của chương giữa bài trong `director.md`. Cảnh mở được gọi lại cũng có thể là câu chốt của bài. Đây là hướng thử cho CL; lời kể giữa bài do người viết lời quyết, hình chỉ đi theo.
 - Điều cần tránh: dùng một bài nhạc làm "chữ ký" xuyên **nhiều video**. Chính sách Spam của YouTube nêu đích danh ví dụ lặp lại cùng nhạc nền (`motion/variety.py` đã ghi). Motif chỉ được sống trong một video.
 
 ### 9.7 Bản đồ đồ nghề âm thanh của ta, và cái còn thiếu
@@ -444,6 +456,8 @@ Khi viết `director.md` (mục 7), thêm cho cả video một đoạn "Đườn
 4. Chọn **motif** (9.6) và nơi nó quay lại.
 5. Nhìn kho nhạc thật còn gì (mục 9.7 #3) trước khi hứa một mood; cần bài ngoài kho thì ghi rõ để người quyết.
 6. Sau khi dựng: nghe **qua điện thoại**, ghi vào cuối `director.md` điều đã thành và điều không.
+
+Ghi chú từ đợt nghiên cứu v5 (không đổi gì ở cách làm hiện nay): mức to -14 LUFS và nhạc thấp hơn giọng khoảng 16 dB là hợp với dải của các video thắng (14 đến 20 dB); mức to không tương quan với lượt xem nên **không** có lý do chỉnh. Nếu muốn so tai và số với video ngoài, có thể chạy tay `ffmpeg` (`ebur128`, `silencedetect`) trên 150 giây đầu của bản render và so với bảng đo của đợt nghiên cứu (`docs/research/viral-2026-12/dot2/`). Đó là đồng hồ tham chiếu để nhìn, không phải cổng; không có ngưỡng nào để "đạt".
 
 ### 9.9 Câu hỏi âm thanh cho từng chỗ
 
