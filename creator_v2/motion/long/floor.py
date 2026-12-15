@@ -211,6 +211,8 @@ def _text(line) -> str:
 
 def _imgs(s: dict) -> list[str]:
     out = [s.get("img"), s.get("bg"), (s.get("a") or {}).get("img"), (s.get("b") or {}).get("img")]
+    if s.get("type") == "desk":   # #674 P7: ảnh nằm trong items[]
+        out += [it.get("img") for it in s.get("items") or [] if isinstance(it, dict)]
     return [x for x in out if x]
 
 

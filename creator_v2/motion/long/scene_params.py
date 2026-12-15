@@ -36,6 +36,7 @@ CINE_CAMS = {"dolly", "push_in", "pull_out", "pan", "tilt_up"}
 CINE_FX = {"fog", "dust", "rain", "god_rays", "candle_flicker", "embers", "mist_drift", "snow_ash"}
 CINE_TRANSITIONS = {"dip_black", "flash_white", "whip", "light_leak", "match_dissolve"}   # hai tên cuối do hf_transitions.js (#674 P4)
 PANO_CAMS = {"push_in", "pull_out"}
+DESK_MARKS = {"marker", "circle", "cursor"}   # #674 P7
 
 # These are read before casewide builds the scene, rather than by a B.<type>
 # renderer.  Keep this small and explicit: it must not become a loophole for
@@ -67,13 +68,13 @@ SCENE_KEYS: dict[str, set[str]] = {
     "counter": {"from", "to", "prefix", "suffix", "year", "countAt", "until", "calls", "sub", "label", "img"},
     "bars": {"title", "unit", "max", "items", "calls"},
     "myth": {"mythLab", "myth", "truthLab", "truth", "strikeAt", "truthAt"},
-    "source": {"source", "ref", "snippet", "hlAt", "seal", "sealAt"},
+    "source": {"source", "ref", "snippet", "hlAt", "seal", "sealAt", "cardfill"},
     "units": {"title", "total", "cols", "lit", "litAt", "unitLabel"},
     "timeline": {"title", "items"},
     "map": {"geo", "routes", "pins", "zoom", "zoomK", "route"},
     "quote": {"text", "at", "typeDur", "by", "dy", "lbl", "radio", "voiceAt", "voiceEnd", "qline", "fx", "quoteKinetic"},  # fx/quoteKinetic: kinetic_style (#277 p2) tự gắn
     "org": {"nodes", "y0"},
-    "ledger": {"title", "rows", "total"},
+    "ledger": {"title", "rows", "total", "cardfill"},   # cardfill: cinematic v3 P6 (false = tắt)
     "split": {"title", "a", "b", "sign", "signAt", "cam", "fx", "transition_in"},
     "date": {"day", "dayAt", "date", "groupAt", "sub"},
     "cards": {"cards", "flips", "reads", "readAt", "sum", "sumAt", "zero", "zeroAt"},
@@ -91,6 +92,8 @@ SCENE_KEYS: dict[str, set[str]] = {
     # #733: 3 cảnh tuỳ chọn, chỉ bật khi spec ghi rõ type (casewide.js B.escape / B.glass / B.zoom)
     "escape": {"img", "bg", "bgFocus", "anchor", "border", "frame", "push", "pushAt", "head", "headAt", "tone"},
     "glass": {"text", "k", "by", "y", "size", "panelAt", "textAt", "bgTone"},
+    # #674 P7: bàn hiện vật, chỉ có ở Long cinematic v3 (cine_v3_pre.js); tự chọn thì phải ghi type "desk"
+    "desk": {"title", "items", "marks"},
     "zoom": {"img", "dive", "to", "over"},
     # Bộ style #258 (hf_styles.js gọi HF_LONG.visuals.<style>). Khoá đúng spec longform_styles.js.
     "woodcut": {"text", "motif", "value", "tone", "steps", "suggested", "role", "words", "until", "sid"},
@@ -155,6 +158,16 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
             errors.append(_issue(ch, index, scene, "tilt nằm trong [0, 1] (0 = đỉnh ảnh, 1 = chân ảnh)"))
         if "zmax" in scene and (not _is_number(scene["zmax"]) or not 0 <= scene["zmax"] <= 0.3):
             errors.append(_issue(ch, index, scene, "zmax phải là số trong [0, 0.3]"))
+    if scene.get("type") == "desk":   # #674 P7
+        items = scene.get("items")
+        if not (isinstance(items, list) and 1 <= len(items) <= 5 and all(isinstance(q, dict) and isinstance(q.get("img"), str) for q in items)):
+            errors.append(_issue(ch, index, scene, "desk cần items: 1-5 món dạng {img, cap?, at?, rot?}"))
+        else:
+            for k, mk in enumerate(scene.get("marks") or []):
+                if not (isinstance(mk, dict) and mk.get("kind") in DESK_MARKS and isinstance(mk.get("item", 0), int) and 0 <= mk.get("item", 0) < len(items)):
+                    errors.append(_issue(ch, index, scene, f"marks[{k}] cần kind trong {sorted(DESK_MARKS)} và item là chỉ số món"))
+                elif mk["kind"] == "marker" and not items[mk.get("item", 0)].get("cap"):
+                    errors.append(_issue(ch, index, scene, f"marks[{k}] marker cần món có cap (dòng chú thích để dạ quang)"))
     for key in ("maxW", "maxH"):
         if key in scene and (not _is_number(scene[key]) or scene[key] < 50):
             errors.append(_issue(ch, index, scene, f"{key} phải là số pixel >= 50"))
