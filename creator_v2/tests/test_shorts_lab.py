@@ -114,3 +114,83 @@ def test_style_sheet_field_is_optional_and_reported(tmp_path, monkeypatch):
     for r in rows:
         r.pop("style_sheet", None)
     assert "style sheet" not in sl.make_report(rows, 7, now)
+
+
+# ── hide (ẩn Short fail khuôn cũ) ────────────────────────────────────────────
+def _hide_env(tmp_path, ids_status):
+    from factory import store
+    from factory.channel import Channel
+    from factory.youtube_fake import FakeYouTube
+    yt = FakeYouTube()
+    for vid, priv in ids_status.items():
+        yt.videos[vid] = {"snippet": {"title": vid},
+                          "status": {"privacyStatus": priv, "selfDeclaredMadeForKids": False, "embeddable": True}}
+    conn_cm = store.connect(tmp_path / "s.sqlite")
+    conn = conn_cm.__enter__()
+    return yt, (lambda code: Channel(code, yt, conn)), conn_cm
+
+
+def _rows():
+    rows = []
+    for vid, verdict, sheet in [("f1", "fail", None), ("f2", "fail", "sheet5"), ("p1", "pass", None),
+                                ("f3", "fail", None), ("n1", None, None)]:
+        r = mk(rows, vid)
+        if verdict:
+            r["verdict"] = verdict
+        if sheet:
+            r["style_sheet"] = sheet
+    return rows
+
+
+def test_hide_selects_only_fail_without_style_sheet():
+    rows = _rows()
+    assert [r["video_id"] for r in sl.select_hide(rows)] == ["f1", "f3"]
+    assert [r["video_id"] for r in sl.select_hide(rows, video_ids=["f3", "p1"])] == ["f3"]
+    assert sl.select_hide(rows, channel="CK") == []
+    rows[0]["status"] = "hidden"
+    assert [r["video_id"] for r in sl.select_hide(rows)] == ["f3"]
+
+
+def test_hide_dry_run_changes_nothing(tmp_path):
+    yt, chf, cm = _hide_env(tmp_path, {"f1": "public", "f3": "public"})
+    rows = _rows()
+    before = json.dumps(rows)
+    out = []
+    res = sl.run_hide(rows, sl.select_hide(rows), T0, apply=False, channel_for=chf, out=out.append)
+    assert json.dumps(rows) == before and res["hidden"] == 0
+    assert yt.videos["f1"]["status"]["privacyStatus"] == "public" and len(out) == 2
+    cm.__exit__(None, None, None)
+
+
+def test_hide_apply_updates_youtube_and_ledger(tmp_path):
+    yt, chf, cm = _hide_env(tmp_path, {"f1": "public", "f3": "private", "p1": "public", "f2": "public"})
+    rows = _rows()
+    saved = []
+    res = sl.run_hide(rows, sl.select_hide(rows), T0, apply=True, channel_for=chf,
+                      save_fn=lambda r: saved.append(1), out=lambda *_: None)
+    by = {r["video_id"]: r for r in rows}
+    assert res["hidden"] == 1 and res["already_private"] == 1
+    st = yt.videos["f1"]["status"]
+    assert st["privacyStatus"] == "private" and st["selfDeclaredMadeForKids"] is False and st["embeddable"] is True
+    assert by["f1"]["status"] == "hidden" and by["f1"]["hidden_at"] == sl.iso(T0)
+    assert by["f3"]["status"] == "hidden"
+    assert yt.videos["p1"]["status"]["privacyStatus"] == "public" and yt.videos["f2"]["status"]["privacyStatus"] == "public"
+    assert "hidden_at" not in by["p1"] and "hidden_at" not in by["f2"]
+    # chạy lại: không còn gì để chọn
+    assert sl.select_hide(rows) == []
+    cm.__exit__(None, None, None)
+
+
+def test_hide_stops_on_quota(tmp_path):
+    from factory.publish import QuotaExceeded
+    yt, chf, cm = _hide_env(tmp_path, {"f1": "public", "f3": "public"})
+    orig = yt.update_video
+
+    def boom(part, body):
+        raise QuotaExceeded("quotaExceeded")
+    yt.update_video = boom
+    rows = _rows()
+    res = sl.run_hide(rows, sl.select_hide(rows), T0, apply=True, channel_for=chf, out=lambda *_: None)
+    assert res["quota_stop"] and all(r.get("status") != "hidden" for r in rows)
+    yt.update_video = orig
+    cm.__exit__(None, None, None)
