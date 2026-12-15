@@ -26,15 +26,6 @@ def _fold(value: str) -> str:
     return "".join(ch for ch in value if unicodedata.category(ch) != "Mn")
 
 
-def load_profile(path: str | Path) -> dict[str, Any]:
-    """Load the repository's JSON-in-YAML channel profile."""
-    with Path(path).open(encoding="utf-8") as handle:
-        result = json.load(handle)
-    if not isinstance(result, dict):
-        raise ValueError(f"Hồ sơ không phải object: {path}")
-    return result
-
-
 def _lexicon_entries(path: Path = LEXICON) -> list[dict[str, Any]]:
     with path.open(encoding="utf-8") as handle:
         data = json.load(handle)

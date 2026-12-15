@@ -31,7 +31,6 @@ Video mẫu làm tay: `motion/hf/compositions/monalisa.html` (vụ trộm Mona L
 | `motion/stier/research.py` | Lấy bài Wikipedia EN + ảnh Commons **chỉ giữ Public domain/CC0**. Kèm bảng ảnh đánh số để chọn bằng mắt. |
 | `motion/stier/find.py`, `grab.py`, `peek.py` | Tìm ảnh PD, trích đoạn quanh từ khoá để đối chiếu dữ kiện. |
 | `motion/stier/w.py`, `count.py` | Ghi spec và đếm số từ (mục tiêu ≤ 130 âm tiết ≈ 35 giây). |
-| `motion/stier/queue2.sh` | Hàng đợi dựng nền. Chạy nhiều luồng song song, mỗi spec khoá bằng `mkdir`. |
 | `data/stier/specs/*.json` | Spec từng vụ (nội dung đã viết). |
 
 ## Spec
@@ -157,7 +156,6 @@ Trong `evidence`, chữ chú thích dùng `tag` hoặc `callouts`: engine bỏ q
 ```bash
 python motion/stier/research.py <slug>          # tư liệu + bảng ảnh
 python motion/stier/build.py <slug> --draft     # bản nháp
-sh motion/stier/queue2.sh A &                   # dựng nền mọi spec chưa có final.mp4 (chạy thêm B, C… để song song)
 ```
 
 **Yêu cầu:**
