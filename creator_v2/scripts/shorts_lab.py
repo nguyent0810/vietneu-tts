@@ -2,7 +2,7 @@
 
     python scripts/shorts_lab.py add <video_id> --channel MIM|CK|CL --publish 2026-12-10T03:00:00Z \
         --format "<khuôn>" --variable "<biến đổi duy nhất>" --hypothesis "<giả thuyết>" [--spec p] [--title t] \
-        [--style-sheet <tên>]     # khuôn rút từ data/style_sheets/<tên>/ (scripts/style_sheet.py); báo cáo gom thêm theo tên này
+        [--style-sheet <tên>] [--exp 6 --arm A|B]     # khuôn rút từ data/style_sheets/<tên>/ (scripts/style_sheet.py); báo cáo gom thêm theo tên này
     python scripts/shorts_lab.py add --from-result output/.../result.json --channel CK --format ... \
         --variable ... --hypothesis ...      # lấy video_id/publish/title từ result.json
     python scripts/shorts_lab.py check [--now ISO] [--threshold 1000]   # CHỈ ĐỌC YouTube (videos.list statistics)
@@ -64,7 +64,8 @@ def from_result(p: Path) -> dict:
 
 
 def add_row(rows: list[dict], *, video_id: str, channel: str, publish: str, fmt: str, variable: str,
-            hypothesis: str, spec: str | None = None, title: str | None = None, style_sheet: str | None = None) -> dict:
+            hypothesis: str, spec: str | None = None, title: str | None = None, style_sheet: str | None = None,
+            exp: str | None = None, arm: str | None = None) -> dict:
     if channel not in CHANNELS:
         raise SystemExit(f"kênh phải thuộc {CHANNELS}")
     if any(r["video_id"] == video_id for r in rows):
@@ -74,6 +75,10 @@ def add_row(rows: list[dict], *, video_id: str, channel: str, publish: str, fmt:
            "status": "pending", "added_at": iso(datetime.now(timezone.utc))}
     if style_sheet:   # tuỳ chọn: dòng không có style sheet giữ nguyên khuôn cũ
         row["style_sheet"] = style_sheet
+    if exp not in (None, ""):   # tuỳ chọn (v5): thí nghiệm + nhánh; dòng cũ không có khoá này
+        row["exp"] = str(exp)
+    if arm:
+        row["arm"] = str(arm).upper()
     rows.append(row)
     return row
 
@@ -153,7 +158,27 @@ def make_report(rows: list[dict], days: int, now: datetime) -> str:
         out += ["", "## Theo style sheet", "", "| kênh | style sheet | " + head.split("\n")[0][2:], "|---|---" + head.split("\n")[1]]
         for ch, name in sheets:
             out.append(f"| {ch} | {name} | {_summ([r for r in rs if r['channel'] == ch and r.get('style_sheet') == name])} |")
+    out += _arm_block(rs)
     return "\n".join(out) + "\n"
+
+
+MIN_ARM_N = 5
+
+
+def _arm_block(rs: list[dict]) -> list[str]:
+    """Median views_24h và tỷ lệ >= ngưỡng theo (exp, arm). Chỉ in khi có Short gắn exp/arm; n < 5 ghi 'chưa đủ mẫu'."""
+    keys = sorted({(r["exp"], r.get("arm") or "-") for r in rs if r.get("exp")})
+    if not keys:
+        return []
+    out = ["", "## Theo thí nghiệm / nhánh (median theo lô, không phán từng Short)", "",
+           "| exp | nhánh | n | median views_24h | % đạt ngưỡng | ghi chú |", "|---|---|---|---|---|---|"]
+    for e, arm in keys:
+        g = [r for r in rs if r.get("exp") == e and (r.get("arm") or "-") == arm]
+        v = [r["views_24h"] for r in g]
+        share = 100 * sum(x >= DEFAULT_THRESHOLD for x in v) / len(v)
+        note = "chưa đủ mẫu" if len(g) < MIN_ARM_N else ""
+        out.append(f"| {e} | {arm} | {len(g)} | {int(statistics.median(v))} | {share:.0f}% | {note} |")
+    return out
 
 
 def main(argv=None) -> int:
@@ -172,6 +197,8 @@ def main(argv=None) -> int:
     a.add_argument("--title")
     a.add_argument("--from-result")
     a.add_argument("--style-sheet", help="tên thư mục trong data/style_sheets/ mà khuôn này rút ra (tuỳ chọn)")
+    a.add_argument("--exp", help="số thí nghiệm v5 (tuỳ chọn), ví dụ 6")
+    a.add_argument("--arm", choices=("A", "B", "a", "b"), help="nhánh của thí nghiệm (tuỳ chọn)")
     c = sub.add_parser("check")
     c.add_argument("--now")
     c.add_argument("--threshold", type=int, default=DEFAULT_THRESHOLD)
@@ -187,7 +214,8 @@ def main(argv=None) -> int:
         if not (vid and ch and pub):
             ap.error("thiếu video_id/--channel/--publish (hoặc --from-result chứa đủ)")
         row = add_row(rows, video_id=vid, channel=ch, publish=pub, fmt=ns.fmt, variable=ns.variable,
-                      hypothesis=ns.hypothesis, spec=ns.spec, title=title, style_sheet=ns.style_sheet)
+                      hypothesis=ns.hypothesis, spec=ns.spec, title=title, style_sheet=ns.style_sheet,
+                      exp=ns.exp, arm=ns.arm)
         save(rows)
         print(f"đã thêm {row['video_id']} ({row['channel']}), pending")
     elif ns.cmd == "check":

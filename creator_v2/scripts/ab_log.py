@@ -2,7 +2,7 @@
 
     python scripts/ab_log.py list [--channel CL] [--open]
     python scripts/ab_log.py due [--today 2026-12-24]
-    python scripts/ab_log.py add --video ID --channel CL --topic "..." --mode thumb --start 2026-12-17 [--due-days 14] [--variant "t1 ..."]...
+    python scripts/ab_log.py add --video ID --channel CL --topic "..." --mode thumb --start 2026-12-17 [--due-days 14] [--variant "t1 ..."]... [--exp 4] [--angle "số nghịch lý"]
     python scripts/ab_log.py record --video ID --result win|tie|none --winner t2 --share 41.5 [--notes "..."]
     python scripts/ab_log.py patterns [--channel CL] [--write]
     python scripts/ab_log.py pick --impressions imp.json [--week 2026-12-14] [--per-channel 3]
@@ -54,7 +54,7 @@ def find(data: dict, video_id: str) -> dict | None:
     return next((t for t in data["tests"] if t["video_id"] == video_id), None)
 
 
-def add(data: dict, video_id, channel, topic, mode, start, due=None, variants=None, notes="") -> dict:
+def add(data: dict, video_id, channel, topic, mode, start, due=None, variants=None, notes="", exp=None, angle=None) -> dict:
     if mode not in MODES:
         raise ValueError(f"mode phải thuộc {MODES}")
     if find(data, video_id):
@@ -66,6 +66,10 @@ def add(data: dict, video_id, channel, topic, mode, start, due=None, variants=No
         "due": (_d(due) if due else start + timedelta(days=DEFAULT_DUE_DAYS)).isoformat(),
         "result": None, "winner": None, "share": None, "notes": notes,
     }
+    if exp not in (None, ""):   # tuỳ chọn (v5): nhãn thí nghiệm + góc; sổ cũ không có khoá này vẫn đọc bình thường
+        t["exp"] = str(exp)
+    if angle:
+        t["angle"] = angle
     data["tests"].append(t)
     return t
 
@@ -187,6 +191,8 @@ def main(argv=None) -> int:
     p.add_argument("--due-days", type=int, default=DEFAULT_DUE_DAYS)
     p.add_argument("--variant", action="append", default=[])
     p.add_argument("--notes", default="")
+    p.add_argument("--exp", help="số/nhãn thí nghiệm v5 (tuỳ chọn), ví dụ 4")
+    p.add_argument("--angle", help="góc của biến thể (tuỳ chọn), ví dụ 'số nghịch lý'")
     p = sub.add_parser("record")
     p.add_argument("--video", required=True)
     p.add_argument("--result", required=True, choices=RESULTS)
@@ -216,7 +222,7 @@ def main(argv=None) -> int:
                 print(_row(t))
         elif a.cmd == "add":
             due_d = a.due or (_d(a.start) + timedelta(days=a.due_days)).isoformat()
-            print(_row(add(data, a.video, a.channel, a.topic, a.mode, a.start, due_d, a.variant, a.notes)))
+            print(_row(add(data, a.video, a.channel, a.topic, a.mode, a.start, due_d, a.variant, a.notes, a.exp, a.angle)))
             save(data)
         elif a.cmd == "record":
             print(_row(record(data, a.video, a.result, a.winner, a.share, a.notes)))
