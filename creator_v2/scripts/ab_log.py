@@ -4,8 +4,11 @@
     python scripts/ab_log.py due [--today 2026-12-24]
     python scripts/ab_log.py add --video ID --channel CL --topic "..." --mode thumb --start 2026-12-17 [--due-days 14] [--variant "t1 ..."]...
     python scripts/ab_log.py record --video ID --result win|tie|none --winner t2 --share 41.5 [--notes "..."]
+    python scripts/ab_log.py patterns [--channel CL] [--write]
     python scripts/ab_log.py pick --impressions imp.json [--week 2026-12-14] [--per-channel 3]
 
+`patterns`: sau mỗi 5 kết luận mới của một kênh thì cảnh báo cần cập nhật docs/pm/title-patterns-<kênh>.md;
+`--write` chép bảng kết quả vào mục "Kết quả A/B" của file đó (không commit, Lead xem diff rồi mới commit).
 Studio chưa có API đọc kết quả: Lead đọc báo cáo Test & Compare rồi nhập bằng `record`.
 `pick`: imp.json là {"CL": {"video_id": lượt_hiển_thị_28_ngày, ...}, "MIM": {...}}; mỗi kênh lấy tối đa 3
 video/tuần, nhiều lượt hiển thị trước; bỏ video đã có thử nghiệm hoặc đã được chọn ở tuần trước.
@@ -114,6 +117,49 @@ def pick(data: dict, impressions: dict, week=None, per_channel: int = PER_CHANNE
     return chosen
 
 
+PATTERN_EVERY = 5
+SEC_BEGIN, SEC_END = "<!-- ab-log:begin -->", "<!-- ab-log:end -->"
+DOCS = ROOT / "docs" / "pm"
+
+
+def concluded(data: dict, channel: str) -> list[dict]:
+    return [t for t in data["tests"] if t["channel"] == channel.upper() and t["result"]]
+
+
+def patterns_section(data: dict, channel: str) -> str:
+    rows = ["| Video | Chế độ | Kết quả | Thắng | Tỷ trọng | Chủ đề |", "|---|---|---|---|---:|---|"]
+    for t in concluded(data, channel):
+        rows.append(f"| {t['video_id']} | {t['mode']} | {t['result']} | {t['winner'] or ''} | "
+                    f"{'' if t['share'] is None else format(t['share'], 'g') + '%'} | {t['topic']} |")
+    return (f"{SEC_BEGIN}\n## Kết quả A/B (sổ data/ab_log.json)\n\n" + "\n".join(rows) +
+            f"\n\nTự sinh bởi `scripts/ab_log.py patterns --write`; tỷ trọng là tỷ trọng thời gian xem của bản thắng.\n{SEC_END}\n")
+
+
+def patterns(data: dict, channel: str, write: bool = False, docs: Path | None = None) -> tuple[bool, str]:
+    """(cần_cập_nhật, thông_báo). Cần cập nhật khi có >= 5 kết luận mới kể từ lần --write trước. Không commit."""
+    docs = docs or DOCS
+    n = len(concluded(data, channel))
+    mark = data.setdefault("patterns_marks", {}).get(channel.upper(), 0)
+    need = n - mark >= PATTERN_EVERY
+    msg = f"{channel.upper()}: {n} kết luận, {n - mark} mới từ lần cập nhật trước"
+    if need:
+        msg += f"; CẢNH BÁO: đủ {PATTERN_EVERY}, cập nhật title-patterns-{channel.lower()}.md"
+    if write:
+        f = docs / f"title-patterns-{channel.lower()}.md"
+        if not f.exists():
+            raise ValueError(f"không có {f.name}")
+        text, sec = f.read_text(encoding="utf-8"), patterns_section(data, channel)
+        if SEC_BEGIN in text and SEC_END in text:
+            a, b = text.index(SEC_BEGIN), text.index(SEC_END) + len(SEC_END)
+            text = text[:a] + sec.rstrip("\n") + text[b:]
+        else:
+            text = text.rstrip("\n") + "\n\n" + sec
+        f.write_text(text, encoding="utf-8", newline="\n")
+        data["patterns_marks"][channel.upper()] = n
+        msg += f"; đã ghi {f.name} (chưa commit)"
+    return need, msg
+
+
 def _row(t: dict) -> str:
     res = t["result"] or "đang chạy"
     if t["winner"]:
@@ -150,6 +196,9 @@ def main(argv=None) -> int:
     p.add_argument("--winner")
     p.add_argument("--share", type=float)
     p.add_argument("--notes")
+    p = sub.add_parser("patterns")
+    p.add_argument("--channel")
+    p.add_argument("--write", action="store_true")
     p = sub.add_parser("pick")
     p.add_argument("--impressions", required=True)
     p.add_argument("--week")
@@ -175,6 +224,11 @@ def main(argv=None) -> int:
         elif a.cmd == "record":
             print(_row(record(data, a.video, a.result, a.winner, a.share, a.notes)))
             save(data)
+        elif a.cmd == "patterns":
+            for ch in ([a.channel] if a.channel else ["CL", "MIM", "CK"]):
+                print(patterns(data, ch, a.write)[1])
+            if a.write:
+                save(data)
         elif a.cmd == "pick":
             imp = json.loads(Path(a.impressions).read_text(encoding="utf-8"))
             for ch, vids in pick(data, imp, a.week, a.per_channel).items():

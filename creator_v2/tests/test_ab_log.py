@@ -68,3 +68,20 @@ def test_cli_roundtrip(tmp_path, monkeypatch, capsys):
     assert L.main(["due", "--today", "2027-01-01"]) == 0
     assert "0 thử nghiệm" in capsys.readouterr().out
     assert json.loads(f.read_text(encoding="utf-8"))["tests"][0]["result"] == "tie"
+
+
+def test_patterns_warns_every_5_and_writes(tmp_path):
+    d = {"tests": [], "picks": {}}
+    for i in range(5):
+        L.add(d, f"V{i}", "CK", f"c{i}", "thumb", "2026-12-01")
+        assert not L.patterns(d, "CK", docs=tmp_path)[0] or i == 5
+        L.record(d, f"V{i}", "tie", share=50)
+    need, msg = L.patterns(d, "CK", docs=tmp_path)
+    assert need and "CẢNH BÁO" in msg
+    f = tmp_path / "title-patterns-ck.md"
+    f.write_text("# CK\n", encoding="utf-8")
+    L.patterns(d, "CK", write=True, docs=tmp_path)
+    L.patterns(d, "CK", write=True, docs=tmp_path)  # ghi lại không nhân đôi mục
+    text = f.read_text(encoding="utf-8")
+    assert text.count(L.SEC_BEGIN) == 1 and "| V4 |" in text
+    assert not L.patterns(d, "CK", docs=tmp_path)[0]

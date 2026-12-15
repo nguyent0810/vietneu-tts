@@ -85,3 +85,14 @@ def test_c_flat_image_is_an_error(tmp_path):
     assert T.lint_image(tmp_path / "contrast.jpg") == []
     warns, errs = T.lint("x", page(big("BA CHỮ")), tmp_path / "flat.jpg")
     assert errs
+
+
+def test_lint_variants_t2_subject_t3_promise():
+    a = '<body><img src="a.jpg"><div class="big">AI NHẬN BÀ?</div></body>'
+    t2_same = '<body><img src="a.jpg"><div class="big">KHÁC CHỮ</div></body>'
+    t2_ok = '<body><img src="b.jpg"><div class="big">AI NHẬN BÀ?</div></body>'
+    t3_same = '<body><img src="a.jpg"><div class="big">AI NHẬN BÀ?</div></body>'
+    t3_ok = '<body><img src="a.jpg"><div class="big">BÀ CHẾT THẬT?</div></body>'
+    assert T.lint_variants({"t1": a, "t2": t2_ok, "t3": t3_ok}) == []
+    w = T.lint_variants({"t1": a, "t2": t2_same, "t3": t3_same})
+    assert any(x.startswith("t2") for x in w) and any(x.startswith("t3") for x in w)
