@@ -129,3 +129,10 @@ def test_weekly_agenda():
     mon = wr.agenda(date(2026, 12, 21))
     assert any("score_predictions" in x for x in mon) and not any("radar" in x for x in mon)
     assert any("radar" in x for x in wr.agenda(date(2027, 1, 5))) and any("retro" in x for x in wr.agenda(date(2027, 1, 5)))
+
+
+def test_describe_chi_ghi_toi_da_3_hashtag():
+    import describe
+    line = describe.hashtag_line({"hashtags": ["A", "B", "C", "D", "E"]})
+    assert line == "#A #B #C"
+    assert describe.hashtag_line({}) == ""

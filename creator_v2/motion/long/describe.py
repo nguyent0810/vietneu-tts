@@ -88,6 +88,13 @@ FOOTER = {"MIM": "Mind in the Machine — AI và công nghệ, kể dễ hiểu 
 DATA_CREDIT = {"CK": "📊 DỮ LIỆU BIỂU ĐỒ: VN-Index — HOSE; vàng miếng — SJC (sjc.com.vn); truy xuất qua Vnstock. Bitcoin — CoinGecko."}
 
 
+MAX_HASHTAGS = 3   # #663: meta_lint chặn > 3 hashtag; spec có thể khai nhiều hơn, mô tả chỉ lấy 3 đầu
+
+
+def hashtag_line(meta) -> str:
+    return " ".join("#" + x for x in (meta.get("hashtags") or [])[:MAX_HASHTAGS])
+
+
 PEXELS_NAMES = 8   # giấy phép Pexels không bắt buộc ghi tên; danh sách dài đẩy mô tả quá 5.000 byte (#538)
 
 
@@ -175,7 +182,7 @@ def mim_lines(spec, meta, chapters, used, vids, music, od):
         L += ["", "🎵 NHẠC NỀN"]
     L += music_credit(music)
     L += sfx_credit(od)
-    L += ["", FOOTER.get(ch, ""), "", " ".join("#" + x for x in meta.get("hashtags", []))]
+    L += ["", FOOTER.get(ch, ""), "", hashtag_line(meta)]
     L = add_ai_faces_notice(L, meta.get("sources", []), spec.get("ai_faces") is True)
     return sources_for_description(L, meta.get("sources", []))
 
@@ -387,7 +394,7 @@ def main(topic, shrink=0):
             m = json.loads(mj.read_text(encoding="utf-8"))
             name = re.sub(r"\.(flac|ogg|oga|wav|mp3)$", "", m["file"][5:], flags=re.I)
             lines.append(f"Mascagni — Intermezzo (Cavalleria rusticana) · {m.get('short', name[:40])} — Wikimedia Commons — {m['license']}")
-    lines += ["", " ".join("#" + x for x in meta.get("hashtags", []))]
+    lines += ["", hashtag_line(meta)]
     if mim:
         lines = mim_lines(spec, meta, chapters, used, vids, music, od)
     else:
