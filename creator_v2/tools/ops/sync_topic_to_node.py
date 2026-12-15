@@ -239,12 +239,12 @@ def link_layout(host: str) -> None:
               "{ [ -e output/long ] || ln -s ../motion/hf/assets/long output/long; }")
 
 
-PULL_PATTERNS = ("final.mp4", "final.run.json", "final.commit", "ch*/silent.mp4", "ch*/silent.key", "ch*/silent.frozen_ok", "ch*/draft*.mp4")
+PULL_PATTERNS = ("final.mp4", "final.run.json", "final.commit", "captions.vi.srt", "ch*/silent.mp4", "ch*/silent.key", "ch*/silent.frozen_ok", "ch*/draft*.mp4")
 
 
 def pull(host: str, topic: str, overwrite: bool) -> None:
     od = ROOT / "output/long" / topic
-    r = ssh(host, f"cd {REMOTE_DIR}/output/long/{topic} && find . -type f \\( -name 'final.*' -o -path './ch*/silent.*' -o -path './ch*/draft*.mp4' \\) "
+    r = ssh(host, f"cd {REMOTE_DIR}/output/long/{topic} && find . -type f \\( -name 'final.*' -o -name 'captions.vi.srt' -o -path './ch*/silent.*' -o -path './ch*/draft*.mp4' \\) "
                   "-printf '%P\\t%s\\n'")
     for line in r.stdout.splitlines():
         rel, _, size = line.rpartition("\t")
@@ -288,7 +288,7 @@ def main() -> None:
     ap.add_argument("--all-broll", action="store_true", help="chép cả broll không được html tham chiếu")
     ap.add_argument("--derived", action="store_true", help="chép cả mix/sfx/music_level wav của chương (máy phụ tự dựng lại được)")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--pull", action="store_true", help="kéo final.mp4 và mp4 chương từ máy phụ về output/long/<topic>/")
+    ap.add_argument("--pull", action="store_true", help="kéo final.mp4, captions.vi.srt và mp4 chương từ máy phụ về output/long/<topic>/")
     ap.add_argument("--overwrite", action="store_true", help="với --pull: thay file cục bộ khác kích thước")
     ap.add_argument("--skip-plan-fields", metavar="LÝ DO", help="bỏ qua cổng 5 trường plan.md (#672), như build_long.py render")
     ap.add_argument("--root", help="thư mục creator_v2 chứa data/ và output/ (mặc định: thư mục chứa script)")
