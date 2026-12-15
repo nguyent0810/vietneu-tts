@@ -129,3 +129,16 @@ def test_parse_video_settings_rejects():
     cr, why = fl.parse_video_settings("videocam video 16:9 veo 3.1 - fast will use 20 credits")
     assert cr is None and "mismatch" in why
     assert fl.parse_video_settings("videocam veo 3.1 - lite 9:16 will use 10 credits")[0] is None
+
+
+def test_duplicate_of(tmp_path):
+    d = tmp_path / "clips"
+    d.mkdir()
+    (d / "clip01.mp4").write_bytes(b"AAA")
+    (d / "clip02.mp4").write_bytes(b"BBB")
+    new = tmp_path / "dl.mp4"
+    new.write_bytes(b"BBB")
+    assert fl.duplicate_of(str(new), str(d), "clip03") == "clip02"
+    assert fl.duplicate_of(str(new), str(d), "clip02") is None  # ghi đè chính nó thì không tính
+    new.write_bytes(b"CCC")
+    assert fl.duplicate_of(str(new), str(d), "clip03") is None
