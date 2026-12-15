@@ -99,3 +99,10 @@ def test_still_clip_makes_1080p(tmp_path):
                            capture_output=True, text=True, check=True).stdout.strip()
     assert probe.startswith("1920,1080")
     assert not list(tmp_path.glob("*.part.mp4"))
+
+
+def test_resolve_waitlog_keeps_given_separators(tmp_path):
+    assert jobs.resolve_waitlog("C:/l/job_x.log") == "C:/l/job_x.log"
+    assert jobs.resolve_waitlog("logs/job_x.log") == "logs/job_x.log"
+    bare = jobs.resolve_waitlog("x", logdir=tmp_path)
+    assert Path(bare) == tmp_path / "job_x.log"
