@@ -193,6 +193,8 @@ def main():
     rest = [x for x in rest if x not in ("--wait", "--allow-edit-published")]      # --playlist đọc các đối số SAU nó theo vị trí
     import prediction_gate
     rest, no_pred = prediction_gate.pop_skip(rest)      # --no-prediction "<lý do>" (#672)
+    import meta_lint
+    rest, skip_meta = meta_lint.pop_skip(rest)          # --skip-meta-lint "<lý do>" (#663)
     sd, od = ROOT / "data" / "long" / topic, ROOT / "output" / "long" / topic
     spec = json.loads((sd / "spec.json").read_text(encoding="utf-8"))
     y = spec["youtube"]
@@ -232,6 +234,8 @@ def main():
             print(f"  ! WARNING {_w}", flush=True)
         if _sb:
             raise SystemExit(f"KHÔNG ĐĂNG {topic}: mô tả/thumbnail đã cũ:\n  " + "\n  ".join(_sb))
+    if not res.get("video_id") and (od / "description.txt").exists():
+        meta_lint.gate(topic, ROOT, skip_meta)      # #663: lỗi metadata (mốc chương, hashtag, phụ đề, ghi chú nội bộ) dừng TRƯỚC mọi lệnh API
     if not res.get("video_id"):
         prediction_gate.gate(topic, ROOT, no_pred)      # #672: phải có dự đoán views_7d + ngày check trước khi upload
     if channels.upload_mode(ch) == "manual":
