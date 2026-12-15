@@ -242,6 +242,10 @@ def _scene_image_keys(scene: dict):
     for pin in scene.get("pins") or []:
         if isinstance(pin, dict):
             yield pin.get("img")
+    if scene.get("type") == "desk":   # #674 P7
+        for item in scene.get("items") or []:
+            if isinstance(item, dict):
+                yield item.get("img")
 
 
 def strip_ai_illustration_labels(spec: dict, chs, od: Path) -> bool:
@@ -1017,6 +1021,7 @@ FRAME_TYPES = {"chapter", "brand", "endcard", "question", "quote", "ledger", "ba
                "candles", "race", "breadth", "basket", "book", "map", "guess", "nn", "go", "qr", "barcode", "flap", "captcha", "keyboard",
                "myth", "source", "units", "chess", "waterfall", "heat", "stack",
                "escape", "glass", "zoom",   # #733: khung/kính/ảnh nền dựng ngay đầu cảnh
+               "desk",   # #674 P7: mặt bàn dựng ngay từ đầu cảnh
                *STYLE_VISUAL_TYPES}   # style: khung đầy từ build(); 3 tên trước style: lab.js (khung ≤ t0+0.2)
 _NOT_START = {"t0", "t1", "until", "voiceEnd", "endAt", "typeDur", "burnDur", "dur"}
 _DATA_LISTS = {"dots", "rects", "vals", "bars", "candles", "ohlc", "series", "cells", "keys"}     # mảng số liệu biểu đồ, không phải mốc
@@ -1310,6 +1315,7 @@ TX_NAMES = ("light_leak", "match_dissolve")
 
 
 CV3_SNIP = '<script src="assets/engine/cine_v3.js"></script>\n'
+CV3_PRE = '<script src="assets/engine/cine_v3_pre.js"></script>\n'   # P7: đăng ký cảnh `desk` TRƯỚC khi casewide dựng cảnh
 
 
 def html_for(styles: bool = False, tx2: bool = False, cv3: bool = False) -> str:
@@ -1329,6 +1335,9 @@ def html_for(styles: bool = False, tx2: bool = False, cv3: bool = False) -> str:
     if tx2:   # chuyển cảnh light_leak / match_dissolve: chỉ nạp khi chương có dùng (chương cũ không đổi một byte)
         h = h.replace('<script src="assets/engine/casewide.js"></script>', TX_SNIP + '<script src="assets/engine/casewide.js"></script>', 1)
         assert "hf_transitions.js" in h
+    if cv3:   # cinematic v3 (#674 P7): cine_v3_pre.js nạp ngay TRƯỚC casewide.js (bọc window.chartScenes để thêm B.desk)
+        h = h.replace('<script src="assets/engine/casewide.js"></script>', CV3_PRE + '<script src="assets/engine/casewide.js"></script>', 1)
+        assert h.index("cine_v3_pre.js") < h.index("casewide.js")
     if cv3:   # cinematic v3 (#674): nạp SAU casewide.js để thêm tween vào timeline đã dựng; chương cũ không có thẻ này
         h = h.replace('<script src="assets/engine/casewide.js"></script>\n', '<script src="assets/engine/casewide.js"></script>\n' + CV3_SNIP, 1)
         assert h.index("casewide.js") < h.index("cine_v3.js")
@@ -1874,7 +1883,8 @@ def do_html(topic, only=None, allow_opening=False):
         cv3 = None
         if spec.get("cinematic") == "v3" and name in (spec.get("cinematic_chapters") or [name]):   # cinematic_chapters: thử riêng vài chương
             cv3_run = cinematic_v3.apply(topic, name, scenes, imgs, lambda src: od / src.split(f"assets/long/{topic}/", 1)[1],
-                                         lambda path: cinematic_v3.cutout(path, od / "depth", fallback=cinematic_v3.run_general), float(spec.get("depth_ratio", cinematic_v3.DEFAULT_RATIO)))
+                                         lambda path: cinematic_v3.cutout(path, od / "depth", fallback=cinematic_v3.run_general), float(spec.get("depth_ratio", cinematic_v3.DEFAULT_RATIO)),
+                                         spec.get("channel"), tuple(spec.get("cine_features", cinematic_v3.FEATURES)))
             cv3 = cv3_run["cv3"]
             print(f"  cinematic v3 {name}: " + json.dumps(cv3_run["stats"], ensure_ascii=False, sort_keys=True), flush=True)
         seed = sum(ord(c) * (i + 1) for i, c in enumerate(topic + name)) % 100000 + 7
