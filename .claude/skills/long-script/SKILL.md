@@ -16,6 +16,8 @@ Mỗi luật có nguồn: `references/sources.md` hoặc `references/evidence.md
 
 > **07/12/2026 (PO):** lời MỚI của BUD/FS không dùng nhân vật giả định, kể theo góc người xem. FS: ngôi "bạn", năm sinh/chi của chính người xem + bảng tự dò, cần người thì người thật có nguồn. BUD: chỉ người trong kinh/Jātaka kèm số hiệu, cảnh đời thường nói với "bạn". Luật, ví dụ câu mở, ba điều cấm: `docs/prompts/long-v3/kenh_luat.md` mục "Kể theo góc người xem". Bài viết trước 07/12 giữ nguyên; chỗ nào bên dưới nhắc nhân vật phỏng dựng/hư cấu chỉ còn áp dụng các bài ấy.
 
+> **15/12/2026 (PO):** trước khi viết, đọc gói cảm hứng giọng kể `docs/prompts/long-v3/doc_truoc_khi_viet.md` (ví dụ, không phải luật; `viet_loi_v3.py` tự chèn vào prompt); nền nghiên cứu: `docs/research/2026-12-15-audio-script-long-trieu-view.md`.
+
 ## 0. Chuẩn lời đọc và hồ sơ
 
 Đọc [lõi audio-script §1–10](../../../docs/script/audio-script.md); thời lượng dự kiến theo [giọng đo](../../../docs/script/voice-rates.md). Chọn [Long chuẩn](../../../docs/script/profiles/long-standard.md) hoặc [nhân vật](../../../docs/script/profiles/long-nhan-vat.md)/[đêm nghe](../../../docs/script/profiles/night.md), cộng [BUD](../../../docs/script/profiles/bud.md)/[FS](../../../docs/script/profiles/fs.md); tra cứu/tuyển tập/Q&A có delta riêng trong mục hồ sơ. Các heuristic nghề kể là CB/gợi ý, không bắt đệm câu hay sửa chữ để chiều regex.
