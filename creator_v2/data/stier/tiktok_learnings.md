@@ -4,7 +4,7 @@
 
 ### 1. Clip HDR của Pexels làm mất toàn bộ chữ và overlay
 - **Triệu chứng:** một số clip Pexels là HEVC 10-bit HLG/PQ (BT.2020). Khi đưa vào HyperFrames, video ra mất hết chữ cảnh, phụ đề và overlay (vd. `bud-la-mung-1-thang-9/final_hdr_broken.mp4`).
-- **Đã sửa tận gốc** trong `motion/stier/clips.py` (bản gốc: `clips.py.bak-20261009`):
+- **Đã sửa tận gốc** trong `motion/stier/clips.py` (bản gốc: xem lịch sử git):
   - `_is_hdr()` coi clip là HDR khi transfer là PQ/HLG, primaries BT.2020 hoặc pixel 10/12-bit.
   - Clip HDR được tonemap (zscale + hable) về H.264 8-bit yuv420p gắn nhãn BT.709 trước khi scale/crop. Clip SDR vẫn cắt bằng đúng lệnh cũ.
   - `ensure()` tự chuyển cả clip cũ trong cache nếu vẫn còn HDR, và giữ bản `.hdr.bak.mp4`.
