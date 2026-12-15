@@ -270,6 +270,15 @@ def _match_pull(rel: str) -> bool:
     return any(fnmatch.fnmatch(rel, p) for p in PULL_PATTERNS)
 
 
+def check_plan_fields(topic: str, skip_reason: str | None = None) -> None:
+    """Cùng cổng #672 như `build_long.py render`: Long mới thiếu trường plan.md thì dừng (mã thoát khác 0) thay vì lộ lỗi muộn trên máy phụ."""
+    sys.path.insert(0, str(ROOT / "motion/long"))
+    import plan_fields
+    if skip_reason is not None and not skip_reason.strip():
+        raise SystemExit('--skip-plan-fields cần lý do: --skip-plan-fields "<lý do>"')
+    plan_fields.gate(topic, ROOT, skip_reason.strip() if skip_reason else None)
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -281,6 +290,7 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--pull", action="store_true", help="kéo final.mp4 và mp4 chương từ máy phụ về output/long/<topic>/")
     ap.add_argument("--overwrite", action="store_true", help="với --pull: thay file cục bộ khác kích thước")
+    ap.add_argument("--skip-plan-fields", metavar="LÝ DO", help="bỏ qua cổng 5 trường plan.md (#672), như build_long.py render")
     ap.add_argument("--root", help="thư mục creator_v2 chứa data/ và output/ (mặc định: thư mục chứa script)")
     a = ap.parse_args()
     global ROOT
@@ -289,6 +299,8 @@ def main() -> None:
     if a.pull:
         pull(a.host, a.topic, a.overwrite)
         return
+    if not a.dry_run:
+        check_plan_fields(a.topic, a.skip_plan_fields)     # thất bại sớm ở máy chính, trước mọi lần chép
     files = plan_files(a.topic, a.stage, a.all_broll, a.derived)
     link_layout(a.host)
     if not a.dry_run:

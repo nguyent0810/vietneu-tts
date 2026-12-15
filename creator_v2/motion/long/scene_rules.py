@@ -17,11 +17,12 @@ from typing import Any, Iterable
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from factory.console import utf8_console
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scene_params import MIN_SHOT_S  # noqa: E402  (một định nghĩa duy nhất, dùng chung với autosplit.merge_short)
 STILL_TYPES = {"photo", "print"}
 MOVE_PRESETS = ("in", "out", "pan")
 LONG_STILL_S = 8.0
 SPLIT_STILL_S = 12.0
-MIN_SHOT_S = 2.5
 MAX_SHOTS = 3
 
 

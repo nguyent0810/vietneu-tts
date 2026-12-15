@@ -162,3 +162,44 @@ def test_plan_integration_passes_duration_gate_and_keeps_alignment():
     assert len(ch["scenes"]) == 5 and len(BL.aligned_source(ch)) == len(sc) > 3   # spec gốc nguyên vẹn, bản khớp chỉ số có cảnh tách
     sc2 = BL.plan(ch, LINES, END, "ch99")
     assert sc2 == sc
+
+
+# ---- merge_short ----
+def msh(scenes, dur=END):
+    return AS.merge_short(scenes, LINES, dur, Anchors(LINES))
+
+
+def test_merge_short_extends_previous_media():
+    scenes = [{"type": "chapter", "k": "x"}, photo(at=2.0), photo(at=5.0, img="b", kin=[{"at": 5.2, "t": "x"}]), photo(at=6.5, img="c"), photo(at=10.0)]
+    out, log, bad = msh(scenes)
+    assert len(out) == 4 and len(log) == 1 and bad == []
+    assert out[1]["kin"] == [{"at": 5.2, "t": "x"}]          # mốc chữ chuyển sang cảnh nhận, không mất
+    assert scenes[2].get("kin")                              # không đụng bản gốc
+
+
+def test_merge_short_pulls_next_back_when_prev_is_card():
+    scenes = [{"type": "chapter", "k": "x"}, {"type": "kinetic", "at": 2.0, "items": []}, photo(at=5.0, img="b"), photo(at=6.5, img="c"), photo(at=10.0)]
+    out, log, bad = msh(scenes)
+    assert [s["type"] for s in out] == ["chapter", "kinetic", "photo", "photo"]
+    assert out[2]["img"] == "c" and out[2]["at"] == 5.0 and len(log) == 1
+
+
+def test_merge_short_never_drops_text_cards():
+    scenes = [{"type": "chapter", "k": "x"}, photo(at=2.0), {"type": "slam", "at": 5.0, "text": "A"}, photo(at=6.5), photo(at=10.0)]
+    out, log, bad = msh(scenes)
+    assert len(out) == len(scenes) and log == [] and len(bad) == 1 and "slam" in bad[0]
+
+
+def test_merge_short_noop_when_all_long_enough():
+    scenes = [{"type": "chapter", "k": "x"}, photo(at=3.0), photo(at=7.0), photo(at=12.0)]
+    out, log, bad = msh(scenes)
+    assert out == scenes and log == [] and bad == []
+
+
+def test_plan_reports_all_short_scenes_at_once():
+    import pytest
+    ch = {"title": "t", "scenes": [{"type": "chapter", "k": "x"}, {"type": "slam", "at": 3.0, "text": "A"}, {"type": "slam", "at": 3.0, "text": "B"},
+                                    {"type": "slam", "at": 6.0, "text": "C"}, {"type": "slam", "at": 6.0, "text": "D"}]}
+    with pytest.raises(ValueError) as e:
+        BL.plan(ch, LINES, END)
+    assert str(e.value).count("quá ngắn") >= 2

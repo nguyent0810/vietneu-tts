@@ -193,3 +193,64 @@ def apply(scenes: list[dict], lines: list[dict], dur: float, A: Callable) -> tup
             out.extend(_hold_part(s, a, ts, k) for k, ts in enumerate(cuts))
         counts[typ] = counts.get(typ, 0) + len(cuts)
     return out, counts
+
+
+# ---- gộp cảnh quá NGẮN (< MIN_SHOT_S sau khi có giọng thật) -------------------------------------------------------------
+_ANCHOR_KEYS = _MOVABLE_LISTS + _MOVABLE_DICTS + ("side",)
+
+
+def _carry(src: dict, dst: dict) -> bool:
+    """Chuyển mốc chữ/nhãn (kin, circles, reveal, zoom, label, tag, stamp, side) từ cảnh bị gộp sang cảnh nhận. False nếu trùng khoá dict."""
+    for k in _MOVABLE_DICTS:
+        if k in src and k in dst:
+            return False
+    if isinstance(src.get("side"), dict) and isinstance(dst.get("side"), dict):
+        return False
+    for k in _ANCHOR_KEYS:
+        if k not in src:
+            continue
+        if k in _MOVABLE_LISTS and isinstance(dst.get(k), list) and isinstance(src[k], list):
+            dst[k] = dst[k] + copy.deepcopy(src[k])
+        else:
+            dst[k] = copy.deepcopy(src[k])
+    return True
+
+
+def merge_short(scenes: list[dict], lines: list[dict], dur: float, A: Callable) -> tuple[list[dict], list[str], list[str]]:
+    """Gộp cảnh ảnh/clip ngắn hơn MIN_SHOT_S (đo bằng giọng thật) vào cảnh kề: (1) cảnh trước là ảnh/clip thì nó dài ra,
+    (2) không thì cảnh sau là ảnh/clip được kéo `at` lùi về `at` của cảnh ngắn. Mốc chữ/nhãn của cảnh bị gộp được chuyển sang cảnh nhận,
+    lời đọc không mất. Cảnh chữ (kinetic/slam/question/quote/thẻ...), chapter, pano, endcard KHÔNG bao giờ bị gộp.
+    Trả (spec mới, các dòng mô tả từng lần gộp, các cảnh ngắn chưa gộp được: để cổng thời lượng báo). Không đụng `scenes` gốc."""
+    cur = [copy.deepcopy(s) for s in scenes]
+    log: list[str] = []
+    stuck: set[int] = set()
+    while True:
+        n = len(cur)
+        t0s = [0.0 if i == 0 else A(s["at"]) for i, s in enumerate(cur)]
+        hit = None
+        for i, s in enumerate(cur):
+            end = t0s[i + 1] if i + 1 < n else dur
+            if id(s) in stuck or i == 0 or s.get("type") not in MEDIA or end - t0s[i] >= SP.MIN_SHOT_S:
+                continue
+            hit = (i, end - t0s[i])
+            break
+        if hit is None:
+            break
+        i, span = hit
+        s = cur[i]
+        if cur[i - 1].get("type") in MEDIA and _carry(s, cur[i - 1]):
+            tgt, how = i - 1, f"nối vào cảnh {i - 1} ({cur[i - 1]['type']})"
+        elif i + 1 < n and cur[i + 1].get("type") in MEDIA and _carry(s, cur[i + 1]):
+            cur[i + 1]["at"] = s["at"]
+            tgt, how = i + 1, f"kéo cảnh {i + 1} ({cur[i + 1]['type']}) lùi về at={s['at']!r}"
+        else:
+            stuck.add(id(s))
+            continue
+        log.append(f"cảnh {i} ({s['type']}) dài {span:.2f}s < {SP.MIN_SHOT_S:g}s: {how}")
+        del cur[i]
+    t0s = [0.0 if i == 0 else A(s["at"]) for i, s in enumerate(cur)]
+    unresolved = [f"cảnh {i} ({s.get('type')}) dài {(t0s[i + 1] if i + 1 < len(cur) else dur) - t0s[i]:.2f}s < {SP.MIN_SHOT_S:g}s, không gộp được"
+                  for i, s in enumerate(cur)
+                  if s.get("type") not in ("chapter", "pano", "endcard")
+                  and (t0s[i + 1] if i + 1 < len(cur) else dur) - t0s[i] < SP.MIN_SHOT_S]
+    return cur, log, unresolved
