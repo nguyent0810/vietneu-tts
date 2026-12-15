@@ -212,11 +212,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from beatfx import beat_sfx  # noqa: E402
 
 
-def build(case: dict, dst: Path, drone: bool = True) -> None:
+class DryMix(Mix):
+    """Mix không tạo âm thanh: preflight chạy đúng đường đi của build() (mọi s["..."], chỉ số groupAt, ...) để lỗi
+    KeyError/IndexError/TypeError lộ ra TRƯỚC khi gọi TTS, mà không tốn vòng lặp lp()/whoosh() từng mẫu."""
+    @staticmethod
+    def lp(x, k):
+        return np.zeros_like(x)
+
+    def whoosh(self, dur=0.6, rise=True):
+        return np.zeros(int(dur * SR))
+
+    def put(self, t, sig, gain=1.0, pan=0.0):
+        return
+
+
+def build(case: dict, dst: Path | None, drone: bool = True, dry: bool = False) -> None:
     """drone=False: kênh có nhạc nền thật (MIM, motion/stier/themes.py) -- bỏ nền trầm,
-    chỉ giữ tiếng động theo cảnh/chữ; nhạc trộn riêng ở build.py."""
+    chỉ giữ tiếng động theo cảnh/chữ; nhạc trộn riêng ở build.py.
+    dry=True: chỉ duyệt kế hoạch âm thanh (không ghi file, không đọc wav); dst có thể là None."""
     dur = case["dur"]
-    M = Mix(dur, case.get("seed", 1911))
+    M = (DryMix if dry else Mix)(dur, case.get("seed", 1911))
     scenes = case["scenes"]
     t = np.arange(M.N) / SR
 
@@ -386,4 +401,6 @@ def build(case: dict, dst: Path, drone: bool = True) -> None:
             elif fx == "glitch":
                 M.put(s["at"] - 0.05, M.scratch(0.35), 0.6)
             M.put(s["at"] + 0.05, M.boom(1.8 if fx != "outline" else 1.4), 1.0)
+    if dry:
+        return
     M.write(dst, extra=ambience(case.get("ambience"), M.N))
