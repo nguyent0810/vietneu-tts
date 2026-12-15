@@ -7,6 +7,7 @@ description: "Làm Long cho CL / MIM / CK từ kịch bản đã duyệt đến 
 
 Đây là kiến thức tra cứu, không phải luật mới. Luật và cổng nằm ở `creator_v2/CLAUDE.md`; skill `long-video` lo BUD/FS.
 Lời Long (trước bước 1): `creator_v2/docs/pm/viet-loi-long.md`; mẫu brief dưới đây chỉ cho khâu cảnh, không phải brief người viết lời.
+Người viết lời (kinh nghiệm 15/12): agy Gemini trước. agy trả 429 "Individual quota reached" thì hạn mức tính cho cả tài khoản, đổi model Gemini không giúp. Phương án kế: Gemini web qua `scripts/gemini_chat.py`, hoặc GPT qua `codex exec --skip-git-repo-check -m gpt-6-luna -s read-only --output-last-message <file> -` với brief đưa qua stdin (prompt nhiều dòng truyền làm đối số sẽ tới nơi là rỗng; model mặc định gpt-6.1-terra bị tài khoản ChatGPT từ chối nên luôn ghi `-m`). Không dùng model Claude làm người viết lời. Hạn mức hồi lại, nên thử agy bằng một dòng trước khi giao việc cho người viết.
 Mọi lệnh chạy từ `creator_v2/`. `<t>` là tên topic (`data/long/<t>/`, `output/long/<t>/`).
 
 ## 1. Thứ tự lệnh
@@ -42,6 +43,10 @@ Nguồn ảnh
 
 Trước khi dựng từ xa
 - `plan.md` của Long mới phải có đủ 5 dòng (`dạng`, `khuôn`, `cụm cầu`, `lăng kính`, `bằng chứng cầu`) trước khi `build_long.py <t> render`; cổng này chạy cả trên máy dựng từ xa (C, Mint), nên thiếu dòng thì cả lượt đồng bộ và xếp hàng uổng. Chạy `python motion/long/plan_fields.py <t>` ở máy chính trước khi đẩy topic sang máy khác (mã thoát 1 nếu thiếu), rồi mới `sync_topic_to_node.py`. Các dòng viết dạng `- **dạng:** ...` cũng được; dòng thêm khác (ví dụ `nhãn: S` hay `B`) cổng bỏ qua.
+
+Dựng nhiều chương
+- Dựng lại một chương có thể làm chương khác mất hiệu lực, vì nó đổi tài sản dùng chung mà khoá của chương kia băm vào. Trước `final`, kiểm mọi chương bằng `chapter_problems`, đừng chỉ chương vừa sửa.
+- Cổng đa dạng nhạc ở `final` báo lặp bản nhạc: xoá các khoá bị nêu khỏi `output/long/<t>/bgm_picks.json` rồi chạy lại `final`; không cần dựng lại chương.
 
 Đăng
 - `motion/long/publish_long.py` từ chối khi `output/ops/predictions.jsonl` chưa có dòng dự đoán của topic (mẫu: một dòng hiện có; khoá `topic`, `channel`, `made`, `check`, `pred.views_7d`). Upload xong thêm `video_id` vào dòng đó.
@@ -96,7 +101,7 @@ Ghi tiếng Việt bằng Python utf-8, kiểm lại diff sau khi ghi.
 Chi tiết và lệnh đồng bộ: `docs/ops/render-node.md` (cũng có `docs/ops/mac-helper.md`).
 - Máy chính (Windows): viết cảnh, TTS, xem tờ soát, QA bằng mắt, upload. Chỉ máy này có credentials.
 - Máy C (Windows, máy dựng thứ hai): nhận một Long dựng trọn; mỗi lúc một việc nặng.
-- Mint (Linux): dựng trọn Long CK qua `tools/ops/sync_topic_to_node.py <t>` rồi `html` / `render` / `final`, rồi `--pull`. Không có credentials. Cũng chạy ảnh/clip đêm.
+- Mint (Linux): dựng trọn Long CK qua `tools/ops/sync_topic_to_node.py <t>` rồi `html` / `render` / `final`, rồi `--pull` (kéo cả `captions.vi.srt` do `final` sinh; máy chính không cần dựng lại phụ đề). Chạy python trên Mint bằng `.venv/bin/python`: python3 hệ thống thiếu numpy. Không có credentials. Cũng chạy ảnh/clip đêm.
 - Mac: lưu trữ và QA kỹ thuật (`qa_on_mac.py`), không dựng, không credentials.
 - Sau mỗi lần merge, cập nhật checkout trên mọi máy trước khi chạy lại (cổng nhánh đòi HEAD chứa `origin/main`).
 

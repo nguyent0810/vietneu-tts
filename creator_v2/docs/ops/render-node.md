@@ -30,7 +30,7 @@ Render nền dài thì chạy bằng `nohup ... &` trên máy phụ và theo dõ
 
 `--stage full` (mặc định): `data/long/<topic>/`, `data/channel_titles/`, html của topic, thư mục `output/long/<topic>/` (img, depth, tts, bgm, broll được html tham chiếu, `data.js`, `timing.json`, `voice.wav` từng chương, dấu soát asset `qa_*.ok` và `*.sheet.json`) và bản chụp `state.sqlite` (backup API, `session_uri` đặt NULL). `--stage render` chỉ gửi phần `render` cần. Không gửi: `final.mp4`, `silent.mp4`, `draft*`, ảnh QA, mix/sfx wav của chương (máy phụ tự dựng lại; `--derived` để chép), file tên khớp `.env`, `*token*`, `*client_secret*`, `*credentials*`, `rclone.conf`. `--all-broll` chép cả broll không được tham chiếu.
 
-`--pull` chỉ kéo `final.*`, `chNN/silent.*`, `chNN/draft*.mp4`; file cục bộ đã có thì bỏ qua trừ khi thêm `--overwrite`. Upload vẫn chỉ làm trên máy chính.
+`--pull` chỉ kéo `final.*`, `captions.vi.srt` (phụ đề do bước `final` sinh; máy chính không dựng lại được khi khoá chương lệch), `chNN/silent.*`, `chNN/draft*.mp4`; file cục bộ đã có thì bỏ qua trừ khi thêm `--overwrite`. Upload vẫn chỉ làm trên máy chính.
 
 ## Cổng cần biết
 

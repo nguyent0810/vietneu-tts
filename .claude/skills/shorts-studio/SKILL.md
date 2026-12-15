@@ -191,6 +191,10 @@ Builder của ba kênh này là `creator_v2/motion/stier/build.py`, không phả
 - **Giọng đầu bài.** Khung 0 có chuyển động hoặc chữ rất lớn đúng lúc từ đầu tiên được đọc; không để đầu bài lặng. Ngân sách clip Flow hotshot dùng như cũ (`docs/ops/flow.md`).
 - **Tiêu đề (giả thuyết chưa thử).** Một mệnh đề, từ khoá đứng đầu, ít dấu hai chấm, không nhồi hashtag. Chưa nằm trong đợt thí nghiệm đầu; chỉ ghi lại để lô sau tự thử.
 - **Đọc kết quả theo lô.** Trung vị 24 giờ và tỉ lệ vượt 1.000 lượt theo lô từ 5 Short trở lên; không kết luận từng Short.
+- **Khung 0 (v5).** Một con số cụ thể. Ở CK, bài thắng là số tiền, hoặc một con số tại hai thời điểm.
+- **Người viết lời Short.** Cùng thứ tự như Long (agy Gemini, rồi Gemini web hoặc codex `-m gpt-6-luna`; không Claude); gắn `lab.writer` trên spec Short.
+- **Lịch Short (phân tích 15/12).** 20:00 VN là giờ của Long hằng ngày, đừng xếp Short vào 13:00Z. CK lúc 12:00 VN yếu (0,73 lần trung vị tuần), MIM thứ Hai và thứ Tư yếu, CL gần như phẳng theo giờ. Kiểm novelty của enqueue CL cũng khớp cả video cũ đã ẩn: bản làm lại cần tiêu đề mới rõ rệt.
+- **Lab.** `shorts_lab.py hide` là công cụ ẩn Short cũ định dạng thất bại. Bản làm lại ghi `lab.format "remake-v5"` + `remake_of`.
 
 ## Khoá nội dung Short đã duyệt + cổng đăng + sổ hero (PR8, 29/11/2026)
 Sự cố bud001c: builder ngoài git sửa 8 ảnh nền nhưng SINH LẠI kịch bản/tiêu đề cả 62 bài, chỉ render 8 → 54 video lệch packaging.

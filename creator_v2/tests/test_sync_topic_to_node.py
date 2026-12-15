@@ -84,3 +84,30 @@ def test_ssh_stdin_not_combined_with_input(monkeypatch):
     sn.ssh("h", "ls")
     assert "stdin" not in calls[0] and calls[0]["input"] == "x"
     assert calls[1]["stdin"] == sn.subprocess.DEVNULL
+
+
+def test_pull_keo_ca_captions_srt(tmp_path, monkeypatch):
+    """#842: --pull phải kéo captions.vi.srt cùng final.*; ssh giả, không mạng."""
+    (tmp_path / "output/long" / T).mkdir(parents=True)
+    monkeypatch.setattr(sn, "ROOT", tmp_path)
+    listing = "final.mp4\t4\ncaptions.vi.srt\t5\nfinal.commit\t3\nimg/a.jpg\t9\nch01/silent.mp4\t2\n"
+    cmds = []
+
+    class R:
+        stdout = listing
+
+    monkeypatch.setattr(sn, "ssh", lambda host, cmd, **kw: (cmds.append(cmd), R)[1])
+    fetched = []
+
+    def fake_run(args, stdout=None, **kw):
+        rel = args[-1].rsplit(f"{T}/", 1)[1]
+        fetched.append(rel)
+        stdout.write(b"x" * {"final.mp4": 4, "captions.vi.srt": 5, "final.commit": 3, "ch01/silent.mp4": 2}[rel])
+        class P: returncode = 0
+        return P
+
+    monkeypatch.setattr(sn.subprocess, "run", fake_run)
+    sn.pull("h", T, False)
+    assert "captions.vi.srt" in cmds[0]
+    assert sorted(fetched) == ["captions.vi.srt", "ch01/silent.mp4", "final.commit", "final.mp4"]
+    assert (tmp_path / "output/long" / T / "captions.vi.srt").read_bytes() == b"xxxxx"
