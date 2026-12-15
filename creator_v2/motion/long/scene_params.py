@@ -55,7 +55,7 @@ SCENE_KEYS: dict[str, set[str]] = {
     "chapter": {"no", "k", "title", "sub", "titleAt", "num", "classic"},
     "broll": {"kin", "align", "cam"},
     "photo": {"img", "focus", "frame", "circles", "move", "reveal", "zoom", "kin", "align", "cam", "fx", "transition_in", "stops",
-              "layout", "tilt", "zmax", "glide"},   # #532: bố cục theo tỉ lệ ảnh (photo_layout.py gắn khi spec.photo_layout = "auto")
+              "layout", "tilt", "zmax", "glide", "imgs", "tri"},   # #532: bố cục theo tỉ lệ ảnh (photo_layout.py gắn khi spec.photo_layout = "auto")
     "pano": {"img", "stops", "cam", "fx", "transition_in"},
     "print": {"img", "right", "maxW", "maxH", "pos", "caption", "circles", "rot", "side", "head", "cam", "fx", "transition_in"},
     "file": {"img", "pos", "cap", "name", "k", "desc", "rows", "items", "date", "style", "hint", "cam", "convicted", "conviction_source"},
@@ -130,6 +130,8 @@ def _image_refs(value: Any) -> Iterable[str]:
         for key, child in value.items():
             if key in {"img", "bg"} and isinstance(child, str):
                 yield child
+            if key == "imgs" and isinstance(child, list):   # #532 triptych
+                yield from (k for k in child if isinstance(k, str))
             yield from _image_refs(child)
     elif isinstance(value, list):
         for child in value:
@@ -145,8 +147,12 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
         if not (isinstance(focus, (list, tuple)) and len(focus) == 2 and all(_is_number(x) for x in focus)):
             errors.append(_issue(ch, index, scene, "focus phải là [x, y] gồm hai số"))
     if scene.get("type") == "photo":   # #532
-        if "layout" in scene and scene["layout"] not in ("cover", "framed", "tilt", "wide"):
-            errors.append(_issue(ch, index, scene, 'layout phải là "cover", "framed", "tilt" hoặc "wide"'))
+        if "layout" in scene and scene["layout"] not in ("cover", "framed", "tilt", "wide", "triptych", "parallax"):
+            errors.append(_issue(ch, index, scene, 'layout phải là "cover", "framed", "tilt", "wide", "triptych" hoặc "parallax"'))
+        if "imgs" in scene and not (isinstance(scene["imgs"], list) and 2 <= len(scene["imgs"]) <= 3 and all(isinstance(k, str) for k in scene["imgs"])):
+            errors.append(_issue(ch, index, scene, "imgs phải là danh sách 2-3 khoá ảnh (layout triptych)"))
+        if "imgs" in scene and scene.get("layout") != "triptych":
+            errors.append(_issue(ch, index, scene, 'imgs chỉ dùng với layout "triptych"'))
         for key in ("tilt", "glide"):
             val = scene.get(key)
             if key in scene and not (isinstance(val, (list, tuple)) and len(val) == 2 and all(_is_number(x) for x in val)):
