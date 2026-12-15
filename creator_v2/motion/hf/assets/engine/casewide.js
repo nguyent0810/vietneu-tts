@@ -361,12 +361,37 @@
     common(s, d);
   };
 
+  /* #532 layout "triptych": 2-3 ảnh DỌC cạnh nhau (s.imgs = [khoá...], s.tri = [[ax, ay]...] do photo_layout.py tính để mặt nằm trong ô).
+     Mỗi ô là khung giấy, ảnh phủ kín ô, cửa sổ cắt đặt theo (ax, ay); vào lần lượt cách nhau 0.22 s, nghiêng nhẹ khác chiều. */
+  const photoTriptych = (s, d) => {
+    const keys = (Array.isArray(s.imgs) && s.imgs.length ? s.imgs : [s.img]).slice(0, 3), n = keys.length, ms = keys.map((k) => IM(k));
+    const kb = Math.max(W / ms[0].w, H / ms[0].h) * 1.15, bk = el("img", "abs " + toneCls(s.tone || "sepia"), null, d); bk.src = ms[0].src;
+    Object.assign(bk.style, { width: px(ms[0].w * kb), height: px(ms[0].h * kb), left: px(W / 2 - ms[0].w * kb / 2), top: px(H / 2 - ms[0].h * kb / 2), filter: "blur(30px) brightness(.34) saturate(.7)" });
+    const dim = el("div", "veil", null, d); dim.style.background = "rgba(5,4,4,.35)";
+    const P = 14, GAP = 36, PH = 780, pw = Math.min(560, (1700 - GAP * (n - 1)) / n), x0 = (W - (pw * n + GAP * (n - 1))) / 2, cy = 515;
+    const dur = Math.max(0.3, s.t1 - s.t0 + 0.3), ROT = [-1.4, 0.8, -0.7];
+    keys.forEach((key, i) => {
+      const m = ms[i], k = Math.max(pw / m.w, PH / m.h), iw = m.w * k, ih = m.h * k, a = (s.tri && s.tri[i]) || [0.5, 0.2];
+      const fr = el("div", "phframe", null, d); Object.assign(fr.style, { left: px(x0 + i * (pw + GAP) - P), top: px(cy - PH / 2 - P), width: px(pw + 2 * P), height: px(PH + 2 * P) });
+      const holder = el("div", "phw", null, fr); Object.assign(holder.style, { left: px(P), top: px(P), width: px(pw), height: px(PH), overflow: "hidden" });
+      const im = el("img", toneCls(s.tone || "sepia"), null, holder); im.src = m.src;
+      Object.assign(im.style, { left: px(-(iw - pw) * a[0]), top: px(-(ih - PH) * a[1]), width: px(iw), height: px(ih) });
+      const rot = ROT[i % 3], t = s.t0 + i * 0.22;
+      tl.fromTo(fr, { opacity: 0, y: 70 + 20 * i, rotation: rot * 3, scale: 0.94 }, { opacity: 1, y: 0, rotation: rot, scale: 1, duration: 0.5, ease: "power3.out", immediateRender: false }, t);
+      tl.to(fr, { scale: 1.04, duration: Math.max(0.2, dur - 0.55 - i * 0.22), ease: "none" }, t + 0.5);
+    });
+    tl.fromTo(bk, { scale: 1.0 }, { scale: 1.08, duration: dur, ease: "none", immediateRender: false }, s.t0 - 0.15);
+    cineFx(s.fx, d, s.t0 - 0.15, dur, "ph" + s.t0);
+    common(s, d);
+  };
+
   B.photo = (s, d) => {
+    if (s.layout === "triptych") return photoTriptych(s, d);
     const m = IM(s.img), fx = (s.focus || [0.5, 0.4])[0], fy = (s.focus || [0.5, 0.4])[1];
     if (COLLAGE) return collagePhoto(s, d, m);
     // ảnh dọc/gần vuông LUÔN vào khung (chủ kênh 25/11/2026: mặt nhân vật HKV bị cắt khi "focus" ép tràn 16:9);
     // chỉ "frame": false mới trải tràn. Việc làm toàn diện theo tỉ lệ: #532.
-    // #532: s.layout (build_long gắn theo tỉ lệ ảnh khi spec.photo_layout = "auto", hoặc người viết ép): framed | tilt -> khung; cover | wide -> tràn khung.
+    // #532: s.layout (build_long gắn theo tỉ lệ ảnh khi spec.photo_layout = "auto", hoặc người viết ép): framed | tilt -> khung; cover | wide -> tràn khung; triptych -> 2-3 ô dọc; parallax -> tràn khung như cover, lớp 2.5D do cine_v3.js (scene.depth) thêm.
     if (s.layout ? (s.layout === "framed" || s.layout === "tilt") : (s.frame ?? (m.w / m.h < 1.25))) return photoFramed(s, d, m);
     const area = el("div", "abs", null, d); Object.assign(area.style, { left: 0, top: 0, width: px(W), height: px(H), overflow: "hidden" });
     const k = Math.max(W / m.w, H / m.h), iw = m.w * k, ih = m.h * k;

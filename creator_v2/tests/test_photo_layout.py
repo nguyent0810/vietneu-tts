@@ -1,5 +1,7 @@
 """#532: bố cục ảnh theo tỉ lệ + cổng vùng mặt; không cần trình duyệt."""
 import sys
+
+import pytest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -120,18 +122,151 @@ def test_ensure_face_box_caches_in_sidecar(tmp_path, monkeypatch):
     img = tmp_path / "x.jpg"
     img.write_bytes(b"x")
     calls = []
-    monkeypatch.setattr(PL, "detect_faces", lambda p: calls.append(p) or [0.1, 0.1, 0.2, 0.2])
+    monkeypatch.setattr(PL, "detect", lambda p: calls.append(p) or (True, [0.1, 0.1, 0.2, 0.2]))
     assert PL.ensure_face_box(img) == [0.1, 0.1, 0.2, 0.2]
     assert PL.ensure_face_box(img) == [0.1, 0.1, 0.2, 0.2] and len(calls) == 1
     (tmp_path / "y.json").write_text('{"license": "PD"}', encoding="utf-8")
-    monkeypatch.setattr(PL, "detect_faces", lambda p: None)
+    monkeypatch.setattr(PL, "detect", lambda p: (True, None))
     assert PL.ensure_face_box(tmp_path / "y.jpg") is None
-    assert '"license": "PD"' in (tmp_path / "y.json").read_text(encoding="utf-8")
+    side = (tmp_path / "y.json").read_text(encoding="utf-8")
+    assert '"license": "PD"' in side and PL.DETECTOR_TAG in side
 
 
-def test_detect_faces_missing_or_blank_image(tmp_path):
+def test_no_detector_is_a_noop_and_writes_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(PL, "detect", lambda p: (False, None))
+    assert PL.ensure_face_box(tmp_path / "z.jpg") is None
+    assert not (tmp_path / "z.json").exists()                  # lần sau có bộ dò vẫn dò được
+    (tmp_path / "w.json").write_text('{"face_checked": 1, "face_box": null}', encoding="utf-8")   # sidecar cũ do bản no-op ghi
+    monkeypatch.setattr(PL, "detect", lambda p: (True, [0.2, 0.2, 0.4, 0.4]))
+    assert PL.ensure_face_box(tmp_path / "w.jpg") == [0.2, 0.2, 0.4, 0.4]
+    (tmp_path / "v.json").write_text('{"face_skip": true}', encoding="utf-8")
+    assert PL.ensure_face_box(tmp_path / "v.jpg") is None      # người viết bảo bỏ qua
+    (tmp_path / "u.json").write_text('{"face_box": [0.1, 0.1, 0.3, 0.3]}', encoding="utf-8")
+    assert PL.ensure_face_box(tmp_path / "u.jpg") == [0.1, 0.1, 0.3, 0.3]   # ghi tay giữ nguyên
+
+
+def test_detect_faces_missing_or_blank_image(tmp_path, monkeypatch):
     from PIL import Image
+    monkeypatch.setattr(PL, "ensure_model", lambda fetch=None: None)   # không chạm mạng
     p = tmp_path / "blank.jpg"
     Image.new("RGB", (400, 300), (128, 128, 128)).save(p)
     assert PL.detect_faces(p) is None
     assert PL.detect_faces(tmp_path / "nope.jpg") is None
+
+
+def test_ensure_model_checksum_and_failure(tmp_path, monkeypatch):
+    import hashlib
+    monkeypatch.setenv("PHOTO_LAYOUT_MODEL_DIR", str(tmp_path))
+    monkeypatch.setattr(PL, "_MODEL_STATE", {})
+    assert PL.ensure_model(fetch=lambda url: b"khong dung") is None          # sha sai: không ghi file
+    assert not (tmp_path / PL.MODEL_NAME).exists()
+    blob = b"model"
+    monkeypatch.setattr(PL, "MODEL_SHA256", hashlib.sha256(blob).hexdigest())
+    got = PL.ensure_model(fetch=lambda url: blob)
+    assert got == tmp_path / PL.MODEL_NAME and got.read_bytes() == blob
+    assert PL.ensure_model(fetch=lambda url: 1 / 0) == got                   # có sẵn + khớp: không tải lại
+
+
+def test_yunet_detects_when_model_present(tmp_path):
+    """Chạy thật khi máy đã có mô hình trong cache (không tải mạng ở test)."""
+    cv2 = pytest.importorskip("cv2")
+    if not hasattr(cv2, "FaceDetectorYN") or not (PL.model_dir() / PL.MODEL_NAME).is_file():
+        pytest.skip("không có cv2.FaceDetectorYN hoặc mô hình chưa nằm trong cache")
+    from PIL import Image
+    p = tmp_path / "blank.jpg"
+    Image.new("RGB", (640, 480), (90, 90, 90)).save(p)
+    assert PL.detect(p) == (True, None)                                       # chạy được, không có mặt
+
+
+# ---------------- triptych ----------------
+def tri_scene(**kw):
+    return photo(**{"img": "a", "layout": "triptych", "imgs": ["a", "b", "c"], **kw})
+
+
+def tri_imgs():
+    return {k: meta(800, 1200, face_box=[0.35, 0.1, 0.65, 0.3]) for k in "abc"}
+
+
+def test_triptych_geometry_and_anchor():
+    assert PL.tri_panel_w(2) == PL.TRI_MAX_W
+    assert PL.tri_panel_w(3) * 3 + PL.TRI_GAP * 2 <= PL.TRI_AREA + 1e-6
+    m = meta(800, 1200)
+    a = PL.tri_anchor(m, [0.35, 0.1, 0.65, 0.3], 3)
+    assert a[0] == 0.0 and 0.0 <= a[1] <= 1.0                    # ảnh vừa bề rộng ô: chỉ cắt dọc, bám mặt
+    assert PL.tri_visible(m, [0.35, 0.1, 0.65, 0.3], a, 3)
+    assert PL.tri_anchor(m, None, 3)[1] == 0.0                   # không biết mặt: sát đỉnh
+
+
+def test_triptych_apply_sets_tri_without_auto_flag():
+    scenes = [tri_scene()]
+    errs, warns = PL.apply("ch01", scenes, tri_imgs(), {})
+    assert errs == [] and len(scenes[0]["tri"]) == 3
+    assert all(len(p) == 2 for p in scenes[0]["tri"])
+
+
+def test_triptych_validation():
+    errs, _ = PL.check("ch01", [photo(layout="triptych", imgs=["a"])], tri_imgs())
+    assert any("2-3" in e for e in errs)
+    errs, _ = PL.check("ch01", [tri_scene(imgs=["a", "b", "zz"])], tri_imgs())
+    assert any("zz" in e for e in errs)
+    sc = tri_scene(tri=[[0.0, 1.0]] * 3)                         # ép cửa sổ xuống chân: mặt ở đỉnh bị cắt
+    tall = {k: meta(800, 2000, face_box=[0.35, 0.05, 0.65, 0.2]) for k in "abc"}    # ảnh rất dài: cắt dọc mạnh
+    errs, _ = PL.check("ch01", [sc], tall)
+    assert len(errs) == 3
+    ok = tri_scene(tri=[PL.tri_anchor(tall[k], tall[k]["face_box"], 3) for k in "abc"])
+    assert PL.check("ch01", [ok], tall)[0] == []
+
+
+def test_triptych_scene_keys_validate():
+    def run(**kw):
+        return SP.validate_topic([("ch00", [photo(**kw)])], {"a": "File:a.jpg", "b": "File:b.jpg"}, "noir")["errors"]
+    assert run(layout="triptych", imgs=["a", "b"]) == []
+    assert any("imgs" in e for e in run(imgs=["a", "b"]))                      # imgs không kèm layout triptych
+    assert any("imgs" in e for e in run(layout="triptych", imgs=["a"]))
+    assert any("zz" in e or "imgs" in e for e in run(layout="triptych", imgs=["a", "zz"]))
+    assert not any("layout" in e for e in run(layout="parallax"))
+
+
+# ---------------- parallax ----------------
+def test_parallax_choose_and_gate():
+    c = PL.choose(meta(1920, 1080), photo(layout="parallax"))
+    assert c == {"layout": "parallax", "depth": True}
+    scenes = [photo(layout="parallax")]
+    _e, w = PL.apply("ch01", scenes, {"a": meta(1920, 1080)}, {})
+    assert any("cinematic" in x for x in w)                      # thiếu cinematic v3
+    scenes = [photo(layout="parallax")]
+    _e, w = PL.apply("ch01", scenes, {"a": meta(1920, 1080)}, {"cinematic": "v3"})
+    assert not any("cinematic" in x for x in w) and scenes[0]["depth"] is True
+    _e, w = PL.check("ch01", [photo(layout="parallax")], {"a": meta(800, 1200)})
+    assert any("parallax" in x for x in w)
+
+
+def test_parallax_face_margin_tighter_than_cover():
+    # mặt sát mép phải: cover (zoom 12%) còn lọt, parallax (zoom 17% + trôi) thì không
+    face = [0.80, 0.30, 0.90, 0.50]
+    imgs = {"a": meta(1920, 1080, face_box=face)}
+    e_cover, _ = PL.check("c", [photo(layout="cover", focus=[0.5, 0.4])], imgs)
+    e_par, _ = PL.check("c", [photo(layout="parallax", focus=[0.5, 0.4])], imgs)
+    assert len(e_par) >= len(e_cover)
+
+
+# ---------------- mặc định không đổi ----------------
+def test_default_off_leaves_photo_scenes_untouched():
+    import copy
+    scenes = [photo(), photo(img="b", focus=[0.3, 0.4], move="pan")]
+    before = copy.deepcopy(scenes)
+    imgs = {"a": meta(800, 1200, face_box=[0.3, 0.1, 0.6, 0.3]), "b": meta(3240, 1080)}
+    PL.apply("ch01", scenes, imgs, {})
+    assert scenes == before
+
+
+def test_showreel_builds_every_layout(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import photo_showreel as SR
+    imgs = {k: {"w": v[0], "h": v[1]} for k, v in SR.SAMPLES.items()}
+    for k, v in SR.SAMPLES.items():
+        imgs[k]["face_box"] = [v[2] - 0.05, v[3] - 0.08, v[2] + 0.05, v[3] + 0.08]
+    scenes = SR.make_scenes()
+    errs, _ = PL.apply("ch01", scenes, imgs, {"photo_layout": "auto", "cinematic": "v3"})
+    assert errs == []
+    assert {sc["layout"] for sc in scenes} == set(PL.LAYOUTS)
