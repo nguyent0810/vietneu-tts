@@ -24,7 +24,10 @@
    "topics": [
     "ck-d1-vang-dinh",
     "ck-d2-fomo",
-    "ck-d3-lo-khong-dam-ban"
+    "ck-d3-lo-khong-dam-ban",
+    "ck-vang-100-trieu-ban-lai",
+    "ck-bong-bong-nha-nhat-1990",
+    "ck-evergrande-300-ty"
    ]
   },
   "ck-quyet-dinh-lon": {
@@ -39,7 +42,10 @@
     "ck-e2-quy-khan-cap",
     "ck-b4-mua-xe",
     "ck-i1-100-trieu-tiet-kiem-hay-vnindex",
-    "ck-f4-vo-chong-chia-tien"
+    "ck-f4-vo-chong-chia-tien",
+    "ck-g1-tra-no-truoc-han",
+    "ck-f3-tien-mung-cuoi",
+    "ck-j1-50-trieu-ho-3-nguoi-can-tien"
    ]
   },
   "ck-tien-bac-2026": {
@@ -53,7 +59,55 @@
     "ck-e6-luong-huu-rut-mot-lan",
     "ck-a2-luong-va-lam-phat",
     "ck-f1-tro-cap-that-nghiep",
-    "ck-f2-vien-phi-bhyt"
+    "ck-f2-vien-phi-bhyt",
+    "ck-luong-toi-thieu-2027",
+    "ck-quyet-toan-thue-tncn-2026",
+    "ck-xang-dien-thue-11-2026",
+    "ck-g1-thuong-tet-2027",
+    "ck-g2-bao-hiem-lien-ket"
+   ]
+  },
+  "ck-quan-an-kiem-tien": {
+   "id": null,
+   "title": "Quán Ăn Kiếm Tiền Thế Nào: Biên Lãi Thật Từng Món",
+   "desc": "Cơm tấm, buffet, cà phê, trà sữa, bánh mì, giao đồ ăn, phòng gym: tính từng đồng lãi gộp, chi phí và vì sao quán vẫn lỗ hay vẫn sống. Chỉ nhằm giáo dục.",
+   "topics": [
+    "ck-k1-com-tam-kiem-tien",
+    "ck-k2-buffet-van-loi",
+    "ck-k3-ca-phe-take-away",
+    "ck-k4-tra-sua",
+    "ck-k5-banh-mi",
+    "ck-k6-giao-do-an",
+    "ck-k7-the-gym"
+   ]
+  },
+  "ck-tiet-kiem-lai-suat": {
+   "id": null,
+   "title": "Tiết Kiệm Và Lãi Suất: Gửi, Vay, Lãi Kép Tính Thế Nào",
+   "desc": "Lãi kép, quỹ khẩn cấp, bảo hiểm tiền gửi, trả nợ trước hạn, 100 triệu gửi hay đầu tư: bảng số bạn tự kiểm được. Không phải khuyến nghị.",
+   "topics": [
+    "ck-b2-lai-kep",
+    "ck-e2-quy-khan-cap",
+    "ck-e4-bao-hiem-tien-gui",
+    "ck-g1-tra-no-truoc-han",
+    "ck-i1-100-trieu-tiet-kiem-hay-vnindex",
+    "ck-e1-mua-deu-moi-thang",
+    "ck-a2-luong-va-lam-phat"
+   ]
+  },
+  "ck-co-phieu-nang-cao": {
+   "id": null,
+   "title": "Cổ Phiếu Nâng Cao: Margin, Phí, Quyền Mua, Cổ Tức",
+   "desc": "Sau phần nhập môn: vay margin, phí giao dịch, quyền mua phát hành thêm, cổ phiếu thưởng, FTSE nâng hạng. Giáo dục, không khuyến nghị mua bán.",
+   "topics": [
+    "ck-c9-vay-10-trieu-margin",
+    "ck-c10-co-phieu-thuong",
+    "ck-c11-ftse-nang-hang",
+    "ck-c12-co-phieu-bi-han-che",
+    "ck-c13-lo-50-phai-lai-100",
+    "ck-c14-phi-1-phan-tram",
+    "ck-c15-tien-ban-co-phieu-ve-khi-nao",
+    "ck-c16-quyen-mua-phat-hanh-them"
    ]
   }
  },
@@ -76,7 +130,8 @@
    "topics": [
     "mim-ai-jobs",
     "mim-ai-voice",
-    "mim-ai-chat-privacy"
+    "mim-ai-chat-privacy",
+    "mim-deepfake-lua-dao-2025"
    ]
   },
   "mim-lich-su": {
@@ -85,7 +140,10 @@
    "desc": "Những khúc quanh của trí tuệ nhân tạo: hai lần \"chết\", căn phòng ngủ năm 2012, con chip chơi game thành trái tim của AI.",
    "topics": [
     "mim-ai-70",
-    "mim-ai-gpu"
+    "mim-ai-gpu",
+    "mim-lecun-1989",
+    "mim-web-1989-1993",
+    "mim-dich-may"
    ]
   },
   "mim-cong-nghe-quanh-ta": {
@@ -120,7 +178,8 @@
     "mim-deep-blue-kasparov",
     "mim-watson-jeopardy",
     "mim-may-thang-poker",
-    "mim-may-choi-game"
+    "mim-may-choi-game",
+    "mim-knight-capital-45-phut"
    ]
   },
   "mim-nguoi-viet": {
@@ -129,6 +188,78 @@
    "desc": "Những câu chuyện công nghệ có dấu ấn người Việt: Flappy Bird, mã QR trên quầy trà đá, kiểu gõ Telex… kể bằng dữ kiện có nguồn.",
    "topics": [
     "mim-flappy-bird"
+   ]
+  },
+  "mim-su-co-cong-nghe": {
+   "id": null,
+   "title": "Sự Cố Công Nghệ Có Thật: Một Dòng Lỗi, Cái Giá Lớn",
+   "desc": "Từ Ariane 5, Therac-25 đến Mars Polar Lander và Knight Capital: những lỗi phần mềm, đơn vị đo và thiết kế đã gây thiệt hại thật, kể lại theo hồ sơ điều tra.",
+   "topics": [
+    "mim-ariane-5-37-giay",
+    "mim-therac-25-lieu-xa",
+    "mim-mars-climate-orbiter-sai-don-vi",
+    "mim-mars-polar-lander-40-met",
+    "mim-patriot-dhahran-100-gio",
+    "mim-lion-air-610-mcas",
+    "mim-apollo-1202",
+    "mim-mizuho-go-nham-2005",
+    "mim-knight-capital-45-phut",
+    "mim-air-canada-chatbot-90-ngay",
+    "mim-microsoft-tay-16-gio",
+    "mim-binance-6-3-ty-20-phut",
+    "mim-galaxy-note7-thu-hoi"
+   ]
+  },
+  "mim-lua-dao-bao-mat": {
+   "id": null,
+   "title": "Lừa Đảo Công Nghệ Và Bảo Mật: Cách Nhận Biết",
+   "desc": "Deepfake, giả giọng, cuộc gọi từ Campuchia, OTP qua SMS, điện thoại nghe lén: cách kẻ xấu làm và những dấu hiệu bạn tự kiểm được.",
+   "topics": [
+    "mim-deepfake-ceo-129-trieu",
+    "mim-deepfake-lua-dao-2025",
+    "mim-ai-voice",
+    "mim-goi-tu-campuchia",
+    "mim-t4-otp-sms",
+    "mim-dien-thoai-nghe-len",
+    "mim-ai-chat-privacy",
+    "mim-ai-khuon-mat",
+    "mim-captcha"
+   ]
+  },
+  "mim-dien-thoai-wifi": {
+   "id": null,
+   "title": "Điện Thoại, Wi-Fi Hằng Ngày: Vì Sao Và Cách Xử Lý",
+   "desc": "Pin chai, máy nóng, bộ nhớ đầy, Wi-Fi chậm, app gọi xe tăng giá: giải thích nguyên nhân thật và việc bạn làm được ngay.",
+   "topics": [
+    "mim-t1-wifi-nha-cham",
+    "mim-t2-pin-chai",
+    "mim-t3-gia-xe-mua",
+    "mim-t4-otp-sms",
+    "mim-t5-dien-thoai-nong",
+    "mim-t6-bo-nho-day",
+    "mim-internet-dung-30-ngay",
+    "mim-dien-thoai-nghe-len",
+    "mim-galaxy-note7-thu-hoi"
+   ]
+  },
+  "mim-nguoi-lam-nen-cong-nghe": {
+   "id": null,
+   "title": "Người Làm Nên Công Nghệ: Jobs, Turing, Katherine Johnson",
+   "desc": "Câu chuyện thật đằng sau công nghệ quen thuộc: Steve Jobs, Alan Turing, Katherine Johnson, Zuckerberg, Nguyễn Hà Đông và những phát minh bị lãng quên.",
+   "topics": [
+    "mim-jobs-1985",
+    "mim-macintosh-1984",
+    "mim-social-network",
+    "mim-turing-bombe",
+    "mim-katherine-johnson",
+    "mim-oppenheimer-feynman",
+    "mim-moneyball",
+    "mim-flappy-bird",
+    "mim-siri-susan-bennett",
+    "mim-qwerty",
+    "mim-ma-qr",
+    "mim-google-maps-kal007",
+    "mim-ke-huy-diet-petrov"
    ]
   }
  },
@@ -143,7 +274,92 @@
     "mata-hari",
     "cl-luu-gu",
     "cl-hoang-kim-vinh",
-    "cl-dich-nhan-kiet"
+    "cl-dich-nhan-kiet",
+    "cl-tu-ma-y",
+    "cl-tam-hoang",
+    "cl-five-points",
+    "cl-thuggee",
+    "cl-illuminati"
+   ]
+  },
+  "cl-bang-dang-that": {
+   "id": null,
+   "title": "Băng Đảng Có Thật: Hồ Sơ Từ Tư Liệu Gốc",
+   "desc": "Lịch sử các băng đảng và tổ chức tội phạm có thật: MS-13, Sinaloa, Mafia, Yakuza, Five Points… Mỗi tập tách điều có hồ sơ khỏi phim ảnh và giai thoại.",
+   "topics": [
+    "yakuza",
+    "mafia",
+    "capone",
+    "bulger",
+    "escobar",
+    "golden",
+    "cl-five-points",
+    "cl-ms13",
+    "cl-sinaloa",
+    "cl-biggs-cuop-tau-1963",
+    "cl-c1-sung-go-dillinger"
+   ]
+  },
+  "cl-hoi-kin-that": {
+   "id": null,
+   "title": "Hội Kín Và Tổ Chức Bí Mật: Chuyện Có Thật",
+   "desc": "Tam Hoàng, Illuminati, Thuggee, Tam Hợp, Thanh Bang: hội kín nào có thật, bí mật nào chỉ là truyền thuyết? Dựa trên hồ sơ và tư liệu có nguồn.",
+   "topics": [
+    "cl-tam-hoang",
+    "cl-illuminati",
+    "cl-thuggee",
+    "shanghai",
+    "kowloon",
+    "cl-hijikata-shinsengumi"
+   ]
+  },
+  "cl-cung-dinh-quyen-luc": {
+   "id": null,
+   "title": "Cung Đình Và Quyền Lực Trung Hoa: Chuyện Thật",
+   "desc": "Thái giám, quyền thần, tham quan và kho báu: những nhân vật cung đình Trung Hoa có thật, ai thắng, ai thua và cái giá của quyền lực.",
+   "topics": [
+    "cl-nguy-trung-hien",
+    "cl-tu-hy-ly-lien-anh",
+    "cl-tu-ma-y",
+    "hoa-than",
+    "dong-lang",
+    "bao-thanh-thien"
+   ]
+  },
+  "cl-diep-vien-that": {
+   "id": null,
+   "title": "Điệp Viên Có Thật: Hồ Sơ Gián Điệp Nổi Tiếng",
+   "desc": "Sorge, Mata Hari, Kawashima Yoshiko, vụ Dreyfus: điệp viên thật khác điệp viên phim ở chỗ nào. Hồ sơ mở và lời khai được đối chiếu.",
+   "topics": [
+    "cl-sorge-ozaki-tokyo",
+    "mata-hari",
+    "cl-kawashima-yoshiko",
+    "cl-dreyfus-dao-ma",
+    "cl-vidocq-javert"
+   ]
+  },
+  "cl-vu-an-lich-su": {
+   "id": null,
+   "title": "Vụ Án Lịch Sử Nổi Tiếng: Hồ Sơ Và Nghi Vấn",
+   "desc": "Lệ Chi Viên, Rasputin, Jack the Ripper, Sarin Tokyo, Ceausescu: những vụ án lịch sử còn tranh cãi, điều gì có chứng cứ và điều gì chỉ là lời đồn.",
+   "topics": [
+    "cl-nguyen-trai-le-chi-vien",
+    "cl-rasputin-moika-1916",
+    "ripper",
+    "cl-sarin-tokyo-1995",
+    "cl-ceausescu-25-12-1989"
+   ]
+  },
+  "cl-nhat-ban-that": {
+   "id": null,
+   "title": "Nhật Bản Ngoài Đời Thật: Yakuza, Samurai, Điệp Viên",
+   "desc": "Mặt tối và lịch sử Nhật Bản có hồ sơ: Yakuza, Shinsengumi, Kawashima Yoshiko, vụ Sarin Tokyo và mạng lưới Sorge.",
+   "topics": [
+    "yakuza",
+    "cl-hijikata-shinsengumi",
+    "cl-kawashima-yoshiko",
+    "cl-sorge-ozaki-tokyo",
+    "cl-sarin-tokyo-1995"
    ]
   }
  }
