@@ -1,0 +1,20 @@
+<!doctype html><html lang="vi"><head><meta charset="UTF-8" />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@800;900&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:#07101f}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:"Be Vietnam Pro",sans-serif;color:#fff;
+ background:radial-gradient(80% 70% at 50% 45%,#16263f 0%,#0a1426 60%,#04080f 100%)}
+.big{position:absolute;font-weight:900;line-height:1.05;white-space:nowrap;text-shadow:0 10px 40px #000,-6px -6px 0 #000,6px 6px 0 #000,6px -6px 0 #000,-6px 6px 0 #000}
+.beam{position:absolute;left:360px;top:560px;width:1200px;height:26px;border-radius:13px;background:#e2e8f0;transform:rotate(-7deg);transform-origin:50% 50%;box-shadow:0 10px 40px #000}
+.post{position:absolute;left:940px;top:540px;width:40px;height:420px;background:#94a3b8}
+.base{position:absolute;left:780px;top:950px;width:360px;height:40px;border-radius:12px;background:#94a3b8}
+.pan{position:absolute;width:360px;height:200px;border-radius:0 0 180px 180px;font-weight:900;text-align:center;line-height:200px;font-size:110px;color:#0a1426}
+.blk{position:absolute;left:1290px;top:330px;padding:24px 44px;border-radius:24px;background:#34d399;color:#06251b;font-weight:900;font-size:130px;line-height:1;box-shadow:0 20px 60px #000}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="0.2" data-width="1920" data-height="1080" data-fps="30">
+<!-- GÓC B "lợi ích / câu hỏi": cái cân nghiêng, một bên nặng; chữ là câu hỏi người xem tự hỏi. Mẫu ví dụ. -->
+<div class="beam"></div><div class="post"></div><div class="base"></div>
+<div class="pan" style="left:300px;top:640px;background:#f87171">NỢ</div>
+<div class="blk">LỜI</div>
+<div class="big" style="left:0;right:0;top:60px;text-align:center;font-size:190px">CÓ ĐÁNG<span style="color:#34d399">?</span></div>
+</div><script>window.__timelines={main:gsap.timeline({paused:true})};</script></body></html>

@@ -103,4 +103,6 @@ Flappy Bird: thu nhập lớn rồi hỏi lý do gỡ, 75 ký tự, 13 lượt, 
 
 Trần hiện tại **60 ký tự**. Bốn video top 5 dài 63–70 ký tự, nhưng tên snapshot có thể đã đổi sau kỳ đo. Đề xuất thử dài hơn 60 khi được duyệt và so ở cùng thời gian sau đăng; chưa đủ chứng cứ đổi trần hoặc kết luận độ dài gây thắng. Không sửa cấu hình.
 
+**Giả thuyết đóng gói (v5, chưa có đối chứng):** tiêu đề và thumbnail là hai nửa của một câu hỏi, không lặp chữ nhau; từ khoá chủ đề nằm ở nửa đầu tiêu đề. Thí nghiệm 4 thử ba góc thumbnail (số nghịch lý, lợi ích / câu hỏi, trước / sau) trên video MIM đầu tiên; xem `.claude/skills/long-packaging/SKILL.md` mục 5.
+
 Nguồn nội bộ: data/analytics/MIM/183/ (videos.json, byvideo_d28.json, video_x_source.json, meta.json, analysis.md).
