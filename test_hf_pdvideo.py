@@ -1,5 +1,6 @@
 """hf_pdvideo: tham chiếu, cửa giấy phép, đoạn cắt, dòng ghi công + nhánh media "pdvideo" của bridge. Không gọi mạng."""
 import ast
+import json
 import re
 import shutil
 import sys
@@ -204,3 +205,58 @@ def test_pd_films_indochine_hop_le():
     flagged = [it for it in items if it["risk"]]
     assert flagged and all("1440" in it["note"] for it in flagged)       # bản trích phim 2025: liệt kê nhưng không tự dùng
     assert not any(re.search(r"opium|sapèque|sapeque", it["ref"], re.I) for it in items)
+
+
+# ---------------- #278: fit "crop" cắt viền đen 4:3 nướng sẵn ----------------
+def test_parse_cropdetect_takes_last_box():
+    log = "[Parsed_cropdetect_0 @ 0x1] x1:240 crop=1440:1080:240:0\n...\n[Parsed_cropdetect_0 @ 0x1] crop=1436:1076:242:2\n"
+    assert P.parse_cropdetect(log) == (1436, 1076, 242, 2)
+    assert P.parse_cropdetect("nothing") is None
+
+
+def test_choose_crop_pillarbox_union_and_noops():
+    # 1920x1080 nguồn có hai dải đen bên (hình 4:3 ở giữa): lấy HỢP các mốc, không bao giờ cắt vào hình
+    boxes = [(1440, 1080, 240, 0), (1436, 1080, 242, 0), None, (1440, 1076, 240, 2)]
+    assert P.choose_crop(boxes, 1920, 1080) == (1440, 1080, 240, 0)
+    assert P.choose_crop([(1920, 1080, 0, 0)], 1920, 1080) is None            # không có viền
+    assert P.choose_crop([(1900, 1070, 10, 5)], 1920, 1080) is None            # viền < 2%: bỏ
+    assert P.choose_crop([(300, 200, 100, 100)], 1920, 1080) is None          # còn < 40% diện tích: cảnh tối bị nhầm
+    assert P.choose_crop([], 1920, 1080) is None and P.choose_crop([None], 0, 0) is None
+    # letterbox: dải đen trên + dưới
+    assert P.choose_crop([(1920, 800, 0, 140)], 1920, 1080) == (1920, 800, 0, 140)
+
+
+def test_vf_for_crop_prefix_and_defaults_unchanged():
+    assert P.vf_for("cover") == P.vf_for("crop") == P.vf_for("crop", None)    # không có viền: đúng như cover
+    assert P.vf_for("blur") == P.vf_for("blur", None) and P.vf_for("pad").startswith("scale=")
+    wide = P.vf_for("crop", (1920, 800, 0, 140))                              # còn ~2.4:1: phủ kín
+    assert wide.startswith("crop=1920:800:0:140,scale=1920:1080:force_original_aspect_ratio=increase")
+    boxy = P.vf_for("crop", (1440, 1080, 240, 0))                             # còn 4:3: đặt trọn hình trên nền mờ
+    assert boxy.startswith("crop=1440:1080:240:0,split[a][b]") and boxy.endswith("format=yuv420p")
+
+
+def test_fetch_crop_detects_once_and_records_box(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, "CACHE", tmp_path)
+    row = {"ref": "commons:File:X.webm", "src": "commons", "license": "Public domain", "title": "T", "w": 1920, "h": 1080,
+           "dur": 600, "media_url": "http://x/y.webm", "media_urls": ["http://x/y.webm"], "page": "p", "date": "1937"}
+    monkeypatch.setattr(P, "info", lambda ref: dict(row))
+    monkeypatch.setattr(P, "_download", lambda url, ref: tmp_path / "src.webm")
+    seen = {}
+    monkeypatch.setattr(P, "detect_borders", lambda src, s, d, sw, sh, net=(): seen.setdefault("box", (1440, 1080, 240, 0)))
+    cmds = []
+
+    def run(cmd, **kw):
+        cmds.append(cmd)
+        out = Path(cmd[-1])
+        out.write_bytes(b"x" * 20_000)
+        return type("R", (), {"returncode": 0, "stderr": ""})()
+    monkeypatch.setattr(P.subprocess, "run", run)
+    monkeypatch.setattr(P, "_evidence", lambda *a, **k: None)
+    dst, _ = P.fetch("commons:File:X.webm", 0, 5, "crop")
+    assert dst.name.endswith("_0_5_crop.mp4")
+    vf = cmds[0][cmds[0].index("-vf") + 1]
+    assert vf.startswith("crop=1440:1080:240:0,")
+    meta = json.loads(dst.with_suffix(".json").read_text(encoding="utf-8"))
+    assert meta["crop"] == [1440, 1080, 240, 0] and meta["fit"] == "crop"
+    P.fetch("commons:File:X.webm", 0, 5, "crop")                               # cache: không chạy ffmpeg lần nữa
+    assert len(cmds) == 1

@@ -54,7 +54,8 @@ COMMON = {
 SCENE_KEYS: dict[str, set[str]] = {
     "chapter": {"no", "k", "title", "sub", "titleAt", "num", "classic"},
     "broll": {"kin", "align", "cam"},
-    "photo": {"img", "focus", "frame", "circles", "move", "reveal", "zoom", "kin", "align", "cam", "fx", "transition_in", "stops"},
+    "photo": {"img", "focus", "frame", "circles", "move", "reveal", "zoom", "kin", "align", "cam", "fx", "transition_in", "stops",
+              "layout", "tilt", "zmax", "glide"},   # #532: bố cục theo tỉ lệ ảnh (photo_layout.py gắn khi spec.photo_layout = "auto")
     "pano": {"img", "stops", "cam", "fx", "transition_in"},
     "print": {"img", "right", "maxW", "maxH", "pos", "caption", "circles", "rot", "side", "head", "cam", "fx", "transition_in"},
     "file": {"img", "pos", "cap", "name", "k", "desc", "rows", "items", "date", "style", "hint", "cam", "convicted", "conviction_source"},
@@ -143,6 +144,17 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
         focus = scene["focus"]
         if not (isinstance(focus, (list, tuple)) and len(focus) == 2 and all(_is_number(x) for x in focus)):
             errors.append(_issue(ch, index, scene, "focus phải là [x, y] gồm hai số"))
+    if scene.get("type") == "photo":   # #532
+        if "layout" in scene and scene["layout"] not in ("cover", "framed", "tilt", "wide"):
+            errors.append(_issue(ch, index, scene, 'layout phải là "cover", "framed", "tilt" hoặc "wide"'))
+        for key in ("tilt", "glide"):
+            val = scene.get(key)
+            if key in scene and not (isinstance(val, (list, tuple)) and len(val) == 2 and all(_is_number(x) for x in val)):
+                errors.append(_issue(ch, index, scene, f"{key} phải là [số, số]"))
+        if "tilt" in scene and isinstance(scene["tilt"], (list, tuple)) and any(_is_number(x) and not 0 <= x <= 1 for x in scene["tilt"]):
+            errors.append(_issue(ch, index, scene, "tilt nằm trong [0, 1] (0 = đỉnh ảnh, 1 = chân ảnh)"))
+        if "zmax" in scene and (not _is_number(scene["zmax"]) or not 0 <= scene["zmax"] <= 0.3):
+            errors.append(_issue(ch, index, scene, "zmax phải là số trong [0, 0.3]"))
     for key in ("maxW", "maxH"):
         if key in scene and (not _is_number(scene[key]) or scene[key] < 50):
             errors.append(_issue(ch, index, scene, f"{key} phải là số pixel >= 50"))
