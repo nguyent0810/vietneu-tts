@@ -1,0 +1,751 @@
+{
+  "tests": [
+    {
+      "video_id": "IVOqSZWHIYY",
+      "channel": "CL",
+      "topic": "Bao Thanh Thiên",
+      "mode": "thumb",
+      "variants": [
+        "t1 ba chiếc đao",
+        "t2 BAO CÔNG / KHÔNG CÓ ĐAO",
+        "t3 QUAN THẬT / KHÔNG PHẢI THẦN"
+      ],
+      "start": "2026-12-01",
+      "due": "2026-12-15",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Studio ước 14 ngày"
+    },
+    {
+      "video_id": "m5soSE5-BDQ",
+      "channel": "MIM",
+      "topic": "Thuật toán đề xuất",
+      "mode": "thumb",
+      "variants": [
+        "đổi ảnh nền, giữ chữ CHƯA BẤM GÌ VẪN BIẾT"
+      ],
+      "start": "2026-10-30",
+      "due": "2026-11-04",
+      "result": "tie",
+      "winner": null,
+      "share": 50.1,
+      "notes": "Đã có kết quả: hòa 50,1% / 49,9% tỷ lệ thời gian xem. Bài học: phương án thách đấu phải khác lời hứa/chủ thể."
+    },
+    {
+      "video_id": "jIJ6-2rMZn0",
+      "channel": "CL",
+      "topic": "Trãi",
+      "mode": "thumb",
+      "variants": [
+        "t1",
+        "t2 ảnh nền khác, cùng chữ",
+        "t3 cùng ảnh, hook mới"
+      ],
+      "start": "2026-12-02",
+      "due": "2026-12-16",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Đặt trước khi đăng; đọc ~14 ngày sau khi đăng"
+    },
+    {
+      "video_id": "2B_NGK_2LF8",
+      "channel": "CL",
+      "topic": "NTH",
+      "mode": "thumb",
+      "variants": [
+        "t1",
+        "t2 ảnh nền khác",
+        "t3 hook mới"
+      ],
+      "start": "2026-12-02",
+      "due": "2026-12-16",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "Fyv4rnX36ZE",
+      "channel": "CL",
+      "topic": "Vàng",
+      "mode": "thumb",
+      "variants": [
+        "t1",
+        "t2",
+        "t3"
+      ],
+      "start": "2026-12-02",
+      "due": "2026-12-16",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "VS2o46I9EY0",
+      "channel": "CL",
+      "topic": "Lương",
+      "mode": "thumb",
+      "variants": [
+        "t1",
+        "t2",
+        "t3"
+      ],
+      "start": "2026-12-02",
+      "due": "2026-12-16",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "Kpj7uVt0DtE",
+      "channel": "CL",
+      "topic": "Note7",
+      "mode": "thumb",
+      "variants": [
+        "t1",
+        "t2",
+        "t3"
+      ],
+      "start": "2026-12-02",
+      "due": "2026-12-16",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "tzkViL-OJaY",
+      "channel": "CL",
+      "topic": "Nghe lén",
+      "mode": "thumb",
+      "variants": [
+        "t1",
+        "t2",
+        "t3"
+      ],
+      "start": "2026-12-02",
+      "due": "2026-12-16",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "1Pamb94pg0s",
+      "channel": "CL",
+      "topic": "Campuchia",
+      "mode": "thumb",
+      "variants": [
+        "t1",
+        "t2",
+        "t3"
+      ],
+      "start": "2026-12-02",
+      "due": "2026-12-16",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "-8IL8Ofk4ug",
+      "channel": "CL",
+      "topic": "Lý Liên Anh / Từ Hy",
+      "mode": "thumb",
+      "variants": [
+        "t1",
+        "t2 ảnh Lý Liên Anh thời trẻ",
+        "t3 NGƯỜI TRƯỚC BỊ CHÉM / CÒN ÔNG?"
+      ],
+      "start": "2026-12-06",
+      "due": "2026-12-20",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Id bắt đầu bằng '-': thêm -- trước id khi chạy lệnh"
+    },
+    {
+      "video_id": "bpTyWB-KlCo",
+      "channel": "CL",
+      "topic": "Rasputin",
+      "mode": "thumb",
+      "variants": [
+        "t1 HUNG THỦ / NÓI DỐI?",
+        "t2 cùng chữ, bức vẽ than",
+        "t3 KHÔNG HỀ / CÓ ĐỘC"
+      ],
+      "start": "2026-12-07",
+      "due": "2026-12-21",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "SYEWpjOX434",
+      "channel": "MIM",
+      "topic": "Deepfake",
+      "mode": "thumb",
+      "variants": [
+        "t1 GIỌNG SẾP / LÀ GIẢ",
+        "t2 cùng chữ, phòng họp",
+        "t3 CẢ CUỘC HỌP / LÀ GIẢ"
+      ],
+      "start": "2026-12-09",
+      "due": "2026-12-23",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "yckc47UUtXw",
+      "channel": "CK",
+      "topic": "Thuế TNCN 2026",
+      "mode": "thumb",
+      "variants": [
+        "t1 -612 NGHÌN / THUẾ MỖI THÁNG",
+        "t2 cùng chữ, máy tính bấm",
+        "t3 HOÀN LẠI / BAO NHIÊU?"
+      ],
+      "start": "2026-12-07",
+      "due": "2026-12-21",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "d-Mf87KsvyA",
+      "channel": "CL",
+      "topic": "Kawashima Yoshiko",
+      "mode": "thumb",
+      "variants": [
+        "t1 AI NHẬN BÀ?",
+        "t2 ảnh phỏng dựng",
+        "t3 BÀ CHẾT THẬT?"
+      ],
+      "start": "2026-12-01",
+      "due": "2026-12-15",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Thumbnail đã đổi sang t1 ngày 05/12 (PR #652)"
+    },
+    {
+      "video_id": "ydjvjlAB_4s",
+      "channel": "CK",
+      "topic": "Tiền mừng cưới",
+      "mode": "thumb",
+      "variants": [
+        "t1 5,6 TRIỆU / PHONG BÌ CẢ NĂM",
+        "t2 tiệc cưới",
+        "t3 GẦN NỬA / THÁNG LƯƠNG"
+      ],
+      "start": "2026-12-08",
+      "due": "2026-12-22",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Chỉ chạy khi đủ lượt hiển thị (#657)"
+    },
+    {
+      "video_id": "CBSes2j_cYg",
+      "channel": "CK",
+      "topic": "Phí 1%",
+      "mode": "thumb",
+      "variants": [
+        "t1 79 TRIỆU / BIẾN MẤT ÂM THẦM",
+        "t2 ví rỗng",
+        "t3 AI ĂN MẤT / LÃI CỦA BẠN?"
+      ],
+      "start": "2026-12-09",
+      "due": "2026-12-23",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "nBRTGvN6zTY",
+      "channel": "MIM",
+      "topic": "Mars Polar Lander",
+      "mode": "thumb",
+      "variants": [
+        "t1 40 MÉT / TỰ TẮT MÁY",
+        "t2 AI TẮT MÁY? / 165 TRIỆU ĐÔ",
+        "t3 CHƯA CHẠM ĐẤT / ĐÃ TẮT MÁY"
+      ],
+      "start": "2026-12-11",
+      "due": "2026-12-25",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "VNmTxSIWZlU",
+      "channel": "CL",
+      "topic": "Sorge Ngoài Đời Thật",
+      "mode": "thumb",
+      "variants": [
+        "t1 SORGE / BỊ BỎ RƠI",
+        "t2 CÙNG MỘT / SỢI DÂY",
+        "t3 STALIN / KHÔNG TIN"
+      ],
+      "start": "2026-12-08",
+      "due": "2026-12-22",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "T7eT1jyfWnY",
+      "channel": "CL",
+      "topic": "T7eT1 (đăng 09/12)",
+      "mode": "thumb",
+      "variants": [
+        "t1 TÊN/KHÔNG ỐM",
+        "t2 ảnh khác cùng chữ",
+        "t3 GIẢ BỆNH/DIỆT CẢ HỌ"
+      ],
+      "start": "2026-12-09",
+      "due": "2026-12-23",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Chủ đề chưa ghi tên trong #334"
+    },
+    {
+      "video_id": "7lbnhoDRpR8",
+      "channel": "MIM",
+      "topic": "16 giờ / rút phích (đăng 10/12)",
+      "mode": "thumb",
+      "variants": [
+        "t1 16 GIỜ/RÚT PHÍCH",
+        "t2 robot cùng chữ",
+        "t3 1 NGÀY/ĐÃ HỎNG"
+      ],
+      "start": "2026-12-10",
+      "due": "2026-12-24",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "5gz9aPlBE1k",
+      "channel": "MIM",
+      "topic": "Lion Air",
+      "mode": "thumb",
+      "variants": [
+        "t1 11 PHÚT/CHÚI MŨI",
+        "t2 cảm biến góc tấn",
+        "t3 189 NGƯỜI/PHẦN MỀM"
+      ],
+      "start": "2026-12-12",
+      "due": "2026-12-26",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "Ze9xoyQCCMA",
+      "channel": "CK",
+      "topic": "Bong bóng Nhật",
+      "mode": "thumb",
+      "variants": [
+        "t1 80%/ĐẤT MẤT",
+        "t2 Tokyo đêm",
+        "t3 NHÀ -80%/NỢ NGUYÊN"
+      ],
+      "start": "2026-12-10",
+      "due": "2026-12-24",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "GQKmRqdiloc",
+      "channel": "MIM",
+      "topic": "Mizuho",
+      "mode": "thumb",
+      "variants": [
+        "t1 1 YÊN / GÕ NHẦM",
+        "t2 85 GIÂY / KHÔNG HUỶ ĐƯỢC",
+        "t3 −333 TR $ / MỘT PHÍM ENTER"
+      ],
+      "start": "2026-12-13",
+      "due": "2026-12-27",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "oVsPSjMLPEo",
+      "channel": "CK",
+      "topic": "c15 T+2",
+      "mode": "thumb",
+      "variants": [
+        "t1 T+2 ≠ 2 NGÀY / VỀ MUỘN HƠN",
+        "t2 9 NGÀY / MỚI CÓ TIỀN BÁN",
+        "t3 TẾT VỀ, / TIỀN CHƯA VỀ?"
+      ],
+      "start": "2026-12-11",
+      "due": "2026-12-25",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "LxerfGBzcPg",
+      "channel": "CL",
+      "topic": "Kỷ Hiểu Lam",
+      "mode": "both",
+      "variants": [
+        "A KỶ HIỂU LAM Ngoài Đời Thật: Thù Hòa Thân Hay Kẻ Pha Trò? / t1 KỶ HIỂU LAM THẬT",
+        "B Kỷ Hiểu Lam Thật: Người Nói Lắp Cắt Sách Cho Càn Long / t2 THÙ HÒA THÂN?",
+        "C Càn Long Gọi Kỷ Hiểu Lam Là Gì? / t3 BỊ ĐÀY BIÊN ẢI"
+      ],
+      "start": "2026-12-11",
+      "due": "2026-12-25",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Bật bằng webauto studio abtest --go"
+    },
+    {
+      "video_id": "M8EGu9x3DO8",
+      "channel": "CK",
+      "topic": "Cơm tấm",
+      "mode": "both",
+      "variants": [
+        "t1 CƠM TẤM 45K – AI GIỮ TIỀN?",
+        "t2 LÃI BAO NHIÊU MỘT DĨA?",
+        "t3 5 KHOẢN KHÔNG AI THẤY"
+      ],
+      "start": "2026-12-12",
+      "due": "2026-12-26",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "x2ozpYpNhFI",
+      "channel": "MIM",
+      "topic": "Wi-Fi nhà chậm",
+      "mode": "both",
+      "variants": [
+        "t1 300 MBPS – CHỈ CÒN 12?",
+        "t2 SÓNG ĐẦY – MẠNG CHẬM?",
+        "t3 5 NGHI PHẠM – TRONG NHÀ BẠN"
+      ],
+      "start": "2026-12-14",
+      "due": "2026-12-28",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "oc2VxuIlwK8",
+      "channel": "CL",
+      "topic": "MS-13",
+      "mode": "both",
+      "variants": [
+        "t1 SIÊU NHÀ TÙ – 40.000 CHỖ",
+        "t2 SINH Ở MỸ – HỌA Ở QUÊ?",
+        "t3 5 SỰ THẬT – MS-13"
+      ],
+      "start": "2026-12-12",
+      "due": "2026-12-26",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "szywrwr5pno",
+      "channel": "CK",
+      "topic": "Buffet K2",
+      "mode": "both",
+      "variants": [
+        "t1 ĂN CÀNG NHIỀU / QUÁN CÀNG LỜI?",
+        "t2 199K / CHIA ĐI ĐÂU?",
+        "t3 103.480 Đ / NGƯỠNG HẾT LỜI"
+      ],
+      "start": "2026-12-13",
+      "due": "2026-12-27",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Bước verify báo FAIL giả do dấu nháy cong"
+    },
+    {
+      "video_id": "DzIpGaccBzY",
+      "channel": "MIM",
+      "topic": "Pin chai T2",
+      "mode": "both",
+      "variants": [
+        "t1 ĐẦY 100% / VẪN CHAI?",
+        "t2 CÒN 31% / TẮT NGUỒN",
+        "t3 CẶN ẤM / TRONG PIN?"
+      ],
+      "start": "2026-12-15",
+      "due": "2026-12-29",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "MZ0aNRimhSY",
+      "channel": "CK",
+      "topic": "Cà phê K3",
+      "mode": "both",
+      "variants": [
+        "t1 LY SỐ 36 / MỚI CÓ LÃI",
+        "t2 LÃI 65%? / VẪN LỖ",
+        "t3 700 NGHÌN / TRẢ TRƯỚC"
+      ],
+      "start": "2026-12-14",
+      "due": "2026-12-28",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": ""
+    },
+    {
+      "video_id": "D3VYpSjSx9U",
+      "channel": "CL",
+      "topic": "Sinaloa",
+      "mode": "both",
+      "variants": [
+        "A Cartel Sinaloa: Ngày 25/7/2024, El Mayo Bước Xuống Đường Băng... / t1 EL MAYO · 74 TUỔI / ĐI XEM ĐẤT",
+        "B Sinaloa Ngoài Đời Thật: Bản Án Chung Thân Của El Mayo... / t2 THÀNH PHỐ BỊ XÉ ĐÔI",
+        "C Cartel Sinaloa: Ngày Con Trai El Chapo Dẫn Bạn Của Cha... / t3 MỘT CHUYẾN BAY"
+      ],
+      "start": "2026-12-13",
+      "due": "2026-12-27",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Dự đoán 7 ngày 150–700 view, CTR 1,5–3,5%"
+    },
+    {
+      "video_id": "m2EimevqRj0",
+      "channel": "MIM",
+      "topic": "OTP SMS",
+      "mode": "both",
+      "variants": [
+        "A Tại Sao Mã OTP Qua SMS Bị Lấy? / t1 MẤT SÓNG / MẤT TIỀN?",
+        "B Bạn Không Đưa Mã OTP, Sao Kẻ Gian Vẫn Nhận Được? / t2 OTP / BỊ LẤY?",
+        "C SIM Swap: Mất Sóng 10 Phút, Mất Cả Tài Khoản? / t3 AI ĐANG / GIỮ NÓ?"
+      ],
+      "start": "2026-12-16",
+      "due": "2026-12-30",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Dự đoán 7 ngày 80–450 view, CTR 1,2–3,2%"
+    },
+    {
+      "video_id": "sIe0d757V2c",
+      "channel": "CL",
+      "topic": "Thuggee",
+      "mode": "both",
+      "variants": [
+        "A Thuggee Thật: Sát Thủ Thờ Kali Hay Lời Khai Bị Dẫn Dắt? / t1 THỜ KALI / HAY BỊ ÉP?",
+        "B Thuggee: 931 Mạng Người Trong Một Lời Khai Đáng Ngờ / t2 931 VỤ / AI ĐẾM?",
+        "C Thuggee: Sleeman Săn Sát Thủ Hay Dựng Nên Giáo Phái? / t3 SÁT THỦ / HAY TÙ NHÂN?"
+      ],
+      "start": "2026-12-14",
+      "due": "2026-12-21",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Test & Compare Studio chưa bật (13/12); đo 7 ngày"
+    },
+    {
+      "video_id": "5707GWKWAGo",
+      "channel": "CL",
+      "topic": "Illuminati",
+      "mode": "both",
+      "variants": [
+        "A Illuminati Thật: Hội Kín 9 Năm... / t1 CHỈ 9 NĂM / VẪN BỊ SỢ?",
+        "B Illuminati Thật: Nhà Nước Tự In Thư Mật Hội Kín, Vì Sao? / t2 KHÔNG PHẢI / CỦA HỌ",
+        "C Illuminati Thật: Giáo Sư 28 Tuổi Lập Hội... / t3 MỘT LỆNH CẤM / XÓA SỔ HỘI"
+      ],
+      "start": "2026-12-15",
+      "due": "2026-12-22",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Test & Compare Studio chưa bật (13/12); đo 7 ngày"
+    },
+    {
+      "video_id": "AcHhFYK_bqM",
+      "channel": "CK",
+      "topic": "Trà sữa",
+      "mode": "both",
+      "variants": [
+        "A Ly Trà Sữa Lãi Gộp 23.000 Đồng: Sao Bán 80 Ly Vẫn Lỗ? / t1 80 LY / VẪN LỖ?",
+        "B Quán Trà Sữa Lời Bao Nhiêu? / t2 HÒA VỐN / LY SỐ 46",
+        "C Trà Sữa 35K: Bán 80 Ly Lãi 850.000... / t3 BÁN ĐẮT HÀNG / LỖ 12 TRIỆU"
+      ],
+      "start": "2026-12-15",
+      "due": "2026-12-22",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Test & Compare Studio chưa bật (13/12); đo 7 ngày"
+    },
+    {
+      "video_id": "O2IbaXqBdxg",
+      "channel": "CK",
+      "topic": "K5 Bánh mì",
+      "mode": "both",
+      "variants": [
+        "A Bánh Mì 20K Lãi Gộp 11.000: Sao Một Sáng Mưa Lỗ 150.000? / t1 SÁNG MƯA / LỖ 150K",
+        "B Tiệm Bánh Mì Lời Bao Nhiêu? / t2 HÒA VỐN / Ổ SỐ 82",
+        "C Bán Hết 150 Ổ Bánh Mì Vẫn Tiếc 770.000 / t3 BÁN HẾT SẠCH / VẪN TIẾC 770K"
+      ],
+      "start": "2026-12-16",
+      "due": "2026-12-23",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Đọc cùng K3/K4"
+    },
+    {
+      "video_id": "hCmC3ZzLi5o",
+      "channel": "MIM",
+      "topic": "T3 giá xe khi mưa",
+      "mode": "thumb",
+      "variants": [
+        "t1 40K→96K / CHỈ VÌ MƯA?",
+        "t2 GIÁ GẤP ĐÔI VÌ MƯA",
+        "t3 CHỜ 5 PHÚT CÓ RẺ HƠN?"
+      ],
+      "start": "2026-12-17",
+      "due": "2026-12-24",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Kiểm 24/12"
+    },
+    {
+      "video_id": "x96q8LXO4II",
+      "channel": "MIM",
+      "topic": "T5 điện thoại nóng",
+      "mode": "thumb",
+      "variants": [
+        "t1 15 PHÚT LÀ GIẬT",
+        "t2 MÁY TỰ HẠ LỬA",
+        "t3 TRONG XE NÓNG BAO?"
+      ],
+      "start": "2026-12-18",
+      "due": "2026-12-25",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Thumb khuôn #763; kiểm 25/12"
+    },
+    {
+      "video_id": "c1Dal05ITI0",
+      "channel": "CL",
+      "topic": "Five Points",
+      "mode": "thumb",
+      "variants": [
+        "t1 PHIM: CHẾT 1863 / ĐỜI: 1855",
+        "t2 DEAD RABBITS CÓ THẬT?",
+        "t3 PHIM | ĐỜI | TỆ HƠN"
+      ],
+      "start": "2026-12-16",
+      "due": "2026-12-23",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "A/B CL-1; kiểm 23/12"
+    },
+    {
+      "video_id": "yUzCht2KHjs",
+      "channel": "CK",
+      "topic": "K6 giao đồ ăn",
+      "mode": "thumb",
+      "variants": [
+        "t1 MẤT 36.500Đ MỖI ĐƠN",
+        "t2 BÁN APP LỜI HAY LỖ?",
+        "t3 QUẦY 21.835 | APP 13.500"
+      ],
+      "start": "2026-12-17",
+      "due": "2026-12-24",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "A/B CK-1; kiểm 24/12"
+    },
+    {
+      "video_id": "g6-4kBteuS8",
+      "channel": "CL",
+      "topic": "Tam Hoàng",
+      "mode": "thumb",
+      "variants": [
+        "t1 Ngày 10/10 · 59 người chết",
+        "t2 Lời thề 1761 · Tam Hoàng?",
+        "t3 Tam Hoàng thật ra là ai?"
+      ],
+      "start": "2026-12-17",
+      "due": "2026-12-24",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Tiêu đề A/B/C trong spec youtube.titles; đọc kết quả 24/12"
+    },
+    {
+      "video_id": "3UpV5PJ1cjw",
+      "channel": "MIM",
+      "topic": "T6 bộ nhớ đầy",
+      "mode": "thumb",
+      "variants": [
+        "t1 Bộ nhớ đầy rồi?",
+        "t2 Ai ăn hết chỗ?",
+        "t3 Kho tạm tự đầy"
+      ],
+      "start": "2026-12-19",
+      "due": "2026-12-26",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Đọc kết quả 26/12"
+    },
+    {
+      "video_id": "jFFK59wz-Hc",
+      "channel": "CK",
+      "topic": "K7 phòng gym",
+      "mode": "thumb",
+      "variants": [
+        "t1 Bán gấp 10 lần số chỗ",
+        "t2 Trả tiền không đến · phòng lời",
+        "t3 Mua thẻ 3,6 triệu rồi bỏ"
+      ],
+      "start": "2026-12-18",
+      "due": "2026-12-25",
+      "result": null,
+      "winner": null,
+      "share": null,
+      "notes": "Đọc kết quả 25/12"
+    }
+  ],
+  "picks": {}
+}

@@ -367,6 +367,29 @@ def lint_image(path: Path) -> list[str]:
     return []
 
 
+def _images(html: str) -> set[str]:
+    html = re.sub(r"<(script|style)\b.*?</\1>", "", html, flags=re.S | re.I)
+    return {m.strip("'\" ") for m in re.findall(r"<img\b[^>]*?\bsrc=([^\s>]+)", html, flags=re.I)} | \
+        {m.strip("'\" ") for m in re.findall(r"url\(([^)]+)\)", html, flags=re.I)}
+
+
+def _words(html: str) -> str:
+    return re.sub(r"\W+", " ", " ".join(i["text"] for i in big_texts(html))).strip().lower()
+
+
+def lint_variants(htmls: dict[str, str]) -> list[str]:
+    """Luật phương án (#657): t2 đổi CHỦ THỂ (ảnh khác t1), t3 đổi LỜI HỨA (chữ khác t1). Chỉ cảnh báo."""
+    warns = []
+    t1 = htmls.get("t1")
+    if t1 is None:
+        return warns
+    if "t2" in htmls and _images(htmls["t2"]) == _images(t1) and _images(t1):
+        warns.append("t2 dùng cùng ảnh với t1: t2 phải đổi chủ thể (ảnh khác)")
+    if "t3" in htmls and _words(htmls["t3"]) == _words(t1):
+        warns.append("t3 cùng chữ với t1: t3 phải đổi lời hứa (chữ khác)")
+    return warns
+
+
 def lint(name: str, html: str, jpg: Path | None) -> tuple[list[str], list[str]]:
     warns, errs = lint_html(html)
     feed_warns, feed_errs = lint_feed(html)
@@ -434,6 +457,10 @@ def main(topic: str, only: list[str], allow: bool = False, lint_only: bool = Fal
         if lint_failed:
             failed.append(src.stem)
         write_thumb_record(od, t, src, "failed" if lint_failed else "ok", allowed=allow and lint_failed)
+    if lint_only:
+        allh = {x.stem.rsplit("_", 1)[1]: x.read_text(encoding="utf-8") for x in (HERE / "thumbs").glob(f"{topic}_t*.html")}
+        for w in lint_variants(allh):
+            print(f"THUMB LINT: CẢNH BÁO {topic}: {w}", flush=True)
     if failed and not allow:
         print(f"THUMB LINT: {len(failed)} thumbnail lỗi ({', '.join(failed)}); sửa mẫu hoặc chạy lại với --allow-thumb nếu cố ý", flush=True)
         return 1
