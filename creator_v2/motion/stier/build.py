@@ -349,6 +349,175 @@ def cut_errors(spec: dict) -> list[str]:
     return out
 
 
+def _is_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def required_key_errors(spec: dict) -> list[str]:
+    """Trường cấp spec mà build() đọc thẳng spec[...] -- thiếu là KeyError sau khi đã tốn TTS (không phải luật nội dung)."""
+    out = [f"thiếu trường {k} ở cấp spec" for k in ("title", "kicker", "lines", "scenes") if spec.get(k) in (None, "", [])]
+    lines = spec.get("lines")
+    if lines and (not isinstance(lines, list) or not all(isinstance(x, str) for x in lines)):
+        out.append("lines phải là danh sách chuỗi (mỗi phần tử một câu đọc)")
+    if spec.get("scenes") and (not isinstance(spec["scenes"], list) or not all(isinstance(x, dict) for x in spec["scenes"])):
+        out.append("scenes phải là danh sách đối tượng")
+    return out
+
+
+def crash_class_errors(spec: dict) -> list[str]:
+    """Kiểu dữ liệu/phạm vi mà plan, sfx hay engine sẽ làm sập (ZeroDivisionError, TypeError, IndexError). Không đặt ngưỡng nội dung."""
+    out = []
+    n_lines = len(spec["lines"])
+    for i, sc in enumerate(spec.get("scenes", [])):
+        ty, where = sc.get("type"), f"cảnh {i} ({sc.get('type')})"
+        if ty == "date":
+            date = sc.get("date")
+            ng = len("".join(c if c.isdigit() else " " for c in date).split()) if isinstance(date, str) else 0
+            if ng < 1:
+                out.append(f"{where}: date {date!r} không có chữ số nào (engine đọc groupAt[0])")
+            elif sc.get("groupAt") is not None and (not isinstance(sc["groupAt"], list) or len(sc["groupAt"]) < ng):
+                out.append(f"{where}: groupAt cần {ng} mốc (một mốc cho mỗi nhóm chữ số của date {date!r}), đang có "
+                           f"{len(sc['groupAt']) if isinstance(sc['groupAt'], list) else sc['groupAt']!r}")
+        elif ty == "calendar" and not (_is_num(sc.get("n")) and sc["n"] >= 1):
+            out.append(f"{where}: n phải là số >= 1, đang là {sc.get('n')!r}")
+        elif ty == "counter":
+            for key in ("to", "from"):
+                if key in sc and not _is_num(sc[key]):
+                    out.append(f"{where}: {key} phải là số, đang là {sc[key]!r}")
+        elif ty == "quote" and sc.get("mode") == "karaoke":
+            ln = sc.get("line")
+            if isinstance(ln, bool) or not isinstance(ln, int) or not 0 <= ln < n_lines:
+                out.append(f"{where}: line {ln!r} ngoài 0..{n_lines - 1}")
+    for j, b in enumerate(spec.get("beats") or []):
+        if not isinstance(b, dict) or isinstance(b.get("after"), bool) or not isinstance(b.get("after"), int) or not 0 <= b["after"] < n_lines:
+            out.append(f"beats[{j}].after phải là chỉ số câu 0..{n_lines - 1}")
+        elif not _is_num(b.get("s")):
+            out.append(f"beats[{j}].s phải là số giây")
+    return out
+
+
+def static_asset_errors(spec: dict) -> list[str]:
+    """File/tên mà build() chỉ gặp SAU TTS: look lạ, nhạc nền, wav ambience."""
+    out = []
+    try:
+        th = themes.theme(spec)
+    except SystemExit as exc:
+        return [str(exc)]
+    if th.get("sound") == "music":
+        explicit, pool = themes.available_music(spec, th)
+        if not pool and not explicit:
+            out.append(f"không có file nhạc nền hợp mood trong {themes.MUSIC_DIR}")
+        elif spec.get("music") and not explicit:
+            print(f"CẢNH BÁO: music {spec['music']!r} không có trong pool -- build sẽ dùng bài khác", flush=True)
+    if spec.get("mix") and spec.get("look"):
+        import looks
+        if spec["look"] not in looks.LOOKS:
+            out.append(f"look lạ {spec['look']!r} (có: {', '.join(looks.LOOKS)})")
+    amb = spec.get("ambience") or {}
+    amb = {"bed": amb} if isinstance(amb, str) else amb
+    kinds = []
+    if isinstance(amb, dict):
+        if amb.get("bed"):
+            kinds.append(("ambience.bed", amb["bed"]))
+        for j, h in enumerate(amb.get("hits") or []):
+            if not isinstance(h, dict) or not _is_num(h.get("at")):
+                out.append(f"ambience.hits[{j}] cần at (số giây)")
+            else:
+                kinds.append((f"ambience.hits[{j}].kind", h.get("kind", "bell")))
+    else:
+        out.append("ambience phải là chuỗi hoặc đối tượng")
+    kinds += [(f"beats[{j}].sfx", b["sfx"]) for j, b in enumerate(spec.get("beats") or []) if isinstance(b, dict) and b.get("sfx")]
+    if spec.get("end_sfx"):
+        kinds.append(("end_sfx", spec["end_sfx"]))
+    for where, kind in kinds:
+        if not isinstance(kind, str) or not (sfx.AMB_DIR / f"{kind}.wav").is_file():
+            out.append(f"{where}: không thấy motion/stier/ambience/{kind}.wav")
+    return out
+
+
+def anchor_errors(spec: dict, lines: list[dict]) -> list[str]:
+    """Bộ duyệt mốc độc lập với schema và plan(): chỉ số câu, chữ có trong câu, kiểu của `at`.
+    Chạy kể cả khi schema đã có lỗi, và không bao giờ ném ngoại lệ."""
+    out, L = [], len(lines)
+
+    def check(a, where):
+        if a is None or isinstance(a, bool):
+            return
+        if isinstance(a, str):
+            if where.endswith(".at"):   # khoá khác (vd. photo.reveal: "wipe") có thể là chuỗi chế độ, không phải mốc
+                out.append(f"{where}: mốc là chuỗi {a!r} -- cần số giây, chỉ số câu hoặc [câu, \"chữ\"]")
+        elif isinstance(a, int):
+            if not 0 <= a < L:
+                out.append(f"{where}: mốc câu {a} ngoài 0..{L - 1}")
+        elif isinstance(a, float):
+            if a < 0:
+                out.append(f"{where}: mốc {a} là số âm")
+        elif isinstance(a, list):
+            i = a[0] if a else None
+            if isinstance(i, bool) or not isinstance(i, int) or not 0 <= i < L:
+                out.append(f"{where}: mốc {a!r} -- chỉ số câu phải trong 0..{L - 1}")
+                return
+            w = a[1] if len(a) > 1 else None
+            n = a[2] if len(a) > 2 else 0
+            if w is not None and not isinstance(w, str):
+                out.append(f"{where}: mốc {a!r} -- chữ phải là chuỗi")
+            elif isinstance(n, bool) or not isinstance(n, int) or n < 0 or (len(a) > 3 and not _is_num(a[3])):
+                out.append(f"{where}: mốc {a!r} -- lần thứ n phải là số nguyên >= 0, lệch phải là số")
+            elif w is not None and sum(1 for x in lines[i]["words"] if norm(x["w"]) == norm(w)) <= n:
+                out.append(f"{where}: câu {i} không có chữ {w!r} (lần {n}): {lines[i]['text']}")
+        else:
+            out.append(f"{where}: mốc lạ {a!r}")
+
+    def walk(obj, where):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if k in ANCHORS:
+                    check(v, f"{where}.{k}")
+                elif k in ANCHOR_LISTS:
+                    if v is not None and not isinstance(v, list):
+                        out.append(f"{where}.{k}: cần danh sách mốc, đang là {v!r}")
+                    for j, x in enumerate(v if isinstance(v, list) else []):
+                        check(x, f"{where}.{k}[{j}]")
+                else:
+                    walk(v, f"{where}.{k}")
+        elif isinstance(obj, list):
+            for j, x in enumerate(obj):
+                walk(x, f"{where}[{j}]")
+
+    scenes = spec.get("scenes")
+    for i, sc in enumerate(scenes if isinstance(scenes, list) else []):
+        if isinstance(sc, dict):
+            if i:
+                check(sc.get("at"), f"cảnh {i} ({sc.get('type')}).at")
+            walk({k: v for k, v in sc.items() if k != "at"}, f"cảnh {i} ({sc.get('type')})")
+    return out
+
+
+def cached_word_lines(slug: str, lines_txt: list[str]) -> tuple[list[dict], float] | None:
+    """Mốc đo thật từ lần dựng trước (assets/cases/<slug>/data.js), nếu còn khớp lời hiện tại; không thì None."""
+    p = HF / "assets" / "cases" / slug / "data.js"
+    try:
+        case = json.loads(p.read_text(encoding="utf-8").split("=", 1)[1].rstrip().rstrip(";"))
+        lines = case["lines"]
+        if [x["text"] for x in lines] != list(lines_txt) or not all(x.get("words") for x in lines):
+            return None
+        return lines, float(case["dur"])
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        return None
+
+
+def sfx_plan_errors(spec: dict, scenes: list[dict], dur: float) -> list[str]:
+    """Chạy kế hoạch âm thanh ở chế độ dry (không tạo mẫu, không ghi file) để groupAt/s[...] sai lộ ra ở preflight."""
+    try:
+        th = themes.theme(spec)
+        sfx.build({"dur": dur, "seed": 1, "scenes": scenes}, None, drone=th["sound"] == "drone", dry=True)
+    except SystemExit:
+        return []   # theme lạ đã được static_asset_errors báo
+    except Exception as exc:  # noqa: BLE001 -- mọi lỗi dữ liệu spec đều phải thành một dòng LỖI đọc được
+        return [f"kế hoạch âm thanh (sfx) sẽ sập: {type(exc).__name__}: {exc}"]
+    return []
+
+
 def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
     """Các cổng tĩnh phải qua trước khi gọi TTS/render.
 
@@ -373,6 +542,8 @@ def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
     contem = spec.get("profile") == "chiem-nghiem"
     bangtra = spec.get("profile") == "bang-tra"
     out = scene_schema_errors(spec) + ear_errors + out_clips
+    if not scene_schema_errors(spec):
+        out += crash_class_errors(spec)
     allowed, devices = engine_registry()
     if spec.get("theme") == "bud":
         allowed |= {"hf_" + name for name in devices}
@@ -1129,7 +1300,10 @@ def retention_hook_lint(spec: dict, slug: str, root: Path | None = None) -> tupl
 def preflight(slug: str, allow_hook: bool = False) -> tuple[list[str], dict]:
     """Chạy cổng trước render không TTS, không tải media và không ghi output."""
     spec = json.loads((SPECS / f"{slug}.json").read_text(encoding="utf-8"))
-    errors = spec_preflight_errors(slug, spec)
+    errors = required_key_errors(spec)   # title/kicker/lines/scenes: build() đọc thẳng spec[...] -> KeyError sau TTS
+    if not isinstance(spec.get("lines"), list) or not spec["lines"]:
+        return errors, {"words": 0, "duration": 0.0}   # không có lời thì các cổng sau không chạy được
+    errors += spec_preflight_errors(slug, spec) + static_asset_errors(spec)   # file/tên chỉ gặp sau TTS: chỉ --preflight (CI không có output/music)
     hook_bad, hook_notes = retention_hook_lint(spec, slug)
     errors += hook_bad
     for note in hook_notes:
@@ -1148,12 +1322,18 @@ def preflight(slug: str, allow_hook: bool = False) -> tuple[list[str], dict]:
         errors.append(f"thời lượng ước lượng {dur:.1f}s ngoài 25-40s (3,3 từ/giây)")
     from long.studio_lint import year_counter_issues
     errors += year_counter_issues(spec.get("scenes"))
+    # Mốc đo thật của lần dựng trước (nếu còn khớp lời) chính xác hơn 3,3 từ/giây cho anchor/plan/sfx; cổng 25-40 s ở trên giữ nguyên trên ước lượng.
+    plan_lines, plan_dur = cached_word_lines(slug, spec["lines"]) or (lines, dur)
+    anchors = anchor_errors(spec, plan_lines)   # chạy cả khi schema lỗi: một lượt preflight báo hết
+    errors += anchors
     try:
-        # Không đưa cảnh sai schema vào plan: tránh KeyError che thông báo preflight.
-        if not scene_schema_errors(spec):
-            plan(spec, lines, dur)
+        # Không đưa cảnh sai schema/mốc vào plan: tránh KeyError che thông báo preflight.
+        if spec.get("scenes") and not scene_schema_errors(spec) and not anchors and not crash_class_errors(spec):
+            errors += sfx_plan_errors(spec, plan(spec, plan_lines, plan_dur), plan_dur)
     except (ValueError, SystemExit) as exc:
         errors.append(str(exc))
+    except Exception as exc:  # noqa: BLE001 -- plan() sập vì dữ liệu spec: báo thành dòng LỖI, không để traceback
+        errors.append(f"plan() sẽ sập: {type(exc).__name__}: {exc}")
     return errors, {"words": sum(len(line.split()) for line in spec["lines"]), "duration": dur}
 
 
@@ -1632,7 +1812,10 @@ if __name__ == "__main__":
     if "--preflight" in sys.argv:
         rc = 0
         for s in args:
-            errors, info = preflight(s, allow_hook="--allow-hook" in sys.argv)
+            try:
+                errors, info = preflight(s, allow_hook="--allow-hook" in sys.argv)
+            except Exception as exc:  # noqa: BLE001 -- spec hỏng không được làm preflight in traceback
+                errors, info = [f"preflight không chạy được: {type(exc).__name__}: {exc}"], {}
             if errors:
                 rc = 1
                 for error in errors:

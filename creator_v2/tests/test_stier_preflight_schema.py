@@ -23,7 +23,7 @@ class FakeSpecPath:
 
 
 def run_preflight(monkeypatch, scene):
-    spec = {"lines": ["một " * 100], "theme": "case", "title": "thử",
+    spec = {"lines": ["một " * 100], "theme": "case", "title": "thử", "kicker": "K",
             "scenes": [scene], "hooks": ["Bạn mất tiền", "Tiền gặp rủi ro"]}
     monkeypatch.setattr(build, "SPECS", FakeSpecPath(spec))
     monkeypatch.setattr(build, "dark_image_errors", lambda *_: [])

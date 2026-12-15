@@ -3,8 +3,13 @@
     python scripts/shorts_lab.py add <video_id> --channel MIM|CK|CL --publish 2026-12-10T03:00:00Z \
         --format "<khuôn>" --variable "<biến đổi duy nhất>" --hypothesis "<giả thuyết>" [--spec p] [--title t] \
         [--style-sheet <tên>] [--exp 6 --arm A|B]     # khuôn rút từ data/style_sheets/<tên>/ (scripts/style_sheet.py); báo cáo gom thêm theo tên này
+    python scripts/shorts_lab.py add --from-store <slug-trong-store> --format ... --variable ... --hypothesis ...
+        # lấy video_id/publish/title/kênh từ factory.store (slug CL = "cl-hs-<spec>"); đây là đường dùng cho Shorts
     python scripts/shorts_lab.py add --from-result output/.../result.json --channel CK --format ... \
-        --variable ... --hypothesis ...      # lấy video_id/publish/title từ result.json
+        --variable ... --hypothesis ...      # chỉ cho result.json của video DÀI (motion/long/publish_long.py); Shorts không ghi file này
+    python scripts/shorts_lab.py add-batch data/stier/lab_batch_X.json [spec-hoặc-glob ...] [--dry]
+        # ghi cả lô một lần: video_id + publish_at từ store, format/variable/hypothesis/style_sheet từ sidecar
+        # (thiếu thì lấy spec["lab"]); bỏ qua Short đã có trong sổ hoặc chưa upload (chưa có video_id)
     python scripts/shorts_lab.py check [--now ISO] [--threshold 1000]   # CHỈ ĐỌC YouTube (videos.list statistics)
     python scripts/shorts_lab.py report [--days 7]                      # in + ghi output/ops/shorts_lab_report.md
 
@@ -61,6 +66,72 @@ def from_result(p: Path) -> dict:
     pub = next((d[k] for k in ("publish_at", "publishAt", "scheduled_at", "published_at", "publishedAt") if d.get(k)), None)
     return {"video_id": d.get("video_id") or d.get("id"), "publish": pub,
             "title": d.get("title"), "channel": d.get("channel")}
+
+
+SPECS = ROOT / "data/stier/specs"
+THEME_CHANNEL = {"mim": "MIM", "gridcard": "MIM", "ck": "CK", "case": "CL"}
+
+
+def store_slug(channel: str, spec_name: str) -> str:
+    """Slug trong factory.store: Short CL có tiền tố cl-hs-, MIM/CK dùng đúng tên spec."""
+    return f"cl-hs-{spec_name}" if channel == "CL" else spec_name
+
+
+def from_store(conn, channel: str | None, slug: str) -> dict | None:
+    """Đọc video_id/publish_at/channel từ bảng item; None nếu chưa có hàng."""
+    q, args = "SELECT channel, slug, stage, video_id, publish_at FROM item WHERE slug = ?", [slug]
+    if channel:
+        q, args = q + " AND channel = ?", args + [channel]
+    r = conn.execute(q, args).fetchone()
+    return None if r is None else {"channel": r[0], "slug": r[1], "stage": r[2], "video_id": r[3], "publish": r[4]}
+
+
+def batch_entries(targets: list[str], specs_dir: Path | None = None) -> list[dict]:
+    """Mỗi target: file sidecar lab_batch_*.json (danh sách mục) hoặc tên/glob spec. Trả danh sách mục {spec, ...}."""
+    specs_dir = specs_dir or SPECS
+    out, seen = [], set()
+    for t in targets:
+        p = Path(t)
+        found = []
+        if p.suffix == ".json" and p.is_file():
+            data = json.loads(p.read_text(encoding="utf-8"))
+            found = data if isinstance(data, list) else data.get("entries", [])
+        else:
+            found = [{"spec": q.stem} for q in sorted(specs_dir.glob(f"{t}.json"))]
+            if not found:
+                raise SystemExit(f"{t}: không phải file sidecar cũng không khớp spec nào trong {specs_dir}")
+        for e in found:
+            if e["spec"] not in seen:
+                seen.add(e["spec"])
+                out.append(e)
+    return out
+
+
+def collect_batch(entries: list[dict], rows: list[dict], conn, specs_dir: Path | None = None) -> tuple[list[dict], list[tuple[str, str]]]:
+    """(các tham số add_row sẵn sàng, [(spec, lý do bỏ qua)]). Không ghi gì."""
+    specs_dir = specs_dir or SPECS
+    todo, skipped = [], []
+    for e in entries:
+        name = e["spec"]
+        sp = specs_dir / f"{name}.json"
+        spec = json.loads(sp.read_text(encoding="utf-8")) if sp.is_file() else {}
+        lab = spec.get("lab") or {}
+        ch = e.get("channel") or THEME_CHANNEL.get(spec.get("theme"))
+        if ch not in CHANNELS:
+            skipped.append((name, "không xác định được kênh")); continue
+        st = from_store(conn, ch, store_slug(ch, name))
+        if not st or not st["video_id"] or st["stage"] in ("failed", "replaced"):
+            skipped.append((name, "chưa upload (store chưa có video_id)")); continue
+        if any(r["video_id"] == st["video_id"] for r in rows) or any(r.get("spec") == name for r in rows):
+            skipped.append((name, "đã có trong sổ")); continue
+        pick = lambda k: e.get(k) or lab.get(k)
+        fmt, var, hyp = pick("format"), pick("variable"), pick("hypothesis")
+        if not (fmt and var and hyp):
+            skipped.append((name, "thiếu format/variable/hypothesis ở sidecar và spec.lab")); continue
+        todo.append({"video_id": st["video_id"], "channel": ch, "publish": st["publish"], "fmt": fmt, "variable": var,
+                     "hypothesis": hyp, "spec": name, "title": spec.get("title"), "style_sheet": pick("style_sheet"),
+                     "exp": pick("exp"), "arm": pick("arm")})
+    return todo, skipped
 
 
 def add_row(rows: list[dict], *, video_id: str, channel: str, publish: str, fmt: str, variable: str,
@@ -195,10 +266,14 @@ def main(argv=None) -> int:
     a.add_argument("--hypothesis", required=True)
     a.add_argument("--spec")
     a.add_argument("--title")
-    a.add_argument("--from-result")
+    a.add_argument("--from-result", help="result.json của video DÀI (publish_long.py); Shorts dùng --from-store")
+    a.add_argument("--from-store", help="slug trong factory.store: lấy video_id/publish/title/kênh từ đó")
     a.add_argument("--style-sheet", help="tên thư mục trong data/style_sheets/ mà khuôn này rút ra (tuỳ chọn)")
     a.add_argument("--exp", help="số thí nghiệm v5 (tuỳ chọn), ví dụ 6")
     a.add_argument("--arm", choices=("A", "B", "a", "b"), help="nhánh của thí nghiệm (tuỳ chọn)")
+    b = sub.add_parser("add-batch")
+    b.add_argument("targets", nargs="+", help="file lab_batch_*.json hoặc tên/glob spec")
+    b.add_argument("--dry", action="store_true", help="chỉ in, không ghi sổ")
     c = sub.add_parser("check")
     c.add_argument("--now")
     c.add_argument("--threshold", type=int, default=DEFAULT_THRESHOLD)
@@ -207,12 +282,34 @@ def main(argv=None) -> int:
     r.add_argument("--now")
     ns = ap.parse_args(argv)
     rows = load()
-    if ns.cmd == "add":
+    if ns.cmd == "add-batch":
+        from factory import store
+        with store.connect() as conn:
+            todo, skipped = collect_batch(batch_entries(ns.targets), rows, conn)
+        for kw in todo:
+            if not ns.dry:
+                add_row(rows, **kw)
+            print(f"{'sẽ thêm' if ns.dry else 'đã thêm'} {kw['video_id']} ({kw['channel']}) {kw['spec']}")
+        for name, why in skipped:
+            print(f"bỏ qua {name}: {why}")
+        if todo and not ns.dry:
+            save(rows)
+        print(f"{len(todo)} thêm, {len(skipped)} bỏ qua")
+    elif ns.cmd == "add":
         fr = from_result(Path(ns.from_result)) if ns.from_result else {}
+        if ns.from_store:
+            from factory import store
+            with store.connect() as conn:
+                st = from_store(conn, ns.channel, ns.from_store)
+            if not st or not st["video_id"]:
+                ap.error(f"{ns.from_store}: store chưa có video_id (chưa upload?)")
+            fr = {"video_id": st["video_id"], "publish": st["publish"], "channel": st["channel"], "title": fr.get("title")}
         vid, ch = ns.video_id or fr.get("video_id"), ns.channel or fr.get("channel")
         pub, title = ns.publish or fr.get("publish"), ns.title or fr.get("title")
+        if ns.from_store and not title and ns.spec and (SPECS / f"{ns.spec}.json").is_file():
+            title = json.loads((SPECS / f"{ns.spec}.json").read_text(encoding="utf-8")).get("title")
         if not (vid and ch and pub):
-            ap.error("thiếu video_id/--channel/--publish (hoặc --from-result chứa đủ)")
+            ap.error("thiếu video_id/--channel/--publish (hoặc --from-store / --from-result chứa đủ)")
         row = add_row(rows, video_id=vid, channel=ch, publish=pub, fmt=ns.fmt, variable=ns.variable,
                       hypothesis=ns.hypothesis, spec=ns.spec, title=title, style_sheet=ns.style_sheet,
                       exp=ns.exp, arm=ns.arm)
