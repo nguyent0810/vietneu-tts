@@ -9,6 +9,7 @@ publish_long gọi add_for_topic() sau mỗi lần đăng -> video mới tự v�
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -57,9 +58,22 @@ def add_for_topic(topic: str, ch: str, tok: str, P, res: dict, save) -> None:
         print(f"  {topic} ({vid}) -> {p['title']}", flush=True)
 
 
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    """`plan` (chỉ in) hoặc `sync` (ghi YouTube). Lệnh lạ / -h / thiếu đối số -> argparse thoát, KHÔNG ghi gì.
+    Không có lệnh = `plan` như trước."""
+    ap = argparse.ArgumentParser(prog="playlists.py", description="Playlist theo chuỗi nội dung. plan = chỉ in; sync = ghi lên YouTube.")
+    sub = ap.add_subparsers(dest="cmd")
+    sub.add_parser("plan", help="in việc sẽ làm, không gọi API ghi").add_argument("--channel", default=argparse.SUPPRESS, help="chỉ một kênh")
+    sub.add_parser("sync", help="tạo playlist thiếu + thêm video đã đăng (GHI YouTube)").add_argument("--channel", default=argparse.SUPPRESS, help="chỉ một kênh")
+    ap.add_argument("--channel", default=None, help="chỉ một kênh (đứng trước lệnh cũng được)")
+    a = ap.parse_args(argv)
+    a.cmd = a.cmd or "plan"
+    return a
+
+
 def main(argv: list[str]) -> None:
-    cmd = argv[0] if argv else "plan"
-    only = argv[argv.index("--channel") + 1] if "--channel" in argv else None
+    a = parse_args(argv)
+    cmd, only = a.cmd, a.channel
     d = load()
     for ch, pls in d.items():
         if ch.startswith("_") or (only and ch != only):

@@ -185,7 +185,27 @@ def logged_publish_at(conn, ch: str, video_id: str) -> str | None:
     return row["publish_at"] if row else None
 
 
+KNOWN_FLAGS = {"--wait", "--playlist", "--add-to", "--allow-edit-published", "--no-prediction", "--skip-meta-lint"}
+
+
+def argv_problem(argv: list[str]) -> str | None:
+    """Chỉ là chốt an toàn: -h/--help, cờ lạ hoặc thiếu đối số -> in cách dùng rồi thoát, KHÔNG upload.
+    Trả None khi argv hợp lệ (cách đọc đối số bình thường bên dưới giữ nguyên)."""
+    if any(a in ("-h", "--help") for a in argv):
+        return ""
+    unknown = [a for a in argv if a.startswith("--") and a not in KNOWN_FLAGS]
+    if unknown:
+        return "cờ không biết: " + " ".join(unknown)
+    if len(argv) < 3:
+        return "thiếu đối số <topic> <CH> <publishAt>"
+    return None
+
+
 def main():
+    bad = argv_problem(sys.argv[1:])
+    if bad is not None:
+        print((f"! {bad}\n" if bad else "") + "\n".join((__doc__ or "").split("\n")[:3]), flush=True)
+        raise SystemExit(0 if not bad else 2)
     topic, ch, publish_at, *rest = sys.argv[1:]
     branch_gate.refuse(ROOT)
     wait = "--wait" in rest

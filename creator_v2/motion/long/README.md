@@ -336,7 +336,7 @@ Một Long mới không được kém sáu Long đã đăng. `floor.py` đo kị
 
 - `scenes_from.py` gắn `"auto": true` cho mọi câu không có dấu. Đó là bộ khung nháp; còn một cảnh `auto` là sàn chặn.
 - `publish_long.py` còn đòi spec có `"approved"` (ngày và lời duyệt của chủ kênh) trước lần upload đầu.
-- `python motion/long/unschedule.py <CH> <topic…> [--dry]` gỡ lịch public, giữ video private, không xóa.
+- `python motion/long/unschedule.py <CH> <topic…> [--apply]` gỡ lịch public, giữ video private, không xóa; mặc định chạy khô, cần `--apply` mới ghi.
 - Bị chặn thì bổ sung tư liệu và kịch bản. Đừng hạ ngưỡng. Quy trình đầy đủ nằm ở `CLAUDE.md` gốc repo.
 
 ## Review mạch kể Long
