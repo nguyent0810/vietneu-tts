@@ -32,11 +32,16 @@ Cảnh và clip
 - Số trên màn hình viết `≈`, không dùng `~` (`check_scene_durations` báo lỗi).
 - Callout bằng chứng: phần tử thứ hai hiện trong vòng 1,0 s sau phần tử đầu.
 - Cảnh dài từ 2,5 s trở lên, tính 4,4 từ/giây. Một ảnh dùng quá 6 lần là lỗi.
+- Sau khi có thời gian TTS thật (`timing.json`), cảnh dưới 2,5 s làm `gen_scenes.py` báo lỗi: số từ/giây thật có thể khác 4,4, nên cảnh vừa đủ lúc viết có thể ngắn đi. Cách sửa là gộp hoặc dời các mốc `sp` trong `gen_scenes.py` cho hai cảnh sát nhau thành một, hoặc kéo mốc sang cảnh kế; đừng nới lỏng ngưỡng. Chạy lại `--audit` sau khi sửa.
 - Clip HDR (`arib-std-b67`, `bt2020`) làm `html` lỗi: đổi sang bt709 bằng ffmpeg `zscale` + `tonemap`, hoặc thêm vào `ban.txt`.
+- Clip gần đen: `clip_sheet.py` (và `html`) báo "clip gần đen", `final` sẽ bị `blackdetect` bắt. Hai cách: thay clip (id vào `ban.txt`, chạy lại cả chuỗi 1-4), hoặc nếu cảnh tối là chủ ý (đêm, hầm, lò) và đã xem tay thì ghi `"dark_ok": ["<id>"]` trong `data/long/<t>/spec.json`. Chỉ ghi `dark_ok` cho clip đã nhìn, không ghi cả lố cho qua.
 - CK: không logo, biển hiệu, linh vật, tên công ty trong clip và ảnh (áo in logo, quầy chuỗi cửa hàng, cốc có thương hiệu). Tiền nước ngoài không logo thì dùng được (chuyện quan trọng hơn đạo cụ đúng chữ).
 
 Nguồn ảnh
 - API Commons trả 429: thử lại có lùi dần. File SVG nhỏ cần ảnh thu nhỏ dạng raster (đã sửa ở bản dựng stier, PR #748).
+
+Trước khi dựng từ xa
+- `plan.md` của Long mới phải có đủ 5 dòng (`dạng`, `khuôn`, `cụm cầu`, `lăng kính`, `bằng chứng cầu`) trước khi `build_long.py <t> render`; cổng này chạy cả trên máy dựng từ xa (C, Mint), nên thiếu dòng thì cả lượt đồng bộ và xếp hàng uổng. Chạy `python motion/long/plan_fields.py <t>` ở máy chính trước khi đẩy topic sang máy khác (mã thoát 1 nếu thiếu), rồi mới `sync_topic_to_node.py`. Các dòng viết dạng `- **dạng:** ...` cũng được; dòng thêm khác (ví dụ `nhãn: S` hay `B`) cổng bỏ qua.
 
 Đăng
 - `motion/long/publish_long.py` từ chối khi `output/ops/predictions.jsonl` chưa có dòng dự đoán của topic (mẫu: một dòng hiện có; khoá `topic`, `channel`, `made`, `check`, `pred.views_7d`). Upload xong thêm `video_id` vào dòng đó.
@@ -49,6 +54,18 @@ Short
 - Sửa spec xong thì `touch` `final.mp4` (luật mtime).
 - Short công khai hơn 24 h mà gần 0 view là chưa được phân phối: đừng lặp cùng đề tài trên một kênh trong vòng một tuần.
 - Bảng phong cách `data/style_sheets/` (tạo bằng `scripts/style_sheet.py`) cấp biến cho Shorts lab: `shorts_lab.py add --style-sheet`.
+
+## 2b. Hình và âm thanh của Long: ghi chú từ đợt nghiên cứu v5 (12/2026)
+
+Là điều để cân nhắc khi viết `director.md` và cảnh, không phải luật hay cổng; nguồn: `docs/research/viral-2026-12/dot2/de-xuat-v5.md`, và sổ tay `docs/pm/dao-dien-hinh-anh.md` (2.6, 7, 9.6). Đạo diễn quyết theo từng nội dung, không theo tỉ lệ.
+- Hỏi ở lượt đạo diễn: cảnh này là **vật làm việc** (cơ chế, bằng chứng, con số đang hiện ra) hay **không khí cộng chữ**? Với MIM/CK, một biểu đồ một ý, vẽ dần theo lời, giữ đủ lâu để đọc. Cảnh nào vẽ dần được: skill `motion-library`, mục "Vẽ cơ chế".
+- Cold open dựng từ **bằng chứng chính của đề** khi có (tài liệu gốc, bản đồ, biểu đồ đầu tiên), từ nguồn rõ bản quyền: Commons, OSM, PD, kho đã có; không CCTV, hãng thông tấn, ảnh vệ tinh có bản quyền, mặt tiền thương hiệu.
+- Một dòng **grade chung** của video ở đầu `director.md` (màu, hạt, tương phản) khi nguồn hình lệch nhau.
+- Nhãn nguồn nhỏ dưới biểu đồ và ảnh tư liệu: dùng `srcnote` / `credit`; ta có nguồn thật.
+- **Callback cảnh mở (CL, thử ở khoảng 50%):** dùng lại đúng ảnh hoặc clip của cold open (cùng khoá, không cần nguồn mới), lần này có một chi tiết mới người xem chưa thấy hoặc chưa hiểu; ghi ở ô Motif của chương giữa bài. Không có chi tiết mới thì đừng quay lại. Lời kể của đoạn ấy do người viết lời quyết (`viet-loi-long.md`); hình chỉ đi theo.
+- Âm thanh giữ như hiện nay (-14 LUFS, nhạc thấp hơn giọng khoảng 16 dB). Muốn so với video ngoài thì đo tay 150 giây đầu bằng `ffmpeg` (`ebur128`, `silencedetect`); đó là đồng hồ tham chiếu, không có ngưỡng đạt.
+- Ghi chú kiểm (chưa làm): trong kho, bản đồ, cột, đồng hồ đếm, sổ, trục thời gian, lưới ô và chấm người đã vẽ dần theo mốc `at`; mấy cảnh nến, thác tiền, lưới nhiệt chỉ bật khi theme `chart`. Chưa có dự án nào bật chúng trên MIM/CK; nếu cần, đó là việc `motion-scene-dev`.
+- Cảnh "vật thể chuyển động" (tờ giấy/cửa sổ trong không gian nhẹ, chữ nhấn đúng chữ nói) cho MIM, CL: hướng thử, chưa làm; thử trên một chương bằng `desk`/`zoom`/`escape` trước.
 
 ## 3. Mẫu brief cho agent "chuẩn bị Long đến hết cảnh"
 
@@ -82,3 +99,10 @@ Chi tiết và lệnh đồng bộ: `docs/ops/render-node.md` (cũng có `docs/o
 - Mint (Linux): dựng trọn Long CK qua `tools/ops/sync_topic_to_node.py <t>` rồi `html` / `render` / `final`, rồi `--pull`. Không có credentials. Cũng chạy ảnh/clip đêm.
 - Mac: lưu trữ và QA kỹ thuật (`qa_on_mac.py`), không dựng, không credentials.
 - Sau mỗi lần merge, cập nhật checkout trên mọi máy trước khi chạy lại (cổng nhánh đòi HEAD chứa `origin/main`).
+
+## 6. Shorts cắt từ Long
+
+Ghi chú ngắn, vì Short cắt từ Long đi qua spec Short trong khi Long đi qua skill này. Skill `shorts-studio` là nơi nói về cách dựng Short; ở đây chỉ nhắc hai điều hay sót khi viết spec:
+- `description` và `sources` của spec Short là chữ công khai: không để đường dẫn repo (`data/long/...`, `output/...`) và không chữ `factcheck` (tên file nội bộ). `enqueue` chép `sources` nguyên văn nên một dòng nội bộ sẽ lên kênh. Quét tay trước khi xếp hàng, giống bước quét mô tả Long ở mục 4.
+- Mô tả Short CK phải có dòng "Nội dung giáo dục, không phải tư vấn đầu tư." (nhãn miễn trừ của kênh; `motion/stier/enqueue_ck.py` có hằng `DISCLAIMER`). Thiếu thì thêm vào `description` của spec trước khi `enqueue`.
+
