@@ -22,6 +22,7 @@ Không giải captcha, không đổi mô hình khi hết hạn mức, không th�
 """
 import base64
 import glob
+import hashlib
 import json
 import os
 import re
@@ -422,6 +423,25 @@ def main_image(ctx):
 
 
 # ---------------- video ----------------
+def file_md5(path):
+    h = hashlib.md5()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def duplicate_of(path, clipdir, own_name=""):
+    """Tên clip đã lưu trong clipdir có nội dung giống hệt `path` (md5), hoặc None.
+    Bỏ qua chính own_name (được ghi đè). Bắt trường hợp Flow tạo hỏng nên ô mới nhất vẫn là clip cũ."""
+    h = file_md5(path)
+    for q in sorted(glob.glob(os.path.join(clipdir, "*.mp4"))):
+        name = os.path.splitext(os.path.basename(q))[0]
+        if name != own_name and file_md5(q) == h:
+            return name
+    return None
+
+
 SETTINGS_PANEL = "flow-prompt-box-settings"
 
 
@@ -524,6 +544,10 @@ def one_clip(ctx, name, prompt):
         f = None
     if not f:
         stop(ctx, "video download missing after 60 s for " + name)
+    dup = duplicate_of(f, cfg["clipdir"], name)
+    if dup:
+        os.remove(f)
+        stop(ctx, "%s downloaded the same video as %s (generation probably failed, newest tile is old)" % (name, dup))
     shutil.move(f, dst)
     m.click_text("Done")
     time.sleep(2)
