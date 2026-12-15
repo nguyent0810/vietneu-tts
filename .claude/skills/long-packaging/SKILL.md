@@ -39,6 +39,7 @@ Mọi công cụ hỗ trợ nằm trong `tools/long_packaging/`.
    - Đọc hiểu trong 1–2 giây trên màn hình điện thoại ở kích thước thu nhỏ (168 px).
    - Nền AI không chữ (mặt cận, chừa khoảng trống) + chữ tự đặt bằng `tools/long/thumb_cb.py`.
 4. **Luật lời theo kênh:** [FS](../../../docs/script/profiles/fs.md), [BUD](../../../docs/script/profiles/bud.md). Không viết lại một bộ luật nguồn/hứa tiền trong skill đóng gói.
+5. **Gói cảm hứng đóng gói (ví dụ, không phải luật):** [cam_hung.md](../../../docs/prompts/dong_goi/cam_hung.md) — ba hướng thumbnail cho FS/BUD/VSD, cặp tiêu đề trước/sau của kênh mình, 150 ký tự đầu mô tả; khi nhờ agent đặt tiêu đề/tả thumbnail, dán khối sau `---` ngay sau đoạn vai trò.
 
 ---
 
