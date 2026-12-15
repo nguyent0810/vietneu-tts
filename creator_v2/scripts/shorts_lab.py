@@ -12,6 +12,8 @@
         # (thiếu thì lấy spec["lab"]); bỏ qua Short đã có trong sổ hoặc chưa upload (chưa có video_id)
     python scripts/shorts_lab.py check [--now ISO] [--threshold 1000]   # CHỈ ĐỌC YouTube (videos.list statistics)
     python scripts/shorts_lab.py report [--days 7]                      # in + ghi output/ops/shorts_lab_report.md
+    python scripts/shorts_lab.py hide [--verdict fail] [--channel X] [--video ID ...] [--apply]
+        # ẩn (private) các Short verdict fail KHÔNG có style_sheet (khuôn cũ); mặc định chạy khô, --apply mới ghi
 
 Sổ: output/ops/shorts_lab.jsonl (mỗi dòng một Short; output/ nằm trong gitignore).
 `check` dùng factory.analytics.HttpAnalytics (client đã xác thực của repo). Mỗi Short đủ 24 h
@@ -233,6 +235,56 @@ def make_report(rows: list[dict], days: int, now: datetime) -> str:
     return "\n".join(out) + "\n"
 
 
+def select_hide(rows: list[dict], verdict: str = "fail", channel: str | None = None,
+                video_ids: list[str] | None = None) -> list[dict]:
+    """Dòng sổ cần ẩn: verdict khớp (mặc định fail), không style_sheet (khuôn cũ), chưa hidden. Không gọi API."""
+    want = set(video_ids or [])
+    return [r for r in rows
+            if r.get("verdict") == verdict and not r.get("style_sheet") and r.get("status") != "hidden"
+            and (not channel or r["channel"] == channel) and (not want or r["video_id"] in want)]
+
+
+def run_hide(rows: list[dict], todo: list[dict], now: datetime, apply: bool = False,
+             channel_for=None, save_fn=None, out=print) -> dict:
+    """Ẩn từng kênh một; dừng khi hết quota. Dòng đã private chỉ ghi sổ, không gọi ghi lên YouTube."""
+    from factory.publish import QuotaExceeded, PublishError
+    res = {"hidden": 0, "already_private": 0, "missing": 0, "quota_stop": False, "errors": 0}
+    if not apply:
+        for r in todo:
+            out(f"sẽ ẩn {r['video_id']} ({r['channel']}) {(r.get('title') or '')[:50]}")
+        return res
+    for ch in CHANNELS:
+        mine = [r for r in todo if r["channel"] == ch]
+        if not mine:
+            continue
+        chan = channel_for(ch)
+        for r in mine:
+            try:
+                cur = chan.api.get_video(r["video_id"], "status")
+                if cur is None:
+                    out(f"bỏ qua {r['video_id']}: không thấy video trên kênh")
+                    res["missing"] += 1
+                    continue
+                if cur["status"].get("privacyStatus") == "private":
+                    res["already_private"] += 1
+                else:
+                    chan.hide(r["video_id"])
+                    res["hidden"] += 1
+            except QuotaExceeded as exc:
+                out(f"DỪNG: hết quota ở kênh {ch} ({str(exc)[:80]})")
+                res["quota_stop"] = True
+                return res
+            except PublishError as exc:
+                out(f"lỗi {r['video_id']}: {str(exc)[:120]}")
+                res["errors"] += 1
+                continue
+            r.update(status="hidden", hidden_at=iso(now))
+            out(f"đã ẩn {r['video_id']} ({ch})")
+            if save_fn:
+                save_fn(rows)
+    return res
+
+
 MIN_ARM_N = 5
 
 
@@ -277,6 +329,11 @@ def main(argv=None) -> int:
     c = sub.add_parser("check")
     c.add_argument("--now")
     c.add_argument("--threshold", type=int, default=DEFAULT_THRESHOLD)
+    h = sub.add_parser("hide")
+    h.add_argument("--verdict", default="fail", choices=("fail",), help="chỉ fail; pass không bao giờ bị đụng")
+    h.add_argument("--channel", choices=CHANNELS)
+    h.add_argument("--video", action="append", default=[], help="video_id cụ thể (lặp được)")
+    h.add_argument("--apply", action="store_true", help="ghi thật; mặc định chạy khô")
     r = sub.add_parser("report")
     r.add_argument("--days", type=int, default=7)
     r.add_argument("--now")
@@ -315,6 +372,17 @@ def main(argv=None) -> int:
                       exp=ns.exp, arm=ns.arm)
         save(rows)
         print(f"đã thêm {row['video_id']} ({row['channel']}), pending")
+    elif ns.cmd == "hide":
+        todo = select_hide(rows, ns.verdict, ns.channel, ns.video)
+        now = datetime.now(timezone.utc)
+        if ns.apply and todo:
+            from factory import store
+            from factory.channel import Channel
+            with store.connect() as conn:   # cùng đường auth với unschedule.py: Channel.open
+                res = run_hide(rows, todo, now, True, lambda c: Channel.open(c, conn), save)
+        else:
+            res = run_hide(rows, todo, now, False)
+        print(f"{len(todo)} Short khuôn cũ verdict {ns.verdict} " + ("" if ns.apply else "(CHẠY KHÔ, thêm --apply để ẩn thật) ") + str(res))
     elif ns.cmd == "check":
         now = parse_ts(ns.now) if ns.now else datetime.now(timezone.utc)
         n = run_check(rows, now, ns.threshold)
