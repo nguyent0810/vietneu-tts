@@ -36,7 +36,6 @@ runpy.run_path(f, run_name="__main__")
 SCRIPTS = [
     "motion/stier/script_lint.py",
     "motion/stier/bang_tra_look.py",
-    "motion/stier/bud_variety.py",
     "motion/stier/build.py",
     "motion/long/commons_find.py",
     "motion/long/dryplan.py",

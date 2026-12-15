@@ -19,16 +19,9 @@ def test_preflight_rejects_unknown_and_accepts_registered_scenes():
     assert any("loại cảnh lạ" in e for e in B.spec_preflight_errors("x", spec("clip")))
     for scene_type in ("kinetic", "chart", "cards3d"):
         assert not B.spec_preflight_errors("x", spec(scene_type))
-    assert not B.spec_preflight_errors("x", spec("hf_wheel", "bud"))
-    assert any("loại cảnh lạ" in e for e in B.spec_preflight_errors("x", spec("hf_wheel")))
-    assert any("loại cảnh lạ" in e for e in B.spec_preflight_errors("x", spec("hf_missing", "bud")))
+    assert any("loại cảnh lạ" in e for e in B.spec_preflight_errors("x", spec("hf_wheel")))   # thiết bị hfs (BUD) đã gỡ, #832
+    assert any("loại cảnh lạ" in e for e in B.spec_preflight_errors("x", spec("hf_wheel", "bud")))   # spec BUD cũ chạy lại cũng bị chặn
     assert any("loại cảnh lạ" in e for e in B.spec_preflight_errors("x", spec(None)))
-
-
-def test_hfs_loading_uses_registered_device_file():
-    tags = B.hfs_tags({"theme": "bud"}, [{"type": "hf_count_ring"}])
-    assert 'hfs/bridge.js' in tags and 'hfs/number.js' in tags
-    assert B.hfs_tags({"theme": "ck"}, [{"type": "kinetic"}]) == ""
 
 
 def test_registry_executes_actual_js_and_ignores_comments(tmp_path, monkeypatch):
@@ -53,15 +46,7 @@ def test_missing_registry_hook_fails_closed(tmp_path, monkeypatch):
         B.spec_preflight_errors("x", spec("kinetic"))
 
 
-def test_unsupported_hfs_devices_remain_rejected():
-    for name in ("hf_bars", "hf_ledger", "hf_source_card"):
-        assert any("loại cảnh lạ" in e for e in B.spec_preflight_errors("x", spec(name, "bud")))
-
-
-def test_invalid_device_definition_fails_closed(tmp_path, monkeypatch):
-    shutil.copytree(B.HF / "assets" / "engine", tmp_path / "assets" / "engine")
-    monkeypatch.setattr(B, "HF", tmp_path)
-    (tmp_path / "assets" / "engine" / "hfs" / "cycle.js").write_text(
-        'HFS.device("wheel", {build: null});', encoding="utf-8")
-    with pytest.raises(RuntimeError, match="registry"):
-        B.spec_preflight_errors("x", spec("hf_wheel", "bud"))
+def test_theme_bud_removed_from_stier():
+    import themes
+    with pytest.raises(SystemExit, match="theme lạ"):
+        themes.theme({"theme": "bud"})   # BUD đã sang shortbuild/bud_v2, #832
