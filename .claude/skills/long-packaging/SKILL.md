@@ -88,3 +88,19 @@ flowchart TD
 - **`tools/long_packaging/ab_ledger.py`**: Quản lý sổ ghi chép thử nghiệm A/B (`output/cl_staging/long/packaging_ab.jsonl`).
 - **`tools/long_packaging/apply_meta.py`**: Áp tiêu đề mới, thay 2 câu đầu mô tả và gộp tag cho video đã hẹn giờ. Mặc định dry-run, ghi backup trước khi áp.
 - **`tools/long_packaging/reschedule.py`**: Dời lịch phát sóng theo kế hoạch định trước, giải phóng chuỗi ô bị chiếm và phá vòng lặp. Mặc định dry-run, ghi sổ khôi phục.
+
+---
+
+## 5. Long của CL / MIM / CK (creator_v2): ba góc thumbnail trong Test & Compare (thí nghiệm 4, v5)
+
+Phần này là hiểu biết để dùng, không thêm cổng. `motion/long/thumb.py` giữ nguyên lint (cảnh báo > 7 từ, lỗi > 10 từ, chữ < 44 px ở khung 1280, ảnh phẳng).
+
+- **Ba biến thể = ba góc, không phải ba lần đổi chữ.** Test & Compare cũ của ta (ví dụ Bao Thanh Thiên) cùng một bố cục; kết quả đọc ra khó kể vì không biết đổi cái gì. Thí nghiệm 4 cho mỗi video ba góc khác hẳn: (i) số nghịch lý, (ii) lợi ích / câu hỏi người xem tự hỏi, (iii) trước / sau. Mẫu ví dụ: `creator_v2/motion/long/thumbs/_angle_a_number.html`, `_angle_b_benefit.html`, `_angle_c_beforeafter.html` (dấu gạch dưới đầu tên = mẫu, không thuộc chủ đề nào, `thumb.py <topic>` không dựng chúng). Copy sang `<topic>_t1.html`, `_t2`, `_t3` rồi đổi vật và số theo đề.
+- **Mỗi thumbnail là một cảnh có đạo diễn:** tối đa 5 từ chữ lớn, MỘT vật trung tâm chiếm khoảng 40-60% khung, một khối màu sáng, bỏ nhãn mono nhỏ. Vật tự vẽ (điện thoại hiện hai giá, cái cân, ví), không logo hãng. Không linh vật / nhân vật hoạt hình (chủ kênh đã bỏ).
+- **CL:** vẫn khuôn tên `TÊN + Ngoài Đời Thật` cho video mới; thumbnail Long CL là mặt lớn, tối đa 4 từ. Góc (iii) của CL nên là "trước / sau" của số phận nhân vật, không ép vật vẽ.
+- **Soi ở cỡ feed trước khi đăng:** `python motion/long/thumb_sheet.py <topic> [--vs <thư mục jpg thumbnail top trong ngách>] [--out file.jpg]` xếp `t1..t3` (đúng ảnh `tN_tiny.jpg` 168 px của `thumb.py`) cạnh 6-10 thumbnail top. Chỉ để người nhìn: nếu ba góc không phân biệt nổi ở cỡ này thì làm lại góc, không đăng. Thư mục thumbnail tham chiếu Lead giữ ngoài git.
+- **Ghi sổ:** `python scripts/ab_log.py add --video ID --channel CL --topic "..." --mode thumb --start <ngày> --variant "t1 góc A: ..." --variant "t2 góc B: ..." --variant "t3 góc C: ..."`, rồi `record` khi đến hạn (<= 14 ngày). Ngưỡng: người thắng hoặc chênh CTR >= 0,3 điểm; "chưa kết luận" là kết quả chấp nhận được. Với n = 1 video mỗi kênh chỉ là chiều hướng.
+- **Chưa thử thumbnail trên video cũ** cho đến khi thí nghiệm 4 đóng; sau đó Lead mới đề xuất từng cái một, báo chủ kênh.
+- **Tiêu đề và thumbnail là hai nửa của một câu hỏi** (giả thuyết, chưa có đối chứng): thumbnail nêu vật / con số, tiêu đề đặt câu hỏi; không lặp nguyên chữ nhau. Từ khoá chủ đề nằm ở nửa đầu tiêu đề.
+- **Dòng đầu mô tả và mốc chương** mang một hai cụm người Việt thật sự gõ để tìm (giả thuyết). Vẫn quét mô tả tìm ghi chú nội bộ trước khi đăng (`meta_lint.py`, `CẦN KIỂM`, `<>`).
+
