@@ -182,6 +182,16 @@ Builder của ba kênh này là `creator_v2/motion/stier/build.py`, không phả
 - **Đợt đầu theo luật này**: dựng 1 Short mẫu mỗi kênh cho chủ kênh duyệt rồi mới làm cả loạt.
 - **Đo**: so CTR và % xem tiếp ở giây 3 với baseline 28 ngày tháng 11 của kênh; nhật ký đổi tiêu đề ở `creator_v2/output/retitle/applied.jsonl`.
 
+## Short MIM / CK / CL: know-how v5 (15/12/2026, #763)
+Đây là kinh nghiệm để tham khảo khi làm lô lab, không phải luật mới và không có cổng mới. Các cảnh báo `short_retention()` ở mục trên (câu 1 ≤ 9 từ, câu hỏi trước giây 3, tiêu đề ≤ 60 ký tự) vẫn như cũ và đi cùng nhau với mọi điều dưới đây.
+- **Đo trước khi sửa.** `python scripts/stier_opening_measure.py "*-lab-2026121*"` (từ `creator_v2/`) đọc `output/stier/<slug>/{final.mp4,timing.json}` và ghi `output/ops/stier_opening/` (csv, json, md): giây vào lời, quãng lặng > 0,3 s trong 3 s đầu, chữ/giây trong 3 s đầu, theo từng Short và theo lô. Đo trên tiếng đã trộn nên nhạc to che lặng; nếu hầu hết đã vào lời ở giây 0 thì giả thuyết "đầu bài chậm" bỏ, còn không thì chỉ sửa đúng biến đó trước. Anh em của `tools/ops/short_opening_measure.py` (FS/BUD/VSD), không thay nó.
+- **Vật quen ngay khung đầu.** Chọn đề có một thứ người xem nhận ra tức thì (tô phở, điện thoại, tờ tiền). Hỏi mình: người lướt qua có thấy vật đó cùng lúc nghe chữ đầu tiên không? Khai tuỳ chọn `frame0_object` (chữ tự do, không kiểm) trong JSON lô.
+- **Hình dáng leo thang.** Hai kiểu thử: giải pháp → lỗi → giải pháp tệ hơn → phi lý; hoặc giấu chủ thể đến khoảng ba chục phần trăm bài. Chỗ rẽ gắt nằm khá muộn (khoảng 65–85% bài), vài câu lại có điều mới, đầu bài ít số, câu cuối ngắn. Cách giao việc cho người viết: [mẫu brief](../../../creator_v2/docs/pm/briefs/short-leo-thang-brief.md), kể chuyện chứ không đưa danh sách luật, không giới hạn chữ.
+- **Điều chưa chắc đặt ngoài lời.** Nhãn giả định, số làm tròn nằm ở mô tả và chữ nhỏ trên hình; lời đọc nói dứt khoát. Gọi người nghe là "bạn" từ câu hai khi hợp mạch; vẫn không dựng nhân vật hư cấu.
+- **Giọng đầu bài.** Khung 0 có chuyển động hoặc chữ rất lớn đúng lúc từ đầu tiên được đọc; không để đầu bài lặng. Ngân sách clip Flow hotshot dùng như cũ (`docs/ops/flow.md`).
+- **Tiêu đề (giả thuyết chưa thử).** Một mệnh đề, từ khoá đứng đầu, ít dấu hai chấm, không nhồi hashtag. Chưa nằm trong đợt thí nghiệm đầu; chỉ ghi lại để lô sau tự thử.
+- **Đọc kết quả theo lô.** Trung vị 24 giờ và tỉ lệ vượt 1.000 lượt theo lô từ 5 Short trở lên; không kết luận từng Short.
+
 ## Khoá nội dung Short đã duyệt + cổng đăng + sổ hero (PR8, 29/11/2026)
 Sự cố bud001c: builder ngoài git sửa 8 ảnh nền nhưng SINH LẠI kịch bản/tiêu đề cả 62 bài, chỉ render 8 → 54 video lệch packaging.
 Luật cho thợ (BUD ai_cards/statue_cards và mọi Short có plan đã duyệt):
