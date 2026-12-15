@@ -238,7 +238,7 @@ def resolve_waitlog(waitlog, logdir=None) -> str:
     nên tên trần từng làm job sau chờ mãi (05/12)."""
     w = Path(str(waitlog))
     if w.is_absolute() or len(w.parts) > 1:
-        return str(w)
+        return str(waitlog)   # giữ nguyên chuỗi gốc (Path() đổi / thành \ trên Windows)
     if not w.name.endswith(".log"):
         w = Path(f"job_{w.name}.log")
     return str(Path(logdir or logdir_default()) / w.name)

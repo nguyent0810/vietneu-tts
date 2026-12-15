@@ -236,10 +236,12 @@ def is_generated(file: str) -> bool:
     return Path(file).name.startswith(GEN_PREFIX)
 
 
-def gen_track(mood: str, seed: str, seconds: float = GEN_SECONDS) -> str:
+def gen_track(mood: str, seed: str, seconds: float | None = None) -> str:
     """Sinh (nếu chưa có) và trả tên file nhạc tự tạo trong LIB. mood: mood gen hoặc mood chương (tense, mystery...).
     Có thư viện mẫu -> phối khí nhạc cụ thật (tên file mang băm 'orch'); không có -> engine tổng hợp cũ (tên file như bản đầu)."""
     from bgm import gen
+    if seconds is None:
+        seconds = GEN_SECONDS      # đọc lúc gọi (không buộc lúc import) để test đổi được
     gm = mood if mood in gen.MOODS else GEN_MOOD.get(mood, "investigative")
     eng = gen.engine_for()
     if eng == "synth" and gm == "epic_reveal":
