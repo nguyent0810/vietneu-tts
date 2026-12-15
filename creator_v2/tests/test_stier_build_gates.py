@@ -16,12 +16,11 @@ from .test_stier_render_gates import MOVE, TPL, _fake_hf, needs_render  # noqa: 
 
 
 class Harness:
-    """build() thật trên spec thật (bản sao trong thư mục tạm); TTS, sfx, clip, ảnh, render, mux, sổ đa dạng đều là stub."""
+    """build() thật trên spec thật (bản sao trong thư mục tạm); TTS, sfx, clip, ảnh, render, mux, đều là stub."""
 
     def __init__(self, tmp_path, monkeypatch, slug):
         import themes
         import looks
-        import bud_variety
         import clips
         from PIL import Image
         self.calls, self.slug = [], slug
@@ -35,7 +34,7 @@ class Harness:
         shutil.copy(B.HF / "hyperframes.json", hf / "hyperframes.json")
         music = tmp_path / "music"
         music.mkdir()
-        for th in ("mim", "ck", "bud", "case"):
+        for th in ("mim", "ck", "case"):
             for f in themes.tracks(themes.theme({"theme": th})):
                 (music / f).write_bytes(b"")
         mp = monkeypatch
@@ -47,10 +46,6 @@ class Harness:
         mp.setattr(themes, "pick_track", lambda slug, pool, ledger=None: sorted(pool)[0])
         mp.setattr(themes, "track_offset", lambda *a, **k: 0)
         mp.setattr(looks, "LEDGER", tmp_path / "looks.json")
-        mp.setattr(bud_variety, "LEDGER", tmp_path / "bud_variety.json")
-        mp.setattr(bud_variety, "apply", lambda slug, spec: spec)
-        import script_lint   # so với kịch bản cũ trong kho: không thuộc phạm vi test này
-        mp.setattr(script_lint, "lint", lambda *a, **k: ([], []))
 
         def speak(lines, wav, tj, **kw):
             ls, dur = B.estimated_word_lines(lines)
@@ -94,9 +89,8 @@ class Harness:
         return [c for c in self.calls if c.startswith("check")]
 
 
-CK_SPEC, BUD_V2_SPEC = "ck-uoc-luong-lai-tra-gop", "bud-bd-20-11-thay-tro-v3"
+CK_SPEC = "ck-uoc-luong-lai-tra-gop"
 need_ck = pytest.mark.skipif(not (B.SPECS / f"{CK_SPEC}.json").exists(), reason="thiếu spec mẫu")
-need_bud = pytest.mark.skipif(not (B.SPECS / f"{BUD_V2_SPEC}.json").exists(), reason="thiếu spec bud v2 mẫu")
 
 
 @need_ck
@@ -128,24 +122,10 @@ def test_build_freeze_deletes_silent_and_never_muxes(tmp_path, monkeypatch):
 
 
 @need_ck
-def test_build_no_render_skips_check_and_render_for_non_bud(tmp_path, monkeypatch):
+def test_build_no_render_skips_check_and_render(tmp_path, monkeypatch):
     h = Harness(tmp_path, monkeypatch, CK_SPEC)
     B.build(CK_SPEC, render=False)
     assert not any(c.startswith("check") or c in ("render", "mux") for c in h.calls)
-
-
-@need_bud
-def test_build_bud_v2_checks_exactly_once_with_full_check(tmp_path, monkeypatch):
-    h = Harness(tmp_path, monkeypatch, BUD_V2_SPEC)
-    B.build(BUD_V2_SPEC, render=True)
-    assert h.checks() == ["check(runtime_only=False)"]
-
-
-@need_bud
-def test_build_bud_v2_no_render_still_runs_full_check_once(tmp_path, monkeypatch):
-    h = Harness(tmp_path, monkeypatch, BUD_V2_SPEC)
-    B.build(BUD_V2_SPEC, render=False)
-    assert h.checks() == ["check(runtime_only=False)"]    # hành vi cũ của bud v2 giữ nguyên
 
 
 def test_pop_slot_forms_and_errors():
@@ -163,7 +143,7 @@ def test_registry_cached_and_missing_node_is_runtimeerror(monkeypatch):
     real = subprocess.run
     monkeypatch.setattr(B.subprocess, "run", lambda *a, **k: (calls.append(1), real(*a, **k))[1])
     first = B.engine_registry()
-    assert B.engine_registry() == first and B.hfs_devices() and len(calls) == 1
+    assert B.engine_registry() == first and first and len(calls) == 1
     B._REGISTRY_CACHE.clear()
 
     def no_node(*a, **k):

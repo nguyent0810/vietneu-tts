@@ -112,22 +112,16 @@ def _has_say(tok: str, say: dict | None) -> bool:
     return core in exact or core.lower() in low
 
 
-# HFS support policy: only devices with S-tier mode/frame handling are enabled.
-HFS_SUPPORTED = frozenset({"wheel", "cycle_draw", "myth_strike", "split", "time_spine",
-                           "calendar", "count_ring", "unit_grid", "list_build", "stamp"})
-
-
 _REGISTRY_CACHE: dict = {}
 
 
-def engine_registry() -> tuple[set[str], dict[str, str]]:
+def engine_registry() -> set[str]:
     """Ask the actual JavaScript registrations; failure to inspect blocks preflight.
     Cache trong một tiến trình, khoá theo (đường dẫn, mtime, kích thước) của mọi .js engine -> sửa engine giữa chừng vẫn đọc lại."""
     engine = HF / "assets" / "engine"
     key = (str(engine), tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in sorted(engine.rglob("*.js"))))
     if key in _REGISTRY_CACHE:
-        types, devices = _REGISTRY_CACHE[key]
-        return set(types), dict(devices)
+        return set(_REGISTRY_CACHE[key])
     try:
         result = subprocess.run(["node", str(HERE / "scene_registry.cjs"), str(engine)],
                                 capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -137,18 +131,13 @@ def engine_registry() -> tuple[set[str], dict[str, str]]:
         raise RuntimeError(f"không đọc được registry engine: {result.stderr[-1000:]}")
     try:
         registry = json.loads(result.stdout)
-        types, devices = set(registry["scenes"]), registry["devices"]
-        if not types or not HFS_SUPPORTED <= devices.keys():
-            raise ValueError("registry thiếu loại cảnh hoặc thiết bị hỗ trợ")
-        picked = {name: devices[name] for name in HFS_SUPPORTED}
+        types = set(registry["scenes"])
+        if not types:
+            raise ValueError("registry thiếu loại cảnh")
     except (ValueError, TypeError, KeyError) as exc:
         raise RuntimeError(f"registry engine không hợp lệ: {exc}") from exc
-    _REGISTRY_CACHE[key] = (frozenset(types), dict(picked))
-    return set(types), picked
-
-
-def hfs_devices() -> dict[str, str]:
-    return engine_registry()[1]
+    _REGISTRY_CACHE[key] = frozenset(types)
+    return set(types)
 
 
 
@@ -522,7 +511,7 @@ def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
     """Các cổng tĩnh phải qua trước khi gọi TTS/render.
 
     Hàm này dùng chung cho `build()` và `--preflight`; không tự đặt lại ngưỡng
-    của build, mix hay BUD.
+    của build hay mix.
     """
     ear_errors, ear_warnings = ear_issues(spec)
     for warning in hypo_preflight_warnings(spec) + scene_schema_warnings(spec) + ear_warnings:
@@ -539,20 +528,17 @@ def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
     out_clips += cut_errors(spec)
     lines_txt = spec["lines"]
     nw = sum(len(line.split()) for line in lines_txt)
-    contem = spec.get("profile") == "chiem-nghiem"
     bangtra = spec.get("profile") == "bang-tra"
     out = scene_schema_errors(spec) + ear_errors + out_clips
     if not scene_schema_errors(spec):
         out += crash_class_errors(spec)
-    allowed, devices = engine_registry()
-    if spec.get("theme") == "bud":
-        allowed |= {"hf_" + name for name in devices}
+    allowed = engine_registry()
     for i, scene in enumerate(spec.get("scenes", [])):
         scene_type = scene.get("type")
         if not isinstance(scene_type, str) or scene_type not in allowed:
             out.append(f"cảnh {i}: loại cảnh lạ {scene_type!r}")
-    if not (20 if bangtra else 55) <= nw <= (400 if contem else 135):
-        out.append(f"{nw} từ — ngoài {20 if bangtra else 55}-{400 if contem else 135}")
+    if not (20 if bangtra else 55) <= nw <= 135:
+        out.append(f"{nw} từ — ngoài {20 if bangtra else 55}-135")
     if spec.get("rules") == 2 and lines_txt[-1].rstrip().endswith("?"):
         out.append(f"Short rules-2 không kết bằng câu hỏi: {lines_txt[-1]!r}")
     if spec.get("theme") in ("mim", "ck", "gridcard"):
@@ -869,10 +855,7 @@ MODE = {"kinetic": "T", "slam": "T", "question": "T", "quote": "T",
         "photo": "M", "doc": "M", "hero": "M", "evidence": "M", "mug": "M", "split": "M", "file": "M", "crowd": "M",
         "escape": "M", "glass": "M", "zoom": "M",   # #733
         "chart": "D", "counter": "D", "ledger": "D", "timeline": "D", "calendar": "D", "clock": "D", "date": "D", "table": "D",
-        "map": "G", "board": "G", "cards3d": "G", "source": "G", "ucard": "G",
-        # BUD v2.1: thiết bị Shorts Studio (tiền tố hf_ để không đụng split/calendar của MIM/CK)
-        "hf_wheel": "G", "hf_cycle_draw": "G", "hf_myth_strike": "G", "hf_split": "G", "hf_list_build": "D",
-        "hf_time_spine": "D", "hf_calendar": "D", "hf_count_ring": "D", "hf_unit_grid": "D", "hf_stamp": "T"}
+        "map": "G", "board": "G", "cards3d": "G", "source": "G", "ucard": "G"}
 
 
 def scene_mode(r: dict) -> str:
@@ -913,71 +896,11 @@ def mix_lint(sc: list[dict]) -> list[str]:
     return out
 
 
-# ---- BUD v2 (Shorts Studio port, 14/10/2026): luật bố cục/hướng chuyển động (studio.py variety) -- chỉ theme bud ----
-# framing = cách chiếm khung; axis = hướng chuyển động chính khi vào. Hai cảnh liền nhau không cùng framing, không cùng axis;
-# >= 3 framing khác nhau mỗi video. Spec "v2": true -> lỗi chặn; Short bud cũ -> chỉ cảnh báo.
-BUD_FRAME = {"kinetic": ("full-media", "Y"), "slam": ("center-hero", "Z"), "quote": ("card", "in-glyph"),
-             "source": ("card-on-field", "X"), "board": ("card", "draw"), "cards3d": ("stack-3d", "3D"),
-             "counter": ("center-hero", "count"), "question": ("center-hero", "Y"),
-             # meta từ devices/*.js (Shorts Studio engine 1.0)
-             "hf_wheel": ("center-hero", "3D"), "hf_cycle_draw": ("center-hero", "draw"), "hf_myth_strike": ("center-hero", "X"),
-             "hf_split": ("stacked-split", "mask"), "hf_time_spine": ("world-camera", "draw"), "hf_calendar": ("card-on-field", "3D"),
-             "hf_count_ring": ("center-hero", "count"), "hf_unit_grid": ("grid", "Z"), "hf_list_build": ("grid", "X"), "hf_stamp": ("edge-band", "X")}
-BUD_CIRCLE = {"hf_wheel", "hf_cycle_draw", "hf_count_ring"}   # tối đa 1 cơ chế tròn / video
-
-
-
-def hfs_tags(spec: dict, sc: list[dict]) -> str:
-    """Nạp bridge + file thiết bị chỉ khi bud có cảnh hf_* (MIM/CK không đổi một byte)."""
-    if spec.get("theme") != "bud":
-        return ""
-    devices = hfs_devices()
-    files = sorted({devices[r["type"][3:]] for r in sc if r["type"].startswith("hf_")})
-    if not files:
-        return ""
-    return "".join(f'<script src="assets/engine/hfs/{f}.js"></script>\n' for f in ["bridge"] + files)
-
-
-def _is_anchor(v, n):
-    return (isinstance(v, list) and 2 <= len(v) <= 4 and isinstance(v[0], int) and not isinstance(v[0], bool)
-            and 0 <= v[0] < n and isinstance(v[1], str))
-
-
-def resolve_hf(node, A, n):
-    """Thiết bị hf_*: mọi [câu, "từ"(, lần, lệch)] ở bất kỳ độ sâu -> giây (mốc từ đo từ giọng)."""
-    if isinstance(node, dict):
-        return {k: (A(v) if _is_anchor(v, n) else resolve_hf(v, A, n)) for k, v in node.items()}
-    if isinstance(node, list):
-        return [A(v) if _is_anchor(v, n) else resolve_hf(v, A, n) for v in node]
-    return node
-
-
-def bud_layout_lint(sc: list[dict]) -> list[str]:
-    fr = [BUD_FRAME.get(r["type"], (r["type"], r["type"])) for r in sc if not r.get("loop")]
-    fr = [("text-hero", "Y") if r["type"] == "kinetic" and not (r.get("clip") or r.get("vid")) else f
-          for r, f in zip([r for r in sc if not r.get("loop")], fr)]
-    out = []
-    for i in range(1, len(fr)):
-        if fr[i][0] == fr[i - 1][0]:
-            out.append(f"cảnh {i - 1}-{i} cùng bố cục {fr[i][0]}")
-        if fr[i][1] == fr[i - 1][1]:
-            out.append(f"cảnh {i - 1}-{i} cùng hướng chuyển động {fr[i][1]}")
-    if sum(r["type"] in BUD_CIRCLE for r in sc) > 1:
-        out.append("quá 1 cơ chế tròn (wheel/cycle_draw/count_ring)")
-    if len({f[0] for f in fr}) < 3:
-        out.append(f"chỉ {len({f[0] for f in fr})} kiểu bố cục (< 3)")
-    return out
-
-
 def plan(spec: dict, lines: list[dict], dur: float) -> list[dict]:
     A = Anchors(lines)
     sc = []
     for i, s in enumerate(spec["scenes"]):
         r = resolve({k: v for k, v in s.items() if k != "at"}, A)
-        if s["type"].startswith("hf_"):
-            if spec.get("theme") != "bud" or s["type"][3:] not in hfs_devices():
-                raise SystemExit(f"cảnh {s['type']}: chỉ dùng cho theme bud, thiết bị: {sorted(hfs_devices())}")
-            r = resolve_hf(r, A, len(lines))
         r["t0"] = 0.0 if i == 0 else A(s["at"])
         sc.append(r)
     for i, r in enumerate(sc):
@@ -1003,7 +926,7 @@ def plan(spec: dict, lines: list[dict], dur: float) -> list[dict]:
         if ty == "calendar":
             r.setdefault("at", t0 + 0.45)
             r.setdefault("step", round(min(0.1, 1.2 / r["n"]), 3))
-        if ty == "quote" and r.get("mode") == "karaoke":   # BUD v2: karaoke theo mốc từng chữ đo từ giọng (studio quote)
+        if ty == "quote" and r.get("mode") == "karaoke":   # karaoke theo mốc từng chữ đo từ giọng (studio quote)
             ln = lines[r["line"]]
             r.setdefault("text", ln["text"])
             if r["text"] != ln["text"]:
@@ -1037,7 +960,7 @@ def plan(spec: dict, lines: list[dict], dur: float) -> list[dict]:
     # Khung 0 PHẢI có chữ (12/10/2026, quy tắc Short 1): dòng mở (at < 0,3 s) của cảnh kinetic đầu, kênh MIM/CK, chưa ghi
     # fx -> "hold" (hiện sẵn từ khung 0). Trước đây nó nhận rise/outline/scramble: khung 0 trống, và scramble đặt mốc ÂM
     # (at - 0,35) làm cảnh mở đè lên cảnh sau (ck-nha-dat-kho-ban). Spec "hold_open": false -> giữ cách cũ.
-    if spec.get("theme") in ("mim", "ck", "bud", "gridcard"):   # "size" ghi tay vượt khung 980 px -> chữ bị cắt mép (100 ĐỒNG, NOBEL VẬT LÝ)
+    if spec.get("theme") in ("mim", "ck", "gridcard"):   # "size" ghi tay vượt khung 980 px -> chữ bị cắt mép (100 ĐỒNG, NOBEL VẬT LÝ)
         from beatfx import text_em
         wide = [f'"{q["text"]}" size {q["size"]} ≈ {q["size"] * text_em(q["text"]):.0f}px'
                 for r in sc if r["type"] == "kinetic" for q in r["items"]
@@ -1063,17 +986,11 @@ def plan(spec: dict, lines: list[dict], dur: float) -> list[dict]:
         css = HF / "assets" / "engine" / f"theme-{spec.get('theme')}.css"
         if not (css.exists() and ".chbar" in css.read_text(encoding="utf-8")):
             raise SystemExit(f"cảnh chart: theme {spec.get('theme')!r} chưa có CSS biểu đồ (.chbar) trong {css.name}")
-    if spec.get("theme") in ("mim", "ck", "bud", "gridcard") and spec.get("mix"):
+    if spec.get("theme") in ("mim", "ck", "gridcard") and spec.get("mix"):
         bad = mix_lint(sc)
         if bad:
             raise SystemExit("phối cảnh chưa đạt (luật mix 12/10/2026): " + "; ".join(bad))
-    if spec.get("theme") == "bud":
-        bad = bud_layout_lint(sc)
-        if bad and spec.get("v2"):
-            raise SystemExit("bố cục/hướng chuyển động chưa đạt (BUD v2): " + "; ".join(bad))
-        for w in bad:
-            print(f"  ! WARNING bố cục: {w}", flush=True)
-    if spec.get("theme") in ("mim", "ck", "bud", "gridcard") and spec.get("hold_open", True) and sc and sc[0]["type"] == "kinetic":
+    if spec.get("theme") in ("mim", "ck", "gridcard") and spec.get("hold_open", True) and sc and sc[0]["type"] == "kinetic":
         for q in sc[0]["items"]:
             if q["at"] < 0.3 and not q.get("fx"):
                 q["fx"] = "hold"
@@ -1129,7 +1046,7 @@ HTML = """<!doctype html>
   <div class="layer" id="flash"></div>
 </div>
 <script src="assets/engine/beat.js"></script>
-{hfs}<script src="assets/engine/casefile.js"></script>
+<script src="assets/engine/casefile.js"></script>
 </body>
 </html>
 """
@@ -1360,9 +1277,6 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
     if _yr:
         raise SystemExit(f"{slug}: " + "; ".join(_yr))
     th = themes.theme(spec)
-    if spec.get("theme") == "bud":   # BUD: luật đa dạng (format/hook/cảnh mở/nhạc/giọng) -- bud_variety.py
-        import bud_variety
-        spec = bud_variety.apply(slug, spec)
     _gap = spec.get("gap", th.get("gap", 0.0))
     if spec.get("beats"):   # beats [{after:i, s, sfx?}] -> nghỉ thở thật trong voice.wav (tts.pauses = gap + s)
         spec["tts"] = dict(spec.get("tts") or {})
@@ -1409,26 +1323,7 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
         mp = spec["map"]
         geo = hf_geo.bake({"countries": mp["countries"], "context": mp.get("context", []), "labels": mp.get("labels", {}),
                            "bbox": mp["bbox"], "pins": mp["pins"]})["_geo"]
-    if spec.get("theme") == "bud":   # lint kịch bản (14/10/2026): 10 luật hook/vòng mở/móc lại/CTA/nhịp/TTS/lặp/nguồn -- v2 = lỗi
-        import script_lint
-        lerr, lwarn = script_lint.lint(slug, spec, lines, dur)
-        for x in lwarn + ([] if spec.get("v2") else lerr):
-            print(f"  ! script_lint: {x}", flush=True)
-        if lerr and spec.get("v2"):
-            raise SystemExit(f"{slug}: kịch bản chưa đạt script_lint -> " + " | ".join(lerr))
-    loop_main = None
-    if spec.get("theme") == "bud" and spec.get("loop"):   # BUD v2: khung cuối quay về móc (studio loop) -> xem lại liền mạch
-        loop_main, dur = dur, round(dur + 0.5, 2)
     scenes = plan(spec, lines, dur)
-    if loop_main is not None:
-        s0 = scenes[0]
-        if s0["type"] != "kinetic" or not s0.get("clip"):
-            raise SystemExit(f"{slug}: loop cần cảnh 0 là kinetic có clip")
-        scenes[-1]["t1"] = loop_main
-        lp = json.loads(json.dumps(s0)); lp.update({"t0": loop_main, "t1": dur, "loop": True, "tr": "cut"})
-        for q in lp["items"]:
-            q["at"] = round(loop_main + 0.02, 3); q["fx"] = "hold"
-        scenes.append(lp)
     if th["sound"] == "music":
         explicit_music, default_music = themes.available_music(spec, th)
         if not explicit_music and not default_music:
@@ -1468,8 +1363,6 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
             if not any(c["text"] == cinfo[s["ckey"]]["credit"] for c in credits):
                 credits.append({"kind": "clip", "text": cinfo[s["ckey"]]["credit"]})
     vtags, scenes = clips.video_tags(scenes, cinfo, dur)
-    if loop_main is not None and vtags and scenes[-1].get("loop"):   # loop: clip móc vào ĐÚNG lúc cảnh loop (không sớm 0,2 s đè lên CTA)
-        vtags[-1] = re.sub(r'data-start="[0-9.]+" data-duration="[0-9.]+"', f'data-start="{loop_main:.3f}" data-duration="{dur - loop_main:.3f}"', vtags[-1], count=1)
     for cr in sfx.ambience_credits(spec.get("ambience")):   # nen mua/nuoc/chuong CC0
         credits.append({"kind": "sound", "text": cr})
     (od / "credits.json").write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -1484,16 +1377,14 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
     (adir / "data.js").write_text("window.CASE = " + json.dumps(case, ensure_ascii=False) + ";\n", encoding="utf-8")
     comp = HF / "compositions" / "cases" / f"{slug}.html"
     comp.parent.mkdir(parents=True, exist_ok=True)
-    comp.write_text(HTML.replace("{hfs}", hfs_tags(spec, scenes)).replace("{slug}", slug).replace("{dur}", str(dur)).replace("{title}", spec["title"])
+    comp.write_text(HTML.replace("{slug}", slug).replace("{dur}", str(dur)).replace("{title}", spec["title"])
                     .replace("{cls}", th["js"].get("cls", "") + look_cls + (" " + spec["cls"] if spec.get("cls") else "")).replace("{videos}", "\n".join(vtags))
                     # CSS riêng của theme (CK: theme-ck.css); theme không khai báo -> HTML y hệt cũ
                     .replace("{css}", (f'\n<link rel="stylesheet" href="assets/engine/{th["js"]["css"]}" />' if th["js"].get("css") else "")
                              + (f'\n<link rel="stylesheet" href="assets/engine/{spec["extra_css"]}" />' if spec.get("extra_css") else "")),
                     encoding="utf-8")
     sfx.build(case, od / "sfx.wav", drone=th["sound"] == "drone")
-    if spec.get("theme") == "bud" and spec.get("v2"):
-        check_gate(slug, comp, scenes, od, strict=True)
-    elif render:   # GH-145: theme khác cũng phải qua cổng lỗi JS/asset trước khi tốn thời gian render
+    if render:   # GH-145: theme khác cũng phải qua cổng lỗi JS/asset trước khi tốn thời gian render
         check_gate(slug, comp, scenes, od, strict=True, runtime_only=True)
     if not render:
         return comp
@@ -1517,7 +1408,7 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
           "aresample=192000,alimiter=limit=0.78:level=0,aresample=48000[a]")   # 26/10/2026: chặn đỉnh thật (như build_long)
     music = []
     if th["sound"] == "music":
-        # spec ghi "music" (BUD: bud_variety chọn) -> dùng đúng bài đó; không ghi -> như cũ (lâu chưa dùng nhất)
+        # spec ghi "music" -> dùng đúng bài đó; không ghi -> như cũ (lâu chưa dùng nhất)
         track = themes.select_music(spec, th, slug)
         quiet = [(s["t0"], s["t1"]) for s in scenes if s["type"] == "question"]
         # spec "music_gain" / "music_duck": nhạc nền nghe được hơn cho Short kiểu mới (12/10/2026: đo -40 LUFS sau khi nén,
@@ -1706,7 +1597,7 @@ RENDER_LINT_CODES = {"missing_local_asset"}   # lint mà renderer chỉ "lặng 
 
 
 def check_gate(slug: str, comp: Path, scenes: list[dict], od: Path, strict: bool = True, runtime_only: bool = False) -> dict:
-    """BUD v2 (Shorts Studio port): `hyperframes check` (runtime JS / layout / contrast WCAG AA) ở giữa mỗi cảnh, TRƯỚC render.
+    """`hyperframes check` (runtime JS / layout / contrast WCAG AA) ở giữa mỗi cảnh, TRƯỚC render.
     check chỉ nhận thư mục dự án -> dựng thư mục tạm od/check (index.html + junction assets -> motion/hf/assets).
     runtime_only (GH-145, mọi theme): chỉ tính lỗi JS của trang (page_error, console_error, promise bị từ chối) và asset cục bộ
     thiếu (lint missing_local_asset). Renderer `hyperframes render` KHÔNG thoát khác 0 khi trang ném lỗi, nên đây là cổng thay thế."""

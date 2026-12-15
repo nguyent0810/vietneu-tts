@@ -137,25 +137,9 @@ CK_MOODS = {
     "onion_capers.mp3": "upbeat",
 }
 
-# Kênh Phật Giáo (BUD, 09/10/2026): Short TikTok/YT "chữa lành" -- nhạc MacLeod chậm, ấm, đã có sẵn trong output/music/.
-# Sổ chọn nhạc riêng (data/variety/bud_music.json) -> không xoay vòng chung với MIM/CK.
-# 09/10/2026: mở rộng thành 9 bài chậm/êm cho hệ thống đa dạng (motion/stier/bud_variety.py chọn bài theo format).
-BUD_TRACKS = {
-    "healing.mp3": "Healing",
-    "at_rest.mp3": "At Rest",
-    "clean_soul.mp3": "Clean Soul",
-    "floating_cities.mp3": "Floating Cities",
-    "fluidscape.mp3": "Fluidscape",
-    "perspectives.mp3": "Perspectives",
-    "frost_waltz.mp3": "Frost Waltz",
-    "ether_vox.mp3": "Ether Vox",
-    "arcadia.mp3": "Arcadia",
-}
-BUD_MUSIC_LEDGER = ROOT / "data" / "variety" / "bud_music.json"
-
 # 23/10/2026: mastering giọng RIÊNG kênh CL (Anh Khôi có xung buzz > 5 kHz theo từng chu kỳ cao độ -> khán giả chê "sẹt sẹt",
 # docs/pm/2026-10-22-cl-am-thanh-set-set.md). Chủ kênh nghe và chọn bản 'fx_proposed': bỏ +2,5 dB @3,2 kHz, shelf −5 dB từ 5 kHz,
-# low-pass 9 kHz, attack 5 -> 15 ms. Dùng chung cho Short (theme "case") và Long CL (build_long._channels). MIM/CK/BUD giữ nguyên.
+# low-pass 9 kHz, attack 5 -> 15 ms. Dùng chung cho Short (theme "case") và Long CL (build_long._channels). MIM/CK giữ nguyên.
 VOICE_FX_CL = ("highpass=f=70,equalizer=f=200:t=q:w=1:g=-2,highshelf=f=5000:g=-5,lowpass=f=9000:poles=2,"
                "deesser=i=0.4,acompressor=threshold=-20dB:ratio=3:attack=15:release=150:makeup=2")
 
@@ -218,22 +202,6 @@ THEMES = {
                   "X": ["punch", "zoom", "outline"], "per_line": True, "sync": True},
         "js": {"cls": "theme-gridcard", "css": "theme-gridcard.css", "frame": "print", "tone": "color", "pop": False,
                "karaoke": False, "drift": False, "labels": {"unit": "NGÀY", "file": "GIẢI MÃ"}},
-    },
-    # Phật Giáo (BUD): ấm, tĩnh, một màu nhấn vàng nghệ trên nền nâu trầm (theme-bud.css). Giọng nữ "Ngọc Huyền"
-    # (giọng của 35 bundle BUD). Beat Text tiết chế: không flicker/glitch/slice (không giật gân với lời Phật dạy).
-    "bud": {
-        "voice": "Ngọc Huyền",
-        "img_license": "by",
-        "accent": "#f5b041",
-        "sound": "music",
-        "music_gain": 0.2,
-        "tracks": BUD_TRACKS,
-        "ledger": BUD_MUSIC_LEDGER,
-        "pools": {"N": ["rise", "blur"], "A": ["marker", "outline"],
-                  "S": ["rise", "blur"], "D": ["scramble", "rise"],
-                  "X": ["zoom", "punch", "outline"], "per_line": True, "sync": True},
-        "js": {"cls": "theme-bud", "css": "theme-bud.css", "frame": "print", "tone": "color", "pop": True,
-               "karaoke": True, "drift": False, "labels": {"unit": "NGÀY", "file": "LỜI PHẬT DẠY"}},
     },
 }
 
@@ -312,5 +280,5 @@ def select_music(spec: dict, th: dict, slug: str) -> str:
 
 
 def music_credit(file: str) -> str:
-    return (f"Music: \"{({**CK_TRACKS, **MIM_TRACKS, **BUD_TRACKS}).get(file, file)}\" by Kevin MacLeod (incompetech.com). "
+    return (f"Music: \"{({**CK_TRACKS, **MIM_TRACKS}).get(file, file)}\" by Kevin MacLeod (incompetech.com). "
             "Licensed under Creative Commons: By Attribution 4.0 — http://creativecommons.org/licenses/by/4.0/")
