@@ -18,6 +18,29 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 
+# Nhắc đọc thí nghiệm v5 (docs/pm/2026-12-15-v5-thi-nghiem.md). Chỉ là dòng nhắc, không chặn việc nào.
+V5_REMINDERS = {
+    date(2026, 12, 17): ["Thí nghiệm 5: hạn đọc CTR theo nguồn 30 Long (Studio) rồi ghi kết luận vào sổ thí nghiệm v5"],
+    date(2026, 12, 18): ["Thí nghiệm 8: ghi kết quả đo mở đầu Shorts lab vào sổ thí nghiệm v5"],
+    date(2026, 12, 21): ["Thí nghiệm v5: đọc tuần đầu (5, 8; Shorts bản B của thí nghiệm 6 nếu đã đăng)"],
+    date(2026, 12, 25): ["Thí nghiệm 4: Long CL Ceausescu lên sóng, bắt đầu Test & Compare 3 góc nếu video đã xử lý xong"],
+    date(2026, 12, 28): ["Thí nghiệm 6: đọc trung vị lô A/B của Shorts (n >= 5 mỗi nhánh), ghi vào sổ"],
+    date(2027, 1, 4): ["Thí nghiệm v5: đọc 7 ngày của thí nghiệm 1 và 2 (giữ chân 0:30, 3:00, 45-55%), cập nhật cột kết quả"],
+    date(2027, 1, 5): ["Retro tháng: rà sổ thí nghiệm v5, chốt cái nào thành know-how"],
+    date(2027, 1, 8): ["Thí nghiệm 4: Test & Compare đến hạn đóng; chạy ab_log.py due và record"],
+}
+
+
+def v5_reminders(today: date) -> list[str]:
+    """Đúng ngày thì nhắc; thứ Hai thì nhắc luôn các mốc rơi trong 6 ngày tới (kèm ngày)."""
+    out = list(V5_REMINDERS.get(today, []))
+    if today.weekday() == 0:
+        for d, lines in sorted(V5_REMINDERS.items()):
+            if 0 < (d - today).days <= 6:
+                out += [f"{d:%d/%m} (tuần này): {x}" for x in lines]
+    return out
+
+
 def agenda(today: date) -> list[str]:
     items = []
     if today.weekday() == 0:
@@ -27,6 +50,7 @@ def agenda(today: date) -> list[str]:
         items += ["Đầu tháng: radar thị trường", "Đầu tháng: thử mù", "Đầu tháng: chạy lại tracker 84 kênh"]
     if (today.month, today.day) == (1, 5):
         items.append("05/01: retro tháng")
+    items += v5_reminders(today)
     items.append("Mỗi vòng học: cập nhật sổ luật tạm (docs/pm/youtube-mastery/luat-tam.md)")
     return items
 
