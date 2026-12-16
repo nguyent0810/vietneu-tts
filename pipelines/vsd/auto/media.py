@@ -148,10 +148,16 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def cf_has_budget(cfg: Config) -> bool:
+    """Còn đủ neuron hôm nay cho thêm một ảnh (cùng phép đo cf_generate dùng để chặn)."""
+    day = cf_usage(cfg).get(_today(), {})
+    return not day.get("exhausted") and int(day.get("neurons", 0)) + cfg.cf_neurons_per_image <= cfg.cf_daily_neurons
+
+
 def cf_generate(cfg: Config, prompt: str, dst: Path, opener=None) -> Path:
     """Vẽ một ảnh dọc 1088x1920. Ném CFQuota / CFUnavailable / MediaError."""
     day = cf_usage(cfg).get(_today(), {})
-    if day.get("exhausted") or int(day.get("neurons", 0)) + cfg.cf_neurons_per_image > cfg.cf_daily_neurons:
+    if not cf_has_budget(cfg):
         raise CFQuota(f"đã dùng {day.get('neurons', 0)}/{cfg.cf_daily_neurons} neuron hôm nay")
     env = read_env_file(cfg.cf_env_file)
     acct, token = env.get("CF_ACCOUNT_ID", ""), env.get("CF_AI_TOKEN", "")

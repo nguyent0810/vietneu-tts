@@ -21,6 +21,7 @@ import argparse
 import fcntl
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -278,6 +279,34 @@ def _check_draft(cfg: Config, prov: llm.Providers, topic: dict, draft: dict, wor
     return found, reviewer
 
 
+AI_REDRAWS = 2                                                # ảnh AI bị soát loại: vẽ lại tối đa 2 lần nữa / key
+NEGATIVE = {   # vế phủ định nối vào prompt vẽ lại, cố định theo loại lỗi lần trước (FLUX hay vẽ chữ giả, tay thừa)
+    "text": "no text, no letters, no calligraphy, no signboards, no couplets, plain unmarked surfaces",
+    "anatomy": "hands hidden or out of frame, no close-up faces",
+    "modern": "no modern objects, no religious symbols",
+}
+_FAULTS = (
+    ("text", re.compile(r"chữ|ký hiệu|kí hiệu|ký tự|kí tự|câu đối|hoành phi|biển|bảng hiệu|thư pháp|\bhán\b|\bnôm\b|text|letter"
+                        r"|writing|calligraph|sign|glyph|character|inscription", re.I)),
+    ("anatomy", re.compile(r"tay|ngón|mặt|chân|biến dạng|dị dạng|méo|cơ thể|hand|finger|face|limb|anatom|deform", re.I)),
+    ("modern", re.compile(r"hiện đại|tôn giáo|thánh giá|nhà thờ|chữ thập|modern|religio|cross|church|anachron", re.I)),
+)
+
+
+def redraw_fault(problem: str) -> str:
+    """Loại lỗi của lượt soát ảnh: text | anatomy | modern | other (other -> nối cả ba vế phủ định)."""
+    return next((name for name, rx in _FAULTS if rx.search(problem or "")), "other")
+
+
+def redraw_prompt(draw: str, faults: list[str]) -> str:
+    clauses = []
+    for f in faults:
+        for c in (NEGATIVE.values() if f == "other" else [NEGATIVE[f]]):
+            if c not in clauses:
+                clauses.append(c)
+    return f"{draw.strip().rstrip('.')}. {'; '.join(clauses)}" if clauses else draw
+
+
 def _images(cfg: Config, prov: llm.Providers, topic: dict, draft: dict, got: dict, resolver) -> list[str]:
     """Điền `got` (key -> ảnh đạt). Không bao giờ hoãn/failed vì ảnh: key không có ảnh đạt thì để trống, spec.build dựng
     cảnh HyperFrames không ảnh. Ảnh vẽ (ai) và ảnh tìm tự động (commons_search) phải qua lượt soát ảnh; không nhà cung
@@ -286,12 +315,16 @@ def _images(cfg: Config, prov: llm.Providers, topic: dict, draft: dict, got: dic
                                              if (ln.get("visual") or {}).get("kind") == "image"))
     items = {v["key"]: v for v in topic["visuals"]["items"]}
     skip: dict[str, set] = {}
+    faults: dict[str, list] = {}                              # key -> loại lỗi các lần ảnh AI bị loại (để vẽ lại)
     exhausted: set[str] = set()
-    for _ in range(3):                                        # lấy ảnh -> soát -> thay nguồn bị loại, tối đa 3 vòng
+    # lấy ảnh -> soát -> thay nguồn bị loại / vẽ lại AI; 4 vòng = một nguồn tìm bị loại + 3 lần vẽ AI
+    for _ in range(2 + AI_REDRAWS):
         for key in want:
             if key in got or key in exhausted:
                 continue
             vs = topic["visuals"]["hook"] if key == "__hook__" else items[key]
+            if faults.get(key) and vs.get("draw"):
+                vs = {**vs, "draw": redraw_prompt(vs["draw"], faults[key])}
             try:
                 got[key] = resolver.get(key, vs, hook=key == "__hook__", skip=tuple(skip.get(key, ())))
             except media.MediaError as exc:
@@ -319,9 +352,20 @@ def _images(cfg: Config, prov: llm.Providers, topic: dict, draft: dict, got: dic
                     v["reviewed"] = who
                     continue
                 got.pop(k)
-                skip.setdefault(k, set()).add("ai" if v["source"] == "ai" else f"commons:{v.get('file')}")
-                log(cfg, "media", topic["id"], "image_rejected",
-                    f"{k} ({v['source']}): {(x or {}).get('problem') or 'không soát được'}"[:300])
+                problem = (x or {}).get("problem") or "không soát được"
+                log(cfg, "media", topic["id"], "image_rejected", f"{k} ({v['source']}): {problem}"[:300])
+                if v["source"] != "ai":
+                    skip.setdefault(k, set()).add(f"commons:{v.get('file')}")
+                    continue
+                # Ảnh AI bị loại: vẽ lại (tối đa AI_REDRAWS lần nữa) với vế phủ định theo loại lỗi. Không soát được
+                # (x rỗng) thì không vẽ lại; hết neuron thì thôi, rơi xuống nguồn khác / cảnh không ảnh như cũ.
+                fs = faults.setdefault(k, [])
+                if x and len(fs) < AI_REDRAWS and media.cf_has_budget(cfg):
+                    fs.append(redraw_fault(problem))
+                    log(cfg, "media", topic["id"], "image_redraw", f"{k}: lần {len(fs) + 1}, lỗi {fs[-1]}",
+                        key=k, attempt=len(fs) + 1, fault=fs[-1])
+                else:
+                    skip.setdefault(k, set()).add("ai")
     fell = [k for k in want if k not in got]
     if "__hook__" not in got:
         # Cổng 3 giây đầu chặn cảnh mở chữ trần -> khung 0 phải có nền ảnh: mượn ảnh đạt đầu tiên của đề, không có thì

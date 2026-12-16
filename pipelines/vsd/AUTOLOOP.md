@@ -29,7 +29,7 @@ autoloop-step lượt sau: thấy al_<id> trong uploaded.json → done + video_i
 | Giai thoại: câu (hoặc chữ trên hình của câu) chứa ≥ 2 cụm hai chữ đặc trưng của dữ kiện `tuong_truyen` → câu đọc phải có "tương truyền"; thêm kiểm theo `facts` khai | `rules.py` | viết lại |
 | Soát sự thật độc lập: người soát chỉ nhận dữ kiện + nguồn + năm + mô tả khung 0 (không nhận `title_hint`/`angle`), đối chiếu từng câu và từng chữ trên hình | bên khác bên viết (`review_prompt`) | viết lại |
 | Ảnh: cạnh ngắn ≥ 640, khung 0 không tối (luma ≥ 50), dải đen cắt bỏ (còn ≥ 55% hình; ảnh đen hoàn toàn bị loại) | `auto/media.py: qa_image` | nguồn kế |
-| Ảnh vẽ: không chữ/logo, không đồ hiện đại, người Việt/Đông Á cổ, không biểu tượng tôn giáo khác, không ghép khung. Ảnh tìm tự động trên Commons: đúng thứ cần minh hoạ, không tôn giáo khác, không chữ hiện đại chèn thêm | lượt soát ảnh (`image_prompt`, ảnh chép vào thư mục tạm) | nguồn kế; không bên nào soát được thì không dùng ảnh đó |
+| Ảnh vẽ: không chữ/logo, không đồ hiện đại, người Việt/Đông Á cổ, không biểu tượng tôn giáo khác, không ghép khung. Ảnh tìm tự động trên Commons: đúng thứ cần minh hoạ, không tôn giáo khác, không chữ hiện đại chèn thêm | lượt soát ảnh (`image_prompt`, ảnh chép vào thư mục tạm) | ảnh vẽ bị loại: vẽ lại tối đa 2 lần nữa, prompt nối vế phủ định theo loại lỗi (chữ / tay-mặt / đồ hiện đại-tôn giáo, khác thì cả ba; log `image_redraw`), hết neuron thì thôi; còn lại: nguồn kế; không bên nào soát được thì không dùng ảnh đó |
 | Bố cục: `check_layout.sh` (hyperframes check layout + contrast) | `loop.layout_check` | viết lại (rút chữ) |
 | Render QA, thời lượng 15–90 s, 1080x1920 + tiếng, cổng quảng cáo khi đăng | pipeline sẵn có | pipeline failed → đề failed |
 
@@ -70,8 +70,8 @@ Sổ neuron Cloudflare theo ngày UTC: `pipelines/vsd/autoloop/cf_usage.json`; t
 check_layout hỏng hạ tầng → đề về `todo`, vòng nghỉ `VSD_AGY_ERROR_COOLDOWN_MIN`. Lỗi code/hạ tầng khác → đề về `todo`;
 một đề bị hoãn (có tính) `VSD_AUTOLOOP_MAX_DEFERS` lần thì thành failed. Lượt bị ngắt giữa chừng (máy tắt, systemd giết vì
 quá `TimeoutStartSec`) được xử lý ở lượt sau: mục `al_<id>` đã nằm trong hàng đợi sống → `queued`; đã có trong
-`uploaded.json` hoặc `queue/uploaded/` → `done`; còn lại về `todo`, KHÔNG tính lần hoãn. `TimeoutStartSec=5h` của unit phủ
-trường hợp xấu nhất (4 lượt lời + 6 lượt soát ảnh, mỗi lượt tới 2 bên × 10 phút, cộng 2 × check_layout 25 phút).
+`uploaded.json` hoặc `queue/uploaded/` → `done`; còn lại về `todo`, KHÔNG tính lần hoãn. `TimeoutStartSec=6h` của unit phủ
+trường hợp xấu nhất (4 lượt lời + 8 lượt soát ảnh, mỗi lượt tới 2 bên × 10 phút, cộng 2 × check_layout 25 phút).
 
 Khung đăng: `VSD_PUBLISH_SLOTS_UTC` của autoloop (file `autoloop.env`) PHẢI trùng env của n8n/pipeline đăng (hiện
 `23:30,04:30,08:00,11:00,13:30`); số khung quyết định trần hàng đợi. Thư mục spec cố định
@@ -167,7 +167,7 @@ Mã thoát 0 trừ `system_error` (1).
 
 ```bash
 .venv/bin/python -m pipelines.vsd autoloop-status     # số đề, hàng đợi/trần, nghỉ của agy/claude/layout, neuron hôm nay, bên viết/soát, 10 đề failed
-tail -n 30 pipelines/vsd/logs/vsd_autoloop.jsonl      # claim, llm switch/same_provider, check pass/fail, media no_image/image_rejected/fallback_scenes, layout, queued, defer, notify
+tail -n 30 pipelines/vsd/logs/vsd_autoloop.jsonl      # claim, llm switch/same_provider, check pass/fail, media no_image/image_rejected/image_redraw/fallback_scenes, layout, queued, defer, notify
 .venv/bin/python -m pipelines.vsd status              # hàng đợi render/đăng (pipeline cũ)
 ```
 

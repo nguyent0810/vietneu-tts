@@ -387,6 +387,89 @@ def test_anh_ai_bi_soat_loai_thi_thay_nguon_hoac_canh_khong_anh(cfg):
     assert "image_rejected" in log
 
 
+class RedrawLLM(FakeLLM):
+    """Lượt soát ảnh loại `bad` (tên file) theo hàng lỗi `problems` (mỗi lần soát lấy một lỗi; hết hàng thì đạt)."""
+
+    def __init__(self, bad, problems):
+        super().__init__()
+        self.bad, self.problems = bad, list(problems)
+
+    def runner(self, name):
+        base = super().runner(name)
+
+        def run(cfg, prompt, schema, cwd):
+            if schema in (agy.WRITE_SCHEMA, agy.REVIEW_SCHEMA):
+                return base(cfg, prompt, schema, cwd)
+            self.calls.append((name, "image"))
+            out = []
+            for f in sorted(p.name for p in Path(cwd).iterdir()):
+                prob = self.problems.pop(0) if f == self.bad and self.problems else ""
+                out.append({"file": f, "ok": not prob, "problem": prob})
+            return {"images": out}, {}
+        return run
+
+
+def _draw_resolver(drawn):
+    """Resolver thật: kho/Commons trống, Cloudflare giả ghi ảnh hợp lệ và ghi lại (key, prompt)."""
+    def mk(cfg, tid):
+        def cf(c, prompt, dst):
+            drawn.append((dst.stem, prompt))
+            dst.write_bytes(_jpeg())
+            return dst
+        return media.Resolver(cfg, tid, library=lambda tag: None,
+                              commons=lambda f: (_ for _ in ()).throw(media.MediaError("không PD")),
+                              cloudflare=cf, search=lambda q: [])
+    return mk
+
+
+def _log_rows(cfg):
+    return [json.loads(x) for x in cfg.log.read_text().splitlines() if x.strip()]
+
+
+def test_anh_ai_bi_loai_lan_1_ve_lai_co_ve_phu_dinh_dung_loai_roi_dung(cfg):
+    drawn = []
+    fake = RedrawLLM("tide_ships.jpg", ["có ký hiệu giống chữ trên câu đối"])
+    code, res = loop.step(cfg, deps(fake, resolver=_draw_resolver(drawn)))
+    assert code == "ok", res
+    tide = [p for k, p in drawn if k == "tide_ships"]
+    assert len(tide) == 2 and loop.NEGATIVE["text"] not in tide[0]
+    assert tide[1].endswith(loop.NEGATIVE["text"]) and loop.NEGATIVE["anatomy"] not in tide[1]
+    assert "tide_ships" not in res["fallback"]
+    assert ready(cfg)["packaging"]["images"].get("tide_ships") == "ai"
+    rd = [r for r in _log_rows(cfg) if r.get("result") == "image_redraw"]
+    assert [(r["key"], r["attempt"], r["fault"]) for r in rd] == [("tide_ships", 2, "text")]
+
+
+def test_anh_ai_bi_loai_3_lan_thi_canh_khong_anh(cfg):
+    drawn = []
+    fake = RedrawLLM("tide_ships.jpg", ["người có ba bàn tay", "có đồ hiện đại", "ảnh mờ", "thừa"])
+    code, res = loop.step(cfg, deps(fake, resolver=_draw_resolver(drawn)))
+    assert code == "ok", res
+    tide = [p for k, p in drawn if k == "tide_ships"]
+    assert len(tide) == 3                                                 # tổng 3 lần vẽ, không hơn
+    assert tide[1].endswith(loop.NEGATIVE["anatomy"])
+    assert loop.NEGATIVE["anatomy"] in tide[2] and loop.NEGATIVE["modern"] in tide[2]
+    assert "tide_ships" in res["fallback"]
+    rd = [(r["attempt"], r["fault"]) for r in _log_rows(cfg) if r.get("result") == "image_redraw"]
+    assert rd == [(2, "anatomy"), (3, "modern")]
+    assert loop.redraw_fault("ảnh mờ") == "other"
+    assert all(c in loop.redraw_prompt("x", ["other"]) for c in loop.NEGATIVE.values())
+
+
+def test_het_neuron_thi_khong_ve_lai(cfg):
+    drawn = []
+    from datetime import datetime as _dt, timezone as _tz
+    cfg.state_dir.mkdir(parents=True, exist_ok=True)
+    (cfg.state_dir / "cf_usage.json").write_text(json.dumps(
+        {_dt.now(_tz.utc).date().isoformat(): {"neurons": cfg.cf_daily_neurons, "images": 40, "errors": 0}}))
+    fake = RedrawLLM("tide_ships.jpg", ["có chữ"])
+    code, res = loop.step(cfg, deps(fake, resolver=_draw_resolver(drawn)))
+    assert code == "ok", res                                              # hết neuron không hoãn đề
+    assert [k for k, _ in drawn].count("tide_ships") == 1
+    assert "tide_ships" in res["fallback"]
+    assert not any(r.get("result") == "image_redraw" for r in _log_rows(cfg))
+
+
 # ---------------------------------------------------------------- đồng bộ pipeline + retry
 def test_pipeline_failed_roi_retry_chay_lai_duoc(cfg):
     assert loop.step(cfg, deps(FakeLLM()))[0] == "ok"
