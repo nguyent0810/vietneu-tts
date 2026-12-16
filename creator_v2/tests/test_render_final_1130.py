@@ -329,11 +329,12 @@ def test_unknown_mood_uses_default_order(music):
     assert _resolve("t4", music.tmp, mood="noir")["file"] == "m1.mp3"
 
 
-def test_nothing_available_still_leaves_file_empty_for_the_html_gate(music, capsys):
+def test_nothing_available_composes_a_track(music, capsys, monkeypatch):
+    monkeypatch.setattr(variety, "GEN_SECONDS", 20)
     for f in ("e1.mp3", "m1.mp3", "c1.mp3"):
         (music.lib / f).unlink()
-    assert "file" not in _resolve("t5", music.tmp)
-    assert "không còn bài hợp lệ mood 'epic'" in capsys.readouterr().out
+    assert variety.is_generated(_resolve("t5", music.tmp)["file"])
+    assert "hết bài hợp lệ mood 'epic'" in capsys.readouterr().out
 
 
 def test_explicit_pick_wins_over_fallback(music, capsys):
