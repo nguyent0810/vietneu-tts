@@ -78,3 +78,12 @@ Bẫy đã gặp: phần tử chữ phải `position:absolute` (nếu không, `t
 KHÔNG đo toạ độ lúc dựng (font chưa nạp); span trích xuống dòng thì vòng khoanh lệch, nên đặt nó `display:block; width:fit-content; max-width:74%`;
 bộ lọc `feDisplacementMap` dùng cho nét mực phải tĩnh (seed cố định); chữ dài một dòng được tách đôi (`qLines`) để cỡ chữ đủ lớn cho điện thoại.
 Xem thử: dựng composition nhiều cảnh bằng `build_long.HTML`, seek `window.__timelines.main` và chụp khung cuối từng kiểu ở vài look (classic, sulfur, steel).
+
+## Cảnh `quote`, `chapter`, `kinetic`: biến thể hiển thị (`variant`)
+Cùng cơ chế `SCENE_VARIANTS` (xem myth): `variant` ghi tay > `spec[quote_variant|chapter_variant|kinetic_variant]` > Long legacy = kiểu cũ > Long mới xoay vòng
+(kiểu cũ nằm trong vòng xoay nên khoảng 1/3-1/4 cảnh vẫn là kiểu cũ). Mặc định kiểu cũ giữ nguyên byte (`type` / `card` / `beat`). Chỉ ghi các giá trị đã có dữ liệu, mọi vị trí tính từ chỉ số.
+- `quote`: `press` (trang báo/thư cũ, gạch chân từng từ theo `at`/`typeDur`), `soft` (bật `quoteKinetic`, hiện mờ cả câu), `plain` (chữ serif lớn, vạch đỏ bên trái, hiện theo từ), `radio` (bật `radio`: sóng âm + nhãn "GIỌNG ĐỌC MINH HỌA"). `radio` KHÔNG vào vòng xoay: nhãn chỉ đúng với câu `{"q":1}` (giọng trích lọc radio), nên chỉ ghi tay.
+- `chapter`: `leader` (đếm lùi phim 16mm 3-2-1 quét kim rồi số chương, tiêu đề bên phải đúng `titleAt`), `dossier` (bìa hồ sơ, nhãn tiêu đề, dấu đóng "CHƯƠNG n"), `classic` (bật cờ `classic`, chỉ ghi tay; có tác dụng ở theme shanghai). Theme shanghai và look collage giữ thẻ riêng, bỏ qua `leader`/`dossier`. Số chương và tiêu đề luôn hiện (nhãn `CHƯƠNG n` có sẵn ngay cả khi số đang đếm lùi).
+- `kinetic`: `ink` (chữ viết tay Itim, viền chạy theo nét + quét trái sang phải rồi tô; dòng `acc` có nét gạch tay), `cutout` (mỗi từ một mẩu giấy cắt, phông/nền/góc xen kẽ, bật theo `at` + 0.07 s/từ). Bỏ qua `fx`/`lay` của từng dòng.
+- Bẫy: `clip-path` cắt cả `box-shadow` ngoài và `outline` (mẩu giấy tối cần viền thì dùng `inset` shadow); SVG presentation attribute không hiểu `var(--x)` (đặt qua `style.stroke`); không đo chiều rộng chữ khi font chưa nạp (ước lượng `ký tự x cỡ x hệ số`, `underline` dùng 0.47 cho Itim).
+- Xem thử: dựng composition từ `build_long.HTML` + `CASE` rồi `__timelines.main.pause(t); 0` (nhớ `; 0`, trả về timeline làm treo trình duyệt khi serialize) bằng Playwright msedge.
