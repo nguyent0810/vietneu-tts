@@ -276,6 +276,9 @@ DATE_VARIANTS = ("tearcal", "postmark", "typed")                                
 QUESTION_VARIANTS = ("search", "dossier", "ghost")                               # + "plain" (chữ trắng + dấu ? cũ)
 SLAM_VARIANTS = ("ink", "news", "banner")                                        # + "punch" (cú đập cũ; s.fx ghi tay khác punch vẫn dùng SLAM[fx])
 SOURCE_VARIANTS = ("scan", "circle", "redact")                                   # + "card" (thẻ nguồn cũ)
+QUOTE_VARIANTS = ("press", "soft", "plain", "type")                                 # "type" = gõ máy chữ trên tờ giấy (kiểu cũ, cũng là mặc định Long legacy); "radio" chỉ ghi tay (nhãn giọng đọc minh hoạ chỉ đúng với câu {"q":1})
+CHAPTER_VARIANTS = ("leader", "dossier", "card")                                    # "card" = số khổng lồ + tiêu đề (kiểu cũ); "classic" chỉ ghi tay (card + cờ classic cho theme shanghai)
+KINETIC_VARIANTS = ("ink", "cutout", "beat")                                       # "beat" = 6 bố cục x fx nhịp chữ (kiểu cũ)
 # Bảng biến thể theo loại cảnh: type -> (biến thể mới xoay vòng, kiểu cũ = mặc định của Long legacy, khoá spec ép cả video).
 # Thêm biến thể cho loại cảnh khác (ledger, counter, bars...) chỉ cần thêm một dòng ở đây + B.<type> đọc s.variant trong casewide.js.
 LEDGER_VARIANTS = ("receipt", "register", "notebook")   # + "book" (sổ cũ, mặc định của Long legacy)
@@ -290,6 +293,9 @@ SCENE_VARIANTS = {
     "question": (QUESTION_VARIANTS, "plain", "question_variant"),
     "slam": (SLAM_VARIANTS, "punch", "slam_variant"),
     "source": (SOURCE_VARIANTS, "card", "source_variant"),
+    "quote": (QUOTE_VARIANTS, "type", "quote_variant"),
+    "chapter": (CHAPTER_VARIANTS, "card", "chapter_variant"),
+    "kinetic": (KINETIC_VARIANTS, "beat", "kinetic_variant"),
 }
 # Biến thể chỉ hợp một số cảnh: (type, variant) -> hàm kiểm cảnh; không hợp thì cảnh giữ kiểu cũ.
 VARIANT_GUARD = {

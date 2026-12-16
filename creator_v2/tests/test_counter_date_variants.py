@@ -8,7 +8,7 @@ CASES = [("counter", b.COUNTER_VARIANTS, "classic", "counter_variant"), ("date",
 
 
 def scenes(t, n=3):
-    return [{"type": t} for _ in range(n)] + [{"type": "quote"}]
+    return [{"type": t} for _ in range(n)] + [{"type": "org"}]
 
 
 @pytest.mark.parametrize("t,pool,legacy,key", CASES)
