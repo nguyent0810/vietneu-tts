@@ -321,7 +321,7 @@ def test_final_rejects_stale_chapter(setup_final):
 
 def test_final_variety_failure_is_failed(setup_final, monkeypatch):
     od, _ = setup_final
-    monkeypatch.setattr(bl.variety, "audit", lambda t: ["trùng nhạc"])
+    monkeypatch.setattr(bl.variety, "audit_split", lambda t: ([], set(), ["trùng nhạc"]))
     with pytest.raises(SystemExit, match="variety"):
         bl.do_final("demo", check_variety=True)
     _assert_old_kept_but_consumers_refuse(od)
