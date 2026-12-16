@@ -790,3 +790,67 @@ def test_spec_chi_ghi_cong_anh_thuc_dung_va_hashtag():
     assert not any("kiepbac" in s for s in sp["packaging"]["sources"]) and sp["ai_realistic"] is False
     assert sp["packaging"]["hashtags"][:2] == ["#tranbachdang1288", "#tranhungdao"]
     assert spec.draft_lint(good_draft(), t) == [] and spec.draft_lint(good_draft(), t, hook_card=False) == []
+
+
+# ---------------------------------------------------------------- xoay khuôn giữa các bài (theme / nhạc / mở bài)
+def _imgs(hook_src="commons"):
+    return {k: {"path": f"{k}.jpg", "credit": "", "ai": False, "source": hook_src if k == "__hook__" else "commons",
+                "qa": {"w": 1088, "h": 1920}} for k in ("__hook__", "tranquoctuan", "tide_ships", "river_mouth")}
+
+
+def _simulate(tmp_path, cards):
+    """Dựng lần lượt các bài, mỗi bài ghi vào queue/<trạng thái>/ với mtime tăng dần, bài sau đọc các bài trước."""
+    import os
+    import hf_music
+    q = tmp_path / "queue"
+    out = []
+    for i, card in enumerate(cards):
+        qid = f"al_sim{i}"
+        recent = spec.recent_specs(q, exclude=qid)
+        sp = spec.build(qid, topic(0), good_draft(), _imgs("texture" if card else "commons"), card, "o.mp4",
+                        recent=recent)
+        d = q / spec.RECENT_STATES[i % len(spec.RECENT_STATES)]
+        d.mkdir(parents=True, exist_ok=True)
+        p = d / f"{qid}.json"
+        p.write_text(json.dumps(sp, ensure_ascii=False))
+        os.utime(p, (1_000_000 + i * 60, 1_000_000 + i * 60))
+        (d / f"{qid}.log.json").write_text("{}")                       # file phụ không được tính
+        out.append(sp)
+        lk = sp["look_rotation"]
+        assert lk["bgm"] in hf_music.SHORT_POOL["vsd"] and lk["bgm"] in hf_music.TITLES     # có tên gốc để ghi nguồn
+        assert sp["audio"]["pool"] == "vsd" and sp["audio"]["bgm"] == lk["bgm"]
+        assert f"Nhạc: {hf_music.title(lk['bgm'])} — Kevin MacLeod" in " ".join(sp["packaging"]["sources"])
+        assert sp["theme"] in spec.THEMES[sp.get("hook_card") is not False]
+        assert spec.spec_variety(sp) == []
+    return out
+
+
+def test_xoay_theme_nhac_sau_bai_lien_tiep_khong_lap_va_tat_dinh(tmp_path):
+    cards = [True, True, False, True, False, False]
+    a = _simulate(tmp_path / "a", cards)
+    for x, y in zip(a, a[1:]):
+        assert (x["theme"], x["audio"]["bgm"]) != (y["theme"], y["audio"]["bgm"])
+        assert x["audio"]["bgm"] != y["audio"]["bgm"]
+    assert len({s["audio"]["bgm"] for s in a}) >= 5 and len({s["theme"] for s in a}) == 4
+    b = _simulate(tmp_path / "b", cards)                                   # chạy lại: cùng lựa chọn
+    key = lambda s: (s["theme"], s["audio"]["bgm"], s["look_rotation"]["opening"]["sig"])  # noqa: E731
+    assert [key(s) for s in a] == [key(s) for s in b]
+
+
+def test_mo_bai_trung_3_bai_gan_nhat_thi_doi_canh_1(tmp_path):
+    # Cùng một bản lời 4 lần: câu 1 chỉ có 3 kiểu cảnh hợp lệ (time_spine gốc, window, source_card).
+    a = _simulate(tmp_path, [True, True, True, True])
+    sigs = [tuple(s["look_rotation"]["opening"]["sig"]) for s in a]
+    for i, s in enumerate(sigs[:3]):
+        assert s not in sigs[max(0, i - spec.OPEN_WINDOW):i]
+    assert a[1]["look_rotation"]["opening"]["swapped"] and a[1]["scenes"][1]["device"] != a[0]["scenes"][1]["device"]
+    last = a[3]["look_rotation"]["opening"]                 # hết ứng viên: giữ nguyên, ghi lý do, không phá luật đa dạng
+    assert not last["swapped"] and "không có ứng viên" in last["why"]
+
+
+def test_produce_ghi_look_vao_spec_va_log(cfg):
+    assert loop.step(cfg, deps(FakeLLM()))[0] == "ok"
+    lk = ready(cfg)["look_rotation"]
+    assert lk["theme"] and lk["bgm"] and lk["theme_why"] and "opening" in lk
+    rows = [r for r in _log_rows(cfg) if r["step"] == "look"]
+    assert rows and rows[-1]["theme"] == lk["theme"] and rows[-1]["bgm"] == lk["bgm"]

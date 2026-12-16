@@ -408,7 +408,12 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
         if fell:
             log(cfg, "media", tid, "fallback_scenes", ", ".join(fell))
         store.stage(tid, "spec")
-        sp = spec.build(qid, topic, draft, got, hook_card, f"output/cl_staging/vsd/out/{qid}.mp4")
+        sp = spec.build(qid, topic, draft, got, hook_card, f"output/cl_staging/vsd/out/{qid}.mp4",
+                        recent=spec.recent_specs(cfg.queue, exclude=qid))
+        lk = sp["look_rotation"]
+        log(cfg, "look", tid, "swapped" if lk["opening"]["swapped"] else "ok",
+            f"theme {lk['theme']}: {lk['theme_why']}; nhạc {lk['bgm']}: {lk['bgm_why']}; mở bài: {lk['opening']['why']}",
+            theme=lk["theme"], bgm=lk["bgm"], opening=lk["opening"]["sig"], draft=n)
         sp["packaging"]["writer"], sp["packaging"]["reviewer"] = writer, reviewer
         _atomic_json(work / f"spec{n}.json", sp)
         warn = spec.spec_variety(sp)
