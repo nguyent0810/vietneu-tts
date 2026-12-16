@@ -11,7 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import rules
+from . import rotation, rules
 from .config import ROOT
 
 LANE = {"su": "vsd_su", "dia": "vsd_dia", "van": "vsd_van"}
@@ -339,7 +339,7 @@ def _dedupe_opening(scenes: list[dict], lines: list[dict], topic: dict, kicker: 
 
 
 def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, out: str,
-          recent: list[dict] | None = None) -> dict:
+          recent: list[dict] | None = None, cach_ke: dict | None = None) -> dict:
     """imgs: key -> kết quả Resolver.get ('__hook__' = khung 0). Key thiếu trong imgs = không nguồn ảnh nào đạt:
     câu đó dựng bằng `fallback_scene`; khung 0 thiếu ảnh thì thẻ mở hook_slam chỉ có chữ. Chỉ ghi công/nhãn AI cho
     ảnh THẬT SỰ có trong spec. recent: spec VSD gần nhất (`recent_specs`, mới nhất trước) để xoay theme/nhạc/mở bài."""
@@ -373,7 +373,19 @@ def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, 
             devs[j + 1] = body[j]["device"]
     scenes = [s0] + body + [{"device": "close", "line": n - 1, "q": draft["close_text"], "markSpan": 2, "ghost": "",
                              "fade": True, "lh": 1.55}]
+    # Xoay kho thiết bị (ít dùng nhất trong 6 bài) + cổng trùng dãy cảnh (> 60% thì xếp lại), ưu tiên theo cách kể.
+    ck = cach_ke or rotation.pick_cach_ke(queue_id, recent)
+    yr = str(topic["era_year"]) if topic.get("era_year", 0) > 0 else ""
+    lk2 = rotation.pick_look(queue_id, recent)              # bộ SFX, kiểu máy quay ảnh, bộ chuyển cảnh (ít dùng nhất)
+    full = {"theme": look["theme"], "bgm": look["bgm"], **{k: lk2[k] for k in rotation.LOOK_KEYS[2:]}}
+    scenes, dev_rec = rotation.gate(scenes, queue_id, recent, ck.get("prefer"), {"year": yr}, no_card=not hook_card,
+                                    look=full)
     opening = _dedupe_opening(scenes, lines, topic, kicker, hook_card, recent)
+    if opening["swapped"]:
+        dev_rec["seq"] = rotation.seq({"scenes": scenes})
+        dev_rec["scene_sim_max"] = rotation.max_sim(dev_rec["seq"], recent)[0]
+        dev_rec["sim_max"], dev_rec["sim_with"] = rotation.max_sim(rotation.full_seq({"scenes": scenes}, full), recent)
+    scenes, cues = rotation.apply_look(scenes, [{"at": [0, 0.35], "sfx": "drum", "gain": .8}], lk2)
     used = {"__hook__"} if hook_img else set()
     used |= {lines[sc["line"]]["visual"].get("key") for sc in scenes[1:-1] if sc["device"] == "pan_tour"}
     imgs = {k: v for k, v in imgs.items() if k in used}
@@ -388,11 +400,12 @@ def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, 
     # audio.bgm = bài đã XOAY (không còn ghim cố định): chọn ở đây để dòng ghi nguồn khớp đúng bài studio trộn.
     sources.append(f"Nhạc: {look['music']} — Kevin MacLeod (incompetech.com), CC BY 4.0.")
     spec = {"channel": "vsd", "tts": True, "tail": 0.8, "loop": True, "capGroup": 3,
-            "audio": {"pool": "vsd", "bgm": look["bgm"], "cues": [{"at": [0, 0.35], "sfx": "drum", "gain": .8}]},
+            "audio": {"pool": "vsd", "bgm": look["bgm"], "cues": cues},
             "out": out, "id": queue_id, "lane": LANE[topic["lane"]], "theme": look["theme"], "kicker": kicker,
             "foot": draft["foot"], "cine": "v3", "ai_realistic": bool(ai_used),
             "lines": [ln["text"] for ln in lines], "scenes": scenes,
-            "look_rotation": {**look, "opening": opening}}
+            "look_rotation": {**look, **lk2, "opening": opening, "devices": dev_rec,
+                              "cach_ke": {"id": ck["id"], "name": ck["name"], "why": ck.get("why", "")}}}
     if not hook_card:
         spec["hook_card"] = False
     spec["packaging"] = {"title": draft["title"].strip(), "description_first_line": draft["description_first_line"].strip(),

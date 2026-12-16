@@ -202,3 +202,26 @@ Hồ sơ từng đề để Lead soát ngẫu nhiên: `pipelines/vsd/autoloop/wo
 + luật kênh + dữ kiện đề + khối gói đóng gói #854), `llm.py` (agy → Claude, chọn bên soát), `media.py`, `spec.py`
 (+ cảnh không ảnh), `notify.py`, `loop.py`. Test: `tests/test_vsd_autoloop.py` (giả lập agy, Claude, Cloudflare, Commons,
 GitHub, check_layout; không gọi mạng).
+
+## Xoay cách kể + kho thiết bị + cổng trùng dãy cảnh (16/12, `auto/rotation.py`)
+
+PO: "timeline dùng chung một loại". Gốc là cách kể, nên:
+
+- Cách kể (`rotation.CACH_KE`, 6 cách: khoảnh khắc, ba chi tiết, xưa–nay, giải mã một chữ, hành trình bản đồ, nghịch lý),
+  mỗi cách một khuôn nhịp + loại cảnh ưu tiên. `loop.produce` chọn cách ít dùng nhất trong 6 bài gần nhất, đưa vào
+  `agy.write_prompt` như GỢI Ý ngắn kèm ví dụ (không phải luật). Ghi `look_rotation.cach_ke`.
+- Kho thiết bị (`rotation.POOL`, 13 thiết bị studio): `rotation.alternatives` đổi một cảnh sang thiết bị/tham số khác chở
+  ĐÚNG chữ đã có (time_spine ↔ ledger / list_build, stamp ↔ window, count_ring → window, split → list_build,
+  source_card có/không dấu, quote rise/karaoke, hook_slam → hook_poster khi đề có năm, biến thể pan_tour/hook_slam).
+  `rotation.rotate` chọn cái ít dùng nhất trong 6 bài (trừ điểm ưu tiên của cách kể), không thêm cảnh báo đa dạng.
+- Cổng trùng (`rotation.gate`): so dãy `thiết bị[:biến thể]` với 6 bài (difflib ratio); > 0,6 thì xếp lại từng cảnh.
+  Ghi `look_rotation.devices` (`seq`, `sim_before`, `sim_max`, `sim_with`, `reshuffled`, `ok`) và log `rotate`.
+- Biến thể mới chỉ ở chỗ đo thấy lặp: `pan_tour` (`frame` khung tranh treo, `split` ảnh trên + chú thích lớn dưới) và
+  `hook_slam` (`fullbleed` ảnh tràn + thẻ chữ đè, `frame` ảnh trên + chữ dưới); `studio.VARIANTS`, `devices/variants.js`.
+  Cảnh không có `variant` = kiểu cũ.
+- Lô viết tay (`tools/build_lo6_specs.py`) cũng qua `rotate_all` (theo thứ tự đăng, `--no-rotate` = như cũ); lời đã viết
+  nên chỉ mượn bộ ưu tiên của một cách kể (`look_rotation.khuon`).
+- Nhìn/nghe (`rotation.pick_look` + `apply_look`, chỉ đổi tham số sẵn có): bộ SFX cue (`SFX_SETS`: trống trận, giấy cổ, chuông
+  chùa, mõ gỗ; gain giữ nguyên), kiểu máy quay ảnh pan_tour (`MOTION_SETS` trên stops x/y/z: đẩy vào, kéo ra, lia, nâng),
+  bộ chuyển cảnh (`SEAM_SETS` của core.js: blur / curve-side-hard / zoom-blur-inv). Số bộ mỗi loại khác nhau để chu kỳ lệch
+  nhau. Ghi `look_rotation.sfx_set|image_motion|seam_set`; cổng trùng so `full_seq` = 5 yếu tố nhìn/nghe + dãy cảnh.

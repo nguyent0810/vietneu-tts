@@ -16,9 +16,10 @@ HFS.device("pan_tour", {
         .pt-cred{position:absolute;right:150px;top:862px;font-size:16px;color:var(--soft-text,#6B6156);max-width:1200px;text-align:right}
         .pt-note{position:absolute;padding:10px 22px 12px;background:var(--card, var(--ground));color:var(--ink);font-weight:900;font-size:40px;
                  border-left:8px solid var(--accent);white-space:nowrap;box-shadow:0 12px 30px var(--shadow, rgba(0,0,0,.25))}`,
-  build(c, s, st, i) {
+  // G (tuỳ chọn, chỉ biến thể gọi): { vp: khung đã dựng sẵn, W, H, noNotes } -- không có G = đúng đường cũ.
+  build(c, s, st, i, G) {
     st.setAttribute("data-layout-allow-overlap", "");
-    const vp = c.el("div", "pt-vp", null, st), W = c.L.wide ? 1620 : 1080, H = c.L.wide ? 742 : 1180;
+    const vp = G ? G.vp : c.el("div", "pt-vp", null, st), W = G ? G.W : (c.L.wide ? 1620 : 1080), H = G ? G.H : (c.L.wide ? 742 : 1180);
     // Toàn cảnh = vừa khít (contain) trên nền mờ của chính ảnh ấy -> thấy trọn tư liệu, rồi mới phóng vào chi tiết.
     const iw = s.w || 1600, ih = s.h || 1000, s0 = Math.min(W / iw, H / ih), Iw = iw * s0, Ih = ih * s0;
     const bd = c.el("img", "", null, vp); bd.src = s.src || s.img || "";
@@ -36,7 +37,7 @@ HFS.device("pan_tour", {
       return { z, tx, ty, px, py, sx: tx + px * z, sy: ty + py * z }; };
     const r = c.rng("pt" + i);
     const stops = (s.stops || []).map((p, k) => { const P = pose(p); let ring = null, note = null;
-      if (p.note) { const R = p.r || 120, j = () => (r() - .5) * 10;
+      if (p.note && !(G && G.noNotes)) { const R = p.r || 120, j = () => (r() - .5) * 10;
         // vòng vẽ tay: hai nét elip lệch nhau một chút
         const d = `M${P.sx + R},${P.sy + j()} A${R + j()},${R * .78 + j()} -8 1 1 ${P.sx + R * .96},${P.sy - R * .2} ` +
                   `M${P.sx + R * .9},${P.sy - R * .25} A${R * 1.04},${R * .8} 4 0 1 ${P.sx + R * 1.08},${P.sy + R * .12}`;

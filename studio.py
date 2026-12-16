@@ -65,6 +65,26 @@ DEVICES = {
     "thiep_cuoi":  dict(purpose="statement", framing="card-on-field", axis="static", circle=0),
     "con_giap_card": dict(purpose="hook", framing="card-on-field", axis="static", circle=0),
 }
+# Biến thể kiểu nhìn (field `variant` của cảnh; khớp HFS.variant trong studio/devices/variants.js). Chỉ ghi khoá meta
+# đổi so với thiết bị gốc. Cảnh không có `variant` = kiểu cũ.
+VARIANTS = {
+    "pan_tour": {"frame": dict(framing="card-on-field"), "split": dict(framing="stacked-split")},
+    "hook_slam": {"fullbleed": dict(framing="full-bleed"), "frame": dict(framing="stacked-split")},
+}
+
+
+def device_meta(scene: dict) -> dict:
+    """Metadata hiệu lực của cảnh (thiết bị + ghi đè của biến thể). Thiết bị/biến thể lạ -> dừng."""
+    d, v = scene["device"], scene.get("variant") or ""
+    if d not in DEVICES:
+        raise SystemExit(f"[spec] thiết bị không có: {d} (python studio.py devices)")
+    if not v:
+        return DEVICES[d]
+    if v not in VARIANTS.get(d, {}):
+        raise SystemExit(f"[spec] biến thể không có: {d}:{v} (có: {sorted(VARIANTS.get(d, {}))})")
+    return {**DEVICES[d], **VARIANTS[d][v]}
+
+
 STAMP_KEYS = ("stampAt", "sealAt", "strikeAt")
 LAND_KEYS = ("at", "litAt", "diffAt", "valueAt")
 
@@ -170,20 +190,18 @@ def variety(scenes: list[dict], channel: str, use_ledger: bool, no_card: bool = 
     (nhánh A/B 'không thẻ chữ' của Short VSD giai thoại)."""
     warn = []
     devs = [s["device"] for s in scenes]
-    for d in devs:
-        if d not in DEVICES:
-            raise SystemExit(f"[spec] thiết bị không có: {d} (python studio.py devices)")
-    fr = [DEVICES[d]["framing"] for d in devs]
+    meta = [device_meta(s) for s in scenes]
+    fr = [m["framing"] for m in meta]
     if len(set(fr)) < 3:
         warn.append(f"chỉ {len(set(fr))} khung khác nhau (cần >= 3): {fr}")
     for i in range(1, len(devs)):
         if fr[i] == fr[i - 1]:
             warn.append(f"cảnh {i - 1}->{i} cùng khung '{fr[i]}' ({devs[i - 1]} -> {devs[i]})")
-        if DEVICES[devs[i]]["axis"] == DEVICES[devs[i - 1]]["axis"] and DEVICES[devs[i]]["axis"] != "static":
-            warn.append(f"cảnh {i - 1}->{i} cùng trục chuyển động '{DEVICES[devs[i]]['axis']}'")
-    if sum(DEVICES[d]["circle"] for d in devs) > 1:
+        if meta[i]["axis"] == meta[i - 1]["axis"] and meta[i]["axis"] != "static":
+            warn.append(f"cảnh {i - 1}->{i} cùng trục chuyển động '{meta[i]['axis']}'")
+    if sum(m["circle"] for m in meta) > 1:
         warn.append("quá 1 cơ chế tròn trong video (wheel/cycle_draw/count_ring)")
-    if DEVICES[devs[0]]["purpose"] != "hook" and not (no_card and DEVICES[devs[0]]["purpose"] == "evidence"):
+    if meta[0]["purpose"] != "hook" and not (no_card and meta[0]["purpose"] == "evidence"):
         warn.append(f"cảnh 0 nên là thiết bị móc (hook_*), đang là {devs[0]}")
     if use_ledger:
         led = ledger(channel)
