@@ -902,9 +902,9 @@
     const t = abs("", esc(s.truth), d, { left: "60px", width: "1800px", top: px(TOP), height: px(BH), lineHeight: px(BH), textAlign: "center", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.truth, 128, 1700, 0.62)), color: "var(--red)", opacity: 0, transformOrigin: "50% 50%" });
     tl.fromTo(ml, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, s.t0 + 0.05); myIn(s, d, [a, b]); tl.set([a, b], { opacity: 1 }, s.t0 + 0.05);
     tl.fromTo(crack, { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.22, ease: "power4.out", immediateRender: false }, ts);
-    tl.fromTo(a, { y: 0, rotation: 0 }, { y: -150, rotation: -1.6, duration: 0.45, ease: "power3.in", immediateRender: false }, ts + 0.3);
-    tl.fromTo(b, { y: 0, rotation: 0 }, { y: 150, rotation: 1.6, duration: 0.45, ease: "power3.in", immediateRender: false }, ts + 0.3);
-    tl.to([a, b], { opacity: 0.25, duration: 0.3 }, ts + 0.5);
+    tl.fromTo(a, { y: 0, rotation: 0 }, { y: -330, rotation: -1.6, duration: 0.45, ease: "power3.in", immediateRender: false }, ts + 0.3);
+    tl.fromTo(b, { y: 0, rotation: 0 }, { y: 330, rotation: 1.6, duration: 0.45, ease: "power3.in", immediateRender: false }, ts + 0.3);
+    tl.to([a, b], { opacity: 0.12, duration: 0.4 }, ts + 0.5);
     tl.fromTo(slab, { opacity: 0, scaleY: 0.1 }, { opacity: 1, scaleY: 1, duration: 0.35, ease: "power3.out", immediateRender: false }, ts + 0.3);
     tl.to(crack, { opacity: 0, duration: 0.2 }, ts + 0.5);
     tl.to(tlb, { opacity: 1, duration: 0.2 }, tt);
@@ -961,7 +961,7 @@
     const ml = abs("mono", esc(s.mythLab || "NHIỀU NGƯỜI NGHĨ"), d, { left: "0", right: "0", top: "260px", textAlign: "center", fontSize: "30px", letterSpacing: ".2em", color: "var(--dim)", opacity: 0 });
     const line = (txt, size, top, color) => { const row = abs("", "", d, { left: "60px", width: "1800px", top: px(top), textAlign: "center", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(size), lineHeight: "1.3", color });
       return Array.from(String(txt).normalize("NFC")).map((ch) => { const c = el("span", "", ch === " " ? "&nbsp;" : esc(ch), row); c.style.display = "inline-block"; return c; }); };
-    const ms = line(s.myth, fsz(s.myth, 112, 1640, 0.62), 400, "#fff"), tlb = abs("mono", esc(s.truthLab || "THẬT RA"), d, { left: "0", right: "0", top: "560px", textAlign: "center", fontSize: "30px", letterSpacing: ".2em", color: "var(--red)", opacity: 0 });
+    const ms = line(s.myth, fsz(s.myth, 112, 1640, 0.62), 400, "#fff"), tlb = abs("mono", esc(s.truthLab || "THẬT RA"), d, { left: "0", right: "0", top: "350px", textAlign: "center", fontSize: "30px", letterSpacing: ".2em", color: "var(--red)", opacity: 0 });
     const ts2 = line(s.truth, fsz(s.truth, 128, 1700, 0.62), 400, "var(--red)");
     const sc = (k, a, b) => ({ x: ((k * 53 + a) % 41 - 20) * 22, y: ((k * 29 + b) % 37 - 18) * 11, rotation: ((k * 17 + a) % 31 - 15) * 9 });
     tl.fromTo(ml, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, s.t0 + 0.05);
