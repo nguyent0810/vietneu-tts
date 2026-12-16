@@ -1,4 +1,4 @@
-"""Biến thể hiển thị cho cảnh Short (#885 đợt 1): counter, date, slam, kinetic.
+"""Biến thể hiển thị cho cảnh Short (#885): đợt 1 counter, date, slam, kinetic; đợt 2 photo, chart, ledger, cards3d, timeline.
 
 Cùng tinh thần với `motion/long/build_long.py` (SCENE_VARIANTS / apply_scene_variants), CHỈ THÊM:
 - Short cũ (slug nằm trong data/stier/_legacy_shorts.json = mọi spec có trước 17/12/2026) không được gán gì
@@ -23,11 +23,17 @@ SHORT_VARIANTS = {
     "date": (("tearcal", "postmark", "typed"), "reel", "date_variant"),
     "slam": (("glitch", "slice", "zoom", "outline", "ink", "banner"), "punch", "slam_variant"),
     "kinetic": (("wordstack", "ticker", "karaoke"), "classic", "kinetic_variant"),
+    # đợt 2
+    "photo": (("polaroid", "halfsplit", "stampcrop"), "classic", "photo_variant"),
+    "chart": (("race", "lollipop", "area"), "classic", "chart_variant"),
+    "ledger": (("receipt",), "classic", "ledger_variant"),
+    "cards3d": (("versus",), "classic", "cards3d_variant"),
+    "timeline": (("zigzag", "bigyear"), "classic", "timeline_variant"),
 }
 
 
-def _guard(stype: str, variant: str, sc: dict, first: bool) -> bool:
-    """Cảnh nào không hợp biến thể thì giữ kiểu cũ (không ghi variant)."""
+def _fits(stype: str, variant: str, sc: dict, first: bool) -> bool:
+    """Cảnh nào không hợp biến thể thì không chọn biến thể đó (hết biến thể hợp -> giữ kiểu cũ)."""
     if first:
         return False   # cảnh mở: khung 0 là thumbnail, kiểu cũ có hình ngay từ giây 0
     if stype == "counter":
@@ -36,6 +42,22 @@ def _guard(stype: str, variant: str, sc: dict, first: bool) -> bool:
         if sc.get("win") or sc.get("hypo"):
             return False   # cửa sổ video / nhãn phỏng dựng đo theo .kin của kiểu cũ
         return not any(q.get("fx") == "type" for q in sc.get("items") or [])   # dòng lệnh gõ chữ của giao diện terminal
+    if stype == "photo":
+        return bool(sc.get("img")) and not (sc.get("circles") or sc.get("focus"))   # vòng khoanh/điểm cắt người viết đã chọn theo khung cũ
+    if stype == "chart":
+        if sc.get("ref") or sc.get("badge"):
+            return False
+        if sc.get("kind") == "line":
+            return variant == "area" and len(sc.get("points") or []) >= 2
+        bars = sc.get("bars") or []
+        return variant in ("race", "lollipop") and 2 <= len(bars) <= 7 and all(b.get("v", 0) >= 0 and b.get("ghost") is None for b in bars)
+    if stype == "ledger":
+        return 1 <= len(sc.get("rows") or []) + (1 if sc.get("total") else 0) <= 8
+    if stype == "cards3d":
+        return len(sc.get("cards") or []) == 2 and not sc.get("hypo")
+    if stype == "timeline":
+        items = sc.get("items") or []
+        return 2 <= len(items) <= (5 if variant == "zigzag" else 6) and all(len(str(q.get("text") or "")) <= 64 for q in items)
     return True
 
 
@@ -53,7 +75,7 @@ def is_legacy_short(slug: str | None, legacy: set[str] | None = None) -> bool:
     return slug in legacy
 
 
-def short_variant(stype: str, slug: str, spec: dict, k: int, legacy: set[str] | None = None) -> str:
+def short_variant(stype: str, slug: str, spec: dict, k: int, legacy: set[str] | None = None, fit=None) -> str:
     variants, old, key = SHORT_VARIANTS[stype]
     forced = spec.get(key)
     if forced in variants or forced == old:
@@ -61,7 +83,8 @@ def short_variant(stype: str, slug: str, spec: dict, k: int, legacy: set[str] | 
     if is_legacy_short(slug, legacy):
         return old
     base = int(hashlib.sha1(slug.encode("utf-8")).hexdigest()[:8], 16)
-    return variants[(base + k) % len(variants)]
+    cands = [x for x in variants if fit is None or fit(x)]
+    return cands[(base + k) % len(cands)] if cands else old
 
 
 def apply_short_variants(spec: dict, slug: str | None = None, legacy: set[str] | None = None) -> None:
@@ -78,7 +101,7 @@ def apply_short_variants(spec: dict, slug: str | None = None, legacy: set[str] |
             continue   # ghi tay thắng
         if stype == "slam" and sc.get("fx") not in (None, "punch"):
             continue   # fx ghi tay khác punch: giữ SLAM[fx]
-        v = short_variant(stype, slug, spec, k, legacy)
-        if v == SHORT_VARIANTS[stype][1] or not _guard(stype, v, sc, i == 0):
+        v = short_variant(stype, slug, spec, k, legacy, lambda x, t=stype, c=sc, f=(i == 0): _fits(t, x, c, f))
+        if v == SHORT_VARIANTS[stype][1] or not _fits(stype, v, sc, i == 0):
             continue
         sc["variant"] = v
