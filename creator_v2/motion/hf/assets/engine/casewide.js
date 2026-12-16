@@ -1616,11 +1616,12 @@
     const host = abs("", "", d, { left: px(cx - R), top: px(cy - R), width: px(2 * R), height: px(2 * R), opacity: 0, mixBlendMode: "multiply", transform: "rotate(-9deg)" });
     const sg = sv("svg", { width: 2 * R, height: 2 * R, viewBox: `0 0 ${2 * R} ${2 * R}`, style: "position:absolute;left:0;top:0" }, host);
     sv("circle", { cx: R, cy: R, r: R - 8, fill: "none", stroke: "var(--red)", "stroke-width": 10 }, sg); sv("circle", { cx: R, cy: R, r: R - 44, fill: "none", stroke: "var(--red)", "stroke-width": 4 }, sg);
-    const fz = Math.min(110, Math.floor(380 / (Math.max(5, [...txt].length) * 0.6))), ry = Math.round(fz * 0.72);
+    const two = [...txt].length > 10, lastDig = parts.map((p) => p.dig).lastIndexOf(true), cut = two && lastDig > 0 ? lastDig : parts.length, rowLen = (a, z) => parts.slice(a, z).reduce((n, p) => n + [...p.txt].length, 0);   // ngày dài: dòng 2 là nhóm số cuối (năm)
+    const fz = Math.min(110, Math.floor((two ? 430 : 400) / (Math.max(5, rowLen(0, cut), rowLen(cut, parts.length)) * 0.6))), ry = Math.round(fz * (two ? 1.18 : 0.72));
     [-1, 1].forEach((sd) => sv("line", { x1: R - 190, y1: R + sd * ry, x2: R + 190, y2: R + sd * ry, stroke: "var(--red)", "stroke-width": 4 }, sg));
     for (let i = -2; i <= 2; i++) sv("circle", { cx: R + i * 34, cy: R - ry - 46, r: 7, fill: "var(--red)" }, sg);
-    const tx = abs("", "", host, { left: "0", right: "0", top: px(R - fz * 0.62), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: px(fz), lineHeight: "1.2", color: "var(--red)", whiteSpace: "nowrap" });
-    parts.forEach((p) => { const e = el("span", null, /\s/.test(p.txt) ? "&nbsp;" : esc(p.txt), tx); e.style.display = "inline-block"; e.style.opacity = 0; tl.set(e, { opacity: 1 }, p.t);
+    const tx = abs("", "", host, { left: "0", right: "0", top: px(R - fz * (two ? 1.15 : 0.62)), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: px(fz), lineHeight: "1.2", color: "var(--red)", whiteSpace: "nowrap" });
+    parts.forEach((p, pi) => { if (two && pi === cut) el("br", null, null, tx); const e = el("span", null, /\s/.test(p.txt) ? "&nbsp;" : esc(p.txt), tx); e.style.display = "inline-block"; e.style.opacity = 0; tl.set(e, { opacity: 1 }, p.t);
       if (p.dig) tl.fromTo(e, { scale: 1.25 }, { scale: 1, duration: 0.14, ease: "power2.out", immediateRender: false }, p.t); });
     const wv = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d), x0 = cx + R - 60, x1 = PL + PW - 70;
     for (let i = 0; i < 5; i++) { const y = cy - 80 + i * 40, n = 8, dx = (x1 - x0) / n; let dd = `M${x0} ${y}`; for (let k = 0; k < n; k++) dd += ` q${dx / 4} ${k % 2 ? 22 : -22} ${dx / 2} 0 t${dx / 2} 0`;
