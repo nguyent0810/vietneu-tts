@@ -88,3 +88,13 @@ Cùng cơ chế `SCENE_VARIANTS` (xem myth): `variant` ghi tay > `spec[quote_var
 - `kinetic`: `ink` (chữ viết tay Itim, viền chạy theo nét + quét trái sang phải rồi tô; dòng `acc` có nét gạch tay), `cutout` (mỗi từ một mẩu giấy cắt, phông/nền/góc xen kẽ, bật theo `at` + 0.07 s/từ). Bỏ qua `fx`/`lay` của từng dòng.
 - Bẫy: `clip-path` cắt cả `box-shadow` ngoài và `outline` (mẩu giấy tối cần viền thì dùng `inset` shadow); SVG presentation attribute không hiểu `var(--x)` (đặt qua `style.stroke`); không đo chiều rộng chữ khi font chưa nạp (ước lượng `ký tự x cỡ x hệ số`, `underline` dùng 0.47 cho Itim).
 - Xem thử: dựng composition từ `build_long.HTML` + `CASE` rồi `__timelines.main.pause(t); 0` (nhớ `; 0`, trả về timeline làm treo trình duyệt khi serialize) bằng Playwright msedge.
+
+## Short CL/MIM/CK: biến thể hiển thị (`variant`, #885 đợt 1)
+Engine Short (`casefile.js`, khung 1080x1920) có bảng `SV` + một dòng điều phối đầu `B.counter/date/slam/kinetic`; chọn ở `motion/stier/variants.py` (`apply_short_variants`, gọi trong `build.plan()`).
+Ưu tiên: `variant` ghi tay > khoá spec `<type>_variant` > Short cũ (slug trong `data/stier/_legacy_shorts.json`) giữ kiểu cũ, không đổi byte > Short mới băm slug + xoay vòng. Bộ biến thể: counter stack/ring/odometer, date tearcal/postmark/typed,
+slam glitch/slice/zoom/outline/ink/banner, kinetic wordstack/ticker/karaoke (xem README stier). Thêm biến thể: `SV.<type>.<tên>` trong casefile.js + thêm tên vào `SHORT_VARIANTS` + thêm guard nếu cảnh nào không hợp.
+Bẫy: nội dung chỉ trong y 200..1440 (kicker ở trên, phụ đề từ 1478); `--paper` của theme tối (MIM/CK) là nền tối nên mực dấu không dùng `multiply` (`inkOf/blendOf`), chữ trên nền `--red` chọn trắng/tối (`onRedS`);
+`kinetic` cũ có `size` riêng thì kẹp theo `fsz` (tránh tràn mép); cảnh mở giữ kiểu cũ vì khung 0 là thumbnail.
+Xem thử: `python motion/stier/variant_preview.py <thư mục> [--theme mim]` (khung cuối từng biến thể + `all.jpg`). Bẫy harness: `evaluate` KHÔNG được trả về timeline GSAP (crash renderer), và phải seek `tl.time(t, false)` (không suppressEvents) thì `onUpdate` của bộ đếm mới chạy.
+Đợt 2 (#885): `photo` polaroid/halfsplit/stampcrop, `chart` race/lollipop (bars) + area (line), `ledger` receipt, `cards3d` versus (đúng 2 thẻ), `timeline` zigzag/bigyear. Bộ chọn lọc theo `variants._fits` (từng biến thể tự khai điều kiện hợp cảnh).
+Bẫy: chart race/lollipop dùng lớp `chtitle/chunit/chnote` của theme CK/MIM (theme `case` không có CSS biểu đồ, build đã chặn chart ở CL); `area` gọi lại `B.chart` rồi chèn vùng tô lên đầu scene; mốc trong dữ liệu mẫu của `variant_preview` tính từ đầu cảnh và được dịch đệ quy.

@@ -65,18 +65,18 @@ SCENE_KEYS: dict[str, set[str]] = {
     "brand": {"name", "sub"},
     "endcard": {"sub"},
     "question": {"text", "showAt", "cam", "variant"},
-    "counter": {"from", "to", "prefix", "suffix", "year", "countAt", "until", "calls", "sub", "label", "img"},
+    "counter": {"from", "to", "prefix", "suffix", "year", "countAt", "until", "calls", "sub", "label", "img", "variant"},
     "bars": {"title", "unit", "max", "items", "calls", "variant", "icon"},
     "myth": {"mythLab", "myth", "truthLab", "truth", "strikeAt", "truthAt", "variant"},
     "source": {"source", "ref", "snippet", "hlAt", "seal", "sealAt", "cardfill", "variant"},
     "units": {"title", "total", "cols", "lit", "litAt", "unitLabel"},
-    "timeline": {"title", "items"},
+    "timeline": {"title", "items", "variant"},
     "map": {"geo", "routes", "pins", "zoom", "zoomK", "route"},
     "quote": {"text", "at", "typeDur", "by", "dy", "lbl", "radio", "voiceAt", "voiceEnd", "qline", "fx", "quoteKinetic", "variant"},  # fx/quoteKinetic: kinetic_style (#277 p2) tự gắn
     "org": {"nodes", "y0"},
     "ledger": {"title", "rows", "total", "cardfill", "variant"},   # cardfill: cinematic v3 P6 (false = tắt)
     "split": {"title", "a", "b", "sign", "signAt", "cam", "fx", "transition_in"},
-    "date": {"day", "dayAt", "date", "groupAt", "sub"},
+    "date": {"day", "dayAt", "date", "groupAt", "sub", "variant"},
     "cards": {"cards", "flips", "reads", "readAt", "sum", "sumAt", "zero", "zeroAt"},
     "evidence": {"img", "maxW", "maxH", "callouts"},
     "seismo": {"read", "hit", "hitAt"},
@@ -95,6 +95,11 @@ SCENE_KEYS: dict[str, set[str]] = {
     # #674 P7: bàn hiện vật, chỉ có ở Long cinematic v3 (cine_v3_pre.js); tự chọn thì phải ghi type "desk"
     "desk": {"title", "items", "marks"},
     "zoom": {"img", "dive", "to", "over"},
+    # #876 đợt B: 4 cảnh chuyển từ kho BUD/FS (casewide.js B.compare / B.stat / B.list / B.doc)
+    "compare": {"title", "left", "right"},
+    "stat": {"value", "suffix", "prefix", "dec", "ring", "of", "label", "sub", "until", "labelAt"},
+    "list": {"title", "items", "how"},
+    "doc": {"img", "moves", "marks"},
     # Bộ style #258 (hf_styles.js gọi HF_LONG.visuals.<style>). Khoá đúng spec longform_styles.js.
     "woodcut": {"text", "motif", "value", "tone", "steps", "suggested", "role", "words", "until", "sid"},
     "papercut": {"scene", "time", "text", "sub", "steps", "suggested", "role", "words", "until", "sid"},
@@ -164,6 +169,20 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
             errors.append(_issue(ch, index, scene, "tilt nằm trong [0, 1] (0 = đỉnh ảnh, 1 = chân ảnh)"))
         if "zmax" in scene and (not _is_number(scene["zmax"]) or not 0 <= scene["zmax"] <= 0.3):
             errors.append(_issue(ch, index, scene, "zmax phải là số trong [0, 0.3]"))
+    if scene.get("type") == "list":   # #876
+        items = scene.get("items")
+        if not (isinstance(items, list) and 1 <= len(items) <= 6 and all(isinstance(q, dict) and isinstance(q.get("text"), str) for q in items)):
+            errors.append(_issue(ch, index, scene, "list cần items: 1-6 mục dạng {text, at}"))
+        if "how" in scene and scene["how"] not in ("cascade", "stack", "spotlight"):
+            errors.append(_issue(ch, index, scene, 'how phải là "cascade", "stack" hoặc "spotlight"'))
+    if scene.get("type") == "compare" and not all(isinstance(scene.get(k), dict) and scene[k].get("title") for k in ("left", "right")):
+        errors.append(_issue(ch, index, scene, "compare cần left và right là object có title"))
+    if scene.get("type") == "stat" and not (_is_number(scene.get("value")) and isinstance(scene.get("label"), str)):
+        errors.append(_issue(ch, index, scene, "stat cần value (số) và label (chuỗi)"))
+    if scene.get("type") == "doc":
+        for k, mv in enumerate(scene.get("moves") or []):
+            if not (isinstance(mv, dict) and _is_number(mv.get("x")) and _is_number(mv.get("y")) and _is_anchor(mv.get("at"))):
+                errors.append(_issue(ch, index, scene, f"moves[{k}] cần x, y (0..1) và at"))
     if scene.get("type") == "desk":   # #674 P7
         items = scene.get("items")
         if not (isinstance(items, list) and 1 <= len(items) <= 5 and all(isinstance(q, dict) and isinstance(q.get("img"), str) for q in items)):
@@ -184,7 +203,7 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
             errors.append(_issue(ch, index, scene, "lbl của quote phải là nhãn chuỗi mà engine hiển thị"))
         if "dy" in scene and not isinstance(scene["dy"], bool):
             errors.append(_issue(ch, index, scene, "dy của quote phải là true/false"))
-    if ("label" in scene and scene.get("type") not in {"counter", "calendar", "seismo"}
+    if ("label" in scene and scene.get("type") not in {"counter", "calendar", "seismo", "stat"}
             and not isinstance(scene["label"], dict)):
         errors.append(_issue(ch, index, scene, "label phải là object {k, v, s, at}; nhãn quote hiển thị dùng lbl hoặc dy"))
 

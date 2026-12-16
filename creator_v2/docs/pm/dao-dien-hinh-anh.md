@@ -86,6 +86,15 @@ YouTube Help giải thích: "Intro" là phần người xem còn lại sau 30 gi
 | `chapter` | Ranh giới chương, thở | Thẻ chương lặp mãi cùng một kiểu thành quen và hết thở |
 | `sketch` | Minh hoạ cơ chế bằng nét vẽ | Cần ý rõ; vẽ cho có thì như clip-art |
 
+### 2.1b Showreel casewide: mở trước khi viết `director.md` hoặc `gen_scenes` (#876, gợi ý, không phải cổng)
+
+Chạy `python tools/casewide_showreel.py` (từ `creator_v2/`) rồi mở `output/showreel/showreel.jpg` (tờ tổng) hoặc `showreel_<nhóm>.jpg`, kèm `showreel.md` (type, biến thể, tham số chính, "dùng khi"). Mỗi ô là khung cuối của một mẫu dữ liệu nhỏ; chạy lại được khi có biến thể mới. `--only myth,timeline`, `--look steel` để thử riêng.
+
+- **Danh mục đầy đủ** (gồm loại ít dùng như pano, glass, zoom, desk, candles, race, waterfall, lab, 6 style #258): `python tools/casewide_showreel.py --list`.
+- **Biến thể** (`build_long.SCENE_VARIANTS`): timeline (rail, circle, wave, vertical, film, zoom, calendar), myth (strike, split, stamp, tear, shatter), ledger (book, receipt, register, notebook), bars (columns, race, pictograph, versus: đúng 2 mục), counter (classic, flap, gauge, receipt), date (reel, tearcal, postmark, typed), question (plain, search, dossier, ghost), slam (punch, ink, news, banner), source (card, scan, circle, redact). Kiểu đầu là kiểu cũ, mặc định của Long legacy.
+- **Cách chọn:** Long mới tự xoay biến thể theo topic. Muốn một kiểu cho riêng cảnh: ghi `"variant": "<tên>"` trong cảnh; cho cả video: `spec.<type>_variant` (vd `spec.myth_variant: "stamp"`). Ghi tay thắng tự chọn.
+- **Xem kênh đang ít dùng gì:** `python tools/casewide_showreel.py --recent CK` (hoặc MIM, CL) in type và biến thể chưa dùng trong ~10 Long gần nhất. Chỉ in để tham khảo; ước tính theo chNN.json, Long legacy luôn ra kiểu cũ. Đạo diễn quyết theo nội dung, không phải để "dùng cho đủ".
+
 ### 2.2 Look (diện mạo) và các style
 
 `variety.LOOKS`: `classic`, `amber`, `steel`, `jade`, `rose`, `sulfur`, `collage`. Look đổi font, màu nhấn, nền. **Nó là giọng của video, không phải đồ trang trí:** noir tối cho tội phạm, giấy sáng cho giải thích đồ vật. Đổi look giữa các video giúp kênh khỏi một màu; đổi look *giữa chừng* một video thì phá cảm giác một thế giới.

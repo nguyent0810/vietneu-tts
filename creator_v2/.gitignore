@@ -34,3 +34,4 @@ motion/stier/ambience/*.wav
 
 # thư mục rác do test cũ tạo (#786)
 gh786-test-*/
+motion/hf/_skdemo*
