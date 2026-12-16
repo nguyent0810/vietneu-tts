@@ -50,3 +50,11 @@ description: "Thêm hoặc sửa cảnh / hiệu ứng trong kho video dài (lon
 3. `hf_qa` phải ĐẠT (WCAG AA ≥ 4.5:1, không lỗi bố cục/runtime); phát hiện cố ý thêm vào
    `hf_qa.ALLOW`.
 4. Rút khung ở đầu, giữa, cuối mỗi cảnh; NHÌN trước khi dùng cho video thật.
+
+## Cảnh `myth`: biến thể hiển thị (`variant`)
+`B.myth` (casewide.js) có 5 kiểu, cùng dữ liệu `{mythLab, myth, truthLab, truth, strikeAt, truthAt}`:
+`strike` (gạch hai gạch, mặc định của Long legacy, không đổi byte), `split` (câu sai nứt, hai nửa trượt lên/xuống, câu đúng ở khe),
+`stamp` (con dấu SAI trên tờ báo cũ, lật mặt sau ra câu đúng), `tear` (mảnh giấy xé đôi lộ câu đúng), `shatter` (ký tự vỡ rồi ghép thành câu đúng).
+Chọn: `variant` ghi tay trong cảnh > `spec["myth_variant"]` > Long legacy = strike > Long mới: `build_long.apply_myth_variants` (băm topic + xoay vòng
+trong video; cùng cơ chế với `timeline_variant`). Thêm kiểu mới: đăng ký `MYV.<tên>` trong casewide.js, thêm vào `MYTH_VARIANTS`, thử bằng
+một composition nhiều cảnh myth rồi rút khung trước/sau (clip-path và `fromTo` theo bẫy ở bảng trên; mọi vị trí tính từ chỉ số, không random).
