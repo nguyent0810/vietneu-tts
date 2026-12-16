@@ -97,3 +97,15 @@ def test_raw_aliases_are_only_checked_after_plan():
         {"type": "seismo", "read": "x", "hit": "y", "label": "RUNG", "t0": 12, "t1": 15},
     ]
     assert check(planned, {"portrait": "File:portrait"})["errors"] == []
+
+
+def test_every_variant_type_accepts_variant_key():
+    """Mọi type có biến thể (SCENE_VARIANTS) phải được validator nhận khoá 'variant'."""
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(root / "motion" / "long"), str(root / "motion")]
+    import build_long as B
+    import scene_params as P
+    missing = [t for t in B.SCENE_VARIANTS if "variant" not in P.SCENE_KEYS.get(t, set())]
+    assert not missing, missing
