@@ -23,7 +23,8 @@ HFS.device("window", {
       c.sv("rect", { x: 0, y: top, width: W, height: hgt, style: "fill:var(--ink)" }, g);
       if (s.fill !== "solid") for (let k = 0; k < 70; k++) drops.push({ r: c.sv("rect", { width: 4, height: 60 + r() * 70, rx: 2, style: "fill:var(--ground)", opacity: .35 + r() * .5 }, g), x: r() * W, v: 1100 + r() * 800, p: r() });
     }
-    txt(svg, { fill: "none", style: "font-family:var(--font-body);stroke:var(--ink)", "stroke-width": 3 });
+    const outline = txt(svg, { fill: "none", style: "font-family:var(--font-body);stroke:var(--ink)", "stroke-width": 3 });
+    c.fitSvgText([cp.firstChild, outline], { w: c.L.safeR - c.L.safeL });   // chữ cửa sổ co theo bề rộng thật
     const sub = c.el("div", "wn-sub heavy", null, st);
     return { g, drops, top, hgt, W, y, sw: c.words(sub, s.sub || "") };
   },
