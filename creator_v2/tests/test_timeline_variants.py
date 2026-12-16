@@ -4,7 +4,7 @@ from motion.long import build_long as b
 
 
 def scenes(n=3):
-    return [{"type": "timeline", "items": []} for _ in range(n)] + [{"type": "quote"}]
+    return [{"type": "timeline", "items": []} for _ in range(n)] + [{"type": "org"}]
 
 
 def test_legacy_topic_stays_rail():

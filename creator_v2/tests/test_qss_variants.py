@@ -10,7 +10,7 @@ CASES = [("question", "question_variant", b.QUESTION_VARIANTS, "plain"),
 
 
 def scenes(stype, n=3):
-    return [{"type": stype} for _ in range(n)] + [{"type": "quote"}]
+    return [{"type": stype} for _ in range(n)] + [{"type": "org"}]
 
 
 @pytest.mark.parametrize("stype,key,variants,legacy", CASES)

@@ -728,7 +728,7 @@
       beat(e, q); });
   };
   B.kinetic = (s, d) => {
-    if (s.variant && s.variant !== "beat") { if (!KV[s.variant]) throw new Error("kinetic variant lạ: " + s.variant); return KV[s.variant](s, d); }
+    if (s.variant && s.variant !== "beat") { if (!KNV[s.variant]) throw new Error("kinetic variant lạ: " + s.variant); return KNV[s.variant](s, d); }
     bg(s, d, 0.62);
     const it = s.items.map((q) => ({ ...q })), f = it.reduce((a, q) => (q.at < a.at ? q : a), it[0]);
     if (f.at - s.t0 > 2.0) f.at = s.t0 + 0.5;   // dòng đầu đến muộn -> hiện sớm làm tiêu đề, tránh màn trống
@@ -1483,12 +1483,12 @@
      chapter: leader (đếm lùi phim 16mm 3-2-1 rồi số chương) | dossier (bìa hồ sơ, tiêu đề trên nhãn, dấu đóng "CHƯƠNG n") | classic (bật `classic`)
      kinetic: ink (chữ viết tay hiện theo nét) | cutout (chữ dán từ mẩu giấy cắt, ransom-note nhẹ)
      Mọi chuyển động trên tl; vị trí/góc xoay tính từ chỉ số, không random/Date. Màu theo biến của look (--red --paper --gold --ink). */
-  const QV = {}, CHV = {}, KV = {};
+  const QTV = {}, CHV = {}, KNV = {};
   const vwords = (txt) => String(txt).split(/\s+/).filter(Boolean);
   const estLines = (L, fs, w, k = 0.52) => Math.max(1, Math.ceil(L * fs * k / w));
 
   // quote (a) press: tờ báo/thư cũ, đoạn trích được gạch chân dần theo nhịp đọc
-  QV.press = (s, d) => { bg(s, d, 0.8);
+  QTV.press = (s, d) => { bg(s, d, 0.8);
     const L = [...s.text].length, fs = L < 70 ? 68 : L < 140 ? 54 : L < 220 ? 44 : 36, at = s.at ?? s.t0 + 0.6, TD = Math.max(1, s.typeDur || 2);
     const PW = 1500, top = Math.max(110, 470 - (150 + estLines(L, fs, PW - 150) * fs * 1.52) / 2);
     const pp = abs("", "", d, { left: px(960 - PW / 2), top: px(top), width: px(PW), padding: "40px 74px 50px", background: "linear-gradient(180deg,#eadfc4,#ddcfa9)", color: "#221c16", borderRadius: "4px", boxShadow: "0 28px 70px rgba(0,0,0,.6)", opacity: 0, transformOrigin: "50% 50%" });
@@ -1504,10 +1504,10 @@
     tl.to(pp, { scale: 1.02, duration: Math.max(0.2, s.t1 - s.t0 - 0.45), ease: "none" }, s.t0 + 0.45);
     common(s, d); };
   // quote (b) radio / soft: bật hai tham số đã có, khung tờ giấy cũ giữ nguyên (nhánh type)
-  QV.radio = (s, d) => { B.quote({ ...s, variant: "type", radio: true }, d); const vt = d.querySelector(".vt"); if (vt) vt.style.left = "150px"; };   // nhãn né dấu “ ở góc
-  QV.soft = (s, d) => B.quote({ ...s, variant: "type", quoteKinetic: true, fx: s.fx || "soft-rise", typeDur: Math.max(1.2, s.typeDur || 1.2) }, d);
+  QTV.radio = (s, d) => { B.quote({ ...s, variant: "type", radio: true }, d); const vt = d.querySelector(".vt"); if (vt) vt.style.left = "150px"; };   // nhãn né dấu “ ở góc
+  QTV.soft = (s, d) => B.quote({ ...s, variant: "type", quoteKinetic: true, fx: s.fx || "soft-rise", typeDur: Math.max(1.2, s.typeDur || 1.2) }, d);
   // quote (c) plain: chữ lớn trên nền tối, vạch đỏ bên trái, hiện theo từng từ
-  QV.plain = (s, d) => { bg(s, d, 0.7);
+  QTV.plain = (s, d) => { bg(s, d, 0.7);
     const L = [...s.text].length, fs = L < 70 ? 90 : L < 140 ? 72 : L < 220 ? 58 : 46, at = s.at ?? s.t0 + 0.6, TD = Math.max(1, s.typeDur || 2), TW = 1400;
     const h = estLines(L, fs, TW, 0.6) * fs * 1.36, top = Math.max(200, 470 - h / 2);
     const qm = abs("serif", "“", d, { left: "176px", top: px(Math.max(30, top - 190)), fontSize: "230px", lineHeight: 1, color: "var(--red)", opacity: 0 });
@@ -1571,7 +1571,7 @@
   CHV.classic = (s, d) => B.chapter({ ...s, variant: "card", classic: true }, d);
 
   // kinetic (a) ink: chữ viết tay (Itim) hiện theo nét — viền chạy rồi tô, quét trái sang phải; dòng nhấn có nét gạch tay
-  KV.ink = (s, d) => { bg(s, d, 0.62);
+  KNV.ink = (s, d) => { bg(s, d, 0.62);
     const it = s.items.map((q) => ({ ...q })), f = it.reduce((a, q) => (q.at < a.at ? q : a), it[0]);
     if (f.at - s.t0 > 2.0) f.at = s.t0 + 0.5;
     const sizes = it.map((q) => q.size || fsz(q.text, q.sm ? 64 : 138, 1640, 0.5)), total = sizes.reduce((a, b) => a + b * 1.5, 0), left = s.align === "l";
@@ -1591,7 +1591,7 @@
       y += hh; });
     common(s, d); };
   // kinetic (b) cutout: mỗi từ là một mẩu giấy cắt (nền/phông/góc nghiêng xen kẽ), dán bật vào theo lời; vẫn dễ đọc
-  KV.cutout = (s, d) => { bg(s, d, 0.62);
+  KNV.cutout = (s, d) => { bg(s, d, 0.62);
     const it = s.items.map((q) => ({ ...q })), f = it.reduce((a, q) => (q.at < a.at ? q : a), it[0]);
     if (f.at - s.t0 > 2.0) f.at = s.t0 + 0.5;
     const FONTS = ["var(--serif), Georgia, serif", "var(--sans), system-ui, sans-serif", "'JetBrains Mono', monospace", "var(--serif), Georgia, serif"];
@@ -1610,7 +1610,7 @@
   /* ---------- quote: trích dẫn gõ máy chữ ----------
      dy=true -> nhãn "DIỄN Ý" (không phải nguyên văn). sfx: key mỗi ký tự (tối đa 40) từ at trong typeDur */
   B.quote = (s, d) => {
-    if (s.variant && s.variant !== "type") { if (!QV[s.variant]) throw new Error("quote variant lạ: " + s.variant); return QV[s.variant](s, d); }
+    if (s.variant && s.variant !== "type") { if (!QTV[s.variant]) throw new Error("quote variant lạ: " + s.variant); return QTV[s.variant](s, d); }
     bg(s, d, 0.8);
     const pp = el("div", "qpaper", null, d); el("div", "qm", "“", pp); if (s.dy || s.lbl) el("div", "dy", s.lbl || "DIỄN Ý", pp);
     const qt = el("div", "qt", null, pp); const L = [...s.text].length; qt.style.fontSize = px(C.theme === "lab" ? (L < 30 ? 76 : L < 70 ? 58 : L < 140 ? 46 : 36) : L < 70 ? 50 : L < 140 ? 40 : 32);

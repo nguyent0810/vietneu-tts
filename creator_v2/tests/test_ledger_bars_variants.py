@@ -7,7 +7,7 @@ def scenes():
     led = [{"type": "ledger", "rows": []} for _ in range(3)]
     bar2 = {"type": "bars", "items": [{"v": 1}, {"v": 2}]}
     bar3 = {"type": "bars", "items": [{"v": 1}, {"v": 2}, {"v": 3}]}
-    return led + [bar2, bar3, bar2.copy(), {"type": "quote"}]
+    return led + [bar2, bar3, bar2.copy(), {"type": "org"}]
 
 
 def run(topic="chu-de-x", spec=None, legacy=False, ci=1, sc=None):

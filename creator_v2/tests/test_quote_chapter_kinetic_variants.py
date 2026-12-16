@@ -10,7 +10,7 @@ CASES = {
 
 
 def scenes(stype, n=3):
-    return [{"type": stype} for _ in range(n)] + [{"type": "slam"}]
+    return [{"type": stype} for _ in range(n)] + [{"type": "org"}]
 
 
 def test_legacy_topic_unchanged():
@@ -54,8 +54,8 @@ def test_new_topic_rotates_all_variants():
 def test_js_has_every_variant():
     js = (b.HF / "assets" / "engine" / "casewide.js").read_text(encoding="utf-8")
     for name in ("press", "soft", "plain", "radio"):
-        assert f"QV.{name} =" in js
+        assert f"QTV.{name} =" in js
     for name in ("leader", "dossier", "classic"):
         assert f"CHV.{name} =" in js
     for name in ("ink", "cutout"):
-        assert f"KV.{name} =" in js
+        assert f"KNV.{name} =" in js
