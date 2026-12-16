@@ -26,10 +26,11 @@ def cfg(tmp_path, monkeypatch):
            "VSD_AUTOLOOP_IMG_DIR": tmp_path / "img", "VSD_CF_ENV_FILE": tmp_path / "cf.env",
            "VSD_GH_ENV_FILE": tmp_path / "gh.env", "VSD_PUBLISH_SLOTS_UTC": "23:30,04:30,08:00,11:00,13:30",
            "AGY_BIN": tmp_path / "no_agy", "CLAUDE_BIN": tmp_path / "no_claude",
-           "VSD_CLAUDE_ENV_FILE": tmp_path / "claude.env"}
+           "VSD_CLAUDE_ENV_FILE": tmp_path / "claude.env", "VSD_GEMINI_ENV_FILE": tmp_path / "gemini.env"}
     for k, v in env.items():
         monkeypatch.setenv(k, str(v))
-    for k in ("VSD_GH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "VSD_CHECK_LAYOUT_CMD", "VSD_REVIEW_REQUIRE_OTHER"):
+    for k in ("VSD_GH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "VSD_CHECK_LAYOUT_CMD", "VSD_REVIEW_REQUIRE_OTHER",
+              "VSD_LLM_PROVIDERS", "VSD_CF_LLM_ROLE", "VSD_CF_LLM_VISION", "VSD_GEMINI_MODEL"):
         monkeypatch.delenv(k, raising=False)
     c = config.load()
     assert c.specs_dir == config.ROOT / "output/cl_staging/vsd/specs" and c.review_require_other   # mặc định
@@ -233,9 +234,16 @@ def test_moi_ben_deu_het_luot_hoan_khong_dot_de(cfg):
     assert code == "deferred"
     r = row(cfg)
     assert (r["status"], r["defers"]) == ("todo", 0)
-    code, res = loop.step(cfg, deps(fake))                                  # cả hai đang nghỉ: không lấy đề
-    assert code == "deferred" and "không nhà cung cấp" in res
+    # agy hết lượt -> nghỉ; Claude KHÔNG được gọi viết vì không còn bên nào khác soát (không đốt hạn mức Claude)
+    st = topics.Store(cfg.db)
+    assert st.get("cooldown:llm:agy") and not st.get("cooldown:llm:claude")
+    code, res = loop.step(cfg, deps(fake))                                  # agy đang nghỉ: không lấy đề
+    assert code == "deferred" and "cần nhà cung cấp thứ hai (agy)" in res
     assert topics.Store(cfg.db).counts()["doing"] == 0
+    cfg.review_require_other = False
+    st.put("cooldown:llm:claude", (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat())
+    code, res = loop.step(cfg, deps(fake))                                  # cả hai đang nghỉ
+    assert code == "deferred" and "không nhà cung cấp" in res
 
 
 def test_viet_lai_mot_lan_thi_dat(cfg):
@@ -856,3 +864,175 @@ def test_produce_ghi_look_vao_spec_va_log(cfg):
     assert lk["theme"] and lk["bgm"] and lk["theme_why"] and "opening" in lk
     rows = [r for r in _log_rows(cfg) if r["step"] == "look"]
     assert rows and rows[-1]["theme"] == lk["theme"] and rows[-1]["bgm"] == lk["bgm"]
+
+
+# ---------------------------------------------------------------- hạn mức theo giờ reset + bên soát thứ ba (sự cố 16/12)
+ALL4 = ("agy", "claude", "gemini_api", "cf_llm")
+
+
+def deps4(fake, ok=ALL4, **kw):
+    d = deps(fake, **kw)
+    d.llm_run = {n: fake.runner(n) for n in ALL4}
+    d.llm_ok = {n: (lambda c, n=n: n in ok) for n in ALL4}
+    return d
+
+
+def _until(cfg, name):
+    v = topics.Store(cfg.db).get(f"cooldown:llm:{name}")
+    return datetime.fromisoformat(v) if v else None
+
+
+def _later(**kw):
+    return (datetime.now(timezone.utc) + timedelta(**kw)).isoformat()
+
+
+def test_doc_gio_reset_cua_agy_claude_va_http():
+    n = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+    assert agy.parse_reset("Individual quota reached. Resets in 153h45m", n) == n + timedelta(hours=153, minutes=45)
+    assert agy.parse_reset("resets in 2h3m10s", n) == n + timedelta(hours=2, minutes=3, seconds=10)
+    assert agy.parse_reset("You've hit your limit · resets 3pm (UTC)", n) == n.replace(hour=15)
+    assert agy.parse_reset("resets at 2026-12-17T05:00:00Z", n) == datetime(2026, 12, 17, 5, tzinfo=timezone.utc)
+    assert agy.parse_reset('"retryDelay": "34s"', n) == n + timedelta(seconds=34)
+    assert agy.parse_reset("Retry-After: 120", n) == n + timedelta(minutes=2)
+    assert agy.parse_reset("RESOURCE_EXHAUSTED", n) is None
+    assert agy.parse_reset("Resets in 9999h", n) == n + agy.MAX_RESET                      # đọc nhầm không thành vô hạn
+
+
+def test_agy_het_luot_nghi_toi_gio_reset_roi_hoan_truoc_khi_lay_de(cfg):
+    fake = FakeLLM()
+    msg = "RESOURCE_EXHAUSTED: Individual quota reached. Resets in 153h45m"
+
+    def d():
+        x = deps(fake)
+        x.llm_run["agy"] = lambda c, p, s, cwd: agy.run(c, p, s, cwd, _runner("", msg, 1))
+        return x
+    t0 = datetime.now(timezone.utc)
+    code, res = loop.step(cfg, d())
+    assert code == "deferred"
+    until = _until(cfg, "agy")
+    want = t0 + timedelta(hours=153, minutes=45) + llm.QUOTA_MARGIN
+    assert abs((until - want).total_seconds()) < 60                                   # đúng giờ reset + 5 phút
+    assert fake.calls == []                                                            # Claude KHÔNG viết vô ích
+    assert (row(cfg)["status"], row(cfg)["defers"]) == ("todo", 0)
+    for _ in range(3):                                                                 # các lượt sau: hoãn trước khi lấy đề
+        code, res = loop.step(cfg, d())
+        assert code == "deferred" and "cần nhà cung cấp thứ hai (agy)" in res
+    assert fake.calls == [] and topics.Store(cfg.db).counts()["doing"] == 0
+    assert loop.status(cfg)["cooldowns"]["llm:agy"] == until.isoformat()
+
+
+def test_claude_het_luot_doc_resets_at(cfg, tmp_path):
+    cfg.claude_env_file.write_text("CLAUDE_CODE_OAUTH_TOKEN=sk-test\n")
+    _at = (datetime.now(timezone.utc) + timedelta(days=2)).replace(microsecond=0)
+    out = json.dumps({"is_error": True, "result": "Claude usage limit reached · resets at " + _at.isoformat()})
+    with pytest.raises(agy.AgyQuota) as ei:
+        llm.claude_run(cfg, "p", {}, tmp_path, runner=_runner(out, "", 1))
+    assert ei.value.retry_at == _at
+
+
+def test_soat_chon_gemini_khi_agy_nghi_va_claude_viet(cfg):
+    topics.Store(cfg.db).put("cooldown:llm:agy", _later(days=3))
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps4(fake))
+    assert code == "ok", res
+    assert (res["writer"], res["reviewer"]) == ("claude", "gemini_api")
+    assert fake.calls[:2] == [("claude", "write"), ("gemini_api", "review")]
+    assert not any(n == "cf_llm" for n, _ in fake.calls)                            # gemini trước cf_llm
+
+
+def test_cf_llm_chi_soat_khong_viet(cfg):
+    st = topics.Store(cfg.db)
+    st.put("cooldown:llm:agy", _later(days=3))
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps4(fake, ok=("agy", "claude", "cf_llm")))
+    assert code == "ok" and (res["writer"], res["reviewer"]) == ("claude", "cf_llm")
+    assert ("cf_llm", "write") not in fake.calls and ("cf_llm", "image") not in fake.calls
+    # chỉ còn cf_llm (claude cũng nghỉ): không bên nào viết được -> hoãn trước khi lấy đề, không gọi gì
+    st.put("cooldown:llm:claude", _later(days=1))
+    n = len(fake.calls)
+    code, res = loop.step(cfg, deps4(fake, ok=("agy", "claude", "cf_llm")))
+    assert code == "deferred" and "không nhà cung cấp" in res and len(fake.calls) == n
+    # cf_llm (model chữ) không soát ảnh: không bên nhìn ảnh -> AllProvidersDown như cũ (ảnh không được dùng)
+    st.put("cooldown:llm:gemini_api", _later(days=1))
+    prov = llm.Providers(cfg, st, run={x: fake.runner(x) for x in ALL4}, ok={x: (lambda c: True) for x in ALL4})
+    with pytest.raises(llm.AllProvidersDown):
+        prov.call("p", agy.IMAGE_SCHEMA, files=[], role="image")
+    cfg.cf_llm_vision = True                                                          # model vision mới được soát ảnh
+    assert prov.call("p", agy.IMAGE_SCHEMA, files=[], role="image")[1] == "cf_llm"
+
+
+def test_gemini_viet_cf_llm_soat_khi_agy_claude_cung_nghi(cfg):
+    st = topics.Store(cfg.db)
+    for n in ("agy", "claude"):
+        st.put(f"cooldown:llm:{n}", _later(days=3))
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps4(fake))
+    assert code == "ok" and (res["writer"], res["reviewer"]) == ("gemini_api", "cf_llm")
+    assert [k for n, k in fake.calls if n == "cf_llm"] == ["review"]
+    assert all(n == "gemini_api" for n, k in fake.calls if k == "image")             # gemini nhìn ảnh
+
+
+class _Post:
+    def __init__(self, code, body, headers=None):
+        self.code, self.body, self.headers, self.seen = code, body, headers or {}, []
+
+    def __call__(self, url, headers, body, timeout):
+        self.seen.append((url, headers, body))
+        return self.code, json.dumps(self.body).encode(), self.headers
+
+
+SECRET = "AIzaSy-TEST-SECRET-KEY-123"
+
+
+def test_gemini_api_khoa_khong_lo_va_429_nghi_theo_retry_delay(cfg, tmp_path):
+    assert llm.gemini_ok(cfg) is False
+    cfg.gemini_env_file.write_text(f"GEMINI_API_KEY={SECRET}\n")
+    assert llm.gemini_ok(cfg) is True
+    work = tmp_path / "w"
+    work.mkdir()
+    (work / "a.jpg").write_bytes(_jpeg(2000, 3000))
+    ok = _Post(200, {"candidates": [{"content": {"parts": [{"text": json.dumps({"images": [
+        {"file": "a.jpg", "ok": True, "problem": ""}]})}]}}], "usageMetadata": {"totalTokenCount": 9}})
+    data, _ = llm.gemini_run(cfg, "soát ảnh", agy.IMAGE_SCHEMA, work, post=ok)
+    assert data["images"][0]["ok"] is True
+    url, headers, body = ok.seen[0]
+    assert SECRET not in url and headers["x-goog-api-key"] == SECRET and "generativelanguage.googleapis.com" in url
+    assert "gemini-2.5-flash" in url
+    sent = json.loads(body)
+    assert sent["generationConfig"]["responseSchema"]["type"] == "OBJECT"
+    img = Image.open(io.BytesIO(base64.b64decode(sent["contents"][0]["parts"][2]["inline_data"]["data"])))
+    assert max(img.size) <= 1024                                                       # thu nhỏ trước khi gửi
+    err = {"error": {"code": 429, "message": f"quota key={SECRET}", "details": [
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "40s"}]}}
+    t0 = datetime.now(timezone.utc)
+    with pytest.raises(agy.AgyQuota) as ei:
+        llm.gemini_run(cfg, "p", agy.REVIEW_SCHEMA, work, post=_Post(429, err))
+    assert str(ei.value) == "gemini HTTP 429"                                          # chỉ mã HTTP
+    assert abs((ei.value.retry_at - (t0 + timedelta(seconds=40))).total_seconds()) < 5
+    with pytest.raises(agy.AgyUnavailable, match="403"):
+        llm.gemini_run(cfg, "p", agy.REVIEW_SCHEMA, work, post=_Post(403, {"error": {"message": SECRET}}))
+    # qua bộ điều phối: log không có khoá, nghỉ tới retryDelay + 5 phút
+    prov = llm.Providers(cfg, topics.Store(cfg.db),
+                         run={"gemini_api": lambda c, p, s, cwd: llm.gemini_run(c, p, s, cwd, _Post(429, err))},
+                         ok={"gemini_api": llm.gemini_ok}, log=lambda *a, **k: loop.log(cfg, *a, **k))
+    with pytest.raises(llm.AllProvidersDown) as ei:
+        prov.call("p", agy.REVIEW_SCHEMA, role="review")
+    until = _until(cfg, "gemini_api")
+    assert abs((until - (t0 + timedelta(seconds=40) + llm.QUOTA_MARGIN)).total_seconds()) < 10
+    assert SECRET not in str(ei.value) and SECRET not in cfg.log.read_text() and "switch" in cfg.log.read_text()
+
+
+def test_cf_llm_tinh_neuron_chung_tran_voi_anh(cfg, tmp_path):
+    cfg.cf_env_file.write_text("CF_ACCOUNT_ID=" + "a" * 32 + "\nCF_AI_TOKEN=cf-secret-tok\n")
+    assert llm.cf_llm_ok(cfg)
+    post = _Post(200, {"success": True, "result": {"response": {"verdict": "pass", "issues": []},
+                                                   "usage": {"prompt_tokens": 10000, "completion_tokens": 1000}}})
+    data, _ = llm.cf_llm_run(cfg, "p", agy.REVIEW_SCHEMA, tmp_path, post=post)
+    assert data["verdict"] == "pass" and "@cf/meta/llama-3.3-70b-instruct-fp8-fast" in post.seen[0][0]
+    assert media.cf_used_today(cfg) == round(10000 * 26668 / 1e6 + 1000 * 204805 / 1e6)
+    assert media.cf_usage(cfg)[media._today()]["llm"] == 1
+    cfg.cf_daily_neurons = media.cf_used_today(cfg) + 10                          # trần chung với ảnh
+    assert not llm.cf_llm_ok(cfg) and not media.cf_has_budget(cfg)
+    with pytest.raises(agy.AgyQuota) as ei:
+        llm.cf_llm_run(cfg, "p", agy.REVIEW_SCHEMA, tmp_path, post=post)
+    assert ei.value.retry_at and "cf-secret-tok" not in str(ei.value)

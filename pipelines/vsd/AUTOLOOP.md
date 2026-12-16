@@ -7,8 +7,9 @@ Vòng này chỉ làm phần trước render. Render, QA và đăng theo khung g
 ```
 topics/*.json ──(Lead soạn, PR)──> sổ sqlite: todo
 autoloop-step (30 phút/lần, mỗi lượt tối đa 1 đề):
-  viết lời: agy (chính) → Claude `claude -p --model sonnet` (dự phòng khi agy hết lượt / chưa đăng nhập / quá giờ)
-  → lint + luật kênh tất định (lời VÀ mọi chữ trên hình) → soát sự thật độc lập bằng bên KHÁC bên viết (bắt buộc, VSD_REVIEW_REQUIRE_OTHER)
+  viết lời: agy (chính) → Claude `claude -p --model sonnet` → Gemini API (dự phòng khi bên trước hết lượt / chưa đăng nhập / quá giờ)
+  → lint + luật kênh tất định (lời VÀ mọi chữ trên hình) → soát sự thật độc lập bằng bên KHÁC bên viết (bắt buộc, VSD_REVIEW_REQUIRE_OTHER;
+     agy/Claude → gemini_api → cf_llm)
      └ trượt bất kỳ cổng nào: viết lại đúng 1 lần với danh sách lỗi; trượt lần 2 → failed + lý do
   → ảnh từng cảnh: kho → Commons (file chỉ định, rồi tìm theo commons_query) → Cloudflare FLUX khi còn neuron
        → không còn nguồn đạt: cảnh dựng bằng HyperFrames không cần ảnh (thẻ chữ từ chính câu đọc đã soát)
@@ -33,23 +34,38 @@ autoloop-step lượt sau: thấy al_<id> trong uploaded.json → done + video_i
 | Bố cục: `check_layout.sh` (hyperframes check layout + contrast) | `loop.layout_check` | viết lại (rút chữ) |
 | Render QA, thời lượng 15–90 s, 1080x1920 + tiếng, cổng quảng cáo khi đăng | pipeline sẵn có | pipeline failed → đề failed |
 
-## Nhà cung cấp lời: agy chính, Claude dự phòng
+## Nhà cung cấp lời: agy chính, Claude dự phòng, Gemini API + Cloudflare làm bên soát thứ ba
 
-- Thứ tự `VSD_LLM_PROVIDERS=agy,claude`. Mỗi lượt kiểm trước khi lấy đề: agy bằng `agy login --status`, Claude bằng có
-  binary (`CLAUDE_BIN`) + token. Không bên nào dùng được thì lượt trả `deferred`, không lấy đề.
-- Một bên báo hết hạn mức → bên đó nghỉ riêng (`VSD_AGY_QUOTA_COOLDOWN_MIN` / `VSD_CLAUDE_QUOTA_COOLDOWN_MIN`); chưa đăng
-  nhập, quá giờ, trả lời hỏng → nghỉ `VSD_AGY_ERROR_COOLDOWN_MIN`. Cuộc gọi chuyển ngay sang bên kia trong cùng lượt, nên
-  vòng không dừng khi agy hết lượt.
-- Soát sự thật BẮT BUỘC bởi bên KHÁC bên viết (agy viết → Claude soát, Claude viết → agy soát) khi
-  `VSD_REVIEW_REQUIRE_OTHER=1` (MẶC ĐỊNH, quyết định của Lead 16/12): chỉ còn một bên dùng được thì lượt trả `deferred`
-  trước khi lấy đề, log ghi "cần nhà cung cấp thứ hai (Claude) để soát"; bên kia hỏng giữa lượt thì đề về `todo`, không đăng,
-  KHÔNG tính lần hoãn. Đặt `VSD_REVIEW_REQUIRE_OTHER=0` mới cho soát bằng chính bên viết (log ghi `same_provider`).
+- Thứ tự `VSD_LLM_PROVIDERS=agy,claude,gemini_api,cf_llm` (mặc định). Mỗi lượt kiểm trước khi lấy đề, không gọi mô hình:
+  agy bằng `agy login --status`, Claude bằng có binary (`CLAUDE_BIN`) + token, `gemini_api` bằng có `GEMINI_API_KEY` trong
+  `~/.config/vsd/gemini.env`, `cf_llm` bằng có khoá Cloudflare + còn neuron hôm nay. Bên đang nghỉ coi như không dùng được.
+- Vai: agy, Claude, `gemini_api` viết + soát + soát ảnh. `cf_llm` (Workers AI `VSD_CF_LLM_MODEL`, mặc định
+  `@cf/meta/llama-3.3-70b-instruct-fp8-fast`) CHỈ soát lời (`VSD_CF_LLM_ROLE=review`, tiếng Việt kém hơn nên không viết),
+  KHÔNG soát ảnh trừ khi model nhìn được ảnh và đặt `VSD_CF_LLM_VISION=1`. Neuron của `cf_llm` (theo `usage`, ước lượng
+  `VSD_CF_LLM_NEURONS_PER_CALL` khi thiếu) tính vào cùng trần ngày `VSD_CF_DAILY_NEURONS` với ảnh (`cf_usage.json`, mục `llm`).
+- `gemini_api`: Google Gemini API (AI Studio, free tier) qua HTTPS `generativelanguage.googleapis.com`, model
+  `VSD_GEMINI_MODEL` (mặc định `gemini-2.5-flash`), structured output JSON theo schema (`responseSchema`). Khoá gửi bằng
+  header, không nằm trong URL; lỗi chỉ ghi mã HTTP. Soát ảnh: ảnh gửi inline base64, thu nhỏ ≤ 1024px.
+- **Hết hạn mức → nghỉ tới đúng giờ reset bên đó báo + 5 phút** (sự cố 16/12: agy báo "Individual quota reached … Resets in
+  153h45m" mà vòng chỉ nghỉ 2 giờ, mỗi lần agy "hồi" lại lấy đề, Claude viết lại rồi hoãn vì không ai soát, đốt hạn mức
+  Claude ~6 ngày). Đọc được: agy "Resets in XhYmZs", Claude "resets at <giờ>" / "resets 3pm (TZ)", HTTP `Retry-After`, Gemini
+  `retryDelay` (hết lượt ngày `PerDay` → 00:00 giờ Thái Bình Dương), Cloudflare hết neuron → 00:00 UTC. Trần 14 ngày. Không
+  đọc được giờ reset → `VSD_AGY_QUOTA_COOLDOWN_MIN` / `VSD_CLAUDE_QUOTA_COOLDOWN_MIN` / `VSD_API_QUOTA_COOLDOWN_MIN`. Chưa
+  đăng nhập, quá giờ, trả lời hỏng → nghỉ `VSD_AGY_ERROR_COOLDOWN_MIN`. Giờ nghỉ của từng bên: `autoloop-status` → `cooldowns`.
+- Soát sự thật BẮT BUỘC bởi bên KHÁC bên viết khi `VSD_REVIEW_REQUIRE_OTHER=1` (MẶC ĐỊNH, quyết định của Lead 16/12).
+  Thứ tự soát: agy/Claude (bên còn lại) → `gemini_api` → `cf_llm`. Ví dụ agy đang nghỉ: Claude viết, `gemini_api` soát;
+  agy + Claude cùng nghỉ: `gemini_api` viết, `cf_llm` soát. Không có cặp (một bên viết được + một bên KHÁC soát được) thì lượt
+  trả `deferred` TRƯỚC khi lấy đề, log ghi "cần nhà cung cấp thứ hai (…) để soát"; giữa lượt cũng không cho một bên viết nếu
+  sau đó không còn bên khác soát (không đốt hạn mức vô ích). Bên soát hỏng giữa lượt thì đề về `todo`, không đăng, KHÔNG
+  tính lần hoãn. Đặt `VSD_REVIEW_REQUIRE_OTHER=0` mới cho soát bằng chính bên viết (log ghi `same_provider`).
+- Soát ảnh chỉ bằng bên nhìn được ảnh; không bên nào soát được thì như cũ: không dùng ảnh chưa soát (rơi xuống nguồn kế /
+  cảnh không ảnh).
 - Sổ ghi bên viết và bên soát của từng đề (cột `writer`, `reviewer`; `autoloop-status`; `packaging.writer/reviewer` trong spec;
   `_writer/_reviewer` trong `work/<id>/review<n>.json`).
 - Claude chạy: `claude -p <prompt> --model sonnet --output-format json --json-schema <schema> --no-session-persistence
   --tools Read --permission-mode dontAsk` trong thư mục tạm NGOÀI repo, stdin `/dev/null`, timeout `VSD_CLAUDE_TIMEOUT_S`.
   Token `CLAUDE_CODE_OAUTH_TOKEN` đọc từ `/home/ubuntu/.config/vsd/claude.env`, chỉ đưa vào môi trường tiến trình con.
-- Cả hai bên đều hết lượt: đề về `todo`, KHÔNG tính vào số lần hoãn của đề.
+- Mọi bên đều hết lượt: đề về `todo`, KHÔNG tính vào số lần hoãn của đề.
 
 ## Ảnh: không bao giờ dừng đề vì ảnh (PO 16/12)
 
@@ -152,17 +168,25 @@ Lead đã cài bản chính thức tại `/home/ubuntu/.local/bin/claude` (2.1.3
 trong file cấu hình. Token dài hạn (`claude setup-token`) ghi vào `/home/ubuntu/.config/vsd/claude.env`:
 `CLAUDE_CODE_OAUTH_TOKEN=…`, quyền 600.
 
+### Gemini API (bên soát thứ ba, viết dự phòng)
+
+PO tạo khoá ở AI Studio (free tier) rồi chạy trên Mac `bash output/cl_staging/infra/oracle_vsd_setup.sh gemini`: script hỏi
+khoá bằng `read -rs` (không hiện), ghi `/home/ubuntu/.config/vsd/gemini.env` (`GEMINI_API_KEY=…`, quyền 600) qua stdin của
+ssh, gọi thử một lần và chỉ in "OK" / mã HTTP. Không in IP, không in khoá. `cf_llm` dùng lại `cf_ai.env` sẵn có.
+
 ### File trên máy (không vào repo)
 
 | File | Nội dung | Quyền |
 |---|---|---|
 | `/home/ubuntu/.config/vsd/autoloop.env` | cấu hình (mẫu: `deploy/oracle/vsd-autoloop.env.example`), có `AGY_BIN`, `CLAUDE_BIN` | 600 |
 | `/home/ubuntu/.config/vsd/claude.env` | `CLAUDE_CODE_OAUTH_TOKEN=…` | 600 |
+| `/home/ubuntu/.config/vsd/gemini.env` | `GEMINI_API_KEY=…` (AI Studio, free tier) | 600 |
 | `/home/ubuntu/.config/vsd/cf_ai.env` | `CF_ACCOUNT_ID=…`, `CF_AI_TOKEN=…` (token mẫu "Workers AI" của tài khoản Cloudflare riêng cho Oracle) | 600 |
 | `/home/ubuntu/.config/vsd/gh_issue.env` | `VSD_GH_TOKEN=…` (PAT fine-grained, chỉ repo vietneu-tts, Issues: Read and write) | 600 |
 
 Python tự đọc các file khoá, không `source`, không in giá trị. Thiếu khoá Cloudflare: cảnh cần ảnh vẽ đi tiếp xuống cảnh
-không ảnh. Thiếu token GitHub: log `notify no_token`, vòng vẫn chạy. Thiếu token Claude: chỉ còn agy.
+không ảnh (và không có `cf_llm`). Thiếu token GitHub: log `notify no_token`, vòng vẫn chạy. Thiếu token Claude / khoá
+Gemini: bên đó coi như không dùng được.
 
 ### Lịch chạy
 
