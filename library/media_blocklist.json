@@ -1229,13 +1229,6 @@
   {
    "scope": "bud",
    "kind": "caption",
-   "value": "thousand-armed",
-   "why": "tôn giáo khác / tranh phương Tây lọt vào Long BUD (15/12)",
-   "added": "2026-12-15"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
    "value": "four faces",
    "why": "tôn giáo khác / tranh phương Tây lọt vào Long BUD (15/12)",
    "added": "2026-12-15"
@@ -1252,13 +1245,6 @@
    "kind": "id",
    "value": "aic:109509",
    "why": "phù điêu ngoài Phật giáo, L_bud_vuoan 15/12",
-   "added": "2026-12-15"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
-   "value": "Saint",
-   "why": "Kitô giáo / vua Hindu lọt vào Long BUD (15/12)",
    "added": "2026-12-15"
   },
   {
@@ -1295,6 +1281,34 @@
    "value": "library:7e16d13987a902a1",
    "why": "người áo sơ mi hiện đại trong truyện cổ BUD 15/12",
    "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Saint Peter",
+   "why": "thu hẹp 'Saint' (chặn nhầm 'Buddhist saint', 'Saint Louis Art Museum') 16/12",
+   "added": "2026-12-16"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Saint Paul",
+   "why": "thu hẹp 'Saint' (chặn nhầm 'Buddhist saint', 'Saint Louis Art Museum') 16/12",
+   "added": "2026-12-16"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Saint John",
+   "why": "thu hẹp 'Saint' (chặn nhầm 'Buddhist saint', 'Saint Louis Art Museum') 16/12",
+   "added": "2026-12-16"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Saint Francis",
+   "why": "thu hẹp 'Saint' (chặn nhầm 'Buddhist saint', 'Saint Louis Art Museum') 16/12",
+   "added": "2026-12-16"
   },
   {
    "scope": "bud_ancient",
