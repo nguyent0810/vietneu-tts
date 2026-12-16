@@ -42,11 +42,21 @@ def make_images() -> dict:
             d.rectangle([x + 40, wy, x + 80, wy + 30], fill=(230, 200, 110))
             d.rectangle([x + 150, wy, x + 190, wy + 30], fill=(230, 200, 110))
     save("pic", im)
+    from PIL import ImageFont
     page = Image.new("RGB", (1200, 1700), (232, 222, 196))
     d = ImageDraw.Draw(page)
-    d.rectangle([60, 60, 1140, 150], fill=(60, 50, 40))
-    for k in range(26):
-        d.rectangle([80, 220 + k * 56, 1120 - (k * 97) % 260, 250 + k * 56], fill=(90, 80, 70))
+    try:
+        big, body = ImageFont.truetype("times.ttf", 64), ImageFont.truetype("times.ttf", 42)
+    except OSError:
+        big = body = ImageFont.load_default()
+    d.text((80, 80), "BIÊN BẢN VỤ VIỆC", fill=(50, 40, 30), font=big)
+    d.line([(80, 170), (1120, 170)], fill=(90, 80, 70), width=3)
+    lines = ["Ngày 14 tháng 3, lúc 21 giờ 40 phút, tổ công tác", "đã có mặt tại hiện trường theo tin báo của người dân.",
+             "Nạn nhân được phát hiện trong căn phòng khoá trái,", "cửa sổ đóng, không có dấu hiệu bị cạy phá.",
+             "Trên bàn có một lá thư viết dở chưa ký tên.", "Chữ viết khác hẳn các tài liệu lưu trong hồ sơ.",
+             "Nhân chứng khai rằng nghe tiếng động lúc 21 giờ.", "Không ai thấy người lạ ra vào toà nhà đêm đó."] * 3
+    for k, ln in enumerate(lines[:20]):
+        d.text((80, 220 + k * 70), ln, fill=(55, 48, 40), font=body)
     save("page", page)
     fig = Image.new("RGBA", (1200, 700), (0, 0, 0, 0))
     ImageDraw.Draw(fig).ellipse([420, 90, 780, 700], fill=(180, 70, 60, 255))
@@ -61,7 +71,7 @@ def specs() -> list[tuple[str, dict, float]]:
         ("compare", K.compare({"eyebrow": "PHƯƠNG ÁN A", "title": "Gửi tiết kiệm", "body": "Lãi thấp, gần như không rủi ro.", "badge": "AN TOÀN"},
                               {"eyebrow": "PHƯƠNG ÁN B", "title": "Mua cổ phiếu", "body": "Lãi cao hơn nhưng có thể lỗ.", "badge": "RỦI RO"},
                               title="HAI CÁCH GIỮ TIỀN", bg="pic"), 7.5),
-        ("doc", K.doc("page", [(0.5, 0.1, 1.0, 1.0), (0.4, 0.34, 2.2, 3.5), (0.5, 0.62, 2.2, 6.0)], marks=[(0.05, 0.28, 0.8, 0.03, 3.8)]), 5.0),
+        ("doc", K.doc("page", [(0.5, 0.12, 1.0, 1.0), (0.5, 0.27, 1.12, 3.5), (0.5, 0.45, 1.12, 7.0)], marks=[(0.06, 0.25, 0.88, 0.032, 3.8)]), 5.0),
         ("stat", K.stat(72, "NGƯỜI DÙNG BỊ LỪA QUA TIN NHẮN", suffix="%", ring=0.72, at=0.5, until=3.0, bg="pic", sub={"text": "THEO KHẢO SÁT MẪU", "at": 4.0}), 8.0),
         ("list", K.list_([("Kiểm tra số gửi", 1.0), ("Không bấm đường dẫn lạ", 2.5), ("Gọi lại số chính thức", 4.0), ("Báo cho ngân hàng", 5.5)],
                          title="BỐN BƯỚC", how="stack", bg="pic"), 8.0),
@@ -90,7 +100,7 @@ def main(argv=None) -> int:
         del argv[i:i + 2]
     out = Path(argv[0]) if argv else ROOT / "output" / "_scene_kit_preview"
     out.mkdir(parents=True, exist_ok=True)
-    from PIL import Image
+    from PIL import Image, ImageDraw
     from playwright.sync_api import sync_playwright
     try:
         imgs = make_images()
@@ -133,7 +143,11 @@ def main(argv=None) -> int:
         cols, w, h = 2, 800, 450
         sheet = Image.new("RGB", (cols * w, ((len(frames) + 1) // cols) * h), (20, 20, 20))
         for k, (label, f) in enumerate(frames):
-            sheet.paste(Image.open(f).convert("RGB").resize((w, h)), ((k % cols) * w, (k // cols) * h))
+            cell = Image.open(f).convert("RGB").resize((w, h))
+            dr = ImageDraw.Draw(cell)
+            dr.rectangle([0, h - 34, 190, h], fill=(0, 0, 0))
+            dr.text((8, h - 29), label, fill=(255, 235, 120), font=_font())
+            sheet.paste(cell, ((k % cols) * w, (k // cols) * h))
             f.unlink()
         sheet.save(out / "all.jpg", quality=88)
         print(out / "all.jpg", [x[0] for x in frames])
@@ -141,6 +155,14 @@ def main(argv=None) -> int:
     finally:
         shutil.rmtree(TMP, ignore_errors=True)
         (BL.HF / "_skdemo.html").unlink(missing_ok=True)
+
+
+def _font():
+    from PIL import ImageFont
+    try:
+        return ImageFont.truetype("arialbd.ttf", 22)
+    except OSError:
+        return ImageFont.load_default()
 
 
 def _shift(o, dt):
