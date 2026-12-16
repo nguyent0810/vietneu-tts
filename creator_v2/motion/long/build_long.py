@@ -270,29 +270,58 @@ def is_legacy_topic(topic):
 
 
 TIMELINE_VARIANTS = ("circle", "wave", "vertical", "film", "zoom", "calendar")   # + "rail" (kiểu ngang cũ, mặc định của Long legacy)
+MYTH_VARIANTS = ("split", "stamp", "tear", "shatter")                            # + "strike" (gạch hai gạch cũ, mặc định của Long legacy)
+# Bảng biến thể theo loại cảnh: type -> (biến thể mới xoay vòng, kiểu cũ = mặc định của Long legacy, khoá spec ép cả video).
+# Thêm biến thể cho loại cảnh khác (ledger, counter, bars...) chỉ cần thêm một dòng ở đây + B.<type> đọc s.variant trong casewide.js.
+SCENE_VARIANTS = {
+    "timeline": (TIMELINE_VARIANTS, "rail", "timeline_variant"),
+    "myth": (MYTH_VARIANTS, "strike", "myth_variant"),
+}
+
+
+def scene_variant(stype, topic, spec, chapter_index, k):
+    """Biến thể cảnh loại stype thứ k (theo thời gian) của chương chapter_index. Thứ tự: s.variant ghi tay (cảnh) > spec[khoá ép]
+    > Long legacy = kiểu cũ (render lại không đổi byte) > Long mới: băm topic chọn điểm xuất phát, các cảnh cùng loại trong video xoay vòng."""
+    variants, legacy, key = SCENE_VARIANTS[stype]
+    forced = spec.get(key)
+    if forced in variants or forced == legacy:
+        return forced
+    if is_legacy_topic(topic):
+        return legacy
+    base = int(hashlib.sha1(topic.encode("utf-8")).hexdigest()[:8], 16)
+    return variants[(base + chapter_index * 2 + k) % len(variants)]
+
+
+def apply_scene_variants(topic, spec, chapter_index, scenes):
+    """Gán variant cho mọi cảnh thuộc SCENE_VARIANTS chưa ghi tay. Kiểu cũ: không ghi gì (khoá không xuất hiện -> JS dùng kiểu cũ)."""
+    ks = {}
+    for sc in scenes:
+        stype = sc.get("type")
+        if stype not in SCENE_VARIANTS:
+            continue
+        k = ks.get(stype, 0)
+        ks[stype] = k + 1
+        if "variant" not in sc:
+            v = scene_variant(stype, topic, spec, chapter_index, k)
+            if v != SCENE_VARIANTS[stype][1]:
+                sc["variant"] = v
 
 
 def timeline_variant(topic, spec, chapter_index, k):
-    """Biến thể cảnh timeline thứ k (theo thời gian) của chương chapter_index. Thứ tự: s.variant ghi tay (cảnh) > spec["timeline_variant"]
-    > Long legacy = "rail" (render lại không đổi byte) > Long mới: băm topic chọn điểm xuất phát, các cảnh timeline trong video xoay vòng."""
-    forced = spec.get("timeline_variant")
-    if forced in TIMELINE_VARIANTS or forced == "rail":
-        return forced
-    if is_legacy_topic(topic):
-        return "rail"
-    base = int(hashlib.sha1(topic.encode("utf-8")).hexdigest()[:8], 16)
-    return TIMELINE_VARIANTS[(base + chapter_index * 2 + k) % len(TIMELINE_VARIANTS)]
+    return scene_variant("timeline", topic, spec, chapter_index, k)
+
+
+def myth_variant(topic, spec, chapter_index, k):
+    return scene_variant("myth", topic, spec, chapter_index, k)
 
 
 def apply_timeline_variants(topic, spec, chapter_index, scenes):
-    """Gán variant cho cảnh timeline chưa ghi tay. Legacy: không ghi gì (khoá không xuất hiện -> JS dùng rail)."""
-    k = 0
-    for sc in scenes:
-        if sc.get("type") != "timeline":
-            continue
-        if "variant" not in sc:
-            v = timeline_variant(topic, spec, chapter_index, k)
-            if v != "rail":
+    apply_scene_variants(topic, spec, chapter_index, [s for s in scenes if s.get("type") == "timeline"])
+
+
+def apply_myth_variants(topic, spec, chapter_index, scenes):
+    apply_scene_variants(topic, spec, chapter_index, [s for s in scenes if s.get("type") == "myth"])
+
                 sc["variant"] = v
         k += 1
 
@@ -1795,7 +1824,7 @@ def do_html(topic, only=None, allow_opening=False):
                 scene_errors.append(f"{name}: {exc}")
             cine_offset += d
             continue
-        apply_timeline_variants(topic, spec, chapter_index, scenes)
+        apply_scene_variants(topic, spec, chapter_index, scenes)
         if spec.get('cine_auto'):
             amb = [e for e in spec.get('ambience') or [] if isinstance(e, dict) and (not e.get('chapter') or LAMB.chapter_name(e['chapter']) == name)]
             import copy

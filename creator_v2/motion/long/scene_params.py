@@ -67,7 +67,7 @@ SCENE_KEYS: dict[str, set[str]] = {
     "question": {"text", "showAt", "cam"},
     "counter": {"from", "to", "prefix", "suffix", "year", "countAt", "until", "calls", "sub", "label", "img"},
     "bars": {"title", "unit", "max", "items", "calls"},
-    "myth": {"mythLab", "myth", "truthLab", "truth", "strikeAt", "truthAt"},
+    "myth": {"mythLab", "myth", "truthLab", "truth", "strikeAt", "truthAt", "variant"},
     "source": {"source", "ref", "snippet", "hlAt", "seal", "sealAt", "cardfill"},
     "units": {"title", "total", "cols", "lit", "litAt", "unitLabel"},
     "timeline": {"title", "items"},

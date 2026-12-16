@@ -880,7 +880,102 @@
      units : {title, total, cols?, lit (số ô sáng), litAt, unitLabel}  -- "k trên N" bằng lưới ô
      sfx: strikeAt -> scratch; truthAt/sealAt -> thud; litAt -> tick */
   const abs = (cls, html, d, st) => { const e = el("div", cls, html, d); Object.assign(e.style, { position: "absolute" }, st); return e; };
+  /* ---------- myth: biến thể (s.variant) ----------
+     "strike" (mặc định, Long cũ) = B.myth bên dưới, không đổi byte.
+     split | stamp | tear | shatter: cùng dữ liệu {mythLab?, myth, truthLab?, truth, strikeAt, truthAt}. Mọi chuyển động trên tl; không random/Date.
+     sfx: strikeAt -> scratch/thud; truthAt -> thud (giữ nguyên mốc) */
+  const MYV = {};
+  const myTimes = (s) => { const ts = Math.max(0, s.strikeAt ?? s.t0 + 1.5); return [ts, Math.max(ts + 0.5, s.truthAt ?? ts + 0.9)]; };
+  const myIn = (s, d, nodes) => tl.fromTo(nodes, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
+  // đường nứt zigzag dùng chung cho split/tear: toạ độ % của khối chữ, tất định theo chỉ số
+  const myZig = (n, amp, mid) => Array.from({ length: n + 1 }, (_, k) => [k * 100 / n, mid + (k % 2 ? amp : -amp) * (1 + (k % 3) * 0.35)]);
+
+  // (a) split: câu sai nứt ngang, hai nửa trượt lên/xuống, câu đúng hiện ở khe
+  MYV.split = (s, d) => { bg(s, d, 0.84); const [ts, tt] = myTimes(s), BH = 170, TOP = 455;
+    const ml = abs("mono", esc(s.mythLab || "NHIỀU NGƯỜI NGHĨ"), d, { left: "0", right: "0", top: "250px", textAlign: "center", fontSize: "30px", letterSpacing: ".2em", color: "var(--dim)", opacity: 0 });
+    const fs = px(fsz(s.myth, 112, 1640, 0.62)), st = { left: "120px", width: "1680px", top: px(TOP), height: px(BH), lineHeight: px(BH), textAlign: "center", fontWeight: 900, whiteSpace: "nowrap", fontSize: fs, color: "#fff", opacity: 0 };
+    const zg = myZig(9, 5, 50), up = zg.map(([x, y]) => `${x}% ${y}%`).join(","), dn = zg.slice().reverse().map(([x, y]) => `${x}% ${y}%`).join(",");
+    const a = abs("", esc(s.myth), d, { ...st, clipPath: `polygon(0% 0%,100% 0%,${up.split(",").reverse().join(",")})` }), b = abs("", esc(s.myth), d, { ...st, clipPath: `polygon(${up},100% 100%,0% 100%)` });
+    const slab = abs("", "", d, { left: "0", right: "0", top: px(TOP + BH / 2), height: "260px", marginTop: "-130px", background: "linear-gradient(90deg,rgba(6,5,5,0),rgba(6,5,5,.88) 12%,rgba(6,5,5,.88) 88%,rgba(6,5,5,0))", opacity: 0, transformOrigin: "50% 50%" });
+    const crack = abs("", "", d, { left: "120px", width: "1680px", top: px(TOP + BH / 2 - 3), height: "6px", background: "var(--red)", boxShadow: "0 0 22px var(--red)", opacity: 0, transformOrigin: "50% 50%" });
+    const tlb = abs("mono", esc(s.truthLab || "THẬT RA"), d, { left: "0", right: "0", top: px(TOP + BH / 2 - 118), textAlign: "center", fontSize: "30px", letterSpacing: ".2em", color: "var(--red)", opacity: 0 });
+    const t = abs("", esc(s.truth), d, { left: "60px", width: "1800px", top: px(TOP), height: px(BH), lineHeight: px(BH), textAlign: "center", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.truth, 128, 1700, 0.62)), color: "var(--red)", opacity: 0, transformOrigin: "50% 50%" });
+    tl.fromTo(ml, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, s.t0 + 0.05); myIn(s, d, [a, b]); tl.set([a, b], { opacity: 1 }, s.t0 + 0.05);
+    tl.fromTo(crack, { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.22, ease: "power4.out", immediateRender: false }, ts);
+    tl.fromTo(a, { y: 0, rotation: 0 }, { y: -150, rotation: -1.6, duration: 0.45, ease: "power3.in", immediateRender: false }, ts + 0.3);
+    tl.fromTo(b, { y: 0, rotation: 0 }, { y: 150, rotation: 1.6, duration: 0.45, ease: "power3.in", immediateRender: false }, ts + 0.3);
+    tl.to([a, b], { opacity: 0.25, duration: 0.3 }, ts + 0.5);
+    tl.fromTo(slab, { opacity: 0, scaleY: 0.1 }, { opacity: 1, scaleY: 1, duration: 0.35, ease: "power3.out", immediateRender: false }, ts + 0.3);
+    tl.to(crack, { opacity: 0, duration: 0.2 }, ts + 0.5);
+    tl.to(tlb, { opacity: 1, duration: 0.2 }, tt);
+    tl.fromTo(t, { opacity: 0, scale: 1.18 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out", immediateRender: false }, tt);
+    common(s, d); };
+
+  // (b) stamp: con dấu SAI đóng lên tờ báo cũ, tờ giấy lật mặt sau ra câu đúng
+  MYV.stamp = (s, d) => { bg(s, d, 0.84); const [ts, tt] = myTimes(s), PW = 1500, PH = 560;
+    const host = abs("", "", d, { left: px(960 - PW / 2), top: "250px", width: px(PW), height: px(PH), perspective: "2000px" });
+    const face = (back) => abs("", "", host, { left: "0", top: "0", width: px(PW), height: px(PH), borderRadius: "6px", boxShadow: "0 28px 70px rgba(0,0,0,.6)", overflow: "hidden", background: back ? "#e4d6b4" : "linear-gradient(180deg,#eadfc4,#ddcfa9)", backfaceVisibility: "hidden" });
+    const f = face(false), g = face(true);
+    [f, g].forEach((p) => { for (let k = 0; k < 3; k++) abs("", "", p, { left: px(70), right: px(70), top: px(380 + k * 40), height: "10px", background: "rgba(27,23,20,.16)" }); });
+    abs("mono", "BẢN TIN CŨ", f, { left: "60px", top: "36px", fontSize: "26px", letterSpacing: ".3em", color: "#5b5140", fontWeight: 700 });
+    abs("", "", f, { left: "60px", right: "60px", top: "84px", height: "4px", background: "#1b1714" });
+    abs("mono", esc(s.mythLab || "NHIỀU NGƯỜI NGHĨ"), f, { left: "60px", top: "110px", fontSize: "28px", letterSpacing: ".2em", color: "#5b5140", fontWeight: 700 });
+    abs("", esc(s.myth), f, { left: "50px", right: "50px", top: "160px", height: "210px", lineHeight: "210px", textAlign: "center", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.myth, 100, 1380, 0.62)), color: "#1b1714" });
+    abs("mono", esc(s.truthLab || "THẬT RA"), g, { left: "60px", top: "60px", fontSize: "30px", letterSpacing: ".2em", color: "#9c2a1c", fontWeight: 800 });
+    abs("", "", g, { left: "60px", right: "60px", top: "112px", height: "4px", background: "#9c2a1c" });
+    abs("", esc(s.truth), g, { left: "50px", right: "50px", top: "140px", height: "230px", lineHeight: "230px", textAlign: "center", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.truth, 116, 1400, 0.62)), color: "#9c2a1c" });
+    const sm = el("div", "stamp ink", "SAI", host); Object.assign(sm.style, { left: "960px", top: "290px", fontSize: "150px", padding: "6px 44px", color: "#b3261a", borderColor: "#b3261a", mixBlendMode: "multiply" });
+    tl.fromTo(host, { opacity: 0, y: 40, rotation: -2.5 }, { opacity: 1, y: 0, rotation: -1, duration: 0.45, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
+    tl.set(g, { opacity: 0 }, 0);
+    stamp(sm, ts, -9);
+    tl.fromTo(f, { rotationY: 0 }, { rotationY: 90, duration: 0.22, ease: "power2.in", immediateRender: false }, tt - 0.05);
+    tl.fromTo(sm, { rotationY: 0 }, { rotationY: 90, duration: 0.22, ease: "power2.in", immediateRender: false }, tt - 0.05);
+    tl.set(sm, { opacity: 0 }, tt + 0.17);
+    tl.set(g, { opacity: 1 }, tt + 0.17);
+    tl.fromTo(g, { rotationY: -90 }, { rotationY: 0, duration: 0.3, ease: "power2.out", immediateRender: false }, tt + 0.17);
+    common(s, d); };
+
+  // (c) tear: mảnh giấy câu sai bị xé đôi theo đường răng cưa, hai nửa văng ra, lộ câu đúng bên dưới
+  MYV.tear = (s, d) => { bg(s, d, 0.84); const [ts, tt] = myTimes(s), PW = 1560, PH = 330, X = 960 - PW / 2, Y = 380;
+    const ml = abs("mono", esc(s.mythLab || "NHIỀU NGƯỜI NGHĨ"), d, { left: "0", right: "0", top: "270px", textAlign: "center", fontSize: "30px", letterSpacing: ".2em", color: "var(--dim)", opacity: 0 });
+    const under = abs("", "", d, { left: px(X), top: px(Y), width: px(PW), height: px(PH), background: "rgba(8,6,6,.9)", border: "4px solid var(--red)", boxSizing: "border-box", borderRadius: "6px", opacity: 0 });
+    const tlb = abs("mono", esc(s.truthLab || "THẬT RA"), under, { left: "0", right: "0", top: "22px", textAlign: "center", fontSize: "28px", letterSpacing: ".2em", color: "var(--red)" });
+    const t = abs("", esc(s.truth), under, { left: "20px", right: "20px", top: "62px", height: "230px", lineHeight: "230px", textAlign: "center", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.truth, 120, 1500, 0.62)), color: "var(--red)", opacity: 0 });
+    const zg = Array.from({ length: 9 }, (_, k) => [47 + (k % 2 ? 3.2 : -3.2) * (1 + (k % 3) * 0.3), k * 100 / 8]);   // đường xé dọc, x% theo y%
+    const L = zg.map(([x, y]) => `${x}% ${y}%`).join(",");
+    const piece = (clip) => { const p = abs("", "", d, { left: px(X), top: px(Y), width: px(PW), height: px(PH), clipPath: clip, background: "linear-gradient(180deg,#eadfc4,#d9caa2)", boxShadow: "0 18px 50px rgba(0,0,0,.55)", transformOrigin: "50% 50%" });
+      abs("", esc(s.myth), p, { left: "30px", right: "30px", top: "0", height: px(PH), lineHeight: px(PH), textAlign: "center", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.myth, 104, 1440, 0.62)), color: "#1b1714" }); return p; };
+    const pa = piece(`polygon(0% 0%,${L},0% 100%)`), pb = piece(`polygon(${L},100% 100%,100% 0%)`);
+    tl.fromTo(ml, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, s.t0 + 0.05);
+    myIn(s, d, [pa, pb]);
+    tl.set(under, { opacity: 1 }, ts + 0.25);
+    tl.fromTo(pa, { x: 0, y: 0, rotation: 0 }, { x: -60, y: 8, rotation: -2, duration: 0.18, ease: "power2.out", immediateRender: false }, ts);
+    tl.fromTo(pb, { x: 0, y: 0, rotation: 0 }, { x: 60, y: -6, rotation: 2, duration: 0.18, ease: "power2.out", immediateRender: false }, ts);
+    tl.to(pa, { x: -1250, y: 140, rotation: -14, opacity: 0, duration: 0.55, ease: "power3.in" }, ts + 0.22);
+    tl.to(pb, { x: 1250, y: 120, rotation: 12, opacity: 0, duration: 0.55, ease: "power3.in" }, ts + 0.22);
+    tl.fromTo(t, { opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out", immediateRender: false }, tt);
+    common(s, d); };
+
+  // (d) shatter: từng ký tự câu sai vỡ văng ra, rồi các ký tự câu đúng bay về ghép lại (vị trí xuất phát tính theo chỉ số)
+  MYV.shatter = (s, d) => { bg(s, d, 0.84); const [ts, tt] = myTimes(s);
+    const ml = abs("mono", esc(s.mythLab || "NHIỀU NGƯỜI NGHĨ"), d, { left: "0", right: "0", top: "260px", textAlign: "center", fontSize: "30px", letterSpacing: ".2em", color: "var(--dim)", opacity: 0 });
+    const line = (txt, size, top, color) => { const row = abs("", "", d, { left: "60px", width: "1800px", top: px(top), textAlign: "center", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(size), lineHeight: "1.3", color });
+      return Array.from(String(txt).normalize("NFC")).map((ch) => { const c = el("span", "", ch === " " ? "&nbsp;" : esc(ch), row); c.style.display = "inline-block"; return c; }); };
+    const ms = line(s.myth, fsz(s.myth, 112, 1640, 0.62), 400, "#fff"), tlb = abs("mono", esc(s.truthLab || "THẬT RA"), d, { left: "0", right: "0", top: "560px", textAlign: "center", fontSize: "30px", letterSpacing: ".2em", color: "var(--red)", opacity: 0 });
+    const ts2 = line(s.truth, fsz(s.truth, 128, 1700, 0.62), 400, "var(--red)");
+    const sc = (k, a, b) => ({ x: ((k * 53 + a) % 41 - 20) * 22, y: ((k * 29 + b) % 37 - 18) * 11, rotation: ((k * 17 + a) % 31 - 15) * 9 });
+    tl.fromTo(ml, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, s.t0 + 0.05);
+    tl.fromTo(ms, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
+    ms.forEach((c, k) => { const o = sc(k, 3, 5);
+      tl.fromTo(c, { x: 0, y: 0, rotation: 0, opacity: 1 }, { x: o.x, y: o.y, rotation: o.rotation, opacity: 0, duration: 0.55, ease: "power2.out", immediateRender: false }, ts + (k % 7) * 0.025); });
+    tl.set(ts2, { opacity: 0 }, 0);
+    tl.to(tlb, { opacity: 1, duration: 0.2 }, tt);
+    ts2.forEach((c, k) => { const o = sc(k, 11, 7);
+      tl.fromTo(c, { x: o.x, y: o.y, rotation: o.rotation, opacity: 0 }, { x: 0, y: 0, rotation: 0, opacity: 1, duration: 0.55, ease: "power3.out", immediateRender: false }, tt + (k % 9) * 0.02); });
+    common(s, d); };
+
   B.myth = (s, d) => {
+    if (s.variant && s.variant !== "strike") { if (!MYV[s.variant]) throw new Error("myth variant lạ: " + s.variant); return MYV[s.variant](s, d); }
     bg(s, d, 0.84);
     const ml = abs("mono", esc(s.mythLab || "NHIỀU NGƯỜI NGHĨ"), d, { left: "160px", top: "200px", fontSize: "28px", letterSpacing: ".2em", color: "var(--dim)" });
     const m = abs("", esc(s.myth), d, { left: "160px", top: "250px", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.myth, 104, 1560, 0.56)), color: "#fff" });
