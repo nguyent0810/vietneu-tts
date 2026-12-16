@@ -277,7 +277,11 @@ def _check_draft(cfg: Config, prov: llm.Providers, topic: dict, draft: dict, wor
         log(cfg, "check", topic["id"], "same_provider", f"soát bằng chính bên viết ({writer}): bên kia không dùng được")
     found = [f"{i.get('where', '?')}: “{i.get('quote', '')}” — {i.get('problem', '')}" for i in rv.get("issues") or []]
     if rv.get("verdict") != "pass" and not found:
-        found = ["người soát trả fail mà không ghi lỗi"]
+        # Bên soát trả fail mà không chỉ ra lỗi = bên soát hỏng (đo 16/12: cf_llm), không phải lỗi của bài: không đốt
+        # đề, cho bên soát đó nghỉ 6 giờ rồi hoãn không đếm lần.
+        prov._rest(reviewer, 360)
+        log(cfg, "check", topic["id"], "reviewer_invalid", f"{reviewer} trả fail không ghi lỗi -> nghỉ 6 giờ")
+        raise Defer(f"bên soát {reviewer} trả fail không ghi lỗi", count=False)
     return found, reviewer
 
 
