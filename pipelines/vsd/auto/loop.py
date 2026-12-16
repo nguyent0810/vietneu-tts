@@ -3,8 +3,9 @@
 Mỗi bước xử lý TỐI ĐA một đề:
   0. khoá bước (một tiến trình), nạp đề mới từ topics/, đồng bộ trạng thái với hàng đợi pipeline (done/failed),
      báo hết đề (issue `vsd-topics-low`), kiểm hàng đợi đã đủ xa chưa, còn nhà cung cấp lời nào dùng được không.
-  1. viết lời (agy chính, Claude dự phòng; CHỈ dữ kiện đề) -> lint tất định + luật kênh (lời VÀ mọi chữ trên hình)
-     -> soát sự thật độc lập bằng bên KHÁC bên viết (bắt buộc khi VSD_REVIEW_REQUIRE_OTHER=1, mặc định).
+  1. viết lời (agy chính, Claude rồi Gemini API dự phòng; CHỈ dữ kiện đề) -> lint tất định + luật kênh (lời VÀ mọi chữ
+     trên hình) -> soát sự thật độc lập bằng bên KHÁC bên viết (bắt buộc khi VSD_REVIEW_REQUIRE_OTHER=1, mặc định;
+     thứ tự soát agy/Claude -> gemini_api -> cf_llm). Bên hết hạn mức nghỉ tới giờ reset nó báo + 5 phút.
      Trượt bất kỳ cổng nào: viết lại đúng MỘT lần với danh
      sách lỗi; trượt lần hai -> failed + lý do.
   2. ảnh: kho -> Commons (file chỉ định, tìm theo commons_query) -> Cloudflare khi còn neuron -> cảnh HyperFrames không
@@ -83,8 +84,8 @@ def layout_check(cfg: Config, qid: str) -> tuple[str, str]:
 
 @dataclass
 class Deps:
-    llm_run: dict = field(default_factory=lambda: {"agy": agy.run, "claude": llm.claude_run})
-    llm_ok: dict = field(default_factory=lambda: {"agy": agy.login_ok, "claude": llm.claude_ok})
+    llm_run: dict = field(default_factory=lambda: dict(llm.RUN))     # agy, claude, gemini_api, cf_llm
+    llm_ok: dict = field(default_factory=lambda: dict(llm.OK))
     resolver: Callable = media.Resolver
     layout: Callable = layout_check
     notify: Callable = notify.open_low_issue
@@ -102,9 +103,9 @@ class Fail(Exception):
 
 
 def need_other_msg(writer: str) -> str:
-    other = "Claude" if writer == "agy" else "agy" if writer == "claude" else "bên khác"
-    return (f"cần nhà cung cấp thứ hai ({other}) để soát: {writer} đã viết, VSD_REVIEW_REQUIRE_OTHER=1 cấm tự soát; "
-            "không đăng, hoãn không tính lần")
+    other = "Claude" if writer == "agy" else "agy" if writer == "claude" else "agy/Claude"
+    return (f"cần nhà cung cấp thứ hai ({other}) để soát (hoặc gemini_api/cf_llm): {writer} viết, "
+            "VSD_REVIEW_REQUIRE_OTHER=1 cấm tự soát; không đăng, hoãn không tính lần")
 
 
 # ---------------------------------------------------------------- tiện ích trạng thái
@@ -262,11 +263,12 @@ def _check_draft(cfg: Config, prov: llm.Providers, topic: dict, draft: dict, wor
     if issues:                          # lỗi tất định: không tốn lượt soát
         _atomic_json(work / f"check{n}.json", {"stage": "lint", "issues": issues})
         return issues, None
-    if cfg.review_require_other and not prov.others_usable(writer):
+    if cfg.review_require_other and not prov.others_usable(writer, "review"):
         raise Defer(need_other_msg(writer), count=False)
     try:
+        # thứ tự soát: agy/claude (bên còn lại) -> gemini_api -> cf_llm (llm.REVIEW_RANK)
         rv, reviewer, same = prov.call(agy.review_prompt(topic, draft), agy.REVIEW_SCHEMA, prefer_not=writer,
-                                       only_other=cfg.review_require_other)
+                                       only_other=cfg.review_require_other, role="review")
     except llm.AllProvidersDown as exc:
         reason = need_other_msg(writer) + f" ({exc})" if cfg.review_require_other else str(exc)
         raise Defer(reason, count=False) from exc
@@ -340,8 +342,9 @@ def _images(cfg: Config, prov: llm.Providers, topic: dict, draft: dict, got: dic
             what = {Path(v["abs"]).name: (topic["visuals"]["hook"] if k == "__hook__" else items[k])["what"]
                     for k, v in batch.items()}
             try:
+                # chỉ bên nhìn được ảnh (agy, claude, gemini_api; cf_llm khi VSD_CF_LLM_VISION=1)
                 rv, who, _ = prov.call(agy.image_prompt(list(what), mode, what), agy.IMAGE_SCHEMA,
-                                       files=[Path(v["abs"]) for v in batch.values()])
+                                       files=[Path(v["abs"]) for v in batch.values()], role="image")
                 verdict = {Path(str(x.get("file", ""))).name: x for x in rv.get("images") or []}
             except llm.AllProvidersDown as exc:
                 verdict, who = {}, None
@@ -481,14 +484,16 @@ def _step_locked(cfg: Config, deps: Deps) -> tuple[str, object]:
     if not store.counts()["todo"]:
         return "no_work", "hết đề todo"
     prov = llm.Providers(cfg, store, run=deps.llm_run, ok=deps.llm_ok, log=lambda *a, **k: log(cfg, *a, **k))
-    if not prov.any_usable():
-        log(cfg, "llm", None, "deferred", "không nhà cung cấp lời nào dùng được (agy/claude: đang nghỉ, chưa đăng nhập, "
-            "thiếu binary/token)")
+    # Bên đang nghỉ (tới giờ reset hạn mức + 5 phút) coi như không dùng được. Kiểm TRƯỚC khi lấy đề, không gọi LLM nào.
+    ok, writer = prov.ready()
+    if writer is None:
+        cools = {n: prov.cooling(n) for n in cfg.providers if prov.cooling(n)}
+        log(cfg, "llm", None, "deferred", "không nhà cung cấp lời nào viết được (đang nghỉ, chưa đăng nhập, thiếu "
+            "binary/khoá)", cooldowns=cools)
         return "deferred", "không nhà cung cấp lời nào dùng được"
-    usable = [n for n in cfg.providers if prov.usable(n)]
-    if cfg.review_require_other and len(usable) < 2:
+    if not ok:
         # Chỉ còn một bên: viết xong cũng không soát được -> không lấy đề, không đốt hạn mức của bên còn lại.
-        msg = need_other_msg(usable[0])
+        msg = need_other_msg(writer)
         log(cfg, "llm", None, "deferred", msg)
         return "deferred", msg
     row = store.claim()
@@ -522,7 +527,7 @@ def status(cfg: Config | None = None) -> dict:
     store = Store(cfg.db)
     fails = [{"id": r["id"], "reason": r["reason"], "at": r["updated_at"]} for r in store.rows("failed")][-10:]
     return {"counts": store.counts(), "low_threshold": cfg.low_topics, "capacity": capacity(cfg),
-            "cooldowns": {k: _cooldown_left(store, k) for k in ("llm:agy", "llm:claude", "layout")},
+            "cooldowns": {k: _cooldown_left(store, k) for k in (*(f"llm:{n}" for n in cfg.providers), "layout")},
             "providers": cfg.providers,
             "cloudflare_today": {"neurons": media.cf_used_today(cfg), "cap": cfg.cf_daily_neurons},
             "queued": [{"id": r["id"], "queue_id": r["queue_id"], "writer": r.get("writer"), "reviewer": r.get("reviewer")}

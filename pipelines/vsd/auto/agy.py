@@ -5,7 +5,8 @@ structured_output, error). Chạy trong thư mục làm việc riêng của đ�
 mặc định (agy từng tự sửa file khi review), stdin = /dev/null (không treo chờ nhập).
 
 Lỗi được phân loại để vòng biết nên HOÃN (thử lại lượt sau) hay coi là lỗi nội dung:
-    AgyQuota        hết hạn mức -> hoãn + chờ VSD_AGY_QUOTA_COOLDOWN_MIN
+    AgyQuota        hết hạn mức -> hoãn; nghỉ tới đúng giờ reset bên đó báo ("Resets in 153h45m", `retry_at`) + 5 phút,
+                    không đọc được giờ reset thì VSD_AGY_QUOTA_COOLDOWN_MIN
     AgyUnavailable  không thấy binary, chưa đăng nhập, quá giờ -> hoãn + chờ VSD_AGY_ERROR_COOLDOWN_MIN
     AgyError        trả lời hỏng (không phải JSON đúng schema...) -> hoãn ngắn, đếm lần hoãn của đề
 """
@@ -14,6 +15,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .config import ROOT, Config
@@ -28,11 +30,69 @@ class AgyError(RuntimeError):
 
 
 class AgyQuota(AgyError):
-    pass
+    """retry_at: thời điểm bên đó báo hạn mức hồi lại (None = không rõ, dùng nghỉ mặc định)."""
+
+    def __init__(self, *args, retry_at: datetime | None = None):
+        super().__init__(*args)
+        self.retry_at = retry_at
 
 
 class AgyUnavailable(AgyError):
     pass
+
+
+_UNIT = {"d": 86400, "h": 3600, "m": 60, "s": 1}
+_RESETS_IN = re.compile(r"resets?\s+in\s+((?:\d+\s*[dhms](?![a-z])\s*,?\s*)+)", re.I)
+_DUR_PART = re.compile(r"(\d+)\s*([dhms])", re.I)
+_EPOCH = re.compile(r"limit reached\s*\|\s*(\d{10})\b", re.I)                     # Claude CLI cũ: "...reached|1734567890"
+_RESETS_ISO = re.compile(r"resets?\s+(?:at\s+)?(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)",
+                         re.I)
+_RESETS_CLOCK = re.compile(r"resets?\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:\(([A-Za-z_]+(?:/[A-Za-z_+-]+)*)\))?",
+                           re.I)
+_RETRY_AFTER = re.compile(r"retry[- ]after\D{0,5}(\d+)", re.I)
+_RETRY_DELAY = re.compile(r"retryDelay\W{0,5}(\d+(?:\.\d+)?)s", re.I)
+MAX_RESET = timedelta(days=14)                                       # chặn giờ reset đọc nhầm thành vô hạn
+
+
+def parse_reset(text: str, now: datetime | None = None) -> datetime | None:
+    """Giờ hạn mức hồi lại đọc từ thông báo lỗi (UTC, chưa cộng biên). Hiểu: agy "Resets in 153h45m[12s]"; Claude
+    "resets at <ISO>" / "resets 3pm (Asia/Ho_Chi_Minh)" / "...limit reached|<epoch>"; HTTP "retry-after: N" và Gemini
+    "retryDelay": "Ns". Không đọc được -> None."""
+    now = now or datetime.now(timezone.utc)
+    text = text or ""
+    at = None
+    if m := _RESETS_IN.search(text):
+        at = now + timedelta(seconds=sum(int(n) * _UNIT[u.lower()] for n, u in _DUR_PART.findall(m.group(1))))
+    elif m := _EPOCH.search(text):
+        at = datetime.fromtimestamp(int(m.group(1)), timezone.utc)
+    elif m := _RESETS_ISO.search(text):
+        try:
+            at = datetime.fromisoformat(m.group(1).replace("Z", "+00:00").replace(" ", "T"))
+            at = at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+        except ValueError:
+            at = None
+    elif (m := _RESETS_CLOCK.search(text)) and (m.group(2) or m.group(3)):
+        hour, minute, ampm, tzname = int(m.group(1)), int(m.group(2) or 0), (m.group(3) or "").lower(), m.group(4)
+        if ampm:
+            hour = hour % 12 + (12 if ampm == "pm" else 0)
+        tz = None
+        if tzname:
+            try:
+                from zoneinfo import ZoneInfo
+                tz = ZoneInfo(tzname)
+            except Exception:  # noqa: BLE001  tên múi giờ lạ -> giờ máy
+                tz = None
+        tz = tz or datetime.now().astimezone().tzinfo
+        if hour < 24 and minute < 60:
+            local = now.astimezone(tz)
+            at = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            if at <= local:
+                at += timedelta(days=1)
+    elif m := _RETRY_DELAY.search(text) or _RETRY_AFTER.search(text):
+        at = now + timedelta(seconds=float(m.group(1)))
+    if at is None or at <= now:
+        return None
+    return min(at.astimezone(timezone.utc), now + MAX_RESET)
 
 
 def _classify(text: str) -> type[AgyError]:
@@ -87,7 +147,11 @@ def run(cfg: Config, prompt: str, schema: dict, cwd: Path, runner=subprocess.run
     if p.returncode != 0 or not isinstance(env, dict) or env.get("status") not in (None, "SUCCESS"):
         msg = (env or {}).get("error") if isinstance(env, dict) else None
         text = f"{msg or ''}\n{err[-2000:]}\n{out[-500:] if env is None else ''}"
-        raise _classify(text)(f"agy exit {p.returncode}: {(msg or err or out).strip()[-300:]}")
+        kind = _classify(text)
+        exc = kind(f"agy exit {p.returncode}: {(msg or err or out).strip()[-300:]}")
+        if isinstance(exc, AgyQuota):
+            exc.retry_at = parse_reset(text)
+        raise exc
     data = env.get("structured_output")
     if not isinstance(data, dict):
         resp = env.get("response") or ""

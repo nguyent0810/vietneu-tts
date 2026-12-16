@@ -1,7 +1,7 @@
 """Cấu hình vòng tự động VSD. Mọi giá trị đọc từ môi trường lúc gọi (test đổi được), không đọc lúc import.
 
 Khoá bí mật KHÔNG nằm trong repo: Cloudflare ở file env trên máy (mặc định ~/.config/vsd/cf_ai.env), token GitHub
-chỉ quyền issue ở ~/.config/vsd/gh_issue.env. Hàm `read_env_file` trả dict, không bao giờ in/log giá trị.
+chỉ quyền issue ở ~/.config/vsd/gh_issue.env, khoá Gemini API ở ~/.config/vsd/gemini.env. Hàm `read_env_file` trả dict, không bao giờ in/log giá trị.
 """
 from __future__ import annotations
 
@@ -73,13 +73,23 @@ class Config:
     cf_neurons_per_image: int
     review_require_other: bool      # soát sự thật BẮT BUỘC bởi bên khác bên viết (mặc định bật)
     image_review: str               # on (agy/claude theo thứ tự providers) | off
-    providers: list[str]            # thứ tự nhà cung cấp lời: agy (chính) -> claude (dự phòng)
+    providers: list[str]            # thứ tự nhà cung cấp lời: agy (chính) -> claude -> gemini_api -> cf_llm (chỉ soát)
     claude_bin: str
     claude_model: str
     claude_args: list[str]
     claude_timeout: int
     claude_env_file: Path
     claude_quota_cooldown_min: int
+    gemini_env_file: Path           # GEMINI_API_KEY (AI Studio, free tier)
+    gemini_model: str
+    gemini_timeout: int
+    cf_llm_model: str               # Workers AI text model, dùng chung khoá + trần neuron/ngày với ảnh
+    cf_llm_roles: set[str]          # mặc định {"review"}: KHÔNG viết (tiếng Việt kém hơn)
+    cf_llm_vision: bool             # model nhìn được ảnh -> được soát ảnh
+    cf_llm_neurons_per_call: int    # ước lượng trước khi gọi (chặn trần) và khi API không trả usage
+    cf_llm_neurons_in_per_m: int    # neuron / 1 triệu token vào (llama-3.3-70b-fp8-fast)
+    cf_llm_neurons_out_per_m: int
+    api_quota_cooldown_min: int     # gemini_api / cf_llm hết hạn mức mà không báo giờ reset
     commons_search: bool            # tìm thêm trên Commons theo commons_query / what khi kho + file chỉ định không có
     hook_card: str                  # alternate | card | nocard
     check_layout_cmd: list[str]
@@ -139,7 +149,7 @@ def load() -> Config:
         cf_neurons_per_image=_int("VSD_CF_NEURONS_PER_IMAGE", 200),
         review_require_other=_env("VSD_REVIEW_REQUIRE_OTHER", "1") == "1",
         image_review=_env("VSD_AUTOLOOP_IMAGE_REVIEW", "on"),
-        providers=[p.strip() for p in _env("VSD_LLM_PROVIDERS", "agy,claude").split(",") if p.strip()],
+        providers=[p.strip() for p in _env("VSD_LLM_PROVIDERS", "agy,claude,gemini_api,cf_llm").split(",") if p.strip()],
         # Claude Code CLI chính thức (Oracle: /home/ubuntu/.local/bin/claude); token dài hạn ở file env riêng, quyền 600.
         claude_bin=_env("CLAUDE_BIN", str(home / ".local" / "bin" / "claude")),
         claude_model=_env("VSD_CLAUDE_MODEL", "sonnet"),
@@ -147,6 +157,16 @@ def load() -> Config:
         claude_timeout=_int("VSD_CLAUDE_TIMEOUT_S", 600),
         claude_env_file=Path(_env("VSD_CLAUDE_ENV_FILE", str(home / ".config" / "vsd" / "claude.env"))),
         claude_quota_cooldown_min=_int("VSD_CLAUDE_QUOTA_COOLDOWN_MIN", 120),
+        gemini_env_file=Path(_env("VSD_GEMINI_ENV_FILE", str(home / ".config" / "vsd" / "gemini.env"))),
+        gemini_model=_env("VSD_GEMINI_MODEL", "gemini-2.5-flash"),
+        gemini_timeout=_int("VSD_GEMINI_TIMEOUT_S", 180),
+        cf_llm_model=_env("VSD_CF_LLM_MODEL", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"),
+        cf_llm_roles={r.strip() for r in _env("VSD_CF_LLM_ROLE", "review").split(",") if r.strip()},
+        cf_llm_vision=_env("VSD_CF_LLM_VISION", "0") == "1",
+        cf_llm_neurons_per_call=_int("VSD_CF_LLM_NEURONS_PER_CALL", 600),
+        cf_llm_neurons_in_per_m=_int("VSD_CF_LLM_NEURONS_IN_PER_M", 26668),
+        cf_llm_neurons_out_per_m=_int("VSD_CF_LLM_NEURONS_OUT_PER_M", 204805),
+        api_quota_cooldown_min=_int("VSD_API_QUOTA_COOLDOWN_MIN", 60),
         commons_search=_env("VSD_AUTOLOOP_COMMONS_SEARCH", "1") == "1",
         hook_card=_env("VSD_AUTOLOOP_HOOK_CARD", "alternate"),
         # Mặc định không qua shlex: đường dẫn repo có thể có dấu cách (Mac: ".../Local AI/...").

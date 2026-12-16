@@ -124,13 +124,14 @@ def cf_used_today(cfg: Config) -> int:
     return int(cf_usage(cfg).get(_today(), {}).get("neurons", 0))
 
 
-def _cf_record(cfg: Config, neurons: int, ok: bool, note: str = "") -> None:
+def _cf_record(cfg: Config, neurons: int, ok: bool, note: str = "", kind: str = "images") -> None:
+    """kind: images (vẽ ảnh) | llm (cf_llm soát lời) -- cùng một trần neuron/ngày."""
     p = cfg.state_dir / "cf_usage.json"
     data = cf_usage(cfg)
     day = data.setdefault(_today(), {"neurons": 0, "images": 0, "errors": 0})
     if ok:
         day["neurons"] += neurons
-        day["images"] += 1
+        day[kind] = day.get(kind, 0) + 1
     else:
         day["errors"] += 1
         if note == "quota":
@@ -148,10 +149,11 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def cf_has_budget(cfg: Config) -> bool:
-    """Còn đủ neuron hôm nay cho thêm một ảnh (cùng phép đo cf_generate dùng để chặn)."""
+def cf_has_budget(cfg: Config, neurons: int | None = None) -> bool:
+    """Còn đủ neuron hôm nay cho thêm một ảnh (hoặc `neurons` cho một lượt cf_llm) -- cùng phép đo cf_generate dùng để chặn."""
     day = cf_usage(cfg).get(_today(), {})
-    return not day.get("exhausted") and int(day.get("neurons", 0)) + cfg.cf_neurons_per_image <= cfg.cf_daily_neurons
+    need = cfg.cf_neurons_per_image if neurons is None else neurons
+    return not day.get("exhausted") and int(day.get("neurons", 0)) + need <= cfg.cf_daily_neurons
 
 
 def cf_generate(cfg: Config, prompt: str, dst: Path, opener=None) -> Path:
