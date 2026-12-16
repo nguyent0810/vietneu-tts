@@ -322,9 +322,6 @@ def apply_timeline_variants(topic, spec, chapter_index, scenes):
 def apply_myth_variants(topic, spec, chapter_index, scenes):
     apply_scene_variants(topic, spec, chapter_index, [s for s in scenes if s.get("type") == "myth"])
 
-                sc["variant"] = v
-        k += 1
-
 
 def transitions_mode(topic, spec):
     """"v2" = kỷ luật chuyển cảnh (#674 P4), "v1" = xoay vòng cũ. Thứ tự: khoá spec "transitions" > tệp quyết định đã ghi
