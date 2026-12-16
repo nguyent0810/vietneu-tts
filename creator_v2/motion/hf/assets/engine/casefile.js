@@ -107,6 +107,7 @@
   /* ---------- date: nền tư liệu + chữ gõ + số lật + con dấu ----------
      sfx: mỗi ký tự dayAt+k*0.045 -> key; mỗi nhóm số groupAt -> 8 tick trong 0.55s; stamp.at+0.16 -> thud */
   B.date = (s, d) => {
+    if (s.variant && SV.date[s.variant]) return SV.date[s.variant](s, d);   // biến thể Short (#885); không có s.variant = kiểu cũ
     if (s.bg) { const m = IM(s.bg); const im = el("img", "abs " + toneCls("dim"), null, d); im.src = m.src;
       const k = Math.max(1260 / m.w, 1920 / m.h); Object.assign(im.style, { width: px(m.w * k), height: px(m.h * k), left: px(-90), top: 0 });
       tl.fromTo(im, { x: 0, scale: 1.08 }, { x: -140, scale: 1.0, duration: s.t1 - s.t0 + 0.3, ease: "none" }, s.t0);
@@ -188,6 +189,7 @@
   const cpre = (s) => { const p = s.prefix || ""; return /\p{L}$/u.test(p) ? p + " " : p; };   // prefix chữ cần dấu cách: "KHOẢNG89 TRIỆU" (CK c13, 30/11/2026)
   const vn = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   B.counter = (s, d) => {
+    if (s.variant && SV.counter[s.variant]) return SV.counter[s.variant](s, d);   // biến thể Short (#885); không có s.variant = kiểu cũ
     // số thập phân (vd. "to": 3.1) giữ đúng số chữ số sau dấu phẩy; trước 12/10/2026 bị làm tròn thành "3"
     const dp = s.dec ?? Math.max(...[s.to, s.from || 0].map((n) => (String(n).split(".")[1] || "").length));
     const vn = (n) => { const [a, b] = Number(n).toFixed(dp).split("."); return (s.year ? a : a.replace(/\B(?=(\d{3})+(?!\d))/g, ".")) + (b ? "," + b : ""); };   // "year": true -> 1996, không chấm nghìn (26/10/2026: Short Turing hiện "1.996")
@@ -417,6 +419,7 @@
   // "sm": true = dòng phụ nhỏ (như casewide.js: trần 56 thay 130 ở khung 1920 ngang -> 64 thay 150 ở khung dọc),
   // nét 700 + màu giấy (.kin.sm trong casefile.css). Không có "sm" -> cỡ/class y hệt cũ.
   B.kinetic = (s, d) => {
+    if (s.variant && SV.kinetic[s.variant]) return SV.kinetic[s.variant](s, d);   // biến thể Short (#885); không có s.variant = kiểu cũ
     const term = (q) => TH.prompt && q.fx === "type", cap = (q) => (q.sm ? 64 : 150);
     const it = s.items, sizes = it.map((q) => q.size || (term(q) ? fsz("> " + q.text, cap(q), 900, 0.8) : fsz(q.text, cap(q), 960, 0.8))),
           lh = (k) => (it[k].sm ? 1.4 : 1.08),   // dòng nhỏ: chừa chỗ cho dấu tiếng Việt của dòng lớn kề bên
@@ -487,6 +490,7 @@
   /* ---------- slam: một dòng chữ đập mạnh trên nền tư liệu tối ----------
      sfx: at -> boom */
   B.slam = (s, d) => {
+    if (s.variant && (!s.fx || s.fx === "punch") && SV.slam[s.variant]) return SV.slam[s.variant](s, d);   // biến thể Short (#885); không có s.variant = kiểu cũ
     if (s.bg) { const m = IM(s.bg), im = el("img", "abs " + toneCls("dim"), null, d); im.src = m.src; const k = Math.max(1080 / m.w, 1920 / m.h);
       Object.assign(im.style, { width: px(m.w * k), height: px(m.h * k), left: px(540 - m.w * k / 2), top: px(960 - m.h * k / 2) });
       tl.fromTo(im, { scale: 1.12 }, { scale: 1.0, duration: s.t1 - s.t0, ease: "none", immediateRender: false }, s.t0); }
@@ -825,6 +829,215 @@
     tl.to(area, { opacity: 0, duration: dv * 0.5, ease: "power1.in" }, tD + dv * 0.5);
     credit(d, s.credit, 1400, s.t0 + 0.3);
   };
+
+  /* ---------- biến thể hiển thị Short (#885 đợt 1): s.variant ----------
+     Cùng dữ liệu với bản cũ; kiểu cũ là mặc định (không có s.variant -> B.<type> chạy y hệt, không đổi byte). Khung dọc 1080x1920,
+     nội dung nằm trong y 200..1440 (kicker ở trên, phụ đề từ y 1478). Màu theo --red/--paper/--ink; mọi chuyển động trên tl, không random/Date.
+     counter: stack (chữ số rơi xếp chồng) | ring (vòng tiến trình) | odometer (đồng hồ cây số lăn)
+     date   : tearcal (xé lịch) | postmark (dấu bưu điện) | typed (gõ máy chữ)
+     slam   : glitch/slice/zoom/outline (fx có sẵn của beat.js) | ink (con dấu) | banner (băng rôn chéo)
+     kinetic: wordstack (chữ xếp dần nửa dưới) | ticker (thanh chữ trượt) | karaoke (một dòng tô màu theo lời) */
+  const SV = { counter: {}, date: {}, slam: {}, kinetic: {} };
+  const paperDark = () => { const pr = el("div", null, null, stage); pr.style.color = "var(--paper)"; const m = getComputedStyle(pr).color.match(/\d+(\.\d+)?/g) || [239, 228, 203]; stage.removeChild(pr);
+    return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255 < 0.45; };   // theme tối (MIM/CK) đổi --paper thành nền tối: mực dấu không được nhân (multiply) lên nền tối
+  const inkOf = () => (paperDark() ? "var(--red)" : "color-mix(in srgb, var(--red) 62%, #000)"), blendOf = () => (paperDark() ? "normal" : "multiply");
+  const sabs = (cls, html, parent, css) => { const e = el("div", cls, html, parent); e.style.position = "absolute"; if (css) Object.assign(e.style, css); return e; };
+  const onRedS = () => { const h = (getComputedStyle(document.documentElement).getPropertyValue("--red") || "#e2402d").trim(), n = parseInt(h.slice(1), 16);
+    return /^#[0-9a-f]{6}$/i.test(h) && (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255 > 0.62 ? "#1b1714" : "#fff"; };
+  const svBg = (s, d, k = 0.55) => { if (!s.bg) return; const m = IM(s.bg), im = el("img", "abs " + toneCls("dim"), null, d); im.src = m.src; const z = Math.max(1080 / m.w, 1920 / m.h);
+    Object.assign(im.style, { width: px(m.w * z), height: px(m.h * z), left: px(540 - m.w * z / 2), top: px(960 - m.h * z / 2), opacity: k });
+    tl.fromTo(im, { scale: 1.1 }, { scale: 1.0, duration: s.t1 - s.t0, ease: "none", immediateRender: false }, s.t0); };
+  const svFmt = (s) => { const dp = s.dec ?? Math.max(...[s.to, s.from || 0].map((n) => (String(n).split(".")[1] || "").length));
+    return (n) => { const [a, b] = Number(n).toFixed(dp).split("."); return (s.year ? a : a.replace(/\B(?=(\d{3})+(?!\d))/g, ".")) + (b ? "," + b : ""); }; };
+  const svPre = (s) => { const p = s.prefix || ""; return /\p{L}$/u.test(p) ? p + " " : p; };
+  const svCapt = (s, d, y) => {   // nhãn + dòng phụ của counter (giống bản cũ, đặt theo y)
+    if (s.label) { const lb = sabs("countlbl", esc(s.label), d, { top: px(y), fontSize: px(fsz(s.label, 52, 980, 0.9)), opacity: 0 });
+      tl.fromTo(lb, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out", immediateRender: false }, s.labelAt ?? s.until - 0.1); }
+    if (s.sub) { const sb = sabs("countsub mono", esc(s.sub.text), d, { top: px(y + 90), fontSize: px(fsz(s.sub.text, 30, 980, 0.86)), opacity: 0 }); tl.to(sb, { opacity: 1, duration: 0.3 }, s.sub.at); } };
+
+  // counter (a) stack: từng chữ số rơi từ trên xuống, nảy rồi xếp thành hàng (số dài tách hai hàng ở dấu chấm nghìn)
+  const svInl = (s) => (s.suffix || "").trim().length <= 2;   // hậu tố ngắn ("+", "%", "x") đi liền số; dài (" LẠNG VÀNG") thành dòng đơn vị riêng
+  SV.counter.stack = (s, d) => { const f = svFmt(s), str = svPre(s) + f(s.to) + (svInl(s) ? (s.suffix || "").trim() : ""), cs = [...str], n = cs.length;
+    const wOf = (ch) => (/[.,]/.test(ch) ? 0.34 : /\d/.test(ch) ? 0.7 : 0.62), fz = Math.min(330, Math.floor(980 / cs.reduce((a, ch) => a + wOf(ch), 0))), rh = Math.round(fz * 1.22), top = Math.round(700 - rh / 2), rows = [cs];   // một dòng, co cỡ theo số chữ số
+    const sz = svInl(s) ? "" : (s.suffix || ""), span = Math.max(0.3, s.until - s.at); let k = 0;
+    rows.forEach((r, ri) => { const row = sabs("", "", d, { left: "0", right: "0", top: px(top + ri * rh), height: px(rh), display: "flex", justifyContent: "center" });
+      r.forEach((ch) => { const sep = !/\d/.test(ch), w = fz * wOf(ch), tile = el("div", null, esc(ch), row);
+        Object.assign(tile.style, { width: px(w), height: px(rh), lineHeight: px(rh), textAlign: "center", fontFamily: "'Playfair Display',serif", fontWeight: 900, fontSize: px(fz), color: sep ? "var(--red)" : "#fff", opacity: 0, textShadow: "0 18px 40px rgba(0,0,0,.7)" });
+        const t = s.at + span * (k / Math.max(1, n - 1)) * 0.85; k++;
+        tl.set(tile, { opacity: 1 }, t); tl.fromTo(tile, { y: -820 }, { y: 0, duration: 0.55, ease: "bounce.out", immediateRender: false }, t); }); });
+    if (sz) { const u = sabs("countlbl", esc(sz.trim()), d, { top: px(top + rows.length * rh + 6), fontSize: px(fsz(sz, 84, 980, 0.8)), opacity: 0 }); tl.fromTo(u, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, immediateRender: false }, s.until - 0.1); }
+    svCapt(s, d, top + rows.length * rh + (sz ? 110 : 30)); };
+
+  // counter (b) ring: vòng tròn tiến trình, số đếm ở giữa; % thì vòng điền đúng tỉ lệ, còn lại điền đầy
+  SV.counter.ring = (s, d) => { const f = svFmt(s), str = svPre(s) + f(s.to) + (s.suffix || ""), R = 370, SW = 54, C0 = 2 * Math.PI * R, frac = /%/.test(s.suffix || "") && s.to <= 100 ? s.to / 100 : 1;
+    const holder = sabs("", "", d, { left: "90px", top: "250px", width: "900px", height: "900px" });
+    const g = sv("svg", { width: 900, height: 900, viewBox: "0 0 900 900", style: "position:absolute;left:0;top:0;transform:rotate(-90deg)" }, holder);
+    sv("circle", { cx: 450, cy: 450, r: R, fill: "none", stroke: "rgba(255,255,255,.12)", "stroke-width": SW }, g);
+    const arc = sv("circle", { cx: 450, cy: 450, r: R, fill: "none", stroke: "var(--red)", "stroke-width": SW, "stroke-linecap": "round", "stroke-dasharray": C0, "stroke-dashoffset": C0 }, g);
+    const fs = Math.min(230, fsz(str, 230, 560, /[MWmw]/.test(str) ? 0.74 : 0.66)), ct = sabs("count", esc(svPre(s) + f(s.from || 0) + (s.suffix || "")), holder, { left: "0", right: "0", top: px(450 - fs * 0.5), fontSize: px(fs) });
+    tl.fromTo(holder, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
+    const o = { p: 0 };
+    tl.to(o, { p: 1, duration: Math.max(0.2, s.until - s.at), ease: "power2.out", onUpdate: () => { ct.textContent = svPre(s) + f((s.from || 0) + (s.to - (s.from || 0)) * o.p) + (s.suffix || ""); arc.setAttribute("stroke-dashoffset", C0 * (1 - frac * o.p)); } }, s.at);
+    svCapt(s, d, 1210); };
+
+  // counter (c) odometer: mỗi chữ số là một cuộn 0-9 lăn dừng ở số đúng, lần lượt từ trái sang phải
+  SV.counter.odometer = (s, d) => { const f = svFmt(s), cs = [...f(s.to) + (svInl(s) ? (s.suffix || "").trim() : "")], n = cs.length, dig = cs.filter((c) => /\d/.test(c)).length, sepN = n - dig, fz = Math.min(250, Math.floor(1000 / (dig * 0.78 + sepN * 0.62))), cw = Math.round(fz * 0.78), ch = Math.round(fz * 1.28);
+    const wrap = sabs("", "", d, { left: "0", right: "0", top: px(720 - ch / 2), height: px(ch), display: "flex", justifyContent: "center", alignItems: "center", gap: px(Math.round(fz * 0.05)) });
+    const pre = svPre(s).trim(); let k = 0; const span = Math.max(0.3, s.until - s.at);
+    if (pre) el("div", null, esc(pre), wrap).style.cssText = `font-weight:900;font-size:${Math.round(fz * 0.4)}px;color:var(--red);margin-right:10px`;
+    cs.forEach((c) => { if (!/\d/.test(c)) { const e = el("div", null, esc(c), wrap); e.style.cssText = `font-family:'Playfair Display',serif;font-weight:900;font-size:${Math.round(fz * 0.7)}px;color:var(--red);width:${Math.round(fz * (/[.,]/.test(c) ? 0.3 : 0.62))}px;text-align:center;align-self:flex-end;line-height:${ch}px`; return; }
+      const win = el("div", null, null, wrap); win.style.cssText = `position:relative;width:${cw}px;height:${ch}px;overflow:hidden;border-radius:14px;background:linear-gradient(180deg,#0b0908 0%,#2a241f 50%,#0b0908 100%);box-shadow:0 0 0 3px rgba(255,255,255,.14), 0 24px 60px rgba(0,0,0,.6)`;
+      const reel = el("div", null, null, win), fin = +c, seq = []; for (let j = 0; j < 9; j++) seq.push((fin + 1 + j * 3) % 10); seq.push(fin);
+      seq.forEach((v) => { const e = el("div", null, String(v), reel); e.style.cssText = `height:${ch}px;line-height:${ch}px;text-align:center;font-family:'Playfair Display',serif;font-weight:900;font-size:${fz}px;color:#f4f1ea`; });
+      el("div", null, null, win).style.cssText = `position:absolute;left:0;right:0;top:50%;height:3px;background:rgba(0,0,0,.65)`;
+      const t = s.at + span * 0.55 * (k / Math.max(1, dig)); k++;
+      tl.fromTo(reel, { y: 0 }, { y: -9 * ch, duration: Math.max(0.3, s.until - t), ease: "power3.out", immediateRender: false }, t); });
+    if (s.suffix && !svInl(s)) { const u = sabs("countlbl", esc(s.suffix.trim()), d, { top: px(720 + ch / 2 + 40), fontSize: px(fsz(s.suffix, 96, 980, 0.8)), opacity: 0 }); tl.fromTo(u, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, immediateRender: false }, s.until - 0.1); }
+    svCapt(s, d, 720 + ch / 2 + (s.suffix && !svInl(s) ? 190 : 60)); };
+
+  // ----- date: dùng chung -----
+  const dtP = (s) => { const out = []; let gi = -1, prev = false;
+    [...s.date].forEach((ch) => { if (/\d/.test(ch)) { if (!prev) gi++; prev = true; const l = out[out.length - 1]; if (l && l.dig && l.g === gi) l.txt += ch; else out.push({ txt: ch, g: gi, dig: true }); }
+      else { prev = false; out.push({ txt: ch, g: -1, dig: false }); } });
+    const ga = (g) => s.groupAt[Math.min(g, s.groupAt.length - 1)];
+    out.forEach((p, i) => { if (p.dig) { p.t = ga(p.g); return; }
+      let j = i - 1; while (j >= 0 && !out[j].dig) j--; if (j < 0) { j = i + 1; while (j < out.length && !out[j].dig) j++; }
+      p.t = j >= 0 && j < out.length ? ga(out[j].g) : ga(0); });
+    return out; };
+  const dtDayS = (s, d, top) => { if (!s.day) return; const dy = sabs("mono", null, d, { left: "0", right: "0", top: px(top), textAlign: "center", color: "var(--paper)", letterSpacing: ".3em", whiteSpace: "nowrap", fontSize: px(Math.min(40, Math.floor(1000 / ([...s.day].length * 0.95)))) });
+    [...s.day].forEach((ch, k) => { const sp = el("span", null, ch === " " ? "&nbsp;" : esc(ch), dy); sp.style.opacity = 0; tl.set(sp, { opacity: 1 }, s.dayAt + k * 0.045); }); };
+  const dtBg = (s, d) => { if (!s.bg) return; svBg(s, d, 0.5); };
+  const dtTail = (s, d, ySub, yStamp) => {
+    if (s.sub) { const sb = sabs("dsub mono", esc(s.sub.text), d, { top: px(ySub), fontSize: px(fsz(s.sub.text, 30, 980, 0.84)) }); tl.to(sb, { opacity: 1, duration: 0.3 }, s.sub.at); }
+    if (s.stamp) { const st = el("div", "stamp", esc(s.stamp.text), d); st.style.fontSize = px(fsz(s.stamp.text, 100, 800, 0.72)); st.style.left = px(540 - Math.min(400, fsz(s.stamp.text, 100, 800, 0.72) * 0.36 * [...s.stamp.text].length) - 40); st.style.top = px(yStamp); stamp(st, s.stamp.at, -9); } };
+
+  // date (a) tearcal: mỗi nhóm số là một xấp lịch, các trang cũ bị xé bay đi, trang cuối là ngày đúng; các xấp xếp hàng/xuống dòng giữa khung
+  SV.date.tearcal = (s, d) => { dtBg(s, d); dtDayS(s, d, 250);
+    const parts = dtP(s), M = 3, dig = parts.filter((p) => p.dig), maxL = Math.max(...dig.map((p) => p.txt.length)), fz = Math.min(200, Math.floor((900 - 56) / (maxL * 0.62))), ph = Math.round(fz * 1.1 + 76);
+    const row = sabs("", "", d, { left: "40px", right: "40px", top: "290px", height: "900px", display: "flex", flexWrap: "wrap", justifyContent: "center", alignContent: "center", alignItems: "center", gap: "30px 22px" });
+    parts.forEach((p) => {
+      if (!p.dig) { const e = el("div", null, /\s/.test(p.txt) ? "" : esc(p.txt), row); e.style.cssText = `font-family:'Playfair Display',serif;font-weight:900;font-size:${Math.round(fz * (/\p{L}/u.test(p.txt) ? 0.26 : 0.4))}px;color:var(--red);opacity:0;white-space:nowrap`;
+        if (/\s/.test(p.txt)) { e.style.display = "none"; return; } tl.set(e, { opacity: 1 }, Math.max(s.t0 + 0.02, p.t - 0.6)); return; }
+      const L = p.txt.length, v = parseInt(p.txt, 10), pw = Math.round(L * fz * 0.62 + 56), up = v - M >= 1, pad = el("div", null, null, row); pad.style.cssText = `position:relative;width:${pw}px;height:${ph}px;opacity:0`;
+      [10, 5].forEach((o) => sabs("", "", pad, { left: px(o * 0.6), top: px(o), width: px(pw), height: px(ph), borderRadius: "12px", background: o === 10 ? "#cfc4ab" : "#ddd2b9", boxShadow: "0 18px 36px rgba(0,0,0,.45)" }));
+      const pgs = [];
+      for (let j = M; j >= 0; j--) { const val = j === M ? v : (up ? v - (M - j) : v + (M - j)), txt = String(val).padStart(L, "0").slice(-L);
+        const pg = sabs("", "", pad, { left: "0", top: "0", width: px(pw), height: px(ph), borderRadius: "12px", background: "var(--paper)", overflow: "hidden", boxShadow: "0 4px 14px rgba(0,0,0,.35)", transformOrigin: "50% 0%" });
+        sabs("", "", pg, { left: "0", right: "0", top: "0", height: "52px", background: "var(--red)" });
+        [0.22, 0.78].forEach((fx) => sabs("", "", pg, { left: px(pw * fx - 9), top: "15px", width: "18px", height: "18px", borderRadius: "50%", background: "rgba(0,0,0,.4)" }));
+        sabs("", esc(txt), pg, { left: "0", right: "0", top: "52px", height: px(ph - 52), lineHeight: px(ph - 52) , textAlign: "center", fontFamily: "'Playfair Display',serif", fontWeight: 900, fontSize: px(fz), color: "var(--ink)" });
+        pgs[j] = pg; }
+      const tA = Math.max(s.t0 + 0.02, p.t - 0.72), dt = Math.max(0.08, (p.t - 0.12 - (tA + 0.2)) / M);
+      tl.fromTo(pad, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out", immediateRender: false }, tA);
+      for (let j = 0; j < M; j++) { tl.set(pgs[j], { transformPerspective: 1400, transformOrigin: "50% 0%" }, 0);
+        tl.to(pgs[j], { rotationX: -105, y: -30, rotation: (j % 2 ? 5 : -5), opacity: 0, duration: 0.28, ease: "power2.in" }, tA + 0.2 + j * dt); }
+      tl.fromTo(pgs[M], { y: 0 }, { y: 5, duration: 0.08, yoyo: true, repeat: 1, ease: "power1.out", immediateRender: false }, p.t); });
+    dtTail(s, d, 1160, 1200); };
+
+  // date (b) postmark: tờ giấy dọc có tem, dấu bưu điện hai vòng đóng xuống (mực đỏ), ngày hiện theo nhóm số, vạch huỷ tem lượn sóng
+  SV.date.postmark = (s, d) => { dtBg(s, d); dtDayS(s, d, 250);
+    const parts = dtP(s), txt = parts.map((p) => p.txt).join(""), PL = 70, PT = 300, PW = 940, PH = 860, R = 310, cx = 540, cy = PT + 440;
+    const paper = sabs("", "", d, { left: px(PL), top: px(PT), width: px(PW), height: px(PH), background: "var(--paper)", borderRadius: "6px", boxShadow: "0 40px 90px rgba(0,0,0,.7)", transform: "rotate(-1.2deg)", opacity: 0 });
+    for (let i = 0; i < 3; i++) sabs("", "", paper, { left: "56px", width: "420px", top: px(56 + i * 20), height: "7px", background: "rgba(27,23,20,.12)" });
+    sabs("", "", paper, { left: px(PW - 230), top: "44px", width: "160px", height: "190px", border: "4px dashed rgba(27,23,20,.4)", background: "rgba(27,23,20,.05)" });
+    const host = sabs("", "", d, { left: px(cx - R), top: px(cy - R), width: px(2 * R), height: px(2 * R), opacity: 0, mixBlendMode: blendOf(), transform: "rotate(-9deg)" });
+    const sg = sv("svg", { width: 2 * R, height: 2 * R, viewBox: `0 0 ${2 * R} ${2 * R}`, style: "position:absolute;left:0;top:0" }, host);
+    sv("circle", { cx: R, cy: R, r: R - 8, fill: "none", stroke: "var(--red)", "stroke-width": 11 }, sg); sv("circle", { cx: R, cy: R, r: R - 48, fill: "none", stroke: "var(--red)", "stroke-width": 4 }, sg);
+    const lastDig = parts.map((p) => p.dig).lastIndexOf(true), two = [...txt].length > 8 && lastDig > 0, cut = two ? lastDig : parts.length, rl = (a, z) => parts.slice(a, z).reduce((n, p) => n + [...p.txt].length, 0);
+    const fz = Math.min(120, Math.floor(430 / (Math.max(4, rl(0, cut), rl(cut, parts.length)) * 0.62))), ry = Math.round(fz * (two ? 1.16 : 0.7));
+    [-1, 1].forEach((sd) => sv("line", { x1: R - 215, y1: R + sd * ry, x2: R + 215, y2: R + sd * ry, stroke: "var(--red)", "stroke-width": 4 }, sg));
+    for (let i = -2; i <= 2; i++) sv("circle", { cx: R + i * 38, cy: R - ry - 52, r: 8, fill: "var(--red)" }, sg);
+    const tx = sabs("", "", host, { left: "0", right: "0", top: px(R - fz * (two ? 1.15 : 0.62)), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: px(fz), lineHeight: "1.2", color: "var(--red)", whiteSpace: "nowrap" });
+    parts.forEach((p, pi) => { if (two && pi === cut) el("br", null, null, tx); const e = el("span", null, /\s/.test(p.txt) ? "&nbsp;" : esc(p.txt), tx); e.style.display = "inline-block"; e.style.opacity = 0; tl.set(e, { opacity: 1 }, p.t);
+      if (p.dig) tl.fromTo(e, { scale: 1.25 }, { scale: 1, duration: 0.14, ease: "power2.out", immediateRender: false }, p.t); });
+    const wv = sv("svg", { class: "layer", viewBox: "0 0 1080 1920" }, d);
+    for (let i = 0; i < 4; i++) { const y = PT + 120 + i * 44, x0 = cx + 120, x1 = PL + PW - 24, n = 6, dx = (x1 - x0) / n; let dd = `M${x0} ${y}`; for (let k = 0; k < n; k++) dd += ` q${dx / 4} ${k % 2 ? 20 : -20} ${dx / 2} 0 t${dx / 2} 0`;
+      draw(sv("path", { d: dd, fill: "none", stroke: "var(--ink)", "stroke-width": 6, "stroke-linecap": "round", opacity: 0.7 }, wv), s.groupAt[0] + 0.05, 0.35, "power1.out"); }
+    const t0 = s.groupAt[0] - 0.05;
+    tl.fromTo(paper, { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, Math.max(s.t0 + 0.02, t0 - 0.5));
+    tl.fromTo(host, { opacity: 0, scale: 1.55 }, { opacity: 0.93, scale: 1, duration: 0.18, ease: "power4.in", immediateRender: false }, t0);
+    tl.fromTo(host, { y: 0 }, { y: 4, duration: 0.07, yoyo: true, repeat: 1, immediateRender: false }, t0 + 0.18);
+    dtTail(s, d, 1370, 1200); };
+
+  // date (c) typed: dòng ngày gõ máy chữ trên tờ hồ sơ dọc (ngày dài tách hai dòng), con trỏ chạy theo, gạch chân đỏ khi xong
+  SV.date.typed = (s, d) => { dtBg(s, d); dtDayS(s, d, 330);
+    const parts = dtP(s), chars = []; let last = -1e9;
+    parts.forEach((p) => [...p.txt].forEach((ch, k) => { const t = p.dig ? p.t + k * 0.06 : Math.max(p.t, last + 0.06); last = Math.max(last, t); chars.push({ ch, t }); }));
+    const n = chars.length; let cutI = n; if (n > 9) { let best = 1e9; chars.forEach((c, i) => { if (c.ch === " " && Math.abs(i - n / 2) < best) { best = Math.abs(i - n / 2); cutI = i; } }); }
+    const rows = cutI < n ? [chars.slice(0, cutI), chars.slice(cutI + 1)] : [chars], mx = Math.max(...rows.map((r) => r.length)), SW = 940, SH = 760 + (rows.length - 1) * 60, SX = 70, SY = 400;
+    const fz = Math.min(150, Math.floor((SW - 120) / (mx * 0.6))), cwd = fz * 0.6, lh = Math.round(fz * 1.3);
+    const sheet = sabs("", "", d, { left: px(SX), top: px(SY), width: px(SW), height: px(SH), background: "var(--paper)", borderRadius: "4px", boxShadow: "0 40px 90px rgba(0,0,0,.7)", transform: "rotate(.8deg)", opacity: 0 });
+    sabs("", "", sheet, { left: "0", top: "0", width: "12px", height: px(SH), background: "var(--red)", opacity: 0.85 });
+    [[56, 520], [90, 340], [124, 430]].forEach(([y, w]) => sabs("", "", sheet, { left: "60px", top: px(y), width: px(w), height: "14px", background: "rgba(27,23,20,.16)" }));
+    [[SH - 84, 640], [SH - 50, 300]].forEach(([y, w]) => sabs("", "", sheet, { left: "60px", top: px(y), width: px(w), height: "14px", background: "rgba(27,23,20,.16)" }));
+    const y0 = Math.round(SH / 2 - rows.length * lh / 2 + 20), uls = [], order = [];
+    rows.forEach((r, ri) => { const x0 = (SW - r.length * cwd) / 2, ty = y0 + ri * lh;
+      r.forEach((c, i) => { const e = sabs("", c.ch === " " ? "&nbsp;" : esc(c.ch), sheet, { left: px(x0 + i * cwd), top: px(ty), width: px(cwd), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 700, fontSize: px(fz), lineHeight: "1.2", color: "var(--ink)", textShadow: "1px 1px 0 rgba(27,23,20,.28), 0 0 2px rgba(27,23,20,.4)", opacity: 0 });
+        tl.set(e, { opacity: 1 }, c.t); order.push({ t: c.t, x: x0 + (i + 1) * cwd, y: ty }); });
+      const ul = sabs("", "", sheet, { left: px(x0 - 10), width: px(r.length * cwd + 20), top: px(ty + fz * 1.15), height: "6px", background: "var(--red)", transformOrigin: "0 50%", transform: "scaleX(0)" }); uls.push(ul); });
+    const caret = sabs("", "", sheet, { top: px(y0 + fz * 0.12), width: px(Math.max(6, cwd * 0.7)), height: px(fz * 0.95), background: "var(--ink)", opacity: 0 });
+    order.sort((a, b) => a.t - b.t); const tEnd = order[order.length - 1].t;
+    tl.set(caret, { opacity: 0.85, left: px(order[0].x - cwd), top: px(order[0].y + fz * 0.12) }, order[0].t - 0.1);
+    order.forEach((o) => tl.set(caret, { left: px(o.x), top: px(o.y + fz * 0.12) }, o.t)); tl.set(caret, { opacity: 0 }, tEnd + 0.7);
+    tl.fromTo(sheet, { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, Math.max(s.t0 + 0.02, order[0].t - 0.6));
+    uls.forEach((u) => tl.to(u, { scaleX: 1, duration: 0.3, ease: "power2.out" }, tEnd + 0.1));
+    dtTail(s, d, SY + SH + 50, SY + SH + 100); };
+
+  // slam (a) glitch / slice / zoom / outline: bật các fx có sẵn của beat.js làm biến thể (cùng B.slam, chỉ đổi fx)
+  ["glitch", "slice", "zoom", "outline"].forEach((fx) => { SV.slam[fx] = (s, d) => B.slam({ ...s, variant: null, fx }, d); });
+  const slSubS = (s, d, y) => { if (s.sub) { const sb = sabs("dsub mono", esc(s.sub), d, { top: px(y), fontSize: px(fsz(s.sub, 30, 980, 0.84)) }); tl.to(sb, { opacity: 1, duration: 0.3 }, s.at + 0.3); } };
+  // slam (b) ink: con dấu đỏ nét đôi đóng xuống tờ giấy, lún mực (chữ nhiều dòng thì xuống dòng)
+  SV.slam.ink = (s, d) => { svBg(s, d, 0.45);
+    const lines = s.text.split("\n"), fs = fsz(lines.reduce((a, b) => (a.length > b.length ? a : b)), 190, 760, 0.7), lh = Math.round(fs * 1.08), BH = lines.length * lh + 150, BY = Math.round(780 - BH / 2);
+    const paper = sabs("", "", d, { left: "60px", right: "60px", top: px(BY - 90), height: px(BH + 180), background: "var(--paper)", borderRadius: "6px", boxShadow: "0 40px 90px rgba(0,0,0,.7)", transform: "rotate(1.4deg)", opacity: 0 });
+    [0, 1, 2].forEach((k) => sabs("", "", paper, { left: "50px", width: px(300 + k * 120), top: px(34 + k * 22), height: "7px", background: "rgba(27,23,20,.13)" }));
+    const box = sabs("", lines.map(esc).join("<br/>"), d, { left: "130px", right: "130px", top: px(BY), height: px(BH), boxSizing: "border-box", border: "14px solid " + inkOf(), outline: "4px solid " + inkOf(), outlineOffset: "10px", borderRadius: "10px", color: inkOf(), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center",
+      fontWeight: 900, fontSize: px(fs), lineHeight: px(lh), letterSpacing: ".02em", mixBlendMode: blendOf(), opacity: 0, textShadow: "0 0 3px " + inkOf() });
+    const hit = Math.max(s.at - 0.13, s.t0 + 0.3);
+    tl.fromTo(paper, { opacity: 0, y: 70 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0 + 0.04);
+    tl.fromTo(box, { opacity: 0, scale: 2.3, rotation: -14 }, { opacity: 0.94, scale: 1, rotation: -6, duration: 0.18, ease: "power4.in", immediateRender: false }, hit);
+    tl.fromTo(box, { y: 0 }, { y: 6, duration: 0.06, yoyo: true, repeat: 1, immediateRender: false }, hit + 0.18);
+    tl.to("#stage", { x: 12, duration: 0.03, yoyo: true, repeat: 5 }, s.at + 0.05); slSubS(s, d, BY + BH + 150); };
+    // slam (c) banner: băng rôn đỏ nghiêng quét ngang khung, chữ đập lên băng
+  SV.slam.banner = (s, d) => { svBg(s, d, 0.5);
+    const lines = s.text.split("\n"), fs = fsz(lines.reduce((a, b) => (a.length > b.length ? a : b)), 180, 900, 0.7), lh = Math.round(fs * 1.08), BH = lines.length * lh + 90, CY = 780;
+    const grp = sabs("", "", d, { left: "-200px", width: "1480px", top: px(CY - BH / 2), height: px(BH), transform: "rotate(-7deg)", opacity: 0 });
+    sabs("", "", grp, { left: "0", right: "0", top: "-16px", height: "10px", background: "var(--paper)", opacity: 0.8 }); sabs("", "", grp, { left: "0", right: "0", bottom: "-16px", height: "10px", background: "var(--paper)", opacity: 0.8 });
+    sabs("", "", grp, { left: "0", right: "0", top: "0", bottom: "0", background: "var(--red)", boxShadow: "0 30px 80px rgba(0,0,0,.6)" });
+    const tx = sabs("", lines.map(esc).join("<br/>"), d, { left: "0", right: "0", top: px(CY - lh * lines.length / 2), textAlign: "center", fontWeight: 900, fontSize: px(fs), lineHeight: px(lh), color: onRedS(), transform: "rotate(-7deg)", whiteSpace: "nowrap", opacity: 0, letterSpacing: "-.01em" });
+    const hit = Math.max(s.at - 0.13, s.t0 + 0.3);
+    tl.fromTo(grp, { opacity: 1, x: -1500 }, { opacity: 1, x: 0, duration: 0.3, ease: "power4.out", immediateRender: false }, Math.max(s.t0 + 0.04, hit - 0.35));
+    tl.fromTo(tx, { opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1, duration: 0.18, ease: "power4.in", immediateRender: false }, hit);
+    tl.to("#stage", { x: 12, duration: 0.03, yoyo: true, repeat: 5 }, s.at + 0.05); slSubS(s, d, CY + BH / 2 + 180); };
+
+  // ----- kinetic: dùng chung -----
+  const kiSizes = (it, W, max, k = 0.8) => it.map((q) => Math.min(q.size || 1e4, fsz(q.text, q.sm ? Math.round(max * 0.45) : max, W, k)));
+  const kiBg = (s, d) => { if (!s.bg) return; const m = IM(s.bg), im = el("img", "abs " + toneCls("dim"), null, d); im.src = m.src; const k = Math.max(1080 / m.w, 1920 / m.h);
+    Object.assign(im.style, { width: px(m.w * k), height: px(m.h * k), left: px(540 - m.w * k / 2), top: px(960 - m.h * k / 2), opacity: 0.55 }); d.insertBefore(im, d.firstChild);
+    tl.fromTo(im, { scale: 1.1 }, { scale: 1.0, duration: s.t1 - s.t0, ease: "none", immediateRender: false }, s.t0); };
+  const kiCol = (q) => (q.c ? ccol(q.c) : q.acc ? "var(--red)" : q.sm ? "#e6dccb" : "#fff");
+  // kinetic (a) wordstack: các dòng xếp dần từ dưới lên ở nửa dưới khung; nửa trên để trống cho clip / nền; dòng cũ mờ đi khi dòng mới tới
+  SV.kinetic.wordstack = (s, d) => { kiBg(s, d); const it = s.items, sz = kiSizes(it, 940, 130), lh = (k) => Math.round(sz[k] * (it[k].sm ? 1.35 : 1.1)), total = sz.reduce((a, _, k) => a + lh(k), 0), bottom = 1360;
+    let y = Math.max(760, bottom - total);
+    it.forEach((q, k) => { const e = sabs("", esc(q.text), d, { left: "70px", right: "70px", top: px(y), textAlign: "left", fontWeight: 900, fontSize: px(sz[k]), lineHeight: px(lh(k)), color: kiCol(q), whiteSpace: "nowrap", opacity: 0, textShadow: "0 6px 30px rgba(0,0,0,.7)" });
+      const t = Math.max(s.t0 + 0.05, q.at - 0.05); tl.fromTo(e, { opacity: 0, y: 70 }, { opacity: 1, y: 0, duration: 0.32, ease: "power3.out", immediateRender: false }, t);
+      if (k + 1 < it.length) tl.to(e, { opacity: 0.7, duration: 0.3 }, Math.max(t + 0.35, it[k + 1].at - 0.05)); y += lh(k); });
+    const bar = sabs("", "", d, { left: "40px", top: px(Math.max(760, bottom - total) + 8), width: "10px", height: px(Math.min(total, bottom - 760) - 16), background: "var(--red)", borderRadius: "5px", transformOrigin: "50% 0%" });
+    tl.fromTo(bar, { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0 + 0.05); };
+  // kinetic (b) ticker: mỗi dòng là một thanh ngang trượt vào từ hai phía luân phiên, thanh nhấn tô đỏ
+  SV.kinetic.ticker = (s, d) => { kiBg(s, d); const it = s.items, n = it.length, sz = kiSizes(it, 900, 110, 0.72), bh = it.map((q, k) => Math.round(sz[k] * 1.55)), gap = 22, total = bh.reduce((a, b) => a + b, 0) + gap * (n - 1);
+    let y = Math.max(300, 840 - total / 2);
+    it.forEach((q, k) => { const bar = sabs("", "", d, { left: "0", width: "1080px", top: px(y), height: px(bh[k]), opacity: 0 }), hot = q.acc || q.c;
+      sabs("", "", bar, { left: "28px", right: "28px", top: "0", bottom: "0", background: hot ? (q.c ? ccol(q.c) : "var(--red)") : "rgba(8,6,5,.82)", borderLeft: "14px solid " + (hot ? "var(--paper)" : "var(--red)"), boxShadow: "0 14px 40px rgba(0,0,0,.5)" });
+      sabs("", esc(q.text), bar, { left: "70px", right: "56px", top: "0", height: px(bh[k]), lineHeight: px(bh[k]), fontWeight: 900, fontSize: px(sz[k]), whiteSpace: "nowrap", textAlign: "left", color: hot ? onRedS() : "#fff" });
+      tl.fromTo(bar, { opacity: 1, x: k % 2 ? 1200 : -1200 }, { opacity: 1, x: 0, duration: 0.34, ease: "power3.out", immediateRender: false }, Math.max(s.t0 + 0.05, q.at - 0.12)); y += bh[k] + gap; }); };
+  // kinetic (c) karaoke: cả đoạn là một khối chữ lớn, mờ sẵn; từng cụm sáng lên (trắng, nhấn thì đỏ) đúng lúc được đọc
+  SV.kinetic.karaoke = (s, d) => { kiBg(s, d); const it = s.items, N = it.reduce((a, q) => a + [...q.text].length + 1, 0), fz = Math.max(64, Math.min(150, Math.floor(Math.sqrt(900 * 760 / (N * 0.62 * 1.25))))), lh = Math.round(fz * 1.25);
+    const box = sabs("", "", d, { left: "70px", right: "70px", top: "300px", height: "1100px", display: "flex", alignItems: "center" }), p = el("div", null, null, box);
+    p.style.cssText = `width:100%;text-align:center;font-weight:900;font-size:${fz}px;line-height:${lh}px;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.7)`;
+    it.forEach((q, k) => { const sp = el("span", null, esc(q.text), p); sp.style.cssText = `display:inline-block;opacity:.28;margin-right:.28em`; const lit = q.c ? ccol(q.c) : q.acc ? "var(--red)" : "#fff"; if (q.sm) sp.style.fontSize = px(Math.round(fz * 0.6));
+      tl.set(sp, { opacity: 1, color: lit }, Math.max(s.t0 + 0.05, q.at - 0.02)); tl.fromTo(sp, { scale: 1 }, { scale: 1.06, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, Math.max(s.t0 + 0.05, q.at - 0.02)); });
+    tl.fromTo(p, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, s.t0 + 0.04); };
 
   // ---------- dựng cảnh ----------
   if (window.__SCENE_TYPES_ONLY) { window.__SCENE_TYPES = Object.keys(B).filter((name) => typeof B[name] === "function"); return; }
