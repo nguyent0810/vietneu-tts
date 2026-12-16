@@ -53,9 +53,17 @@ def login_ok(cfg: Config, runner=subprocess.run) -> bool:
     return p.returncode == 0
 
 
+NO_TOOLS = ("KHÔNG dùng công cụ nào (không chạy lệnh, không đọc hay ghi file): mọi thứ cần đã nằm trong lời này. "
+            "Trả lời thẳng bằng JSON đúng schema.\n\n")
+
+
 def run(cfg: Config, prompt: str, schema: dict, cwd: Path, runner=subprocess.run) -> tuple[dict, dict]:
-    """(structured_output, usage). Ném AgyQuota / AgyUnavailable / AgyError."""
+    """(structured_output, usage). Ném AgyQuota / AgyUnavailable / AgyError.
+
+    Chế độ headless tự từ chối công cụ cần quyền: nếu agy định chạy lệnh thì trả `response` rỗng kèm
+    `denied_actions` (đo trên Oracle 16/12). Vì vậy lời giao luôn mở bằng NO_TOOLS."""
     cwd.mkdir(parents=True, exist_ok=True)
+    prompt = NO_TOOLS + prompt
     cmd = [cfg.agy_bin, "-p", prompt, "--output-format", "json", "--json-schema", json.dumps(schema, ensure_ascii=False),
            "--print-timeout", f"{cfg.agy_timeout}s", *cfg.agy_args]
     if cfg.agy_model:
@@ -85,7 +93,9 @@ def run(cfg: Config, prompt: str, schema: dict, cwd: Path, runner=subprocess.run
         try:
             data = json.loads(resp[resp.find("{"): resp.rfind("}") + 1])
         except ValueError as exc:
-            raise AgyError("agy trả lời không phải JSON theo schema") from exc
+            denied = env.get("denied_actions")
+            why = f" (agy định dùng công cụ bị chặn: {[d.get('display_name') for d in denied if isinstance(d, dict)]})" if denied else ""
+            raise AgyError("agy trả lời không phải JSON theo schema" + why) from exc
     return data, env.get("usage") or {}
 
 
