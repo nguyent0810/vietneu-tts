@@ -147,10 +147,13 @@ def compose(spec: dict, tl: dict, hf_dir: Path) -> Path:
     rid = spec["id"]
     media_rel = f"_media/bv2_{rid}"
     media_dir = hf_dir / "compositions" / media_rel
+    clips = {str(sc["clip"]) for sc in tl["scenes"] if sc.get("clip")}
+    cplan = K.clip_plan(tl["scenes"], tl["duration"], {c: K.media_seconds(Path(c)) for c in clips if Path(c).is_file()})
     for j, sc in enumerate(tl["scenes"]):
         if sc.get("clip"):
-            sc["kind"], sc["asset"] = "clip", f"s{j:02d}.mp4"
-            K.prepare_clip(Path(sc["clip"]), media_dir / sc["asset"], K.shown_seconds(tl["scenes"], j, tl["duration"]))
+            sc["kind"], sc["asset"], sc["clip_k"] = "clip", f"s{j:02d}.mp4", cplan[j]["k"]
+            K.prepare_clip(Path(sc["clip"]), media_dir / sc["asset"], K.shown_seconds(tl["scenes"], j, tl["duration"]),
+                           start=cplan[j]["start"], slow=cplan[j]["slow"])
         else:
             sc["kind"], sc["asset"] = "image", f"s{j:02d}.jpg"
             sc["size"] = K.prepare_image(Path(sc["image"]), media_dir / sc["asset"], sc["motion"], tuple(sc["focus"]))

@@ -54,12 +54,54 @@ def prepare_image(src: Path, dst: Path, motion: str, focus=(0.5, 0.45)) -> tuple
     return bw, bh
 
 
-def prepare_clip(src: Path, dst: Path, seconds: float) -> None:
-    """Clip mp4 -> 1080x1920 phủ khung, không tiếng, cắt đủ độ dài cảnh."""
+CLIP_MAX_SLOW = 1.5   # clip ngắn hơn thời gian chiếu: làm chậm đều tối đa chừng này, phần còn thiếu giữ khung cuối
+
+
+def clip_filter(seconds: float, *, start: float = 0.0, slow: float = 1.0) -> str:
+    """Bộ lọc ffmpeg cho một khung clip: làm chậm đều `slow` lần (nội suy blend cho mượt), phủ 1080x1920 30 fps,
+    giữ khung cuối nếu clip hết sớm, rồi lấy đoạn [start, start + seconds + 0,4] của dòng thời gian đã làm chậm."""
+    vf = ""
+    if slow > 1.001:
+        vf += f"setpts={slow:.4f}*(PTS-STARTPTS),minterpolate=fps=30:mi_mode=blend,"
+    span = seconds + 0.4
+    vf += (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,"
+           f"tpad=stop_mode=clone:stop_duration={start + span:.2f},"
+           f"trim=start={start:.3f}:duration={span:.2f},setpts=PTS-STARTPTS")
+    return vf
+
+
+def prepare_clip(src: Path, dst: Path, seconds: float, *, start: float = 0.0, slow: float = 1.0) -> None:
+    """Clip mp4 -> 1080x1920 phủ khung, không tiếng, đủ độ dài cảnh. `start` = giây vào clip (khung reframe nối tiếp
+    khung trước của cùng clip, không phát lại từ đầu); `slow` = hệ số làm chậm (xem clip_plan)."""
     dst.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-t", f"{seconds + 0.4:.2f}", "-an",
-                    "-vf", f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30",
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-an",
+                    "-vf", clip_filter(seconds, start=start, slow=slow),
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", str(dst)], check=True)
+
+
+def media_seconds(path: Path) -> float:
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True, check=True).stdout
+    return float(out.strip())
+
+
+def clip_plan(scenes: list[dict], duration: float, src_seconds: dict[str, float]) -> dict[int, dict]:
+    """Với mỗi cảnh clip j: {"start", "slow", "k"}. Các khung reframe của cùng một cảnh spec (cùng src_index) phát
+    NỐI TIẾP một clip (start = giây đã chiếu từ khung đầu), clip ngắn hơn tổng thời gian chiếu thì làm chậm đều tới
+    CLIP_MAX_SLOW rồi giữ khung cuối. k = thứ tự khung trong nhóm (đảo chiều zoom để không giật ở lần reframe)."""
+    groups: dict = {}
+    for j, sc in enumerate(scenes):
+        if sc.get("clip"):
+            groups.setdefault(sc.get("src_index", ("j", j)), []).append(j)
+    out: dict[int, dict] = {}
+    for js in groups.values():
+        t0 = scenes[js[0]]["t0"]
+        need = scenes[js[-1]]["t0"] + shown_seconds(scenes, js[-1], duration) - t0
+        have = float(src_seconds.get(str(scenes[js[0]]["clip"]), 0.0) or 0.0)
+        slow = min(CLIP_MAX_SLOW, max(1.0, need / have)) if have > 0 else 1.0
+        for k, j in enumerate(js):
+            out[j] = {"start": round(scenes[j]["t0"] - t0, 3), "slow": round(slow, 4), "k": k}
+    return out
 
 
 def motion_tween(sel: str, motion: str, t0: float, dur: float, size: tuple[int, int], focus) -> str:
@@ -249,7 +291,8 @@ def build_html(*, rid: str, scenes: list[dict], caps: list[dict], labels: list[d
         src = f'{media_rel}/{sc["asset"]}'
         if sc["kind"] == "clip":
             tags.append(f'<video id="s{j}" class="scene clip" src="{src}" muted playsinline {common}></video>')
-            tw.append(f'tl.fromTo("#s{j}", {{scale:1.0}}, {{scale:1.1, duration:{dur:.3f}, ease:"none"}}, {t0:.3f});')
+            z0, z1 = (1.0, 1.1) if sc.get("clip_k", 0) % 2 == 0 else (1.1, 1.0)   # reframe cùng clip: zoom đảo chiều, không giật
+            tw.append(f'tl.fromTo("#s{j}", {{scale:{z0}}}, {{scale:{z1}, duration:{dur:.3f}, ease:"none"}}, {t0:.3f});')
         else:
             bw, bh = sc["size"]
             tags.append(f'<div id="s{j}" class="scene clip" {common}><img class="ph" id="p{j}" src="{src}" '
