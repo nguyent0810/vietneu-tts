@@ -108,3 +108,50 @@ def test_every_variant_has_js_builder_and_dispatch():
 def test_plan_calls_apply_variants():
     build = (Path(v.__file__).resolve().parent / "build.py").read_text(encoding="utf-8")
     assert "apply_short_variants(spec, slug)" in build
+
+
+# ---- đợt 2: photo, chart, ledger, cards3d, timeline ----
+def spec2():
+    return {"scenes": [
+        {"type": "hero"},
+        {"type": "photo", "img": "a"}, {"type": "photo", "img": "a"}, {"type": "photo", "img": "a"},
+        {"type": "chart", "bars": [{"v": 3}, {"v": 5}]}, {"type": "chart", "kind": "line", "points": [{"v": 1}, {"v": 2}]},
+        {"type": "ledger", "rows": [{"k": "a", "v": "b"}]},
+        {"type": "cards3d", "cards": [{}, {}]},
+        {"type": "timeline", "items": [{"year": "1", "text": "x"}, {"year": "2", "text": "y"}]},
+    ]}
+
+
+def test_batch2_old_short_unchanged():
+    sp = spec2()
+    v.apply_short_variants(sp, "short-cu", OLD)
+    assert all("variant" not in s for s in sp["scenes"])
+
+
+def test_batch2_new_short_assigns_and_is_deterministic():
+    a, b = spec2(), spec2()
+    v.apply_short_variants(a, "chu-de-y", OLD)
+    v.apply_short_variants(b, "chu-de-y", OLD)
+    assert a == b
+    assert len({s["variant"] for s in a["scenes"] if s["type"] == "photo"}) == 3   # xoay đủ 3 kiểu
+    assert [s.get("variant") for s in a["scenes"] if s["type"] in ("ledger", "cards3d")] == ["receipt", "versus"]
+    chart = [s["variant"] for s in a["scenes"] if s["type"] == "chart"]
+    assert chart[0] in ("race", "lollipop") and chart[1] == "area"   # bars -> race/lollipop, line -> area
+
+
+def test_batch2_guards():
+    sp = {"scenes": [{"type": "hero"},
+                     {"type": "photo", "img": "a", "circles": [{}]}, {"type": "photo", "img": "a", "focus": [0.5, 0.5]},
+                     {"type": "chart", "bars": [{"v": 3, "ghost": 5}, {"v": 5}]}, {"type": "chart", "bars": [{"v": -1}, {"v": 2}]},
+                     {"type": "chart", "bars": [{"v": 3}, {"v": 5}], "badge": {"text": "x"}},
+                     {"type": "cards3d", "cards": [{}, {}, {}]}, {"type": "cards3d", "cards": [{}, {}], "hypo": True},
+                     {"type": "timeline", "items": [{"year": "1", "text": "x"}]},
+                     {"type": "ledger", "rows": []}]}
+    v.apply_short_variants(sp, "moi", OLD)
+    assert all("variant" not in s for s in sp["scenes"])
+
+
+def test_batch2_forced_variant_must_fit():
+    sp = {"scenes": [{"type": "hero"}, {"type": "chart", "kind": "line", "points": [{"v": 1}, {"v": 2}]}], "chart_variant": "race"}
+    v.apply_short_variants(sp, "moi", OLD)
+    assert "variant" not in sp["scenes"][1]   # race không hợp đường -> giữ kiểu cũ
