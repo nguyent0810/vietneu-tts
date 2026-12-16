@@ -104,7 +104,7 @@ def test_title_already_on_the_channel_from_elsewhere_is_refused(env):
 @pytest.fixture
 def cl_gap3h(monkeypatch):
     """Giữ kiểm cơ chế giãn nhịp bằng cấu hình cũ của CL (180 phút, 8/24h).
-    Từ 13/11/2026 CL chạy (0, 10): chủ kênh muốn render xong là up, video vẫn private + hẹn giờ."""
+    Từ 16/12/2026 CL chạy (0, 90): chủ kênh bỏ trần 10/24h, video vẫn private + hẹn giờ."""
     from factory import channels
     monkeypatch.setitem(channels.CHANNELS["CL"], "pacing", (180, 8))
 
@@ -560,9 +560,9 @@ def test_a_channel_with_nothing_recent_uploads_now_even_on_a_ticking_clock(tmp_p
         assert ch(env).upload(up(env)).video_id
 
 
-def test_cl_uploads_back_to_back_up_to_ten_a_day(env):
-    # Chủ kênh 13/11/2026: "xong thì up lên chứ không phải đợi lượt kế tiếp"; trần 10/24h.
-    for i in range(10):
+def test_cl_uploads_back_to_back_without_daily_cap(env):
+    # Chủ kênh 16/12/2026: bỏ trần 10/24h, chỉ giới hạn theo quota token kênh (90/24h như MIM/CK).
+    for i in range(12):
         ch(env, "CL").upload(up(env, slug=f"cl-hs-{i}", title=f"T{i}", when=f"2026-10-{12 + i}T23:00:00Z"))
-    assert env["yt"].inserts == 10
-    assert ch(env, "CL").next_upload_at() == T0 + timedelta(hours=24)
+    assert env["yt"].inserts == 12
+    assert ch(env, "CL").next_upload_at() < T0 + timedelta(hours=1)
