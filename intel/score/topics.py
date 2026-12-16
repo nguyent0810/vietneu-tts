@@ -47,6 +47,7 @@ WIKI_MIN_VIEWS = 20                     # demand.py MIN_FOR_YOY
 WIKI_MIN_HISTORY = 7
 CALENDAR_HORIZON = 60
 TREND_TIERS = ((100_000, 1.0), (20_000, 0.8), (5_000, 0.6), (1_000, 0.4), (0, 0.2))
+RISING_TIERS = ((5_000, 1.0), (1_000, 0.8), (300, 0.6), (100, 0.4), (0, 0.25))     # % tăng của Trends "đang tăng"
 NEWS_STEPS = {1: 0.3, 2: 0.7}           # >= 3 nhóm chủ báo độc lập = 1
 INDEPENDENT_KINDS = ("V", "S", "W", "T", "N", "C")     # A đi cùng V nên không tính là tín hiệu độc lập
 CONFIDENCE = {1: "thấp", 2: "vừa"}
@@ -295,6 +296,25 @@ def signal_t(approx_traffic: int | None) -> float:
     return next(score for floor, score in TREND_TIERS if (approx_traffic or 0) >= floor)
 
 
+def signal_rising(value: int | None, formatted: str = "") -> float:
+    """Truy vấn Trends đang tăng (#856): "Breakout"/tăng đột biến (Trends ghi >= 5000%) = 1; còn lại theo % tăng."""
+    if value is None and formatted and "%" not in formatted:
+        return 1.0                          # nhãn chữ (Breakout / Tăng đột biến) không kèm số
+    return next(score for floor, score in RISING_TIERS if (value or 0) >= floor)
+
+
+def rising_pick_key(observed_at: str, value: int | None, formatted: str | None, seed: str) -> tuple:
+    """Chọn bản ghi trend_rising đại diện cho một truy vấn (tất định): mới nhất; hoà `observed_at` (nhiều seed trong cùng lượt)
+    thì tín hiệu mạnh nhất, rồi số lớn nhất, rồi seed. Tránh seed yếu đứng sau theo chữ cái ghi đè tín hiệu mạnh."""
+    return (observed_at, signal_rising(value, formatted or ""), -1 if value is None else value, seed)
+
+
+def trend_strength(data: dict) -> float:
+    if "rising" in data:
+        return signal_rising(data.get("value"), data.get("rising") or "")
+    return signal_t(data.get("approx_traffic"))
+
+
 def signal_n(groups: int) -> float:
     return 0.0 if groups <= 0 else NEWS_STEPS.get(groups, 1.0)
 
@@ -339,7 +359,8 @@ class ChannelResult:
 def _suggest_items(conn, cfg, now) -> list[Item]:
     """Cụm gợi ý của kênh trong 7 ngày tính tới `now` (không nhìn dữ liệu sau `now`: chấm lại mốc cũ ra cùng kết quả)."""
     since, until = iso(now - SUGGEST_WINDOW), iso(now)
-    seeds = {seed.lower() for seed in cfg.seeds}
+    # Cụm trùng nguyên một truy vấn đã hỏi (seed hoặc cụm expand của #856) không phải đề mới.
+    seeds = {" ".join(seed.lower().split()) for seed in tuple(cfg.seeds) + cfg.discovery.expand}
     first_of_seed = dict(conn.execute("SELECT seed, MIN(observed_at) FROM suggest_obs WHERE kenh = ? AND observed_at <= ? GROUP BY seed",
                                       (cfg.kenh, until)).fetchall())
     first_of_phrase = dict(conn.execute("SELECT phrase, MIN(observed_at) FROM suggest_obs WHERE kenh = ? AND observed_at <= ? "
@@ -417,6 +438,19 @@ def collect_items(conn: sqlite3.Connection, cfg: config.IntelConfig, now: dateti
                                 "ORDER BY observed_at", (iso(now - TREND_WINDOW), iso(now))):
             seen[row["title"]] = row["approx_traffic"]
         items += [Item("T", title, "trend_obs", title, data={"approx_traffic": traffic}) for title, traffic in sorted(seen.items())]
+    if weights["T"]:
+        # #856 v3: truy vấn Google Trends ĐANG TĂNG theo từ hạt giống của chính kênh (không phụ thuộc feed thịnh hành chung).
+        latest: dict[str, dict] = {}
+        best: dict[str, tuple] = {}
+        for row in conn.execute("SELECT seed, query, value, formatted, observed_at FROM trend_rising WHERE kenh = ? "
+                                "AND observed_at >= ? AND observed_at <= ? ORDER BY observed_at, seed, query",
+                                (cfg.kenh, iso(now - TREND_WINDOW), iso(now))):
+            key = rising_pick_key(row["observed_at"], row["value"], row["formatted"], row["seed"])
+            if row["query"] not in best or key > best[row["query"]]:
+                best[row["query"]] = key
+                latest[row["query"]] = {"approx_traffic": None, "rising": row["formatted"] or "", "value": row["value"],
+                                        "seed": row["seed"]}
+        items += [Item("T", query, "trend_rising", f"{data['seed']}:{query}", data=data) for query, data in sorted(latest.items())]
     if weights["N"]:
         feed_ids = [fid for fid in cfg.feeds]
         marks = ",".join("?" * len(feed_ids))
@@ -561,9 +595,12 @@ def score_channel(conn: sqlite3.Connection, cfg: config.IntelConfig, now: dateti
                              "url": wiki_url(top.data["project"], top.text)})
         trends = [item for item in items if item.kind == "T"]
         if trends:
-            top = max(trends, key=lambda t: t.data["approx_traffic"] or 0)
-            comp["T"] = signal_t(top.data["approx_traffic"])
-            evidence.append({"kind": "T", "title": top.text, "approx_traffic": top.data["approx_traffic"]})
+            top = max(trends, key=lambda t: (trend_strength(t.data), t.data["approx_traffic"] or 0))
+            comp["T"] = trend_strength(top.data)
+            entry = {"kind": "T", "title": top.text, "approx_traffic": top.data["approx_traffic"]}
+            if "rising" in top.data:
+                entry.update(rising=top.data["rising"], seed=top.data["seed"])
+            evidence.append(entry)
         news = [item for item in items if item.kind == "N"]
         if news:
             groups = v2.independence().independent_sources([{"title": n.text, "url": n.data["url"], "owner_group": n.data["owner_group"]}

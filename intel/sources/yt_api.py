@@ -111,10 +111,12 @@ class Api:
     def __init__(self, ctx: Ctx, key: str, job: str = "radar"):
         self.ctx, self.key, self.job = ctx, key, job
 
-    def call(self, method: str, params: dict) -> dict:
+    def call(self, method: str, params: dict, attempts: int | None = None) -> dict:
+        """`attempts` chỉ giảm số lượt thử của PoliteClient (vd 1 cho search.list của dò ngách: 429 là dừng, không thử lại);
+        None giữ mặc định của client."""
         self.ctx.ledger.reserve(method, job=self.job, now=self.ctx.now)
         url = f"{BASE}/{PATHS[method]}?{urlencode({**params, 'key': self.key})}"
-        body = self.ctx.fetch("yt_api", url, robots=False, conditional=False)
+        body = self.ctx.fetch("yt_api", url, robots=False, conditional=False, attempts=attempts)
         data = json.loads(body or b"{}")
         if not isinstance(data, dict):
             raise SourceError(f"{method}: phản hồi không phải object", "parse_error")
@@ -324,6 +326,9 @@ def collect(ctx: Ctx) -> tuple[int, str]:
     return count, note
 
 
+RESERVE_ROW = "dành sẵn: search.list theo cầu (<= 20 lượt; #856 dò ngách tuần dùng <= 12 lượt, 1 ngày/tuần)"
+
+
 def daily_budget(competitors: int = 150, own_videos: int = 4200, own_recent: int = 150, ext_tracked: int = 2100) -> dict:
     """Ước tính đơn vị Data API mỗi ngày (plan 2.4, cập nhật cho việc yt_rss bị robots chặn). Tổng phải <= 4.000.
 
@@ -337,7 +342,7 @@ def daily_budget(competitors: int = 150, own_videos: int = 4200, own_recent: int
         "T3 liệt kê + snapshot video 6 kênh": pages(own_videos) * 2,
         "T3 video của mình dưới 7 ngày (4 lần/ngày)": pages(own_recent) * 4,
         "T3 corpus-sync search.list forMine (6 kênh, 1 trang/7 ngày)": -(-6 * quota.UNIT_COST["search.list"] // 7),
-        "dành sẵn: search.list theo cầu (<= 20 lượt, CHƯA bật)": 20 * quota.UNIT_COST["search.list"],
+        RESERVE_ROW: 20 * quota.UNIT_COST["search.list"],
         "T5 bình luận": 150,
     }
     return {"rows": rows, "total": sum(rows.values()), "t2_only": sum(v for k, v in rows.items() if k.startswith("T2")),

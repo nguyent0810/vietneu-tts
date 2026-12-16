@@ -10,6 +10,10 @@ Khối `intel` của một kênh:
     feeds          [str]   id nguồn trong creator_v2/factory/trend/sources.json (chỉ nguồn tos_status = ok)
     weights        {V,A,S,W,T,N,C}  tổng = 1 (giả thuyết khởi điểm, hiệu chỉnh ở T6)
     floors         {"ext_min_views", "hit_views", "stop_floor"}  sàn tuyệt đối
+    discovery      (TUỲ CHỌN, #856 v3) {"expand": [str], "trends": [str], "scan": [str]}, mỗi khoá tuỳ chọn:
+                   expand = cụm được bung thêm chữ cái cho gợi ý tìm kiếm ("tuổi 2027 a", "tuổi 2027 b"…);
+                   trends = từ hạt giống hỏi "truy vấn liên quan — đang tăng" của Google Trends (<= 5/kênh);
+                   scan   = truy vấn dò kênh/ngách mới mỗi tuần qua search.list (<= 4/kênh).
 """
 from __future__ import annotations
 
@@ -25,7 +29,10 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 SIGNALS = ("V", "A", "S", "W", "T", "N", "C")
 FLOOR_KEYS = frozenset({"ext_min_views", "hit_views", "stop_floor"})
 _BLOCK_KEYS = frozenset({"seeds", "niche_regex", "deny_groups", "competitors", "feeds", "weights", "floors"})
+_OPTIONAL_KEYS = frozenset({"discovery"})
 _COMPETITOR_KEYS = frozenset({"fixed", "auto_discover", "discover_queries"})
+_DISCOVERY_KEYS = frozenset({"expand", "trends", "scan"})
+DISCOVERY_LIMITS = {"expand": 8, "trends": 5, "scan": 4}       # trần mỗi kênh: giữ cả 6 kênh trong free tier (intel/budget.py)
 _CHANNEL_ID = re.compile(r"^UC[A-Za-z0-9_-]{22}$")
 _HANDLE = re.compile(r"^@[A-Za-z0-9._-]{3,30}$")
 _NAME = re.compile(r"^[a-z0-9_]+$")
@@ -50,6 +57,13 @@ class Competitors:
 
 
 @dataclass(frozen=True)
+class Discovery:
+    expand: tuple[str, ...] = ()
+    trends: tuple[str, ...] = ()
+    scan: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class IntelConfig:
     kenh: str
     seeds: tuple[str, ...]
@@ -59,6 +73,7 @@ class IntelConfig:
     feeds: tuple[str, ...]
     weights: dict
     floors: dict
+    discovery: Discovery = Discovery()
 
     def niche_match(self, text: str) -> bool:
         return any(pattern.search(text or "") for pattern in self.niche)
@@ -74,12 +89,30 @@ def _strings(kenh: str, key: str, value: object, *, pattern: re.Pattern | None =
     return tuple(value)
 
 
+def _discovery(kenh: str, value: object) -> Discovery:
+    """Khối tuỳ chọn `discovery`: cụm chữ thường, gọn khoảng trắng, không trùng, không vượt trần mỗi kênh."""
+    if value is None:
+        return Discovery()
+    if not isinstance(value, dict) or not set(value) <= _DISCOVERY_KEYS:
+        raise ConfigError(f"{kenh}: intel.discovery là object chỉ gồm {sorted(_DISCOVERY_KEYS)}")
+    out = {}
+    for key in sorted(_DISCOVERY_KEYS):
+        items = _strings(kenh, f"discovery.{key}", value.get(key, []))
+        if any(item != " ".join(item.lower().split()) for item in items):
+            raise ConfigError(f"{kenh}: intel.discovery.{key} phải viết thường, một dấu cách giữa các chữ")
+        if len(items) > DISCOVERY_LIMITS[key]:
+            raise ConfigError(f"{kenh}: intel.discovery.{key} tối đa {DISCOVERY_LIMITS[key]} mục (giữ trong free tier)")
+        out[key] = items
+    return Discovery(**out)
+
+
 def parse_block(kenh: str, block: object) -> IntelConfig:
     """Kiểm và đóng băng một khối `intel`. Thiếu khoá hoặc khoá lạ đều là lỗi (bắt lỗi gõ nhầm sớm)."""
     if not isinstance(block, dict):
         raise ConfigError(f"{kenh}: khối intel phải là object")
-    if set(block) != _BLOCK_KEYS:
-        raise ConfigError(f"{kenh}: khối intel sai khoá: thiếu {sorted(_BLOCK_KEYS - set(block))}, lạ {sorted(set(block) - _BLOCK_KEYS)}")
+    if not _BLOCK_KEYS <= set(block) <= _BLOCK_KEYS | _OPTIONAL_KEYS:
+        raise ConfigError(f"{kenh}: khối intel sai khoá: thiếu {sorted(_BLOCK_KEYS - set(block))}, "
+                          f"lạ {sorted(set(block) - _BLOCK_KEYS - _OPTIONAL_KEYS)}")
     seeds = _strings(kenh, "seeds", block["seeds"])
     if not seeds:
         raise ConfigError(f"{kenh}: intel.seeds rỗng")
@@ -135,7 +168,7 @@ def parse_block(kenh: str, block: object) -> IntelConfig:
         raise ConfigError(f"{kenh}: intel.floors phải là số nguyên không âm")
 
     return IntelConfig(
-        kenh=kenh, seeds=seeds, niche=tuple(patterns),
+        kenh=kenh, seeds=seeds, niche=tuple(patterns), discovery=_discovery(kenh, block.get("discovery")),
         deny_groups=_strings(kenh, "deny_groups", block["deny_groups"], pattern=_NAME),
         competitors=Competitors(tuple(fixed), comp["auto_discover"], queries),
         feeds=_strings(kenh, "feeds", block["feeds"], pattern=_NAME),

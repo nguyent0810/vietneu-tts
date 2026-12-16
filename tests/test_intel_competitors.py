@@ -229,7 +229,7 @@ def test_migration_keeps_rows_and_allows_new_statuses(tmp_path):
         conn.execute("INSERT INTO schema_migrations VALUES (?, ?, ?, ?)", (number, name, hashlib.sha256(sql.encode()).hexdigest(), "x"))
     conn.execute("INSERT INTO competitor (kenh, channel_id, name, origin, status, first_seen_at, last_checked_at, note) "
                  "VALUES ('bud', 'UCold', 'Cũ', 'auto', 'active', '2026-11-01T00:00:00Z', '2026-12-01T00:00:00Z', 'hits=3')")
-    assert store.migrate(conn) == [4]
+    assert store.migrate(conn) == list(range(4, len(store.migrations()) + 1))       # 0004 + các migration sau (0005 #856)
     row = conn.execute("SELECT * FROM competitor").fetchone()
     assert (row["status"], row["last_checked_at"], row["note"]) == ("active", "2026-12-01T00:00:00Z", "hits=3")
     conn.execute("UPDATE competitor SET status = 'muted'")

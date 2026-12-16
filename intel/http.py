@@ -246,16 +246,18 @@ class PoliteClient:
 
     # ---------------- GET ----------------
     def get(self, url: str, *, robots: bool = True, conditional: bool = True, min_interval: float | None = None,
-            headers: dict | None = None, max_bytes: int | None = None) -> Response:
+            headers: dict | None = None, max_bytes: int | None = None, attempts: int | None = None) -> Response:
         """GET một URL. Trả Response cho mọi mã không thuộc diện thử lại (kể cả 404); 429/5xx/lỗi mạng sau khi thử lại
-        hết lượt -> FetchFailed. `robots=False` CHỈ dành cho API có khoá/điều khoản riêng (vd Data API), không dùng để lách."""
+        hết lượt -> FetchFailed. `robots=False` CHỈ dành cho API có khoá/điều khoản riêng (vd Data API), không dùng để lách.
+        `attempts` chỉ GIẢM được số lượt (vd 1 cho endpoint không chính thức: gặp 429 là dừng ngay, không thử lại)."""
+        tries = self.max_attempts if attempts is None else max(1, min(int(attempts), self.max_attempts))
         interval = self.min_interval if min_interval is None else max(float(min_interval), self.min_interval)
         limit = self.max_bytes if max_bytes is None else int(max_bytes)
         for _ in range(self.max_redirects + 1):
             parts, host = self._split(url)
             self._check_breaker(host)
             gap = max(interval, self._robots_gate(url, parts, host)) if robots else interval
-            response = self._get_once(url, host, gap, conditional, headers or {}, limit)
+            response = self._get_once(url, host, gap, conditional, headers or {}, limit, tries)
             target = response.headers.get("location")
             if response.status in REDIRECT_STATUS and target:
                 url = urljoin(url, target)
@@ -263,7 +265,9 @@ class PoliteClient:
             return response
         raise FetchFailed(f"quá {self.max_redirects} lần chuyển hướng: {scrub(url)}")
 
-    def _get_once(self, url: str, host: str, gap: float, conditional: bool, extra: dict, limit: int) -> Response:
+    def _get_once(self, url: str, host: str, gap: float, conditional: bool, extra: dict, limit: int,
+                  tries: int | None = None) -> Response:
+        tries = self.max_attempts if tries is None else tries
         key = scrub(url)
         send = {"User-Agent": self.ua, "Accept-Encoding": "identity", **extra}
         cached = self.conn.execute("SELECT etag, last_modified, sha256 FROM http_cache WHERE url = ? AND status = 200",
@@ -274,7 +278,7 @@ class PoliteClient:
             if cached["last_modified"]:
                 send["If-Modified-Since"] = cached["last_modified"]
         error = ""
-        for attempt in range(1, self.max_attempts + 1):
+        for attempt in range(1, tries + 1):
             got: dict = {}
             try:
                 status, got, body = self._send(url, host, send, gap, limit)
@@ -284,11 +288,11 @@ class PoliteClient:
                 error = f"HTTP {status}"
             if status and status not in RETRY_STATUS:
                 break
-            if attempt < self.max_attempts:
+            if attempt < tries:
                 self.sleep(self._backoff(attempt, got))
         else:
             self._record(host, error)
-            raise FetchFailed(f"{key}: {error} sau {self.max_attempts} lượt", status)
+            raise FetchFailed(f"{key}: {error} sau {tries} lượt", status)
         if status == 304 and cached:
             self._record(host, None)
             return Response(key, 304, got, None, cached["sha256"], True)

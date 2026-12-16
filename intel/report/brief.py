@@ -371,6 +371,61 @@ def hot_section(kenh: str, name: str, hot_data: dict | None, cfg: dict, ready: b
     return lines
 
 
+_RISING_KEYS = {"phrase": str, "sources": list, "since": str, "new28": bool, "own": str}
+_NICHE_KEYS = {"channel_id": str, "channel": str, "video_id": str, "title": str, "views": int, "r": (int, float), "query": str}
+
+
+def _typed(item: object, keys: dict) -> bool:
+    """Mục từ JSON báo cáo đúng kiểu từng khoá (bool không được giả làm số)."""
+    if not isinstance(item, dict):
+        return False
+    for key, kind in keys.items():
+        value = item.get(key)
+        ok = isinstance(value, bool) if kind is bool else isinstance(value, kind) and not isinstance(value, bool)
+        if not ok:
+            return False
+    if "ext_subs" in item and item["ext_subs"] is not None and (isinstance(item["ext_subs"], bool) or not isinstance(item["ext_subs"], int)):
+        return False
+    return True
+
+
+def _rising_ok(item: object) -> bool:
+    """Một cụm "đang lên" từ JSON: khoá bắt buộc đúng kiểu, sources là list[str], tracked_days None|int (không bool),
+    trend None|str, new7 bool nếu có."""
+    if not _typed(item, _RISING_KEYS) or not all(isinstance(s, str) for s in item["sources"]):
+        return False
+    tracked, trend = item.get("tracked_days"), item.get("trend")
+    if tracked is not None and (isinstance(tracked, bool) or not isinstance(tracked, int)):
+        return False
+    if trend is not None and not isinstance(trend, str):
+        return False
+    return "new7" not in item or isinstance(item["new7"], bool)
+
+
+def rising_section(report: dict, kenh: str) -> list[str]:
+    """Mục "Từ khoá đang lên" (#856): code chép nguyên từ báo cáo ngày, không qua mô hình."""
+    channels = report.get("channels")
+    data = channels.get(kenh) if isinstance(channels, dict) else None
+    if not isinstance(data, dict) or not isinstance(data.get("rising"), list):
+        return []
+    items = [item for item in data["rising"] if _rising_ok(item)]
+    raw_hidden = data.get("rising_hidden")
+    hidden = raw_hidden if isinstance(raw_hidden, int) and not isinstance(raw_hidden, bool) and raw_hidden > 0 else 0
+    return [""] + daily.rising_lines({"items": items, "hidden": hidden})
+
+
+def niche_section(report: dict) -> list[str]:
+    """Mục "Kênh/ngách mới" (tuần) chỉ cho FS/BUD/VSD, chép nguyên từ báo cáo ngày (đề xuất, Lead duyệt)."""
+    scan = report.get("niche_scan")
+    if not isinstance(scan, dict) or "scan_date" not in scan:
+        return []
+    channels = scan.get("channels") if isinstance(scan.get("channels"), dict) else {}
+    clean = {kenh: [e for e in channels[kenh] if _typed(e, _NICHE_KEYS)] for kenh in CHANNELS
+             if isinstance(channels.get(kenh), list)}
+    date_text = scan["scan_date"] if isinstance(scan["scan_date"], str) else None
+    return [""] + daily.niche_lines({"scan_date": date_text, "channels": {k: v for k, v in clean.items() if v}})
+
+
 def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], None] = print,
           hot: dict | None = None) -> str:
     """`hot` = kết quả `hot.load` (None: không thêm mục video hot, giữ hành vi cũ cho người gọi trực tiếp)."""
@@ -402,8 +457,10 @@ def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], 
                 used.add(model)
                 break
         sections += [""] + (lines or fallback_section(data))
+        sections += rising_section(report, kenh)
         if hot is not None:
             sections += hot_section(kenh, name, hot, cfg, ready, opener, log, problems, used)
+    sections += niche_section(report)
     head = [BANNER, "", f"# Bản tin sáng {day:%d/%m/%Y} (FS, BUD, VSD)",
             f"Nguồn: `docs/intel/daily/{day:%Y}/{day:%m}/{day.isoformat()}.json`"
             + (f" + phân tích video hot đêm {hot['date']}" if hot and hot.get("ok") else "") + ". "

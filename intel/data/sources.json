@@ -28,6 +28,13 @@
    "tos_status": "ok",
    "tos_url": "",
    "tos_note": "Tính bằng fs_calendar/amlich.py + intel/data/calendar_events.json, không gọi mạng."
+  },
+  "trends_rising": {
+   "name": "Google Trends: truy vấn liên quan đang tăng (VN, 7 ngày)",
+   "url": "https://trends.google.com/trends/api",
+   "tos_status": "ok",
+   "tos_url": "https://trends.google.com/robots.txt",
+   "tos_note": "Endpoint công khai không khoá (#856, PO duyệt 16/12). robots.txt (đọc 16/12/2026) chỉ cấm /explore? và /trends/explore? (trang HTML), không cấm /trends/api/. Tự giới hạn <= 30 request/ngày, >= 6 giây/request, không thử lại; không cookie, không proxy. Thử 16/12 từ máy nhà không cookie: 429 ngay request đầu, nên nguồn thường tự dừng trong ngày (Skip, note rate_limited) và tín hiệu T theo kênh bằng 0; không lách."
   }
  },
  "feeds": [

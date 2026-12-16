@@ -17,12 +17,15 @@ from . import config, store
 from . import http as polite
 from .report import agent, daily
 from .score import topics
-from .sources import base, calendar, competitors, fixtures, gtrends, news, suggest, wiki, yt_api, yt_rss
+from .sources import (base, calendar, competitors, fixtures, gtrends, news, niche_scan, suggest, trends_rising, wiki, yt_api,
+                      yt_rss)
 
-# Thứ tự có nghĩa: lịch (không mạng) trước; đối thủ cố định trước khi API/RSS cần danh sách kênh.
+# Thứ tự có nghĩa: lịch (không mạng) trước; đối thủ cố định trước khi API/RSS cần danh sách kênh. Dò ngách tuần (#856) chạy
+# SAU gợi ý tìm kiếm (lấy cụm đang lên làm truy vấn) và sau yt_api (việc theo dõi đối thủ dùng quota trước).
 SOURCES = [("calendar", calendar.collect), ("competitors", competitors.sync_fixed), ("yt_api", yt_api.collect),
-           ("yt_rss", yt_rss.collect), ("suggest", suggest.collect), ("gtrends", gtrends.collect), ("news", news.collect),
-           ("wiki", wiki.collect)]
+           ("yt_rss", yt_rss.collect), ("suggest", suggest.collect), ("gtrends", gtrends.collect),
+           ("trends_rising", trends_rising.collect), ("news", news.collect), ("wiki", wiki.collect),
+           ("niche_scan", niche_scan.collect)]
 
 
 def run(ctx: base.Ctx, out_dir: Path | None = None, *, only: set[str] | None = None, persist: bool = True) -> dict:

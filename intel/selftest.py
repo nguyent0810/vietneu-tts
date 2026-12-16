@@ -199,6 +199,16 @@ def _check_radar(tmp: Path) -> str:
     return f"{sum(len(d['candidates']) for d in channels.values())} đề ứng viên cho {len(channels)} kênh từ fixture"
 
 
+def _check_budget(tmp: Path) -> str:
+    """Free tier (#856): ước lượng/ngày theo cấu hình kênh hiện tại không được vượt giới hạn; trần cứng giữ nguyên."""
+    from . import budget
+    rows = budget.estimate(config.load_all())
+    problems = budget.warnings(rows)
+    assert not problems, problems
+    assert quota.DEFAULT_DAILY_CAP == 8_000 and quota.DEFAULT_CALL_CAPS["search.list"] == 60
+    return " · ".join(f"{row['resource']} {row['estimate']}/{row['limit']}" for row in rows)
+
+
 def _check_hot_inbox(tmp: Path) -> str:
     """Hộp thư video hot: file hợp lệ ra bảng, file quá lớn / hỏng / bị chặn chỉ ra lý do (không ném lỗi)."""
     import json
@@ -221,7 +231,7 @@ def _check_hot_inbox(tmp: Path) -> str:
 
 
 CHECKS = (("store", _check_store), ("config", _check_config), ("quota", _check_quota), ("http", _check_http),
-          ("tiers", _check_tiers), ("radar", _check_radar), ("hot_inbox", _check_hot_inbox))
+          ("tiers", _check_tiers), ("radar", _check_radar), ("budget", _check_budget), ("hot_inbox", _check_hot_inbox))
 
 
 def run(out=None) -> int:
