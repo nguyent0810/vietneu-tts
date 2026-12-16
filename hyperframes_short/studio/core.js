@@ -13,11 +13,16 @@ window.HFS = (function () {
   // css = khổ dọc 1080x1920 (short); cssW = khổ ngang 1920x1080 (video dài, vùng nội dung ~ x 150..1770, y 110..850 -- dưới là phụ đề).
   // Tiêm CSS LƯỜI theo khổ lúc chạy (inject) -> cùng một bộ thiết bị phục vụ cả short lẫn long.
   const device = (name, def) => { DEV[name] = def; };
+  // Biến thể kiểu nhìn (field `variant` của cảnh, chỉ khổ dọc): ghi đè build/enter/css của thiết bị gốc.
+  // Cảnh không có `variant` đi đúng đường cũ (khung hình Short cũ không đổi).
+  const VAR = {};
+  const variant = (dev, name, def) => { (VAR[dev] = VAR[dev] || {})[name] = def; };
   let injected = null;
   function inject(wide) {
     if (injected !== null) return; injected = wide;
     const st = document.createElement("style");
-    st.textContent = Object.keys(DEV).map((k) => (wide && DEV[k].cssW != null ? DEV[k].cssW : DEV[k].css) || "").join("\n");
+    st.textContent = Object.keys(DEV).map((k) => (wide && DEV[k].cssW != null ? DEV[k].cssW : DEV[k].css) || "").join("\n")
+      + (wide ? "" : Object.keys(VAR).map((k) => Object.keys(VAR[k]).map((v) => VAR[k][v].css || "").join("\n")).join("\n"));
     document.head.appendChild(st);
   }
 
@@ -183,7 +188,9 @@ window.HFS = (function () {
     // ---------- dựng cảnh ----------
     const scenes = DATA.scenes.map((s, i) => {
       const sec = document.getElementById("s" + i), stage = sec.querySelector(".stage");
-      const def = DEV[s.device]; if (!def) { fail("device", s.device); return null; }
+      let def = DEV[s.device]; if (!def) { fail("device", s.device); return null; }
+      if (s.variant) { const v = VAR[s.device] && VAR[s.device][s.variant];
+        if (v) def = Object.assign({}, def, v); else fail("variant", s.device + ":" + s.variant); }
       const h = def.build(ctx, s, stage, i) || {};
       return { s, sec, stage, def, h, t0: +sec.dataset.start };
     });
@@ -218,5 +225,5 @@ window.HFS = (function () {
   // Video dài (longform.js visuals.studio): một ctx dùng chung cho cả video, khổ ngang.
   let LONGCTX = null;
   function long(o) { inject(true); if (!LONGCTX) LONGCTX = makeCtx(Object.assign({ wide: true }, o)); else Object.assign(LONGCTX, { dur: o.dur || LONGCTX.dur }); return LONGCTX; }
-  return { device, run, long, inject, hash, rng, DEV };
+  return { device, variant, run, long, inject, hash, rng, DEV, VAR };
 })();

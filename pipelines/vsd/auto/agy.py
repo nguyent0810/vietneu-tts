@@ -201,7 +201,9 @@ def _visual_text(v) -> str:
     return f" | chữ trên hình ({v.get('kind')}): {json.dumps(keep, ensure_ascii=False)}" if keep else ""
 
 
-def write_prompt(topic: dict, insp: dict, previous: dict | None = None, issues: list[str] | None = None) -> str:
+def write_prompt(topic: dict, insp: dict, previous: dict | None = None, issues: list[str] | None = None,
+                 hint: str | None = None) -> str:
+    """hint: gợi ý cách kể của bài (rotation.write_hint) -- gợi ý, không phải luật."""
     head = ("Bạn viết lời đọc cho một Short dọc 45–80 giây của kênh Văn Sử Địa (lịch sử, địa lý, văn học Việt Nam), "
             "đọc bằng giọng máy TTS tiếng Việt. Người xem lướt điện thoại; mỗi câu phải đẩy chuyện thêm một bước.")
     parts = [head, insp["short"], "HỒ SƠ KÊNH:\n" + insp["profile"], CHANNEL_RULES, _topic_block(topic),
@@ -217,6 +219,8 @@ def write_prompt(topic: dict, insp: dict, previous: dict | None = None, issues: 
               "- foot: dòng chân ≤ 32 ký tự (tên nhân vật/địa danh · nơi chốn).\n"
               "- close_text: câu kết ngắn ≤ 46 ký tự hiện trên màn hình, in đậm đúng 1 cụm bằng **…**.\n"),
              LINE_VISUALS]
+    if hint:
+        parts.insert(5, hint)
     if previous is not None:
         parts.append("BẢN TRƯỚC BỊ LOẠI VÌ:\n" + "\n".join(f"- {x}" for x in (issues or [])) +
                      "\nSửa tối thiểu đúng các chỗ lỗi, giữ phần còn lại. Bản trước:\n" + json.dumps(previous, ensure_ascii=False))

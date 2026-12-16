@@ -368,24 +368,56 @@ def _items(ch: dict) -> list[dict]:
 
 
 # ---------------- kiểm tra ----------------
-def audit(topic: str) -> list[str]:
+def audit_split(topic: str) -> tuple[list[str], set[str], list[str]]:
+    """(vấn đề nhạc, bài nhạc bị nêu, vấn đề khác như look). Chỉ nhạc mới tự chọn lại được."""
     me = profile(topic)
-    problems = []
+    music, tracks, other = [], set(), []
     prev = recent(me["channel"], topic)
     recent_tracks, counts, cap = longterm_limits(me["channel"], topic)
     for track in sorted(set(me["bgm"])):
         if track in recent_tracks:
-            problems.append(f"nhạc '{track}' đã có trong 5 Long gần nhất của kênh")
+            music.append(f"nhạc '{track}' đã có trong 5 Long gần nhất của kênh")
+            tracks.add(track)
         if counts.get(track, 0) + 1 > cap:
-            problems.append(f"nhạc '{track}' vượt giới hạn 15%: {counts[track] + 1} video, tối đa {cap}")
+            music.append(f"nhạc '{track}' vượt giới hạn 15%: {counts[track] + 1} video, tối đa {cap}")
+            tracks.add(track)
     for r in prev:
         a, b = set(me["bgm"]), set(r["bgm"])
         j = len(a & b) / max(1, len(a | b))
         if j > MAX_BGM_OVERLAP:
-            problems.append(f"nhạc nền trùng {j:.0%} với '{r['topic']}' ({len(a & b)}/{len(a | b)} bài) — ngưỡng {MAX_BGM_OVERLAP:.0%}")
+            music.append(f"nhạc nền trùng {j:.0%} với '{r['topic']}' ({len(a & b)}/{len(a | b)} bài) — ngưỡng {MAX_BGM_OVERLAP:.0%}")
+            tracks |= a & b
     if prev and prev[-1]["look"] == me["look"] and me.get("theme") not in ("lab", "chart"):   # lab (MIM) / chart (CK): diện mạo kênh cố định -- khác nhau bằng nội dung, không bằng look
-        problems.append(f"look '{me['look']}' giống video ngay trước ('{prev[-1]['topic']}') — đổi \"look\" trong spec (gợi ý: {next_look(me['channel'], topic)})")
-    return problems
+        other.append(f"look '{me['look']}' giống video ngay trước ('{prev[-1]['topic']}') — đổi \"look\" trong spec (gợi ý: {next_look(me['channel'], topic)})")
+    return music, tracks, other
+
+
+def audit(topic: str) -> list[str]:
+    music, _, other = audit_split(topic)
+    return music + other
+
+
+def repick_bgm(topic: str, spec: dict, chs, od: Path, tracks: set[str]) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """Bỏ các ô bgm_picks có bài trong `tracks`, chọn lại bằng resolve_bgm (bài mới theo đúng luật gần đây/15%).
+    Trả (đổi [(ô, bài cũ, bài mới)], ô không còn bài để chọn). Ô cạn bài giữ nguyên bài cũ để audit tiếp tục báo."""
+    picks = _picks(topic)
+    old = {k: v for k, v in picks.items() if Path(v).stem in tracks and not _gen_pick(v)}
+    if not old:
+        return [], []
+    for k in old:
+        picks.pop(k)
+    _picks_path(topic).write_text(json.dumps(picks, indent=1), encoding="utf-8")
+    resolve_bgm(topic, spec, chs, od)
+    now = _picks(topic)
+    changes, stuck = [], []
+    for k, v in old.items():
+        if k in now and Path(now[k]).stem != Path(v).stem:
+            changes.append((k, v, now[k]))
+        else:
+            now[k] = v
+            stuck.append(k)
+    _picks_path(topic).write_text(json.dumps(now, indent=1), encoding="utf-8")
+    return changes, stuck
 
 
 # Look chỉ chọn tay trong spec, không vào gợi ý tự động: chủ kênh 11/12/2026 dặn dùng collage có chủ đích

@@ -51,3 +51,40 @@ description: "Thêm hoặc sửa cảnh / hiệu ứng trong kho video dài (lon
 3. `hf_qa` phải ĐẠT (WCAG AA ≥ 4.5:1, không lỗi bố cục/runtime); phát hiện cố ý thêm vào
    `hf_qa.ALLOW`.
 4. Rút khung ở đầu, giữa, cuối mỗi cảnh; NHÌN trước khi dùng cho video thật.
+
+## Cảnh `myth`: biến thể hiển thị (`variant`)
+`B.myth` (casewide.js) có 5 kiểu, cùng dữ liệu `{mythLab, myth, truthLab, truth, strikeAt, truthAt}`:
+`strike` (gạch hai gạch, mặc định của Long legacy, không đổi byte), `split` (câu sai nứt, hai nửa trượt lên/xuống, câu đúng ở khe),
+`stamp` (con dấu SAI trên tờ báo cũ, lật mặt sau ra câu đúng), `tear` (mảnh giấy xé đôi lộ câu đúng), `shatter` (ký tự vỡ rồi ghép thành câu đúng).
+Chọn: `variant` ghi tay trong cảnh > `spec["myth_variant"]` > Long legacy = strike > Long mới: `build_long.apply_myth_variants` (băm topic + xoay vòng
+trong video; cùng cơ chế với `timeline_variant`). Thêm kiểu mới: đăng ký `MYV.<tên>` trong casewide.js, thêm vào `MYTH_VARIANTS`, thử bằng
+một composition nhiều cảnh myth rồi rút khung trước/sau (clip-path và `fromTo` theo bẫy ở bảng trên; mọi vị trí tính từ chỉ số, không random).
+
+## Cảnh `counter` và `date`: biến thể hiển thị (`variant`)
+Cùng cơ chế bảng `SCENE_VARIANTS` (khoá ép `counter_variant` / `date_variant`; Long legacy giữ `classic` / `reel`, không ghi `variant`).
+- `counter` (`CTV` trong casewide.js, cùng tham số from/to/dec/suffix/prefix/year/img/label/sub): `flap` bảng điện tử lật chữ số, `gauge` đồng hồ kim,
+  `receipt` số in trên biên lai. Số chạy bằng MỘT tween giá trị + `onUpdate` (tất định); `gauge`/`flap` không đặt nhãn ở dưới y~850 vì màn tối đáy làm mờ.
+- `date` (`DTV`, cùng `date`/`day`/`dayAt`/`groupAt`/`sub`; `groupAt` tối đa 3 nhóm, `day` là dòng chữ): `tearcal` xấp lịch xé trang tới ngày,
+  `postmark` dấu bưu điện đóng lên giấy (ngày dài quá ~12 ký tự thì chữ co nhỏ), `typed` ngày gõ máy chữ. Nhóm số k hiện đúng `groupAt[k]`.
+- Màu chỉ dùng biến look (`--red --paper --ink --gold`). Thử: dựng composition một cảnh rồi seek `window.__timelines.main` và chụp khung.
+
+## Cảnh `question` / `slam` / `source`: biến thể hiển thị (`variant`)
+Cùng cơ chế `SCENE_VARIANTS` (bảng trong `build_long.py`) + nhánh một dòng đầu `B.<type>` trong casewide.js; mặc định legacy không đổi byte
+(`plain` / `punch` / `card`). Khoá ép cả video: `question_variant`, `slam_variant`, `source_variant`. Màu theo biến look (`--red/--paper/--ink/--dim`;
+chữ trên nền `--red` chọn trắng/tối theo độ sáng để look sulfur không mất chữ).
+- question: `search` (gõ vào ô tìm kiếm, con trỏ nhấp nháy), `dossier` (phiếu thẩm vấn + dấu CHƯA CÓ LỜI ĐÁP), `ghost` (chữ đè nền mờ, "?" nét lớn).
+- slam: `ink` (con dấu đóng xuống giấy, lún mực), `news` (tít báo cắt từng chữ), `banner` (băng đỏ nghiêng, chữ đập lên). `fx` ghi tay khác `punch` vẫn dùng `SLAM[fx]`, build không gán variant.
+- source: `scan` (trang quét, thanh sáng lia tới dòng trích), `circle` (bút đỏ khoanh đoạn trích), `redact` (bôi đen quanh, đoạn trích lộ ra).
+Bẫy đã gặp: phần tử chữ phải `position:absolute` (nếu không, `top/left` bị bỏ qua); thanh sáng/vòng khoanh gắn làm CON của span trích để bám đúng dòng,
+KHÔNG đo toạ độ lúc dựng (font chưa nạp); span trích xuống dòng thì vòng khoanh lệch, nên đặt nó `display:block; width:fit-content; max-width:74%`;
+bộ lọc `feDisplacementMap` dùng cho nét mực phải tĩnh (seed cố định); chữ dài một dòng được tách đôi (`qLines`) để cỡ chữ đủ lớn cho điện thoại.
+Xem thử: dựng composition nhiều cảnh bằng `build_long.HTML`, seek `window.__timelines.main` và chụp khung cuối từng kiểu ở vài look (classic, sulfur, steel).
+
+## Cảnh `quote`, `chapter`, `kinetic`: biến thể hiển thị (`variant`)
+Cùng cơ chế `SCENE_VARIANTS` (xem myth): `variant` ghi tay > `spec[quote_variant|chapter_variant|kinetic_variant]` > Long legacy = kiểu cũ > Long mới xoay vòng
+(kiểu cũ nằm trong vòng xoay nên khoảng 1/3-1/4 cảnh vẫn là kiểu cũ). Mặc định kiểu cũ giữ nguyên byte (`type` / `card` / `beat`). Chỉ ghi các giá trị đã có dữ liệu, mọi vị trí tính từ chỉ số.
+- `quote`: `press` (trang báo/thư cũ, gạch chân từng từ theo `at`/`typeDur`), `soft` (bật `quoteKinetic`, hiện mờ cả câu), `plain` (chữ serif lớn, vạch đỏ bên trái, hiện theo từ), `radio` (bật `radio`: sóng âm + nhãn "GIỌNG ĐỌC MINH HỌA"). `radio` KHÔNG vào vòng xoay: nhãn chỉ đúng với câu `{"q":1}` (giọng trích lọc radio), nên chỉ ghi tay.
+- `chapter`: `leader` (đếm lùi phim 16mm 3-2-1 quét kim rồi số chương, tiêu đề bên phải đúng `titleAt`), `dossier` (bìa hồ sơ, nhãn tiêu đề, dấu đóng "CHƯƠNG n"), `classic` (bật cờ `classic`, chỉ ghi tay; có tác dụng ở theme shanghai). Theme shanghai và look collage giữ thẻ riêng, bỏ qua `leader`/`dossier`. Số chương và tiêu đề luôn hiện (nhãn `CHƯƠNG n` có sẵn ngay cả khi số đang đếm lùi).
+- `kinetic`: `ink` (chữ viết tay Itim, viền chạy theo nét + quét trái sang phải rồi tô; dòng `acc` có nét gạch tay), `cutout` (mỗi từ một mẩu giấy cắt, phông/nền/góc xen kẽ, bật theo `at` + 0.07 s/từ). Bỏ qua `fx`/`lay` của từng dòng.
+- Bẫy: `clip-path` cắt cả `box-shadow` ngoài và `outline` (mẩu giấy tối cần viền thì dùng `inset` shadow); SVG presentation attribute không hiểu `var(--x)` (đặt qua `style.stroke`); không đo chiều rộng chữ khi font chưa nạp (ước lượng `ký tự x cỡ x hệ số`, `underline` dùng 0.47 cho Itim).
+- Xem thử: dựng composition từ `build_long.HTML` + `CASE` rồi `__timelines.main.pause(t); 0` (nhớ `; 0`, trả về timeline làm treo trình duyệt khi serialize) bằng Playwright msedge.

@@ -29,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
 
-from . import agy, llm, media, notify, rules, spec
+from . import agy, llm, media, notify, rotation, rules, spec
 from . import config as config_mod
 from .config import ROOT, Config
 from .topics import Store, load_file
@@ -392,9 +392,12 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
     hook_card = spec.hook_card_for(tid, cfg.hook_card)
     got: dict = {}
     draft, issues, writer, reviewer = None, [], None, None
+    # Cách kể xoay (ít dùng nhất trong 6 bài gần nhất): gợi ý vào lời giao viết + bộ ưu tiên thiết bị khi dựng spec.
+    ck = rotation.pick_cach_ke(qid, spec.recent_specs(cfg.queue, exclude=qid))
     for n in (1, 2):                     # bản đầu + đúng MỘT lần viết lại
         store.stage(tid, "write")
-        draft, writer, _ = _call(prov, agy.write_prompt(topic, insp, draft if n == 2 else None, issues), agy.WRITE_SCHEMA)
+        draft, writer, _ = _call(prov, agy.write_prompt(topic, insp, draft if n == 2 else None, issues,
+                                                        hint=rotation.write_hint(ck)), agy.WRITE_SCHEMA)
         _atomic_json(work / f"draft{n}.json", {**draft, "_writer": writer})
         store.stage(tid, "check", writer=writer)
         issues, reviewer = _check_draft(cfg, prov, topic, draft, work, n, hook_card, writer)
@@ -409,8 +412,12 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
             log(cfg, "media", tid, "fallback_scenes", ", ".join(fell))
         store.stage(tid, "spec")
         sp = spec.build(qid, topic, draft, got, hook_card, f"output/cl_staging/vsd/out/{qid}.mp4",
-                        recent=spec.recent_specs(cfg.queue, exclude=qid))
+                        recent=spec.recent_specs(cfg.queue, exclude=qid), cach_ke=ck)
         lk = sp["look_rotation"]
+        dv = lk["devices"]
+        log(cfg, "rotate", tid, "ok" if dv["ok"] else "similar",
+            f"cách kể {lk['cach_ke']['id']}; dãy cảnh giống tối đa {dv['sim_max']:.2f} (trước xoay {dv['sim_before']:.2f}) "
+            f"với {dv['sim_with']}; xếp lại {dv['reshuffled']} lần", cach_ke=lk["cach_ke"]["id"], seq=dv["seq"], draft=n)
         log(cfg, "look", tid, "swapped" if lk["opening"]["swapped"] else "ok",
             f"theme {lk['theme']}: {lk['theme_why']}; nhạc {lk['bgm']}: {lk['bgm_why']}; mở bài: {lk['opening']['why']}",
             theme=lk["theme"], bgm=lk["bgm"], opening=lk["opening"]["sig"], draft=n)

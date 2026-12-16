@@ -843,9 +843,11 @@ def test_mo_bai_trung_3_bai_gan_nhat_thi_doi_canh_1(tmp_path):
     sigs = [tuple(s["look_rotation"]["opening"]["sig"]) for s in a]
     for i, s in enumerate(sigs[:3]):
         assert s not in sigs[max(0, i - spec.OPEN_WINDOW):i]
-    assert a[1]["look_rotation"]["opening"]["swapped"] and a[1]["scenes"][1]["device"] != a[0]["scenes"][1]["device"]
-    last = a[3]["look_rotation"]["opening"]                 # hết ứng viên: giữ nguyên, ghi lý do, không phá luật đa dạng
-    assert not last["swapped"] and "không có ứng viên" in last["why"]
+    # Từ 16/12 xoay kho thiết bị (rotation.gate) chạy trước: mở bài thường đã khác nhờ xoay, đổi cảnh 1 chỉ là lưới cuối.
+    for x in a:
+        op = x["look_rotation"]["opening"]
+        assert op["swapped"] or "khác" in op["why"] or "không có ứng viên" in op["why"]
+    assert len({tuple(s) for s in sigs}) >= 3
 
 
 def test_produce_ghi_look_vao_spec_va_log(cfg):

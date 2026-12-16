@@ -269,6 +269,86 @@ def is_legacy_topic(topic):
     return topic in json.loads(path.read_text(encoding="utf-8"))
 
 
+TIMELINE_VARIANTS = ("circle", "wave", "vertical", "film", "zoom", "calendar")   # + "rail" (kiểu ngang cũ, mặc định của Long legacy)
+MYTH_VARIANTS = ("split", "stamp", "tear", "shatter")                            # + "strike" (gạch hai gạch cũ, mặc định của Long legacy)
+COUNTER_VARIANTS = ("flap", "gauge", "receipt")                                 # + "classic" (số đếm giữa khung cũ, mặc định của Long legacy)
+DATE_VARIANTS = ("tearcal", "postmark", "typed")                                   # + "reel" (cuộn chữ số cũ, mặc định của Long legacy)
+QUESTION_VARIANTS = ("search", "dossier", "ghost")                               # + "plain" (chữ trắng + dấu ? cũ)
+SLAM_VARIANTS = ("ink", "news", "banner")                                        # + "punch" (cú đập cũ; s.fx ghi tay khác punch vẫn dùng SLAM[fx])
+SOURCE_VARIANTS = ("scan", "circle", "redact")                                   # + "card" (thẻ nguồn cũ)
+QUOTE_VARIANTS = ("press", "soft", "plain", "type")                                 # "type" = gõ máy chữ trên tờ giấy (kiểu cũ, cũng là mặc định Long legacy); "radio" chỉ ghi tay (nhãn giọng đọc minh hoạ chỉ đúng với câu {"q":1})
+CHAPTER_VARIANTS = ("leader", "dossier", "card")                                    # "card" = số khổng lồ + tiêu đề (kiểu cũ); "classic" chỉ ghi tay (card + cờ classic cho theme shanghai)
+KINETIC_VARIANTS = ("ink", "cutout", "beat")                                       # "beat" = 6 bố cục x fx nhịp chữ (kiểu cũ)
+# Bảng biến thể theo loại cảnh: type -> (biến thể mới xoay vòng, kiểu cũ = mặc định của Long legacy, khoá spec ép cả video).
+# Thêm biến thể cho loại cảnh khác (ledger, counter, bars...) chỉ cần thêm một dòng ở đây + B.<type> đọc s.variant trong casewide.js.
+LEDGER_VARIANTS = ("receipt", "register", "notebook")   # + "book" (sổ cũ, mặc định của Long legacy)
+BARS_VARIANTS = ("race", "pictograph", "versus")          # + "columns" (cột dọc cũ); versus chỉ hợp đúng 2 mục (VARIANT_GUARD)
+SCENE_VARIANTS = {
+    "timeline": (TIMELINE_VARIANTS, "rail", "timeline_variant"),
+    "myth": (MYTH_VARIANTS, "strike", "myth_variant"),
+    "ledger": (LEDGER_VARIANTS, "book", "ledger_variant"),
+    "bars": (BARS_VARIANTS, "columns", "bars_variant"),
+    "counter": (COUNTER_VARIANTS, "classic", "counter_variant"),
+    "date": (DATE_VARIANTS, "reel", "date_variant"),
+    "question": (QUESTION_VARIANTS, "plain", "question_variant"),
+    "slam": (SLAM_VARIANTS, "punch", "slam_variant"),
+    "source": (SOURCE_VARIANTS, "card", "source_variant"),
+    "quote": (QUOTE_VARIANTS, "type", "quote_variant"),
+    "chapter": (CHAPTER_VARIANTS, "card", "chapter_variant"),
+    "kinetic": (KINETIC_VARIANTS, "beat", "kinetic_variant"),
+}
+# Biến thể chỉ hợp một số cảnh: (type, variant) -> hàm kiểm cảnh; không hợp thì cảnh giữ kiểu cũ.
+VARIANT_GUARD = {
+    ("bars", "versus"): lambda sc: len(sc.get("items") or []) == 2,
+}
+
+
+def scene_variant(stype, topic, spec, chapter_index, k):
+    """Biến thể cảnh loại stype thứ k (theo thời gian) của chương chapter_index. Thứ tự: s.variant ghi tay (cảnh) > spec[khoá ép]
+    > Long legacy = kiểu cũ (render lại không đổi byte) > Long mới: băm topic chọn điểm xuất phát, các cảnh cùng loại trong video xoay vòng."""
+    variants, legacy, key = SCENE_VARIANTS[stype]
+    forced = spec.get(key)
+    if forced in variants or forced == legacy:
+        return forced
+    if is_legacy_topic(topic):
+        return legacy
+    base = int(hashlib.sha1(topic.encode("utf-8")).hexdigest()[:8], 16)
+    return variants[(base + chapter_index * 2 + k) % len(variants)]
+
+
+def apply_scene_variants(topic, spec, chapter_index, scenes):
+    """Gán variant cho mọi cảnh thuộc SCENE_VARIANTS chưa ghi tay. Kiểu cũ: không ghi gì (khoá không xuất hiện -> JS dùng kiểu cũ)."""
+    ks = {}
+    for sc in scenes:
+        stype = sc.get("type")
+        if stype not in SCENE_VARIANTS:
+            continue
+        k = ks.get(stype, 0)
+        ks[stype] = k + 1
+        if "variant" not in sc and not (stype == "slam" and sc.get("fx") not in (None, "punch")):   # slam có fx ghi tay: giữ SLAM[fx]
+            v = scene_variant(stype, topic, spec, chapter_index, k)
+            if not VARIANT_GUARD.get((stype, v), lambda _sc: True)(sc):
+                v = SCENE_VARIANTS[stype][1]
+            if v != SCENE_VARIANTS[stype][1]:
+                sc["variant"] = v
+
+
+def timeline_variant(topic, spec, chapter_index, k):
+    return scene_variant("timeline", topic, spec, chapter_index, k)
+
+
+def myth_variant(topic, spec, chapter_index, k):
+    return scene_variant("myth", topic, spec, chapter_index, k)
+
+
+def apply_timeline_variants(topic, spec, chapter_index, scenes):
+    apply_scene_variants(topic, spec, chapter_index, [s for s in scenes if s.get("type") == "timeline"])
+
+
+def apply_myth_variants(topic, spec, chapter_index, scenes):
+    apply_scene_variants(topic, spec, chapter_index, [s for s in scenes if s.get("type") == "myth"])
+
+
 def transitions_mode(topic, spec):
     """"v2" = kỷ luật chuyển cảnh (#674 P4), "v1" = xoay vòng cũ. Thứ tự: khoá spec "transitions" > tệp quyết định đã ghi
     (output/long/<t>/transitions.mode, để Long đang dựng dở không đổi giữa chừng) > Long mới (không thuộc _legacy_topics.json,
@@ -1767,6 +1847,7 @@ def do_html(topic, only=None, allow_opening=False):
                 scene_errors.append(f"{name}: {exc}")
             cine_offset += d
             continue
+        apply_scene_variants(topic, spec, chapter_index, scenes)
         if spec.get('cine_auto'):
             amb = [e for e in spec.get('ambience') or [] if isinstance(e, dict) and (not e.get('chapter') or LAMB.chapter_name(e['chapter']) == name)]
             import copy
@@ -2359,6 +2440,30 @@ def _write_final_commit(od: Path) -> None:
         "final.commit")
 
 
+BGM_REPICK_ROUNDS = 3
+
+
+def _final_variety_gate(topic, spec, chs, od, allow_repeat=False):
+    """Cổng đa dạng ở final. Chỉ lặp NHẠC thì bỏ ô bgm_picks bị nêu, chọn lại bằng resolve_bgm, trộn lại tiếng (html chương đó, không render hình)
+    rồi audit lại, tối đa BGM_REPICK_ROUNDS lượt (các Long cùng kênh dựng song song đã ghi sổ sau bước html). Lặp look hay cạn bài: dừng như cũ."""
+    for rnd in range(BGM_REPICK_ROUNDS + 1):
+        music, tracks, other = variety.audit_split(topic)
+        bad = music + other
+        if not bad or allow_repeat:
+            return
+        err = ("variety audit:\n  " + "\n  ".join(bad) + "\nĐổi nhạc/look rồi dựng lại, hoặc thêm --allow-repeat nếu chấp nhận.")
+        if other or not tracks or rnd == BGM_REPICK_ROUNDS:
+            raise SystemExit(err)
+        changes, stuck = variety.repick_bgm(topic, spec, chs, od, tracks)
+        if not changes:
+            raise SystemExit(err + "\n(không còn bài nào hợp lệ để chọn lại; chọn tay output/long/" + topic + "/bgm_picks.json)")
+        for key, a, b in changes:
+            print(f"  variety: nhạc {key}: {Path(a).stem} -> {Path(b).stem} (chọn lại)", flush=True)
+        names = sorted({k.split(".")[0] for k, _, _ in changes})
+        do_html(topic, only=names)      # trộn lại tiếng chương có đổi nhạc
+        spec, chs, od = load(topic)
+
+
 def do_final(topic, check_variety=False, allow_repeat=False, rest=()):
     """Một lượt final có manifest (GH-170): `running` trước, `ok` chỉ sau khi final + phụ đề đã công bố.
     Thất bại để final cũ nguyên nhưng manifest `failed`: publish_long/qa_mark từ chối."""
@@ -2393,9 +2498,7 @@ def _check_first_frames(topic, final):
 
 def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_repeat=False):
     if check_variety:
-        bad = variety.audit(topic)
-        if bad and not allow_repeat:   # quá giống video gần đây: rủi ro "repetitive content" cho cả kênh
-            raise SystemExit("variety audit:\n  " + "\n  ".join(bad) + "\nĐổi nhạc/look rồi dựng lại, hoặc thêm --allow-repeat nếu chấp nhận.")
+        _final_variety_gate(topic, spec, chs, od, allow_repeat)
     _refuse_floor(topic, chs, spec["channel"], bool(spec.get("idcards")))
     _refuse_craft(topic, spec, chs)
     _refuse_stale_voice(topic, chs, od)

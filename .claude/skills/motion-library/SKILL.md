@@ -226,9 +226,9 @@ Ghi chú tra cứu từ đợt nghiên cứu v5, không phải luật. Ý: khi l
 | Cảnh | Vẽ dần theo lời thế nào | Dữ liệu thật đưa vào được không |
 |---|---|---|
 | `map` | Biên giới tự vẽ, tuyến (`routes`, `route`) vẽ dần giữa các ghim, ghim rơi xuống đúng `pins[].at`, `zoom` trôi theo thời gian cảnh | Ghim và tuyến theo toạ độ; nền là bản đồ nướng sẵn (`geo`) |
-| `bars` | Từng cột mọc (`scaleY`) đúng `items[].at`, nhãn số hiện sau 0,35 s, cột `acc` nhấn một lần | Có: `items:[{k, v, lbl, at}]`, `max`, `unit` |
+| `bars` | (`variant`: columns/race/pictograph/versus, #876) Từng cột mọc (`scaleY`) đúng `items[].at`, nhãn số hiện sau 0,35 s, cột `acc` nhấn một lần | Có: `items:[{k, v, lbl, at}]`, `max`, `unit` |
 | `counter` | Số đếm từ `from` đến `to` giữa `at` và `until`, đáp sớm rồi trôi nhẹ | Có |
-| `ledger` | Từng dòng hiện đúng `rows[].at`, giá trị cắt cứng sau 2 khung, dòng tổng bật lò xo một lần | Có |
+| `ledger` | (`variant`: book/receipt/register/notebook, #876) Từng dòng hiện đúng `rows[].at`, giá trị cắt cứng sau 2 khung, dòng tổng bật lò xo một lần | Có |
 | `timeline` | Trục chạy ngang, mỗi mốc hiện đúng `items[].at` | Có |
 | `units` | Lưới ô, các ô sáng lần lượt từ `litAt` ("k trên N") | Chỉ số ô sáng và tổng |
 | `dots` | Mỗi chấm một người, các nhóm đổi màu theo `groups[].at` | Có (`total`, `groups`) |
