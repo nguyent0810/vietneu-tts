@@ -269,6 +269,34 @@ def is_legacy_topic(topic):
     return topic in json.loads(path.read_text(encoding="utf-8"))
 
 
+TIMELINE_VARIANTS = ("circle", "wave", "vertical", "film", "zoom", "calendar")   # + "rail" (kiểu ngang cũ, mặc định của Long legacy)
+
+
+def timeline_variant(topic, spec, chapter_index, k):
+    """Biến thể cảnh timeline thứ k (theo thời gian) của chương chapter_index. Thứ tự: s.variant ghi tay (cảnh) > spec["timeline_variant"]
+    > Long legacy = "rail" (render lại không đổi byte) > Long mới: băm topic chọn điểm xuất phát, các cảnh timeline trong video xoay vòng."""
+    forced = spec.get("timeline_variant")
+    if forced in TIMELINE_VARIANTS or forced == "rail":
+        return forced
+    if is_legacy_topic(topic):
+        return "rail"
+    base = int(hashlib.sha1(topic.encode("utf-8")).hexdigest()[:8], 16)
+    return TIMELINE_VARIANTS[(base + chapter_index * 2 + k) % len(TIMELINE_VARIANTS)]
+
+
+def apply_timeline_variants(topic, spec, chapter_index, scenes):
+    """Gán variant cho cảnh timeline chưa ghi tay. Legacy: không ghi gì (khoá không xuất hiện -> JS dùng rail)."""
+    k = 0
+    for sc in scenes:
+        if sc.get("type") != "timeline":
+            continue
+        if "variant" not in sc:
+            v = timeline_variant(topic, spec, chapter_index, k)
+            if v != "rail":
+                sc["variant"] = v
+        k += 1
+
+
 def transitions_mode(topic, spec):
     """"v2" = kỷ luật chuyển cảnh (#674 P4), "v1" = xoay vòng cũ. Thứ tự: khoá spec "transitions" > tệp quyết định đã ghi
     (output/long/<t>/transitions.mode, để Long đang dựng dở không đổi giữa chừng) > Long mới (không thuộc _legacy_topics.json,
@@ -1767,6 +1795,7 @@ def do_html(topic, only=None, allow_opening=False):
                 scene_errors.append(f"{name}: {exc}")
             cine_offset += d
             continue
+        apply_timeline_variants(topic, spec, chapter_index, scenes)
         if spec.get('cine_auto'):
             amb = [e for e in spec.get('ambience') or [] if isinstance(e, dict) and (not e.get('chapter') or LAMB.chapter_name(e['chapter']) == name)]
             import copy

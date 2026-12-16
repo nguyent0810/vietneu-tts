@@ -928,9 +928,127 @@
     common(s, d);
   };
 
+  /* ---------- timeline: biến thể (s.variant) ----------
+     "rail" (mặc định, Long cũ) = B.timeline bên dưới, không đổi byte.
+     circle | wave | vertical | film | calendar | zoom: cùng dữ liệu items[{year,text,at,color?}], title?. Mọi chuyển động trên tl; không random/Date.
+     sfx: vẫn tick theo item.at */
+  const TLV = {};
+  const tlAcc = (q) => q.color || "var(--red)";
+  const tlTitle = (s, d, top = 70) => { if (!s.title) return;
+    const t = abs("", esc(s.title), d, { left: "120px", right: "120px", top: px(top), textAlign: "center", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.title, 46, 1640, 0.58)), color: "#fff", opacity: 0 });
+    tl.to(t, { opacity: 1, duration: 0.3 }, s.t0 + 0.02); };
+  const tlSort = (s) => s.items.map((q, k) => ({ q, k, at: q.at })).sort((a, b) => a.at - b.at || a.k - b.k).map((o) => o.q);
+  const tlNum = (y) => (/^\d{1,4}$/.test(String(y).trim()) ? parseInt(y, 10) : null);
+  // đếm số từ năm a sang b: MỘT tween tiến trình + onUpdate (tất định); năm không phải số thì đổi chữ ở giữa
+  const tlCount = (node, a, b, t, dur) => { const na = tlNum(a), nb = tlNum(b), p = { v: 0 };
+    tl.fromTo(p, { v: 0 }, { v: 1, duration: dur, ease: "power2.inOut", immediateRender: false,
+      onUpdate: () => { node.textContent = na != null && nb != null ? String(Math.round(na + (nb - na) * p.v)) : (p.v < 0.5 ? String(a) : String(b)); } }, t); };
+
+  // (a) trục dọc: máy trượt xuống từng mốc; mốc hiện tại sáng, mốc cũ mờ
+  TLV.vertical = (s, d) => { bg(s, d, 0.82); tlTitle(s, d, 50);
+    const it = tlSort(s), n = it.length, GAP = 360, AX = 700, col = abs("", "", d, { left: "0px", top: "0px", width: px(W), height: px(H) });
+    abs("", "", col, { left: px(AX - 3), top: "-4000px", width: "6px", height: px(8000 + n * GAP), background: "rgba(239,228,203,.3)" });
+    it.forEach((q, k) => { const y = 540 + k * GAP, c = tlAcc(q), e = abs("", "", col, { left: "0px", top: px(y - 150), width: px(W), height: "300px", opacity: 0 });
+      abs("", "", e, { left: px(AX - 22), top: "128px", width: "44px", height: "44px", borderRadius: "50%", background: c, boxShadow: `0 0 28px ${c}` });
+      abs("", esc(q.year), e, { left: "60px", width: px(AX - 120), top: "60px", textAlign: "right", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: "120px", lineHeight: "1", color: c });
+      abs("", rich(q.text || ""), e, { left: px(AX + 70), width: px(W - AX - 200), top: "50%", transform: "translateY(-50%)", fontSize: "50px", lineHeight: "1.25", color: "#fff", fontWeight: 600 });
+      tl.fromTo(e, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, q.at - 0.1);
+      if (k + 1 < n) tl.to(e, { opacity: 0.28, duration: 0.5, ease: "power2.out" }, it[k + 1].at - 0.1);
+      if (k > 0) tl.fromTo(col, { y: -(k - 1) * GAP }, { y: -k * GAP, duration: 0.7, ease: "power2.inOut", immediateRender: false }, q.at - 0.45); });
+    common(s, d); };
+
+  // (b) dải phim: mỗi mốc một khung lớn trượt ngang, khung trước lùi ra
+  TLV.film = (s, d) => { bg(s, d, 0.84); tlTitle(s, d, 50);
+    const it = tlSort(s), n = it.length, FW = 1240, STEP = 1400, strip = abs("", "", d, { left: "0px", top: "0px", width: px(W), height: px(H) });
+    const holes = "repeating-linear-gradient(90deg, transparent 0 18px, rgba(239,228,203,.8) 18px 46px, transparent 46px 74px)";
+    it.forEach((q, k) => { const c = tlAcc(q), f = abs("", "", strip, { left: px(960 - FW / 2 + k * STEP), top: "170px", width: px(FW), height: "740px", background: "#0d0b0a", border: "6px solid rgba(239,228,203,.55)", borderRadius: "10px", boxSizing: "border-box", opacity: 0, transformOrigin: "50% 50%" });
+      abs("", "", f, { left: "0", right: "0", top: "14px", height: "26px", background: holes }); abs("", "", f, { left: "0", right: "0", bottom: "14px", height: "26px", background: holes });
+      abs("mono", "KHUNG " + String(k + 1).padStart(2, "0"), f, { left: "44px", top: "62px", fontFamily: "'JetBrains Mono',monospace", fontSize: "28px", letterSpacing: ".18em", color: "#8c8378" });
+      abs("", esc(q.year), f, { left: "44px", right: "44px", top: "110px", textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: "190px", lineHeight: "1", color: c });
+      abs("", "", f, { left: "44%", right: "44%", top: "345px", height: "5px", background: c });
+      abs("", rich(q.text || ""), f, { left: "70px", right: "70px", top: "380px", textAlign: "center", fontSize: "50px", lineHeight: "1.28", color: "#fff", fontWeight: 600 });
+      tl.fromTo(f, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out", immediateRender: false }, q.at - 0.25);
+      if (k + 1 < n) tl.to(f, { opacity: 0.35, scale: 0.8, duration: 0.6, ease: "power2.inOut" }, it[k + 1].at - 0.4);
+      if (k > 0) tl.fromTo(strip, { x: -(k - 1) * STEP }, { x: -k * STEP, duration: 0.7, ease: "power2.inOut", immediateRender: false }, q.at - 0.45); });
+    common(s, d); };
+
+  // (c) tờ lịch: xếp chồng; tờ trước bóc lên, lộ tờ có năm của mốc rồi chữ hiện
+  TLV.calendar = (s, d) => { bg(s, d, 0.8); tlTitle(s, d, 40);
+    const it = tlSort(s), n = it.length, PW = 1080, PH = 800, host = abs("", "", d, { left: px(960 - PW / 2), top: "190px", width: px(PW), height: px(PH), perspective: "1600px", opacity: 0 });
+    for (let k = n - 1; k >= 0; k--) { const q = it[k], c = tlAcc(q), rot = ((k * 37) % 5 - 2) * 0.6;
+      const pg = abs("", "", host, { left: "0", top: "0", width: px(PW), height: px(PH), background: "#f3ecdc", borderRadius: "14px", boxShadow: "0 30px 70px rgba(0,0,0,.55)", overflow: "hidden", transformOrigin: "50% 0%" }); tl.set(pg, { rotation: rot }, 0);
+      abs("", "NĂM", pg, { left: "0", right: "0", top: "0", height: "110px", background: c, color: "#fff", fontWeight: 900, fontSize: "52px", letterSpacing: ".4em", textAlign: "center", lineHeight: "110px" });
+      [0.2, 0.5, 0.8].forEach((fx) => abs("", "", pg, { left: px(PW * fx - 14), top: "40px", width: "28px", height: "28px", borderRadius: "50%", background: "rgba(0,0,0,.35)" }));
+      abs("", esc(q.year), pg, { left: "0", right: "0", top: "130px", textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: "260px", lineHeight: "1", color: "#1b1714" });
+      const tx = abs("", rich(q.text || ""), pg, { left: "70px", right: "70px", top: "470px", textAlign: "center", fontSize: "52px", lineHeight: "1.28", color: "#2a2118", fontWeight: 700, opacity: 0 });
+      tl.to(tx, { opacity: 1, duration: 0.3 }, q.at);
+      if (k + 1 < n) { const tp = it[k + 1].at - 0.45;
+        tl.fromTo(pg, { rotationX: 0, y: 0, opacity: 1 }, { rotationX: -115, y: -30, opacity: 0, duration: 0.5, ease: "power2.in", immediateRender: false }, tp); } }
+    tl.fromTo(host, { opacity: 0, y: 40, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power3.out", immediateRender: false }, it[0].at - 0.4);
+    common(s, d); };
+
+  // (d) năm rất lớn ở giữa, số chạy giữa các mốc; chữ mốc dưới; dải mốc nhỏ ở đáy
+  TLV.zoom = (s, d) => { bg(s, d, 0.84); tlTitle(s, d, 50);
+    const it = tlSort(s), n = it.length, yr = abs("", esc(it[0].year), d, { left: "60px", right: "60px", top: "120px", textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: "380px", lineHeight: "1", color: tlAcc(it[0]), opacity: 0, whiteSpace: "nowrap" });
+    tl.fromTo(yr, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out", immediateRender: false }, it[0].at - 0.3);
+    const SX0 = 260, SX1 = 1660, SY = 960, xs = (k) => n > 1 ? SX0 + (SX1 - SX0) * k / (n - 1) : 960;
+    abs("", "", d, { left: px(SX0 - 30), top: px(SY - 2), width: px(SX1 - SX0 + 60), height: "4px", background: "rgba(239,228,203,.3)" });
+    const mk = abs("", "", d, { left: "0", top: px(SY - 16), width: "32px", height: "32px", marginLeft: "-16px", borderRadius: "50%", background: "var(--red)", boxShadow: "0 0 24px var(--red)", opacity: 0 });
+    it.forEach((q, k) => { const c = tlAcc(q);
+      const tk = abs("", "", d, { left: px(xs(k)), top: px(SY - 9), width: "18px", height: "18px", marginLeft: "-9px", borderRadius: "50%", background: "rgba(239,228,203,.45)" });
+      abs("", esc(q.year), d, { left: px(xs(k) - 100), width: "200px", top: px(SY + 24), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 700, fontSize: "30px", color: "#d8cfbf", whiteSpace: "nowrap" });
+      const tx = abs("", rich(q.text || ""), d, { left: "160px", right: "160px", top: "590px", textAlign: "center", fontSize: "58px", lineHeight: "1.25", color: "#fff", fontWeight: 700, opacity: 0 });
+      tl.fromTo(tx, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out", immediateRender: false }, q.at);
+      if (k + 1 < n) tl.to(tx, { opacity: 0, duration: 0.2 }, it[k + 1].at - 0.55);
+      tl.set(tk, { background: c }, q.at);
+      if (k === 0) { tl.set(mk, { left: px(xs(0)), opacity: 1 }, it[0].at - 0.3); }
+      else { const dur = Math.min(0.7, Math.max(0.25, (q.at - it[k - 1].at) * 0.6)), t = q.at - dur;
+        tlCount(yr, it[k - 1].year, q.year, t, dur);
+        tl.fromTo(mk, { left: xs(k - 1) }, { left: xs(k), duration: dur, ease: "power2.inOut", immediateRender: false }, t);
+        tl.set(yr, { color: c }, q.at); } });
+    common(s, d); };
+
+  // (e) vòng thời gian: các mốc trên mặt đồng hồ, kim + cung sáng chạy tới từng mốc, năm đếm ở giữa
+  TLV.circle = (s, d) => { bg(s, d, 0.84); tlTitle(s, d, 50);
+    const it = tlSort(s), n = it.length, CX = 610, CY = 560, R = 330, CIR = 2 * Math.PI * R, ang = (k) => 360 * k / n, svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d);
+    sv("circle", { cx: CX, cy: CY, r: R, fill: "none", stroke: "rgba(239,228,203,.28)", "stroke-width": 6 }, svg);
+    const arc = sv("circle", { cx: CX, cy: CY, r: R, fill: "none", stroke: "var(--red)", "stroke-width": 10, "stroke-linecap": "round", transform: `rotate(-90 ${CX} ${CY})`, "stroke-dasharray": CIR, "stroke-dashoffset": CIR }, svg);
+    const hand = sv("line", { x1: CX, y1: CY - 150, x2: CX, y2: CY - R + 24, stroke: "var(--red)", "stroke-width": 8, "stroke-linecap": "round", opacity: 0 }, svg);
+        tl.set(hand, { opacity: 1, rotation: 0, svgOrigin: `${CX} ${CY}` }, it[0].at - 0.3);
+    const yr = abs("", esc(it[0].year), d, { left: px(CX - 210), width: "420px", top: px(CY - 60), textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: "120px", lineHeight: "1", color: tlAcc(it[0]), opacity: 0 });
+    tl.fromTo(yr, { opacity: 0 }, { opacity: 1, duration: 0.4, immediateRender: false }, it[0].at - 0.3);
+    const panel = abs("", "", d, { left: "1130px", right: "110px", top: "0px", height: px(H) });
+    it.forEach((q, k) => { const c = tlAcc(q), a = (ang(k) - 90) * Math.PI / 180, x = CX + R * Math.cos(a), y = CY + R * Math.sin(a);
+      const dot = abs("", "", d, { left: px(x - 17), top: px(y - 17), width: "34px", height: "34px", borderRadius: "50%", background: "#0d0b0a", border: `5px solid ${c}`, boxSizing: "border-box" });
+      tl.to(dot, { scale: 1.5, background: c, duration: 0.3, ease: "back.out(2)" }, q.at - 0.1);
+      if (k + 1 < n) tl.to(dot, { scale: 1, duration: 0.3 }, it[k + 1].at - 0.1);
+      const tx = abs("", `<span style="display:block;font-family:var(--serif),serif;font-weight:900;font-size:84px;line-height:1.05;margin-bottom:14px;color:${c}">${esc(q.year)}</span>${rich(q.text || "")}`, panel, { left: "0", right: "0", top: "50%", transform: "translateY(-50%)", fontSize: "58px", lineHeight: "1.28", color: "#fff", fontWeight: 700, opacity: 0 });
+      tl.fromTo(tx, { opacity: 0, x: 30 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, q.at);
+      if (k + 1 < n) tl.to(tx, { opacity: 0, duration: 0.2 }, it[k + 1].at - 0.45);
+      const tw = k === 0 ? 0.45 : Math.min(0.8, Math.max(0.3, (q.at - it[k - 1].at) * 0.6)), t = q.at - tw;
+      tl.fromTo(arc, { strokeDashoffset: CIR * (1 - (k === 0 ? 0 : (k - 1) / n)) }, { strokeDashoffset: k === 0 ? CIR : CIR * (1 - k / n), duration: tw, ease: "power2.inOut", immediateRender: false }, t);
+      tl.fromTo(hand, { rotation: k === 0 ? 0 : ang(k - 1), svgOrigin: `${CX} ${CY}` }, { rotation: ang(k), svgOrigin: `${CX} ${CY}`, duration: tw, ease: "power2.inOut", immediateRender: false }, t);
+      if (k > 0) { tlCount(yr, it[k - 1].year, q.year, t, tw); tl.set(yr, { color: c }, q.at); } });
+    common(s, d); };
+
+  // (f) hình sin: đường thời gian uốn sóng, mốc trên đỉnh/đáy sóng, vẽ dần từ mốc này tới mốc kế
+  TLV.wave = (s, d) => { bg(s, d, 0.82); tlTitle(s, d, 50);
+    const it = tlSort(s), n = it.length, X0 = 250, X1 = 1670, CY = 520, A = 125, svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d);
+    const P = (k) => ({ x: n > 1 ? X0 + (X1 - X0) * k / (n - 1) : 960, y: CY + (k % 2 === 0 ? -A : A) });
+    const seg = (k) => { const a = P(k - 1), b = P(k), mx = (a.x + b.x) / 2; return `M${a.x} ${a.y} C${mx} ${a.y} ${mx} ${b.y} ${b.x} ${b.y}`; };
+    for (let k = 1; k < n; k++) sv("path", { d: seg(k), fill: "none", stroke: "rgba(239,228,203,.22)", "stroke-width": 5 }, svg);
+    for (let k = 1; k < n; k++) { const p = sv("path", { d: seg(k), fill: "none", stroke: "var(--red)", "stroke-width": 9, "stroke-linecap": "round" }, svg); draw(p, it[k - 1].at, Math.max(0.35, it[k].at - it[k - 1].at - 0.1), "power1.inOut"); }
+    it.forEach((q, k) => { const p = P(k), up = k % 2 === 0, c = tlAcc(q), g = abs("", "", d, { left: px(p.x - 190), width: "380px", top: "0px", height: px(H), opacity: 0 });
+      abs("", "", g, { left: "163px", top: px(p.y - 17), width: "34px", height: "34px", borderRadius: "50%", background: c, boxShadow: `0 0 26px ${c}` });
+      const lab = abs("", `<div style="font-family:var(--serif),serif;font-weight:900;font-size:78px;line-height:1;color:${c}">${esc(q.year)}</div><div style="font-size:36px;line-height:1.25;color:#fff;font-weight:600;margin-top:6px">${rich(q.text || "")}</div>`, g, { left: "0", width: "380px", textAlign: "center" });
+      if (up) lab.style.bottom = px(H - (p.y - 40)); else lab.style.top = px(p.y + 40);
+      tl.fromTo(g, { opacity: 0, y: up ? -26 : 26 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out", immediateRender: false }, q.at - 0.1); });
+    common(s, d); };
+
   /* ---------- timeline: mốc năm nằm ngang ----------
      sfx: mỗi item.at -> tick + thud nhẹ */
   B.timeline = (s, d) => {
+    if (s.variant && s.variant !== "rail") { if (!TLV[s.variant]) throw new Error("timeline variant lạ: " + s.variant); return TLV[s.variant](s, d); }
     bg(s, d, 0.78);
     const n = s.items.length, x0 = 240, x1 = 1680, gap = n > 1 ? (x1 - x0) / (n - 1) : 0;
     const line = el("div", "tlh", null, d); Object.assign(line.style, { left: px(x0 - 60), width: px(x1 - x0 + 120) });
