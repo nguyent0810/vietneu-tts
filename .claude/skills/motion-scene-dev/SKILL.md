@@ -58,3 +58,11 @@ description: "Thêm hoặc sửa cảnh / hiệu ứng trong kho video dài (lon
 Chọn: `variant` ghi tay trong cảnh > `spec["myth_variant"]` > Long legacy = strike > Long mới: `build_long.apply_myth_variants` (băm topic + xoay vòng
 trong video; cùng cơ chế với `timeline_variant`). Thêm kiểu mới: đăng ký `MYV.<tên>` trong casewide.js, thêm vào `MYTH_VARIANTS`, thử bằng
 một composition nhiều cảnh myth rồi rút khung trước/sau (clip-path và `fromTo` theo bẫy ở bảng trên; mọi vị trí tính từ chỉ số, không random).
+
+## Cảnh `counter` và `date`: biến thể hiển thị (`variant`)
+Cùng cơ chế bảng `SCENE_VARIANTS` (khoá ép `counter_variant` / `date_variant`; Long legacy giữ `classic` / `reel`, không ghi `variant`).
+- `counter` (`CTV` trong casewide.js, cùng tham số from/to/dec/suffix/prefix/year/img/label/sub): `flap` bảng điện tử lật chữ số, `gauge` đồng hồ kim,
+  `receipt` số in trên biên lai. Số chạy bằng MỘT tween giá trị + `onUpdate` (tất định); `gauge`/`flap` không đặt nhãn ở dưới y~850 vì màn tối đáy làm mờ.
+- `date` (`DTV`, cùng `date`/`day`/`dayAt`/`groupAt`/`sub`; `groupAt` tối đa 3 nhóm, `day` là dòng chữ): `tearcal` xấp lịch xé trang tới ngày,
+  `postmark` dấu bưu điện đóng lên giấy (ngày dài quá ~12 ký tự thì chữ co nhỏ), `typed` ngày gõ máy chữ. Nhóm số k hiện đúng `groupAt[k]`.
+- Màu chỉ dùng biến look (`--red --paper --ink --gold`). Thử: dựng composition một cảnh rồi seek `window.__timelines.main` và chụp khung.
