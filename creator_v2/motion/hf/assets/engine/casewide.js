@@ -946,7 +946,9 @@
 
   // (a) trục dọc: máy trượt xuống từng mốc; mốc hiện tại sáng, mốc cũ mờ
   TLV.vertical = (s, d) => { bg(s, d, 0.82); tlTitle(s, d, 50);
-    const it = tlSort(s), n = it.length, GAP = 360, AX = 700, col = abs("", "", d, { left: "0px", top: "0px", width: px(W), height: px(H) });
+    const it = tlSort(s), n = it.length, GAP = 360, AX = 700, T = s.title ? 150 : 0, clip = abs("", "", d, { left: "0px", top: px(T), width: px(W), height: px(H - T), overflow: "hidden" }),
+      col = abs("", "", clip, { left: "0px", top: px(-T), width: px(W), height: px(H) });
+    if (T) clip.style.cssText += ";-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 110px);mask-image:linear-gradient(to bottom,transparent 0,#000 110px)";   // mốc cũ trôi lên mờ dần dưới tiêu đề, không đè chữ
     abs("", "", col, { left: px(AX - 3), top: "-4000px", width: "6px", height: px(8000 + n * GAP), background: "rgba(239,228,203,.3)" });
     it.forEach((q, k) => { const y = 540 + k * GAP, c = tlAcc(q), e = abs("", "", col, { left: "0px", top: px(y - 150), width: px(W), height: "300px", opacity: 0 });
       abs("", "", e, { left: px(AX - 22), top: "128px", width: "44px", height: "44px", borderRadius: "50%", background: c, boxShadow: `0 0 28px ${c}` });
