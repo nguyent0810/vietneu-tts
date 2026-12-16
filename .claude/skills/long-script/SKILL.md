@@ -80,6 +80,7 @@ Mở bằng hình (PO15/11) giữ ở long-video §4: 10 giây đầu clip/pano/
 - `references/evidence.md` — đường giữ chân B3, B5, F1, F3, F4, F6 khớp với câu đang đọc: chỗ rơi, chỗ giữ, số liệu, giới hạn mẫu.
 - `references/gemini-prompt.md` — khuôn prompt gửi Gemini (`gemini_chat.py`), tách chỉ dẫn khỏi chữ đọc.
 - `references/writer-brief.md` — mẫu brief giao người viết lời (#266): cách kể, ba lớp nội dung, bàn giao, tự kiểm.
+- Người viết dự phòng (chủ kênh 16/12/2026): khi agy hết hạn mức, thứ tự agy máy chính, agy máy thứ hai, Claude Sonnet theo `docs/prompts/viet_loi/claude_viet_loi.md` (mẫu chung ba lượt: viết, trau chuốt, bổ sung), rồi GPT qua codex; xem `creator_v2/docs/pm/viet-loi-long.md`. Mẫu này dùng thêm bên cạnh `sonnet_v3.py` (công cụ cũ giữ nguyên) khi muốn chất văn như bản ASML.
 - `references/line-rules.md` — luật từng dòng cho TTS VieNeu (bảng cách đọc đo bằng `phonemize_text`).
 - `references/formats.md` — khuôn plan.md, khung 30 phút (Đêm nghe 90 phút), 4 format, khuôn nhân vật §7, beat sheet mẫu.
 - `references/story.md` — mẫu kể chuyện trung thành nguồn (Tiền Thân, sử, truyện minh hoạ), nhãn truyền thuyết.
