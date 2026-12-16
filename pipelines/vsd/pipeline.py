@@ -216,7 +216,31 @@ def qa_render(spec: dict, mp4: Path) -> None:
         raise RuntimeError(f"duration {duration:.2f}s outside 15–{MAX_SHORT_S}s")
 
 
+@contextmanager
+def render_slot():
+    """Một render một lúc trên máy (đo Oracle 16/12: n8n 30 phút gọi render mới khi render cũ chưa xong -> 3 Chromium
+    giành 2 OCPU, mỗi bài ~80-95 phút rồi quá giờ, 14 bài lô 6 hỏng). Khoá không chờ: đang bận thì lượt này bỏ qua."""
+    with (QUEUED / ".render.lock").open("a+") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
 def next_render(timeout: int = 7200) -> int:
+    with render_slot() as free:
+        if not free:
+            log_event("render", None, "busy", "một render khác đang chạy")
+            return EXIT_EMPTY
+        return _next_render_locked(timeout)
+
+
+def _next_render_locked(timeout: int) -> int:
     recover_stale_leases(timeout)
     path = claim("ready", "rendering")
     if path is None:
