@@ -123,6 +123,10 @@ nhập lưu ở keyring của máy (Linux Secret Service). Nếu Oracle không c
 nhập, Claude vẫn gánh cả viết lẫn soát; phương án thêm cho agy: chạy bằng khoá Gemini API free (`{"modelProvider": "gemini"}`
 trong `~/.gemini/antigravity-cli/settings.json` + `GEMINI_API_KEY` trong môi trường dịch vụ, file 600, không vào repo).
 
+**Bẫy 16/12:** dưới systemd agy báo `not signed in` dù trong SSH vẫn chạy: máy chủ không có keyring, agy chỉ đọc
+file token `~/.gemini/antigravity-cli/antigravity-oauth-token-unified` khi có biến `SSH_CONNECTION`. Service đã đặt
+biến giả này; chạy tay ngoài SSH (cron, n8n) cũng phải đặt.
+
 ### Claude Code CLI (dự phòng)
 
 Lead đã cài bản chính thức tại `/home/ubuntu/.local/bin/claude` (2.1.348). Đặt `CLAUDE_BIN=/home/ubuntu/.local/bin/claude`
