@@ -101,7 +101,7 @@ def main(argv: list[str]) -> None:
         pg.evaluate("document.fonts.ready")
         pg.wait_for_timeout(1500)
         for i, name in enumerate(names):
-            pg.evaluate(f"(window.__timelines.main.pause().time({(i + 1) * SEG - 0.05}, false), 0)")
+            pg.evaluate(f"(window.__timelines.main.pause().time({(i + 1) * SEG - 0.35}, false), 0)")
             pg.wait_for_timeout(150)
             f = out / f"{name}.jpg"
             pg.screenshot(path=str(f), type="jpeg", quality=88)

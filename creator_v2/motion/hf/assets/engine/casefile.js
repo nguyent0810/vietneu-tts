@@ -858,11 +858,10 @@
   // counter (a) stack: từng chữ số rơi từ trên xuống, nảy rồi xếp thành hàng (số dài tách hai hàng ở dấu chấm nghìn)
   const svInl = (s) => (s.suffix || "").trim().length <= 2;   // hậu tố ngắn ("+", "%", "x") đi liền số; dài (" LẠNG VÀNG") thành dòng đơn vị riêng
   SV.counter.stack = (s, d) => { const f = svFmt(s), str = svPre(s) + f(s.to) + (svInl(s) ? (s.suffix || "").trim() : ""), cs = [...str], n = cs.length;
-    let rows = [cs], cut = -1; if (n > 6) { for (let i = 1; i < n - 1; i++) if (cs[i] === "." && (cut < 0 || Math.abs(i - n / 2) < Math.abs(cut - n / 2))) cut = i; if (cut > 0) rows = [cs.slice(0, cut + 1), cs.slice(cut + 1)]; }
-    const mw = Math.max(...rows.map((r) => r.length)), fz = Math.min(330, Math.floor(980 / (mw * 0.7))), rh = Math.round(fz * 1.22), top = Math.round(700 - rows.length * rh / 2);
+    const wOf = (ch) => (/[.,]/.test(ch) ? 0.34 : /\d/.test(ch) ? 0.7 : 0.62), fz = Math.min(330, Math.floor(980 / cs.reduce((a, ch) => a + wOf(ch), 0))), rh = Math.round(fz * 1.22), top = Math.round(700 - rh / 2), rows = [cs];   // một dòng, co cỡ theo số chữ số
     const sz = svInl(s) ? "" : (s.suffix || ""), span = Math.max(0.3, s.until - s.at); let k = 0;
     rows.forEach((r, ri) => { const row = sabs("", "", d, { left: "0", right: "0", top: px(top + ri * rh), height: px(rh), display: "flex", justifyContent: "center" });
-      r.forEach((ch) => { const sep = !/\d/.test(ch), w = /[.,]/.test(ch) ? fz * 0.34 : sep ? fz * 0.62 : fz * 0.7, tile = el("div", null, esc(ch), row);
+      r.forEach((ch) => { const sep = !/\d/.test(ch), w = fz * wOf(ch), tile = el("div", null, esc(ch), row);
         Object.assign(tile.style, { width: px(w), height: px(rh), lineHeight: px(rh), textAlign: "center", fontFamily: "'Playfair Display',serif", fontWeight: 900, fontSize: px(fz), color: sep ? "var(--red)" : "#fff", opacity: 0, textShadow: "0 18px 40px rgba(0,0,0,.7)" });
         const t = s.at + span * (k / Math.max(1, n - 1)) * 0.85; k++;
         tl.set(tile, { opacity: 1 }, t); tl.fromTo(tile, { y: -820 }, { y: 0, duration: 0.55, ease: "bounce.out", immediateRender: false }, t); }); });
@@ -1018,11 +1017,11 @@
     tl.fromTo(im, { scale: 1.1 }, { scale: 1.0, duration: s.t1 - s.t0, ease: "none", immediateRender: false }, s.t0); };
   const kiCol = (q) => (q.c ? ccol(q.c) : q.acc ? "var(--red)" : q.sm ? "#e6dccb" : "#fff");
   // kinetic (a) wordstack: các dòng xếp dần từ dưới lên ở nửa dưới khung; nửa trên để trống cho clip / nền; dòng cũ mờ đi khi dòng mới tới
-  SV.kinetic.wordstack = (s, d) => { kiBg(s, d); const it = s.items, sz = kiSizes(it, 940, 130), lh = (k) => Math.round(sz[k] * (it[k].sm ? 1.35 : 1.1)), total = sz.reduce((a, _, k) => a + lh(k), 0), bottom = 1400;
+  SV.kinetic.wordstack = (s, d) => { kiBg(s, d); const it = s.items, sz = kiSizes(it, 940, 130), lh = (k) => Math.round(sz[k] * (it[k].sm ? 1.35 : 1.1)), total = sz.reduce((a, _, k) => a + lh(k), 0), bottom = 1360;
     let y = Math.max(760, bottom - total);
     it.forEach((q, k) => { const e = sabs("", esc(q.text), d, { left: "70px", right: "70px", top: px(y), textAlign: "left", fontWeight: 900, fontSize: px(sz[k]), lineHeight: px(lh(k)), color: kiCol(q), whiteSpace: "nowrap", opacity: 0, textShadow: "0 6px 30px rgba(0,0,0,.7)" });
       const t = Math.max(s.t0 + 0.05, q.at - 0.05); tl.fromTo(e, { opacity: 0, y: 70 }, { opacity: 1, y: 0, duration: 0.32, ease: "power3.out", immediateRender: false }, t);
-      if (k + 1 < it.length) tl.to(e, { opacity: 0.45, duration: 0.3 }, Math.max(t + 0.35, it[k + 1].at - 0.05)); y += lh(k); });
+      if (k + 1 < it.length) tl.to(e, { opacity: 0.7, duration: 0.3 }, Math.max(t + 0.35, it[k + 1].at - 0.05)); y += lh(k); });
     const bar = sabs("", "", d, { left: "40px", top: px(Math.max(760, bottom - total) + 8), width: "10px", height: px(Math.min(total, bottom - 760) - 16), background: "var(--red)", borderRadius: "5px", transformOrigin: "50% 0%" });
     tl.fromTo(bar, { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0 + 0.05); };
   // kinetic (b) ticker: mỗi dòng là một thanh ngang trượt vào từ hai phía luân phiên, thanh nhấn tô đỏ
