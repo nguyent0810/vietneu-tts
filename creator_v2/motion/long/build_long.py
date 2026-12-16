@@ -273,6 +273,9 @@ TIMELINE_VARIANTS = ("circle", "wave", "vertical", "film", "zoom", "calendar")  
 MYTH_VARIANTS = ("split", "stamp", "tear", "shatter")                            # + "strike" (gạch hai gạch cũ, mặc định của Long legacy)
 COUNTER_VARIANTS = ("flap", "gauge", "receipt")                                 # + "classic" (số đếm giữa khung cũ, mặc định của Long legacy)
 DATE_VARIANTS = ("tearcal", "postmark", "typed")                                   # + "reel" (cuộn chữ số cũ, mặc định của Long legacy)
+QUESTION_VARIANTS = ("search", "dossier", "ghost")                               # + "plain" (chữ trắng + dấu ? cũ)
+SLAM_VARIANTS = ("ink", "news", "banner")                                        # + "punch" (cú đập cũ; s.fx ghi tay khác punch vẫn dùng SLAM[fx])
+SOURCE_VARIANTS = ("scan", "circle", "redact")                                   # + "card" (thẻ nguồn cũ)
 # Bảng biến thể theo loại cảnh: type -> (biến thể mới xoay vòng, kiểu cũ = mặc định của Long legacy, khoá spec ép cả video).
 # Thêm biến thể cho loại cảnh khác (ledger, counter, bars...) chỉ cần thêm một dòng ở đây + B.<type> đọc s.variant trong casewide.js.
 LEDGER_VARIANTS = ("receipt", "register", "notebook")   # + "book" (sổ cũ, mặc định của Long legacy)
@@ -284,6 +287,9 @@ SCENE_VARIANTS = {
     "bars": (BARS_VARIANTS, "columns", "bars_variant"),
     "counter": (COUNTER_VARIANTS, "classic", "counter_variant"),
     "date": (DATE_VARIANTS, "reel", "date_variant"),
+    "question": (QUESTION_VARIANTS, "plain", "question_variant"),
+    "slam": (SLAM_VARIANTS, "punch", "slam_variant"),
+    "source": (SOURCE_VARIANTS, "card", "source_variant"),
 }
 # Biến thể chỉ hợp một số cảnh: (type, variant) -> hàm kiểm cảnh; không hợp thì cảnh giữ kiểu cũ.
 VARIANT_GUARD = {
@@ -313,7 +319,7 @@ def apply_scene_variants(topic, spec, chapter_index, scenes):
             continue
         k = ks.get(stype, 0)
         ks[stype] = k + 1
-        if "variant" not in sc:
+        if "variant" not in sc and not (stype == "slam" and sc.get("fx") not in (None, "punch")):   # slam có fx ghi tay: giữ SLAM[fx]
             v = scene_variant(stype, topic, spec, chapter_index, k)
             if not VARIANT_GUARD.get((stype, v), lambda _sc: True)(sc):
                 v = SCENE_VARIANTS[stype][1]

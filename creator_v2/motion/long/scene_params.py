@@ -61,14 +61,14 @@ SCENE_KEYS: dict[str, set[str]] = {
     "print": {"img", "right", "maxW", "maxH", "pos", "caption", "circles", "rot", "side", "head", "cam", "fx", "transition_in"},
     "file": {"img", "pos", "cap", "name", "k", "desc", "rows", "items", "date", "style", "hint", "cam", "convicted", "conviction_source"},
     "kinetic": {"items", "align", "accent", "lay", "cam"},
-    "slam": {"text", "fx", "sub", "white", "cam", "typestyle", "autoStrike"},   # SLAM[fx] (beat.js) đọc typestyle; kinetic_style gắn (#277)
+    "slam": {"text", "fx", "sub", "white", "cam", "typestyle", "autoStrike", "variant"},   # SLAM[fx] (beat.js) đọc typestyle; kinetic_style gắn (#277)
     "brand": {"name", "sub"},
     "endcard": {"sub"},
-    "question": {"text", "showAt", "cam"},
+    "question": {"text", "showAt", "cam", "variant"},
     "counter": {"from", "to", "prefix", "suffix", "year", "countAt", "until", "calls", "sub", "label", "img"},
     "bars": {"title", "unit", "max", "items", "calls", "variant", "icon"},
     "myth": {"mythLab", "myth", "truthLab", "truth", "strikeAt", "truthAt", "variant"},
-    "source": {"source", "ref", "snippet", "hlAt", "seal", "sealAt", "cardfill"},
+    "source": {"source", "ref", "snippet", "hlAt", "seal", "sealAt", "cardfill", "variant"},
     "units": {"title", "total", "cols", "lit", "litAt", "unitLabel"},
     "timeline": {"title", "items"},
     "map": {"geo", "routes", "pins", "zoom", "zoomK", "route"},
