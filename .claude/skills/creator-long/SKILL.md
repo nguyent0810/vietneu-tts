@@ -76,6 +76,10 @@ Là điều để cân nhắc khi viết `director.md` và cảnh, không phải
 
 Cùng dữ liệu `items:[{year,text,at,color?}]`, `title?`; chỉ đổi cách vẽ. `variant`: `rail` (trục ngang, kiểu cũ), `circle` (mặt đồng hồ, kim + cung chạy tới từng mốc), `wave` (đường sóng, mốc ở đỉnh/đáy), `vertical` (trục dọc, máy trượt xuống), `film` (dải phim, mỗi mốc một khung), `calendar` (tờ lịch bóc từng tờ), `zoom` (năm cỡ lớn đổi số giữa các mốc). Cảnh ghi tay `variant` thắng; `spec.timeline_variant` áp cho cả video; không ghi thì Long cũ (`_legacy_topics.json`) giữ `rail`, Long mới chọn theo băm topic và xoay vòng giữa các cảnh timeline trong video (`build_long.apply_timeline_variants`). Với `circle` nên ≤ 8 mốc, `wave` ≤ 7.
 
+### Cảnh `ledger` và `bars`: biến thể `variant` (#876)
+
+Cùng dữ liệu, chỉ đổi cách vẽ; màu theo biến look (`--paper --red --gold --ink`). `ledger` (`rows:[{k,v,at}]`, `total`, `title`): `book` (sổ cũ), `receipt` (hoá đơn cuộn, dòng tổng đóng dấu viền), `register` (băng in + màn hình máy tính tiền cộng dồn, số tổng nhảy; nếu các dòng cộng không ra tổng thì màn hình chỉ hiện từng giá trị nhập), `notebook` (sổ tay kẻ dòng, dòng viết từ trái sang, tổng khoanh tròn bằng nét tay). `bars` (`items:[{k,v,lbl?,at,acc?}]`, `max`, `unit`): `columns` (cột dọc cũ), `race` (thanh ngang chạy đua, số ở mũi thanh), `pictograph` (cột đồng xu xếp chồng, `icon:"block"` cho khối; mỗi ô là một bước tròn, nhãn vẫn ghi số thật), `versus` (đúng 2 mục: hai cột to + vạch đứt + "gấp N lần"; không đủ 2 mục thì giữ cột cũ). Ghi tay `variant` thắng; `spec.ledger_variant` / `spec.bars_variant` áp cả video; Long cũ giữ `book`/`columns`, Long mới chọn theo băm topic và xoay vòng (`build_long.SCENE_VARIANTS`).
+
 ## 3. Mẫu brief cho agent "chuẩn bị Long đến hết cảnh"
 
 Dán nguyên, thay phần trong `<>`. Agent dừng ở `html` đã sạch, không render, không upload.

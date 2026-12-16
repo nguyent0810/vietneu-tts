@@ -849,6 +849,7 @@
   /* ---------- bars: biểu đồ cột mọc lên theo lời ----------
      sfx: mỗi item.at -> tông lên ngắn + thud nhẹ lúc chạm */
   B.bars = (s, d) => {
+    if (s.variant && s.variant !== "columns" && !(s.variant === "versus" && s.items.length !== 2)) { if (!BRV[s.variant]) throw new Error("bars variant lạ: " + s.variant); return BRV[s.variant](s, d); }
     bg(s, d, 0.8);
     const ch = el("div", "bch", null, d); if (s.title) el("div", "t", esc(s.title), ch); if (s.unit) el("div", "u", esc(s.unit), ch);
     el("div", "base", null, ch);
@@ -1252,9 +1253,163 @@
     common(s, d);
   };
 
+  /* ---------- ledger + bars: biến thể (s.variant), #876 đợt A ----------
+     ledger: "book" (mặc định, Long cũ) = B.ledger bên dưới, không đổi byte | receipt (hoá đơn cuộn, dòng tổng đóng dấu) | register (máy tính tiền, số tổng nhảy) | notebook (sổ tay viết tay, khoanh tròn tổng)
+     bars:   "columns" (mặc định, Long cũ) = B.bars bên trên | race (thanh ngang chạy đua) | pictograph (cột đồng xu/khối xếp chồng) | versus (hai cột đối đầu, đúng 2 mục)
+     Cùng dữ liệu với kiểu cũ (rows/total/title; items/max/unit/label). Mọi chuyển động trên tl; không random/Date; màu theo biến look (--paper --red --gold --ink --dim). */
+  const LGV = {}, BRV = {};
+  const numParse = (str) => { const m = String(str).match(/[-−–]?\s*\d[\d.,]*/); if (!m) return null;
+    let t = m[0].replace(/\s/g, ""); const neg = /^[-−–]/.test(t); t = t.replace(/^[-−–]/, ""); let x;
+    if (t.includes(",")) x = parseFloat(t.replace(/\./g, "").replace(",", ".")); else if (/^\d{1,3}(\.\d{3})+$/.test(t)) x = parseInt(t.replace(/\./g, ""), 10); else x = parseFloat(t);
+    if (isNaN(x)) return null; const dm = t.includes(",") ? t.split(",")[1].length : (/^\d{1,3}(\.\d{3})+$/.test(t) ? 0 : (t.split(".")[1] || "").length);
+    return { v: neg ? -x : x, dp: dm, pre: String(str).slice(0, m.index), post: String(str).slice(m.index + m[0].length) }; };
+  const numFmt = (x, dp) => { const [a, b] = Math.abs(x).toFixed(dp).split("."); return (x < 0 ? "−" : "") + a.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (b ? "," + b : ""); };
+  const ledgerRows = (s) => [...(s.rows || []), ...(s.total ? [{ ...s.total, tot: true }] : [])];
+  const ledgerEnter = (s, ctn, y0 = 60, rot = 0) => {   // vào / trôi / rời giống thẻ cũ (không khung chết); chỉ transform ở ctn
+    tl.fromTo(ctn, { opacity: 0, y: y0, rotation: rot }, { opacity: 1, y: 0, rotation: 0, duration: 0.4, ease: EZ.softLand, immediateRender: false }, s.t0);
+    tl.fromTo(ctn, { scale: 1 }, { scale: 1.03, duration: Math.max(0.5, s.t1 - s.t0 - 0.85), ease: "none", immediateRender: false }, s.t0 + 0.4);
+    tl.fromTo(ctn, { y: 0 }, { y: -60, duration: 0.43, ease: EZ.accelExit, immediateRender: false }, s.t1 - 0.45); };
+
+  // (a) hoá đơn / phiếu thu: dải giấy hẹp, dòng in dần, cuộn lên khi dài, dòng tổng đóng dấu viền đỏ
+  LGV.receipt = (s, d) => { bg(s, d, 0.82);
+    const rows = ledgerRows(s), n = rows.length, RW = 840, RH = 66, TH = 100, VH = 780, HEAD = s.title ? 140 : 56, X = (W - RW) / 2;
+    const mxl = Math.max(...rows.map((r) => String(r.k).length + String(r.v).length + 3)), fs = Math.max(28, Math.min(34, Math.floor((RW - 96) / (mxl * 0.6))));
+    const strip = abs("", "", d, { left: px(X), top: "100px", width: px(RW), height: px(VH), overflow: "hidden", background: "var(--paper)", color: "#1f1a15", boxShadow: "0 50px 120px rgba(0,0,0,.8)", opacity: 0 });
+    const roll = abs("", "", strip, { left: "0", top: "0", width: px(RW), height: px(HEAD + n * RH + TH + 80) });
+    if (s.title) abs("", esc(s.title), roll, { left: "40px", right: "40px", top: "30px", textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.title, 48, RW - 80, 0.62)) });
+    abs("", "", roll, { left: "40px", right: "40px", top: px(HEAD - 18), borderTop: "4px dashed rgba(31,26,21,.55)" });
+    abs("", "", strip, { left: "0", right: "0", bottom: "0", height: "22px", background: "linear-gradient(135deg, transparent 50%, #060505 50%) 0 0/24px 22px repeat-x, linear-gradient(225deg, transparent 50%, #060505 50%) 0 0/24px 22px repeat-x" });
+    let prev = 0, ring = null;
+    rows.forEach((r, k) => { const tot = !!r.tot, y = HEAD + k * RH + (tot ? 14 : 0), h = tot ? TH : RH, t = Math.max(0, r.at - 0.12);
+      const e = abs("", `<span style="overflow:hidden;text-overflow:ellipsis">${esc(r.k)}</span><span>${esc(r.v)}</span>`, roll, { left: "48px", right: "48px", top: px(y), height: px(h), display: "flex", justifyContent: "space-between", alignItems: "center", gap: "20px", whiteSpace: "nowrap", fontFamily: "'JetBrains Mono',monospace", fontWeight: tot ? 900 : 700, fontSize: px(tot ? fs + 10 : fs), borderTop: tot ? "4px dashed rgba(31,26,21,.55)" : "0", opacity: 0 });
+      const vv = e.children[1]; tl.fromTo(e, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out", immediateRender: false }, t);
+      if (!tot) { tl.set(vv, { opacity: 0 }, 0); tl.set(vv, { opacity: 1 }, r.at + 0.07); }
+      const off = Math.max(0, y + h + 50 - VH);
+      if (off > prev) { tl.fromTo(roll, { y: -prev }, { y: -off, duration: 0.3, ease: "power2.out", immediateRender: false }, Math.max(0, t - 0.05)); prev = off; }
+      if (tot) { const len = String(r.v).length * (fs + 10) * 0.6 + 70;
+        ring = abs("", "", roll, { right: "30px", top: px(y + 6), width: px(len + 20), height: px(h - 12), border: "7px double var(--red)", borderRadius: "12px", opacity: 0, transformOrigin: "50% 50%" });
+        tl.fromTo(ring, { opacity: 0, scale: 1.8, rotation: -9 }, { opacity: 0.92, scale: 1, rotation: -3, duration: 0.22, ease: "power4.in", immediateRender: false }, r.at);
+        tl.fromTo(ring, { scale: 1 }, { scale: 1.06, duration: 0.14, ease: "power2.out", immediateRender: false }, r.at + 0.24);
+        tl.fromTo(ring, { scale: 1.06 }, { scale: 1, duration: 0.35, ease: EZ.softLand, immediateRender: false }, r.at + 0.38); } });
+    ledgerEnter(s, strip); common(s, d); };
+
+  // (b) máy tính tiền: cuộn băng in từng dòng bên trái, màn hình LCD bên phải cộng dồn; dòng tổng làm số nhảy
+  LGV.register = (s, d) => { bg(s, d, 0.82);
+    const rows = ledgerRows(s), n = rows.length, TX = 130, TW = 760, VH = 720, TOP = 130, HEAD = s.title ? 120 : 40, RH = Math.min(76, Math.floor((VH - HEAD - 50) / n));
+    const mxl = Math.max(...rows.map((r) => String(r.k).length + String(r.v).length + 4)), fs = Math.max(26, Math.min(36, Math.floor((TW - 80) / (mxl * 0.6))));
+    const tape = abs("", "", d, { left: px(TX), top: px(TOP), width: px(TW), height: px(VH), background: "var(--paper)", color: "#1f1a15", boxShadow: "0 50px 120px rgba(0,0,0,.8)", overflow: "hidden", opacity: 0 });
+    if (s.title) abs("", esc(s.title), tape, { left: "36px", right: "36px", top: "26px", textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.title, 46, TW - 72, 0.62)) });
+    const num = rows.map((r) => numParse(r.v)), tp = s.total ? num[n - 1] : null, body = s.total ? num.slice(0, n - 1) : num;
+    let acc = 0, run = []; body.forEach((p) => { acc += p ? p.v : 0; run.push(acc); });
+    const dp = Math.max(0, ...num.filter(Boolean).map((p) => p.dp)), okAdd = !!tp && body.length > 0 && body.every(Boolean) && Math.abs(acc - tp.v) <= Math.max(0.5, Math.abs(tp.v) * 0.005);
+    const post = tp ? tp.post : "", pre = tp ? tp.pre : "";
+    const texts = rows.map((r, k) => (r.tot ? String(r.v) : okAdd ? pre + numFmt(run[k], dp) + post : String(r.v)));
+    const cal = abs("", "", d, { left: "960px", top: px(TOP + 20), width: "820px", height: "680px", borderRadius: "36px", background: "linear-gradient(180deg,#2c2723,#14110f)", border: "3px solid rgba(239,228,203,.28)", boxShadow: "0 50px 120px rgba(0,0,0,.8)", opacity: 0 });
+    const lcd = abs("", "", cal, { left: "36px", right: "36px", top: "36px", height: "200px", borderRadius: "14px", background: "#0b0e0c", boxShadow: "inset 0 0 0 3px rgba(239,228,203,.2)", overflow: "hidden" });
+    abs("mono", okAdd ? "CỘNG DỒN" : "NHẬP", lcd, { left: "22px", top: "14px", fontSize: "22px", letterSpacing: ".2em", color: "var(--dim)", fontWeight: 700 });
+    const spans = [["0", 1]].concat(texts.map((t, k) => [t, 0])).map(([t], j) => { const fl = Math.max(46, Math.min(110, Math.floor(700 / (Math.max(1, t.length) * 0.62))));
+      return abs("", esc(t), lcd, { right: "28px", bottom: "20px", fontFamily: "'JetBrains Mono',monospace", fontWeight: 900, fontSize: px(fl), lineHeight: "1", whiteSpace: "nowrap", color: j === n && s.total ? "var(--red)" : "var(--gold)", opacity: j === 0 ? 1 : 0, transformOrigin: "100% 60%" }); });
+    const keyEls = []; [["7", "8", "9", "÷"], ["4", "5", "6", "×"], ["1", "2", "3", "−"], ["0", ",", "=", "+"]].forEach((row, ri) => row.forEach((kt, ci) => {
+      const kk = abs("", kt, cal, { left: px(36 + ci * 190), top: px(266 + ri * 100), width: "166px", height: "80px", borderRadius: "16px", background: "linear-gradient(180deg,#3a342e,#25201c)", color: "#d8cfbf", fontFamily: "'JetBrains Mono',monospace", fontWeight: 700, fontSize: "40px", textAlign: "center", lineHeight: "80px" }); keyEls.push(kk); }));
+    const kPlus = keyEls[15], kEq = keyEls[14];
+    rows.forEach((r, k) => { const tot = !!r.tot, y = HEAD + k * RH + (tot ? 8 : 0), t = Math.max(0, r.at - 0.12);
+      const e = abs("", `<span style="color:var(--dim)">${tot ? "=" : "+"}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;padding:0 14px">${esc(r.k)}</span><span>${esc(r.v)}</span>`, tape, { left: "36px", right: "36px", top: px(y), height: px(RH), display: "flex", alignItems: "center", whiteSpace: "nowrap", fontFamily: "'JetBrains Mono',monospace", fontWeight: tot ? 900 : 700, fontSize: px(tot ? fs + 6 : fs), borderTop: tot ? "4px double #1f1a15" : "0", opacity: 0 });
+      tl.fromTo(e, { opacity: 0, clipPath: "inset(0% 0% 100% 0%)" }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 0.22, ease: "none", immediateRender: false }, t);
+      tl.set(spans[k], { opacity: 0 }, r.at + 0.07); tl.set(spans[k + 1], { opacity: 1 }, r.at + 0.07);
+      const key = tot ? kEq : kPlus; tl.fromTo(key, { background: "linear-gradient(180deg,#3a342e,#25201c)" }, { background: tot ? "var(--red)" : "var(--gold)", duration: 0.08, immediateRender: false }, r.at);
+      tl.to(key, { background: "linear-gradient(180deg,#3a342e,#25201c)", duration: 0.3, immediateRender: false }, r.at + 0.14);
+      if (tot) { tl.fromTo(spans[k + 1], { scale: 0.7 }, { scale: 1.12, duration: 0.2, ease: "power3.out", immediateRender: false }, r.at + 0.07);
+        tl.fromTo(spans[k + 1], { scale: 1.12 }, { scale: 1, duration: 0.5, ease: EZ.bounceHard, immediateRender: false }, r.at + 0.27); } });
+    ledgerEnter(s, tape, 50); ledgerEnter(s, cal, 70); common(s, d); };
+
+  // (c) sổ tay viết tay: giấy kẻ dòng + lề đỏ + lỗ gáy, dòng "viết" từ trái sang, tổng khoanh tròn bằng nét tay
+  LGV.notebook = (s, d) => { bg(s, d, 0.82);
+    const rows = ledgerRows(s), n = rows.length, PW = 1180, PH = 780, HEAD = s.title ? 130 : 50, RH = Math.min(84, Math.floor((PH - HEAD - 50) / (n + 0.3)));
+    const mk = Math.max(...rows.map((r) => String(r.k).length)), mv = Math.max(...rows.map((r) => String(r.v).length)), fs = Math.max(30, Math.min(48, Math.floor(RH * 0.62), Math.floor(820 / (mk * 0.5 + mv * 0.6 + 2))));
+    const pg = abs("", "", d, { left: px((W - PW) / 2), top: "100px", width: px(PW), height: px(PH), background: `var(--paper) repeating-linear-gradient(0deg, transparent 0 ${RH - 3}px, rgba(70,110,170,.38) ${RH - 3}px ${RH}px)`, backgroundPosition: `0 ${HEAD + 8}px`, backgroundRepeat: "no-repeat", boxShadow: "0 50px 120px rgba(0,0,0,.8)", borderRadius: "6px 14px 14px 6px", color: "var(--ink)", opacity: 0 });
+    pg.style.backgroundSize = `100% ${n * RH + 6}px`; pg.style.backgroundImage = `repeating-linear-gradient(0deg, transparent 0 ${RH - 3}px, rgba(70,110,170,.38) ${RH - 3}px ${RH}px)`; pg.style.backgroundColor = "var(--paper)";
+    abs("", "", pg, { left: "128px", top: "0", width: "3px", height: px(PH), background: "var(--red)", opacity: 0.6 });
+    for (let k = 0; k < 8; k++) abs("", "", pg, { left: "34px", top: px(46 + k * 96), width: "30px", height: "30px", borderRadius: "50%", background: "#14110f", boxShadow: "inset 0 3px 6px rgba(0,0,0,.6)" });
+    if (s.title) { const tt = abs("", esc(s.title), pg, { left: "170px", right: "60px", top: "28px", fontFamily: "var(--serif),serif", fontStyle: "italic", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.title, 54, PW - 240, 0.6)) });
+      tl.fromTo(tt, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.45, ease: "none", immediateRender: false }, s.t0 + 0.25); }
+    const svg = sv("svg", { viewBox: `0 0 ${PW} ${PH}`, width: PW, height: PH }, pg); Object.assign(svg.style, { position: "absolute", left: "0", top: "0", overflow: "visible" });
+    rows.forEach((r, k) => { const tot = !!r.tot, y = HEAD + k * RH, t = Math.max(0, r.at - 0.12), fsr = tot ? Math.min(fs + 8, 56) : fs;
+      const e = abs("", `<span style="font-family:var(--serif),serif;font-style:italic;font-weight:700;white-space:nowrap">${esc(r.k)}</span><i style="flex:1;border-bottom:3px dotted rgba(31,26,21,.4);margin:0 14px 10px"></i><span style="font-family:'JetBrains Mono',monospace;font-weight:900;white-space:nowrap">${esc(r.v)}</span>`, pg, { left: "164px", right: "70px", top: px(y), height: px(RH), display: "flex", alignItems: "baseline", paddingTop: px(Math.round(RH * 0.12)), fontSize: px(fsr), lineHeight: "1.1", transformOrigin: "0% 100%", opacity: 0 });
+      tl.set(e, { rotation: ((k * 37) % 5 - 2) * 0.3 }, 0);
+      tl.fromTo(e, { opacity: 0, clipPath: "inset(-10% 100% -10% 0%)" }, { opacity: 1, clipPath: "inset(-10% 0% -10% 0%)", duration: 0.4, ease: "none", immediateRender: false }, t);
+      if (tot) { const wv = String(r.v).length * fsr * 0.6, cx = PW - 70 - wv / 2, cy = y + RH - fsr * 0.45, rx = wv / 2 + 36, ry = fsr * 0.78, pts = [];
+        for (let i = 0; i <= 44; i++) { const th = -2.6 + i / 44 * (2 * Math.PI + 0.55), w = 1 + 0.045 * Math.sin(th * 3 + 1) + 0.03 * i / 44; pts.push(`${(cx + rx * w * Math.cos(th)).toFixed(1)} ${(cy + ry * w * Math.sin(th)).toFixed(1)}`); }
+        const ring = sv("path", { d: "M" + pts.join(" L"), fill: "none", stroke: "var(--red)", "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg); draw(ring, r.at + 0.1, 0.55, "power2.out");
+        const ul = sv("path", { d: `M${cx - rx} ${y + RH + 6} q${rx} 8 ${rx * 2} -2 M${cx - rx + 14} ${y + RH + 20} q${rx} 8 ${rx * 2 - 24} -2`, fill: "none", stroke: "var(--red)", "stroke-width": 5, "stroke-linecap": "round" }, svg); draw(ul, r.at + 0.62, 0.4, "power1.out"); } });
+    ledgerEnter(s, pg, 70, 1.5); common(s, d); };
+
+  const barsTail = (s, d, ch) => {   // vào / trôi / nhãn cảnh: giống bars cũ
+    tl.fromTo(ch, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.3, ease: EZ.softLand, immediateRender: false }, s.t0);
+    tl.fromTo(ch, { scale: 1 }, { scale: 1.025, duration: Math.max(0.5, s.t1 - s.t0 - 0.3), ease: "none", immediateRender: false }, s.t0 + 0.3);
+    if (s.label && typeof s.label === "object") { const txt = [s.label.k, s.label.v, s.label.s].filter(Boolean).join(" · ");
+      const cap = el("div", "mono", esc(txt), ch); Object.assign(cap.style, { position: "absolute", left: "0", top: "-4px", fontSize: px(fsz(txt, 22, 1600, 0.74)), letterSpacing: ".14em", color: "var(--dim)", whiteSpace: "nowrap", opacity: 0 });
+      tl.to(cap, { opacity: 1, duration: 0.3 }, s.label.at ?? s.t0 + 0.4); } else common(s, d); };
+  const barsHead = (s, d) => { const ch = el("div", "bch", null, d); if (s.title) el("div", "t", esc(s.title), ch); if (s.unit) el("div", "u", esc(s.unit), ch); return ch; };
+  const barVal = (ch, q, left, w, bottom, fs) => { const v = el("div", "bv2", esc(q.lbl ?? vn(q.v)), ch); Object.assign(v.style, { left: px(left), width: px(w), bottom: bottom == null ? "" : px(bottom), fontSize: px(fs) }); return v; };
+  const barGrad = (q) => (q.acc ? "linear-gradient(180deg, #ff6a52, var(--red))" : "linear-gradient(180deg, #f1e7d3, #b9ab93)");
+
+  // (a) thanh ngang chạy đua: mỗi mục một làn, thanh lao từ trái, số ở mũi thanh
+  BRV.race = (s, d) => { bg(s, d, 0.8); const ch = barsHead(s, d), items = s.items, n = items.length, mx = s.max || Math.max(...items.map((q) => q.v)),
+      RH = Math.min(104, Math.floor(590 / n)), BH = Math.floor(RH * 0.62), LW = 340, BX = 370, BW = 1000, y0 = Math.floor((620 - n * RH) / 2) + 14;
+    abs("", "", ch, { left: px(BX - 3), top: px(y0 - 8), width: "4px", height: px(n * RH + 8), background: "rgba(239,228,203,.5)" });
+    items.forEach((q, k) => { const y = y0 + k * RH, w = Math.max(6, BW * q.v / mx), t = q.at;
+      abs("", "", ch, { left: px(BX), top: px(y + RH / 2 - 1), width: px(BW + 80), height: "2px", background: "rgba(239,228,203,.1)" });
+      const kk = abs("", esc(q.k), ch, { left: "0", width: px(LW), top: px(y + (RH - BH) / 2), height: px(BH), display: "flex", alignItems: "center", justifyContent: "flex-end", textAlign: "right", fontFamily: "'JetBrains Mono',monospace", fontWeight: 700, color: "#d8cfbf", whiteSpace: "nowrap", opacity: 0, fontSize: px(Math.min(30, fsz(q.k, 30, LW, 0.62))) });
+      tl.to(kk, { opacity: 1, duration: 0.2 }, s.t0 + 0.1 + k * 0.05);
+      const b = abs("", "", ch, { left: px(BX), top: px(y + (RH - BH) / 2), width: px(w), height: px(BH), background: q.acc ? "var(--red)" : barGrad(q).replace("180deg", "90deg"), borderRadius: "0 8px 8px 0", transformOrigin: "0% 50%", transform: "scaleX(0)" });
+      tl.to(b, { scaleX: 1, duration: 0.7, ease: "power3.out" }, t);
+      const v = barVal(ch, q, BX + w + 18, 330, null, 44); v.style.textAlign = "left"; v.style.top = px(y + (RH - 56) / 2); v.style.lineHeight = "56px";
+      tl.fromTo(v, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, t + 0.5);
+      if (q.acc) { tl.fromTo(v, { scale: 1 }, { scale: 1.14, duration: 0.14, ease: "power2.out", immediateRender: false }, t + 0.7); v.style.transformOrigin = "0% 50%";
+        tl.fromTo(v, { scale: 1.14 }, { scale: 1, duration: 0.4, ease: EZ.softLand, immediateRender: false }, t + 0.84); } });
+    barsTail(s, d, ch); };
+
+  // (b) cột tượng hình: cột xếp chồng đồng xu (hoặc khối, s.icon:"block"); cùng số: mỗi đồng = một bước tròn, nhãn vẫn ghi số thật
+  BRV.pictograph = (s, d) => { bg(s, d, 0.8); const ch = barsHead(s, d); el("div", "base", null, ch);
+    const items = s.items, n = items.length, mx = s.max || Math.max(...items.map((q) => q.v)), slot = 1620 / n, bw = Math.min(150, slot * 0.6), MAXU = 12, HU = 36, block = s.icon === "block";
+    const raw = mx / MAXU, pw = Math.pow(10, Math.floor(Math.log10(raw))), step = items.every((q) => Number.isInteger(q.v)) && mx <= MAXU ? 1 : [1, 2, 5, 10].map((m) => m * pw).find((x) => x >= raw);
+    const lg = abs("", "", ch, { right: "0", top: "-4px" }); const ico = abs("", "", lg, { left: "0", top: "6px", width: "30px", height: block ? "24px" : "16px", background: "linear-gradient(180deg,#f6e3a4,var(--gold))", borderRadius: block ? "3px" : "50%" });
+    abs("mono", "= " + numFmt(step, step < 1 ? 1 : 0) + (s.unit ? " " + esc(s.unit) : ""), lg, { left: "42px", top: "0", fontSize: "26px", whiteSpace: "nowrap", color: "#d8cfbf", fontWeight: 700 }); lg.style.width = "260px"; lg.style.height = "36px"; lg.style.left = ""; lg.style.right = "0"; if (s.unit) ch.querySelector(".u").style.display = "none";
+    items.forEach((q, k) => { const x = slot * k + slot / 2, c = Math.max(1, Math.round(q.v / step)), kk = el("div", "bk", esc(q.k), ch); Object.assign(kk.style, { left: px(x - 150), width: "300px" });
+      tl.to(kk, { opacity: 1, duration: 0.2 }, s.t0 + 0.1 + k * 0.05);
+      for (let j = 0; j < c; j++) { const cn = abs("", "", ch, { left: px(x - bw / 2), bottom: px(63 + j * HU), width: px(bw), height: px(HU - 3), opacity: 0,
+          background: q.acc ? "linear-gradient(180deg,#ff8a70,var(--red))" : block ? "linear-gradient(180deg,#f1e7d3,#b9ab93)" : "linear-gradient(180deg,#f6e3a4,var(--gold))",
+          borderRadius: block ? "4px" : `${bw / 2}px / ${(HU - 3) / 2}px`, boxShadow: "inset 0 -5px 0 rgba(0,0,0,.28), inset 0 3px 0 rgba(255,255,255,.35)" });
+        tl.fromTo(cn, { opacity: 0, y: -430 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.in", immediateRender: false }, q.at + j * 0.045); }
+      const tv = q.at + (c - 1) * 0.045 + 0.3, v = barVal(ch, q, x - 150, 300, 63 + c * HU + 8, 44);
+      tl.fromTo(v, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, tv);
+      if (q.acc) { tl.fromTo(v, { scale: 1 }, { scale: 1.14, duration: 0.14, ease: "power2.out", immediateRender: false }, tv + 0.15);
+        tl.fromTo(v, { scale: 1.14 }, { scale: 1, duration: 0.4, ease: EZ.softLand, immediateRender: false }, tv + 0.29); } });
+    barsTail(s, d, ch); };
+
+  // (c) hai cột đối đầu (đúng 2 mục): cột to hai bên, vạch đứt ở đỉnh cột cao, nhãn "gấp N lần" nổi lên cuối
+  BRV.versus = (s, d) => { bg(s, d, 0.8); const ch = barsHead(s, d); el("div", "base", null, ch);
+    const it = s.items.slice(0, 2), mx = s.max || Math.max(it[0].v, it[1].v), CW = 330, HM = 440, cx = [490, 1130], hh = it.map((q) => Math.max(4, HM * q.v / mx));
+    it.forEach((q, k) => { const x = cx[k], kk = el("div", "bk", esc(q.k), ch); Object.assign(kk.style, { left: px(x - 220), width: "440px", fontSize: px(Math.min(38, fsz(q.k, 38, 430, 0.62))), color: "#fff" });
+      tl.to(kk, { opacity: 1, duration: 0.2 }, s.t0 + 0.1 + k * 0.05);
+      const b = el("div", "bb" + (q.acc ? " acc" : ""), null, ch); Object.assign(b.style, { left: px(x - CW / 2), width: px(CW), height: px(hh[k]) }); tl.to(b, { scaleY: 1, duration: 0.6, ease: "power3.out" }, q.at);
+      const v = barVal(ch, q, x - 200, 400, 63 + hh[k] + 10, 64); tl.fromTo(v, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, q.at + 0.4);
+      if (q.acc) { tl.fromTo(v, { scale: 1 }, { scale: 1.12, duration: 0.14, ease: "power2.out", immediateRender: false }, q.at + 0.55); tl.fromTo(v, { scale: 1.12 }, { scale: 1, duration: 0.4, ease: EZ.softLand, immediateRender: false }, q.at + 0.69); } });
+    abs("mono", "VS", ch, { left: px((cx[0] + cx[1]) / 2 - 60), width: "120px", bottom: "78px", textAlign: "center", fontSize: "40px", fontWeight: 900, letterSpacing: ".12em", color: "var(--dim)" });
+    const hi = hh[0] >= hh[1] ? 0 : 1, lo = 1 - hi, lowV = Math.min(it[0].v, it[1].v), ratio = lowV > 0 ? Math.max(it[0].v, it[1].v) / lowV : 0;
+    if (ratio >= 1.3) { const ta = Math.max(it[0].at, it[1].at) + 0.75, gl = cx[0] + CW / 2, gr = cx[1] - CW / 2, gc = (gl + gr) / 2;
+      const dash = (bottom) => abs("", "", ch, { left: px(gl + 6), width: px(gr - gl - 12), bottom: px(bottom), height: "0px", borderTop: "4px dashed var(--gold)", opacity: 0 });
+      const l1 = dash(63 + hh[hi]), l2 = dash(63 + hh[lo]);
+      const br = abs("", "", ch, { left: px(gc - 2), width: "4px", bottom: px(63 + hh[lo]), height: px(Math.max(0, hh[hi] - hh[lo])), background: "var(--gold)", opacity: 0, transformOrigin: "50% 100%" });
+      const txt = "gấp " + numFmt(ratio, ratio < 10 ? 1 : 0).replace(",0", "") + " lần", rt = abs("", esc(txt), ch, { left: px(gc - 200), width: "400px", bottom: px(63 + hh[hi] + 14), textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: "52px", color: "var(--gold)", whiteSpace: "nowrap", opacity: 0 });
+      tl.to([l1, l2], { opacity: 1, duration: 0.25 }, ta); tl.fromTo(br, { opacity: 0, scaleY: 0 }, { opacity: 1, scaleY: 1, duration: 0.35, ease: "power2.out", immediateRender: false }, ta);
+      tl.fromTo(rt, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)", immediateRender: false }, ta + 0.2); }
+    barsTail(s, d, ch); };
+
   /* ---------- ledger: sổ sách tiền ----------
      sfx: mỗi row.at -> key x3; total.at -> thud */
   B.ledger = (s, d) => {
+    if (s.variant && s.variant !== "book") { if (!LGV[s.variant]) throw new Error("ledger variant lạ: " + s.variant); return LGV[s.variant](s, d); }
     bg(s, d, 0.8);
     const lg = el("div", "ledger", null, d); if (s.title) el("div", "lt", esc(s.title), lg);
     const rows = [...(s.rows || []), ...(s.total ? [{ ...s.total, tot: true }] : [])];

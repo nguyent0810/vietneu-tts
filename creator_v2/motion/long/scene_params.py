@@ -66,7 +66,7 @@ SCENE_KEYS: dict[str, set[str]] = {
     "endcard": {"sub"},
     "question": {"text", "showAt", "cam"},
     "counter": {"from", "to", "prefix", "suffix", "year", "countAt", "until", "calls", "sub", "label", "img"},
-    "bars": {"title", "unit", "max", "items", "calls"},
+    "bars": {"title", "unit", "max", "items", "calls", "variant", "icon"},
     "myth": {"mythLab", "myth", "truthLab", "truth", "strikeAt", "truthAt", "variant"},
     "source": {"source", "ref", "snippet", "hlAt", "seal", "sealAt", "cardfill"},
     "units": {"title", "total", "cols", "lit", "litAt", "unitLabel"},
@@ -74,7 +74,7 @@ SCENE_KEYS: dict[str, set[str]] = {
     "map": {"geo", "routes", "pins", "zoom", "zoomK", "route"},
     "quote": {"text", "at", "typeDur", "by", "dy", "lbl", "radio", "voiceAt", "voiceEnd", "qline", "fx", "quoteKinetic"},  # fx/quoteKinetic: kinetic_style (#277 p2) tự gắn
     "org": {"nodes", "y0"},
-    "ledger": {"title", "rows", "total", "cardfill"},   # cardfill: cinematic v3 P6 (false = tắt)
+    "ledger": {"title", "rows", "total", "cardfill", "variant"},   # cardfill: cinematic v3 P6 (false = tắt)
     "split": {"title", "a", "b", "sign", "signAt", "cam", "fx", "transition_in"},
     "date": {"day", "dayAt", "date", "groupAt", "sub"},
     "cards": {"cards", "flips", "reads", "readAt", "sum", "sumAt", "zero", "zeroAt"},
