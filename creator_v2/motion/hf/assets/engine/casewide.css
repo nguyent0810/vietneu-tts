@@ -824,3 +824,31 @@ html, body { width:1920px; height:1080px; overflow:hidden; background:#060505; }
 .cjstrip { filter:drop-shadow(4px 6px 5px rgba(40,28,10,.4)); }
 .cjnum { position:absolute; font-family:var(--serif),serif; font-weight:900; line-height:1; color:var(--ink); text-align:center; }
 .cjlbl { position:absolute; white-space:nowrap; font-family:'JetBrains Mono'; font-weight:700; letter-spacing:.2em; background:var(--ink); color:#f6f0df; padding:6px 16px; }
+
+/* compare / stat / list / doc (chuyển từ longform.js, #876): màu theo biến look */
+.cmpt { position:absolute; left:160px; right:160px; top:118px; text-align:center; font-family:var(--serif),serif; font-weight:900; color:#f4efe6; opacity:0;
+        text-shadow:0 4px 30px rgba(0,0,0,.6); }
+.cmpc { position:absolute; top:230px; width:700px; min-height:430px; padding:50px 56px; border-radius:22px; background:var(--paper); color:var(--ink); opacity:0;
+        box-shadow:0 50px 120px rgba(0,0,0,.8); border-top:10px solid var(--red); }
+.cmpc.right { border-top-color:var(--gold); }
+.cmpc.left { left:150px; } .cmpc.right { right:150px; }
+.cmpc .eb { font-size:24px; letter-spacing:.2em; color:var(--red); }
+.cmpc .hd { font-family:var(--serif),serif; font-weight:900; line-height:1.1; margin-top:16px; }
+.cmpc .bd { line-height:1.35; margin-top:22px; color:var(--dim); font-weight:600; }
+.cmpc .badge { position:absolute; top:-30px; right:34px; padding:12px 26px; border-radius:999px; background:var(--red); color:#fff; font-family:'JetBrains Mono'; font-weight:700; font-size:26px; letter-spacing:.12em; transform:scale(0); }
+.cmpc.right .badge { background:var(--gold); color:#1b1714; }
+.stt { position:absolute; left:700px; top:130px; width:520px; height:520px; opacity:0; }
+.stt svg { position:absolute; left:0; top:0; overflow:visible; }
+.stt .trk { fill:none; stroke:rgba(255,255,255,.12); stroke-width:18; }
+.stt .arc { fill:none; stroke:var(--red); stroke-width:18; stroke-linecap:round; }
+.stt .num { position:absolute; left:60px; width:400px; top:0; height:520px; display:flex; align-items:center; justify-content:center; font-family:var(--serif),serif; font-weight:900; color:#f4efe6; white-space:nowrap; }
+.stt ~ .lab { position:absolute; left:160px; right:160px; top:690px; text-align:center; font-family:var(--serif),serif; font-weight:900; color:#f4efe6; opacity:0; text-shadow:0 4px 30px rgba(0,0,0,.7); }
+.stt ~ .sub { position:absolute; left:160px; right:160px; top:780px; text-align:center; font-size:28px; letter-spacing:.2em; color:var(--gold); opacity:0; }
+.lstt { position:absolute; left:160px; right:160px; top:120px; text-align:center; font-family:var(--serif),serif; font-weight:900; color:#f4efe6; opacity:0; text-shadow:0 4px 30px rgba(0,0,0,.6); }
+.lsti { position:absolute; left:300px; right:300px; display:flex; align-items:center; gap:36px; padding:0 40px; border-radius:20px; background:var(--paper); color:var(--ink); opacity:0;
+        box-shadow:0 20px 60px rgba(0,0,0,.6); border-left:12px solid var(--red); }
+.lsti .no { flex:none; width:76px; height:76px; border-radius:50%; background:var(--red); color:#fff; display:flex; align-items:center; justify-content:center; font-family:var(--serif),serif; font-weight:900; font-size:44px; }
+.lsti .tx { font-family:var(--sans),sans-serif; font-weight:800; line-height:1.15; }
+.docp { position:absolute; left:0; top:0; transform-origin:0 0; }
+.docp img { position:absolute; }
+.dochl { position:absolute; background:rgba(255,214,64,.38); mix-blend-mode:multiply; border-radius:4px; transform-origin:0 50%; opacity:0; box-shadow:0 0 0 3px rgba(255,190,40,.55); }

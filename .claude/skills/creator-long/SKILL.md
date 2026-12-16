@@ -123,3 +123,15 @@ Ghi chú ngắn, vì Short cắt từ Long đi qua spec Short trong khi Long đi
 - `description` và `sources` của spec Short là chữ công khai: không để đường dẫn repo (`data/long/...`, `output/...`) và không chữ `factcheck` (tên file nội bộ). `enqueue` chép `sources` nguyên văn nên một dòng nội bộ sẽ lên kênh. Quét tay trước khi xếp hàng, giống bước quét mô tả Long ở mục 4.
 - Mô tả Short CK phải có dòng "Nội dung giáo dục, không phải tư vấn đầu tư." (nhãn miễn trừ của kênh; `motion/stier/enqueue_ck.py` có hằng `DISCLAIMER`). Thiếu thì thêm vào `description` của spec trước khi `enqueue`.
 
+### Viết cảnh bằng `scene_kit` thay vì chép khung gen_scenes (#876)
+
+`motion/long/scene_kit.py` gom các hàm dựng cảnh mà mọi `gen_scenes.py` từng chép (photo, broll, kinetic, ledger, counter, date, myth, timeline, quote, source, chapter...) và thêm hàm cho loại cảnh casewide mà khung chép chưa có: pano, escape, glass, zoom, calendar, candles/race/waterfall (theme chart), 6 style #258 (`woodcut`, `papercut`, `oneline`, `film16`, `blueprint`, `pencil`), `transition_in`, và 4 cảnh chuyển từ BUD/FS: `compare`, `doc`, `stat`, `list_`. Mỗi hàm trả một dict cảnh đúng khoá engine, mốc `at` do người viết truyền vào; gen_scenes cũ giữ nguyên.
+
+```python
+import sys; sys.path.insert(0, "motion/long")
+from scene_kit import photo, broll, ledger, glass, compare, stat, check
+scenes = [photo("File:A.jpg", cam="push_in"), compare({"title": "Gửi"}, {"title": "Mua"}, title="HAI CÁCH"), stat(72, "NGƯỜI BỊ LỪA", suffix="%", ring=0.72)]
+assert not check(scenes)   # soát khoá bằng scene_params, không cần render
+```
+
+Xem hình từng loại: `python motion/long/scene_kit_demo.py <thư mục ra>` (lưới `all.jpg`, ảnh tổng hợp, không đụng data/output). Đây là danh mục để chọn khi hợp nội dung, không phải luật.

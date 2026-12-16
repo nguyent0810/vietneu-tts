@@ -2594,6 +2594,93 @@
     common(s, d);
   };
 
+  /* ---------- 4 cảnh chuyển từ kho BUD/FS (longform.js) sang casewide (#876 đợt B): compare | stat | list | doc ----------
+     Viết lại cho 1920x1080, màu theo biến look (--red --gold --paper --ink --dim), tất định (một tween giá trị + onUpdate, không random).
+     CHỈ chạy khi cảnh ghi đúng type; Long cũ không có các type này nên không đổi khung.
+     compare {title?, left:{eyebrow?,title,body?,badge?,at?}, right:{...}, bg|vid?}: hai thẻ đối chiếu trượt vào xoay 3D, huy hiệu nảy. sfx: left.at / right.at -> thud
+     stat    {value, suffix?, prefix?, dec?, ring?(0..1, mặc định 1), of?, label, sub?, at?, until?, labelAt?, bg|vid?}: số lớn đếm lên trong vòng tiến độ, chạm đích tại until
+     list    {title?, items:[{text, at}], how?: "cascade"|"stack"|"spotlight", bg|vid?}: danh sách đánh số, mục nào đọc tới thì sáng; tối đa 6 mục
+     doc     {img, moves:[{x,y,z?,at,d?}], marks?:[{x,y,w,h,at}], tone?, veil?}: trang tư liệu phủ kín khung, máy lia tới dòng đang kể (x,y,w,h theo tỉ lệ ảnh 0..1) */
+  const nvn = (n, dp = 0) => { const [a, b] = Number(n).toFixed(dp).split("."); return a.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (b ? "," + b : ""); };
+  B.compare = (s, d) => {
+    bg(s, d, 0.78);
+    if (s.title) { const t = el("div", "cmpt", esc(s.title), d); t.style.fontSize = px(fsz(s.title, 64, 1500, 0.6));
+      tl.fromTo(t, { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", immediateRender: false }, s.t0 + 0.1); }
+    const mk = (side, o) => { const c = el("div", "cmpc " + side, null, d);
+      if (o.eyebrow) el("div", "eb mono", esc(o.eyebrow), c);
+      const hd = el("div", "hd", esc(o.title || ""), c); hd.style.fontSize = px((o.title || "").length > 40 ? 44 : (o.title || "").length > 22 ? 54 : 64);
+      if (o.body) { const bd = el("div", "bd", esc(o.body), c); bd.style.fontSize = px(o.body.length > 110 ? 28 : o.body.length > 60 ? 32 : 36); }
+      if (o.badge) el("div", "badge", esc(o.badge), c);
+      return c; };
+    const L = s.left || {}, Rt = s.right || {}, cL = mk("left", L), cR = mk("right", Rt);
+    const tL = L.at ?? s.t0 + 0.3, tR = Rt.at ?? Math.max(tL + 0.6, s.t0 + 1.3);
+    tl.fromTo(cL, { x: -260, rotationY: 34, opacity: 0, transformPerspective: 1600 }, { x: 0, rotationY: 12, opacity: 1, duration: 0.8, ease: "power3.out", immediateRender: false }, tL);
+    tl.fromTo(cR, { x: 260, rotationY: -34, opacity: 0, transformPerspective: 1600 }, { x: 0, rotationY: -12, opacity: 1, duration: 0.8, ease: "power3.out", immediateRender: false }, tR);
+    [[cL, tL], [cR, tR]].forEach(([c, t]) => { const b = c.querySelector(".badge");
+      if (b) tl.fromTo(b, { scale: 0 }, { scale: 1, duration: 0.45, ease: "back.out(3)", immediateRender: false }, t + 0.7); });
+    const hold = Math.max(1, s.t1 - tR - 1.3);
+    tl.fromTo(cL, { y: 0 }, { y: -8, duration: hold, ease: "sine.inOut", immediateRender: false }, tR + 0.9);
+    tl.fromTo(cR, { y: 0 }, { y: 8, duration: hold, ease: "sine.inOut", immediateRender: false }, tR + 0.9);
+    common(s, d);
+  };
+  B.stat = (s, d) => {
+    bg(s, d, 0.8);
+    const R = 230, CIRC = 2 * Math.PI * R, dp = s.dec ?? (String(s.value).split(".")[1] || "").length, frac = Math.max(0, Math.min(1, s.ring ?? (s.of ? s.value / s.of : 1)));
+    const wrap = el("div", "stt", null, d), svg = sv("svg", { viewBox: "-260 -260 520 520", width: 520, height: 520 }, wrap);
+    sv("circle", { r: R, class: "trk" }, svg);
+    const arc = sv("circle", { r: R, class: "arc", transform: "rotate(-90)" }, svg); arc.style.strokeDasharray = CIRC; arc.style.strokeDashoffset = CIRC;
+    const pre = s.prefix ? esc(s.prefix) : "", suf = s.suffix ? esc(s.suffix) : "", full = pre + nvn(s.value, dp) + suf;
+    const num = el("div", "num", pre + nvn(0, dp) + suf, wrap); num.style.fontSize = px(fsz(full, 190, 400, 0.62));
+    const a = s.at ?? s.t0 + 0.2, land = Math.max(a + 0.6, s.until ?? a + 1.6), cnt = land - a, o = { v: 0 };
+    tl.fromTo(wrap, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out", immediateRender: false }, a - 0.1);
+    tl.fromTo(arc, { strokeDashoffset: CIRC }, { strokeDashoffset: CIRC * (1 - frac), duration: cnt, ease: "power2.out", immediateRender: false }, a);
+    tl.fromTo(num, { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(2)", immediateRender: false }, a);
+    tl.to(o, { v: s.value, duration: cnt, ease: "power2.out", onUpdate: () => { num.textContent = pre + nvn(o.v, dp) + suf; } }, a);
+    const lb = el("div", "lab", esc(s.label || ""), d); lb.style.fontSize = px(fsz(s.label || " ", 56, 1500, 0.7));
+    tl.fromTo(lb, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", immediateRender: false }, s.labelAt ?? land - 0.1);
+    if (s.sub) { const sb = el("div", "sub mono", esc(s.sub.text ?? s.sub), d); tl.fromTo(sb, { opacity: 0 }, { opacity: 1, duration: 0.4, immediateRender: false }, s.sub.at ?? land + 0.6); }
+    tl.fromTo(wrap, { y: 0 }, { y: -10, duration: Math.max(0.5, s.t1 - land - 0.6), ease: "sine.inOut", immediateRender: false }, land + 0.4);
+    common(s, d);
+  };
+  B.list = (s, d) => {
+    bg(s, d, 0.8);
+    const items = s.items || [], n = items.length, how = s.how || "cascade";
+    if (n < 1 || n > 6) throw new Error("list: cần 1-6 mục, có " + n);
+    if (s.title) { const t = el("div", "lstt", esc(s.title), d); t.style.fontSize = px(fsz(s.title, 64, 1400, 0.62));
+      tl.fromTo(t, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out", immediateRender: false }, s.t0 + 0.1); }
+    const top0 = s.title ? 230 : 160, area = 840 - top0, gap = 20, h = Math.min(130, Math.floor((area - gap * (n - 1)) / n)), off = top0 + Math.max(0, (area - (n * (h + gap) - gap)) / 2);
+    const rows = items.map((it, k) => { const r = el("div", "lsti", null, d); r.style.top = px(off + k * (h + gap)); r.style.height = px(h);
+      el("div", "no", String(k + 1), r); const tx = el("div", "tx", esc(it.text || ""), r); tx.style.fontSize = px(Math.min(56, fsz(it.text || " ", 56, 1050, 0.58)));
+      return r; });
+    const dim = how === "spotlight" ? 0.32 : 0.45;
+    if (how === "spotlight") tl.fromTo(rows, { opacity: 0, y: 20 }, { opacity: dim, y: 0, duration: 0.24, stagger: 0.02, ease: "power2.out", immediateRender: false }, s.t0 + 0.05);
+    rows.forEach((r, k) => { const t = items[k].at ?? s.t0 + 0.4 + k * 0.8;
+      if (k) tl.to(rows.slice(0, k), { opacity: dim, scale: 1, duration: 0.4, overwrite: false }, t);
+      if (how === "cascade") tl.fromTo(r, { x: -120, rotationY: -22, opacity: 0, transformPerspective: 1400 }, { x: 0, rotationY: 0, opacity: 1, duration: 0.7, ease: "power4.out", immediateRender: false }, t);
+      else if (how === "stack") tl.fromTo(r, { y: 220, opacity: 0, scale: 0.9 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.8)", immediateRender: false }, t);
+      else tl.to(r, { opacity: 1, scale: 1.04, duration: 0.45, ease: "power2.out" }, t);
+      if (how !== "spotlight") tl.fromTo(r.querySelector(".no"), { scale: 0 }, { scale: 1, duration: 0.45, ease: "back.out(2.6)", immediateRender: false }, t + 0.12); });
+    common(s, d);
+  };
+  B.doc = (s, d) => {
+    const m = IM(s.img), k = Math.max(W / m.w, H / m.h), iw = m.w * k, ih = m.h * k;
+    const area = el("div", "abs", null, d); Object.assign(area.style, { left: 0, top: 0, width: px(W), height: px(H), overflow: "hidden" });
+    const hold = el("div", "docp", null, area); Object.assign(hold.style, { width: px(iw), height: px(ih) });
+    const im = el("img", toneCls(s.tone || "sepia"), null, hold); im.src = m.src; Object.assign(im.style, { left: 0, top: 0, width: px(iw), height: px(ih) });
+    (s.marks || []).forEach((q) => { const hl = el("div", "dochl", null, hold); Object.assign(hl.style, { left: px(q.x * iw), top: px(q.y * ih), width: px(q.w * iw), height: px(q.h * ih) });
+      tl.fromTo(hl, { opacity: 0, scaleX: 0 }, { opacity: 1, scaleX: 1, duration: 0.5, ease: "power2.out", immediateRender: false }, q.at ?? s.t0 + 0.5); });
+    const veil = el("div", "veil", null, area); veil.style.background = `linear-gradient(0deg, rgba(5,4,4,${s.veil ?? 0.5}) 0%, rgba(5,4,4,0) 38%)`;
+    const st = (mv) => { const z = mv.z ?? 1, sw = iw * z, sh = ih * z, cl = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      return { scale: z, x: sw <= W ? (W - sw) / 2 : cl(W / 2 - mv.x * sw, W - sw, 0), y: sh <= H ? (H - sh) / 2 : cl(H / 2 - mv.y * sh, H - sh, 0) }; };
+    const mvs = (s.moves && s.moves.length ? s.moves : [{ x: 0.5, y: 0.2, z: 1, at: s.t0 }]);
+    const first = st(mvs[0]); tl.set(hold, { ...first, transformOrigin: "0 0" }, 0);
+    for (let j = 1; j < mvs.length; j++) { const p = st(mvs[j - 1]), q = st(mvs[j]), dur = mvs[j].d ?? 0.9;
+      tl.fromTo(hold, p, { ...q, duration: dur, ease: "power2.inOut", immediateRender: false }, Math.max(s.t0, mvs[j].at - dur)); }
+    const last = st(mvs[mvs.length - 1]);   // không khung chết: sau điểm dừng cuối máy vẫn nhích 3%
+    tl.fromTo(hold, last, { scale: last.scale * 1.03, x: last.x - W * 0.01, duration: Math.max(0.5, s.t1 - mvs[mvs.length - 1].at), ease: "none", immediateRender: false }, mvs[mvs.length - 1].at);
+    common(s, d);
+  };
+
   // ---------- dựng cảnh ----------
   C.scenes.forEach((s, i) => {
     const d = el("div", "scene", null, stage); show(d, s.t0, s.t1 + fxDiveOver(s), s.type === "question" ? 0.12 : s.fade ?? 0.3);
