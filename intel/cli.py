@@ -17,11 +17,16 @@ from . import __version__, config, quota, selftest, store
 def _status(db: Path) -> dict:
     info: dict = {"version": __version__, "db": str(db), "db_exists": db.is_file(),
                   "schema_latest": store.migrations()[-1][0]}
+    from . import budget
     try:
-        info["channels"] = config.channel_ids()
+        configs = config.load_all()          # parse trọn khối intel trước: YAML hỏng thì báo lỗi, không in danh sách kênh
+        info["channels"] = sorted(configs)
+        info["free_tier"] = budget.estimate(configs)                 # #856: ước lượng free tier theo cấu hình kênh
     except ValueError as exc:
         info["channels_error"] = str(exc)
     if not db.is_file():
+        if "free_tier" in info:
+            info["free_tier_warnings"] = budget.warnings(info["free_tier"])
         return info
     conn = store.connect_readonly(db)
     try:
@@ -32,8 +37,11 @@ def _status(db: Path) -> dict:
             info["rows"] = {table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in tables}
             ledger = quota.QuotaLedger(conn, daily_cap=quota.daily_cap_from_env())
             info["quota"] = {"api": ledger.api, "used_today_pt": ledger.used(), "daily_cap": ledger.daily_cap}
+            info["free_tier_used"] = budget.usage(conn, datetime.now(timezone.utc), ledger.daily_cap)
             info["circuit_open"] = [row[0] for row in conn.execute(
                 "SELECT host FROM http_host WHERE open_until > strftime('%s', 'now') ORDER BY host")]
+        if "free_tier" in info:
+            info["free_tier_warnings"] = budget.warnings(info["free_tier"], info.get("free_tier_used"))
     finally:
         conn.close()
     return info
@@ -408,7 +416,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(info, ensure_ascii=False, indent=2, sort_keys=True))
     else:
         print(f"intel {info['version']} · DB {info['db']}")
-        print(f"kênh có khối intel: {', '.join(info.get('channels', [])) or info.get('channels_error', 'không')}")
+        print(f"kênh có khối intel: {info['channels_error'] if 'channels_error' in info else ', '.join(info.get('channels', [])) or 'không'}")
         if not info["db_exists"]:
             print("chưa có DB: chạy `python -m intel migrate`")
         else:
@@ -420,7 +428,14 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"bảng: {len(info['rows'])}; có dữ liệu: {filled or 'chưa'}")
                 print(f"quota {info['quota']['api']}: {info['quota']['used_today_pt']}/{info['quota']['daily_cap']} (ngày PT)")
                 print(f"host đang ngắt mạch: {', '.join(info['circuit_open']) or 'không'}")
-    return 0 if "channels_error" not in info else 1
+        if "free_tier" in info:
+            from . import budget
+            print("free tier (ước lượng/ngày theo cấu hình kênh):")
+            for line in budget.render(info["free_tier"], info.get("free_tier_used")):
+                print("  " + line)
+        for warning in info.get("free_tier_warnings") or []:
+            print(f"CẢNH BÁO free tier: {warning}", file=sys.stderr)
+    return 0 if "channels_error" not in info and not info.get("free_tier_warnings") else 1
 
 
 if __name__ == "__main__":

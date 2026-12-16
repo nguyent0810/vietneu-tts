@@ -39,7 +39,7 @@ def test_full_run_collects_every_source_and_writes_report(tmp_path):
     results = by_name(report["results"])
     assert {name: r.status for name, r in results.items()} == {
         "calendar": "ok", "competitors": "ok", "yt_api": "ok", "yt_rss": "skipped", "suggest": "ok", "gtrends": "ok",
-        "news": "ok", "wiki": "ok"}
+        "news": "ok", "wiki": "ok", "trends_rising": "ok", "niche_scan": "ok"}
     assert results["yt_rss"].note == "tos_blocked" and results["news"].note == "partial"      # vài feed không có fixture: 503
     assert not any("/feeds/videos.xml" in url for url in log)                                 # nguồn tắt thì không gõ cửa
     count = lambda table: ctx.conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]     # noqa: E731
@@ -145,7 +145,8 @@ def test_every_source_failing_still_yields_a_report(tmp_path):
     assert "Chưa có đề nào đủ tín hiệu hôm nay." in report["markdown"]                                                # kênh không có lịch
     open_hosts = [r[0] for r in ctx.conn.execute("SELECT host FROM http_host WHERE open_until > 0")]
     assert "suggestqueries.google.com" in open_hosts                           # 3 lượt hỏng liên tiếp: ngắt mạch, thôi gõ cửa
-    assert sum(1 for url in log if "suggestqueries" in url and "robots.txt" not in url) == 9     # 3 seed × 3 lần thử rồi dừng
+    assert sum(1 for url in log if "suggestqueries" in url and "robots.txt" not in url) == 3     # 3 seed × 1 lượt (không thử lại, #856) rồi dừng
+    assert ctx.conn.execute("SELECT reason FROM source_halt WHERE source = 'suggest'").fetchone()[0] == "http_error"  # dừng cả ngày
 
 
 def test_one_broken_parser_does_not_stop_other_sources(tmp_path, monkeypatch):

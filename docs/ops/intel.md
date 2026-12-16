@@ -24,6 +24,11 @@ báo đã soát điều khoản, lịch lễ/âm lịch. Không quét RSS kênh 
 Video đối thủ phát trực tiếp (đang/sắp phát, hoặc tiêu đề có "LIVE", "trực tiếp"…) và video tổng hợp/playlist không làm
 nguồn tín hiệu; danh sách dấu hiệu sửa ở `intel/data/noise_filter.json`.
 
+Từ #856 (v3) mỗi kênh có mục **"Từ khoá đang lên"**: cụm gợi ý tìm kiếm YouTube mới so với 7/28 ngày (hạt giống + bung
+chữ cái, ≤ 300 truy vấn/ngày) và truy vấn Google Trends đang tăng, kèm "kênh mình có bài chưa". Cuối báo cáo có
+**"Kênh/ngách mới"** (dò tuần): kênh lạ có video 7 ngày vượt xa số người đăng ký, chỉ đề xuất, Lead duyệt mới thêm.
+Hạt giống sửa ở khối `intel.discovery` của `library/channels/<kênh>.yaml`; bảng free tier ở `docs/intel/README.md`.
+
 "Đã có trên kênh" lấy từ video của chính kênh mình, kể cả riêng tư/hẹn giờ: `python3 -m intel corpus-sync --kenh
 fs|bud|vsd|all` chạy mỗi sáng 05:30 VN bằng token OAuth chỉ-đọc của từng kênh (không phải token đăng video). Tiêu đề
 video chưa công khai chỉ dùng để chống trùng trên máy, không bao giờ lên repo (báo cáo chỉ đếm "đề trùng nội dung chưa

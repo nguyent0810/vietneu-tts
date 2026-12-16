@@ -30,6 +30,12 @@ PUBLIC: dict[str, frozenset[str]] = {
     "news_item": frozenset({"item_id", "source_id", "owner_group", "url", "title", "published_at"}),
     "wiki_obs": frozenset({"project", "article", "obs_date", "views"}),
     "calendar_event": frozenset({"event_id", "kenh", "event_date", "lunar_date", "name", "kind", "source"}),
+    # #856 v3: Trends đang tăng (nguồn công khai) + kênh NGOÀI dò được (danh tính, view, số người đăng ký đều công khai
+    # trên YouTube; khác `subscribers` của kênh mình là số riêng tư nên cột mang tên riêng `ext_subs`)
+    "trend_rising": frozenset({"kenh", "seed", "query", "value", "formatted", "observed_at"}),
+    "niche_hit": frozenset({"scan_date", "kenh", "query", "video_id", "channel_id", "channel_title", "title", "published_at",
+                            "views", "ext_subs", "ratio", "known"}),
+    "source_halt": frozenset({"source", "day", "reason"}),
     # đề, điểm, quyết định (decisions.jsonl vốn nằm trong git công khai)
     "topic": frozenset({"topic_id", "kenh", "key", "label", "status", "first_seen_at", "last_seen_at"}),
     "topic_signal": frozenset({"topic_id", "kind", "observed_at", "value", "ref_table", "ref_id"}),

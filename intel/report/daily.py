@@ -12,9 +12,11 @@ import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from .. import budget as freetier
 from .. import quota
+from ..score import rising as risingmod
 from ..score import topics
-from ..sources import yt_api
+from ..sources import niche_scan, yt_api
 from ..sources.base import VN
 from ..store import iso
 from . import tiers
@@ -22,6 +24,7 @@ from . import tiers
 SCHEMA_VERSION = 1
 TOP_N = 5
 JSON_TOP_N = 20
+RISING_TOP = 5                  # cụm đang lên mỗi kênh trong markdown (JSON giữ tới 15)
 CHANNEL_ORDER = ("fs", "bud", "vsd", "cl", "mim", "ck")
 CHANNEL_NAME = {"fs": "FS", "bud": "BUD", "vsd": "VSD (Văn Sử Địa)", "cl": "CL", "mim": "MIM", "ck": "CK"}
 SIGNAL_NAME = {"V": "bứt phá đối thủ", "A": "tăng tốc", "S": "gợi ý tìm kiếm", "W": "Wikipedia", "T": "Trends", "N": "tin tức", "C": "lịch"}
@@ -54,7 +57,85 @@ def _evidence(item: dict) -> str:
         return f"Wikipedia [{item['article']}]({item['url']}) gấp {item['ratio']:g} lần trung vị 28 ngày ({_num(item['views'])} lượt)"
     if kind == "N":
         return f"[tin]({item['url']}) từ {item['groups']} nhóm báo độc lập ({item['items']} bài)"
+    if "rising" in item:
+        return f"Trends VN đang tăng “{item['title']}” {item['rising'] or ''} (từ “{item['seed']}”)".replace("  ", " ")
     return f"Trends VN “{item['title']}” ~{_num(item['approx_traffic'] or 0)}+"
+
+
+def _vn_date(text: str) -> str:
+    return f"{text[8:10]}/{text[5:7]}" if text and len(text) >= 10 else "—"
+
+
+def _int(value: object) -> int | None:
+    """Số nguyên thật (bool không được giả làm số), còn lại None."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def rising_source(item: dict) -> str:
+    """'S', 'T (+250%)', 'S+T (Breakout)'."""
+    sources = item.get("sources")
+    label = "+".join(s for s in sources if isinstance(s, str)) if isinstance(sources, list) else ""
+    trend = item.get("trend")
+    return f"{label} ({trend})" if isinstance(trend, str) and trend else label
+
+
+def rising_window(item: dict) -> str:
+    """'28 ngày' | '7 ngày' | '—' (truy vấn Trends đang tăng nhưng đã thấy trước đó, hoặc ngày đầu theo dõi)."""
+    tracked = _int(item.get("tracked_days"))
+    young = f" (mới theo dõi {tracked} ngày)" if tracked is not None and tracked < 28 else ""
+    if item.get("new28") is True:
+        return "28 ngày" + young
+    if item.get("new7") is True:
+        return "7 ngày"
+    return "—" + (" (ngày đầu theo dõi)" if tracked == 0 else "")
+
+
+def rising_lines(data: dict, top: int = RISING_TOP) -> list[str]:
+    """Mục "Từ khoá đang lên" của một kênh (markdown). `data` = {"items", "hidden", "error"?} công khai."""
+    lines = ["### Từ khoá đang lên (S gợi ý tìm kiếm YouTube, T Google Trends)"]
+    items = data.get("items") if isinstance(data.get("items"), list) else []
+    hidden = _int(data.get("hidden")) or 0
+    if data.get("error"):
+        lines.append("Tính cụm đang lên lỗi, xem log trên máy.")
+    elif not items:
+        lines.append("- chưa có cụm mới so với 7 ngày qua")
+    else:
+        lines += ["| Cụm | Nguồn | Mới từ | Mới so với | Kênh mình có bài? |", "|---|---|---|---|---|"]
+        lines += [f"| {_cell(_short(i['phrase'], 60))} | {_cell(rising_source(i))} | {_vn_date(i['since'])} | {rising_window(i)} | "
+                  f"{_cell(i['own'])} |" for i in items[:top]]
+        if len(items) > top:
+            lines.append(f"- … và {len(items) - top} cụm khác (xem file JSON)")
+    if hidden > 0:
+        lines.append(f"- {hidden} cụm trùng nội dung chưa công khai của kênh (đã ẩn)")
+    return lines
+
+
+def niche_lines(scan: dict, per_kenh: int = 3) -> list[str]:
+    """Mục "Kênh/ngách mới" (tuần): kênh lạ có video 7 ngày vượt xa số người đăng ký. Đề xuất, Lead duyệt."""
+    if not scan.get("scan_date"):
+        return ["## Kênh/ngách mới (dò tuần)", "Chưa có lượt dò trong 8 ngày qua (chạy tuần một lần khi có khoá Data API)."]
+    lines = [f"## Kênh/ngách mới (dò tuần {_vn_date(scan['scan_date'])}, đề xuất: Lead duyệt)"]
+    channels = scan.get("channels") if isinstance(scan.get("channels"), dict) else {}
+    order = [k for k in CHANNEL_ORDER if k in channels] + sorted(k for k in channels if k not in CHANNEL_ORDER and isinstance(k, str))
+    rows = [(kenh, entry) for kenh in order if isinstance(channels[kenh], list)
+            for entry in channels[kenh][:per_kenh] if isinstance(entry, dict)]
+    if not rows:
+        return lines + ["- không có kênh lạ nào có video vượt xa số người đăng ký (r >= 3) trong lượt dò này"]
+    lines += ["| Kênh mình | Kênh lạ (channel_id) | Video 7 ngày | r = view/sub | View | Sub | Truy vấn |", "|---|---|---|---|---|---|---|"]
+    for kenh, e in rows:
+        subs = _num(e["ext_subs"]) if _int(e.get("ext_subs")) is not None else "ẩn"
+        lines.append(f"| {kenh.upper()} | {_cell(_short(e['channel'], 40))} (`{e['channel_id']}`) | "
+                     f"[{_cell(_short(e['title'], 50))}](https://youtu.be/{e['video_id']}) | {e['r']:g} | {_num(e['views'])} | "
+                     f"{subs} | {_cell(e['query'])} |")
+    lines.append("Thêm vào danh sách theo dõi (máy không tự thêm): `python3 -m intel competitor add <kênh> <channel_id> --name \"…\"`.")
+    return lines
+
+
+def free_tier_line(used: dict) -> str:
+    halted = ", ".join(f"{name} {reason}" for name, reason in sorted((used.get("halted") or {}).items()))
+    return (f"Free tier hôm nay: Data API {_num(used['data_api'])}/{_num(used['data_api_cap'])} đơn vị "
+            f"(search.list {used['search_calls']} lượt) · gợi ý tìm kiếm {used['suggest']}/300 truy vấn · "
+            f"Trends {used['trends']}/30 request" + (f" · dừng trong ngày: {halted}" if halted else ""))
 
 
 def _candidate(cand: topics.Candidate) -> dict:
@@ -88,6 +169,22 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
     private: dict = {"date": day.isoformat(), "hidden_duplicates": {}}
     sections: dict[str, list[str]] = {}
     decide: list[tuple[float, str]] = []
+    # #856 v3: từ khoá đang lên, kênh/ngách mới (tuần), dùng free tier hôm nay. Chỉ đọc DB; hỏng thì mục đó rỗng.
+    try:
+        rising = risingmod.build_all(conn, configs, now, env=env)
+    except sqlite3.Error:
+        rising = {kenh: {"items": [], "hidden": 0, "error": True} for kenh in configs}
+    try:
+        scan = niche_scan.proposals(conn, configs, now)
+    except sqlite3.Error:
+        scan = {"scan_date": None, "channels": {}}
+    try:
+        used = freetier.usage(conn, now, ledger.daily_cap)
+    except sqlite3.Error:
+        used = {"data_api": ledger.used(now), "data_api_cap": ledger.daily_cap, "search_calls": 0, "suggest": 0, "trends": 0,
+                "halted": {}}
+    public["free_tier"] = used
+    public["niche_scan"] = scan
 
     for kenh in [k for k in CHANNEL_ORDER if k in configs] + sorted(set(configs) - set(CHANNEL_ORDER)):
         result = scores.get(kenh) or topics.ChannelResult(kenh)
@@ -124,6 +221,8 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
             lines.append("- không có")
         if hidden:
             lines.append(f"- {len(hidden)} đề trùng nội dung chưa công khai của kênh: chỉ có ở bản riêng tư")
+        channel_rising = rising.get(kenh) or {"items": [], "hidden": 0}
+        lines += rising_lines(channel_rising)
         lines.append("### Thắng/thua 7 ngày qua · Đặc điểm chung nhóm thắng")
         lines.append("Chưa có: thuộc ticket T3 (analytics kênh mình).")
         today = day.isoformat()
@@ -142,6 +241,9 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
             "dropped_noise": result.dropped_noise,
             "calendar": [{"event_date": row["event_date"], "name": row["name"]} for row in events],
             "error": bool(error),
+            "rising": [{key: item[key] for key in ("phrase", "sources", "since", "new7", "new28", "tracked_days", "trend", "own")}
+                       for item in channel_rising.get("items") or []],
+            "rising_hidden": int(channel_rising.get("hidden") or 0),
         }
         sections[kenh] = lines
 
@@ -149,11 +251,12 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
     breakouts = topics.top_breakouts(conn, configs, now, ratios=ratios)
     public["breakouts"] = breakouts
     ok = sum(1 for s in sources if s["status"] == "ok")
-    bad = [f"{s['source']} ({s['note'] or s['status']})" for s in sources if s["status"] != "ok" or s["note"] == "partial"]
+    bad = [f"{s['source']} ({s['note'] or s['status']})" for s in sources if s["status"] != "ok" or s["note"] not in ("", "not_modified")]
     head = [f"# Intel {day:%d/%m/%Y}",
             f"Trạng thái: {ok}/{len(sources)} nguồn OK · quota Data API {_num(public['quota']['used_today_pt'])}/"
             f"{_num(ledger.daily_cap)} (ước tính đủ ngày ~{_num(budget['total'])}, mục tiêu ≤ {_num(budget['target'])}) · "
             f"nguồn không chạy/hỏng một phần: {', '.join(bad) or 'không'}",
+            free_tier_line(used),
             "Phạm vi bản này: radar đề nóng (T2). Token, sao lưu, CPU: T4. Máy không viết tiêu đề hay góc kể.", "",
             "## Việc cần Lead quyết hôm nay (tối đa 5 dòng)"]
     head += [text for _, text in sorted(decide, key=lambda pair: -pair[0])[:5]] or ["- không có"]
@@ -164,6 +267,7 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
                  f"{b['r']:g} | {b['age_h']} giờ | {_num(b['views'])} |" for b in breakouts]
     else:
         tail.append("Chưa đủ snapshot để tính r (cần >= 5 video nền cùng kênh, cùng định dạng có số ở cùng tuổi).")
+    tail += [""] + niche_lines(scan)
     tail += ["", "## Đã chặn (deny-list)"]
     for kenh, data in public["channels"].items():
         blocked = data["blocked"]
@@ -185,7 +289,10 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
              "cần tối thiểu 5 video nền nên những ngày đầu V thường bằng 0.",
              "- Video đối thủ phát trực tiếp hoặc tổng hợp/playlist không làm nguồn tín hiệu (danh sách: intel/data/noise_filter.json).",
              "- Tin cậy = số loại tín hiệu độc lập có mặt (1 thấp, 2 vừa, từ 3 cao). Định dạng gợi ý chỉ là luật máy, Lead quyết.",
-             "- yt_rss tắt vì robots.txt của YouTube cấm /feeds/videos.xml; video đối thủ lấy qua Data API khi có khoá."]
+             "- yt_rss tắt vì robots.txt của YouTube cấm /feeds/videos.xml; video đối thủ lấy qua Data API khi có khoá.",
+             "- Từ khoá đang lên: cụm gợi ý tìm kiếm YouTube (hạt giống + bung chữ cái, <= 300 truy vấn/ngày) mới xuất hiện "
+             "trong 7 ngày (và chưa thấy 28 ngày trước đó nếu ghi \"28 ngày\"), cộng truy vấn Google Trends đang tăng; "
+             "\"Kênh mình có bài?\" so bằng bộ chống trùng. Kênh/ngách mới: search.list tuần một lần, r = view/sub >= 3."]
 
     body: list[str] = []
     for kenh, lines in sections.items():
