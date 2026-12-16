@@ -72,6 +72,10 @@ Là điều để cân nhắc khi viết `director.md` và cảnh, không phải
 - Ghi chú kiểm (chưa làm): trong kho, bản đồ, cột, đồng hồ đếm, sổ, trục thời gian, lưới ô và chấm người đã vẽ dần theo mốc `at`; mấy cảnh nến, thác tiền, lưới nhiệt chỉ bật khi theme `chart`. Chưa có dự án nào bật chúng trên MIM/CK; nếu cần, đó là việc `motion-scene-dev`.
 - Cảnh "vật thể chuyển động" (tờ giấy/cửa sổ trong không gian nhẹ, chữ nhấn đúng chữ nói) cho MIM, CL: hướng thử, chưa làm; thử trên một chương bằng `desk`/`zoom`/`escape` trước.
 
+### Cảnh `timeline`: biến thể `variant`
+
+Cùng dữ liệu `items:[{year,text,at,color?}]`, `title?`; chỉ đổi cách vẽ. `variant`: `rail` (trục ngang, kiểu cũ), `circle` (mặt đồng hồ, kim + cung chạy tới từng mốc), `wave` (đường sóng, mốc ở đỉnh/đáy), `vertical` (trục dọc, máy trượt xuống), `film` (dải phim, mỗi mốc một khung), `calendar` (tờ lịch bóc từng tờ), `zoom` (năm cỡ lớn đổi số giữa các mốc). Cảnh ghi tay `variant` thắng; `spec.timeline_variant` áp cho cả video; không ghi thì Long cũ (`_legacy_topics.json`) giữ `rail`, Long mới chọn theo băm topic và xoay vòng giữa các cảnh timeline trong video (`build_long.apply_timeline_variants`). Với `circle` nên ≤ 8 mốc, `wave` ≤ 7.
+
 ## 3. Mẫu brief cho agent "chuẩn bị Long đến hết cảnh"
 
 Dán nguyên, thay phần trong `<>`. Agent dừng ở `html` đã sạch, không render, không upload.
