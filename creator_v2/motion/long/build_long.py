@@ -273,9 +273,17 @@ TIMELINE_VARIANTS = ("circle", "wave", "vertical", "film", "zoom", "calendar")  
 MYTH_VARIANTS = ("split", "stamp", "tear", "shatter")                            # + "strike" (gạch hai gạch cũ, mặc định của Long legacy)
 # Bảng biến thể theo loại cảnh: type -> (biến thể mới xoay vòng, kiểu cũ = mặc định của Long legacy, khoá spec ép cả video).
 # Thêm biến thể cho loại cảnh khác (ledger, counter, bars...) chỉ cần thêm một dòng ở đây + B.<type> đọc s.variant trong casewide.js.
+LEDGER_VARIANTS = ("receipt", "register", "notebook")   # + "book" (sổ cũ, mặc định của Long legacy)
+BARS_VARIANTS = ("race", "pictograph", "versus")          # + "columns" (cột dọc cũ); versus chỉ hợp đúng 2 mục (VARIANT_GUARD)
 SCENE_VARIANTS = {
     "timeline": (TIMELINE_VARIANTS, "rail", "timeline_variant"),
     "myth": (MYTH_VARIANTS, "strike", "myth_variant"),
+    "ledger": (LEDGER_VARIANTS, "book", "ledger_variant"),
+    "bars": (BARS_VARIANTS, "columns", "bars_variant"),
+}
+# Biến thể chỉ hợp một số cảnh: (type, variant) -> hàm kiểm cảnh; không hợp thì cảnh giữ kiểu cũ.
+VARIANT_GUARD = {
+    ("bars", "versus"): lambda sc: len(sc.get("items") or []) == 2,
 }
 
 
@@ -303,6 +311,8 @@ def apply_scene_variants(topic, spec, chapter_index, scenes):
         ks[stype] = k + 1
         if "variant" not in sc:
             v = scene_variant(stype, topic, spec, chapter_index, k)
+            if not VARIANT_GUARD.get((stype, v), lambda _sc: True)(sc):
+                v = SCENE_VARIANTS[stype][1]
             if v != SCENE_VARIANTS[stype][1]:
                 sc["variant"] = v
 
