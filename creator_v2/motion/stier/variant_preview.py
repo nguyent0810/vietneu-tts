@@ -14,6 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(1, str(HERE.parents[1]))   # factory.console
 import themes  # noqa: E402
 import build  # noqa: E402
 
@@ -74,6 +75,8 @@ def compose(theme: str) -> tuple[str, list[str]]:
 
 
 def main(argv: list[str]) -> None:
+    from factory.console import utf8_console
+    utf8_console()
     from PIL import Image
     from playwright.sync_api import sync_playwright
     out = Path(argv[0])
