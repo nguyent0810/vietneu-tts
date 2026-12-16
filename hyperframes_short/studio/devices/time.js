@@ -26,6 +26,7 @@ HFS.device("calendar", {
       (c.L.wide ? [140, 434] : [180, 570]).forEach((x) => { c.el("div", "cl-ring", null, pg).style.left = x + "px"; }); pages.unshift(pg); });
     const sx = s.stampX || (c.L.wide ? 990 : 300), sy = s.stampY || (c.L.wide ? 600 : 1180);
     const seal = c.el("div", "seal", c.esc(s.stamp || ""), st); seal.style.left = sx + "px"; seal.style.top = sy + "px";
+    if (s.stamp) c.fitSeal(seal, { x: sx, y: sy, rot: -7 });
     const side = c.L.wide && s.side ? c.el("div", "cl-side heavy", null, st) : null;     // khổ ngang: lời giải bên phải lịch
     return { stage, pages, seal, sx, sy, sw: side ? c.words(side, s.side) : null };
   },
@@ -72,15 +73,24 @@ HFS.device("time_spine", {
     const items = s.items.map((it, i) => { const y = y0 + gap * i, side = i % 2 ? "r" : "l";
       const d = c.el("div", "ts-dot", null, st); d.style.top = (y - 15) + "px";
       const b = c.el("div", "ts-item " + side, `<div class="ts-yr disp">${c.esc(it.yr)}</div><div class="ts-lab">${c.esc(it.label)}</div>`, st); b.style.top = (y - 46) + "px";
+      const yr = b.querySelector(".ts-yr"); yr.style.display = "inline-block"; c.fitText(yr, { w: 400, lines: 1 });   // "XIN PHONG" 84px > cột 400px
       return { d, b, side }; });
     return { spine, items };
   },
+  // Pha mở: mốc đầu thường neo vào từ nói ở giữa/cuối câu (lo6_quochieu "gia" ~4 s sau đầu cảnh) -> trước đây cả cảnh chỉ có
+  // một nét trục vẽ chậm trên nền tối 2-4 s. Nay: trục vẽ xong trong <= 0,9 s; mốc nào còn xa (> PRE giây) hiện mờ trước
+  // (khung xương đủ nghĩa ngay), tới lúc lời nói thì sáng lên + chấm bật. Mốc gần thì hiện thẳng như cũ.
   enter(c, h, t0, s) {
-    const last = c.t(s.items[s.items.length - 1].at, t0 + 2);
-    c.draw(h.spine, t0 + .1, Math.max(.6, last - t0), "none");
-    h.items.forEach((it, i) => { const t = c.t(s.items[i].at, t0 + .3 + i * .6);
+    const PRE = .8, DIM = .38;
+    c.draw(h.spine, t0 + .1, .8, c.E.draw);
+    h.items.forEach((it, i) => { const t = c.t(s.items[i].at, t0 + .3 + i * .6), tp = t0 + .35 + i * .15;
+      const from = h.wide ? { x: 0, y: it.side === "l" ? -40 : 40 } : { x: it.side === "l" ? -60 : 60, y: 0 };
       c.tl.set(it.d, { autoAlpha: 0 }, 0); c.tl.set(it.d, { autoAlpha: 1 }, t);
       c.tl.fromTo(it.d, { scale: .3 }, { scale: 1, duration: .3, ease: c.E.entry, immediateRender: false }, t);
-      c.reveal(it.b, t + .05, h.wide ? { x: 0, y: it.side === "l" ? -40 : 40, d: .4 } : { x: it.side === "l" ? -60 : 60, y: 0, d: .4 }); });
+      if (t - tp > PRE) {
+        c.tl.set(it.b, { autoAlpha: 0 }, 0);
+        c.tl.fromTo(it.b, Object.assign({ autoAlpha: 0 }, from), { autoAlpha: DIM, x: 0, y: 0, duration: c.S(.4), ease: c.E.entry, immediateRender: false }, tp);
+        c.tl.fromTo(it.b, { autoAlpha: DIM }, { autoAlpha: 1, duration: .25, ease: "power2.out", immediateRender: false }, t + .05);
+      } else c.reveal(it.b, t + .05, Object.assign(from, { d: .4 })); });
   },
 });

@@ -31,6 +31,7 @@ description: "Thêm hoặc sửa cảnh / hiệu ứng trong kho video dài (lon
 |---|---|---|
 | Phần tử hiện lơ lửng từ giây 0 | `fromTo` vẽ trạng thái đầu ngay lúc dựng | CSS mặc định ẩn + `tl.set` + `tl.to` |
 | Dạ quang/nét vẽ lệch chữ | đo `getBoundingClientRect` khi font chưa nạp | phần tử CON của thứ được đánh dấu, đặt bằng `inset`, SVG viewBox 0..100 |
+| Chữ lớn/dấu son tràn mép ("TỪ CH") | cỡ chữ cố định, không đo bề rộng thật; nhãn xoay chỉ tính hộp chưa xoay | Short: `c.fitText`/`c.fitSeal` (core.js) đo lại sau `document.fonts.load`; `style.textWrap=""` đặt SAU `whiteSpace` sẽ xoá nowrap |
 | Chữ trích dẫn trắng trên giấy | class `.w` trùng chữ phụ đề trong base.css | đặt tiền tố riêng (`qw`, `lf-*`) |
 | Nét vẽ tay chỉ còn vệt ngắn | `<svg>` tuyệt đối với left+right không giãn | ghi rõ `width/height` |
 | Nét thành chấm 1px | `non-scaling-stroke` làm dash theo pixel | lộ dần bằng `clipPath` / mặt nạ `conic-gradient` |
