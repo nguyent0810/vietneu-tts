@@ -271,6 +271,8 @@ def is_legacy_topic(topic):
 
 TIMELINE_VARIANTS = ("circle", "wave", "vertical", "film", "zoom", "calendar")   # + "rail" (kiểu ngang cũ, mặc định của Long legacy)
 MYTH_VARIANTS = ("split", "stamp", "tear", "shatter")                            # + "strike" (gạch hai gạch cũ, mặc định của Long legacy)
+COUNTER_VARIANTS = ("flap", "gauge", "receipt")                                 # + "classic" (số đếm giữa khung cũ, mặc định của Long legacy)
+DATE_VARIANTS = ("tearcal", "postmark", "typed")                                   # + "reel" (cuộn chữ số cũ, mặc định của Long legacy)
 # Bảng biến thể theo loại cảnh: type -> (biến thể mới xoay vòng, kiểu cũ = mặc định của Long legacy, khoá spec ép cả video).
 # Thêm biến thể cho loại cảnh khác (ledger, counter, bars...) chỉ cần thêm một dòng ở đây + B.<type> đọc s.variant trong casewide.js.
 LEDGER_VARIANTS = ("receipt", "register", "notebook")   # + "book" (sổ cũ, mặc định của Long legacy)
@@ -280,6 +282,8 @@ SCENE_VARIANTS = {
     "myth": (MYTH_VARIANTS, "strike", "myth_variant"),
     "ledger": (LEDGER_VARIANTS, "book", "ledger_variant"),
     "bars": (BARS_VARIANTS, "columns", "bars_variant"),
+    "counter": (COUNTER_VARIANTS, "classic", "counter_variant"),
+    "date": (DATE_VARIANTS, "reel", "date_variant"),
 }
 # Biến thể chỉ hợp một số cảnh: (type, variant) -> hàm kiểm cảnh; không hợp thì cảnh giữ kiểu cũ.
 VARIANT_GUARD = {
