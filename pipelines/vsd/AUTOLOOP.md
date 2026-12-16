@@ -65,6 +65,25 @@ KHÔNG làm hoãn đề và không có nghỉ toàn vòng. Spec ghi `packaging.i
 Sổ neuron Cloudflare theo ngày UTC: `pipelines/vsd/autoloop/cf_usage.json`; trần `VSD_CF_DAILY_NEURONS` (mặc định 8000 <
 10.000 free), mỗi ảnh tính `VSD_CF_NEURONS_PER_IMAGE` (200). Gặp HTTP 429 cũng đánh dấu hết ngày.
 
+## Xoay khuôn giữa các bài (16/12)
+
+Trước đây mọi bài chỉ có 2 bộ cố định (thẻ: `son-mai` + Mystic Force; không thẻ: `dossier` + Asian Drums), tức 5 Short/ngày
+cùng nhạc, cùng màu (chính sách Spam của YouTube nêu đích danh "cùng nhạc nền trên nhiều video"). Giờ `spec.build` đọc 6 spec
+VSD gần nhất trong `queue/{ready,rendering,rendered,uploading,uploaded}/` (theo mtime, `spec.recent_specs`) rồi:
+
+- Theme: có thẻ mở → `son-mai` / `archive`; không thẻ → `dossier` / `blueprint` (`spec.THEMES`, cả bốn đã dựng VSD dọc).
+  Chọn cái ít dùng nhất trong 6 bài; hoà thì cái dùng lâu hơn, rồi tất định theo mã bài. Mọi spec vẫn qua `check_layout.sh`
+  trước khi vào hàng đợi, nên theme lệch khổ dọc / chữ Việt bị chặn ở đó.
+- Nhạc: ít dùng nhất trong `hf_music.SHORT_POOL["vsd"]` (chỉ bài có tên gốc trong `hf_music.TITLES`) so với 6 bài, cùng luật
+  hoà. Bài đã chọn ghi vào `audio.bgm` (cùng `audio.pool = "vsd"`) để dòng `Nhạc: <tên> — Kevin MacLeod ...` trong
+  `packaging.sources` (pipeline đưa vào mô tả khi đăng) khớp đúng bài studio trộn.
+- Cảnh mở: dấu mở bài = nhóm kicker (SỬ/ĐỊA/VĂN) + thứ tự 3 thiết bị đầu. Trùng y hệt một trong 3 bài gần nhất thì đổi cảnh 1
+  sang cảnh không ảnh khác (`stamp` / `window` / `source_card` dựng từ chữ đã qua cổng) không va khung/trục với cảnh 0, 2 và
+  giữ `variety_warnings`; không có ứng viên thì giữ nguyên và ghi lý do.
+
+Lựa chọn ghi ở `look_rotation` của spec (`theme`, `bgm`, `music`, `theme_why`, `bgm_why`, `window`, `opening`) và dòng log
+`look` (`ok` / `swapped`) trong `vsd_autoloop.jsonl`.
+
 ## Lỗi tạm và giới hạn
 
 check_layout hỏng hạ tầng → đề về `todo`, vòng nghỉ `VSD_AGY_ERROR_COOLDOWN_MIN`. Lỗi code/hạ tầng khác → đề về `todo`;
@@ -167,7 +186,7 @@ Mã thoát 0 trừ `system_error` (1).
 
 ```bash
 .venv/bin/python -m pipelines.vsd autoloop-status     # số đề, hàng đợi/trần, nghỉ của agy/claude/layout, neuron hôm nay, bên viết/soát, 10 đề failed
-tail -n 30 pipelines/vsd/logs/vsd_autoloop.jsonl      # claim, llm switch/same_provider, check pass/fail, media no_image/image_rejected/image_redraw/fallback_scenes, layout, queued, defer, notify
+tail -n 30 pipelines/vsd/logs/vsd_autoloop.jsonl      # claim, llm switch/same_provider, check pass/fail, media no_image/image_rejected/image_redraw/fallback_scenes, look, layout, queued, defer, notify
 .venv/bin/python -m pipelines.vsd status              # hàng đợi render/đăng (pipeline cũ)
 ```
 
