@@ -1,0 +1,254 @@
+"""Gọi agy CLI (Antigravity) ở chế độ headless: viết lời, soát sự thật, soát ảnh AI.
+
+`agy -p <prompt> --output-format json --json-schema <schema>` trả một phong bì JSON (status, response,
+structured_output, error). Chạy trong thư mục làm việc riêng của đề (không phải repo), `--sandbox --mode plan`
+mặc định (agy từng tự sửa file khi review), stdin = /dev/null (không treo chờ nhập).
+
+Lỗi được phân loại để vòng biết nên HOÃN (thử lại lượt sau) hay coi là lỗi nội dung:
+    AgyQuota        hết hạn mức -> hoãn + chờ VSD_AGY_QUOTA_COOLDOWN_MIN
+    AgyUnavailable  không thấy binary, chưa đăng nhập, quá giờ -> hoãn + chờ VSD_AGY_ERROR_COOLDOWN_MIN
+    AgyError        trả lời hỏng (không phải JSON đúng schema...) -> hoãn ngắn, đếm lần hoãn của đề
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from pathlib import Path
+
+from .config import ROOT, Config
+
+QUOTA_SIG = re.compile(r"RESOURCE_EXHAUSTED|Individual quota reached|quota (?:exceeded|reached)|\b429\b|Too Many Requests",
+                       re.I)
+AUTH_SIG = re.compile(r"authentication required|not signed in|sign in again|login required", re.I)
+
+
+class AgyError(RuntimeError):
+    pass
+
+
+class AgyQuota(AgyError):
+    pass
+
+
+class AgyUnavailable(AgyError):
+    pass
+
+
+def _classify(text: str) -> type[AgyError]:
+    if QUOTA_SIG.search(text or ""):
+        return AgyQuota
+    if AUTH_SIG.search(text or ""):
+        return AgyUnavailable
+    return AgyError
+
+
+def login_ok(cfg: Config, runner=subprocess.run) -> bool:
+    """`agy login --status` exit 0 = đã đăng nhập. Kiểm trước mỗi lượt (rẻ, không gọi mô hình)."""
+    try:
+        p = runner([cfg.agy_bin, "login", "--status"], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                   timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return p.returncode == 0
+
+
+def run(cfg: Config, prompt: str, schema: dict, cwd: Path, runner=subprocess.run) -> tuple[dict, dict]:
+    """(structured_output, usage). Ném AgyQuota / AgyUnavailable / AgyError."""
+    cwd.mkdir(parents=True, exist_ok=True)
+    cmd = [cfg.agy_bin, "-p", prompt, "--output-format", "json", "--json-schema", json.dumps(schema, ensure_ascii=False),
+           "--print-timeout", f"{cfg.agy_timeout}s", *cfg.agy_args]
+    if cfg.agy_model:
+        cmd += ["--model", cfg.agy_model]
+    try:
+        p = runner(cmd, cwd=str(cwd), stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                   timeout=cfg.agy_timeout + 60)
+    except FileNotFoundError as exc:
+        raise AgyUnavailable(f"không thấy agy tại {cfg.agy_bin} (đặt AGY_BIN)") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise AgyUnavailable(f"agy quá {cfg.agy_timeout + 60}s") from exc
+    except OSError as exc:
+        raise AgyUnavailable(f"agy không chạy được: {type(exc).__name__}") from exc
+    out, err = p.stdout or "", p.stderr or ""
+    env = None
+    try:
+        env = json.loads(out[out.find("{"):]) if "{" in out else None
+    except ValueError:
+        env = None
+    if p.returncode != 0 or not isinstance(env, dict) or env.get("status") not in (None, "SUCCESS"):
+        msg = (env or {}).get("error") if isinstance(env, dict) else None
+        text = f"{msg or ''}\n{err[-2000:]}\n{out[-500:] if env is None else ''}"
+        raise _classify(text)(f"agy exit {p.returncode}: {(msg or err or out).strip()[-300:]}")
+    data = env.get("structured_output")
+    if not isinstance(data, dict):
+        resp = env.get("response") or ""
+        try:
+            data = json.loads(resp[resp.find("{"): resp.rfind("}") + 1])
+        except ValueError as exc:
+            raise AgyError("agy trả lời không phải JSON theo schema") from exc
+    return data, env.get("usage") or {}
+
+
+# ---------------------------------------------------------------- prompt
+def _after_rule(path: Path) -> str:
+    """Khối sau đường kẻ `---` đầu tiên (quy ước của gói cảm hứng #852/#854)."""
+    text = path.read_text(encoding="utf-8")
+    parts = re.split(r"^---\s*$", text, maxsplit=1, flags=re.M)
+    return (parts[1] if len(parts) == 2 else text).strip()
+
+
+def inspiration() -> dict[str, str]:
+    return {
+        "short": _after_rule(ROOT / "docs/prompts/short/doc_truoc_khi_viet.md"),
+        "pack": _after_rule(ROOT / "docs/prompts/dong_goi/cam_hung.md"),
+        "profile": (ROOT / "docs/script/profiles/vsd.md").read_text(encoding="utf-8").strip(),
+    }
+
+
+CHANNEL_RULES = """LUẬT KÊNH VĂN SỬ ĐỊA (bắt buộc, vi phạm là bài bị loại):
+1. CHỈ dùng dữ kiện trong mục DỮ KIỆN ĐỀ bên dưới. Không thêm tên người, tên đất, năm, con số, nguyên nhân, lời nói hay chi tiết nào không có ở đó, kể cả điều bạn "biết chắc". Diễn đạt lại thì được; suy diễn thì không.
+2. Chỉ kể chuyện trước năm 1858. Không nhắc gì về thời Pháp thuộc trở về sau, không so sánh với thời nay ngoài góc người xem ("con đường bạn đi hôm nay…") mà dữ kiện cho phép.
+3. Không chạm tranh chấp lãnh thổ hiện nay (biển đảo, biên giới đang tranh chấp), không nhắc Hoàng Sa, Trường Sa.
+4. Không hạ thấp, giễu cợt hay khái quát xấu về bất kỳ vùng miền, dân tộc nào.
+5. Dữ kiện loại so_lieu (số quân, số thuyền, số thành…): câu nói số ấy phải có "sử chép" hoặc "<tên sách> chép".
+6. Dữ kiện loại tuong_truyen: câu kể nó phải có chữ "tương truyền". Không kể giai thoại như sử liệu.
+7. Không dựng nhân vật giả định, không bịa lời thoại hay nội tâm của người trong sử. Người xem là "bạn".
+8. Câu đầu chỉ vào đúng thứ đang ở khung 0 (mô tả HÌNH KHUNG 0 bên dưới)."""
+
+LINE_VISUALS = """CẢNH CHO TỪNG CÂU (trường "visual" của mỗi câu, trừ câu cuối là cảnh kết tự động):
+- {"kind":"image","key":"<key trong HÌNH CÓ SẴN>","note":"chú thích ≤ 28 ký tự, IN HOA"}  -> ảnh/bản đồ có máy quay lướt
+- {"kind":"stamp","big":"1–2 từ IN HOA ≤ 10 ký tự","text":"≤ 22 ký tự IN HOA"}  -> dấu triện nhấn một chữ lật
+- {"kind":"year","items":[{"yr":"1288","label":"≤ 18 ký tự"}]}  (1–2 mốc, năm có trong dữ kiện) -> trục thời gian
+- {"kind":"quote","text":"trích ≤ 90 ký tự, CHÉP NGUYÊN VĂN một đoạn của dữ kiện","source":"TÊN SÁCH IN HOA (đúng tên một nguồn của đề)"}
+- {"kind":"number","value":65,"suffix":"≤ 8 ký tự","label":"≤ 16 ký tự"}  (tối đa 1 lần/bài, số có trong dữ kiện)
+- {"kind":"split","a_lab":"≤ 14","a_val":"≤ 14","b_lab":"≤ 14","b_val":"≤ 14"}  -> hai vế đặt cạnh nhau
+- {"kind":"source","source":"TÊN SÁCH IN HOA (đúng tên một nguồn của đề)","snippet":"≤ 70 ký tự, có thể bọc [[cụm nhấn]]"}  -> thẻ nguồn
+Tối thiểu 3 câu dùng "image", không hai câu liền nhau cùng một kind, không dùng một key hai lần liền; câu ngay trước câu kết không dùng "split" (cùng kiểu chuyển động với cảnh kết)."""
+
+WRITE_SCHEMA = {
+    "type": "object",
+    "required": ["lines", "title", "description_first_line", "hook_words", "foot", "close_text"],
+    "properties": {
+        "lines": {"type": "array", "minItems": 8, "maxItems": 16, "items": {
+            "type": "object", "required": ["text", "facts", "visual"],
+            "properties": {
+                "text": {"type": "string"},
+                "facts": {"type": "array", "items": {"type": "string"}},
+                "visual": {"type": "object", "required": ["kind"], "properties": {
+                    "kind": {"type": "string", "enum": ["image", "stamp", "year", "quote", "number", "split", "source",
+                                                        "close"]},
+                    "key": {"type": "string"}, "note": {"type": "string"}, "big": {"type": "string"},
+                    "text": {"type": "string"}, "items": {"type": "array", "items": {
+                        "type": "object", "properties": {"yr": {"type": "string"}, "label": {"type": "string"}}}},
+                    "source": {"type": "string"}, "value": {"type": "integer"}, "suffix": {"type": "string"},
+                    "label": {"type": "string"}, "snippet": {"type": "string"}, "a_lab": {"type": "string"},
+                    "a_val": {"type": "string"}, "b_lab": {"type": "string"}, "b_val": {"type": "string"}}}}}},
+        "title": {"type": "string"},
+        "description_first_line": {"type": "string"},
+        "hook_words": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "string"}},
+        "foot": {"type": "string"},
+        "close_text": {"type": "string"},
+    },
+}
+
+REVIEW_SCHEMA = {
+    "type": "object", "required": ["verdict", "issues"],
+    "properties": {
+        "verdict": {"type": "string", "enum": ["pass", "fail"]},
+        "issues": {"type": "array", "items": {"type": "object", "required": ["where", "quote", "problem"], "properties": {
+            "where": {"type": "string"}, "quote": {"type": "string"}, "problem": {"type": "string"}}}},
+    },
+}
+
+IMAGE_SCHEMA = {
+    "type": "object", "required": ["images"],
+    "properties": {"images": {"type": "array", "items": {"type": "object", "required": ["file", "ok", "problem"],
+                   "properties": {"file": {"type": "string"}, "ok": {"type": "boolean"}, "problem": {"type": "string"}}}}},
+}
+
+
+def _facts_block(topic: dict) -> str:
+    facts = "\n".join(f"- [{f['id']}] ({f.get('kind', 'su_lieu')}; nguồn {f['source']}) {f['text']}" for f in topic["facts"])
+    srcs = "\n".join(f"- [{s['id']}] {s['name']} — {s['where']}" for s in topic["sources"])
+    return (f"ĐỀ: {topic['id']} (mảng {topic['lane']}, năm {topic['era_year']})\n\n"
+            f"DỮ KIỆN ĐỀ (chỉ được dùng những điều này):\n{facts}\n\nNGUỒN:\n{srcs}\n\n"
+            f"HÌNH KHUNG 0 (câu đầu phải chỉ vào hình này): {topic['visuals']['hook']['what']}")
+
+
+def _topic_block(topic: dict) -> str:
+    items = "\n".join(f"- key={v['key']}: {v['what']}" for v in topic["visuals"]["items"])
+    return (_facts_block(topic) + f"\n\nTiêu đề gợi ý: {topic['title_hint']}\nGóc kể: {topic['angle']}\n"
+            "(gợi ý và góc kể chỉ để định hướng, KHÔNG phải dữ kiện)\n\n"
+            f"HÌNH CÓ SẴN (key dùng cho visual image):\n{items}\n\n"
+            f"TỪ KHOÁ NGƯỜI XEM HAY GÕ: {', '.join(topic['seo_keywords'])}")
+
+
+def _visual_text(v) -> str:
+    if not isinstance(v, dict):
+        return ""
+    keep = {k: x for k, x in v.items() if k not in ("kind", "key") and x not in ("", None, [])}
+    return f" | chữ trên hình ({v.get('kind')}): {json.dumps(keep, ensure_ascii=False)}" if keep else ""
+
+
+def write_prompt(topic: dict, insp: dict, previous: dict | None = None, issues: list[str] | None = None) -> str:
+    head = ("Bạn viết lời đọc cho một Short dọc 45–80 giây của kênh Văn Sử Địa (lịch sử, địa lý, văn học Việt Nam), "
+            "đọc bằng giọng máy TTS tiếng Việt. Người xem lướt điện thoại; mỗi câu phải đẩy chuyện thêm một bước.")
+    parts = [head, insp["short"], "HỒ SƠ KÊNH:\n" + insp["profile"], CHANNEL_RULES, _topic_block(topic),
+             "ĐÓNG GÓI (tiêu đề, mô tả):\n" + insp["pack"],
+             ("YÊU CẦU ĐẦU RA:\n- lines: 9–14 câu trọn, mỗi câu ≤ 30 từ, câu đầu ≤ 20 từ; in đậm 1–2 cụm khoá mỗi câu bằng **…**; "
+              "không dùng dấu phẩy cuối câu, không URL, không ngoặc nhọn.\n"
+              "- facts của mỗi câu: danh sách id dữ kiện mà câu ấy dựa vào (câu cuối có thể rỗng).\n"
+              "- MỌI chữ hiện trên hình (thẻ mở, thẻ cảnh, dòng chân, câu kết) cũng chỉ được dùng dữ kiện đề; con số sử chép "
+              "chỉ hiện trên hình ở đúng câu đang đọc có “sử chép”; không đặt số liệu sử ở tiêu đề và dòng chân.\n"
+              "- title ≤ 60 ký tự, chứa NGUYÊN VĂN một cụm trong TỪ KHOÁ NGƯỜI XEM HAY GÕ, chỉ hứa điều lời đọc trả.\n"
+              "- description_first_line: 1–2 câu, NGUYÊN VĂN một cụm từ khoá nằm trong 150 ký tự đầu, chỉ dùng dữ kiện đề.\n"
+              "- hook_words: 2 cụm IN HOA cho thẻ mở (cụm 1 ≤ 16 ký tự, cụm 2 ≤ 12 ký tự), khớp câu đầu.\n"
+              "- foot: dòng chân ≤ 32 ký tự (tên nhân vật/địa danh · nơi chốn).\n"
+              "- close_text: câu kết ngắn ≤ 46 ký tự hiện trên màn hình, in đậm đúng 1 cụm bằng **…**.\n"),
+             LINE_VISUALS]
+    if previous is not None:
+        parts.append("BẢN TRƯỚC BỊ LOẠI VÌ:\n" + "\n".join(f"- {x}" for x in (issues or [])) +
+                     "\nSửa tối thiểu đúng các chỗ lỗi, giữ phần còn lại. Bản trước:\n" + json.dumps(previous, ensure_ascii=False))
+    return "\n\n".join(parts)
+
+
+def review_prompt(topic: dict, draft: dict) -> str:
+    """Người soát chỉ nhận dữ kiện + nguồn + năm + mô tả khung 0 (không nhận title_hint/angle làm nguồn sự thật),
+    và TOÀN BỘ chữ người xem thấy: lời, tiêu đề, mô tả, thẻ mở, chữ trên từng cảnh, dòng chân, câu kết."""
+    n = len(draft["lines"])
+    lines = "\n".join(f"{i + 1}. {ln['text']}{_visual_text(ln.get('visual')) if 0 < i < n - 1 else ''}"
+                      for i, ln in enumerate(draft["lines"]))
+    return "\n\n".join([
+        "Bạn là người soát sự thật ĐỘC LẬP và khắt khe cho kênh Văn Sử Địa. Bạn không viết bài này và không bênh nó. "
+        "Video sẽ lên YouTube mà không có người duyệt; một câu sai sử là lỗi nặng.",
+        CHANNEL_RULES, _facts_block(topic),
+        f"BẢN CẦN SOÁT:\nTiêu đề: {draft['title']}\nMô tả: {draft['description_first_line']}\n"
+        f"Chữ thẻ mở: {' / '.join(draft.get('hook_words', []))}\nDòng chân: {draft.get('foot', '')}\n"
+        f"Câu kết trên hình: {draft.get('close_text', '')}\nLời đọc (kèm chữ trên hình của từng cảnh):\n{lines}",
+        "CÁCH SOÁT: đối chiếu TỪNG câu, TỪNG chữ trên hình (thẻ mở, thẻ cảnh: trích dẫn, tên sách, mốc năm, con số, hai vế "
+        "so sánh, chú thích ảnh), dòng chân, câu kết, tiêu đề, mô tả với DỮ KIỆN ĐỀ. Một chỗ đạt khi mọi tên, năm, số, địa danh, "
+        "quan hệ nhân quả và lời trích đều có trong dữ kiện (diễn đạt lại được, suy diễn thêm thì không). Lời trích (quote) phải "
+        "là nguyên văn có trong dữ kiện; tên sách trên thẻ nguồn phải có trong NGUỒN. Kiểm thêm: luật 2–8 ở trên; câu đầu có "
+        "khớp HÌNH KHUNG 0 không; tiêu đề/mô tả có hứa điều lời đọc không trả không.\n"
+        "Trả verdict=pass chỉ khi không có lỗi nào. issues chỉ ghi vi phạm (where = 'câu N' | 'chữ hình câu N' | 'tiêu đề' | "
+        "'mô tả' | 'thẻ mở' | 'dòng chân' | 'câu kết'; quote = đoạn chữ lỗi nguyên văn; problem = vi phạm gì, đối chiếu dữ kiện "
+        "nào), không ghi góp ý văn phong."])
+
+
+def image_prompt(files: list[str], mode: str = "ai", what: dict | None = None) -> str:
+    """mode ai: ảnh vẽ (không được có chữ). mode found: ảnh tìm tự động trên Commons (tư liệu cổ được có chữ gốc)."""
+    head = ("Bạn soát ảnh minh hoạ cho video lịch sử Việt Nam trước 1858. Mở và nhìn từng file trong thư mục hiện tại: "
+            + ", ".join(files) + ". ")
+    if mode == "found":
+        want = "; ".join(f"{k}: {v}" for k, v in (what or {}).items())
+        return head + ("Đây là ảnh tìm tự động trên Wikimedia Commons. Ảnh ĐẠT khi: đúng thứ cần minh hoạ (" + want + "); là "
+                       "tư liệu cổ, bản đồ, tranh, di tích hoặc cảnh vật phù hợp Việt Nam/Đông Á; KHÔNG có biểu tượng tôn giáo "
+                       "ngoài truyền thống Việt (thánh giá, tượng thần Ấn Độ giáo...) trừ khi đúng thứ cần minh hoạ; không ảnh "
+                       "chụp hiện đại có người/xe/biển hiệu; không có chữ hiện đại chèn thêm hay hình mờ (chữ gốc của tư liệu cổ "
+                       "được); không dải đen. Mỗi file một mục: ok true/false, problem ghi lỗi (rỗng nếu đạt). Không sửa, không "
+                       "tạo file.")
+    return head + ("Ảnh ĐẠT khi: không có chữ, chữ cái, ký hiệu giống chữ, logo hay hình mờ; không có đồ hiện "
+                   "đại (điện, nhà kính, xe, quần áo hiện đại, khung tranh); người trong ảnh (nếu có) là người Việt/Đông Á thời "
+                   "cổ; không có biểu tượng tôn giáo khác (thánh giá, thần Ấn Độ giáo...); không ghép nhiều khung; không biến "
+                   "dạng tay mặt rõ. Mỗi file một mục: ok true/false, problem ghi lỗi thấy được (rỗng nếu đạt). Không sửa, "
+                   "không tạo file.")
