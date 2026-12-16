@@ -896,7 +896,9 @@ def mix_lint(sc: list[dict]) -> list[str]:
     return out
 
 
-def plan(spec: dict, lines: list[dict], dur: float) -> list[dict]:
+def plan(spec: dict, lines: list[dict], dur: float, slug: str | None = None) -> list[dict]:
+    from variants import apply_short_variants   # biến thể hiển thị cảnh Short (#885): Short cũ không đổi, Short mới xoay theo slug; chạy cả CL
+    apply_short_variants(spec, slug)
     A = Anchors(lines)
     sc = []
     for i, s in enumerate(spec["scenes"]):
@@ -1246,7 +1248,7 @@ def preflight(slug: str, allow_hook: bool = False) -> tuple[list[str], dict]:
     try:
         # Không đưa cảnh sai schema/mốc vào plan: tránh KeyError che thông báo preflight.
         if spec.get("scenes") and not scene_schema_errors(spec) and not anchors and not crash_class_errors(spec):
-            errors += sfx_plan_errors(spec, plan(spec, plan_lines, plan_dur), plan_dur)
+            errors += sfx_plan_errors(spec, plan(spec, plan_lines, plan_dur, slug), plan_dur)
     except (ValueError, SystemExit) as exc:
         errors.append(str(exc))
     except Exception as exc:  # noqa: BLE001 -- plan() sập vì dữ liệu spec: báo thành dòng LỖI, không để traceback
@@ -1323,7 +1325,7 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
         mp = spec["map"]
         geo = hf_geo.bake({"countries": mp["countries"], "context": mp.get("context", []), "labels": mp.get("labels", {}),
                            "bbox": mp["bbox"], "pins": mp["pins"]})["_geo"]
-    scenes = plan(spec, lines, dur)
+    scenes = plan(spec, lines, dur, slug)
     if th["sound"] == "music":
         explicit_music, default_music = themes.available_music(spec, th)
         if not explicit_music and not default_music:
