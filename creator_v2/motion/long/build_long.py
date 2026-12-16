@@ -2359,6 +2359,30 @@ def _write_final_commit(od: Path) -> None:
         "final.commit")
 
 
+BGM_REPICK_ROUNDS = 3
+
+
+def _final_variety_gate(topic, spec, chs, od, allow_repeat=False):
+    """Cổng đa dạng ở final. Chỉ lặp NHẠC thì bỏ ô bgm_picks bị nêu, chọn lại bằng resolve_bgm, trộn lại tiếng (html chương đó, không render hình)
+    rồi audit lại, tối đa BGM_REPICK_ROUNDS lượt (các Long cùng kênh dựng song song đã ghi sổ sau bước html). Lặp look hay cạn bài: dừng như cũ."""
+    for rnd in range(BGM_REPICK_ROUNDS + 1):
+        music, tracks, other = variety.audit_split(topic)
+        bad = music + other
+        if not bad or allow_repeat:
+            return
+        err = ("variety audit:\n  " + "\n  ".join(bad) + "\nĐổi nhạc/look rồi dựng lại, hoặc thêm --allow-repeat nếu chấp nhận.")
+        if other or not tracks or rnd == BGM_REPICK_ROUNDS:
+            raise SystemExit(err)
+        changes, stuck = variety.repick_bgm(topic, spec, chs, od, tracks)
+        if not changes:
+            raise SystemExit(err + "\n(không còn bài nào hợp lệ để chọn lại; chọn tay output/long/" + topic + "/bgm_picks.json)")
+        for key, a, b in changes:
+            print(f"  variety: nhạc {key}: {Path(a).stem} -> {Path(b).stem} (chọn lại)", flush=True)
+        names = sorted({k.split(".")[0] for k, _, _ in changes})
+        do_html(topic, only=names)      # trộn lại tiếng chương có đổi nhạc
+        spec, chs, od = load(topic)
+
+
 def do_final(topic, check_variety=False, allow_repeat=False, rest=()):
     """Một lượt final có manifest (GH-170): `running` trước, `ok` chỉ sau khi final + phụ đề đã công bố.
     Thất bại để final cũ nguyên nhưng manifest `failed`: publish_long/qa_mark từ chối."""
@@ -2393,9 +2417,7 @@ def _check_first_frames(topic, final):
 
 def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_repeat=False):
     if check_variety:
-        bad = variety.audit(topic)
-        if bad and not allow_repeat:   # quá giống video gần đây: rủi ro "repetitive content" cho cả kênh
-            raise SystemExit("variety audit:\n  " + "\n  ".join(bad) + "\nĐổi nhạc/look rồi dựng lại, hoặc thêm --allow-repeat nếu chấp nhận.")
+        _final_variety_gate(topic, spec, chs, od, allow_repeat)
     _refuse_floor(topic, chs, spec["channel"], bool(spec.get("idcards")))
     _refuse_craft(topic, spec, chs)
     _refuse_stale_voice(topic, chs, od)
