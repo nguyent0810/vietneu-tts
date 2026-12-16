@@ -10,8 +10,8 @@ HFS.variant("pan_tour", "frame", {
   css: `.pvf-frame{position:absolute;left:116px;top:390px;width:820px;height:940px;background:var(--card, var(--ground2));
           border:14px solid var(--accent2);box-shadow:0 34px 70px var(--shadow, rgba(0,0,0,.35));transform-origin:50% 0}
         .pt-vp.pvf-vp{left:38px;top:38px;width:716px;height:836px}
-        .pvf-plaq{position:absolute;left:190px;right:190px;top:1376px;padding:12px 24px;text-align:center;background:var(--card, var(--ground2));
-          border:3px solid var(--accent);color:var(--ink);font-size:34px;line-height:1.15;white-space:nowrap;overflow:hidden}`,
+        .pvf-plaq{position:absolute;left:120px;right:120px;top:1376px;padding:12px 24px;text-align:center;background:var(--card, var(--ground2));
+          border:3px solid var(--accent);color:var(--ink);font-size:30px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;max-height:2.4em;overflow:visible}`,
   build(c, s, st, i) {
     const svg = c.sv("svg", { width: 1080, height: 1920, style: "position:absolute;left:0;top:0" }, st);
     const cord = c.sv("path", { d: "M300,404 L540,290 L780,404", style: "fill:none;stroke:var(--ink-soft, var(--ink))", "stroke-width": 3 }, svg);
