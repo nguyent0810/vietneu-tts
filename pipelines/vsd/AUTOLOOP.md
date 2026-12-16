@@ -1,0 +1,181 @@
+# Vòng tự động Short VSD (#858)
+
+PO duyệt 16/12/2026: Short VSD chạy 24/7 trên Oracle, không người duyệt từng bài; Lead soát ngẫu nhiên sau một tháng.
+Vòng này chỉ làm phần trước render. Render, QA và đăng theo khung giờ vẫn do pipeline sẵn có (`next-render`,
+`next-upload`, n8n 30 phút/lần).
+
+```
+topics/*.json ──(Lead soạn, PR)──> sổ sqlite: todo
+autoloop-step (30 phút/lần, mỗi lượt tối đa 1 đề):
+  viết lời: agy (chính) → Claude `claude -p --model sonnet` (dự phòng khi agy hết lượt / chưa đăng nhập / quá giờ)
+  → lint + luật kênh tất định (lời VÀ mọi chữ trên hình) → soát sự thật độc lập bằng bên KHÁC bên viết (bắt buộc, VSD_REVIEW_REQUIRE_OTHER)
+     └ trượt bất kỳ cổng nào: viết lại đúng 1 lần với danh sách lỗi; trượt lần 2 → failed + lý do
+  → ảnh từng cảnh: kho → Commons (file chỉ định, rồi tìm theo commons_query) → Cloudflare FLUX khi còn neuron
+       → không còn nguồn đạt: cảnh dựng bằng HyperFrames không cần ảnh (thẻ chữ từ chính câu đọc đã soát)
+  → spec studio + đóng gói SEO → luật đa dạng của studio trên bản dựng cuối → check_layout.sh → queue/ready/al_<id>.json
+pipeline: ready → render + QA → đăng hẹn giờ khung trống → uploaded.json
+autoloop-step lượt sau: thấy al_<id> trong uploaded.json → done + video_id; pipeline failed → failed + lý do của pipeline
+```
+
+## Các cổng (một bài chỉ vào hàng đợi khi qua hết)
+
+| Cổng | Ở đâu | Trượt thì |
+|---|---|---|
+| Hình dạng bản lời, 8–16 câu, câu ≤ 32 từ, câu 1 ≤ 22 từ, phẩy cuối câu, rò markup (`audio_script_rules`) | `auto/spec.py: draft_lint` | viết lại |
+| Đa dạng cảnh của studio (≥ 3 khung, khung/trục liền kề, ≤ 1 cơ chế tròn) trên đúng dãy thiết bị sẽ dựng (cảnh 0 theo thẻ chữ của đề), ≥ 3 câu có ảnh | `draft_lint` + `studio.variety`; kiểm lại trên spec cuối (`spec_variety`) | viết lại |
+| SEO #854: tiêu đề ≤ 60 ký tự chứa nguyên một cụm từ khoá; 150 ký tự đầu mô tả có từ khoá; cổng quảng cáo `seo_check.ad_lint` | `draft_lint` | viết lại |
+| Luật kênh trên MỌI chữ người xem nghe/thấy (lời, tiêu đề, mô tả, thẻ mở, chữ trên từng cảnh, dòng chân, câu kết): năm ≥ 1858, cụm lãnh thổ tranh chấp / miệt thị vùng miền, số không có trong dữ kiện; chữ trùng ≥ 2 cụm hai từ của dữ kiện `tuong_truyen` phải có "tương truyền" (tiêu đề/mô tả/dòng chân: ngay trong chính chữ đó); thẻ `quote` phải là nguyên văn trong một dữ kiện; nguồn trên thẻ `quote`/`source` phải là tên một nguồn của đề | `auto/rules.py` | viết lại (không tốn lượt soát) |
+| Số liệu sử: số chỉ có trong dữ kiện `so_lieu` của FILE ĐỀ (không dựa vào `facts` bên viết tự khai) → câu đang đọc phải có "sử chép" / "<sách> chép" ("cá chép" không tính); không đặt ở tiêu đề, dòng chân | `rules.py` | viết lại |
+| Giai thoại: câu (hoặc chữ trên hình của câu) chứa ≥ 2 cụm hai chữ đặc trưng của dữ kiện `tuong_truyen` → câu đọc phải có "tương truyền"; thêm kiểm theo `facts` khai | `rules.py` | viết lại |
+| Soát sự thật độc lập: người soát chỉ nhận dữ kiện + nguồn + năm + mô tả khung 0 (không nhận `title_hint`/`angle`), đối chiếu từng câu và từng chữ trên hình | bên khác bên viết (`review_prompt`) | viết lại |
+| Ảnh: cạnh ngắn ≥ 640, khung 0 không tối (luma ≥ 50), dải đen cắt bỏ (còn ≥ 55% hình; ảnh đen hoàn toàn bị loại) | `auto/media.py: qa_image` | nguồn kế |
+| Ảnh vẽ: không chữ/logo, không đồ hiện đại, người Việt/Đông Á cổ, không biểu tượng tôn giáo khác, không ghép khung. Ảnh tìm tự động trên Commons: đúng thứ cần minh hoạ, không tôn giáo khác, không chữ hiện đại chèn thêm | lượt soát ảnh (`image_prompt`, ảnh chép vào thư mục tạm) | nguồn kế; không bên nào soát được thì không dùng ảnh đó |
+| Bố cục: `check_layout.sh` (hyperframes check layout + contrast) | `loop.layout_check` | viết lại (rút chữ) |
+| Render QA, thời lượng 15–90 s, 1080x1920 + tiếng, cổng quảng cáo khi đăng | pipeline sẵn có | pipeline failed → đề failed |
+
+## Nhà cung cấp lời: agy chính, Claude dự phòng
+
+- Thứ tự `VSD_LLM_PROVIDERS=agy,claude`. Mỗi lượt kiểm trước khi lấy đề: agy bằng `agy login --status`, Claude bằng có
+  binary (`CLAUDE_BIN`) + token. Không bên nào dùng được thì lượt trả `deferred`, không lấy đề.
+- Một bên báo hết hạn mức → bên đó nghỉ riêng (`VSD_AGY_QUOTA_COOLDOWN_MIN` / `VSD_CLAUDE_QUOTA_COOLDOWN_MIN`); chưa đăng
+  nhập, quá giờ, trả lời hỏng → nghỉ `VSD_AGY_ERROR_COOLDOWN_MIN`. Cuộc gọi chuyển ngay sang bên kia trong cùng lượt, nên
+  vòng không dừng khi agy hết lượt.
+- Soát sự thật BẮT BUỘC bởi bên KHÁC bên viết (agy viết → Claude soát, Claude viết → agy soát) khi
+  `VSD_REVIEW_REQUIRE_OTHER=1` (MẶC ĐỊNH, quyết định của Lead 16/12): chỉ còn một bên dùng được thì lượt trả `deferred`
+  trước khi lấy đề, log ghi "cần nhà cung cấp thứ hai (Claude) để soát"; bên kia hỏng giữa lượt thì đề về `todo`, không đăng,
+  KHÔNG tính lần hoãn. Đặt `VSD_REVIEW_REQUIRE_OTHER=0` mới cho soát bằng chính bên viết (log ghi `same_provider`).
+- Sổ ghi bên viết và bên soát của từng đề (cột `writer`, `reviewer`; `autoloop-status`; `packaging.writer/reviewer` trong spec;
+  `_writer/_reviewer` trong `work/<id>/review<n>.json`).
+- Claude chạy: `claude -p <prompt> --model sonnet --output-format json --json-schema <schema> --no-session-persistence
+  --tools Read --permission-mode dontAsk` trong thư mục tạm NGOÀI repo, stdin `/dev/null`, timeout `VSD_CLAUDE_TIMEOUT_S`.
+  Token `CLAUDE_CODE_OAUTH_TOKEN` đọc từ `/home/ubuntu/.config/vsd/claude.env`, chỉ đưa vào môi trường tiến trình con.
+- Cả hai bên đều hết lượt: đề về `todo`, KHÔNG tính vào số lần hoãn của đề.
+
+## Ảnh: không bao giờ dừng đề vì ảnh (PO 16/12)
+
+Mỗi cảnh ảnh đi chuỗi: kho (`library_tag`) → Commons file chỉ định (`commons`) → tìm trên Commons (`commons_query`,
+PD/CC0/CC BY(-SA), ghi công vào mô tả) → Cloudflare (`draw`) khi còn neuron và có khoá → cảnh HyperFrames không ảnh.
+Cảnh không ảnh chỉ dùng chữ đã qua cổng: cụm in đậm của câu đọc + chú thích ảnh, trên `stamp` / `window` / `source_card`
+(thẻ nguồn ghi tên sách của dữ kiện câu đó), chọn thiết bị không phạm luật đa dạng với cảnh liền kề. Khung 0 không có ảnh
+đạt thì mượn ảnh đạt đầu tiên của đề, không có nữa thì dùng nền giấy dó dựng tất định (`media.paper_texture`, không chữ,
+không người): QA của pipeline chặn cảnh mở chữ trần (cổng 3 giây đầu), nên khung 0 luôn cần nền ảnh. Hết neuron Cloudflare hay thiếu khoá
+KHÔNG làm hoãn đề và không có nghỉ toàn vòng. Spec ghi `packaging.images` (nguồn từng ảnh) và
+`packaging.fallback_scenes` (câu dựng không ảnh). Chỉ ghi công và nhãn AI cho ảnh thật sự nằm trong spec.
+
+Sổ neuron Cloudflare theo ngày UTC: `pipelines/vsd/autoloop/cf_usage.json`; trần `VSD_CF_DAILY_NEURONS` (mặc định 8000 <
+10.000 free), mỗi ảnh tính `VSD_CF_NEURONS_PER_IMAGE` (200). Gặp HTTP 429 cũng đánh dấu hết ngày.
+
+## Lỗi tạm và giới hạn
+
+check_layout hỏng hạ tầng → đề về `todo`, vòng nghỉ `VSD_AGY_ERROR_COOLDOWN_MIN`. Lỗi code/hạ tầng khác → đề về `todo`;
+một đề bị hoãn (có tính) `VSD_AUTOLOOP_MAX_DEFERS` lần thì thành failed. Lượt bị ngắt giữa chừng (máy tắt, systemd giết vì
+quá `TimeoutStartSec`) được xử lý ở lượt sau: mục `al_<id>` đã nằm trong hàng đợi sống → `queued`; đã có trong
+`uploaded.json` hoặc `queue/uploaded/` → `done`; còn lại về `todo`, KHÔNG tính lần hoãn. `TimeoutStartSec=5h` của unit phủ
+trường hợp xấu nhất (4 lượt lời + 6 lượt soát ảnh, mỗi lượt tới 2 bên × 10 phút, cộng 2 × check_layout 25 phút).
+
+Khung đăng: `VSD_PUBLISH_SLOTS_UTC` của autoloop (file `autoloop.env`) PHẢI trùng env của n8n/pipeline đăng (hiện
+`23:30,04:30,08:00,11:00,13:30`); số khung quyết định trần hàng đợi. Thư mục spec cố định
+`output/cl_staging/vsd/specs/` (đúng chỗ `check_layout.sh` đọc), không đổi qua env.
+
+Không chạy trước lịch quá xa: số mục trong `queue/{ready,rendering,rendered,uploading}` cộng số video đã hẹn giờ trong tương
+lai (`uploaded.json`) đạt `VSD_AUTOLOOP_MAX_DAYS_AHEAD` × số khung/ngày (mặc định 10 × 5 = 50) thì lượt trả `throttled`.
+
+## File chủ đề
+
+`pipelines/vsd/topics/<đợt>.json`, schema `topics/schema.json`, ví dụ 3 đề ở `topics/examples/vidu_3_de.json` (thư mục
+`examples/` không được nạp). Mỗi đề: `id`, `lane` (su/dia/van), `era_year` (< 1858), `title_hint`, `angle` (chỉ định hướng
+cho bên viết, không phải dữ kiện), `facts` (≥ 5, mỗi dòng có `id`, `text`, `kind` = su_lieu | so_lieu | tuong_truyen,
+`source`), `sources` (tên sách + quyển/đoạn), `visuals.hook` (khung 0) + `visuals.items` (≥ 3 hình, `key` không bắt đầu
+bằng `_`; nguồn: `library_tag` / `commons` "File:…" / `commons_query` / `draw` prompt tiếng Anh ngắn, một chủ thể),
+`seo_keywords` (≥ 2 cụm người xem gõ).
+
+Viết dữ kiện cho chặt: bên viết chỉ được dùng đúng những dòng này, và mọi con số trong lời và trên hình phải xuất hiện trong
+dữ kiện hay nguồn. Dữ kiện càng cụ thể (tên, năm, nơi, một chi tiết lật) thì bài càng hay; dữ kiện mơ hồ thì người soát sẽ
+đánh trượt. Nên có `commons_query` cho khung 0 để khi kho trống vẫn có ảnh thật.
+
+Nạp đợt mới (máy Mac, việc hằng ngày khi có issue `vsd-topics-low`):
+1. Soạn file, kiểm: `.venv/bin/python -m pipelines.vsd autoloop-validate pipelines/vsd/topics/<đợt>.json` (exit 0 = đạt).
+2. PR thêm file vào `pipelines/vsd/topics/`, merge, đóng issue `vsd-topics-low`.
+3. Oracle `git pull` (cách đang dùng cho pipeline); lượt kế tự nạp đề mới thành todo. Sửa một đề còn `todo` thì lượt kế
+   cập nhật dữ liệu; đề đã chạy thì không bị đổi.
+
+Đề failed (kể cả failed ở pipeline render/đăng): đọc lý do trong `autoloop-status`, sửa dữ kiện trong file (PR) nếu cần,
+rồi `python -m pipelines.vsd autoloop-retry <id>`. Pipeline hỏng ở bước `upload` (`.log.json` có `"step": "upload"`; video
+có thể đã lên YouTube) thì retry từ chối; kiểm Studio trước rồi mới chạy `autoloop-retry --force <id>`. Retry chuyển mục cũ `queue/failed/al_<id>.json` (+ `.log.json`) sang
+`queue/failed_retried/` (không xoá) để lượt sau không bị chặn trùng và không bị đánh failed lại.
+
+## Cài đặt trên Oracle (một lần)
+
+### agy bản Linux
+
+Có bản Linux arm64 chính thức (tra 16/12/2026): `https://antigravity.google/cli/install.sh` nhận `uname -m` = `aarch64`
+→ gói `linux_arm64` (có cả `linux_arm64_musl`); trang tải ghi "Linux (x64 and ARM64)", yêu cầu glibc ≥ 2.28. Lead đã cài
+16/12 tại `/home/ubuntu/.local/bin/agy`, bản 1.5.31 (giống Mac).
+
+```bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash      # đã làm 16/12
+/home/ubuntu/.local/bin/agy login --no-browser                   # PO làm một lần: mở URL trên máy mình, dán mã về
+/home/ubuntu/.local/bin/agy login --status; echo $?              # 0 = đã đăng nhập
+```
+
+Dịch vụ không có `~/.local/bin` trong PATH: luôn đặt `AGY_BIN=/home/ubuntu/.local/bin/agy` trong file cấu hình. Phiên đăng
+nhập lưu ở keyring của máy (Linux Secret Service). Nếu Oracle không có keyring mà `login --status` cứ trả 1 sau khi đăng
+nhập, Claude vẫn gánh cả viết lẫn soát; phương án thêm cho agy: chạy bằng khoá Gemini API free (`{"modelProvider": "gemini"}`
+trong `~/.gemini/antigravity-cli/settings.json` + `GEMINI_API_KEY` trong môi trường dịch vụ, file 600, không vào repo).
+
+### Claude Code CLI (dự phòng)
+
+Lead đã cài bản chính thức tại `/home/ubuntu/.local/bin/claude` (2.1.348). Đặt `CLAUDE_BIN=/home/ubuntu/.local/bin/claude`
+trong file cấu hình. Token dài hạn (`claude setup-token`) ghi vào `/home/ubuntu/.config/vsd/claude.env`:
+`CLAUDE_CODE_OAUTH_TOKEN=…`, quyền 600.
+
+### File trên máy (không vào repo)
+
+| File | Nội dung | Quyền |
+|---|---|---|
+| `/home/ubuntu/.config/vsd/autoloop.env` | cấu hình (mẫu: `deploy/oracle/vsd-autoloop.env.example`), có `AGY_BIN`, `CLAUDE_BIN` | 600 |
+| `/home/ubuntu/.config/vsd/claude.env` | `CLAUDE_CODE_OAUTH_TOKEN=…` | 600 |
+| `/home/ubuntu/.config/vsd/cf_ai.env` | `CF_ACCOUNT_ID=…`, `CF_AI_TOKEN=…` (token mẫu "Workers AI" của tài khoản Cloudflare riêng cho Oracle) | 600 |
+| `/home/ubuntu/.config/vsd/gh_issue.env` | `VSD_GH_TOKEN=…` (PAT fine-grained, chỉ repo vietneu-tts, Issues: Read and write) | 600 |
+
+Python tự đọc các file khoá, không `source`, không in giá trị. Thiếu khoá Cloudflare: cảnh cần ảnh vẽ đi tiếp xuống cảnh
+không ảnh. Thiếu token GitHub: log `notify no_token`, vòng vẫn chạy. Thiếu token Claude: chỉ còn agy.
+
+### Lịch chạy
+
+Khuyên dùng systemd timer riêng (bước có thể dài 30–60 phút vì lời + check_layout, không nên chen vào chuỗi n8n
+render → upload):
+
+```bash
+sudo cp deploy/oracle/vsd-autoloop.service deploy/oracle/vsd-autoloop.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now vsd-autoloop.timer
+systemctl list-timers vsd-autoloop.timer; journalctl -u vsd-autoloop.service -n 50
+```
+
+Muốn dùng n8n thì thêm một chuỗi riêng (Schedule 30 phút → Execute Command):
+`set -a; . /home/ubuntu/.config/vsd/autoloop.env; set +a; cd ~/vietneu-tts && .venv/bin/python -m pipelines.vsd autoloop-step`.
+Bước tự khoá: hai lượt chồng nhau thì lượt sau trả `busy`.
+
+Kết quả mỗi lượt là một dòng JSON trên stdout: `{"code": ok|no_work|deferred|throttled|busy|item_failed|system_error, ...}`.
+Mã thoát 0 trừ `system_error` (1).
+
+## Xem trạng thái
+
+```bash
+.venv/bin/python -m pipelines.vsd autoloop-status     # số đề, hàng đợi/trần, nghỉ của agy/claude/layout, neuron hôm nay, bên viết/soát, 10 đề failed
+tail -n 30 pipelines/vsd/logs/vsd_autoloop.jsonl      # claim, llm switch/same_provider, check pass/fail, media no_image/image_rejected/fallback_scenes, layout, queued, defer, notify
+.venv/bin/python -m pipelines.vsd status              # hàng đợi render/đăng (pipeline cũ)
+```
+
+Hồ sơ từng đề để Lead soát ngẫu nhiên: `pipelines/vsd/autoloop/work/<id>/` (`draft1.json`, `review1.json` hoặc
+`check1.json`, `draft2.json`…, `spec<n>.json`). Spec đã xếp hàng: `output/cl_staging/vsd/specs/al_<id>.json`; ảnh:
+`output/cl_staging/vsd/autoloop/img/<id>/` (khung 0 là `__hook__.jpg`). Mỗi spec mang `packaging.topic_id`, `lot`,
+`writer`, `reviewer`, `images`, `fallback_scenes`, `ab = VSD-AL-card|nocard` (thẻ chữ khung 0 xen kẽ theo id).
+
+## Mã nguồn
+
+`pipelines/vsd/auto/`: `config.py` (biến môi trường), `topics.py` (kiểm file + sổ sqlite), `rules.py` (luật kênh tất
+định trên mọi chữ), `agy.py` (gọi agy + prompt; prompt = vai trò + khối gói Short #852 + hồ sơ `docs/script/profiles/vsd.md`
++ luật kênh + dữ kiện đề + khối gói đóng gói #854), `llm.py` (agy → Claude, chọn bên soát), `media.py`, `spec.py`
+(+ cảnh không ảnh), `notify.py`, `loop.py`. Test: `tests/test_vsd_autoloop.py` (giả lập agy, Claude, Cloudflare, Commons,
+GitHub, check_layout; không gọi mạng).
