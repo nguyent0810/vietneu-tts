@@ -66,3 +66,15 @@ Cùng cơ chế bảng `SCENE_VARIANTS` (khoá ép `counter_variant` / `date_var
 - `date` (`DTV`, cùng `date`/`day`/`dayAt`/`groupAt`/`sub`; `groupAt` tối đa 3 nhóm, `day` là dòng chữ): `tearcal` xấp lịch xé trang tới ngày,
   `postmark` dấu bưu điện đóng lên giấy (ngày dài quá ~12 ký tự thì chữ co nhỏ), `typed` ngày gõ máy chữ. Nhóm số k hiện đúng `groupAt[k]`.
 - Màu chỉ dùng biến look (`--red --paper --ink --gold`). Thử: dựng composition một cảnh rồi seek `window.__timelines.main` và chụp khung.
+
+## Cảnh `question` / `slam` / `source`: biến thể hiển thị (`variant`)
+Cùng cơ chế `SCENE_VARIANTS` (bảng trong `build_long.py`) + nhánh một dòng đầu `B.<type>` trong casewide.js; mặc định legacy không đổi byte
+(`plain` / `punch` / `card`). Khoá ép cả video: `question_variant`, `slam_variant`, `source_variant`. Màu theo biến look (`--red/--paper/--ink/--dim`;
+chữ trên nền `--red` chọn trắng/tối theo độ sáng để look sulfur không mất chữ).
+- question: `search` (gõ vào ô tìm kiếm, con trỏ nhấp nháy), `dossier` (phiếu thẩm vấn + dấu CHƯA CÓ LỜI ĐÁP), `ghost` (chữ đè nền mờ, "?" nét lớn).
+- slam: `ink` (con dấu đóng xuống giấy, lún mực), `news` (tít báo cắt từng chữ), `banner` (băng đỏ nghiêng, chữ đập lên). `fx` ghi tay khác `punch` vẫn dùng `SLAM[fx]`, build không gán variant.
+- source: `scan` (trang quét, thanh sáng lia tới dòng trích), `circle` (bút đỏ khoanh đoạn trích), `redact` (bôi đen quanh, đoạn trích lộ ra).
+Bẫy đã gặp: phần tử chữ phải `position:absolute` (nếu không, `top/left` bị bỏ qua); thanh sáng/vòng khoanh gắn làm CON của span trích để bám đúng dòng,
+KHÔNG đo toạ độ lúc dựng (font chưa nạp); span trích xuống dòng thì vòng khoanh lệch, nên đặt nó `display:block; width:fit-content; max-width:74%`;
+bộ lọc `feDisplacementMap` dùng cho nét mực phải tĩnh (seed cố định); chữ dài một dòng được tách đôi (`qLines`) để cỡ chữ đủ lớn cho điện thoại.
+Xem thử: dựng composition nhiều cảnh bằng `build_long.HTML`, seek `window.__timelines.main` và chụp khung cuối từng kiểu ở vài look (classic, sulfur, steel).

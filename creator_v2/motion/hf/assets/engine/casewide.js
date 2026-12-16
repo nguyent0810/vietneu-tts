@@ -733,6 +733,7 @@
   /* ---------- slam: một dòng chữ đập mạnh trên nền tư liệu tối ----------
      sfx: at -> boom (theo fx, xem sfx_long.py) */
   B.slam = (s, d) => {
+    if (s.variant && s.variant !== "punch" && (!s.fx || s.fx === "punch")) { if (!SLV[s.variant]) throw new Error("slam variant lạ: " + s.variant); return SLV[s.variant](s, d); }
     bg(s, d, 0.6);
     const lines = s.text.split("\n"), fs = fsz(lines.reduce((a, b) => (a.length > b.length ? a : b)), 190, 1700, C.theme === "lab" ? 0.8 : 0.66);
     const sl = el("div", "slam", lines.map(esc).join("<br/>"), d); Object.assign(sl.style, { fontSize: px(fs), top: px(460 - fs * lines.length / 2), lineHeight: 1.02, color: s.white ? "#fff" : "" });
@@ -809,7 +810,7 @@
   };
 
   /* ---------- question: câu hỏi lặng (sfx: tắt nền) ---------- */
-  B.question = (s, d) => { bg(s, d, 0.75); const a = el("div", "ask", esc(s.text).replace(/\n/g, "<br/>"), d);
+  B.question = (s, d) => { if (s.variant && s.variant !== "plain") { if (!QV[s.variant]) throw new Error("question variant lạ: " + s.variant); return QV[s.variant](s, d); } bg(s, d, 0.75); const a = el("div", "ask", esc(s.text).replace(/\n/g, "<br/>"), d);
     a.style.fontSize = px(fsz(s.text.split("\n").reduce((x, y) => (x.length > y.length ? x : y)), 92, 1600, 0.5 * KWS));
     tl.fromTo(a, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, immediateRender: false }, s.t0 + 0.05); };
 
@@ -992,6 +993,167 @@
      units : {title, total, cols?, lit (số ô sáng), litAt, unitLabel}  -- "k trên N" bằng lưới ô
      sfx: strikeAt -> scratch; truthAt/sealAt -> thud; litAt -> tick */
   const abs = (cls, html, d, st) => { const e = el("div", cls, html, d); Object.assign(e.style, { position: "absolute" }, st); return e; };
+  /* ---------- question / slam / source: biến thể (s.variant) ----------
+     "plain" (question), "punch" (slam), "card" (source) = bản cũ, mặc định của Long legacy, không đổi byte (B.<type> bên dưới).
+     question: search (gõ vào ô tìm kiếm có con trỏ) | dossier (phiếu thẩm vấn, ô câu hỏi đóng dấu) | ghost (chữ đè nền ảnh mờ, "?" đỏ nét lớn)
+     slam    : ink (con dấu đóng xuống giấy, lún mực) | news (tít báo cắt thô) | banner (băng đỏ trượt vào, chữ đập lên).
+               s.fx ghi tay khác "punch" -> luôn dùng SLAM[fx] cũ.
+     source  : scan (trang quét, thanh sáng lia tới dòng trích) | circle (bút đỏ khoanh đoạn trích) | redact (bôi đen quanh, đoạn trích lộ ra)
+     Cùng dữ liệu với bản cũ ({text} / {text, at, sub} / {source, ref, snippet, hlAt, seal, sealAt}); màu theo biến look (--red/--paper/--ink/--dim).
+     Mọi chuyển động trên tl; không random/Date. sfx: slam at -> boom; source sealAt -> thud (giữ nguyên mốc). */
+  const QV = {}, SLV = {}, SRV = {};
+  const onRed = () => { const h = (C.look && C.look.vars && C.look.vars["--red"]) || "#e2402d", n = parseInt(h.slice(1), 16);
+    return (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255 > 0.62 ? "#1b1714" : "#fff"; };   // chữ trên nền --red: tối nếu look sáng (sulfur)
+  const REDINK = "color-mix(in srgb, var(--red) 60%, #000)", PENINK = "color-mix(in srgb, var(--red) 82%, #000)";   // mực dấu / bút trên giấy sáng
+  const qLines = (text, maxLen) => { const raw = String(text).trim(); let ls = raw.split("\n").map((x) => x.trim()).filter(Boolean);
+    if (ls.length === 1 && raw.length > maxLen) { let cut = -1; for (let i = 1; i < raw.length; i++) if (raw[i] === " " && (cut < 0 || Math.abs(i - raw.length / 2) < Math.abs(cut - raw.length / 2))) cut = i;
+      if (cut > 0) ls = [raw.slice(0, cut), raw.slice(cut + 1)]; }
+    return ls; };
+  const longest = (ls) => ls.reduce((a, b) => (a.length > b.length ? a : b), "");
+  const QCUR = '<i style="display:inline-block;width:.075em;height:.95em;margin-left:.07em;vertical-align:-.1em;background:var(--red)"></i>';
+  const qType = (node, text, t, span) => { const ch = [...String(text).normalize("NFC")], n = ch.length, html = (k) => esc(ch.slice(0, k).join("")).replace(/\n/g, "<br/>");
+    for (let k = 1; k <= n; k++) tl.set(node, { innerHTML: html(k) + QCUR }, t + span * k / n);
+    for (let j = 0; j < 8; j++) tl.set(node, { innerHTML: html(n) + (j % 2 ? "" : QCUR) }, t + span + 0.12 + j * 0.4);
+    tl.set(node, { innerHTML: html(n) + QCUR }, t + span + 0.12 + 8 * 0.4); };
+  const MAG = (c, w) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg>`;
+  const roughDef = () => { if (!$("#qssrough")) { const sw = el("div", "", '<svg width="0" height="0" style="position:absolute"><filter id="qssrough" x="-6%" y="-10%" width="112%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter></svg>', ROOT); sw.style.position = "absolute"; } };
+
+  // question (a) search: câu hỏi gõ vào ô tìm kiếm, con trỏ nhấp nháy, nút kính lúp bật khi gõ xong
+  QV.search = (s, d) => { bg(s, d, 0.8); const ls = qLines(s.text, 26), full = ls.join("\n"), fs = Math.min(88, fsz(longest(ls), 88, 1300, 0.58 * KWS)), lh = Math.round(fs * 1.22), BH = ls.length * lh + 76, BY = 500 - BH / 2;
+    const lab = abs("mono", "TÌM KIẾM", d, { left: "170px", top: px(BY - 62), fontSize: "26px", letterSpacing: ".3em", color: "var(--dim)", opacity: 0 });
+    const box = abs("", "", d, { left: "160px", width: "1600px", top: px(BY), height: px(BH), borderRadius: px(Math.min(BH / 2, 62)), background: "var(--paper)", boxShadow: "0 24px 70px rgba(0,0,0,.65), 0 0 0 3px rgba(255,255,255,.08)", opacity: 0 });
+    abs("", MAG("#6b6254", 52), box, { left: "40px", top: px(BH / 2 - 26), width: "52px", height: "52px" });
+    const txt = abs("", "", box, { left: "122px", right: "150px", top: "38px", fontSize: px(fs), lineHeight: px(lh), fontWeight: 700, color: "var(--ink)", whiteSpace: "nowrap", textAlign: "left" });
+    const btn = abs("", MAG(onRed(), 50), box, { right: "24px", top: px(BH / 2 - 44), width: "88px", height: "88px", borderRadius: "50%", background: "var(--red)", display: "flex", alignItems: "center", justifyContent: "center" });
+    tl.fromTo([lab, box], { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
+    const t = s.t0 + 0.5, span = Math.min(2.2, 0.055 * [...full].length, Math.max(0.6, s.t1 - s.t0 - 1.2));
+    qType(txt, full, t, span);
+    tl.fromTo(btn, { scale: 1 }, { scale: 1.16, duration: 0.16, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, t + span + 0.15);
+    common(s, d); };
+
+  // question (b) dossier: phiếu thẩm vấn, ô câu hỏi viền mực, dấu "CHƯA CÓ LỜI ĐÁP" đóng lên ô trả lời
+  QV.dossier = (s, d) => { bg(s, d, 0.82); const ls = qLines(s.text, 30), fs = Math.min(96, fsz(longest(ls), 96, 1300, 0.6 * KWS)), lh = Math.round(fs * 1.2), QH = ls.length * lh + 70, CH = 150 + QH + 250, CY = Math.max(70, 515 - CH / 2);
+    const card = abs("", "", d, { left: "200px", width: "1520px", top: px(CY), height: px(CH), borderRadius: "6px", background: "linear-gradient(180deg,#eadfc4,#ddcfa9)", boxShadow: "0 30px 90px rgba(0,0,0,.7)", opacity: 0 });
+    abs("mono", "PHIẾU THẨM VẤN", card, { left: "56px", top: "34px", fontSize: "28px", letterSpacing: ".3em", color: "#5b5140", fontWeight: 700 });
+    abs("mono", "CÂU HỎI", card, { right: "56px", top: "34px", fontSize: "28px", letterSpacing: ".3em", color: "#8f2a1c", fontWeight: 700 });
+    abs("", "", card, { left: "56px", right: "56px", top: "84px", height: "4px", background: "#1b1714" });
+    const qb = abs("", esc(ls.join("\n")).replace(/\n/g, "<br/>"), card, { left: "56px", right: "56px", top: "118px", height: px(QH), border: "5px solid #1b1714", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontWeight: 900, fontSize: px(fs), lineHeight: px(lh), color: "#1b1714", fontFamily: "var(--serif)", opacity: 0 });
+    abs("mono", "TRẢ LỜI:", card, { left: "56px", top: px(118 + QH + 34), fontSize: "28px", letterSpacing: ".3em", color: "#5b5140", fontWeight: 700 });
+    [0, 1, 2].forEach((k) => abs("", "", card, { left: "56px", right: "56px", top: px(118 + QH + 120 + k * 46), height: "4px", background: "rgba(27,23,20,.3)" }));
+    const sm = el("div", "stamp ink", "CHƯA CÓ LỜI ĐÁP", card); Object.assign(sm.style, { left: px(760), top: px(118 + QH + 64), fontSize: "56px", padding: "6px 30px", color: "#b3261a", borderColor: "#b3261a", mixBlendMode: "multiply", borderWidth: "8px" });
+    tl.fromTo(card, { opacity: 0, y: 50, rotation: -2.4 }, { opacity: 1, y: 0, rotation: -0.8, duration: 0.45, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
+    tl.fromTo(qb, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0 + 0.35);
+    stamp(sm, s.t0 + 1.0, -7);
+    common(s, d); };
+
+  // question (c) ghost: chữ đè lên nền ảnh bị làm mờ mạnh, dấu "?" nét đỏ rất lớn phía sau
+  QV.ghost = (s, d) => { bg(s, d, 0.7); const ls = qLines(s.text, 32), fs = Math.min(124, fsz(longest(ls), 124, 1620, 0.6 * KWS)), lh = Math.round(fs * 1.16), TH = ls.length * lh;
+    const bl = abs("", "", d, { left: "0", top: "0", width: "1920px", height: "1080px", backdropFilter: "blur(22px) saturate(.7)", WebkitBackdropFilter: "blur(22px) saturate(.7)", background: "rgba(6,5,5,.5)", opacity: 0 });
+    const q = abs("", "?", d, { left: "0", width: "1920px", top: "40px", textAlign: "center", fontWeight: 900, fontSize: "1000px", lineHeight: "1000px", fontFamily: "var(--serif)", color: "color-mix(in srgb, var(--red) 18%, transparent)", WebkitTextStroke: "18px var(--red)", opacity: 0, transformOrigin: "50% 50%" });
+    const a = abs("", esc(ls.join("\n")).replace(/\n/g, "<br/>"), d, { left: "60px", width: "1800px", top: px(540 - TH / 2), textAlign: "center", fontWeight: 900, fontSize: px(fs), lineHeight: px(lh), color: "#fff", textShadow: "0 4px 34px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.8)", opacity: 0 });
+    tl.fromTo(bl, { opacity: 0 }, { opacity: 1, duration: 0.5, immediateRender: false }, s.t0 + 0.02);
+    tl.fromTo(q, { opacity: 0, scale: 1.3 }, { opacity: 0.9, scale: 1, duration: 0.8, ease: "power3.out", immediateRender: false }, s.t0 + 0.1);
+    tl.fromTo(a, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", immediateRender: false }, s.t0 + 0.35);
+    common(s, d); };
+
+  const slSub = (s, d, y) => { if (s.sub) { const sb = el("div", "dsub", esc(s.sub), d); sb.style.top = px(y); tl.to(sb, { opacity: 1, duration: 0.3 }, s.at + 0.3); } };
+  const slHit = (s) => Math.max(s.at - 0.13, s.t0 + 0.35);   // bắt đầu rơi; chạm lúc +0.18
+
+  // slam (a) ink: chữ nện như con dấu đóng xuống tờ giấy: viền mực nhoè, giấy lún, mực loang
+  SLV.ink = (s, d) => { bg(s, d, 0.6); roughDef(); const ls = qLines(s.text, 22), fs = Math.min(200, fsz(longest(ls), 200, 1420, 0.72)), lh = Math.round(fs * 1.04), PH = ls.length * lh + 56 + 190, PY = 470 - PH / 2 - (s.sub ? 26 : 0), st = slHit(s);
+    const paper = abs("", "", d, { left: "140px", width: "1640px", top: px(PY), height: px(PH), borderRadius: "4px", background: "linear-gradient(180deg,#ece0c3,#dccfa8)", boxShadow: "0 30px 90px rgba(0,0,0,.7), inset 0 0 90px rgba(120,90,40,.22)", opacity: 0 });
+    const mk = (blur) => { const wrap = abs("", "", paper, { left: "0", right: "0", top: "0", bottom: "0", display: "flex", alignItems: "center", justifyContent: "center" }), u = el("div", "", ls.map(esc).join("<br/>"), wrap); Object.assign(u.style, { position: "relative", border: `${Math.round(fs * 0.07)}px solid ${REDINK}`, padding: "10px 52px", fontSize: px(fs), lineHeight: px(lh), fontWeight: 900, letterSpacing: "-.01em", color: REDINK, textAlign: "center", whiteSpace: "nowrap", mixBlendMode: "multiply", filter: blur ? "blur(8px)" : "url(#qssrough)", opacity: 0, transformOrigin: "50% 50%" }); return u; };
+    const bleed = mk(true), ink = mk(false);
+    tl.fromTo(paper, { opacity: 0, y: 30, rotation: -2 }, { opacity: 1, y: 0, rotation: -1.2, duration: 0.3, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
+    tl.fromTo(ink, { opacity: 0, scale: 2.3, rotation: -6 }, { opacity: 0.96, scale: 1, rotation: -1.5, duration: 0.18, ease: "power4.in", immediateRender: false }, st);
+    tl.fromTo(bleed, { opacity: 0, scale: 1, rotation: -1.5 }, { opacity: 0.55, scale: 1.014, rotation: -1.5, duration: 0.35, ease: "power2.out", immediateRender: false }, st + 0.18);
+    tl.to(ink, { scale: 0.972, duration: 0.07, ease: "power2.out" }, st + 0.18); tl.to(ink, { scale: 1, duration: 0.25, ease: "power2.out" }, st + 0.25);
+    tl.to(paper, { y: 8, duration: 0.05, yoyo: true, repeat: 1 }, st + 0.17);
+    tl.to("#stage", { x: 8, duration: 0.03, yoyo: true, repeat: 3 }, st + 0.18);
+    slSub(s, d, PY + PH + 26); common(s, d); };
+
+  // slam (b) news: tít báo cũ cắt thô, mỗi chữ một mảnh giấy cắt lệch, rơi lần lượt, mảnh cuối đỏ
+  SLV.news = (s, d) => { bg(s, d, 0.6); const ls = qLines(s.text, 22).map((l) => l.trim().split(/\s+/)), nw = ls.reduce((a, l) => a + l.length, 0);
+    const fs = Math.max(56, Math.min(150, Math.floor((1700 - longest(ls.map((l) => l.join(" "))).split(" ").length * 84) / (Math.max(...ls.map((l) => l.join(" ").length)) * 0.62)))), lh = Math.round(fs * 1.5), HH = ls.length * lh, st = slHit(s);
+    const late = s.at - s.t0 > 1.6, tones = [["#eadfc4", "#1b1714"], ["#d4d1c6", "#1b1714"], ["#1b1714", "#eadfc4"], ["#f2ead2", "#1b1714"]];
+    let k = 0, last = null;
+    ls.forEach((ws, r) => { const row = abs("", "", d, { left: "0", width: "1920px", top: px(480 - HH / 2 + r * lh - (s.sub ? 20 : 0)), height: px(lh), display: "flex", justifyContent: "center", alignItems: "center", gap: "16px" });
+      ws.forEach((w) => { const j = k++, last_ = j === nw - 1, [bgc, fg] = last_ ? ["var(--red)", onRed()] : tones[(j * 3 + r) % 4], h = Math.round(fs * 1.18);
+        const chip = el("div", "", null, row); Object.assign(chip.style, { filter: "drop-shadow(0 8px 14px rgba(0,0,0,.65))", opacity: 0, transformOrigin: "50% 50%" });
+        const pts = [[0, 4], [9, 0], [24, 3], [41, 0], [58, 4], [76, 1], [100, 3], [98, 36], [100, 66], [97, 100], [78, 96], [60, 100], [37, 97], [16, 100], [0, 96], [2, 62], [0, 30]].map(([x, y], i) => `${x + ((i * 7 + j * 5) % 3) - 1}% ${y + ((i * 11 + j * 3) % 3) - 1}%`).join(",");
+        const inner = el("div", "", esc(w), chip); Object.assign(inner.style, { background: bgc, color: fg, fontFamily: "var(--serif)", fontWeight: 900, fontSize: px(fs), lineHeight: px(h), padding: `0 ${Math.round(fs * 0.28)}px`, whiteSpace: "nowrap", clipPath: `polygon(${pts})` });
+        const rot = (((j * 37) % 9) - 4) * 0.9, dy = (((j * 53) % 7) - 3) * 5, t = st + j * 0.09;
+        tl.set(chip, { rotation: rot, y: dy }, 0);
+        if (late) tl.fromTo(chip, { opacity: 0 }, { opacity: 0.16, duration: 0.5, immediateRender: false }, s.t0 + 0.2);
+        tl.fromTo(chip, { opacity: late ? 0.16 : 0, scale: 1.7, rotation: rot - 6, y: dy - 30 }, { opacity: 1, scale: 1, rotation: rot, y: dy, duration: 0.16, ease: "power4.in", immediateRender: false }, t);
+        tl.to("#stage", { x: 6, duration: 0.03, yoyo: true, repeat: 1 }, t + 0.16); last = t; }); });
+    slSub(s, d, 480 + HH / 2 + 30); common(s, d); };
+
+  // slam (c) banner: băng đỏ nghiêng trượt từ trái vào, chữ đập lên băng như tin nóng
+  SLV.banner = (s, d) => { bg(s, d, 0.6); const ls = qLines(s.text, 26), fs = Math.min(190, fsz(longest(ls), 190, 1640, 0.7)), lh = Math.round(fs * 1.06), BH = ls.length * lh + 90, BY = 470 - BH / 2 - (s.sub ? 20 : 0), st = slHit(s), fg = onRed();
+    const grp = abs("", "", d, { left: "0", top: "0", width: "1920px", height: "1080px", transformOrigin: "50% 50%" }); tl.set(grp, { rotation: -2.4 }, 0);
+    const band = abs("", "", grp, { left: "-140px", width: "2200px", top: px(BY), height: px(BH), background: "var(--red)", borderTop: "8px solid rgba(0,0,0,.55)", borderBottom: "8px solid rgba(0,0,0,.55)", boxSizing: "border-box", boxShadow: "0 24px 70px rgba(0,0,0,.7)", opacity: 0 });
+    const tx = abs("", ls.map(esc).join("<br/>"), grp, { left: "0", width: "1920px", top: px(BY + 45), textAlign: "center", fontWeight: 900, fontSize: px(fs), lineHeight: px(lh), letterSpacing: "-.02em", whiteSpace: "nowrap", color: fg, textShadow: fg === "#fff" ? "0 4px 0 rgba(0,0,0,.45)" : "none", opacity: 0 });
+    tl.fromTo(band, { opacity: 1, x: -2300 }, { opacity: 1, x: 0, duration: 0.22, ease: "power4.out", immediateRender: false }, Math.max(s.t0 + 0.1, st - 0.2));
+    tl.fromTo(tx, { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.18, ease: "power4.in", immediateRender: false }, st);
+    tl.to("#stage", { x: 10, duration: 0.03, yoyo: true, repeat: 5 }, st + 0.18);
+    slSub(s, d, BY + BH + 50); common(s, d); };
+
+  // source: dựng thân văn bản; phần ngoài [[...]] vào outs, cụm [[...]] vào hls
+  const srcBody = (s, host, st) => { const sn = el("div", "", null, host), outs = [], hls = []; Object.assign(sn.style, { position: "absolute" }, st);
+    String(s.snippet || "").split(/\[\[|\]\]/).forEach((p, k) => { const sp = el("span", "", null, sn); sp.textContent = p; (k % 2 ? hls : outs).push(sp); });
+    return { sn, outs, hls }; };
+  const srcSeal = (s, d) => { if (s.seal !== false) { const se = abs("mono", esc(s.seal || "ĐÃ ĐỐI CHIẾU NGUỒN"), d, { right: "250px", top: "885px", padding: "10px 22px", border: "4px solid var(--red)", background: "rgba(8,6,6,.55)", color: "var(--red)", fontSize: "30px", fontWeight: 800, letterSpacing: ".14em", opacity: 0, whiteSpace: "nowrap" });
+      tl.fromTo(se, { opacity: 0, scale: 1.8, rotation: -14 }, { opacity: 1, scale: 1, rotation: -6, duration: 0.22, ease: "power4.in", immediateRender: false }, Math.max(0, s.sealAt ?? s.t0 + 2.2)); } };
+  const srcHead = (s, host, cs, cr) => { abs("mono", esc(s.source || ""), host, { left: "70px", top: "46px", fontSize: "26px", letterSpacing: ".18em", color: cs, whiteSpace: "nowrap", fontWeight: 700 });
+    abs("", esc(s.ref || ""), host, { left: "70px", top: "88px", fontWeight: 900, fontSize: px(fsz(s.ref || " ", 64, 1360, 0.56 * KWS)), lineHeight: "1.1", color: cr, whiteSpace: "nowrap", fontFamily: "var(--serif)" });
+    abs("", "", host, { left: "70px", right: "70px", top: "186px", height: "3px", background: "rgba(27,23,20,.55)" }); };
+  const srcMark = (hl) => Object.assign(hl.style, { backgroundImage: "linear-gradient(var(--red), var(--red))", backgroundRepeat: "no-repeat", backgroundPosition: "0 100%", backgroundSize: "0% 22%", fontWeight: 800, color: "#17130f", position: "relative" });
+  const srcSheet = (d, bgc, extra) => abs("", "", d, { left: "210px", width: "1500px", top: "150px", height: "700px", overflow: "hidden", borderRadius: "3px", background: bgc, boxShadow: "0 36px 100px rgba(0,0,0,.75), inset 0 0 80px rgba(80,70,50,.3)", opacity: 0, ...extra });
+  const srcFake = (host, len) => { const y0 = 225 + Math.ceil(len * 30 / 1360) * 78 + 40; for (let i = 0; i < 4 && y0 + i * 34 < 650; i++) abs("", "", host, { left: "70px", width: px(1360 * (60 + ((i * 37) % 36)) / 100), top: px(y0 + i * 34), height: "12px", background: "rgba(35,32,27,.15)" }); };
+  const srcIn = (s, sheet, rot) => tl.fromTo(sheet, { opacity: 0, y: 70, rotation: rot - 1.6 }, { opacity: 1, y: 0, rotation: rot, duration: 0.5, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
+  const SNIP = { left: "70px", right: "70px", top: "225px", fontSize: "56px", lineHeight: "1.38", fontFamily: "var(--serif)", color: "#23201b" };
+
+  // source (a) scan: trang sách quét, thanh sáng lia từ trên xuống dòng trích, chữ quanh mờ đi, dòng trích gạch đỏ
+  SRV.scan = (s, d) => { bg(s, d, 0.84); const hlAt = Math.max(s.t0 + 0.9, s.hlAt ?? s.t0 + 1.4), sheet = srcSheet(d, "linear-gradient(180deg,#dcd6c3,#cec7b1)");
+    abs("", "", sheet, { left: "0", top: "0", right: "0", bottom: "0", background: "repeating-linear-gradient(0deg,rgba(0,0,0,.045) 0 2px,transparent 2px 5px)", zIndex: 5, pointerEvents: "none" });
+    srcHead(s, sheet, "#7a2a1f", "#17130f");
+    const { outs, hls } = srcBody(s, sheet, SNIP); srcFake(sheet, String(s.snippet || "").length);
+    hls.forEach(srcMark);
+    const hl = hls[0];
+    if (hl) { const bar = el("i", "", null, hl); Object.assign(bar.style, { position: "absolute", left: "-1600px", width: "3400px", top: "-.32em", height: "calc(100% + .64em)", background: "linear-gradient(180deg,rgba(255,226,140,0),rgba(255,226,140,.6) 22%,rgba(255,226,140,.6) 78%,rgba(255,226,140,0))", borderTop: "3px solid rgba(226,64,45,.55)", borderBottom: "3px solid rgba(226,64,45,.55)", boxShadow: "0 0 46px rgba(255,214,90,.7)", mixBlendMode: "multiply", pointerEvents: "none", opacity: 0 });
+      const b0 = Math.max(s.t0 + 0.4, hlAt - 1.0);
+      tl.fromTo(bar, { y: -1000, opacity: 0 }, { y: 0, opacity: 1, duration: Math.max(0.4, hlAt - b0), ease: "power2.inOut", immediateRender: false }, b0); }
+    tl.to(outs, { opacity: 0.42, duration: 0.5 }, hlAt - 0.4);
+    srcIn(s, sheet, -0.5);
+    if (hls.length) tl.to(hls, { backgroundSize: "100% 22%", duration: 0.5, ease: "power2.out" }, hlAt);
+    srcSeal(s, d); common(s, d); };
+
+  // source (b) circle: giấy sáng, bút đỏ khoanh vòng quanh đoạn trích (vẽ dần), lề đỏ
+  SRV.circle = (s, d) => { bg(s, d, 0.84); const hlAt = Math.max(s.t0 + 0.9, s.hlAt ?? s.t0 + 1.4), sheet = srcSheet(d, "linear-gradient(180deg,#f6f1e3,#ebe3cd)", { overflow: "visible" });
+    abs("", "", sheet, { left: "34px", top: "0", width: "3px", height: "700px", background: "rgba(180,60,50,.45)" });
+    srcHead(s, sheet, PENINK, "#17130f");
+    const { hls } = srcBody(s, sheet, SNIP);
+    hls.forEach((hl) => { Object.assign(hl.style, { fontWeight: 800, color: "#17130f", position: "relative", display: "block", width: "fit-content", maxWidth: "74%", margin: ".5em auto", padding: "0" });
+      const svg = sv("svg", { viewBox: "0 0 200 60", preserveAspectRatio: "none" }, hl); Object.assign(svg.style, { position: "absolute", left: "-15%", top: "-26%", width: "130%", height: "152%", overflow: "visible", pointerEvents: "none" });
+      [["M 104 5 C 160 1 198 12 196 31 C 194 51 140 58 92 57 C 32 56 4 45 5 28 C 6 10 52 4 116 7 C 150 9 178 15 186 22", 5.5], ["M 98 3 C 150 -1 196 10 194 30 C 192 52 138 59 88 58", 3]].forEach(([dd, w], i) => {
+        const p = sv("path", { d: dd, pathLength: 1, fill: "none", stroke: PENINK, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg); p.style.strokeDasharray = "1 1"; p.style.strokeDashoffset = "1";
+        tl.to(p, { strokeDashoffset: 0, duration: i ? 0.45 : 0.7, ease: "power2.inOut" }, hlAt + (i ? 0.6 : 0)); }); });
+    srcIn(s, sheet, -0.5); srcSeal(s, d); common(s, d); };
+
+  // source (c) redact: tờ đánh máy bôi đen, chỉ đoạn trích được gỡ băng đen lộ ra, băng "TRÍCH NGUYÊN VĂN" chéo góc
+  SRV.redact = (s, d) => { bg(s, d, 0.84); const hlAt = Math.max(s.t0 + 0.9, s.hlAt ?? s.t0 + 1.4), sheet = srcSheet(d, "linear-gradient(180deg,#e9dfc6,#dccfa9)", { overflow: "visible" });
+    srcHead(s, sheet, "#7a2a1f", "#17130f");
+    const { outs, hls } = srcBody(s, sheet, { ...SNIP, fontFamily: "'JetBrains Mono',monospace", fontSize: "50px", lineHeight: "1.55" });
+    const bar = { backgroundColor: "#14110e", color: "rgba(20,17,14,0)", borderRadius: "3px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", padding: "0 .12em" };
+    outs.forEach((o) => Object.assign(o.style, bar)); hls.forEach((h) => { srcMark(h); Object.assign(h.style, bar, { color: "rgba(23,19,15,0)" }); });
+    if (hls.length) tl.to(hls, { backgroundColor: "rgba(20,17,14,0)", color: "rgba(23,19,15,1)", duration: 0.35, ease: "power2.out" }, hlAt);
+    if (hls.length) tl.to(hls, { backgroundSize: "100% 22%", duration: 0.5, ease: "power2.out" }, hlAt + 0.3);
+    const tp = abs("mono", "TRÍCH NGUYÊN VĂN", sheet, { right: "-70px", top: "58px", width: "560px", textAlign: "center", padding: "12px 0", background: "var(--red)", color: onRed(), fontSize: "30px", fontWeight: 800, letterSpacing: ".22em", boxShadow: "0 10px 30px rgba(0,0,0,.45)", whiteSpace: "nowrap", opacity: 0 });
+    srcIn(s, sheet, -0.5);
+    tl.fromTo(tp, { opacity: 0, scale: 1.7, rotation: 3 }, { opacity: 0.96, scale: 1, rotation: 8, duration: 0.2, ease: "power4.in", immediateRender: false }, Math.max(s.t0 + 0.8, hlAt - 0.3));
+    srcSeal(s, d); common(s, d); };
+
   /* ---------- myth: biến thể (s.variant) ----------
      "strike" (mặc định, Long cũ) = B.myth bên dưới, không đổi byte.
      split | stamp | tear | shatter: cùng dữ liệu {mythLab?, myth, truthLab?, truth, strikeAt, truthAt}. Mọi chuyển động trên tl; không random/Date.
@@ -1105,6 +1267,7 @@
     common(s, d);
   };
   B.source = (s, d) => {
+    if (s.variant && s.variant !== "card") { if (!SRV[s.variant]) throw new Error("source variant lạ: " + s.variant); return SRV[s.variant](s, d); }
     bg(s, d, 0.84);
     const card = abs("", null, d, { left: "260px", width: "1400px", top: "190px", padding: "50px 60px 56px", background: "rgba(12,20,34,.92)", border: "2px solid var(--red)", borderRadius: "10px", boxSizing: "border-box" });
     if (COLLAGE) card.classList.add("cj-card");
