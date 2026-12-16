@@ -70,12 +70,13 @@ def test_music_and_look_together_stops_without_repick(env):
     assert env.picks()["ch01.0"] == "old.mp3"
 
 
-def test_exhausted_library_stops_and_keeps_old_pick(env):
+def test_exhausted_library_composes_new_track(env, monkeypatch, capsys):
+    monkeypatch.setattr(V, "GEN_SECONDS", 20)
     env.state["hist"] = rows([[]] * 6 + [["old", "fresh", "fresh2"]])
-    with pytest.raises(SystemExit, match="không còn bài"):
-        bl._final_variety_gate("new", env.spec, env.chs, env.tmp / "out")
-    assert env.picks()["ch01.0"] == "old.mp3"
-    assert env.calls == []
+    bl._final_variety_gate("new", env.spec, env.chs, env.tmp / "out")
+    assert V.is_generated(env.picks()["ch01.0"])
+    assert env.calls == [["ch01"]]
+    assert "soạn nhạc mới" in capsys.readouterr().out
 
 
 def test_allow_repeat_skips_repick(env):

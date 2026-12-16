@@ -46,7 +46,7 @@ Trước khi dựng từ xa
 
 Dựng nhiều chương
 - Dựng lại một chương có thể làm chương khác mất hiệu lực, vì nó đổi tài sản dùng chung mà khoá của chương kia băm vào. Trước `final`, kiểm mọi chương bằng `chapter_problems`, đừng chỉ chương vừa sửa.
-- Cổng đa dạng nhạc ở `final` báo lặp bản nhạc (thường do Long cùng kênh dựng song song): `final` tự bỏ các ô `bgm_picks.json` có bài bị nêu, chọn lại bằng `resolve_bgm`, chạy lại `html` chương đó để trộn tiếng (không render lại hình), audit lại, tối đa 3 lượt, và in `bài cũ -> bài mới`. Lặp `look`, hoặc cạn bài hợp lệ thì vẫn dừng: khi đó sửa tay như trước (xoá khoá bị nêu hoặc chọn bài khác trong `bgm_picks.json`, chạy lại `final`). Không dùng `--allow-repeat` để qua cổng.
+- Cổng đa dạng nhạc ở `final` báo lặp bản nhạc (thường do Long cùng kênh dựng song song): `final` tự bỏ các ô `bgm_picks.json` có bài bị nêu, chọn lại bằng `resolve_bgm`, chạy lại `html` chương đó để trộn tiếng (không render lại hình), audit lại, tối đa 3 lượt, và in `bài cũ -> bài mới`. Lặp `look` thì vẫn dừng: sửa tay như trước (xoá khoá bị nêu hoặc chọn bài khác trong `bgm_picks.json`, chạy lại `final`). Cạn bài hợp lệ trong thư viện thì `resolve_bgm`/`repick_bgm` tự soạn nhạc bằng `bgm/gen.py` (pick `gen:<mood>:<chủ đề>:<ô>`, seed tất định nên chạy lại giữ nguyên, video khác ra bài khác; in một dòng `soạn nhạc mới`); chạy được cả trên máy không có `output/music`. Thư viện còn bài hợp lệ thì vẫn ưu tiên thư viện. Không dùng `--allow-repeat` để qua cổng.
 
 Đăng
 - `motion/long/publish_long.py` từ chối khi `output/ops/predictions.jsonl` chưa có dòng dự đoán của topic (mẫu: một dòng hiện có; khoá `topic`, `channel`, `made`, `check`, `pred.views_7d`). Upload xong thêm `video_id` vào dòng đó.

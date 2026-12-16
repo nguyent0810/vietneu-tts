@@ -318,7 +318,11 @@ def resolve_bgm(topic: str, spec: dict, chs, od: Path) -> None:
             if key in picks:
                 in_video.add(Path(picks[key]).stem)
                 continue
-            cat = cat or catalog()
+            if cat is None:
+                try:
+                    cat = catalog()
+                except (OSError, ValueError):      # máy dựng không có thư viện/catalog: coi như hết bài -> soạn nhạc
+                    cat = {"tracks": {}}
             usable = lambda mood: [Path(m["file"]).stem for t, m in cat["tracks"].items() if mood in m["mood"] and me in _chans(m)
                                    and (LIB / m["file"]).exists() and Path(m["file"]).stem not in recent_tracks
                                    and counts.get(Path(m["file"]).stem, 0) + 1 <= cap]
@@ -331,8 +335,16 @@ def resolve_bgm(topic: str, spec: dict, chs, od: Path) -> None:
                               f"dùng mood gần nhất '{alt}' (đổi bằng bgm_picks.json nếu không hợp)", flush=True)
                         break
             if not cands:
-                print(f"  ! WARNING variety: không còn bài hợp lệ mood '{q['mood']}' cho {me} ({name}); "
-                      "kiểm tra file, luật lặp hoặc chọn tay bgm_picks.json", flush=True)
+                # Hết bài hợp lệ: tự soạn nhạc (gen.py), seed tất định theo chủ đề + ô -> chạy lại giữ nguyên, video khác bài khác.
+                try:
+                    picks[key] = gen_track(q["mood"], f"{topic}:{key}")
+                except Exception as e:      # noqa: BLE001  (thiếu numpy/engine: giữ hành vi cũ, chỉ cảnh báo)
+                    print(f"  ! WARNING variety: không còn bài hợp lệ mood '{q['mood']}' cho {me} ({name}) và không soạn được nhạc ({e}); "
+                          "kiểm tra file, luật lặp hoặc chọn tay bgm_picks.json", flush=True)
+                    continue
+                gen_changed = True
+                in_video.add(Path(picks[key]).stem)
+                print(f"  variety: {name} ({key}) hết bài hợp lệ mood '{q['mood']}' cho {me}: soạn nhạc mới {picks[key]}", flush=True)
                 continue
             slots.append((key, sorted(set(cands))))
     changed = bool(slots) or gen_changed
