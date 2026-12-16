@@ -1036,3 +1036,20 @@ def test_cf_llm_tinh_neuron_chung_tran_voi_anh(cfg, tmp_path):
     with pytest.raises(agy.AgyQuota) as ei:
         llm.cf_llm_run(cfg, "p", agy.REVIEW_SCHEMA, tmp_path, post=post)
     assert ei.value.retry_at and "cf-secret-tok" not in str(ei.value)
+
+
+def test_ben_soat_fail_khong_ghi_loi_thi_hoan_khong_dot_de(cfg):
+    class EmptyFail(FakeLLM):
+        def runner(self, name):
+            base = super().runner(name)
+            def run(c, prompt, schema, cwd):
+                if schema is agy.REVIEW_SCHEMA:
+                    self.calls.append((name, "review"))
+                    return {"verdict": "fail", "issues": []}, {}
+                return base(c, prompt, schema, cwd)
+            return run
+    fake = EmptyFail()
+    code, _ = loop.step(cfg, deps(fake))
+    r = row(cfg)
+    assert code == "deferred" and r["status"] == "todo"                    # đề không bị đánh failed
+    assert topics.Store(cfg.db).get("cooldown:llm:claude")                  # bên soát hỏng phải nghỉ
