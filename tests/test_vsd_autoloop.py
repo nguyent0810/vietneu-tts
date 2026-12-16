@@ -595,6 +595,17 @@ def test_agy_phan_loai_loi(cfg, tmp_path):
     assert agy.login_ok(cfg) is False
 
 
+def test_agy_cam_cong_cu_va_bao_denied(cfg, tmp_path):
+    seen = {}
+    ok = json.dumps({"status": "SUCCESS", "structured_output": {"verdict": "pass", "issues": []}})
+    agy.run(cfg, "lời giao", agy.REVIEW_SCHEMA, tmp_path / "w", _runner(ok, seen=seen))
+    sent = seen["cmd"][seen["cmd"].index("-p") + 1]
+    assert sent.startswith(agy.NO_TOOLS) and sent.endswith("lời giao")
+    denied = json.dumps({"status": "SUCCESS", "response": "", "denied_actions": [{"action": "command", "display_name": "Bash"}]})
+    with pytest.raises(agy.AgyError, match="Bash"):
+        agy.run(cfg, "p", {}, tmp_path / "w", _runner(denied))
+
+
 def test_claude_du_phong_doc_token_tu_file_va_phan_loai_loi(cfg, tmp_path):
     assert llm.claude_ok(cfg) is False                                   # không binary, không token
     cfg.claude_env_file.write_text("CLAUDE_CODE_OAUTH_TOKEN=sk-test\n")
