@@ -20,6 +20,6 @@ Environment="SSH_CONNECTION=127.0.0.1 0 127.0.0.1 22"
 ExecStart=/home/ubuntu/vietneu-tts/.venv/bin/python -m pipelines.vsd autoloop-step
 # Trường hợp xấu nhất: 4 lượt lời (2 bản x viết+soát) + 6 lượt soát ảnh, mỗi lượt có thể thử 2 bên x 10 phút
 # (~200 phút) + 2 x check_layout 25 phút + tải ảnh. Bị giết vì quá giờ thì lượt sau tự phục hồi (không tính lần hoãn).
-TimeoutStartSec=5h
+TimeoutStartSec=6h
 Nice=10
 NoNewPrivileges=yes
