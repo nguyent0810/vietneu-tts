@@ -1755,7 +1755,7 @@
   LGV.register = (s, d) => { bg(s, d, 0.82);
     const rows = ledgerRows(s), n = rows.length, TX = 130, TW = 760, VH = 720, TOP = 130, HEAD = s.title ? 120 : 40, RH = Math.min(76, Math.floor((VH - HEAD - 50) / n));
     const mxl = Math.max(...rows.map((r) => String(r.k).length + String(r.v).length + 4)), fs = Math.max(26, Math.min(36, Math.floor((TW - 80) / (mxl * 0.6))));
-    const tape = abs("", "", d, { left: px(TX), top: px(TOP), width: px(TW), height: px(VH), background: "var(--paper)", color: "#1f1a15", boxShadow: "0 50px 120px rgba(0,0,0,.8)", overflow: "hidden", opacity: 0 });
+    const tape = abs("", "", d, { left: px(TX), top: px(TOP), width: px(TW), height: px(VH), background: "var(--paper)", color: "var(--ink)", boxShadow: "0 50px 120px rgba(0,0,0,.8)", overflow: "hidden", opacity: 0 });
     if (s.title) abs("", esc(s.title), tape, { left: "36px", right: "36px", top: "26px", textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.title, 46, TW - 72, 0.62)) });
     const num = rows.map((r) => numParse(r.v)), tp = s.total ? num[n - 1] : null, body = s.total ? num.slice(0, n - 1) : num;
     let acc = 0, run = []; body.forEach((p) => { acc += p ? p.v : 0; run.push(acc); });
@@ -1771,7 +1771,7 @@
       const kk = abs("", kt, cal, { left: px(36 + ci * 190), top: px(266 + ri * 100), width: "166px", height: "80px", borderRadius: "16px", background: "linear-gradient(180deg,#3a342e,#25201c)", color: "#d8cfbf", fontFamily: "'JetBrains Mono',monospace", fontWeight: 700, fontSize: "40px", textAlign: "center", lineHeight: "80px" }); keyEls.push(kk); }));
     const kPlus = keyEls[15], kEq = keyEls[14];
     rows.forEach((r, k) => { const tot = !!r.tot, y = HEAD + k * RH + (tot ? 8 : 0), t = Math.max(0, r.at - 0.12);
-      const e = abs("", `<span style="color:var(--dim)">${tot ? "=" : "+"}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;padding:0 14px">${esc(r.k)}</span><span>${esc(r.v)}</span>`, tape, { left: "36px", right: "36px", top: px(y), height: px(RH), display: "flex", alignItems: "center", whiteSpace: "nowrap", fontFamily: "'JetBrains Mono',monospace", fontWeight: tot ? 900 : 700, fontSize: px(tot ? fs + 6 : fs), borderTop: tot ? "4px double #1f1a15" : "0", opacity: 0 });
+      const e = abs("", `<span style="color:var(--dim)">${tot ? "=" : "+"}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;padding:0 14px">${esc(r.k)}</span><span>${esc(r.v)}</span>`, tape, { left: "36px", right: "36px", top: px(y), height: px(RH), display: "flex", alignItems: "center", whiteSpace: "nowrap", fontFamily: "'JetBrains Mono',monospace", fontWeight: tot ? 900 : 700, fontSize: px(tot ? fs + 6 : fs), borderTop: tot ? "4px double var(--ink)" : "0", opacity: 0 });
       tl.fromTo(e, { opacity: 0, clipPath: "inset(0% 0% 100% 0%)" }, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)", duration: 0.22, ease: "none", immediateRender: false }, t);
       tl.set(spans[k], { opacity: 0 }, r.at + 0.07); tl.set(spans[k + 1], { opacity: 1 }, r.at + 0.07);
       const key = tot ? kEq : kPlus; tl.fromTo(key, { background: "linear-gradient(180deg,#3a342e,#25201c)" }, { background: tot ? "var(--red)" : "var(--gold)", duration: 0.08, immediateRender: false }, r.at);
