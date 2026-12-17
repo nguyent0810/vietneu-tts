@@ -41,8 +41,10 @@ CLAUDE_AUTH = re.compile(r"invalid api key|please run /login|oauth token|authent
 
 QUOTA_MARGIN = timedelta(minutes=5)          # nghỉ tới giờ reset + 5 phút
 WRITERS = {"agy", "claude", "gemini_api"}    # cf_llm chỉ viết khi VSD_CF_LLM_ROLE có "write"
-VISION = {"agy", "claude", "gemini_api"}     # cf_llm chỉ soát ảnh khi VSD_CF_LLM_VISION=1
-REVIEW_RANK = {"agy": 0, "claude": 0, "gemini_api": 1, "cf_llm": 2}
+VISION = {"agy", "claude", "gemini_api", "claude_opus"}  # cf_llm chỉ soát ảnh khi VSD_CF_LLM_VISION=1
+# claude_opus: CHỈ SOÁT (lời + ảnh), model khác bên viết claude (sonnet), phiên mới, cùng token Claude. Đo Oracle 17/12 trên
+# bài mẫu cài lỗi: opus bài sạch pass / bài lỗi bắt đúng; cf_llm (llama/mistral/llama4) báo lỗi cả bài sạch -> không đủ tin.
+REVIEW_RANK = {"agy": 0, "claude": 0, "claude_opus": 1, "gemini_api": 1, "cf_llm": 2}
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp")
 JSON_ONLY = "Trả lời DUY NHẤT một đối tượng JSON đúng schema, không thêm chữ nào khác.\n\n"
 
@@ -293,8 +295,14 @@ def cf_llm_run(cfg: Config, prompt: str, schema: dict, cwd: Path | None = None, 
         raise AgyError("cf_llm trả lời không phải JSON theo schema") from None
 
 
-RUN = {"agy": agy.run, "claude": claude_run, "gemini_api": gemini_run, "cf_llm": cf_llm_run}
-OK = {"agy": agy.login_ok, "claude": claude_ok, "gemini_api": gemini_ok, "cf_llm": cf_llm_ok}
+def claude_opus_run(cfg: Config, prompt: str, schema: dict, cwd: Path | None = None, runner=subprocess.run):
+    """Bên soát độc lập với bên viết claude (sonnet): model khác, phiên mới."""
+    import dataclasses  # noqa: PLC0415
+    return claude_run(dataclasses.replace(cfg, claude_model=cfg.claude_review_model), prompt, schema, cwd, runner)
+
+
+RUN = {"agy": agy.run, "claude": claude_run, "gemini_api": gemini_run, "cf_llm": cf_llm_run, "claude_opus": claude_opus_run}
+OK = {"agy": agy.login_ok, "claude": claude_ok, "gemini_api": gemini_ok, "cf_llm": cf_llm_ok, "claude_opus": claude_ok}
 
 
 # ---------------------------------------------------------------- bộ điều phối

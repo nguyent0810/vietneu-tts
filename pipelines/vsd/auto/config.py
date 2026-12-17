@@ -83,6 +83,7 @@ class Config:
     gemini_env_file: Path           # GEMINI_API_KEY (AI Studio, free tier)
     gemini_model: str
     gemini_timeout: int
+    claude_review_model: str        # model của bên soát claude_opus (khác bên viết claude)
     cf_llm_model: str               # Workers AI text model, dùng chung khoá + trần neuron/ngày với ảnh
     cf_llm_roles: set[str]          # mặc định {"review"}: KHÔNG viết (tiếng Việt kém hơn)
     cf_llm_vision: bool             # model nhìn được ảnh -> được soát ảnh
@@ -149,7 +150,7 @@ def load() -> Config:
         cf_neurons_per_image=_int("VSD_CF_NEURONS_PER_IMAGE", 200),
         review_require_other=_env("VSD_REVIEW_REQUIRE_OTHER", "1") == "1",
         image_review=_env("VSD_AUTOLOOP_IMAGE_REVIEW", "on"),
-        providers=[p.strip() for p in _env("VSD_LLM_PROVIDERS", "agy,claude,gemini_api,cf_llm").split(",") if p.strip()],
+        providers=[p.strip() for p in _env("VSD_LLM_PROVIDERS", "agy,claude,claude_opus,gemini_api,cf_llm").split(",") if p.strip()],
         # Claude Code CLI chính thức (Oracle: /home/ubuntu/.local/bin/claude); token dài hạn ở file env riêng, quyền 600.
         claude_bin=_env("CLAUDE_BIN", str(home / ".local" / "bin" / "claude")),
         claude_model=_env("VSD_CLAUDE_MODEL", "sonnet"),
@@ -160,6 +161,7 @@ def load() -> Config:
         gemini_env_file=Path(_env("VSD_GEMINI_ENV_FILE", str(home / ".config" / "vsd" / "gemini.env"))),
         gemini_model=_env("VSD_GEMINI_MODEL", "gemini-2.5-flash"),
         gemini_timeout=_int("VSD_GEMINI_TIMEOUT_S", 180),
+        claude_review_model=_env("VSD_CLAUDE_REVIEW_MODEL", "opus"),
         cf_llm_model=_env("VSD_CF_LLM_MODEL", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"),
         cf_llm_roles={r.strip() for r in _env("VSD_CF_LLM_ROLE", "review").split(",") if r.strip()},
         cf_llm_vision=_env("VSD_CF_LLM_VISION", "0") == "1",

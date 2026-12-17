@@ -1053,3 +1053,16 @@ def test_ben_soat_fail_khong_ghi_loi_thi_hoan_khong_dot_de(cfg):
     r = row(cfg)
     assert code == "deferred" and r["status"] == "todo"                    # đề không bị đánh failed
     assert topics.Store(cfg.db).get("cooldown:llm:claude")                  # bên soát hỏng phải nghỉ
+
+
+def test_claude_opus_soat_khi_agy_het_luot(cfg):
+    from pipelines.vsd.auto import llm as L
+    assert "claude_opus" in L.VISION and "claude_opus" not in L.WRITERS     # chỉ soát (lời + ảnh), không viết
+    fake = FakeLLM(down={"agy"})
+    d = deps(fake)
+    names = ("agy", "claude", "claude_opus")
+    d.llm_run = {n: fake.runner(n) for n in names}
+    d.llm_ok = {n: (lambda c: True) for n in names}
+    code, _ = loop.step(cfg, d)
+    assert ("claude", "write") in fake.calls and ("claude_opus", "review") in fake.calls
+    assert ("claude", "review") not in fake.calls                           # bên viết không tự soát
