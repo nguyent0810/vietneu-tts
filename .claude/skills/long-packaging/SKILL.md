@@ -77,10 +77,15 @@ flowchart TD
    # thật: Set test + Save + đọc lại
    .venv/bin/python -m webauto studio abtest <profile> <video_id> t2.jpg t3.jpg --title2 "<tiêu đề B>" --title3 "<tiêu đề C>" --go
    ```
-   Chip tự chọn theo đầu vào: chỉ ảnh = chỉ thumbnail (`thumb`), chỉ `--title2/--title3` = chỉ tiêu đề (`title`), có cả hai = "Tiêu đề và hình thu nhỏ" (`both`, số tiêu đề phải bằng số ảnh). `--title3` cần `--title2`; tiêu đề ≤ 100 ký tự, không `<` `>`, không trùng nhau. Video đang có thử nghiệm thì công cụ trả `running`, không làm gì.
-6. **Ghi sổ A/B/C** (`--var-c` và `--mode` tuỳ chọn; `--mode` ghi đúng chip ở bước 5):
+   Chip tự chọn theo đầu vào: chỉ ảnh = chỉ thumbnail (`thumb`), chỉ `--title2/--title3` = chỉ tiêu đề (`title`), có cả hai = "Tiêu đề và hình thu nhỏ" (`both`, số tiêu đề phải bằng số ảnh). `--title3` cần `--title2`; tiêu đề ≤ 100 ký tự, không `<` `>`, không trùng nhau. Kết quả công cụ trả:
+   - `running`: video đang có thử nghiệm chạy hoặc chờ, công cụ không làm gì.
+   - `old-test` (chỉ ở chạy thử, không `--go`): video có thử nghiệm ĐÃ KẾT THÚC; chạy thử bấm Huỷ ở hộp xác nhận nên báo cáo cũ còn nguyên.
+   - **Cẩn thận:** chạy `--go` trên video có thử nghiệm đã kết thúc thì công cụ bấm "New test" rồi xác nhận, và Studio **XOÁ báo cáo thử nghiệm cũ**. Vì vậy trước khi `--go` phải đọc kết quả cũ và ghi vào sổ (`ab_ledger.py close`, bước 6), rồi mới mở thử nghiệm mới.
+   - `dry` / `set`: chạy thử điền xong đóng không lưu / đã Set test + Save.
+6. **Ghi sổ A/B/C** (`--var-c` và `--mode` tuỳ chọn; `--mode` ghi đúng chip ở bước 5). Sổ chạy từ **gốc repo** (`cd ..` nếu đang ở `creator_v2/` sau bước 5). `close` chỉ ghi vào bản ghi đang PENDING (bản đã đóng không bị ghi đè; thử lại trên cùng video thì `add` một bản mới), và từ chối bên thắng hay số liệu cho phương án không có trong bản ghi (vd `--winner C` khi không có `--var-c`).
    - Mở thử nghiệm:
      ```bash
+     cd ..   # về gốc repo nếu đang ở creator_v2/
      .venv/bin/python tools/long_packaging/ab_ledger.py add --video <id> --key <key> --mode both --var-a "<cặp A: kiểu + tiêu đề>" --var-b "<cặp B>" --var-c "<cặp C>" --rule L1
      ```
    - Khi có kết quả:

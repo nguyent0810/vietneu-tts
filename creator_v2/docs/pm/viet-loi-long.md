@@ -8,7 +8,7 @@ Lượt một là gói dữ kiện: người nghiên cứu gom `factcheck.md` v�
 
 ## Thứ tự người viết khi hết hạn mức
 
-Chủ kênh duyệt 16/12/2026, sau thử nghiệm Camorra và MIM chip ASML (bản Claude thắng ở ASML nhờ hình ảnh, nhịp và chất thơ hơn bản agy). Thứ tự: agy máy chính, rồi agy máy render thứ hai (tài khoản thứ hai, model Gemini Hydrogen), rồi Claude Sonnet qua subagent theo mẫu [docs/prompts/viet_loi/claude_viet_loi.md](../../../docs/prompts/viet_loi/claude_viet_loi.md) (dùng chung MIM, CK, CL, FS, BUD, VSD; luật kênh và gói đọc trước lấy từ `docs/prompts/long-v3/` bằng `python scripts/claude_viet_loi_goi.py <KÊNH>`, cùng nguồn với `viet_loi_v3.py`; Opus chỉ điều phối và duyệt), rồi GPT qua codex. Lead vẫn đọc to duyệt, máy soát sau như cũ. Đây là đường dự phòng để agy hết usage không làm gián đoạn workflow, không thêm cổng.
+Chủ kênh duyệt 16/12/2026, sau thử nghiệm Camorra và MIM chip ASML (bản Claude thắng ở ASML nhờ hình ảnh, nhịp và chất thơ hơn bản agy). Thứ tự: agy máy chính, rồi agy máy render thứ hai (tài khoản thứ hai, model Gemini Hydrogen), rồi Claude Sonnet qua subagent theo mẫu [docs/prompts/viet_loi/claude_viet_loi.md](../../../docs/prompts/viet_loi/claude_viet_loi.md) (dùng chung MIM, CK, CL, FS, BUD, VSD; luật kênh và gói đọc trước lấy từ `docs/prompts/long-v3/` bằng `.venv/bin/python scripts/claude_viet_loi_goi.py <KÊNH>` (chạy trong `creator_v2/`), cùng nguồn với `viet_loi_v3.py`; Opus chỉ điều phối và duyệt), rồi GPT qua codex. Lead vẫn đọc to duyệt, máy soát sau như cũ. Đây là đường dự phòng để agy hết usage không làm gián đoạn workflow, không thêm cổng.
 
 ## Mẫu lời giao cho người viết
 

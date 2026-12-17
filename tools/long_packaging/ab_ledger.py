@@ -59,6 +59,46 @@ def save_ledger(entries: list[dict[str, Any]], ledger_path: Optional[Path | str]
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
+def check_variants(variants: dict[str, Any], mode: str = "") -> None:
+    """Phương án chỉ là A, B, C; có C thì phải có A và B. Có mode (một thử nghiệm Test & Compare thật)
+    thì cần ít nhất A và B (2–3 ô, ô 1 là bản đang chạy)."""
+    keys = set(variants or {})
+    bad = keys - set(VARIANT_KEYS)
+    if bad:
+        raise ValueError(f"phương án lạ {sorted(bad)}; chỉ nhận {VARIANT_KEYS}")
+    if "C" in keys and not {"A", "B"} <= keys:
+        raise ValueError("có phương án C thì phải có A và B")
+    if mode and not {"A", "B"} <= keys:
+        raise ValueError(f"mode {mode} cần ít nhất phương án A và B")
+
+
+def check_result(rec: dict[str, Any], updates: dict[str, Any]) -> None:
+    """Bên thắng và số liệu chỉ cho phương án có trong bản ghi (vd không --winner C khi không có variants.C)."""
+    have = set(rec.get("variants") or {})
+    winner = updates.get("winner")
+    if winner and winner not in ("PENDING", "DRAW") and have and winner not in have:
+        raise ValueError(f"bên thắng {winner} không có trong phương án {sorted(have)}")
+    for field in ("impressions", "ctr"):
+        extra = set(updates.get(field) or {}) - have
+        if have and extra:
+            raise ValueError(f"{field} cho phương án không có trong bản ghi: {sorted(extra)}")
+
+
+def _matches(e: dict[str, Any], video_or_key: str) -> bool:
+    return bool(video_or_key) and (e.get("video_id") == video_or_key or e.get("key") == video_or_key)
+
+
+def _find_index(entries: list[dict[str, Any]], video_or_key: str, pending_only: bool = False) -> int:
+    """Ưu tiên bản ghi PENDING khớp video/key; không có thì (trừ khi pending_only) bản ghi CUỐI CÙNG khớp. -1 nếu không thấy."""
+    hits = [i for i, e in enumerate(entries) if _matches(e, video_or_key)]
+    pending = [i for i in hits if entries[i].get("winner") == "PENDING"]
+    if pending:
+        return pending[-1]
+    if pending_only or not hits:
+        return -1
+    return hits[-1]
+
+
 def add_entry(entry: dict[str, Any], ledger_path: Optional[Path | str] = None) -> dict[str, Any]:
     """Thêm một cuộc thử nghiệm A/B mới vào sổ."""
     if not entry.get("video_id") and not entry.get("key"):
@@ -66,6 +106,7 @@ def add_entry(entry: dict[str, Any], ledger_path: Optional[Path | str] = None) -
     mode = entry.get("mode") or ""
     if mode and mode not in MODES:
         raise ValueError(f"mode phải thuộc {MODES}")
+    check_variants(entry.get("variants", {}), mode)
 
     now_iso = datetime.datetime.now().isoformat()
     record = {
@@ -107,18 +148,18 @@ def add_entry(entry: dict[str, Any], ledger_path: Optional[Path | str] = None) -
 def update_entry(
     video_or_key: str, updates: dict[str, Any], ledger_path: Optional[Path | str] = None
 ) -> dict[str, Any]:
-    """Cập nhật kết quả thử nghiệm A/B (impressions, ctr, winner, end_date...)."""
+    """Cập nhật kết quả thử nghiệm A/B (impressions, ctr, winner, end_date...) của bản ghi PENDING.
+    Chỉ còn bản đã đóng thì báo lỗi, không ghi đè kết quả cũ."""
     entries = load_ledger(ledger_path)
-    target_idx = -1
-    for i, e in enumerate(entries):
-        if e.get("video_id") == video_or_key or e.get("key") == video_or_key:
-            target_idx = i
-            break
+    target_idx = _find_index(entries, video_or_key, pending_only=True)
 
     if target_idx == -1:
+        if _find_index(entries, video_or_key) != -1:
+            raise KeyError(f"{video_or_key} không có thử nghiệm PENDING; bản đã đóng không ghi đè (mở bằng `add` trước).")
         raise KeyError(f"Không tìm thấy bản ghi cho {video_or_key} trong sổ A/B.")
 
     rec = entries[target_idx]
+    check_result(rec, updates)
     for k, v in updates.items():
         if k in ("impressions", "ctr", "variants") and isinstance(v, dict):
             rec.setdefault(k, {}).update(v)
@@ -132,12 +173,10 @@ def update_entry(
 
 
 def get_entry(video_or_key: str, ledger_path: Optional[Path | str] = None) -> Optional[dict[str, Any]]:
-    """Lấy bản ghi A/B theo video_id hoặc key."""
+    """Lấy bản ghi A/B theo video_id hoặc key: bản PENDING nếu có, không thì bản cuối cùng khớp."""
     entries = load_ledger(ledger_path)
-    for e in entries:
-        if e.get("video_id") == video_or_key or e.get("key") == video_or_key:
-            return e
-    return None
+    i = _find_index(entries, video_or_key)
+    return entries[i] if i != -1 else None
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -213,7 +252,11 @@ def main(argv: Optional[list[str]] = None) -> int:
             "rule": args.rule,
             "notes": args.notes,
         }
-        res = add_entry(entry, args.file)
+        try:
+            res = add_entry(entry, args.file)
+        except ValueError as e:
+            print(f"[LỖI] {e}", file=sys.stderr)
+            return 2
         print(f"[OK] Đã ghi nhận thử nghiệm A/B cho {res.get('key') or res.get('video_id')}")
         return 0
 
@@ -232,7 +275,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.notes:
             updates["notes"] = args.notes
 
-        res = update_entry(args.video, updates, args.file)
+        try:
+            res = update_entry(args.video, updates, args.file)
+        except (KeyError, ValueError) as e:
+            print(f"[LỖI] {e.args[0] if e.args else e}", file=sys.stderr)
+            return 2
         print(f"[OK] Đã đóng thử nghiệm A/B cho {res.get('key') or res.get('video_id')}: bên thắng = {args.winner}")
         return 0
 
