@@ -1756,6 +1756,7 @@ def do_html(topic, only=None, allow_opening=False):
     source_check = scene_params.validate_topic(
         source_chapters,
         spec.get("imgs") or {}, THEME["name"], check_scenes=False,
+        check_unused=not only,
     )
     if source_check["errors"]:
         raise SystemExit("tham số cảnh:\n  " + "\n  ".join(source_check["errors"]))

@@ -109,3 +109,14 @@ def test_every_variant_type_accepts_variant_key():
     import scene_params as P
     missing = [t for t in B.SCENE_VARIANTS if "variant" not in P.SCENE_KEYS.get(t, set())]
     assert not missing, missing
+
+
+def test_unused_img_check_only_on_full_run():
+    scenes = [{"type": "photo", "t0": 0, "t1": 3, "img": "used"}]
+    imgs = {"used": "File:used", "other": "File:other"}
+    full = check(scenes, imgs, check_scenes=False)
+    assert any("ảnh 'other' không có cảnh nào dùng" in e for e in full["errors"])
+    part = check(scenes, imgs, check_scenes=False, check_unused=False)
+    assert not any("không có cảnh nào dùng" in e for e in part["errors"])
+    undeclared = check([{"type": "photo", "t0": 0, "t1": 3, "img": "zz"}], imgs, check_scenes=False, check_unused=False)
+    assert any("chưa khai báo" in e for e in undeclared["errors"])
