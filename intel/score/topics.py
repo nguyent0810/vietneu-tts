@@ -522,9 +522,15 @@ def score_channel(conn: sqlite3.Connection, cfg: config.IntelConfig, now: dateti
     result = ChannelResult(cfg.kenh)
     ratios = breakout_ratios(conn, now) if ratios is None else ratios
     kept: list[Item] = []
-    for item in collect_items(conn, cfg, now):
+    raw = collect_items(conn, cfg, now)
+    for item in raw:
         item.text = normalize(item.text, cfg.kenh)
+    stems = noise.serial_stems(item.text for item in raw if item.kind != "C")
+    for item in raw:
         if item.kind == "V" and noise.reason(item.text):
+            result.dropped_noise += 1
+            continue
+        if item.kind != "C" and noise.serial(item.text, stems):     # truyện/phim nối tiếp ("tập 668"), #897
             result.dropped_noise += 1
             continue
         why = deny.reason(item.text + (" " + item.data.get("summary", "") if item.kind == "N" else ""), cfg)

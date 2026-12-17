@@ -7,12 +7,13 @@
 r), "đã có trên kênh", lịch 21 ngày. Mô hình chỉ được CHỌN đề trong danh sách đánh số và viết hai dòng chữ (góc kể, tiêu đề
 gợi ý). Đề, điểm, bằng chứng (link, r, view) và cờ "đã có trên kênh?" do code chép nguyên văn từ dữ liệu, không qua mô hình.
 Soát sau: dòng chữ của mô hình có số, link hay tên miền trần không nằm trong dữ liệu CỦA CHÍNH ĐỀ ĐÓ (cộng lịch kênh), có
-"quý vị", hay có chuỗi dạng bí mật (`redact.findings`) thì bị bỏ. Gọi API không theo redirect (không lộ header khoá).
+"quý vị", hay có chuỗi dạng bí mật (`redact.findings`) thì bị bỏ. Lẫn tiếng nước ngoài (`vi_lang.foreign`, #897): hỏi lại
+một lần "chỉ tiếng Việt", vẫn lẫn thì bỏ góc kể + tiêu đề của đề đó. Gọi API không theo redirect (không lộ header khoá).
 
 Mục "Đối thủ hot làm gì" mỗi kênh (`intel/report/hot.py`): đọc `summary.json` mới nhất (ngày <= ngày bản tin, cũ tối đa
 3 ngày) trong hộp thư `$INTEL_HOME/inbox/hot/<ngày>/` (đổi bằng `INTEL_HOT_INBOX`) mà máy nhà đẩy lên. Bảng trung vị do
 code tính và chép; mô hình chỉ được viết <= 3 dòng "điều có thể học", mỗi dòng soát `line_ok` với nguồn là CHÍNH bảng của
-kênh đó. Thiếu/cũ/hỏng/`blocked_by_bot`: một dòng "Đêm qua không có phân tích video hot: <lý do>".
+kênh đó, và chỉ khi đo >= `LEARN_MIN_N` video (ít hơn: "chưa đủ mẫu"). Thiếu/cũ/hỏng/`blocked_by_bot`: một dòng "Đêm qua không có phân tích video hot: <lý do>".
 
 Khoá chỉ đọc từ biến môi trường `CF_ACCOUNT_ID` + `CF_AI_TOKEN`. Thiếu khoá hoặc API hỏng: ghi bản dự phòng tất định
 (top 3 theo điểm, không lời bình) và ghi log; không bao giờ làm hỏng đường chạy hằng ngày (`run_safe`).
@@ -33,6 +34,7 @@ from .. import config
 from ..redact import findings, scrub
 from . import daily
 from . import hot as hotmod
+from .vi_lang import foreign
 
 CHANNELS = ("fs", "bud", "vsd")
 BANNER = "Bản tin TƯ VẤN — Lead đối chiếu plan đã duyệt của từng kênh rồi quyết thêm/đổi/bỏ; không thay plan."
@@ -42,6 +44,7 @@ ENV_ACCOUNT, ENV_TOKEN, ENV_MODELS, ENV_API = "CF_ACCOUNT_ID", "CF_AI_TOKEN", "I
 PROMPT_TOP = 8                    # số đề đưa vào prompt mỗi kênh
 SUGGEST = 3                       # số gợi ý tối đa mỗi kênh
 MAX_TOKENS = 900
+LEARN_MIN_N = 5                   # "Điều có thể học" chỉ viết khi đo >= 5 video của kênh (#897: n=1 không thành khuyến nghị)
 TIMEOUT = 90.0
 _MODEL = re.compile(r"@cf/[A-Za-z0-9._/-]+")              # dùng fullmatch (không lọt "\n" cuối như `$`)
 _ACCOUNT = re.compile(r"[A-Za-z0-9]{8,64}")
@@ -68,6 +71,12 @@ LEARN_SYSTEM = (
     "dùng \"quý vị\". KHÔNG bịa số: mọi con số trong câu phải có nguyên văn trong bảng (giữ dấu phẩy thập phân như bảng); "
     "không viết đường link. Tương quan không phải nhân quả: viết \"có thể thử\", không khẳng định. Chỉ trả về đúng một "
     'object JSON, không thêm chữ nào khác, dạng {"hoc": ["...", "..."]}.'
+)
+REWRITE_SYSTEM = (
+    "Bạn là biên tập viên tiếng Việt. Người dùng đưa một góc kể và một tiêu đề gợi ý bị lẫn chữ nước ngoài (chữ Hán, chữ "
+    "Pháp, chữ Anh). Viết lại CHỈ bằng tiếng Việt, giữ nguyên ý, không thêm con số hay đường link nào mới, gọi người xem là "
+    "\"bạn\". Chỉ trả về đúng một object JSON, không thêm chữ nào khác, "
+    'dạng {"goc_ke": "...", "tieu_de": "..."}.'
 )
 
 
@@ -239,6 +248,35 @@ def parse_suggestions(text: str, count: int) -> list[dict]:
     return out
 
 
+def rewrite_prompt(pick: dict) -> str:
+    return "\n".join(["Viết lại chỉ bằng tiếng Việt (bỏ mọi chữ Hán, chữ Pháp, chữ Anh):",
+                      json.dumps({"goc_ke": pick["goc_ke"], "tieu_de": pick["tieu_de"]}, ensure_ascii=False)])
+
+
+def fix_language(cfg: dict, model: str, picks: list[dict], opener=None, log: Callable[[str], None] = print) -> int:
+    """Đề nào có góc kể/tiêu đề lẫn tiếng nước ngoài (`vi_lang.foreign`): hỏi lại CÙNG mô hình MỘT lần "chỉ tiếng Việt";
+    bản viết lại vẫn lẫn tiếng (hoặc gọi hỏng) thì xoá cả góc kể lẫn tiêu đề của đề đó (đề + bằng chứng vẫn giữ, do code
+    chép). Bản viết lại vẫn phải qua `line_ok` ở `model_section`. Sửa `picks` tại chỗ, trả số đề bị xoá lời."""
+    dropped = 0
+    for pick in picks:
+        if not (foreign(pick["goc_ke"]) or foreign(pick["tieu_de"])):
+            continue
+        fixed = None
+        try:
+            data = _first_object(call_model(cfg, model, rewrite_prompt(pick), opener, system=REWRITE_SYSTEM))
+            goc, tieu = (" ".join(str(data.get(key) or "").split()) for key in ("goc_ke", "tieu_de"))
+            if goc and tieu and not foreign(goc) and not foreign(tieu):
+                fixed = {"goc_ke": goc, "tieu_de": tieu}
+        except BriefError as exc:
+            log(f"brief viết lại đề #{pick['so']}: {exc}")
+        if fixed:
+            pick.update(fixed)
+        else:
+            pick.update(goc_ke="", tieu_de="", lang_dropped=True)
+            dropped += 1
+    return dropped
+
+
 def facts(data: dict, cand: dict) -> str:
     """Chữ DỮ LIỆU của MỘT đề (tên, điểm, định dạng, cờ, bằng chứng, đã có trên kênh) cộng lịch của kênh; không gồm đề
     khác, mục "đã có trên kênh" hay khung prompt (#1..#8, "21 ngày", "tối đa 3"). Chỉ số và link có ở đây mới được nằm
@@ -303,20 +341,22 @@ def fallback_section(data: dict) -> list[str]:
 
 def model_section(data: dict, picks: list[dict], model: str) -> list[str]:
     lines = [f"## {data['name']}", f"_Góc kể và tiêu đề gợi ý do mô hình {model} viết; đề, điểm, bằng chứng chép từ báo cáo._"]
-    dropped = 0
+    dropped, lang = 0, sum(1 for pick in picks if pick.get("lang_dropped"))
     for pick in picks:
         rank = pick["so"]
         cand = data["candidates"][rank - 1]
         source = facts(data, cand)
         lines += _cand_line(rank, cand)
         for name, value in (("Góc kể", pick["goc_ke"]), ("Tiêu đề gợi ý", pick["tieu_de"])):
-            if line_ok(value, source):
+            if line_ok(value, source) and not foreign(value):
                 lines.append(f"   - {name}: {value}")
             elif value:
                 dropped += 1
         lines += _common(cand)
     if dropped:
         lines.append(f"_Máy bỏ {dropped} dòng của mô hình vì có số/link không có trong dữ liệu hoặc từ cấm._")
+    if lang:
+        lines.append(f"_Máy bỏ góc kể và tiêu đề của {lang} đề vì mô hình viết lẫn tiếng nước ngoài (đã hỏi lại một lần)._")
     return lines
 
 
@@ -351,6 +391,8 @@ def hot_section(kenh: str, name: str, hot_data: dict | None, cfg: dict, ready: b
              "_Số do máy đo và chép nguyên (heuristic, n nhỏ: đọc như tín hiệu, không phải kết luận)._", "", *table]
     if not (ready and count):
         return lines
+    if count < LEARN_MIN_N:
+        return lines + ["", f"Điều có thể học: chưa đủ mẫu (đo {count} video, cần ít nhất {LEARN_MIN_N})."]
     source = "\n".join(table)
     for model in cfg["models"]:
         try:
@@ -360,7 +402,7 @@ def hot_section(kenh: str, name: str, hot_data: dict | None, cfg: dict, ready: b
             log(f"brief {kenh} hot: {exc}")
             continue
         used.add(model)
-        kept = [idea for idea in ideas if line_ok(idea, source)]
+        kept = [idea for idea in ideas if line_ok(idea, source) and not foreign(idea)]
         if kept:
             lines += ["", f"Điều có thể học (mô hình {model} viết từ bảng trên):", *[f"- {idea}" for idea in kept]]
         if len(kept) < len(ideas):
@@ -453,6 +495,7 @@ def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], 
                     problems.append(f"{kenh}: {exc}")
                     log(f"brief {kenh}: {exc}")
                     continue
+                fix_language(cfg, model, picks, opener, log)
                 lines = model_section(data, picks, model)
                 used.add(model)
                 break

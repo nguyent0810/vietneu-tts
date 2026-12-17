@@ -448,7 +448,7 @@ def competitor_cluster(conn, kenh, count, title, ratio):
                  (kenh, iso(NOW)))
     ratios = {}
     for index in range(count):
-        add_video(conn, f"sat{index:02d}", born=NOW - timedelta(days=2 + index), title=f"{title} phần {index + 1}")
+        add_video(conn, f"sat{index:02d}", born=NOW - timedelta(days=2 + index), title=f"{title} kênh {'abcdefgh'[index]}")   # "phần N" là dấu truyện nối tiếp (#897)
         ratios[f"sat{index:02d}"] = {"at": {24.0: 3000.0}, "r": {24.0: ratio}, "best_r": ratio, "best_age": 24.0, "best_views": 3000.0, "views": 3000}
     return ratios
 
