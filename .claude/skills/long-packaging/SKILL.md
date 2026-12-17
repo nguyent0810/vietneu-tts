@@ -69,15 +69,28 @@ flowchart TD
      ```
    - **Tín hiệu công cụ (CB):** Phần trả lời trong `script[]` đếm được $\ge 3$ câu. Nếu $< 3$ câu, công cụ báo `CẢNH BÁO: phần trả lời quá mỏng` $\rightarrow$ Đọc lại nghĩa; bổ sung/đổi câu hỏi khi lời chưa trả, không đệm câu cho đủ ba.
 4. **Chọn 2 bản vào chung kết để PO duyệt:** Lấy 2 phương án tốt nhất kèm thiết kế thumbnail tương ứng.
-5. **Chạy A/B bằng Test & Compare trên YouTube Studio:** Đưa 2–3 phương án vào tính năng thử nghiệm chính thức của YouTube.
-6. **Ghi sổ A/B:**
+5. **Chạy A/B/C bằng Test & Compare trên YouTube Studio, thử cả tiêu đề lẫn thumbnail theo cặp kiểu** (chủ kênh 17/12/2026, cùng cách CL ở skill creator-long, #899): mỗi video 3 cặp tiêu đề + thumbnail, mỗi cặp là một kiểu đã học (số, câu hỏi, trước/sau, nghịch lý, mỏ neo nhân vật...). Cặp A = tiêu đề + thumbnail đang chạy; cặp B, C mỗi cặp một kiểu, tiêu đề và thumbnail trong cặp cùng kiểu. Công cụ có sẵn ở `creator_v2/webauto/studio_abtest.py` (hồ sơ `studio` = FS, `studio_bud` = BUD; ô 1 luôn là bản đang chạy):
+   ```bash
+   cd creator_v2
+   # chạy thử: điền, chụp, đóng không lưu
+   .venv/bin/python -m webauto studio abtest <profile> <video_id> t2.jpg t3.jpg --title2 "<tiêu đề B>" --title3 "<tiêu đề C>"
+   # thật: Set test + Save + đọc lại
+   .venv/bin/python -m webauto studio abtest <profile> <video_id> t2.jpg t3.jpg --title2 "<tiêu đề B>" --title3 "<tiêu đề C>" --go
+   ```
+   Chip tự chọn theo đầu vào: chỉ ảnh = chỉ thumbnail (`thumb`), chỉ `--title2/--title3` = chỉ tiêu đề (`title`), có cả hai = "Tiêu đề và hình thu nhỏ" (`both`, số tiêu đề phải bằng số ảnh). `--title3` cần `--title2`; tiêu đề ≤ 100 ký tự, không `<` `>`, không trùng nhau. Kết quả công cụ trả:
+   - `running`: video đang có thử nghiệm chạy hoặc chờ, công cụ không làm gì.
+   - `old-test` (chỉ ở chạy thử, không `--go`): video có thử nghiệm ĐÃ KẾT THÚC; chạy thử bấm Huỷ ở hộp xác nhận nên báo cáo cũ còn nguyên.
+   - **Cẩn thận:** chạy `--go` trên video có thử nghiệm đã kết thúc thì công cụ bấm "New test" rồi xác nhận, và Studio **XOÁ báo cáo thử nghiệm cũ**. Vì vậy trước khi `--go` phải đọc kết quả cũ và ghi vào sổ (`ab_ledger.py close`, bước 6), rồi mới mở thử nghiệm mới.
+   - `dry` / `set`: chạy thử điền xong đóng không lưu / đã Set test + Save.
+6. **Ghi sổ A/B/C** (`--var-c` và `--mode` tuỳ chọn; `--mode` ghi đúng chip ở bước 5). Sổ chạy từ **gốc repo** (`cd ..` nếu đang ở `creator_v2/` sau bước 5). `close` chỉ ghi vào bản ghi đang PENDING (bản đã đóng không bị ghi đè; thử lại trên cùng video thì `add` một bản mới), và từ chối bên thắng hay số liệu cho phương án không có trong bản ghi (vd `--winner C` khi không có `--var-c`).
    - Mở thử nghiệm:
      ```bash
-     .venv/bin/python tools/long_packaging/ab_ledger.py add --video <id> --key <key> --var-a "<mô tả A>" --var-b "<mô tả B>" --rule L1
+     cd ..   # về gốc repo nếu đang ở creator_v2/
+     .venv/bin/python tools/long_packaging/ab_ledger.py add --video <id> --key <key> --mode both --var-a "<cặp A: kiểu + tiêu đề>" --var-b "<cặp B>" --var-c "<cặp C>" --rule L1
      ```
    - Khi có kết quả:
      ```bash
-     .venv/bin/python tools/long_packaging/ab_ledger.py close --video <id> --winner B --imp-a 5000 --imp-b 5200 --ctr-a 7.2 --ctr-b 8.4 --notes "B mặt cận thắng"
+     .venv/bin/python tools/long_packaging/ab_ledger.py close --video <id> --winner C --imp-a 5000 --imp-b 5200 --imp-c 5100 --ctr-a 7.2 --ctr-b 8.4 --ctr-c 8.9 --notes "C nghịch lý thắng"
      ```
 7. **Cập nhật luật sau mỗi 5–10 lần thử:** Định kỳ đối soát lại các luật L1–L6 dựa trên dữ liệu tích luỹ trong sổ `packaging_ab.jsonl`.
 
@@ -96,6 +109,7 @@ flowchart TD
 
 Phần này là hiểu biết để dùng, không thêm cổng. `motion/long/thumb.py` giữ nguyên lint (cảnh báo > 7 từ, lỗi > 10 từ, chữ < 44 px ở khung 1280, ảnh phẳng).
 
+- **BUD/FS dùng cùng cách ba góc, theo cặp tiêu đề + thumbnail** (17/12/2026): bước 5–6 mục 3 (`--title2/--title3`, sổ `ab_ledger.py --mode both --var-c`). Mẫu HTML góc dưới đây thuộc creator_v2; BUD/FS chỉ mượn ý ba góc khác hẳn nhau, thumbnail dựng bằng công cụ của kênh mình.
 - **Ba biến thể = ba góc, không phải ba lần đổi chữ.** Test & Compare cũ của ta (ví dụ Bao Thanh Thiên) cùng một bố cục; kết quả đọc ra khó kể vì không biết đổi cái gì. Thí nghiệm 4 cho mỗi video ba góc khác hẳn: (i) số nghịch lý, (ii) lợi ích / câu hỏi người xem tự hỏi, (iii) trước / sau. Mẫu ví dụ: `creator_v2/motion/long/thumbs/_angle_a_number.html`, `_angle_b_benefit.html`, `_angle_c_beforeafter.html` (dấu gạch dưới đầu tên = mẫu, không thuộc chủ đề nào, `thumb.py <topic>` không dựng chúng). Copy sang `<topic>_t1.html`, `_t2`, `_t3` rồi đổi vật và số theo đề.
 - **Mỗi thumbnail là một cảnh có đạo diễn:** tối đa 5 từ chữ lớn, MỘT vật trung tâm chiếm khoảng 40-60% khung, một khối màu sáng, bỏ nhãn mono nhỏ. Vật tự vẽ (điện thoại hiện hai giá, cái cân, ví), không logo hãng. Không linh vật / nhân vật hoạt hình (chủ kênh đã bỏ).
 - **CL:** vẫn khuôn tên `TÊN + Ngoài Đời Thật` cho video mới; thumbnail Long CL là mặt lớn, tối đa 4 từ. Góc (iii) của CL nên là "trước / sau" của số phận nhân vật, không ép vật vẽ.
