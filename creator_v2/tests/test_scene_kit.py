@@ -94,3 +94,13 @@ def test_engine_registers_new_scenes_only_as_named_functions():
 def test_old_gen_scenes_untouched_api():
     import scenekit
     assert scenekit.sc("photo", None, img="a")["type"] == "photo"
+
+
+def test_ledger_register_tape_uses_theme_ink_not_fixed_dark():
+    """Theme tối (MIM/CK) đặt --paper là nền tối: chữ băng máy tính tiền phải theo --ink, không cố định #1f1a15."""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "motion" / "hf" / "assets" / "engine" / "casewide.js").read_text(encoding="utf-8")
+    seg = js[js.index("LGV.register = "):js.index("LGV.notebook = ")]
+    tape = next(ln for ln in seg.splitlines() if "const tape = abs(" in ln)
+    assert 'color: "var(--ink)"' in tape and "#1f1a15" not in tape
+    assert "#1f1a15" not in seg
