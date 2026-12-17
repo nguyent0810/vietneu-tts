@@ -6,8 +6,10 @@ Mỗi bước xử lý TỐI ĐA một đề:
   1. viết lời (agy chính, Claude rồi Gemini API dự phòng; CHỈ dữ kiện đề) -> lint tất định + luật kênh (lời VÀ mọi chữ
      trên hình) -> soát sự thật độc lập bằng bên KHÁC bên viết (bắt buộc khi VSD_REVIEW_REQUIRE_OTHER=1, mặc định;
      thứ tự soát agy/Claude -> gemini_api -> cf_llm). Bên hết hạn mức nghỉ tới giờ reset nó báo + 5 phút.
-     Trượt bất kỳ cổng nào: viết lại đúng MỘT lần với danh
-     sách lỗi; trượt lần hai -> failed + lý do.
+     Trước lint: tự sửa tất định chỗ đo được mà không đổi nghĩa (spec.autofix: tên sách quá trần cắt ở ranh giới từ,
+     nhãn mốc/chú thích quá trần bỏ trống; không đụng lời đọc, không nới luật sự thật).
+     Trượt bất kỳ cổng nào: viết lại với TOÀN BỘ danh sách lỗi của bản trước, tối đa VSD_MAX_REWRITES lần (mặc định 2,
+     tức 3 bản); bản cuối vẫn trượt -> failed + lý do.
   2. ảnh: kho -> Commons (file chỉ định, tìm theo commons_query) -> Cloudflare khi còn neuron -> cảnh HyperFrames không
      ảnh. Ảnh vẽ và ảnh tìm tự động qua lượt soát ảnh. Hết neuron KHÔNG làm hoãn đề (PO 16/12).
   3. dựng spec -> kiểm đa dạng cảnh của studio -> check_layout.sh -> queue/ready (pipeline render + QA + đăng).
@@ -401,11 +403,14 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
     draft, issues, writer, reviewer = None, [], None, None
     # Cách kể xoay (ít dùng nhất trong 6 bài gần nhất): gợi ý vào lời giao viết + bộ ưu tiên thiết bị khi dựng spec.
     ck = rotation.pick_cach_ke(qid, spec.recent_specs(cfg.queue, exclude=qid))
-    for n in (1, 2):                     # bản đầu + đúng MỘT lần viết lại
+    for n in range(1, cfg.max_rewrites + 2):          # bản đầu + tối đa cfg.max_rewrites lần viết lại
         store.stage(tid, "write")
-        draft, writer, _ = _call(prov, agy.write_prompt(topic, insp, draft if n == 2 else None, issues,
+        draft, writer, _ = _call(prov, agy.write_prompt(topic, insp, draft if n > 1 else None, issues,
                                                         hint=rotation.write_hint(ck)), agy.WRITE_SCHEMA)
-        _atomic_json(work / f"draft{n}.json", {**draft, "_writer": writer})
+        fixes = spec.autofix(draft)
+        if fixes:
+            log(cfg, "autofix", tid, "fixed", "; ".join(fixes)[:600], draft=n, writer=writer)
+        _atomic_json(work / f"draft{n}.json", {**draft, "_writer": writer, **({"_autofix": fixes} if fixes else {})})
         store.stage(tid, "check", writer=writer)
         issues, reviewer = _check_draft(cfg, prov, topic, draft, work, n, hook_card, writer)
         store.stage(tid, "check", reviewer=reviewer)
@@ -447,7 +452,7 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
         store.stage(tid, "queued", queue_id=qid)
         return {"topic": tid, "queue_id": qid, "draft": n, "title": sp["packaging"]["title"], "writer": writer,
                 "reviewer": reviewer, "fallback": fell}
-    raise Fail("trượt cổng sau 1 lần viết lại: " + "; ".join(issues)[:900])
+    raise Fail(f"trượt cổng sau {cfg.max_rewrites} lần viết lại: " + "; ".join(issues)[:900])
 
 
 # ---------------------------------------------------------------- một bước

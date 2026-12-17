@@ -18,6 +18,7 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import rules
 from .config import ROOT, Config
 
 QUOTA_SIG = re.compile(r"RESOURCE_EXHAUSTED|Individual quota reached|quota (?:exceeded|reached)|\b429\b|Too Many Requests",
@@ -190,15 +191,33 @@ CHANNEL_RULES = """LUẬT KÊNH VĂN SỬ ĐỊA (bắt buộc, vi phạm là b�
 7. Không dựng nhân vật giả định, không bịa lời thoại hay nội tâm của người trong sử. Người xem là "bạn".
 8. Câu đầu chỉ vào đúng thứ đang ở khung 0 (mô tả HÌNH KHUNG 0 bên dưới)."""
 
-LINE_VISUALS = """CẢNH CHO TỪNG CÂU (trường "visual" của mỗi câu, trừ câu cuối là cảnh kết tự động):
-- {"kind":"image","key":"<key trong HÌNH CÓ SẴN>","note":"chú thích ≤ 28 ký tự, IN HOA"}  -> ảnh/bản đồ có máy quay lướt
-- {"kind":"stamp","big":"1–2 từ IN HOA ≤ 10 ký tự","text":"≤ 22 ký tự IN HOA"}  -> dấu triện nhấn một chữ lật
-- {"kind":"year","items":[{"yr":"1288","label":"≤ 18 ký tự"}]}  (1–2 mốc, năm có trong dữ kiện) -> trục thời gian
-- {"kind":"quote","text":"trích ≤ 90 ký tự, CHÉP NGUYÊN VĂN một đoạn của dữ kiện","source":"TÊN SÁCH IN HOA (đúng tên một nguồn của đề)"}
-- {"kind":"number","value":65,"suffix":"≤ 8 ký tự","label":"≤ 16 ký tự"}  (tối đa 1 lần/bài, số có trong dữ kiện)
-- {"kind":"split","a_lab":"≤ 14","a_val":"≤ 14","b_lab":"≤ 14","b_val":"≤ 14"}  -> hai vế đặt cạnh nhau
-- {"kind":"source","source":"TÊN SÁCH IN HOA (đúng tên một nguồn của đề)","snippet":"≤ 70 ký tự, có thể bọc [[cụm nhấn]]"}  -> thẻ nguồn
-Tối thiểu 3 câu dùng "image", không hai câu liền nhau cùng một kind, không dùng một key hai lần liền; câu ngay trước câu kết không dùng "split" (cùng kiểu chuyển động với cảnh kết)."""
+def line_visuals() -> str:
+    """Kiểu cảnh + trần chữ trên hình cho lời giao viết. MỌI con số đọc từ rules.py (cùng chỗ lint đọc) để người viết
+    biết trước đúng vạch máy chặn (17/12: đề trượt vì "visual.source dài 57 ký tự (> 40)", "nhãn mốc năm quá 18 ký tự",
+    "cần ít nhất 3 câu dùng visual image" mà lời giao không nói hoặc nói lệch số)."""
+    L = rules.VISUAL_LIMITS
+    lo, hi = rules.YEAR_ITEMS
+    return (
+        'CẢNH CHO TỪNG CÂU (trường "visual" của mỗi câu, trừ câu cuối là cảnh kết tự động). Trần ký tự là trần CỨNG: '
+        "vượt một ký tự là bài bị loại.\n"
+        f'- {{"kind":"image","key":"<key trong HÌNH CÓ SẴN>","note":"chú thích ≤ {L["note"]} ký tự, IN HOA"}}  '
+        "-> ảnh/bản đồ có máy quay lướt\n"
+        f'- {{"kind":"stamp","big":"1–2 từ IN HOA ≤ {L["big"]} ký tự","text":"≤ {L["text"]} ký tự IN HOA"}}  '
+        "-> dấu triện nhấn một chữ lật\n"
+        f'- {{"kind":"year","items":[{{"yr":"1288","label":"≤ {L["label"]} ký tự"}}]}}  ({lo}–{hi} mốc, năm có trong '
+        "dữ kiện) -> trục thời gian\n"
+        f'- {{"kind":"quote","text":"trích ≤ {L["quote"]} ký tự, CHÉP NGUYÊN VĂN một đoạn của dữ kiện",'
+        f'"source":"TÊN SÁCH IN HOA ≤ {L["source"]} ký tự (đúng tên một nguồn của đề, tên dài thì lấy phần đầu)"}}\n'
+        f'- {{"kind":"number","value":65,"suffix":"≤ {L["suffix"]} ký tự","label":"≤ {L["label"]} ký tự"}}  '
+        f"(tối đa {rules.MAX_NUMBER} lần/bài, số có trong dữ kiện)\n"
+        f'- {{"kind":"split","a_lab":"≤ {L["a_lab"]}","a_val":"≤ {L["a_val"]}","b_lab":"≤ {L["b_lab"]}",'
+        f'"b_val":"≤ {L["b_val"]}"}}  -> hai vế đặt cạnh nhau\n'
+        f'- {{"kind":"source","source":"TÊN SÁCH IN HOA ≤ {L["source"]} ký tự (đúng tên một nguồn của đề, tên dài thì '
+        f'lấy phần đầu)","snippet":"≤ {L["snippet"]} ký tự, có thể bọc [[cụm nhấn]]"}}  -> thẻ nguồn\n'
+        f'Bắt buộc: ít nhất {rules.MIN_IMAGE_LINES} câu dùng "image" (đếm cả bài, không tính câu 1 và câu cuối); không hai '
+        'câu liền nhau cùng một kind (kể cả hai "image" liền nhau: hai ảnh lướt liền là trùng chuyển động máy quay, '
+        "xen một thẻ chữ ở giữa); không dùng một key hai lần liền.")
+
 
 WRITE_SCHEMA = {
     "type": "object",
@@ -267,22 +286,28 @@ def _visual_text(v) -> str:
 
 def write_prompt(topic: dict, insp: dict, previous: dict | None = None, issues: list[str] | None = None,
                  hint: str | None = None) -> str:
-    """hint: gợi ý cách kể của bài (rotation.write_hint) -- gợi ý, không phải luật."""
+    """hint: gợi ý cách kể của bài (rotation.write_hint) -- gợi ý, không phải luật. Trần/số tối thiểu đọc từ rules.py."""
+    tl, (h1, h2) = rules.TARGET_LINES, rules.HOOK_WORDS_MAX
     head = ("Bạn viết lời đọc cho một Short dọc 45–80 giây của kênh Văn Sử Địa (lịch sử, địa lý, văn học Việt Nam), "
             "đọc bằng giọng máy TTS tiếng Việt. Người xem lướt điện thoại; mỗi câu phải đẩy chuyện thêm một bước.")
     parts = [head, insp["short"], "HỒ SƠ KÊNH:\n" + insp["profile"], CHANNEL_RULES, _topic_block(topic),
              "ĐÓNG GÓI (tiêu đề, mô tả):\n" + insp["pack"],
-             ("YÊU CẦU ĐẦU RA:\n- lines: 9–14 câu trọn, mỗi câu ≤ 30 từ, câu đầu ≤ 20 từ; in đậm 1–2 cụm khoá mỗi câu bằng **…**; "
-              "không dùng dấu phẩy cuối câu, không URL, không ngoặc nhọn.\n"
-              "- facts của mỗi câu: danh sách id dữ kiện mà câu ấy dựa vào (câu cuối có thể rỗng).\n"
+             ("YÊU CẦU ĐẦU RA (trần cứng, máy đếm và loại bài):\n"
+              f"- lines: {tl[0]}–{tl[1]} câu trọn (máy chặn ngoài {rules.LINES_MIN}–{rules.LINES_MAX}), mỗi câu ≤ "
+              f"{rules.TARGET_WORDS} từ (máy chặn > {rules.WORDS_MAX}), câu đầu ≤ {rules.TARGET_FIRST_WORDS} từ (máy chặn > "
+              f"{rules.FIRST_WORDS_MAX}); in đậm 1–2 cụm khoá mỗi câu bằng **…**; không dùng dấu phẩy cuối câu, không URL, "
+              "không ngoặc nhọn.\n"
+              "- facts của mỗi câu: danh sách id dữ kiện mà câu ấy dựa vào. MỌI câu trừ câu cuối, kể cả câu 1 (câu mở chỉ vào "
+              "khung 0), phải có ít nhất 1 id; câu không dẫn được dữ kiện nào là câu thừa, bỏ đi.\n"
               "- MỌI chữ hiện trên hình (thẻ mở, thẻ cảnh, dòng chân, câu kết) cũng chỉ được dùng dữ kiện đề; con số sử chép "
               "chỉ hiện trên hình ở đúng câu đang đọc có “sử chép”; không đặt số liệu sử ở tiêu đề và dòng chân.\n"
-              "- title ≤ 60 ký tự, chứa NGUYÊN VĂN một cụm trong TỪ KHOÁ NGƯỜI XEM HAY GÕ, chỉ hứa điều lời đọc trả.\n"
+              f"- title ≤ {rules.TITLE_MAX} ký tự, chứa NGUYÊN VĂN một cụm trong TỪ KHOÁ NGƯỜI XEM HAY GÕ, chỉ hứa điều lời "
+              "đọc trả.\n"
               "- description_first_line: 1–2 câu, NGUYÊN VĂN một cụm từ khoá nằm trong 150 ký tự đầu, chỉ dùng dữ kiện đề.\n"
-              "- hook_words: 2 cụm IN HOA cho thẻ mở (cụm 1 ≤ 16 ký tự, cụm 2 ≤ 12 ký tự), khớp câu đầu.\n"
-              "- foot: dòng chân ≤ 32 ký tự (tên nhân vật/địa danh · nơi chốn).\n"
-              "- close_text: câu kết ngắn ≤ 46 ký tự hiện trên màn hình, in đậm đúng 1 cụm bằng **…**.\n"),
-             LINE_VISUALS]
+              f"- hook_words: 2 cụm IN HOA cho thẻ mở (cụm 1 ≤ {h1} ký tự, cụm 2 ≤ {h2} ký tự), khớp câu đầu.\n"
+              f"- foot: dòng chân ≤ {rules.FOOT_MAX} ký tự (tên nhân vật/địa danh · nơi chốn).\n"
+              f"- close_text: câu kết ngắn ≤ {rules.CLOSE_MAX} ký tự hiện trên màn hình, in đậm đúng 1 cụm bằng **…**.\n"),
+             line_visuals()]
     if hint:
         parts.insert(5, hint)
     if previous is not None:

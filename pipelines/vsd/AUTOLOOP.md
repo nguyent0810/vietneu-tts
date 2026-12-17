@@ -10,7 +10,10 @@ autoloop-step (30 phút/lần, mỗi lượt tối đa 1 đề):
   viết lời: agy (chính) → Claude `claude -p --model sonnet` → Gemini API (dự phòng khi bên trước hết lượt / chưa đăng nhập / quá giờ)
   → lint + luật kênh tất định (lời VÀ mọi chữ trên hình) → soát sự thật độc lập bằng bên KHÁC bên viết (bắt buộc, VSD_REVIEW_REQUIRE_OTHER;
      agy/Claude → gemini_api → cf_llm)
-     └ trượt bất kỳ cổng nào: viết lại đúng 1 lần với danh sách lỗi; trượt lần 2 → failed + lý do
+     ├ trước lint: tự sửa tất định chỗ không đổi nghĩa (`spec.autofix`: tên sách quá trần cắt ở ranh giới từ; nhãn mốc /
+     │  chú thích quá trần bỏ trống; không đụng lời đọc), log `autofix`
+     └ trượt bất kỳ cổng nào: viết lại với toàn bộ danh sách lỗi, tối đa VSD_MAX_REWRITES lần (mặc định 2 → 3 bản);
+        bản cuối vẫn trượt → failed + lý do
   → ảnh từng cảnh: kho → Commons (file chỉ định, rồi tìm theo commons_query) → Cloudflare FLUX khi còn neuron
        → không còn nguồn đạt: cảnh dựng bằng HyperFrames không cần ảnh (thẻ chữ từ chính câu đọc đã soát)
   → spec studio + đóng gói SEO → luật đa dạng của studio trên bản dựng cuối → check_layout.sh → queue/ready/al_<id>.json
@@ -22,8 +25,8 @@ autoloop-step lượt sau: thấy al_<id> trong uploaded.json → done + video_i
 
 | Cổng | Ở đâu | Trượt thì |
 |---|---|---|
-| Hình dạng bản lời, 8–16 câu, câu ≤ 32 từ, câu 1 ≤ 22 từ, phẩy cuối câu, rò markup (`audio_script_rules`) | `auto/spec.py: draft_lint` | viết lại |
-| Đa dạng cảnh của studio (≥ 3 khung, khung/trục liền kề, ≤ 1 cơ chế tròn) trên đúng dãy thiết bị sẽ dựng (cảnh 0 theo thẻ chữ của đề), ≥ 3 câu có ảnh | `draft_lint` + `studio.variety`; kiểm lại trên spec cuối (`spec_variety`) | viết lại |
+| Hình dạng bản lời, 8–16 câu, câu ≤ 32 từ, câu 1 ≤ 22 từ (trần ở `auto/rules.py`, lời giao viết đọc cùng chỗ), phẩy cuối câu, rò markup (`audio_script_rules`) | `auto/spec.py: draft_lint` | viết lại |
+| Đa dạng cảnh của studio (≥ 3 khung, khung/trục liền kề, ≤ 1 cơ chế tròn) trên đúng dãy thiết bị sẽ dựng (cảnh 0 theo thẻ chữ của đề), ≥ 3 câu có ảnh. Khung/trục liền kề do bộ dựng tự gỡ (`rotation.untangle`: đổi cảnh sang thiết bị chở cùng chữ, vd stamp ngay trước close → window/source_card), chỉ phần không gỡ được mới về người viết | `draft_lint` + `studio.variety`; kiểm lại trên spec cuối (`spec_variety`) | viết lại |
 | SEO #854: tiêu đề ≤ 60 ký tự chứa nguyên một cụm từ khoá; 150 ký tự đầu mô tả có từ khoá; cổng quảng cáo `seo_check.ad_lint` | `draft_lint` | viết lại |
 | Luật kênh trên MỌI chữ người xem nghe/thấy (lời, tiêu đề, mô tả, thẻ mở, chữ trên từng cảnh, dòng chân, câu kết): năm ≥ 1858, cụm lãnh thổ tranh chấp / miệt thị vùng miền, số không có trong dữ kiện; chữ trùng ≥ 2 cụm hai từ của dữ kiện `tuong_truyen` phải có "tương truyền" (tiêu đề/mô tả/dòng chân: ngay trong chính chữ đó); thẻ `quote` phải là nguyên văn trong một dữ kiện; nguồn trên thẻ `quote`/`source` phải là tên một nguồn của đề | `auto/rules.py` | viết lại (không tốn lượt soát) |
 | Số liệu sử: số chỉ có trong dữ kiện `so_lieu` của FILE ĐỀ (không dựa vào `facts` bên viết tự khai) → câu đang đọc phải có "sử chép" / "<sách> chép" ("cá chép" không tính); không đặt ở tiêu đề, dòng chân | `rules.py` | viết lại |

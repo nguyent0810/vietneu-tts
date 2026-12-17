@@ -1,7 +1,7 @@
 """Bản lời đã đạt -> spec studio VSD + đóng gói SEO. Cùng hình dạng spec với pipelines/vsd/tools/build_gt*_specs.py
 (device hook_slam/pan_tour/stamp/time_spine/quote/count_ring/split/source_card/close; mốc thời gian dạng [câu, tỉ lệ]).
 
-Kiểm hình dạng + lint lời (`draft_lint`) chạy trước lượt soát agy; lỗi ở đây được gộp vào lượt viết lại duy nhất.
+Kiểm hình dạng + lint lời (`draft_lint`) chạy trước lượt soát agy; lỗi ở đây được gộp vào lượt viết lại (tối đa VSD_MAX_REWRITES).
 """
 from __future__ import annotations
 
@@ -28,8 +28,7 @@ FRAMING = {"image": "full-bleed", "stamp": "edge-band", "year": "world-camera", 
            "number": "center-hero", "split": "stacked-split", "source": "card-on-field", "close": "edge-band"}
 DEVICE = {"image": "pan_tour", "stamp": "stamp", "year": "time_spine", "quote": "quote", "number": "count_ring",
           "split": "split", "source": "source_card"}
-LIMITS = {"note": 28, "big": 10, "text": 22, "label": 18, "suffix": 8, "snippet": 70, "a_lab": 14, "a_val": 14,
-          "b_lab": 14, "b_val": 14, "quote": 90, "source": 40}
+LIMITS = rules.VISUAL_LIMITS       # cùng một dict: trần nằm ở rules.py (prompt viết lời đọc cùng chỗ)
 
 
 def _words(s: str) -> int:
@@ -55,8 +54,8 @@ def draft_lint(draft: dict, topic: dict, hook_card: bool = True) -> list[str]:
     seo_check.ad_lint (cổng quảng cáo của uploader). [] = đạt."""
     out: list[str] = []
     lines = draft.get("lines")
-    if not isinstance(lines, list) or not 8 <= len(lines) <= 16:
-        return ["lines: cần 8–16 câu"]
+    if not isinstance(lines, list) or not rules.LINES_MIN <= len(lines) <= rules.LINES_MAX:
+        return [f"lines: cần {rules.LINES_MIN}–{rules.LINES_MAX} câu"]
     if any(not isinstance(ln, dict) or not isinstance(ln.get("text"), str) or not ln["text"].strip() for ln in lines):
         return ["lines: mỗi câu cần text"]
     if str(ROOT) not in sys.path:
@@ -66,14 +65,14 @@ def draft_lint(draft: dict, topic: dict, hook_card: bool = True) -> list[str]:
     for i, t in enumerate(texts):
         if comma_ending(t.replace("**", "")):
             out.append(f"câu {i + 1}: kết bằng dấu phẩy")
-        if _words(t) > 32:
-            out.append(f"câu {i + 1}: {_words(t)} từ (> 32, TTS đọc hụt hơi)")
+        if _words(t) > rules.WORDS_MAX:
+            out.append(f"câu {i + 1}: {_words(t)} từ (> {rules.WORDS_MAX}, TTS đọc hụt hơi)")
         if t.count("**") % 2:
             out.append(f"câu {i + 1}: dấu ** lẻ")
     for i, _ in markup_leaks(texts):
         out.append(f"câu {i}: lọt URL/JSON/ngoặc nhọn vào lời đọc")
-    if _words(texts[0]) > 22:
-        out.append(f"câu 1: {_words(texts[0])} từ (> 22): câu mở phải gọn")
+    if _words(texts[0]) > rules.FIRST_WORDS_MAX:
+        out.append(f"câu 1: {_words(texts[0])} từ (> {rules.FIRST_WORDS_MAX}): câu mở phải gọn")
     keys = {v["key"] for v in topic["visuals"]["items"]}
     kinds = []
     for i, ln in enumerate(lines[:-1]):
@@ -91,9 +90,10 @@ def draft_lint(draft: dict, topic: dict, hook_card: bool = True) -> list[str]:
             out.append(f"câu {i + 1}: stamp cần big + text")
         if k == "year":
             items = v.get("items") or []
-            if not isinstance(items, list) or not 1 <= len(items) <= 2 or any(
+            lo, hi = rules.YEAR_ITEMS
+            if not isinstance(items, list) or not lo <= len(items) <= hi or any(
                     not isinstance(it, dict) or not str(it.get("yr", "")).strip() for it in items):
-                out.append(f"câu {i + 1}: year cần 1–2 mốc có yr")
+                out.append(f"câu {i + 1}: year cần {lo}–{hi} mốc có yr")
         if k == "quote" and not (v.get("text") and v.get("source")):
             out.append(f"câu {i + 1}: quote cần text + source")
         if k == "number" and not isinstance(v.get("value"), int):
@@ -112,10 +112,10 @@ def draft_lint(draft: dict, topic: dict, hook_card: bool = True) -> list[str]:
             if not isinstance(it, dict) or len(str(it.get("label", ""))) > LIMITS["label"]:
                 out.append(f"câu {i + 1}: nhãn mốc năm quá {LIMITS['label']} ký tự")
     body = kinds[1:]
-    if sum(1 for k in body if k == "image") < 3:
-        out.append("cần ít nhất 3 câu dùng visual image")
-    if body.count("number") > 1:
-        out.append("tối đa 1 visual number (một cơ chế tròn mỗi video)")
+    if sum(1 for k in body if k == "image") < rules.MIN_IMAGE_LINES:
+        out.append(f"cần ít nhất {rules.MIN_IMAGE_LINES} câu dùng visual image")
+    if body.count("number") > rules.MAX_NUMBER:
+        out.append(f"tối đa {rules.MAX_NUMBER} visual number (một cơ chế tròn mỗi video)")
     for i in range(1, len(body)):
         a = lines[i].get("visual") or {}
         b = lines[i + 1].get("visual") or {}
@@ -125,21 +125,26 @@ def draft_lint(draft: dict, topic: dict, hook_card: bool = True) -> list[str]:
             out.append(f"câu {i + 1}->{i + 2}: lặp cùng một hình liền nhau")
     if all(k in DEVICE for k in body):
         # Luật đa dạng của CHÍNH studio (>= 3 khung, khung/trục liền kề, <= 1 cơ chế tròn) trên đúng dãy thiết bị sẽ dựng:
-        # cảnh 0 theo hook_card của đề, cảnh cuối là close. Bản dựng cuối được kiểm lại sau khi biết ảnh nào có (loop).
+        # cảnh 0 theo hook_card của đề, cảnh cuối là close. Khung/trục liền kề mà bộ dựng tự gỡ được (đổi thiết bị chở
+        # cùng chữ, `untangle` trong build) thì KHÔNG đẩy về người viết (17/12: stamp -> close đốt 2 đề). Chỉ báo phần
+        # còn lại. Bản dựng cuối được kiểm lại sau khi biết ảnh nào có (loop).
         devs = ["hook_slam" if hook_card else "pan_tour"] + [DEVICE[k] for k in body] + ["close"]
-        out += [f"đa dạng cảnh (studio): {w} (cảnh N = câu N+1)" for w in variety_warnings(devs, hook_card)]
+        scs, _ = rotation.untangle([{"device": d} for d in devs], _lint_alts, no_card=not hook_card,
+                                   fixed={0, len(devs) - 1})
+        out += [f"đa dạng cảnh (studio): {w} (cảnh N = câu N+1)" for w in rotation.warns(scs, not hook_card)]
     hw = draft.get("hook_words") or []
-    if len(hw) != 2 or len(str(hw[0])) > 16 or len(str(hw[1])) > 12 or not all(str(x).strip() for x in hw):
-        out.append("hook_words: 2 cụm, ≤ 16 và ≤ 12 ký tự")
-    if len(str(draft.get("foot", ""))) > 32 or not str(draft.get("foot", "")).strip():
-        out.append("foot: 1–32 ký tự")
+    h1, h2 = rules.HOOK_WORDS_MAX
+    if len(hw) != 2 or len(str(hw[0])) > h1 or len(str(hw[1])) > h2 or not all(str(x).strip() for x in hw):
+        out.append(f"hook_words: 2 cụm, ≤ {h1} và ≤ {h2} ký tự")
+    if len(str(draft.get("foot", ""))) > rules.FOOT_MAX or not str(draft.get("foot", "")).strip():
+        out.append(f"foot: 1–{rules.FOOT_MAX} ký tự")
     ct = str(draft.get("close_text", ""))
-    if not ct.strip() or len(ct.replace("**", "")) > 46 or ct.count("**") != 2:
-        out.append("close_text: ≤ 46 ký tự, in đậm đúng 1 cụm")
+    if not ct.strip() or len(ct.replace("**", "")) > rules.CLOSE_MAX or ct.count("**") != 2:
+        out.append(f"close_text: ≤ {rules.CLOSE_MAX} ký tự, in đậm đúng 1 cụm")
     # ---- đóng gói SEO (#854): tiêu đề ≤ 60, từ khoá trong 150 ký tự đầu của mô tả
     title, desc = str(draft.get("title", "")).strip(), str(draft.get("description_first_line", "")).strip()
-    if not title or len(title) > 60:
-        out.append(f"tiêu đề: 1–60 ký tự (đang {len(title)})")
+    if not title or len(title) > rules.TITLE_MAX:
+        out.append(f"tiêu đề: 1–{rules.TITLE_MAX} ký tự (đang {len(title)})")
     kws = topic["seo_keywords"]
     if not any(rules.has_phrase(desc[:150], k) for k in kws):
         out.append("mô tả: 150 ký tự đầu phải có ít nhất một từ khoá của đề")
@@ -150,6 +155,65 @@ def draft_lint(draft: dict, topic: dict, hook_card: bool = True) -> list[str]:
     if bad:
         out.append(f"cổng quảng cáo: {bad}")
     return out
+
+
+# Thiết bị thay thế mà build CHẮC CHẮN dựng được cho từng thiết bị gốc (tập con của rotation.alternatives +
+# _text_cands: source_card luôn có; window từ big của stamp; list_build từ mốc năm / hai vế; pan_tour:frame luôn có).
+LINT_ALTS = {"stamp": ("window", "source_card"), "time_spine": ("list_build", "source_card"),
+             "split": ("list_build", "source_card"), "count_ring": ("source_card",), "quote": ("source_card",),
+             "pan_tour": ("pan_tour:frame",)}
+
+
+def _lint_alts(i: int, sc: dict) -> list[dict]:
+    out = []
+    for t in LINT_ALTS.get(sc["device"], ()):
+        d, _, v = t.partition(":")
+        out.append({"device": d, **({"variant": v} if v else {})})
+    return out
+
+
+# ---------------------------------------------------------------- tự sửa tất định trước lint
+_BOUNDARY = re.compile(r"[\s,;:·–—/()\-]")
+
+
+def _clip_words(s: str, n: int) -> str:
+    """Cắt `s` còn ≤ n ký tự ở ranh giới từ/dấu gần nhất (bỏ dấu treo cuối). Không có ranh giới -> cắt cứng."""
+    s = s.strip()
+    if len(s) <= n:
+        return s
+    cut = max((m.start() for m in _BOUNDARY.finditer(s[:n + 1])), default=0)
+    out = s[:cut].rstrip(" ,;:.·–—/(-") if cut else ""
+    return out or s[:n].rstrip()
+
+
+def autofix(draft: dict) -> list[str]:
+    """Sửa tại chỗ những lỗi đo được mà sửa tất định KHÔNG đổi nghĩa và KHÔNG đụng lời đọc (17/12: các đề trượt vì
+    luật máy móc). Trả danh sách chỗ đã sửa ([] = không đổi gì). Chỉ:
+      - visual.source quá trần -> cắt ở ranh giới từ/dấu (tên sách cắt bớt đuôi vẫn là tiền tố tên nguồn của đề, luật
+        nguồn ở rules.draft_issues vẫn đối chiếu như cũ);
+      - nhãn mốc năm / chú thích ảnh (note) quá trần -> bỏ trống (trường tuỳ chọn; cắt chữ có thể đổi nghĩa nên không cắt).
+    Không nới luật sự thật nào: bản đã sửa vẫn qua đủ lint + luật kênh + lượt soát."""
+    fixes: list[str] = []
+    lines = draft.get("lines") if isinstance(draft.get("lines"), list) else []
+    for i, ln in enumerate(lines[1:-1], start=1):
+        v = ln.get("visual") if isinstance(ln, dict) else None
+        if not isinstance(v, dict):
+            continue
+        cap = LIMITS["source"]
+        if isinstance(v.get("source"), str) and len(v["source"].replace("**", "")) > cap:
+            new = _clip_words(v["source"], cap)
+            fixes.append(f"câu {i + 1}: visual.source {len(v['source'])} -> {len(new)} ký tự (“{new}”)")
+            v["source"] = new
+        if isinstance(v.get("note"), str) and len(v["note"].replace("**", "")) > LIMITS["note"]:
+            fixes.append(f"câu {i + 1}: bỏ chú thích ảnh dài {len(v['note'])} ký tự (> {LIMITS['note']})")
+            v["note"] = ""
+        if v.get("kind") == "year" and isinstance(v.get("items"), list):
+            for it in v["items"]:
+                if isinstance(it, dict) and len(str(it.get("label", ""))) > LIMITS["label"]:
+                    fixes.append(f"câu {i + 1}: bỏ nhãn mốc {it.get('yr', '?')} dài {len(str(it['label']))} ký tự"
+                                 f" (> {LIMITS['label']})")
+                    it["label"] = ""
+    return fixes
 
 
 # ---------------------------------------------------------------- dựng cảnh
@@ -237,6 +301,17 @@ def _text_cands(i: int, line: dict, topic: dict) -> list[dict]:
                       "subAt": [i, 0.5], "ghost": "", "size": 170 if len(bolds[0]) > 6 else 260})
     cands.append({"device": "source_card", "line": i, "source": src_name, "ref": "", "snippet": snip, "hlAt": [i, 0.4],
                   "seal": "", "sealAt": [i, 0.6], "ghost": ""})
+    return cands
+
+
+def _repair_cands(lines: list[dict], topic: dict, ctx: dict):
+    """Ứng viên cho rotation.untangle: cách dựng khác của cùng chữ (rotation.alternatives), rồi cảnh không ảnh từ chính
+    câu đọc (_text_cands). Cảnh ảnh chỉ đổi biến thể, không bị thay bằng thẻ chữ."""
+    def cands(i: int, sc: dict) -> list[dict]:
+        out = rotation.alternatives(sc, ctx)
+        if sc["device"] != "pan_tour":
+            out += _text_cands(sc.get("line", i), lines[sc.get("line", i)], topic)
+        return out
     return cands
 
 
@@ -373,15 +448,21 @@ def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, 
             devs[j + 1] = body[j]["device"]
     scenes = [s0] + body + [{"device": "close", "line": n - 1, "q": draft["close_text"], "markSpan": 2, "ghost": "",
                              "fade": True, "lh": 1.55}]
+    yr = str(topic["era_year"]) if topic.get("era_year", 0) > 0 else ""
+    # Gỡ khung/trục trùng liền kề (kể cả cảnh ngay trước close cố định): đổi cảnh sang thiết bị khác chở cùng chữ.
+    repair = _repair_cands(lines, topic, {"year": yr})
+    fixed = {0, len(scenes) - 1}
+    scenes, untangled = rotation.untangle(scenes, repair, no_card=not hook_card, fixed=fixed)
     # Xoay kho thiết bị (ít dùng nhất trong 6 bài) + cổng trùng dãy cảnh (> 60% thì xếp lại), ưu tiên theo cách kể.
     ck = cach_ke or rotation.pick_cach_ke(queue_id, recent)
-    yr = str(topic["era_year"]) if topic.get("era_year", 0) > 0 else ""
     lk2 = rotation.pick_look(queue_id, recent)              # bộ SFX, kiểu máy quay ảnh, bộ chuyển cảnh (ít dùng nhất)
     full = {"theme": look["theme"], "bgm": look["bgm"], **{k: lk2[k] for k in rotation.LOOK_KEYS[2:]}}
     scenes, dev_rec = rotation.gate(scenes, queue_id, recent, ck.get("prefer"), {"year": yr}, no_card=not hook_card,
                                     look=full)
     opening = _dedupe_opening(scenes, lines, topic, kicker, hook_card, recent)
-    if opening["swapped"]:
+    scenes, late = rotation.untangle(scenes, repair, no_card=not hook_card, fixed=fixed)   # chốt chặn sau xoay
+    dev_rec["untangled"] = untangled + late
+    if opening["swapped"] or late:
         dev_rec["seq"] = rotation.seq({"scenes": scenes})
         dev_rec["scene_sim_max"] = rotation.max_sim(dev_rec["seq"], recent)[0]
         dev_rec["sim_max"], dev_rec["sim_with"] = rotation.max_sim(rotation.full_seq({"scenes": scenes}, full), recent)

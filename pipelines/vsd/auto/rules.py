@@ -20,6 +20,21 @@ BLOCKED_TERMS = (
 )
 LEGEND_MARK = "tuong truyen"
 
+# ---- trần đo được của bản lời (MỘT nguồn: lint ở spec.draft_lint và lời giao viết agy.write_prompt cùng đọc ở đây)
+LINES_MIN, LINES_MAX = 8, 16              # số câu máy chặn
+WORDS_MAX, FIRST_WORDS_MAX = 32, 22       # từ / câu (TTS hụt hơi), câu mở
+# Đích khi viết (chặt hơn trần một nấc để bản đầu không sát vạch).
+TARGET_LINES, TARGET_WORDS, TARGET_FIRST_WORDS = (9, 14), 30, 20
+MIN_IMAGE_LINES = 3                       # ít nhất N câu dùng visual image
+MAX_NUMBER = 1                            # tối đa N visual number (một cơ chế tròn mỗi video)
+YEAR_ITEMS = (1, 2)                       # số mốc của visual year
+# Trần ký tự chữ trên hình theo trường của visual ("quote" = visual.text của kind quote; "label" dùng chung cho nhãn
+# mốc năm và nhãn số).
+VISUAL_LIMITS = {"note": 28, "big": 10, "text": 22, "label": 18, "suffix": 8, "snippet": 70, "a_lab": 14, "a_val": 14,
+                 "b_lab": 14, "b_val": 14, "quote": 90, "source": 40}
+HOOK_WORDS_MAX = (16, 12)                 # thẻ mở: cụm 1, cụm 2
+FOOT_MAX, CLOSE_MAX, TITLE_MAX = 32, 46, 60
+
 
 def fold(text: str) -> str:
     t = unicodedata.normalize("NFD", (text or "").replace("**", "")).replace("đ", "d").replace("Đ", "D")

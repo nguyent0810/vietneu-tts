@@ -95,6 +95,7 @@ class Config:
     hook_card: str                  # alternate | card | nocard
     check_layout_cmd: list[str]
     layout_timeout: int
+    max_rewrites: int = 2            # lần viết lại tối đa sau bản đầu (VSD_MAX_REWRITES)
     extra: dict = field(default_factory=dict)
 
     @property
@@ -175,4 +176,6 @@ def load() -> Config:
         check_layout_cmd=(shlex.split(_env("VSD_CHECK_LAYOUT_CMD")) if _env("VSD_CHECK_LAYOUT_CMD").strip()
                           else ["bash", str(VSD / "check_layout.sh")]),
         layout_timeout=_int("VSD_CHECK_LAYOUT_TIMEOUT_S", 1500),
+        # Bản đầu + tối đa N lần viết lại (17/12: bên soát khắt khe bắt suy diễn; 1 lần viết lại đốt 13 đề/24 giờ).
+        max_rewrites=max(0, _int("VSD_MAX_REWRITES", 2)),
     )
