@@ -97,7 +97,8 @@ def test_table_is_deterministic_and_copied_by_code(home):
     assert again == text
 
 
-def test_model_learn_lines_validated_against_channel_table(home, ai):
+def test_model_learn_lines_validated_against_channel_table(home, ai, monkeypatch):
+    monkeypatch.setattr(brief, "LEARN_MIN_N", 1)               # mẫu nhỏ chỉ để soát dòng; ngưỡng n >= 5 thử ở test_intel_brief_quality
     put(home, summary())
 
     def answer(prompt: str) -> str:
@@ -127,7 +128,8 @@ def test_model_learn_lines_validated_against_channel_table(home, ai):
     assert "- Thử để chữ trên hình như 50% khung của đối thủ." in bud and "1,10" not in bud
 
 
-def test_learn_falls_back_to_second_model_and_garbage_is_dropped(home, ai):
+def test_learn_falls_back_to_second_model_and_garbage_is_dropped(home, ai, monkeypatch):
+    monkeypatch.setattr(brief, "LEARN_MIN_N", 1)
     put(home, summary())
     ai.answers[BIG] = lambda p: "không có JSON" if "Số đo video" in p else good_answer(p)
     ai.answers[SMALL] = lambda p: json.dumps({"hoc": ["Có thể thử 190 chữ mỗi phút như Short đối thủ."]}, ensure_ascii=False)
@@ -323,7 +325,8 @@ def test_pr_blocks_raw_summary_md():
     assert not pr.safe_path("docs/intel/summary.md")
 
 
-def test_all_learn_lines_dropped_keeps_table_separated(home, ai):
+def test_all_learn_lines_dropped_keeps_table_separated(home, ai, monkeypatch):
+    monkeypatch.setattr(brief, "LEARN_MIN_N", 1)
     put(home, summary())
     ai.answers[BIG] = lambda p: (json.dumps({"hoc": ["Đối thủ nói 999 chữ mỗi phút."]}, ensure_ascii=False)
                                  if "Số đo video" in p else good_answer(p))

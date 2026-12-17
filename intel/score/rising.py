@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from .. import config, deny
+from .. import config, deny, noise
 from ..sources.base import VN
 from ..store import iso
 from . import novelty, topics
@@ -154,7 +154,10 @@ def channel(conn, cfg: config.IntelConfig, now: datetime, corpus: novelty.Corpus
             merged[key] = dict(item)
     corpus = corpus if corpus is not None else novelty.build(conn, cfg, now, env)
     items, hidden, blocked = [], 0, 0
+    stems = noise.serial_stems(merged)
     for phrase, item in merged.items():
+        if noise.serial(phrase, stems):           # truyện/phim nối tiếp ("... tập 694"), #897: không phải từ khoá của kênh
+            continue
         if deny.reason(phrase, cfg):
             blocked += 1
             continue
