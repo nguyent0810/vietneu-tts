@@ -6,10 +6,10 @@ Mỗi bước xử lý TỐI ĐA một đề:
   1. viết lời (agy chính, Claude rồi Gemini API dự phòng; CHỈ dữ kiện đề) -> lint tất định + luật kênh (lời VÀ mọi chữ
      trên hình) -> soát sự thật độc lập bằng bên KHÁC bên viết (bắt buộc khi VSD_REVIEW_REQUIRE_OTHER=1, mặc định;
      thứ tự soát agy/Claude -> gemini_api -> cf_llm). Bên hết hạn mức nghỉ tới giờ reset nó báo + 5 phút.
-     Trước lint: tự sửa tất định chỗ đo được mà không đổi nghĩa (spec.autofix: tên sách quá trần cắt ở ranh giới từ,
+     Trước lint: tự sửa tất định chỗ đo được mà không đổi nghĩa (spec.autofix: tên sách quá trần bỏ đuôi từ dấu ngắt cụm,
      nhãn mốc/chú thích quá trần bỏ trống; không đụng lời đọc, không nới luật sự thật).
-     Trượt bất kỳ cổng nào: viết lại với TOÀN BỘ danh sách lỗi của bản trước, tối đa VSD_MAX_REWRITES lần (mặc định 2,
-     tức 3 bản); bản cuối vẫn trượt -> failed + lý do.
+     Trượt bất kỳ cổng nào: viết lại với danh sách lỗi gộp (không lặp) của MỌI bản trước, tối đa VSD_MAX_REWRITES lần
+     (mặc định 2, tức 3 bản; trần 4); bản cuối vẫn trượt -> failed + lý do.
   2. ảnh: kho -> Commons (file chỉ định, tìm theo commons_query) -> Cloudflare khi còn neuron -> cảnh HyperFrames không
      ảnh. Ảnh vẽ và ảnh tìm tự động qua lượt soát ảnh. Hết neuron KHÔNG làm hoãn đề (PO 16/12).
   3. dựng spec -> kiểm đa dạng cảnh của studio -> check_layout.sh -> queue/ready (pipeline render + QA + đăng).
@@ -401,11 +401,13 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
     hook_card = spec.hook_card_for(tid, cfg.hook_card)
     got: dict = {}
     draft, issues, writer, reviewer = None, [], None, None
+    seen: list[str] = []                 # lỗi gộp của MỌI bản trước (không lặp) -> lượt viết lại không tái phạm lỗi cũ
     # Cách kể xoay (ít dùng nhất trong 6 bài gần nhất): gợi ý vào lời giao viết + bộ ưu tiên thiết bị khi dựng spec.
     ck = rotation.pick_cach_ke(qid, spec.recent_specs(cfg.queue, exclude=qid))
     for n in range(1, cfg.max_rewrites + 2):          # bản đầu + tối đa cfg.max_rewrites lần viết lại
         store.stage(tid, "write")
-        draft, writer, _ = _call(prov, agy.write_prompt(topic, insp, draft if n > 1 else None, issues,
+        seen = list(dict.fromkeys(seen + issues))
+        draft, writer, _ = _call(prov, agy.write_prompt(topic, insp, draft if n > 1 else None, seen,
                                                         hint=rotation.write_hint(ck)), agy.WRITE_SCHEMA)
         fixes = spec.autofix(draft)
         if fixes:

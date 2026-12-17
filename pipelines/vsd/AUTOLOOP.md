@@ -10,9 +10,9 @@ autoloop-step (30 phút/lần, mỗi lượt tối đa 1 đề):
   viết lời: agy (chính) → Claude `claude -p --model sonnet` → Gemini API (dự phòng khi bên trước hết lượt / chưa đăng nhập / quá giờ)
   → lint + luật kênh tất định (lời VÀ mọi chữ trên hình) → soát sự thật độc lập bằng bên KHÁC bên viết (bắt buộc, VSD_REVIEW_REQUIRE_OTHER;
      agy/Claude → gemini_api → cf_llm)
-     ├ trước lint: tự sửa tất định chỗ không đổi nghĩa (`spec.autofix`: tên sách quá trần cắt ở ranh giới từ; nhãn mốc /
+     ├ trước lint: tự sửa tất định chỗ không đổi nghĩa (`spec.autofix`: tên sách quá trần bỏ đuôi từ dấu phẩy · — (, không có dấu thì để lint báo; nhãn mốc /
      │  chú thích quá trần bỏ trống; không đụng lời đọc), log `autofix`
-     └ trượt bất kỳ cổng nào: viết lại với toàn bộ danh sách lỗi, tối đa VSD_MAX_REWRITES lần (mặc định 2 → 3 bản);
+     └ trượt bất kỳ cổng nào: viết lại với lỗi gộp (không lặp) của mọi bản trước, tối đa VSD_MAX_REWRITES lần (mặc định 2 → 3 bản, trần 4);
         bản cuối vẫn trượt → failed + lý do
   → ảnh từng cảnh: kho → Commons (file chỉ định, rồi tìm theo commons_query) → Cloudflare FLUX khi còn neuron
        → không còn nguồn đạt: cảnh dựng bằng HyperFrames không cần ảnh (thẻ chữ từ chính câu đọc đã soát)

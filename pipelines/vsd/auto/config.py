@@ -177,5 +177,5 @@ def load() -> Config:
                           else ["bash", str(VSD / "check_layout.sh")]),
         layout_timeout=_int("VSD_CHECK_LAYOUT_TIMEOUT_S", 1500),
         # Bản đầu + tối đa N lần viết lại (17/12: bên soát khắt khe bắt suy diễn; 1 lần viết lại đốt 13 đề/24 giờ).
-        max_rewrites=max(0, _int("VSD_MAX_REWRITES", 2)),
+        max_rewrites=min(max(0, _int("VSD_MAX_REWRITES", 2)), 4),       # trần 4: không đốt hạn mức vô hạn
     )

@@ -1097,8 +1097,9 @@ def test_A_stamp_truoc_close_khong_day_ve_nguoi_viet():
 @pytest.mark.parametrize("hook_card", [True, False])
 def test_A_spec_stamp_truoc_close_doi_thiet_bi(hook_card):
     sp = spec.build("al_x", topic(0), _stamp_before_close(), _all_imgs(), hook_card, "o.mp4")
+    from pipelines.vsd.auto import rotation as RT
     assert sp["scenes"][-1]["device"] == "close" and sp["scenes"][-2]["device"] != "stamp"
-    assert spec.spec_variety(sp) == [] and not _adjacent(sp["scenes"])
+    assert spec.spec_variety(sp) == [] and RT.warns(sp["scenes"], not hook_card) == []     # cả khung lẫn trục
 
 
 def test_A_spec_khong_bao_gio_de_hai_canh_lien_ke_cung_khung():
@@ -1123,6 +1124,7 @@ def test_A_spec_khong_bao_gio_de_hai_canh_lien_ke_cung_khung():
                 sp = spec.build("al_" + "".join(kinds) + str(hc), t, d, _all_imgs(drop), hc, "o.mp4")
                 fr = [studio.device_meta(s)["framing"] for s in sp["scenes"]]
                 assert all(a != b for a, b in zip(fr, fr[1:])), ([s["device"] for s in sp["scenes"]], fr)
+                assert not [w for w in spec.spec_variety(sp) if "cùng khung" in w]
                 tried += 1
         if tried >= 60:
             break
@@ -1166,8 +1168,7 @@ def test_B_tu_cat_source_qua_dai_o_ranh_gioi_tu():
     fixes = spec.autofix(d)
     v = d["lines"][7]["visual"]
     assert fixes and len(v["source"]) <= rules.VISUAL_LIMITS["source"]
-    assert long_src.startswith(v["source"]) and long_src[len(v["source"])] in " ,"   # cắt ở ranh giới từ/dấu
-    assert not v["source"].endswith((",", " "))
+    assert v["source"] == "WIKIPEDIA TIẾNG VIỆT"                       # bỏ đuôi từ dấu phẩy, không cắt giữa tên
     assert [ln["text"] for ln in d["lines"]] == texts                                    # không đụng lời đọc
     assert not [i for i in spec.draft_lint(d, t, True) if "source" in i]
     assert not [i for i in rules.draft_issues(d, t) if "nguồn" in i]
@@ -1211,3 +1212,70 @@ def test_C_truot_ca_ba_ban_thi_failed_ghi_so_lan(cfg):
     code, _ = loop.step(cfg, deps(fake))
     assert code == "item_failed" and fake.kinds() == ["write", "review"] * 3
     assert "sau 2 lần viết lại" in row(cfg)["reason"]
+
+
+
+def test_A_spec_variety_xet_bien_the_khong_bao_nham():
+    # hook_slam:fullbleed (full-bleed) -> stamp (edge-band) là hợp lệ; chỉ xét tên thiết bị thì báo nhầm "cùng khung".
+    sp = {"scenes": [{"device": "hook_slam", "variant": "fullbleed"}, {"device": "stamp"}, {"device": "pan_tour"},
+                     {"device": "source_card"}, {"device": "close"}]}
+    assert spec.spec_variety(sp) == []
+    sp["scenes"][0] = {"device": "hook_slam"}
+    assert any("cùng khung" in w for w in spec.spec_variety(sp))
+
+
+def test_B_source_khong_co_dau_ngat_thi_de_nguyen_cho_lint_bao():
+    t, d = _long_source_topic(), good_draft()
+    t["sources"][1]["name"] = "Wikipedia tiếng Việt mục Bãi cọc Yên Giang ở thị xã Quảng Yên"
+    d["lines"][7]["visual"]["source"] = t["sources"][1]["name"].upper()
+    assert spec.autofix(d) == [] and d["lines"][7]["visual"]["source"] == t["sources"][1]["name"].upper()
+    assert any("visual.source" in i for i in spec.draft_lint(d, t, True))
+
+
+def test_B_the_chu_tu_dung_theo_tran_rules_khong_cat_giua_tu():
+    t = json.loads(json.dumps(topic(0)))
+    t["sources"][0]["name"] = "Đại Việt sử ký toàn thư — bản in Chính Hòa năm Đinh Sửu quyển năm"
+    line = {"text": "Quân Trần chờ lúc **nước triều rút** rồi mới đánh vào đoàn thuyền đang mắc cạn giữa dòng sông lớn.",
+            "facts": ["f3"], "visual": {"kind": "image", "key": "tide_ships",
+                                         "note": "NƯỚC TRIỀU RÚT, THUYỀN MẮC CẠN GIỮA DÒNG"}}
+    cands = spec._text_cands(3, line, t)
+    L = rules.VISUAL_LIMITS
+    sc = next(c for c in cands if c["device"] == "source_card")
+    assert sc["source"] == "ĐẠI VIỆT SỬ KÝ TOÀN THƯ" and len(sc["source"]) <= L["source"]
+    assert len(sc["snippet"].replace("[[", "").replace("]]", "")) <= L["snippet"]
+    for c in cands:
+        if c["device"] == "window":
+            assert c["lab"] in ("", "NƯỚC TRIỀU RÚT") and len(c["lab"]) <= L["note"]
+        if c["device"] == "stamp":
+            assert all(len(x["text"]) <= L["text"] for x in c["stamps"])
+
+
+def test_C_tran_viet_lai_toi_da_4(cfg, monkeypatch):
+    monkeypatch.setenv("VSD_MAX_REWRITES", "50")
+    assert config.load().max_rewrites == 4
+
+
+class _VaryLLM(FakeLLM):
+    """Mỗi lượt soát trượt một lỗi KHÁC nhau, lượt thứ ba đạt."""
+
+    def runner(self, name):
+        base = super().runner(name)
+
+        def run(cfg, prompt, schema, cwd):
+            if schema is agy.REVIEW_SCHEMA:
+                self.prompts.append(prompt)
+                self.calls.append((name, "review"))
+                k = sum(1 for _, x in self.calls if x == "review")
+                if k >= 3:
+                    return {"verdict": "pass", "issues": []}, {}
+                return {"verdict": "fail", "issues": [{"where": "câu 3", "quote": "x", "problem": f"lỗi số {k}"}]}, {}
+            return base(cfg, prompt, schema, cwd)
+        return run
+
+
+def test_C_viet_lai_nhan_loi_gop_moi_ban_truoc_khong_lap(cfg):
+    fake = _VaryLLM()
+    code, res = loop.step(cfg, deps(fake))
+    assert code == "ok" and res["draft"] == 3
+    third = fake.prompts[4]
+    assert third.count("lỗi số 1") == 1 and third.count("lỗi số 2") == 1

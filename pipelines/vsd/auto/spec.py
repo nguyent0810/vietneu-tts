@@ -173,24 +173,36 @@ def _lint_alts(i: int, sc: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------- tự sửa tất định trước lint
-_BOUNDARY = re.compile(r"[\s,;:·–—/()\-]")
+# Chỉ cắt ở dấu ngắt cụm (phẩy, chấm giữa, gạch dài, mở ngoặc). Cắt ở dấu cách thì cụt tên riêng theo âm tiết
+# ("MỤC BÃI CỌC YÊN" mất "GIANG"), nên không cắt ở đó.
+_CLAUSE = re.compile(r"[,·—(]")
 
 
-def _clip_words(s: str, n: int) -> str:
-    """Cắt `s` còn ≤ n ký tự ở ranh giới từ/dấu gần nhất (bỏ dấu treo cuối). Không có ranh giới -> cắt cứng."""
+def _clip_clause(s: str, n: int) -> str:
+    """Bỏ đuôi `s` từ dấu ngắt cụm cuối cùng sao cho còn ≤ n ký tự. Không có dấu như vậy -> trả nguyên `s` (có thể
+    vẫn > n: để lint báo, không cắt giữa tên)."""
     s = s.strip()
     if len(s) <= n:
         return s
-    cut = max((m.start() for m in _BOUNDARY.finditer(s[:n + 1])), default=0)
-    out = s[:cut].rstrip(" ,;:.·–—/(-") if cut else ""
-    return out or s[:n].rstrip()
+    cuts = [m.start() for m in _CLAUSE.finditer(s) if 0 < m.start() <= n]
+    for c in sorted(cuts, reverse=True):
+        out = s[:c].rstrip(" ,·—(-–")
+        if out:
+            return out
+    return s
+
+
+def _fit(s: str, n: int) -> str:
+    """Chữ cho thẻ dựng tự động: nguyên `s` nếu vừa trần, không thì cắt ở dấu ngắt cụm, vẫn quá trần thì "" (bỏ)."""
+    out = _clip_clause(s, n)
+    return out if len(out) <= n else ""
 
 
 def autofix(draft: dict) -> list[str]:
     """Sửa tại chỗ những lỗi đo được mà sửa tất định KHÔNG đổi nghĩa và KHÔNG đụng lời đọc (17/12: các đề trượt vì
     luật máy móc). Trả danh sách chỗ đã sửa ([] = không đổi gì). Chỉ:
-      - visual.source quá trần -> cắt ở ranh giới từ/dấu (tên sách cắt bớt đuôi vẫn là tiền tố tên nguồn của đề, luật
-        nguồn ở rules.draft_issues vẫn đối chiếu như cũ);
+      - visual.source quá trần -> bỏ đuôi từ dấu ngắt cụm (phẩy, ·, —, mở ngoặc); tên sách bỏ đuôi vẫn là tiền tố tên
+        nguồn của đề, luật nguồn ở rules.draft_issues vẫn đối chiếu như cũ. Không có dấu thì để nguyên cho lint báo;
       - nhãn mốc năm / chú thích ảnh (note) quá trần -> bỏ trống (trường tuỳ chọn; cắt chữ có thể đổi nghĩa nên không cắt).
     Không nới luật sự thật nào: bản đã sửa vẫn qua đủ lint + luật kênh + lượt soát."""
     fixes: list[str] = []
@@ -200,8 +212,9 @@ def autofix(draft: dict) -> list[str]:
         if not isinstance(v, dict):
             continue
         cap = LIMITS["source"]
-        if isinstance(v.get("source"), str) and len(v["source"].replace("**", "")) > cap:
-            new = _clip_words(v["source"], cap)
+        if isinstance(v.get("source"), str) and len(v["source"].replace("**", "")) > cap \
+                and _clip_clause(v["source"], cap) != v["source"].strip():
+            new = _clip_clause(v["source"], cap)
             fixes.append(f"câu {i + 1}: visual.source {len(v['source'])} -> {len(new)} ký tự (“{new}”)")
             v["source"] = new
         if isinstance(v.get("note"), str) and len(v["note"].replace("**", "")) > LIMITS["note"]:
@@ -288,16 +301,24 @@ def _text_cands(i: int, line: dict, topic: dict) -> list[dict]:
     facts = {f["id"]: f for f in topic["facts"]}
     srcs = {s["id"]: s["name"] for s in topic["sources"]}
     ref = next((r for r in line.get("facts") or [] if r in facts), None)
-    src_name = (srcs.get(facts[ref]["source"]) if ref else topic["sources"][0]["name"]).upper()[:40]
+    # Mọi chữ trên thẻ theo trần trong rules.py; quá trần thì bỏ đuôi ở dấu ngắt cụm hoặc bỏ hẳn, không cắt giữa từ.
+    first = (srcs.get(facts[ref]["source"]) if ref else None) or topic["sources"][0]["name"]
+    src_name = next((x for x in (_fit(nm.upper(), LIMITS["source"]) for nm in [first, *srcs.values()]) if x), "")
     text = line["text"].replace("**", "")
-    snip = re.sub(r"\*\*(.+?)\*\*", r"[[\1]]", line["text"]) if len(text) <= 90 else f"[[{bolds[0] if bolds else text[:60]}]]"
+    if len(text) <= LIMITS["snippet"]:
+        snip = re.sub(r"\*\*(.+?)\*\*", r"[[\1]]", line["text"])
+    elif bolds and len(bolds[0]) <= LIMITS["snippet"]:
+        snip = f"[[{bolds[0]}]]"
+    else:
+        part = _fit(text, LIMITS["snippet"])
+        snip = f"[[{part}]]" if part else ""
     cands = []
-    if bolds and len(bolds[0]) <= 10:
-        second = note[:22] if note else (bolds[1][:22] if len(bolds) > 1 else "")
+    if bolds and len(bolds[0]) <= LIMITS["big"]:
+        second = _fit(note, LIMITS["text"]) if note else (_fit(bolds[1], LIMITS["text"]) if len(bolds) > 1 else "")
         cands.append({"device": "stamp", "line": i, "kick": "", "big": bolds[0], "han": "", "ghost": "",
                       "stamps": [{"text": second, "at": [i, 0.4], "x": 520, "y": 1080, "rot": -6}] if second else []})
     if bolds and len(bolds[0]) <= 12:
-        cands.append({"device": "window", "line": i, "word": bolds[0], "fill": "solid", "lab": note[:28], "sub": "",
+        cands.append({"device": "window", "line": i, "word": bolds[0], "fill": "solid", "lab": _fit(note, LIMITS["note"]), "sub": "",
                       "subAt": [i, 0.5], "ghost": "", "size": 170 if len(bolds[0]) > 6 else 260})
     cands.append({"device": "source_card", "line": i, "source": src_name, "ref": "", "snippet": snip, "hlAt": [i, 0.4],
                   "seal": "", "sealAt": [i, 0.6], "ghost": ""})
@@ -466,6 +487,7 @@ def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, 
         dev_rec["seq"] = rotation.seq({"scenes": scenes})
         dev_rec["scene_sim_max"] = rotation.max_sim(dev_rec["seq"], recent)[0]
         dev_rec["sim_max"], dev_rec["sim_with"] = rotation.max_sim(rotation.full_seq({"scenes": scenes}, full), recent)
+        dev_rec["ok"] = dev_rec["sim_max"] <= rotation.SIM_MAX
     scenes, cues = rotation.apply_look(scenes, [{"at": [0, 0.35], "sfx": "drum", "gain": .8}], lk2)
     used = {"__hook__"} if hook_img else set()
     used |= {lines[sc["line"]]["visual"].get("key") for sc in scenes[1:-1] if sc["device"] == "pan_tour"}
@@ -498,5 +520,6 @@ def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, 
 
 
 def spec_variety(sp: dict) -> list[str]:
-    """Luật đa dạng của studio trên bản dựng cuối (sau khi biết câu nào rơi xuống cảnh không ảnh)."""
-    return variety_warnings([sc["device"] for sc in sp["scenes"]], sp.get("hook_card") is not False)
+    """Luật đa dạng của studio trên bản dựng cuối (sau khi biết câu nào rơi xuống cảnh không ảnh). Xét cả biến thể
+    (hook_slam:fullbleed, pan_tour:frame…) như untangle/gate; chỉ xét tên thiết bị thì báo nhầm và viết lại vô ích."""
+    return rotation.warns(sp["scenes"], sp.get("hook_card") is False)
