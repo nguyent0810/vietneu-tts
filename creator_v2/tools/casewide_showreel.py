@@ -132,6 +132,8 @@ WHEN = {
     ("question", "dossier"): "phiếu thẩm vấn, dấu CHƯA CÓ LỜI ĐÁP", ("question", "ghost"): "chữ đè nền ảnh mờ, dấu ? lớn",
     ("slam", "punch"): "mặc định cũ: cú đập", ("slam", "ink"): "con dấu đóng xuống giấy",
     ("slam", "news"): "tít báo cắt từng chữ", ("slam", "banner"): "băng đỏ nghiêng, chữ đập lên",
+    ("bars", "gap"): "2 đường cùng mốc rồi tách nhau (chỉ số), ghi tay; CK lạm phát/lãi kép",
+    ("map", "flow"): "tuyến có đầu mũi tên + chấm chạy dọc + bộ đếm mốc (arrows, packets, clock), ghi tay",
     ("source", "card"): "mặc định cũ: thẻ nguồn", ("source", "scan"): "trang quét, thanh sáng lia tới dòng trích",
     ("source", "circle"): "bút đỏ khoanh đoạn trích", ("source", "redact"): "bôi đen quanh, đoạn trích lộ ra",
 }
@@ -201,6 +203,11 @@ def sample_catalog():
         ("photo", "layout=triptych", {"layout": "triptych", "imgs": [pic, "port", "wide"], "tone": "color"}),
         ("photo", "fx=rain+frame", {"img": pic, "cam": "pull_out", "fx": "rain", "frame": True, "tone": "sepia"}),
         ("photo", "reveal=circle", {"img": pic, "reveal": "circle", "focus": [0.5, 0.45], "tone": "color"}),
+        ("bars", "gap", {"variant": "gap", "title": "TIỀN LƯƠNG VÀ GIÁ NHÀ", "unit": "CHỈ SỐ · 2015 = 100", "base": 100, "yearA": "2015", "yearB": "2025", "max": 320,
+                         "items": [{"k": "GIÁ NHÀ", "v": 310, "at": 2.6, "acc": True}, {"k": "LƯƠNG", "v": 150, "at": 2.4}]}),
+        ("map", "flow", {"geo": "main", "arrows": True, "packets": True, "t1": 5.0, "pins": [{"name": "HÀ NỘI", "at": 0.6}, {"name": "ĐÀ NẴNG", "at": 1.6}, {"name": "SÀI GÒN", "at": 2.6}],
+                         "routes": [{"from": "HÀ NỘI", "to": "ĐÀ NẴNG", "at": 0.8, "until": 2.0, "bend": 0.12}, {"from": "ĐÀ NẴNG", "to": "SÀI GÒN", "at": 2.0, "until": 3.2, "bend": 0.12}],
+                         "clock": [{"at": 0.4, "text": "NGÀY 1"}, {"at": 2.0, "text": "NGÀY 7"}, {"at": 3.4, "text": "NGÀY 14"}]}),
         ("quote", None, {"text": "Trong hai, ba phút ấy không ai phân tích nổi. Chỉ còn lại trực giác.", "by": "NGƯỜI TRONG CUỘC · 2004", "lbl": "TRÍCH LỜI", "typeAt": 0.4}),
         ("quote", "radio", {"text": "Trong hai, ba phút ấy không ai phân tích nổi.", "by": "BĂNG GHI ÂM", "lbl": "TRÍCH LỜI", "radio": True, "typeAt": 0.4}),
         ("brand", None, {"name": "TÊN KÊNH", "sub": "DÒNG PHỤ NHẬN DIỆN"}), ("endcard", None, {"sub": "HẸN GẶP LẠI Ở VIDEO SAU"}),
@@ -337,8 +344,14 @@ def build_pages(items, look_name, hf: Path):
                 (chartdata.attach_breadth if stype == "breadth" else chartdata.attach_basket)(sc)
         except Exception as e:   # thiếu dữ liệu giá cục bộ: vẫn thử dựng, lỗi hiện ở bước chụp
             print(f"  ! {pid}: chartdata: {e}")
+        geo = {}
+        if stype == "map":
+            import hf_geo
+            hf_geo.BOX = (180, 130, 1740, 850)
+            geo = {"main": hf_geo.bake({"countries": ["Vietnam"], "context": ["Laos", "Cambodia", "China", "Thailand"], "labels": {"Vietnam": "VIỆT NAM"}, "bbox": [101.5, 7.5, 112.5, 24.0],
+                                        "pins": [{"name": "HÀ NỘI", "lon": 105.85, "lat": 21.03}, {"name": "ĐÀ NẴNG", "lon": 108.2, "lat": 16.05}, {"name": "SÀI GÒN", "lon": 106.7, "lat": 10.78}]})["_geo"]}
         case = {"topic": "_showreel", "ch": pid, "dur": SEC, "seed": 7, "accent": "#e2402d", "look": look, "theme": theme, "autoTr": False, "hud": {},
-                "acc": [], "lines": [], "imgs": imgs, "geo": {}, "scenes": [sc], "prog0": 0, "prog1": 1,
+                "acc": [], "lines": [], "imgs": imgs, "geo": geo, "scenes": [sc], "prog0": 0, "prog1": 1,
                 "cv3": {"hud": {"hold": 4.5}, "bar": BL.cinematic_v3.LETTERBOX_BAR}}
         dj = hf / "assets" / "long" / "_showreel" / f"{pid}.js"
         dj.write_text("window.CASE = " + json.dumps(case, ensure_ascii=False) + ";\n", encoding="utf-8")

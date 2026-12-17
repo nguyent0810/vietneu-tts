@@ -1440,6 +1440,23 @@
 
   /* ---------- map: biên giới thật tự vẽ, ghim, tuyến ----------
      sfx: t0-0.3 -> whoosh; pin.at -> blip; route at..until -> tông lên */
+  /* map: tuỳ chọn "tiến công / dòng chảy" (kỹ thuật học từ explainer-video, MIT; viết lại, tất định theo t).
+     s.arrows: đầu mũi tên bám tiếp tuyến cuối tuyến | s.packets: chấm sáng có đuôi chạy dọc tuyến sau khi vẽ xong
+     s.clock: [{at, text}] bộ đếm ngày/mốc khoá trên màn, đổi chữ đúng lúc. Không bật thì cảnh map giữ nguyên như cũ. */
+  const mapFlow = (s, svg, rp, r) => {
+    const len = rp.getTotalLength();
+    if (s.arrows) { const a = rp.getPointAtLength(len), b = rp.getPointAtLength(Math.max(0, len - 6)), ang = Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI;
+      const hd = sv("polygon", { points: "0,0 -34,-17 -34,17", fill: "var(--red)", stroke: "#060505", "stroke-width": 3, transform: `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})` }, svg);
+      tl.fromTo(hd, { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, Math.max(s.t0, r.until - 0.15)); }
+    if (s.packets) { const N = 4, per = 1.5, t0 = r.until, dur = Math.max(0.5, (s.t1 || t0 + 3) - t0);
+      const dots = Array.from({ length: N }, (_, k) => sv("circle", { r: 11 - k * 2, fill: "var(--gold)", opacity: 0 }, svg)), clock = { t: 0 };
+      const upd = () => dots.forEach((c, k) => { const u = (((clock.t / per) - k * 0.035) % 1 + 1) % 1, q = rp.getPointAtLength(len * u);
+        c.setAttribute("cx", q.x.toFixed(1)); c.setAttribute("cy", q.y.toFixed(1)); c.setAttribute("opacity", clock.t > 0 ? (1 - k * 0.22).toFixed(2) : 0); });
+      upd(); tl.to(clock, { t: dur, duration: dur, ease: "none", onUpdate: upd }, t0); } };
+  const mapClock = (s, d) => { if (!s.clock || !s.clock.length) return;
+    s.clock.forEach((c, k) => { const nx = s.clock[k + 1], e = abs("mono", esc(c.text), d, { left: "90px", top: "70px", fontSize: "64px", fontWeight: 900, letterSpacing: ".06em", color: "var(--gold)", opacity: 0, textShadow: "0 3px 14px #000" });
+      tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, c.at);
+      if (nx) tl.to(e, { opacity: 0, duration: 0.08 }, nx.at - 0.08); }); };
   B.map = (s, d) => {
     const G = C.geo[s.geo || "main"], svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d);
     const borders = G.countries.slice().sort((a, b) => a.focus - b.focus).map((c) => [sv("path", { d: c.d, class: "ctry" + (c.focus ? " focus" : "") }, svg), c.focus]);
@@ -1451,7 +1468,8 @@
       const mx = (a.x + b.x) / 2 - (b.y - a.y) * bend, my = (a.y + b.y) / 2 + (b.x - a.x) * bend, dd = `M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`;
       const rp = sv("path", { d: dd, stroke: "var(--red)", "stroke-width": 6, fill: "none", "stroke-linecap": "round" }, svg);
       sv("path", { d: dd, stroke: "#060505", "stroke-width": 8, fill: "none", "stroke-dasharray": "2 20" }, svg);
-      draw(rp, r.at, Math.max(0.3, r.until - r.at), "power1.inOut"); });
+      draw(rp, r.at, Math.max(0.3, r.until - r.at), "power1.inOut"); mapFlow(s, svg, rp, r); });
+    mapClock(s, d);
     // route (tuỳ chọn): ["Tên ghim", ...] vẽ dần một đường qua các ghim; đoạn tới ghim k kết thúc đúng pin.at của ghim k
     if (s.route && s.route.length > 1) { const atOf = (n, k) => { const q = (s.pins || []).find((x) => x.name === n); return q && q.at != null ? q.at : s.t0 + 0.5 + 0.35 * k; };
       let prev = { p: P(s.route[0]), t: atOf(s.route[0], 0) };
@@ -1813,6 +1831,29 @@
       const txt = "gấp " + numFmt(ratio, ratio < 10 ? 1 : 0).replace(",0", "") + " lần", rt = abs("", esc(txt), ch, { left: px(gc - 200), width: "400px", bottom: px(63 + hh[hi] + 14), textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: "52px", color: "var(--gold)", whiteSpace: "nowrap", opacity: 0 });
       tl.to([l1, l2], { opacity: 1, duration: 0.25 }, ta); tl.fromTo(br, { opacity: 0, scaleY: 0 }, { opacity: 1, scaleY: 1, duration: 0.35, ease: "power2.out", immediateRender: false }, ta);
       tl.fromTo(rt, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)", immediateRender: false }, ta + 0.2); }
+    barsTail(s, d, ch); };
+
+  // (d) gap: hai đường xuất phát cùng một mốc rồi tách nhau (kỹ thuật "divergence", explainer-video, MIT; viết lại).
+  // đúng 2 mục; items[k] = {k, v: chỉ số cuối (mốc đầu = s.base, mặc định 100), at, acc}; s.yearA / s.yearB nhãn trục. Chỉ ghi tay "variant": "gap".
+  BRV.gap = (s, d) => { bg(s, d, 0.8); const ch = barsHead(s, d), it = s.items.slice(0, 2), W0 = 1620, H0 = 520, x0 = 40, x1 = 1330, base = s.base ?? 100;
+    const mx = s.max || Math.max(base, it[0].v, it[1].v), Y = (v) => 40 + (H0 - 100) * (1 - v / mx), yb = Y(base);
+    const svg = sv("svg", { viewBox: `0 0 ${W0} ${H0}`, width: W0, height: H0, style: "position:absolute;left:0;top:0;overflow:visible" }, ch);
+    sv("line", { x1: x0, y1: yb, x2: x1, y2: yb, stroke: "rgba(239,228,203,.35)", "stroke-width": 2, "stroke-dasharray": "10 12" }, svg);
+    const ys = it.map((q) => Y(q.v)); if (Math.abs(ys[0] - ys[1]) < 70) { const hi = ys[0] <= ys[1] ? 0 : 1; ys[hi] -= (70 - Math.abs(ys[0] - ys[1])) * 0.5; ys[1 - hi] += (70 - Math.abs(ys[0] - ys[1])) * 0.5; }
+    const ta = it.map((q) => q.at);
+    it.forEach((q, k) => { const ye = Y(q.v), dd = `M${x0} ${yb} C${x0 + 520} ${yb} ${x1 - 560} ${ye + (yb - ye) * 0.12} ${x1} ${ye}`;
+      const path = sv("path", { d: dd, fill: "none", stroke: q.acc ? "var(--red)" : "#efe4cb", "stroke-width": q.acc ? 9 : 7, "stroke-linecap": "round" }, svg);
+      draw(path, Math.max(s.t0, ta[k] - 1.3), 1.3, "power2.inOut");
+      const dot = sv("circle", { cx: x1, cy: ye, r: 13, fill: q.acc ? "var(--red)" : "#efe4cb", opacity: 0 }, svg); tl.to(dot, { opacity: 1, duration: 0.15 }, ta[k]);
+      const v = barVal(ch, q, x1 + 34, 280, null, 64); v.style.bottom = ""; v.style.top = px(ys[k] - 78); v.style.textAlign = "left"; v.style.opacity = 0; v.style.color = q.acc ? "#ff6a52" : "#efe4cb";
+      const kk = el("div", "bk", esc(q.k), ch); Object.assign(kk.style, { left: px(x1 + 34), width: "300px", top: px(ys[k] + 4), textAlign: "left", fontSize: "30px", opacity: 0 });
+      tl.fromTo(v, { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, ta[k]); tl.to(kk, { opacity: 1, duration: 0.25 }, ta[k] + 0.1); });
+    [[s.yearA, x0], [s.yearB, x1]].forEach(([t, x]) => { if (t) abs("mono", esc(t), ch, { left: px(x - 90), width: "180px", top: px(H0 - 60), textAlign: "center", fontSize: "28px", letterSpacing: ".14em", color: "var(--dim)" }); });
+    const hv = it[0].v >= it[1].v ? 0 : 1, lo = Math.min(it[0].v, it[1].v), ratio = lo > 0 ? Math.max(it[0].v, it[1].v) / lo : 0;
+    if (ratio >= 1.3 && Math.abs(ys[0] - ys[1]) > 90) { const tt = Math.max(ta[0], ta[1]) + 0.7, ymid = (ys[0] + ys[1]) / 2;
+      const br = sv("line", { x1: x1 - 36, y1: ys[hv] + 16, x2: x1 - 36, y2: ys[1 - hv] - 16, stroke: "var(--gold)", "stroke-width": 5, opacity: 0 }, svg); tl.fromTo(br, { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, tt);
+      const txt = "gấp " + numFmt(ratio, ratio < 10 ? 1 : 0).replace(",0", "") + " lần", rt = abs("", esc(txt), ch, { left: px(x1 - 620), width: "560px", top: px(ymid - 34), textAlign: "right", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: "56px", color: "var(--gold)", whiteSpace: "nowrap", opacity: 0 });
+      tl.fromTo(rt, { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)", immediateRender: false }, tt + 0.1); }
     barsTail(s, d, ch); };
 
   /* ---------- ledger: sổ sách tiền ----------
