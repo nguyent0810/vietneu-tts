@@ -41,6 +41,8 @@ CLOSE = '[aria-label="Close"], [aria-label="Đóng"]'
 # Giao diện mới (17/12/2026): nút #ab-test-button vẫn còn trong DOM nhưng ẨN. Mục "Titles and thumbnails" có nút
 # "Experiments" -> hộp "Experiments" có 2 thẻ (Dynamic Thumbnails, A/B test); #select-ab-test-button mở hộp A/B cũ.
 EXPERIMENTS = re.compile(r"^(Experiments|Thử nghiệm)$")
+# Sau khi lưu thử nghiệm (17/12): "Experiments" đổi thành "View test report" (video hẹn giờ: thẻ ghi "Ineligible").
+REPORT_BTN = re.compile(r"^(View test report|Xem báo cáo thử nghiệm)$")
 SELECT_AB = "#select-ab-test-button button"
 
 
@@ -159,20 +161,26 @@ def _visible(locator):
 
 
 def _open_ab(page, timeout=45.0):
-    """Mở hộp A/B: nút cũ #ab-test-button nếu đang hiện, không thì Experiments -> thẻ "A/B test" -> Select."""
+    """Trả "report" nếu video đã có thử nghiệm (nút View test report), không thì None. Mở hộp A/B: nút cũ #ab-test-button nếu đang hiện, không thì Experiments -> thẻ "A/B test" -> Select."""
     old = page.locator("#ab-test-button button").locator("visible=true")
-    exp = page.get_by_role("button", name=EXPERIMENTS).locator("visible=true")
-    if not _wait(lambda: old.count() > 0 or exp.count() > 0, timeout):
-        raise RuntimeError("không thấy nút A/B Testing cũ lẫn nút Experiments (Studio đổi giao diện?)")
+    exp = page.get_by_role("button", name=EXPERIMENTS).and_(page.locator(":not(#preview-button)")).locator("visible=true")
+    rep = page.get_by_role("button", name=REPORT_BTN).locator("visible=true")
+    if not _wait(lambda: old.count() > 0 or exp.count() > 0 or rep.count() > 0, timeout):
+        raise RuntimeError("không thấy nút A/B Testing cũ, Experiments lẫn View test report (Studio đổi giao diện?)")
     time.sleep(3)
+    # đã có thử nghiệm: không bấm gì thêm. Chú ý: ảnh ghép thumbnail (#preview-button) cũng mang aria-label
+    # "Experiments" nên không được dùng sự có mặt của "Experiments" để loại nhánh này.
+    if rep.count() and not old.count():
+        return "report"
     if old.count():
         old.first.click()
-        return
+        return None
     exp.first.click()
     sel = page.locator(SELECT_AB).locator("visible=true")
     # video đã có thử nghiệm: Studio có thể bỏ qua bước chọn và mở thẳng báo cáo; để các kiểm tra sau xử lý
     if _wait(lambda: sel.count() > 0, 8):
         sel.first.click()
+    return None
 
 
 def run_abtest(profile, video, files, go=False, headless=True, shots=None, titles=()):
@@ -194,7 +202,9 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None, title
         try:
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             page.goto(f"https://studio.youtube.com/video/{video}/edit", wait_until="domcontentloaded")
-            _open_ab(page)
+            if _open_ab(page) == "report":
+                shot(page, "already")
+                return "running"
             time.sleep(4)
             if _running_shown(page):
                 shot(page, "already")
@@ -258,10 +268,10 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None, title
                 raise RuntimeError("Save chưa xong sau 30 s")
             time.sleep(2)
             page.reload()
-            _open_ab(page)
+            reported = _open_ab(page) == "report"
             time.sleep(5)
             shot(page, "verify")
-            if not (_running_shown(page, 15) or _pending_shown(page)):
+            if not (reported or _running_shown(page, 15) or _pending_shown(page)):
                 raise RuntimeError("Đã Save nhưng mở lại không thấy thử nghiệm đang chạy (xem ảnh verify)")
             return "set"
         finally:
