@@ -71,6 +71,7 @@ import img_sheet  # noqa: E402
 import sheet_stamp  # noqa: E402
 import channel_table  # noqa: E402
 import pdvideo  # noqa: E402
+import photo_layout  # noqa: E402
 import take_score  # noqa: E402  (chấm take: dùng chung với stt_takes.py)
 import tone_long  # noqa: E402  (spec "tone": true -> chỉnh tông ảnh/clip công cộng và stock, GH tone PR #631)
 
@@ -241,6 +242,10 @@ def _scene_image_keys(scene: dict):
     for pin in scene.get("pins") or []:
         if isinstance(pin, dict):
             yield pin.get("img")
+    if scene.get("type") == "desk":   # #674 P7
+        for item in scene.get("items") or []:
+            if isinstance(item, dict):
+                yield item.get("img")
 
 
 def strip_ai_illustration_labels(spec: dict, chs, od: Path) -> bool:
@@ -262,6 +267,86 @@ def is_legacy_topic(topic):
     if not path.exists() or not (ROOT / "data" / "long" / topic / "spec.json").exists():
         return True   # topic giả trong test (spec dựng trong bộ nhớ / thư mục tạm) giữ hành vi cũ
     return topic in json.loads(path.read_text(encoding="utf-8"))
+
+
+TIMELINE_VARIANTS = ("circle", "wave", "vertical", "film", "zoom", "calendar")   # + "rail" (kiểu ngang cũ, mặc định của Long legacy)
+MYTH_VARIANTS = ("split", "stamp", "tear", "shatter")                            # + "strike" (gạch hai gạch cũ, mặc định của Long legacy)
+COUNTER_VARIANTS = ("flap", "gauge", "receipt")                                 # + "classic" (số đếm giữa khung cũ, mặc định của Long legacy)
+DATE_VARIANTS = ("tearcal", "postmark", "typed")                                   # + "reel" (cuộn chữ số cũ, mặc định của Long legacy)
+QUESTION_VARIANTS = ("search", "dossier", "ghost")                               # + "plain" (chữ trắng + dấu ? cũ)
+SLAM_VARIANTS = ("ink", "news", "banner")                                        # + "punch" (cú đập cũ; s.fx ghi tay khác punch vẫn dùng SLAM[fx])
+SOURCE_VARIANTS = ("scan", "circle", "redact")                                   # + "card" (thẻ nguồn cũ)
+QUOTE_VARIANTS = ("press", "soft", "plain", "type")                                 # "type" = gõ máy chữ trên tờ giấy (kiểu cũ, cũng là mặc định Long legacy); "radio" chỉ ghi tay (nhãn giọng đọc minh hoạ chỉ đúng với câu {"q":1})
+CHAPTER_VARIANTS = ("leader", "dossier", "card")                                    # "card" = số khổng lồ + tiêu đề (kiểu cũ); "classic" chỉ ghi tay (card + cờ classic cho theme shanghai)
+KINETIC_VARIANTS = ("ink", "cutout", "beat")                                       # "beat" = 6 bố cục x fx nhịp chữ (kiểu cũ)
+# Bảng biến thể theo loại cảnh: type -> (biến thể mới xoay vòng, kiểu cũ = mặc định của Long legacy, khoá spec ép cả video).
+# Thêm biến thể cho loại cảnh khác (ledger, counter, bars...) chỉ cần thêm một dòng ở đây + B.<type> đọc s.variant trong casewide.js.
+LEDGER_VARIANTS = ("receipt", "register", "notebook")   # + "book" (sổ cũ, mặc định của Long legacy)
+BARS_VARIANTS = ("race", "pictograph", "versus")          # + "columns" (cột dọc cũ); versus chỉ hợp đúng 2 mục (VARIANT_GUARD)
+SCENE_VARIANTS = {
+    "timeline": (TIMELINE_VARIANTS, "rail", "timeline_variant"),
+    "myth": (MYTH_VARIANTS, "strike", "myth_variant"),
+    "ledger": (LEDGER_VARIANTS, "book", "ledger_variant"),
+    "bars": (BARS_VARIANTS, "columns", "bars_variant"),
+    "counter": (COUNTER_VARIANTS, "classic", "counter_variant"),
+    "date": (DATE_VARIANTS, "reel", "date_variant"),
+    "question": (QUESTION_VARIANTS, "plain", "question_variant"),
+    "slam": (SLAM_VARIANTS, "punch", "slam_variant"),
+    "source": (SOURCE_VARIANTS, "card", "source_variant"),
+    "quote": (QUOTE_VARIANTS, "type", "quote_variant"),
+    "chapter": (CHAPTER_VARIANTS, "card", "chapter_variant"),
+    "kinetic": (KINETIC_VARIANTS, "beat", "kinetic_variant"),
+}
+# Biến thể chỉ hợp một số cảnh: (type, variant) -> hàm kiểm cảnh; không hợp thì cảnh giữ kiểu cũ.
+VARIANT_GUARD = {
+    ("bars", "versus"): lambda sc: len(sc.get("items") or []) == 2,
+}
+
+
+def scene_variant(stype, topic, spec, chapter_index, k):
+    """Biến thể cảnh loại stype thứ k (theo thời gian) của chương chapter_index. Thứ tự: s.variant ghi tay (cảnh) > spec[khoá ép]
+    > Long legacy = kiểu cũ (render lại không đổi byte) > Long mới: băm topic chọn điểm xuất phát, các cảnh cùng loại trong video xoay vòng."""
+    variants, legacy, key = SCENE_VARIANTS[stype]
+    forced = spec.get(key)
+    if forced in variants or forced == legacy:
+        return forced
+    if is_legacy_topic(topic):
+        return legacy
+    base = int(hashlib.sha1(topic.encode("utf-8")).hexdigest()[:8], 16)
+    return variants[(base + chapter_index * 2 + k) % len(variants)]
+
+
+def apply_scene_variants(topic, spec, chapter_index, scenes):
+    """Gán variant cho mọi cảnh thuộc SCENE_VARIANTS chưa ghi tay. Kiểu cũ: không ghi gì (khoá không xuất hiện -> JS dùng kiểu cũ)."""
+    ks = {}
+    for sc in scenes:
+        stype = sc.get("type")
+        if stype not in SCENE_VARIANTS:
+            continue
+        k = ks.get(stype, 0)
+        ks[stype] = k + 1
+        if "variant" not in sc and not (stype == "slam" and sc.get("fx") not in (None, "punch")):   # slam có fx ghi tay: giữ SLAM[fx]
+            v = scene_variant(stype, topic, spec, chapter_index, k)
+            if not VARIANT_GUARD.get((stype, v), lambda _sc: True)(sc):
+                v = SCENE_VARIANTS[stype][1]
+            if v != SCENE_VARIANTS[stype][1]:
+                sc["variant"] = v
+
+
+def timeline_variant(topic, spec, chapter_index, k):
+    return scene_variant("timeline", topic, spec, chapter_index, k)
+
+
+def myth_variant(topic, spec, chapter_index, k):
+    return scene_variant("myth", topic, spec, chapter_index, k)
+
+
+def apply_timeline_variants(topic, spec, chapter_index, scenes):
+    apply_scene_variants(topic, spec, chapter_index, [s for s in scenes if s.get("type") == "timeline"])
+
+
+def apply_myth_variants(topic, spec, chapter_index, scenes):
+    apply_scene_variants(topic, spec, chapter_index, [s for s in scenes if s.get("type") == "myth"])
 
 
 def transitions_mode(topic, spec):
@@ -871,7 +956,13 @@ def plan(ch: dict, lines: list[dict], dur: float, name: str | None = None) -> li
     # ch["scenes"] giữ nguyên (mọi lint khác đọc nó); danh sách đã tách đặt ở ch["_aligned_scenes"], khớp chỉ số với kết quả plan
     # (dùng cho kinetic_style.apply qua aligned_source). Tính lại mỗi lần gọi từ spec gốc nên xác định và lặp lại không đổi.
     new_specs, split_n = autosplit.apply(ch["scenes"], lines, dur, A)
+    # Ngược lại: cảnh ảnh/clip NGẮN hơn MIN_SHOT_S (giọng thật nhanh hơn giờ ước lượng) được gộp vào cảnh kề, in từng lần gộp.
+    new_specs, merged, unmerged = autosplit.merge_short(new_specs, lines, dur, A)
     ch["_aligned_scenes"] = new_specs
+    for m in merged:
+        print(f"  automerge {name or ch.get('title') or '?'}: {m}", flush=True)
+    for m in unmerged:
+        print(f"  ! automerge {name or ch.get('title') or '?'}: {m} (cổng thời lượng sẽ báo)", flush=True)
     if split_n:
         print(f"  autosplit {name or ch.get('title') or '?'}: {sum(split_n.values())} cảnh dài đã tách ("
               + ", ".join(f"{k} {v}" for k, v in sorted(split_n.items())) + ")", flush=True)
@@ -880,6 +971,7 @@ def plan(ch: dict, lines: list[dict], dur: float, name: str | None = None) -> li
         r = resolve({k: v for k, v in s.items() if k != "at"}, A)
         r["t0"] = 0.0 if i == 0 else A(s["at"])
         sc.append(r)
+    errs = []      # báo MỌI cảnh quá ngắn của chương trong một lần, không dừng ở cảnh đầu tiên
     for i, r in enumerate(sc):
         r["t1"] = sc[i + 1]["t0"] if i + 1 < len(sc) else dur
         if r["t1"] <= r["t0"] + 0.6:
@@ -889,7 +981,10 @@ def plan(ch: dict, lines: list[dict], dur: float, name: str | None = None) -> li
                        + (" (thẻ chương luôn bắt đầu ở 0): neo cảnh sau vào câu 1 hoặc một từ ≥ 0,6 s sau đầu câu 0" if i == 0 and r["type"] == "chapter" else ""))
             else:
                 why = " — cảnh cuối chạm hết chương"
-            raise ValueError(f"cảnh {i} ({r['type']}) quá ngắn: {r['t0']:.2f}-{r['t1']:.2f}{why}")
+            errs.append(f"cảnh {i} ({r['type']}) quá ngắn: {r['t0']:.2f}-{r['t1']:.2f}{why}")
+    if errs:
+        raise ValueError("; ".join(errs))
+    for i, r in enumerate(sc):
         t0, t1, ty = r["t0"], r["t1"], r["type"]
         if ty == "candles":            # dữ liệu nến + chỉ báo tính ở Python (motion/long/chartdata.py), JS chỉ vẽ
             chartdata.attach(r)
@@ -1016,6 +1111,7 @@ FRAME_TYPES = {"chapter", "brand", "endcard", "question", "quote", "ledger", "ba
                "candles", "race", "breadth", "basket", "book", "map", "guess", "nn", "go", "qr", "barcode", "flap", "captcha", "keyboard",
                "myth", "source", "units", "chess", "waterfall", "heat", "stack",
                "escape", "glass", "zoom",   # #733: khung/kính/ảnh nền dựng ngay đầu cảnh
+               "desk",   # #674 P7: mặt bàn dựng ngay từ đầu cảnh
                *STYLE_VISUAL_TYPES}   # style: khung đầy từ build(); 3 tên trước style: lab.js (khung ≤ t0+0.2)
 _NOT_START = {"t0", "t1", "until", "voiceEnd", "endAt", "typeDur", "burnDur", "dur"}
 _DATA_LISTS = {"dots", "rects", "vals", "bars", "candles", "ohlc", "series", "cells", "keys"}     # mảng số liệu biểu đồ, không phải mốc
@@ -1309,6 +1405,7 @@ TX_NAMES = ("light_leak", "match_dissolve")
 
 
 CV3_SNIP = '<script src="assets/engine/cine_v3.js"></script>\n'
+CV3_PRE = '<script src="assets/engine/cine_v3_pre.js"></script>\n'   # P7: đăng ký cảnh `desk` TRƯỚC khi casewide dựng cảnh
 
 
 def html_for(styles: bool = False, tx2: bool = False, cv3: bool = False) -> str:
@@ -1328,6 +1425,9 @@ def html_for(styles: bool = False, tx2: bool = False, cv3: bool = False) -> str:
     if tx2:   # chuyển cảnh light_leak / match_dissolve: chỉ nạp khi chương có dùng (chương cũ không đổi một byte)
         h = h.replace('<script src="assets/engine/casewide.js"></script>', TX_SNIP + '<script src="assets/engine/casewide.js"></script>', 1)
         assert "hf_transitions.js" in h
+    if cv3:   # cinematic v3 (#674 P7): cine_v3_pre.js nạp ngay TRƯỚC casewide.js (bọc window.chartScenes để thêm B.desk)
+        h = h.replace('<script src="assets/engine/casewide.js"></script>', CV3_PRE + '<script src="assets/engine/casewide.js"></script>', 1)
+        assert h.index("cine_v3_pre.js") < h.index("casewide.js")
     if cv3:   # cinematic v3 (#674): nạp SAU casewide.js để thêm tween vào timeline đã dựng; chương cũ không có thẻ này
         h = h.replace('<script src="assets/engine/casewide.js"></script>\n', '<script src="assets/engine/casewide.js"></script>\n' + CV3_SNIP, 1)
         assert h.index("casewide.js") < h.index("cine_v3.js")
@@ -1699,6 +1799,11 @@ def do_html(topic, only=None, allow_opening=False):
     for key, file in spec.get("imgs", {}).items():
         wh = fetch_img(file, od / "img" / f"{key}.jpg", credits)
         imgs[key] = {"src": f"assets/long/{topic}/img/{key}.jpg", **wh}
+    if spec.get("photo_layout") == "auto":   # #532: bố cục ảnh theo tỉ lệ + vùng an toàn của mặt (không bật thì giữ nguyên như cũ)
+        for key in spec.get("imgs", {}):
+            box = photo_layout.ensure_face_box(od / "img" / f"{key}.jpg")
+            if box:
+                imgs[key]["face_box"] = box
     tone_on = tone_long.enabled(spec)
     if tone_on:   # opt-in: ảnh công cộng kéo về tông kênh; ảnh AI là tham chiếu, giữ nguyên
         from PIL import Image
@@ -1742,6 +1847,7 @@ def do_html(topic, only=None, allow_opening=False):
                 scene_errors.append(f"{name}: {exc}")
             cine_offset += d
             continue
+        apply_scene_variants(topic, spec, chapter_index, scenes)
         if spec.get('cine_auto'):
             amb = [e for e in spec.get('ambience') or [] if isinstance(e, dict) and (not e.get('chapter') or LAMB.chapter_name(e['chapter']) == name)]
             import copy
@@ -1787,7 +1893,10 @@ def do_html(topic, only=None, allow_opening=False):
         chapter_errors = list(planned_check["errors"])
         for warning in planned_check["warnings"]:
             print(f"  ! WARNING tham số cảnh: {warning}", flush=True)
-        pano_bad = scene_params.pano_speed_problems(name, scenes, imgs)
+        layout_bad, layout_warn = photo_layout.apply(name, scenes, imgs, spec)   # #532 (chỉ gắn bố cục khi photo_layout = "auto" hoặc cảnh có layout)
+        for warning in layout_warn:
+            print(f"  ! WARNING {warning}", flush=True)
+        pano_bad = scene_params.pano_speed_problems(name, scenes, imgs) + layout_bad
         chapter_errors.extend(pano_bad)
         for i, scene in enumerate(scenes):
             if scene.get("type") == "date":
@@ -1865,7 +1974,8 @@ def do_html(topic, only=None, allow_opening=False):
         cv3 = None
         if spec.get("cinematic") == "v3" and name in (spec.get("cinematic_chapters") or [name]):   # cinematic_chapters: thử riêng vài chương
             cv3_run = cinematic_v3.apply(topic, name, scenes, imgs, lambda src: od / src.split(f"assets/long/{topic}/", 1)[1],
-                                         lambda path: cinematic_v3.cutout(path, od / "depth", fallback=cinematic_v3.run_general), float(spec.get("depth_ratio", cinematic_v3.DEFAULT_RATIO)))
+                                         lambda path: cinematic_v3.cutout(path, od / "depth", fallback=cinematic_v3.run_general), float(spec.get("depth_ratio", cinematic_v3.DEFAULT_RATIO)),
+                                         spec.get("channel"), tuple(spec.get("cine_features", cinematic_v3.FEATURES)))
             cv3 = cv3_run["cv3"]
             print(f"  cinematic v3 {name}: " + json.dumps(cv3_run["stats"], ensure_ascii=False, sort_keys=True), flush=True)
         seed = sum(ord(c) * (i + 1) for i, c in enumerate(topic + name)) % 100000 + 7
@@ -2330,6 +2440,30 @@ def _write_final_commit(od: Path) -> None:
         "final.commit")
 
 
+BGM_REPICK_ROUNDS = 3
+
+
+def _final_variety_gate(topic, spec, chs, od, allow_repeat=False):
+    """Cổng đa dạng ở final. Chỉ lặp NHẠC thì bỏ ô bgm_picks bị nêu, chọn lại bằng resolve_bgm, trộn lại tiếng (html chương đó, không render hình)
+    rồi audit lại, tối đa BGM_REPICK_ROUNDS lượt (các Long cùng kênh dựng song song đã ghi sổ sau bước html). Lặp look hay cạn bài: dừng như cũ."""
+    for rnd in range(BGM_REPICK_ROUNDS + 1):
+        music, tracks, other = variety.audit_split(topic)
+        bad = music + other
+        if not bad or allow_repeat:
+            return
+        err = ("variety audit:\n  " + "\n  ".join(bad) + "\nĐổi nhạc/look rồi dựng lại, hoặc thêm --allow-repeat nếu chấp nhận.")
+        if other or not tracks or rnd == BGM_REPICK_ROUNDS:
+            raise SystemExit(err)
+        changes, stuck = variety.repick_bgm(topic, spec, chs, od, tracks)
+        if not changes:
+            raise SystemExit(err + "\n(không còn bài nào hợp lệ để chọn lại; chọn tay output/long/" + topic + "/bgm_picks.json)")
+        for key, a, b in changes:
+            print(f"  variety: nhạc {key}: {Path(a).stem} -> {Path(b).stem} (chọn lại)", flush=True)
+        names = sorted({k.split(".")[0] for k, _, _ in changes})
+        do_html(topic, only=names)      # trộn lại tiếng chương có đổi nhạc
+        spec, chs, od = load(topic)
+
+
 def do_final(topic, check_variety=False, allow_repeat=False, rest=()):
     """Một lượt final có manifest (GH-170): `running` trước, `ok` chỉ sau khi final + phụ đề đã công bố.
     Thất bại để final cũ nguyên nhưng manifest `failed`: publish_long/qa_mark từ chối."""
@@ -2364,9 +2498,7 @@ def _check_first_frames(topic, final):
 
 def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_repeat=False):
     if check_variety:
-        bad = variety.audit(topic)
-        if bad and not allow_repeat:   # quá giống video gần đây: rủi ro "repetitive content" cho cả kênh
-            raise SystemExit("variety audit:\n  " + "\n  ".join(bad) + "\nĐổi nhạc/look rồi dựng lại, hoặc thêm --allow-repeat nếu chấp nhận.")
+        _final_variety_gate(topic, spec, chs, od, allow_repeat)
     _refuse_floor(topic, chs, spec["channel"], bool(spec.get("idcards")))
     _refuse_craft(topic, spec, chs)
     _refuse_stale_voice(topic, chs, od)
@@ -2485,7 +2617,7 @@ if __name__ == "__main__":
     topic, cmd, *rest = sys.argv[1:]
     import plan_fields
     _skip = None
-    if cmd == "render":      # `--skip-plan-fields "<lý do>"` mang một đối số: tách trước only_arg
+    if cmd in ("render", "html"):      # `--skip-plan-fields "<lý do>"` mang một đối số: tách trước only_arg
         rest, _skip = plan_fields.pop_skip(rest)
     only = only_arg(cmd, rest)
     if cmd in ("tts", "takes", "html", "render"):   # tên chương sai -> dừng, không còn lặng lẽ làm 0 chương (mã thoát 0)
@@ -2494,6 +2626,7 @@ if __name__ == "__main__":
         spec, chs, _ = load(topic)
         integrity_gate(chs, allow_repeat="--allow-repeat-line" in rest, spec=spec)
     if cmd == "html":
+        plan_fields.gate(topic, ROOT, _skip)     # cùng cổng + thông báo với render: bắt thiếu plan.md trước khi tốn html/đồng bộ máy phụ
         spec, chs, _ = load(topic)
         integrity_gate(chs, allow_repeat="--allow-repeat-line" in rest, spec=spec)
     if cmd in ("tts", "takes", "html"):      # mốc cảnh trùng thẻ chương: báo mọi chương TRƯỚC khi tốn TTS/tải ảnh (retro 3 mục 13)
@@ -2509,6 +2642,8 @@ if __name__ == "__main__":
         print(floor.visual_mix_report(_chs, topic), flush=True)
         for x in floor.problems(_chs, _spec["channel"], topic, bool(_spec.get("idcards"))):
             print("  ! floor:", x)
+        for x in floor.style_warnings(_chs):
+            print("  ! style (cảnh báo):", x)
     elif cmd == "render":
         _pf_conn = None      # #672: Long mới phải có đủ 5 trường plan trước khi tốn render
         try:

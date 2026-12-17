@@ -1,8 +1,9 @@
 # Máy research intel (Oracle): đọc gì, ở đâu — cho mọi kênh
 
 Một máy Oracle chạy bộ research `intel/` 24/7 cho 6 kênh (FS, BUD, VSD, CL, MIM, CK). Máy không dựng video, không
-đăng gì. Kết quả công khai lên repo qua một PR cuốn chiếu mỗi sáng (`intel/daily`, 06:00 VN); Lead đội FS/BUD/VSD kiểm
-và merge. Repo không ghi IP, khoá hay đường dẫn riêng của máy.
+đăng gì. Kết quả công khai lên repo qua một PR cuốn chiếu mỗi sáng (`intel/daily`, 06:00 VN). **Oracle tự merge sau
+kiểm thuật toán; Lead vẫn đọc** (PO duyệt 14/12, #778): cổng merge và nhãn `intel-hold` ở `docs/intel/README.md`.
+Repo không ghi IP, khoá hay đường dẫn riêng của máy.
 
 ## Đọc gì trước khi chọn đề
 
@@ -10,7 +11,8 @@ và merge. Repo không ghi IP, khoá hay đường dẫn riêng của máy.
 |---|---|
 | `docs/intel/latest/<kênh>.md` | Đề nóng (điểm, tín hiệu, bằng chứng, cột #), đã có trên kênh, lịch 21 ngày |
 | `docs/intel/daily/<YYYY>/<MM>/<YYYY-MM-DD>.md` | Báo cáo ngày đủ 6 kênh + "Đối thủ: 10 video bứt phá nhất 72 giờ" |
-| `docs/intel/agent/<kênh>.{md,json}` | Gói thống kê gọn cho agent (≤ 3 KB): cụm đề, mẫu tiêu đề, giờ đăng có ý nghĩa thống kê. **Chưa có trên main** (sẽ có khi PR gói agent merge) |
+| `docs/intel/agent/<kênh>.{md,json}` | Gói thống kê gọn cho agent (≤ 3 KB): cụm đề, mẫu tiêu đề, giờ đăng có ý nghĩa thống kê |
+| `docs/intel/brief/<YYYY-MM-DD>.md` | Bản tin sáng TƯ VẤN FS/BUD/VSD: 2–3 gợi ý/kênh (đề, góc kể, tiêu đề gợi ý, bằng chứng, đã có trên kênh?). Lead đối chiếu plan đã duyệt rồi quyết thêm/đổi/bỏ; không thay plan |
 
 Kênh: `fs`, `bud`, `vsd`, `cl`, `mim`, `ck`. Khi dẫn nguồn trong plan/brief: `intel <YYYY-MM-DD> <kênh> đề#<n>` hoặc
 video đối thủ `<video_id> ×r` (r = số lần vượt trung vị view của chính kênh đối thủ đó).
@@ -19,6 +21,26 @@ video đối thủ `<video_id> ×r` (r = số lần vượt trung vị view củ
 
 YouTube Data API (video đối thủ trong ngách, chụp view 4 lần/ngày), gợi ý tìm kiếm, Google Trends VN, Wikipedia, RSS
 báo đã soát điều khoản, lịch lễ/âm lịch. Không quét RSS kênh YouTube (robots.txt). Chấm điểm bằng thuật toán, không LLM.
+Video đối thủ phát trực tiếp (đang/sắp phát, hoặc tiêu đề có "LIVE", "trực tiếp"…) và video tổng hợp/playlist không làm
+nguồn tín hiệu; danh sách dấu hiệu sửa ở `intel/data/noise_filter.json`.
+
+Từ #856 (v3) mỗi kênh có mục **"Từ khoá đang lên"**: cụm gợi ý tìm kiếm YouTube mới so với 7/28 ngày (hạt giống + bung
+chữ cái, ≤ 300 truy vấn/ngày) và truy vấn Google Trends đang tăng, kèm "kênh mình có bài chưa". Cuối báo cáo có
+**"Kênh/ngách mới"** (dò tuần): kênh lạ có video 7 ngày vượt xa số người đăng ký, chỉ đề xuất, Lead duyệt mới thêm.
+Hạt giống sửa ở khối `intel.discovery` của `library/channels/<kênh>.yaml`; bảng free tier ở `docs/intel/README.md`.
+
+"Đã có trên kênh" lấy từ video của chính kênh mình, kể cả riêng tư/hẹn giờ: `python3 -m intel corpus-sync --kenh
+fs|bud|vsd|all` chạy mỗi sáng 05:30 VN bằng token OAuth chỉ-đọc của từng kênh (không phải token đăng video). Tiêu đề
+video chưa công khai chỉ dùng để chống trùng trên máy, không bao giờ lên repo (báo cáo chỉ đếm "đề trùng nội dung chưa
+công khai").
+
+Bản tin sáng (`intel pr --brief`, ngay trước khi chép outbox lên PR): mô hình miễn phí của Cloudflare Workers AI chỉ được
+chọn đề trong danh sách đã chấm và viết góc kể + tiêu đề gợi ý; số, link, bằng chứng do code chép từ báo cáo, dòng nào
+của mô hình có số/link không có trong dữ liệu thì bị bỏ. Không có khoá hoặc API hỏng: bản dự phòng top 3 theo điểm.
+Mỗi kênh còn có mục "Đối thủ hot làm gì": bảng trung vị (vào tiếng, chữ/phút, cắt 15 s đầu, chữ trên hình, LUFS, nhạc dưới
+lời, độ dài tiêu đề, chữ thumbnail, kiểu móc mở đầu, mình vs đối thủ) chép từ kết quả máy nhà đẩy vào hộp thư
+`$INTEL_HOME/inbox/hot/<ngày>/summary.json` (docs/ops/hot_analyze.md mục 9); không có/cũ quá 3 ngày/bị chặn bot thì
+chỉ một dòng "Đêm qua không có phân tích video hot".
 
 ## Đối thủ của từng kênh
 

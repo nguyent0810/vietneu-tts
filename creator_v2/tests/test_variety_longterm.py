@@ -38,10 +38,11 @@ def test_track_at_share_cap_is_excluded(tmp_path, monkeypatch):
     assert pick(tmp_path)["file"] == "fresh.mp3"
 
 
-def test_no_eligible_candidates_warns_and_leaves_slot_unresolved(tmp_path, monkeypatch, capsys):
+def test_no_eligible_candidates_composes_track(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(V, "GEN_SECONDS", 20)
     setup_picker(tmp_path, monkeypatch, rows(10, {9: ["recent"]}), ["recent"])
-    assert "file" not in pick(tmp_path)
-    assert "WARNING variety" in capsys.readouterr().out
+    assert V.is_generated(pick(tmp_path)["file"])
+    assert "soạn nhạc mới" in capsys.readouterr().out
 
 
 def test_audit_reports_both_rules_and_ignores_other_channels(monkeypatch):

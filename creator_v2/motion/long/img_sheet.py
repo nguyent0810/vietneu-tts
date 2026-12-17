@@ -18,12 +18,30 @@ import sheet_stamp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 W, H = 1920, 1080  # kích thước canvas của casewide.js
-FONT_PATH = Path(r"C:\Windows\Fonts\arial.ttf")  # hỗ trợ tiếng Việt; font Long dùng Be Vietnam Pro.
+_FONT_DIR = Path(__file__).resolve().parent / "fonts"
+# Font hỗ trợ tiếng Việt, thử lần lượt: Windows, rồi Linux (DejaVu, Liberation).
+FONT_CANDIDATES = [
+    Path(r"C:\Windows\Fonts\arial.ttf"),
+    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+    Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
+    _FONT_DIR / "BeVietnamPro-Black.ttf",
+]
+FONT_BOLD_CANDIDATES = [
+    Path(r"C:\Windows\Fonts\arialbd.ttf"),
+    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+    Path("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
+    _FONT_DIR / "BeVietnamPro-Black.ttf",
+]
 
 
 def _font(size: int, bold=False):
-    path = Path(r"C:\Windows\Fonts\arialbd.ttf") if bold else FONT_PATH
-    return ImageFont.truetype(str(path), size)
+    for path in (FONT_BOLD_CANDIDATES if bold else FONT_CANDIDATES):
+        if Path(path).exists():
+            try:
+                return ImageFont.truetype(str(path), size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
 
 
 def _focus(value):

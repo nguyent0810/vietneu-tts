@@ -1,0 +1,99 @@
+{
+  "batch": "vidu",
+  "note": "VÍ DỤ ĐỊNH DẠNG, không được nạp (vòng chỉ đọc *.json ở pipelines/vsd/topics/, không đọc examples/). Dữ kiện tóm theo Toàn thư như các lô giai thoại trước; muốn chạy thật thì Lead đối chiếu lại nguồn rồi chép đề sang file đợt.",
+  "topics": [
+    {
+      "id": "su_bachdang_1288",
+      "lane": "su",
+      "era_year": 1288,
+      "title_hint": "Bạch Đằng 1288: bãi cọc giữ chân cả đoàn thuyền Nguyên",
+      "angle": "Mở bằng hàng cọc gỗ đen trên bãi; lùi về mùa xuân 1288, nước triều là chỗ lật; kết quay lại hàng cọc.",
+      "facts": [
+        {"id": "f1", "text": "Năm Mậu Tý 1288, thủy quân Nguyên do Ô Mã Nhi chỉ huy rút về theo sông Bạch Đằng.", "source": "s1"},
+        {"id": "f2", "text": "Hưng Đạo Vương Trần Quốc Tuấn cho đóng cọc gỗ dưới lòng sông Bạch Đằng để chặn đường rút của thuyền Nguyên.", "source": "s1"},
+        {"id": "f3", "text": "Quân Trần đánh lúc nước triều rút, thuyền Nguyên vướng cọc, nhiều chiếc bị vỡ, đắm.", "source": "s1"},
+        {"id": "f4", "text": "Quân Trần bắt sống được Ô Mã Nhi.", "source": "s1"},
+        {"id": "f5", "kind": "so_lieu", "text": "Sử chép quân Trần bắt được hơn 400 chiến thuyền của quân Nguyên.", "source": "s1"},
+        {"id": "f6", "text": "Ở Yên Giang, thị xã Quảng Yên, Quảng Ninh nay còn bãi cọc gỗ được xem là dấu tích trận Bạch Đằng.", "source": "s2"}
+      ],
+      "sources": [
+        {"id": "s1", "name": "Đại Việt sử ký toàn thư", "where": "Bản kỷ, quyển 5, kỷ Trần Nhân Tông, năm Mậu Tý (1288)"},
+        {"id": "s2", "name": "Wikipedia tiếng Việt", "where": "mục Bãi cọc Yên Giang"}
+      ],
+      "visuals": {
+        "hook": {"what": "Những đầu cọc gỗ đen nhô lên trên bãi bùn ven sông lúc nước cạn", "library_tag": "bãi cọc bạch đằng",
+                 "commons_query": "Bach Dang wooden stakes Quang Yen", "draw": "rows of dark ancient wooden stakes sticking out of a muddy riverbank at low tide, misty morning"},
+        "items": [
+          {"key": "tranquoctuan", "what": "Tượng Hưng Đạo Vương Trần Quốc Tuấn", "commons": "File:Hưng Đạo Vương Trần Quốc Tuấn.jpg"},
+          {"key": "kiepbac", "what": "Đền Kiếp Bạc, ảnh chụp đầu thế kỷ trước", "commons": "File:Kiếp Bạc temple in 1904.jpg"},
+          {"key": "tide_ships", "what": "Thuyền chiến cổ mắc kẹt giữa hàng cọc khi nước rút",
+           "draw": "ancient wooden war junks stuck among sharp wooden stakes in a river at low tide, East Asian 13th century"},
+          {"key": "river_mouth", "what": "Cửa sông rộng có núi đá vôi hai bên", "library_tag": "cửa sông bạch đằng",
+           "draw": "wide river estuary with limestone hills in northern Vietnam, early morning, no boats"}
+        ]
+      },
+      "seo_keywords": ["trận Bạch Đằng 1288", "Trần Hưng Đạo", "bãi cọc Bạch Đằng"]
+    },
+    {
+      "id": "van_ngoctinhlien_mac_dinh_chi",
+      "lane": "van",
+      "era_year": 1304,
+      "title_hint": "Ngọc tỉnh liên: bài phú của trạng nguyên bị chê xấu",
+      "angle": "Mở bằng đóa sen trong giếng; người đỗ đầu suýt bị gạt vì gương mặt; tên người và tên bài nói ở cuối.",
+      "facts": [
+        {"id": "f1", "text": "Khoa thi năm Giáp Thìn 1304 đời Trần Anh Tông, Mạc Đĩnh Chi đỗ đầu, tức trạng nguyên.", "source": "s1"},
+        {"id": "f2", "text": "Toàn thư chép Mạc Đĩnh Chi người thấp bé, xấu, vua Trần Anh Tông có ý chê.", "source": "s1"},
+        {"id": "f3", "text": "Mạc Đĩnh Chi làm bài phú Ngọc tỉnh liên, nghĩa là sen trong giếng ngọc, để tự ví mình.", "source": "s1"},
+        {"id": "f4", "text": "Năm 1308, Mạc Đĩnh Chi được cử đi sứ nhà Nguyên.", "source": "s1"},
+        {"id": "f5", "kind": "tuong_truyen", "text": "Tương truyền ở triều Nguyên ông đối đáp giỏi nên được gọi là Lưỡng quốc trạng nguyên.", "source": "s2"}
+      ],
+      "sources": [
+        {"id": "s1", "name": "Đại Việt sử ký toàn thư", "where": "Bản kỷ, quyển 6, kỷ Trần Anh Tông, năm Giáp Thìn (1304) và Mậu Thân (1308)"},
+        {"id": "s2", "name": "Wikipedia tiếng Việt", "where": "mục Mạc Đĩnh Chi (giai thoại đi sứ)"}
+      ],
+      "visuals": {
+        "hook": {"what": "Một đóa sen trắng nở trên mặt nước trong lòng giếng đá cổ",
+                 "draw": "a single white lotus blooming on dark water inside an ancient round stone well, soft light from above"},
+        "items": [
+          {"key": "court", "what": "Sân điện nhà Trần với các quan đứng chầu",
+           "draw": "ancient Vietnamese royal court of the Tran dynasty, mandarins in robes standing in rows, wooden palace"},
+          {"key": "scholar", "what": "Một nho sinh thấp bé đứng giữa sân thi cầm cuộn giấy",
+           "draw": "a short Vietnamese scholar in plain robe holding a paper scroll in an ancient exam courtyard"},
+          {"key": "envoy", "what": "Đoàn sứ thần đi ngựa trên đường lên phương Bắc",
+           "draw": "a small group of ancient Vietnamese envoys on horseback on a mountain road, autumn"}
+        ]
+      },
+      "seo_keywords": ["Mạc Đĩnh Chi", "Ngọc tỉnh liên", "lưỡng quốc trạng nguyên"]
+    },
+    {
+      "id": "dia_haivanquan_1826",
+      "lane": "dia",
+      "era_year": 1826,
+      "title_hint": "Hải Vân quan: cửa ải trên đèo mây",
+      "angle": "Mở bằng cổng ải đá giữa mây trên đỉnh đèo; bạn đi đèo hôm nay; lùi về năm vua cho xây ải.",
+      "facts": [
+        {"id": "f1", "text": "Đèo Hải Vân nằm giữa Thừa Thiên Huế và Đà Nẵng, là một nhánh của dãy Trường Sơn đâm ra biển.", "source": "s1"},
+        {"id": "f2", "text": "Tên Hải Vân nghĩa là biển và mây, vì đỉnh đèo thường có mây phủ.", "source": "s1"},
+        {"id": "f3", "text": "Năm 1826 đời vua Minh Mạng, nhà Nguyễn cho xây cửa ải Hải Vân quan trên đỉnh đèo.", "source": "s1"},
+        {"id": "f4", "text": "Cửa ải có tấm biển đề Thiên hạ đệ nhất hùng quan, nghĩa là cửa ải hùng vĩ bậc nhất.", "source": "s1"},
+        {"id": "f5", "text": "Hải Vân quan giữ con đường bộ từ kinh đô Huế vào Quảng Nam.", "source": "s1"}
+      ],
+      "sources": [
+        {"id": "s1", "name": "Wikipedia tiếng Việt", "where": "mục Đèo Hải Vân và mục Hải Vân quan"}
+      ],
+      "visuals": {
+        "hook": {"what": "Cổng ải đá cổ trên đỉnh đèo, mây trắng trôi ngang", "library_tag": "hải vân quan",
+                 "commons_query": "Hai Van Gate pass", "draw": "an old stone fortress gate on a mountain pass top with white clouds drifting through, sea below"},
+        "items": [
+          {"key": "pass_road", "what": "Con đường đèo uốn quanh sườn núi sát biển", "library_tag": "đèo hải vân",
+           "draw": "winding mountain road along a green slope above the sea, clouds on the peaks, no vehicles"},
+          {"key": "clouds_sea", "what": "Mây phủ đỉnh núi nhìn xuống biển",
+           "draw": "clouds covering green mountain peaks above a calm blue sea, central Vietnam coast"},
+          {"key": "soldiers", "what": "Lính canh triều Nguyễn đứng gác ở cổng ải",
+           "draw": "two Nguyen dynasty Vietnamese soldiers in traditional uniform guarding an old stone gate, 19th century"}
+        ]
+      },
+      "seo_keywords": ["đèo Hải Vân", "Hải Vân quan", "Thiên hạ đệ nhất hùng quan"]
+    }
+  ]
+}

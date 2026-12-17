@@ -372,6 +372,7 @@ def fake_pipeline(monkeypatch, tmp_path):
     monkeypatch.setattr(A, "sfx_track", lambda *a, **k: None)
     monkeypatch.setattr(A, "mix_with_gap_target", lambda **k: {"voice_lufs": -18.0, "music_gain": 0.0})
     monkeypatch.setattr(A, "mux", lambda silent, wav, out: Path(out).write_bytes(b"mp4"))
+    monkeypatch.setattr(A, "true_peak", lambda p: -2.0)
     monkeypatch.setattr(Q, "qa_sheet", lambda mp4, out, **k: out)
     monkeypatch.setattr(B, "run_qa", fake_qa)
     return state
@@ -472,7 +473,7 @@ def test_compose_clip_scene_gets_full_shown_duration(tmp_path, monkeypatch):
     (hf / "studio/fonts/faces.json").write_text("[]", encoding="utf-8")
     (hf / "compositions").mkdir()
     got = []
-    monkeypatch.setattr(K, "prepare_clip", lambda src, dst, seconds: got.append(seconds))
+    monkeypatch.setattr(K, "prepare_clip", lambda src, dst, seconds, **kw: got.append(seconds))
     s = S.validate(_spec(), check_files=False)
     tl = {"duration": 10.6, "card_start": 8.0, "labels": [], "captions": [],
           "scenes": [{"t0": 0.0, "t1": 4.0, "transition": "cut", "clip": "a.mp4", "motion": "push_in"},
@@ -481,6 +482,54 @@ def test_compose_clip_scene_gets_full_shown_duration(tmp_path, monkeypatch):
     assert got == [pytest.approx(4.0 + K.WHIP_S), pytest.approx(6.6)]
     html = comp.read_text(encoding="utf-8")
     assert '<video id="s0" class="scene clip"' in html and 'data-duration="6.600"' in html
+
+
+# Short clip một cảnh có lời (#818): cảnh clip dài bị tách reframe phải phát nối tiếp, không quay lại giây 0
+def test_clip_plan_reframes_continue_and_slow_short_clip():
+    scenes = [{"t0": 0.0, "t1": 4.0, "transition": "cut", "clip": "a.mp4", "src_index": 0},
+              {"t0": 4.0, "t1": 8.0, "transition": "cut", "clip": "a.mp4", "src_index": 0, "reframe": True},
+              {"t0": 8.0, "t1": 12.0, "transition": "cut", "clip": "a.mp4", "src_index": 0, "reframe": True}]
+    plan = K.clip_plan(scenes, 15.0, {"a.mp4": 10.0})
+    assert [plan[j]["start"] for j in range(3)] == [0.0, 4.0, 8.0]
+    assert [plan[j]["k"] for j in range(3)] == [0, 1, 2]
+    assert plan[0]["slow"] == pytest.approx(1.5)          # cần 15 s, clip 10 s -> chậm 1,5 lần (trần), phần dư giữ khung
+    assert K.clip_plan(scenes, 15.0, {"a.mp4": 12.0})[2]["slow"] == pytest.approx(1.25)
+    assert K.clip_plan(scenes, 15.0, {"a.mp4": 30.0})[0]["slow"] == 1.0   # clip đủ dài: không làm chậm
+
+
+def test_clip_plan_separate_scenes_start_at_zero():
+    scenes = [{"t0": 0.0, "t1": 4.0, "transition": "cut", "clip": "a.mp4", "src_index": 0},
+              {"t0": 4.0, "t1": 8.0, "transition": "whip", "clip": "b.mp4", "src_index": 1}]
+    plan = K.clip_plan(scenes, 10.6, {"a.mp4": 10.0, "b.mp4": 10.0})
+    assert plan[0]["start"] == plan[1]["start"] == 0.0 and plan[1]["k"] == 0
+
+
+def test_clip_filter_trims_from_offset_and_holds_last_frame():
+    vf = K.clip_filter(4.0, start=8.0, slow=1.5)
+    assert vf.startswith("setpts=1.5000*(PTS-STARTPTS),minterpolate")
+    assert "tpad=stop_mode=clone" in vf and "trim=start=8.000:duration=4.40" in vf
+    assert "minterpolate" not in K.clip_filter(4.0)
+
+
+def test_clip_reframe_zoom_alternates(tmp_path, monkeypatch):
+    hf = tmp_path / "hf"
+    (hf / "studio/fonts").mkdir(parents=True)
+    (hf / "studio/fonts/faces.json").write_text("[]", encoding="utf-8")
+    (hf / "compositions").mkdir()
+    calls = []
+    monkeypatch.setattr(K, "prepare_clip", lambda src, dst, seconds, **kw: calls.append(kw))
+    monkeypatch.setattr(K, "media_seconds", lambda p: 10.0)
+    clip = tmp_path / "a.mp4"
+    clip.write_bytes(b"x")
+    s = S.validate(_spec(), check_files=False)
+    tl = {"duration": 10.6, "card_start": 8.0, "labels": [], "captions": [],
+          "scenes": [{"t0": 0.0, "t1": 4.0, "transition": "cut", "clip": str(clip), "motion": "push_in", "src_index": 0},
+                     {"t0": 4.0, "t1": 8.0, "transition": "cut", "clip": str(clip), "motion": "pan_left", "src_index": 0,
+                      "reframe": True}]}
+    html = B.compose(s, tl, hf).read_text(encoding="utf-8")
+    assert [c["start"] for c in calls] == [0.0, 4.0]
+    assert calls[0]["slow"] == pytest.approx(1.06)
+    assert '{scale:1.0}, {scale:1.1, duration:4.000' in html and '{scale:1.1}, {scale:1.0, duration:6.600' in html
 
 
 # #4 render dùng đường dẫn tuyệt đối, có quote

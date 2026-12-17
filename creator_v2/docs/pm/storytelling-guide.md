@@ -147,6 +147,20 @@ Kênh dạy người mới biết cách làm, không dạy chọn mã. **TUYỆT
   3. "Bạn là người cầm hồ sơ này sáng hôm sau. Trong tay bạn có ba manh mối, và một người đang chờ bạn quyết định."
 - **3 điều cấm:** (1) bịa lời nói, nội tâm hay hành vi của người còn sống, hoặc dựng người còn sống thành nghi phạm khi chưa có bằng chứng; (2) biến huyền thoại thành sự thật hoặc ngược lại mà không nói nguồn; (3) giật gân rẻ tiền, tả máu me chi tiết, đụng chính trị hiện đại hay tranh chấp lãnh thổ (đặc biệt ở thử nghiệm "lịch sử Việt").
 
+### 16.6 Quy trình v5: gợi ý từ đợt nghiên cứu 12/2026 (chủ kênh duyệt 15/12/2026, issue #763)
+
+Đây là know-how để thử, không phải luật mới và không thêm cổng. Chỗ nào chỉ nói "nếu hợp" thì người kể tự quyết. Phần nào chưa đủ mẫu thì còn là giả thuyết, sẽ chấm lại sau các thí nghiệm ghi trong sổ v5.
+
+**Chọn đề: nhãn S hoặc B.** Mỗi Long có thể tự hỏi mình đang đi đường nào. Đường S (search): tiêu đề khớp câu người Việt thật sự gõ vào ô tìm, ít người thấy nhưng ai thấy thì hay bấm. Đường B (browse): nghịch lý kèm một con số quen, để trang chủ và gợi ý mời người lướt qua. Một video nên chọn một đường cho rõ, đừng trộn hai thứ vào cùng một tiêu đề. Nếu muốn ghi lại, thêm một dòng tuỳ chọn `nhãn: S` hoặc `nhãn: B` vào `plan.md` (script `plan_fields.py` bỏ qua dòng này, không kiểm).
+
+**Lời hứa trong khoảng 90 giây đầu.** Sau cold open, có một câu nói thật, bằng giọng người kể, cho người nghe biết họ sẽ hiểu ra điều gì khi nghe hết. Viết như một người rủ bạn ở lại, không như dòng tiêu đề hay bản tin. Câu này thay thế mọi lời "trả lời ba câu hỏi" kiểu cũ, và vẫn đứng sau cold open chứ không đứng trước nó (không phá giới hạn "không đọc lộ trình trước giây 30" ở GH-337).
+
+**CL: gọi lại cold open giữa bài (tuỳ chọn, thử ở khoảng 50%).** Nếu truyện có một cảnh mở mạnh, có thể quay lại đúng cảnh đó giữa bài, lần này kèm một dữ kiện người nghe chưa biết khi xem lần đầu, để cảnh cũ bỗng mang nghĩa khác. Cuối bài có thể gọi lại lần nữa để khép. Hình dùng lại ảnh hoặc clip mở, không cần dựng thêm nguồn. Truyện không có cảnh nào đáng quay lại thì bỏ qua, không gượng.
+
+**MIM và CK: chi tiết kéo là một con số hoặc một màn hình.** CL nên có một chi tiết giác quan hay giai thoại mỗi chặng (mùi, tiếng, đôi giày cỡ lạ); MIM và CK thì thay bằng điều người nghe nhìn thấy trên máy mình hoặc một con số họ thay bằng số của mình.
+
+**CK: giải thích cơ chế kiếm tiền, không khuyên đầu tư.** Đây là cách nói gọn của định vị kênh, khớp với §16.3: video cho người xem hiểu tiền chạy thế nào (phí, chênh lệch giá, lãi tính ra sao, ai thu ở đâu), để họ tự cân. Không chọn mã, không bảo nên mua hay bán. Khi viết brief cho người viết lời, chỉ cần ghi một câu: "kể cơ chế để người xem tự tính, không khuyên làm gì với tiền".
+
 ### 16.5 Liên quan
 
 Hồ sơ kênh: [CK](../../../docs/script/profiles/ck.md), [MIM](../../../docs/script/profiles/mim.md), [CL](../../../docs/script/profiles/cl.md); brief người viết lời: [kenh_luat.md](../../../docs/prompts/long-v3/kenh_luat.md). Quyết định gốc: issue #653 (06/12/2026).

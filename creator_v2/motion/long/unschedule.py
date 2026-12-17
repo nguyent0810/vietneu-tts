@@ -1,5 +1,7 @@
 """Gỡ lịch public của video dài: giữ PRIVATE, bỏ publishAt. Không xóa video, không đổi tiêu đề.
-    python motion/long/unschedule.py <CH> <topic> [<topic> ...] [--dry]
+    python motion/long/unschedule.py <CH> <topic> [<topic> ...]            # chạy khô (mặc định): chỉ in trạng thái
+    python motion/long/unschedule.py <CH> <topic> [<topic> ...] --apply    # gỡ lịch thật (PUT lên YouTube)
+--dry vẫn được nhận (= mặc định). Trước đây không có --dry là GỠ THẬT; nay phải có --apply.
 Đọc video_id từ output/long/<topic>/pub/result.json; ghi "unscheduled_at" + lịch cũ vào file đó.
 """
 import json
@@ -17,8 +19,16 @@ API = "https://www.googleapis.com/youtube/v3/videos"
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    dry = "--dry" in sys.argv
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        print(__doc__)
+        return
+    unknown = [a for a in sys.argv[1:] if a.startswith("-") and a not in ("--dry", "--apply")]
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    if unknown or len(args) < 2:
+        raise SystemExit("cách dùng: unschedule.py <CH> <topic> [<topic> ...] [--apply]" + (f" (cờ lạ: {' '.join(unknown)})" if unknown else ""))
+    dry = "--apply" not in sys.argv or "--dry" in sys.argv
+    if dry:
+        print("[chạy khô] không ghi gì lên YouTube; thêm --apply để gỡ lịch thật.", flush=True)
     ch, topics = args[0], args[1:]
     creds = json.loads(channels.creds_path(ch).read_text(encoding="utf-8"))
     H = {"Authorization": f"Bearer {publish.access_token(creds)}"}

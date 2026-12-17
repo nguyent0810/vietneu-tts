@@ -94,3 +94,24 @@ def test_reshoot_n_prepends_role_angle():
     b["reshoot_n"] = 1
     again = PB.build_prompt(sl, b, SCRIPT)
     assert PB.reshoot_prefix(b["role"], 1) in again and again != base
+
+
+def test_cau_lap_nguyen_van_cho_prompt_khac_nhau():
+    """14/12 A Di Đà: "Nam mô A Di Đà Phật." lặp ở câu 1179/1193 -> 2 beat CHAR cùng prompt, qa_gate chặn."""
+    import copy
+    sl = _sl()
+    first = next(b for b in sl["beats"] if b.get("source") in PB.IMAGE_SOURCES)
+    beats = []
+    for k in range(4):
+        b = copy.deepcopy(first)
+        b["b"] = 900 + k
+        beats.append(b)
+    sl2 = dict(sl, beats=beats)
+    prompts = PB.prompts_for(sl2, SCRIPT)
+    vals = list(prompts.values())
+    assert len(set(vals)) == 4
+    base = PB.build_prompt(sl2, first, SCRIPT)
+    assert vals[0] == base
+    opts = PB.RESHOOT.get(first["role"], PB.GENERIC_RESHOOT)
+    assert vals[1].startswith(opts[0]) and vals[2].startswith(opts[1 % len(opts)])
+    assert not [e for e in PB.lint(sl2, prompts) if "lặp" in e]

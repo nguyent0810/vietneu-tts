@@ -1,0 +1,13 @@
+# MẪU timer HỆ THỐNG cho vsd-autoloop.service (chưa cài, chưa bật). Đặt tại /etc/systemd/system/vsd-autoloop.timer.
+# 30 phút sau khi lượt trước xong thì chạy lượt kế. Bước tự dừng sớm (không tốn hạn mức) khi hàng đợi đã đủ
+# VSD_AUTOLOOP_MAX_DAYS_AHEAD ngày đăng, khi agy/Cloudflare đang nghỉ, hoặc khi hết đề.
+[Unit]
+Description=VSD autoloop: 30 phút một bước
+
+[Timer]
+OnBootSec=10min
+OnUnitInactiveSec=30min
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

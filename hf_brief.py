@@ -49,7 +49,9 @@ SEARCH = {"bud": ["lời phật dạy", "phật pháp ứng dụng", "kinh phậ
 # Kết quả search/gợi ý phải thuộc ngách (search "xem tuổi" từng kéo về phim review, video tiếng Hàn).
 NICHE = {"bud": re.compile(r"(?i)phật|kinh|thiền|chùa|nghiệp|nhân quả|pháp|niệm|bồ tát|buông|tâm an|sân hận|giới|tu "),
          "fs": re.compile(r"(?i)phong th[uủ]y|tử vi|tuổi (?:tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|tuất|hợi|hợp)|hợp tuổi|"
-                          r"mệnh|ngũ hành|xem ngày|bát trạch|con giáp|năm 20\d\d|sinh năm|\b(19|20)\d\d hợp|màu hợp|hướng nhà")}
+                          r"mệnh|ngũ hành|xem ngày|bát trạch|con giáp|năm 20\d\d|sinh năm|\b(19|20)\d\d hợp|màu hợp|hướng nhà|"
+                          # #856: cụm FS hay tìm mà regex cũ trượt (khớp với library/channels/fs.yaml intel.niche_regex)
+                          r"sao hạn|giải hạn|tam tai|ngày tốt(?!\s+(?:nghiệp|lành|đẹp|nhất))|giờ hoàng đạo|xem giờ tốt|giờ tốt\s+(?:xuất hành|cưới|khai trương|động thổ|nhập trạch|hôm nay|ngày|tháng)|tuổi (?:19|20)\d\d|(?:19|20)\d\d tuổi")}
 
 
 def _secs(iso: str) -> int:

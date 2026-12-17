@@ -218,3 +218,25 @@ Short dọc chưa mở (bridge chặn như các cảnh Long khác). CL/MIM/CK (c
 `motion/hf/assets/engine/casewide.js` (HyperFrames, không nạp longform.js) → muốn dùng thì đồng bộ hai file
 `longform_styles.*` sang `creator_v2/motion/hf/compositions/` (bản sao của `hyperframes_short/`) và thêm một loại cảnh
 casewide gọi `HF_LONG.visuals.<style>.build/enter` với `ln`/`ctx` cùng khuôn (`start`, `end`, `words`, `until`).
+
+## Vẽ cơ chế: cảnh nào vẽ dần theo lời (CL / MIM / CK, ghi chú 15/12/2026)
+
+Ghi chú tra cứu từ đợt nghiên cứu v5, không phải luật. Ý: khi lời đang giải thích một cơ chế, hình tốt thường là chính cơ chế ấy hiện ra theo từng chữ (xem `creator_v2/docs/pm/dao-dien-hinh-anh.md` 2.6), thay vì một thẻ chữ mô tả nó. Phần trên của file này nói về kho `longform.js` (BUD/FS); Long CL/MIM/CK dựng bằng `creator_v2/motion/hf/assets/engine/casewide.js` (+ `chart.js`, `lab.js`), cảnh khai trong `data/long/<t>/gen_scenes.py`, khoá hợp lệ ở `creator_v2/motion/long/scene_params.py`. Bảng dưới đọc từ mã (không đoán), theo cái mỗi cảnh làm theo mốc `at` của lời:
+
+| Cảnh | Vẽ dần theo lời thế nào | Dữ liệu thật đưa vào được không |
+|---|---|---|
+| `map` | Biên giới tự vẽ, tuyến (`routes`, `route`) vẽ dần giữa các ghim, ghim rơi xuống đúng `pins[].at`, `zoom` trôi theo thời gian cảnh | Ghim và tuyến theo toạ độ; nền là bản đồ nướng sẵn (`geo`) |
+| `bars` | (`variant`: columns/race/pictograph/versus, #876) Từng cột mọc (`scaleY`) đúng `items[].at`, nhãn số hiện sau 0,35 s, cột `acc` nhấn một lần | Có: `items:[{k, v, lbl, at}]`, `max`, `unit` |
+| `counter` | Số đếm từ `from` đến `to` giữa `at` và `until`, đáp sớm rồi trôi nhẹ | Có |
+| `ledger` | (`variant`: book/receipt/register/notebook, #876) Từng dòng hiện đúng `rows[].at`, giá trị cắt cứng sau 2 khung, dòng tổng bật lò xo một lần | Có |
+| `timeline` | Trục chạy ngang, mỗi mốc hiện đúng `items[].at` | Có |
+| `units` | Lưới ô, các ô sáng lần lượt từ `litAt` ("k trên N") | Chỉ số ô sáng và tổng |
+| `dots` | Mỗi chấm một người, các nhóm đổi màu theo `groups[].at` | Có (`total`, `groups`) |
+| `calendar` | Lật trang theo ngày đến `endAt` | Có |
+| `candles`, `race`, `waterfall`, `heat`, `stack`, `book` | Nến vẽ từ trái sang phải, đường chạy, thác tiền, lưới ô nóng dần kèm bộ đếm cộng dồn, cột chồng; mỗi bước đúng `at` | `heat` nhận `cells:[{k, v, at}]` (số tiền thật từng ô), `candles` nhận dữ liệu nến từ `chartdata.py` |
+
+Cần biết thêm:
+- `chart.js` thoát ngay khi `C.theme` không phải `chart` (đầu file: `if (C.theme !== "chart") return`). Nghĩa là các cảnh hàng cuối của bảng có sẵn cho kênh theme chart; trên theme MIM/CK chúng **chưa được kiểm là bật được**. `scene_params.py` cũng không liệt kê khoá của chúng, chỉ cảnh báo "loại cảnh do theme/engine ngoài casewide.js". Muốn dùng một lưới ô nóng dần hay thác tiền trên MIM/CK thì đó là việc cho skill `motion-scene-dev` (thử bằng showreel và `hf_qa`), không phải thứ ghi tay vào spec rồi hy vọng.
+- Từng cảnh chạy một lần theo mốc `at` rồi giữ khung để đọc. "Giữ đủ lâu" là phán đoán của người viết cảnh: hỏi mình người xem đọc xong con số trước khi cảnh đổi chưa (câu 13 ở mục 6 của sổ tay đạo diễn).
+- Một video cũ từng dựng "bản đồ nhiệt" thành thẻ chữ: đó là lỗi cách dùng, kho không thiếu cảnh. Nếu một cơ chế cần vẽ mà không cảnh nào ở trên làm nổi, ghi rõ chỗ thiếu vào `director.md` để người quyết có mở ticket `motion-scene-dev` hay không; đừng thay cảnh đang có. Bảng chưa đo độ mượt hay độ đọc được của từng cảnh, chỉ ghi cái mã làm.
+- Nhãn nguồn nhỏ: `srcnote` (dòng góc dưới phải), `credit`, `caption` có sẵn trên nhiều cảnh. Dùng cho biểu đồ và ảnh tư liệu.

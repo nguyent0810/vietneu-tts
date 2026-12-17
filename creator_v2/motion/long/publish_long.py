@@ -185,7 +185,27 @@ def logged_publish_at(conn, ch: str, video_id: str) -> str | None:
     return row["publish_at"] if row else None
 
 
+KNOWN_FLAGS = {"--wait", "--playlist", "--add-to", "--allow-edit-published", "--no-prediction", "--skip-meta-lint"}
+
+
+def argv_problem(argv: list[str]) -> str | None:
+    """Chỉ là chốt an toàn: -h/--help, cờ lạ hoặc thiếu đối số -> in cách dùng rồi thoát, KHÔNG upload.
+    Trả None khi argv hợp lệ (cách đọc đối số bình thường bên dưới giữ nguyên)."""
+    if any(a in ("-h", "--help") for a in argv):
+        return ""
+    unknown = [a for a in argv if a.startswith("--") and a not in KNOWN_FLAGS]
+    if unknown:
+        return "cờ không biết: " + " ".join(unknown)
+    if len(argv) < 3:
+        return "thiếu đối số <topic> <CH> <publishAt>"
+    return None
+
+
 def main():
+    bad = argv_problem(sys.argv[1:])
+    if bad is not None:
+        print((f"! {bad}\n" if bad else "") + "\n".join((__doc__ or "").split("\n")[:3]), flush=True)
+        raise SystemExit(0 if not bad else 2)
     topic, ch, publish_at, *rest = sys.argv[1:]
     branch_gate.refuse(ROOT)
     wait = "--wait" in rest
@@ -193,6 +213,8 @@ def main():
     rest = [x for x in rest if x not in ("--wait", "--allow-edit-published")]      # --playlist đọc các đối số SAU nó theo vị trí
     import prediction_gate
     rest, no_pred = prediction_gate.pop_skip(rest)      # --no-prediction "<lý do>" (#672)
+    import meta_lint
+    rest, skip_meta = meta_lint.pop_skip(rest)          # --skip-meta-lint "<lý do>" (#663)
     sd, od = ROOT / "data" / "long" / topic, ROOT / "output" / "long" / topic
     spec = json.loads((sd / "spec.json").read_text(encoding="utf-8"))
     y = spec["youtube"]
@@ -232,6 +254,8 @@ def main():
             print(f"  ! WARNING {_w}", flush=True)
         if _sb:
             raise SystemExit(f"KHÔNG ĐĂNG {topic}: mô tả/thumbnail đã cũ:\n  " + "\n  ".join(_sb))
+    if not res.get("video_id") and (od / "description.txt").exists():
+        meta_lint.gate(topic, ROOT, skip_meta)      # #663: lỗi metadata (mốc chương, hashtag, phụ đề, ghi chú nội bộ) dừng TRƯỚC mọi lệnh API
     if not res.get("video_id"):
         prediction_gate.gate(topic, ROOT, no_pred)      # #672: phải có dự đoán views_7d + ngày check trước khi upload
     if channels.upload_mode(ch) == "manual":

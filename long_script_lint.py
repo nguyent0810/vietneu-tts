@@ -161,6 +161,18 @@ GREET = re.compile(r"(?i)(kính thưa|xin chào|kính chào|chào mừng|chào q
 HOOK_MARK = re.compile(r"(?i)(vì sao|chuyện gì|điều gì|liệu\b|hay không)")
 # Cửa sổ sốc (PO 15/11/2026): Long dồn sốc / kịch tính / nghịch lý vào 40 giây đầu.
 SHOCK_WINDOW_S = 40
+# TN1 (#772, PO 14/12): câu lời hứa -- người xem sẽ biết/nghe/hiểu điều gì -- trong ~90 giây sau cold open.
+_P_SUBJ = (r"(\b(chúng ta|người xem|người nghe|bạn)\b|(?<!người )\bta\b"
+           r"|(?<!một )(?<!bên )(?<!cho )(?<!tự )(?<!với )(?<!chính )(?<!riêng )\bmình\b)")
+_P_VERB = r"(biết|hiểu|xem|nghe|thấy|nhận ra|tìm ra|trả lời|đi tìm|tìm hiểu|lần theo|nhìn lại|kể|nói rõ|giải thích|giải mã|mở ra|chỉ ra)"
+_P_INVITE = r"(" + _P_SUBJ + r"|\b(hãy|cứ|mời bạn|chậm lại)\b)"
+PROMISE = re.compile(
+    r"(?i)(" + _P_SUBJ + r"[^.?!]{0,25}\bsẽ\b[^.?!]{0,40}\b" + _P_VERB + r"\b"
+    r"|\b(lát nữa|phần sau|chương sau|chặng sau|dần|sau đây)\b[^.?!]{0,15}\bsẽ\s+(kể|nói rõ|trả lời|giải thích|chỉ ra)\b"
+    r"|câu trả lời[^.?!]{0,30}\b(sẽ|nằm ở|ở chương|ở cuối|không đến ngay|đến sau|dần lộ)\b"
+    r"|" + _P_INVITE + r"[^.?!]{0,45}\bđể (nghe|biết|hiểu|xem|thấy)\b"
+    r"|" + _P_SUBJ + r"\s+cùng\s+(nhau\s+)?(xem|nghe|nhìn lại|lần theo|đi tìm|tìm hiểu)\b"
+    r"|\b(hôm nay|đêm nay|ở đây|trong câu chuyện này)\b[^.?!]{0,25}" + _P_SUBJ + r"[^.?!]{0,25}\b" + _P_VERB + r"\b)")
 PARADOX_MARK = re.compile(r"(?i)(\bnhưng\b|vậy mà|thế mà|không ngờ|ngược lại|lại là|lại rơi|chưa chắc)")
 # Mở đầu bằng hình (PO 15/11/2026): giây đầu là clip / pano / ảnh có chuyển động máy quay hoặc hiệu ứng bắt mắt,
 # câu nói đầu là sốc / nghịch lý; KHÔNG ném chữ khoá hay thẻ chữ lên màn hình ngay.
@@ -1271,6 +1283,13 @@ def lint(row: dict, plan_path: Path | None = None, kind: str = "standard", rate:
             if hit:
                 add(WARN, "cold_open_chao", f"dòng {i}: cold open ({cold_open_max_s:g} giây, {time_src}) có lời chào ('{hit.group()}') -- vào thẳng cảnh, thì hiện tại")
                 break
+
+    # 9b'. TN1: câu lời hứa trong cold open + 90 giây (mọi kind, cả Đêm nghe; chỉ GỢI Ý, không chặn).
+    cold_max = float(row["cold_open_max_s"]) if row.get("cold_open_max_s") is not None else 60.0
+    promise_s = float(row["loi_hua_max_s"]) if row.get("loi_hua_max_s") is not None else cold_max + 90.0
+    if sents and total >= promise_s and not any(PROMISE.search(x[1]) for x in sents if x[4] < promise_s):
+        add(INFO, "loi_hua", f"chưa thấy câu lời hứa trong {promise_s:g} giây đầu ({time_src}) -- một câu thật nói người "
+            "xem sẽ biết/nghe/hiểu điều gì (TN1 #772, chỉ gợi ý)")
 
     # 9c. bảng vòng trong plan (nếu có). Vòng thiếu cụm đóng, hoặc cụm không có trong lời sau chương mở.
     for msg in loop_table_issues(row, script):

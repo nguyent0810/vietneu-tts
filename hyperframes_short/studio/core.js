@@ -13,11 +13,16 @@ window.HFS = (function () {
   // css = khổ dọc 1080x1920 (short); cssW = khổ ngang 1920x1080 (video dài, vùng nội dung ~ x 150..1770, y 110..850 -- dưới là phụ đề).
   // Tiêm CSS LƯỜI theo khổ lúc chạy (inject) -> cùng một bộ thiết bị phục vụ cả short lẫn long.
   const device = (name, def) => { DEV[name] = def; };
+  // Biến thể kiểu nhìn (field `variant` của cảnh, chỉ khổ dọc): ghi đè build/enter/css của thiết bị gốc.
+  // Cảnh không có `variant` đi đúng đường cũ (khung hình Short cũ không đổi).
+  const VAR = {};
+  const variant = (dev, name, def) => { (VAR[dev] = VAR[dev] || {})[name] = def; };
   let injected = null;
   function inject(wide) {
     if (injected !== null) return; injected = wide;
     const st = document.createElement("style");
-    st.textContent = Object.keys(DEV).map((k) => (wide && DEV[k].cssW != null ? DEV[k].cssW : DEV[k].css) || "").join("\n");
+    st.textContent = Object.keys(DEV).map((k) => (wide && DEV[k].cssW != null ? DEV[k].cssW : DEV[k].css) || "").join("\n")
+      + (wide ? "" : Object.keys(VAR).map((k) => Object.keys(VAR[k]).map((v) => VAR[k][v].css || "").join("\n")).join("\n"));
     document.head.appendChild(st);
   }
 
@@ -50,9 +55,78 @@ window.HFS = (function () {
     const diag = (window.__hfsDiag = window.__hfsDiag || { engine: o.engine, errors: [] });
     const fail = (code, d) => { diag.errors.push([code, d]); console.error("HFS", code, d); };
     const wide = !!o.wide;
-    const L = wide ? { W: 1920, H: 1080, wide, cx: 960, top: 120, bottom: 850, left: 150, right: 1770 }
-                   : { W: 1080, H: 1920, wide, cx: 540, top: 300, bottom: 1460, left: 100, right: 970 };
-    const C = { tl: o.tl || null, T, E, S, M, L, el, sv, tokens, esc, rng, dur: o.dur, lines: o.lines || [], fail,
+    // safeL/safeR: mép trái/phải chữ lớn & nhãn được chạm tới (khung trừ lề) -- c.fitText / c.fitSeal co chữ theo đây
+    const L = wide ? { W: 1920, H: 1080, wide, cx: 960, top: 120, bottom: 850, left: 150, right: 1770, safeL: 150, safeR: 1770 }
+                   : { W: 1080, H: 1920, wide, cx: 540, top: 300, bottom: 1460, left: 100, right: 970, safeL: 60, safeR: 1020 };
+    // Co chữ theo bề rộng THẬT. Đo lúc dựng là đo bằng font dự phòng (webfont chưa nạp -- bẫy motion-scene-dev),
+    // nên mỗi lần co được ghi lại và chạy lại khi đúng mặt chữ đã nạp (document.fonts.load trên chính chữ đó;
+    // renderer HyperFrames chờ document.fonts.ready trước khi chụp nên lần co lại luôn xong trước khung đầu).
+    const FITS = [];
+    // window.HFS_NOFIT = true: tắt co chữ (chỉ để test hồi quy dựng lại lỗi cũ -- tests/test_studio_overflow.py)
+    const refit = (fn, node) => { if (window.HFS_NOFIT) return; FITS.push(fn); fn();
+      if (!document.fonts || !document.fonts.load) return;
+      const cs = getComputedStyle(node), txt = node.textContent || "x";
+      document.fonts.load(`${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`, txt).then(fn, fn); };
+    const fitFail = (node, what) => { (diag.fit = diag.fit || []).push([what, (node.textContent || "").trim()]);
+      fail("fit", `${what}: "${(node.textContent || "").trim()}" vẫn tràn ở cỡ nhỏ nhất`); };
+    // Dòng chữ (khối absolute, rộng theo nội dung) phải vừa bề rộng w (px):
+    //   1) co một dòng tới min*cỡ gốc; 2) chưa vừa mà có dấu cách -> xuống dòng giữa các tiếng (cân dòng, <= lines dòng),
+    //   co tiếp tới minPx; 3) vẫn tràn -> ghi lỗi "fit" (check thấy runtime error), giữ cỡ nhỏ nhất.
+    function fitText(node, { w, min = .55, minPx = 0, lines = 2 } = {}) {
+      const run = () => {
+        if (!node.dataset.f0) node.dataset.f0 = parseFloat(getComputedStyle(node).fontSize);
+        const f0 = +node.dataset.f0, W = typeof w === "function" ? w() : w, fOne = f0 * min, fMin = Math.min(fOne, Math.max(minPx, f0 * .3));
+        const set = (f) => { node.style.fontSize = f.toFixed(1) + "px"; };
+        // textWrap TRƯỚC whiteSpace: white-space là thuộc tính gộp có text-wrap -> xoá textWrap sau sẽ xoá luôn nowrap
+        Object.assign(node.style, { textWrap: "", width: "", whiteSpace: "nowrap" }); set(f0);
+        const cw = node.scrollWidth; if (cw <= W) return;
+        let f = Math.max(fOne, f0 * W / cw * .985); set(f);
+        for (let k = 0; k < 8 && node.scrollWidth > W && f > fOne; k++) { f = Math.max(fOne, f * .97); set(f); }
+        if (node.scrollWidth <= W) return;
+        if (lines > 1 && /\s/.test(node.textContent.trim())) {         // tiếng Việt: chỉ ngắt ở dấu cách giữa các tiếng
+          f = f0; set(f); const h1 = () => { Object.assign(node.style, { textWrap: "", width: "", whiteSpace: "nowrap" }); const h = node.offsetHeight;
+            Object.assign(node.style, { whiteSpace: "normal", width: W + "px", textWrap: "balance" }); return h; };
+          for (let k = 0; k < 40 && f > fMin; k++) { const one = h1();
+            if (node.scrollWidth <= W && Math.round(node.offsetHeight / one) <= lines) return;
+            f = Math.max(fMin, f * .95); set(f); }
+          const one = h1(); if (node.scrollWidth <= W && Math.round(node.offsetHeight / one) <= lines) return;
+        }
+        fitFail(node, "fitText");
+      };
+      refit(run, node);
+    }
+    // Nhãn/dấu son xoay rot độ quanh tâm, đặt ở (x, y): hình bao SAU xoay = w|cos| + h|sin| phải nằm trong [safeL, safeR];
+    // co cỡ chữ (tới minPx) rồi dời x vào trong. Trả về hàm lấy x đã dời (burst/hiệu ứng bám theo).
+    function fitSeal(node, { x, y, rot = 0, minPx = 30 } = {}) {
+      const a = Math.abs(rot) * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), avail = L.safeR - L.safeL, box = { x };
+      const run = () => {
+        if (!node.dataset.f0) node.dataset.f0 = parseFloat(getComputedStyle(node).fontSize);
+        let f = +node.dataset.f0; node.style.fontSize = f + "px";
+        const bw = () => node.offsetWidth * cos + node.offsetHeight * sin;
+        for (let k = 0; k < 30 && bw() > avail && f > minPx; k++) { f = Math.max(minPx, f * Math.min(.97, avail / bw())); node.style.fontSize = f.toFixed(1) + "px"; }
+        const w = node.offsetWidth, h = node.offsetHeight, half = bw() / 2, cx = x + w / 2;
+        const ncx = Math.min(Math.max(cx, L.safeL + half), L.safeR - half);
+        box.x = Math.round(ncx - w / 2); node.style.left = box.x + "px";
+        if (y != null) { const hh = (w * sin + h * cos) / 2, cy = y + h / 2, ncy = Math.min(Math.max(cy, hh + 20), L.H - hh - 20);
+          node.style.top = Math.round(ncy - h / 2) + "px"; }
+        if (bw() > avail + 2) fitFail(node, "fitSeal");
+      };
+      refit(run, node);
+      return box;
+    }
+    // Chữ SVG <text> căn giữa: co font-size (mọi bản sao chữ, vd lớp clip + lớp viền) cho vừa w.
+    function fitSvgText(texts, { w, min = .4 } = {}) {
+      const t0 = texts[0]; if (!t0) return;
+      const run = () => {
+        if (!t0.dataset.f0) t0.dataset.f0 = parseFloat(t0.getAttribute("font-size"));
+        const f0 = +t0.dataset.f0; texts.forEach((t) => t.setAttribute("font-size", f0));
+        const len = t0.getComputedTextLength ? t0.getComputedTextLength() : 0; if (!(len > w)) return;
+        const f = Math.max(f0 * min, f0 * w / len * .985); texts.forEach((t) => t.setAttribute("font-size", f.toFixed(1)));
+        if (t0.getComputedTextLength() > w + 2) fitFail(t0, "fitSvgText");
+      };
+      refit(run, t0);
+    }
+    const C = { tl: o.tl || null, T, E, S, M, L, el, sv, tokens, esc, rng, dur: o.dur, lines: o.lines || [], fail, fitText, fitSeal, fitSvgText,
       t: (x, def) => (typeof x === "number" ? x : (def != null ? def : (fail("anchor", x), 0))),
       // chữ theo từ; mask = khung che có đệm dấu tiếng Việt
       words(box, text, { mask = false } = {}) {
@@ -114,7 +188,9 @@ window.HFS = (function () {
     // ---------- dựng cảnh ----------
     const scenes = DATA.scenes.map((s, i) => {
       const sec = document.getElementById("s" + i), stage = sec.querySelector(".stage");
-      const def = DEV[s.device]; if (!def) { fail("device", s.device); return null; }
+      let def = DEV[s.device]; if (!def) { fail("device", s.device); return null; }
+      if (s.variant) { const v = VAR[s.device] && VAR[s.device][s.variant];
+        if (v) def = Object.assign({}, def, v); else fail("variant", s.device + ":" + s.variant); }
       const h = def.build(ctx, s, stage, i) || {};
       return { s, sec, stage, def, h, t0: +sec.dataset.start };
     });
@@ -149,5 +225,5 @@ window.HFS = (function () {
   // Video dài (longform.js visuals.studio): một ctx dùng chung cho cả video, khổ ngang.
   let LONGCTX = null;
   function long(o) { inject(true); if (!LONGCTX) LONGCTX = makeCtx(Object.assign({ wide: true }, o)); else Object.assign(LONGCTX, { dur: o.dur || LONGCTX.dur }); return LONGCTX; }
-  return { device, run, long, inject, hash, rng, DEV };
+  return { device, variant, run, long, inject, hash, rng, DEV, VAR };
 })();

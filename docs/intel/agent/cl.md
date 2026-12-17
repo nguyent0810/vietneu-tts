@@ -1,6 +1,5 @@
-# Gói agent CL · 2026-12-10 (28 ngày)
-Đối thủ active: 110 video có r_proxy, 22 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
-Lưu ý — chỉ số tạm: view/ngày so trung vị kênh (chưa đủ 30 video có r; r ở dưới là r_proxy).
+# Gói agent CL · 2026-12-16 (28 ngày)
+Đối thủ active: 66 video có r, 14 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
 
 ## Việc nên làm
 - chưa có gì đủ ý nghĩa
@@ -18,5 +17,4 @@ Lưu ý — chỉ số tạm: view/ngày so trung vị kênh (chưa đủ 30 vid
 - chờ T3 analytics
 
 ## Thiếu dữ liệu
-- corpus: kênh mình chưa có tiêu đề (corpus-import), chưa loại đề trùng
 - own: chờ T3 analytics

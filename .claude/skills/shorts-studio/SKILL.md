@@ -68,6 +68,8 @@ Toàn bộ bố cục dọc 9:16 phải tuân thủ nghiêm ngặt các mốc t�
 
 ### Lời đọc và hook
 [Chuẩn §2–7](../../../docs/script/audio-script.md#2-hợp-đồng-giao-lời), [Short kể](../../../docs/script/profiles/short-story.md), [Short thắng9–18s](../../../docs/script/profiles/short-win-9-18.md) sở hữu luật lời/ngân sách; [BUD](../../../docs/script/profiles/bud.md)/[FS](../../../docs/script/profiles/fs.md) sở hữu nguồn/giọng. Hook trừu tượng/danh từ cụ thể là gợi ý; khung đầu vẫn kiểm hình hiện có. Ví dụ số liệu ở [spec](references/spec.md); không coi tương quan stay là lệnh cấm cách hỏi.
+Gói cảm hứng cách dẫn dắt (ví dụ, không phải luật): [doc_truoc_khi_viet.md](../../../docs/prompts/short/doc_truoc_khi_viet.md); khi agy viết lời Short, dán khối sau `---` ngay sau đoạn vai trò của prompt.
+Gói cảm hứng đóng gói (tiêu đề Short, khung 0 khớp câu đầu; ví dụ, không phải luật): [cam_hung.md](../../../docs/prompts/dong_goi/cam_hung.md).
 
 ---
 
@@ -101,6 +103,7 @@ Lead đã cài sẵn các khối registry vào thư mục `hyperframes_short/com
    - Soát hiển thị ở $1080\times 1920$ và $168\text{px}$ (thumbnail mobile đọc rõ tiêu đề và tên hàng).
    - Dựng tờ ảnh tại 4 mốc: 25%, 50%, 75%, cuối.
    - **Giật khung trong cảnh** (17/11, lỗi Quét nhà): `--qa` có mp4 thì `tools/frame_jumps.py` đo mọi khung, bỏ quanh seam; thấy giật thì `qa.json` `jumps.ok=false` (`--strict` chặn). Tờ ảnh tĩnh không thấy loại lỗi này. Viết device mới: mọi tween cùng thuộc tính của cùng phần tử phải nối đuôi, không chồng giờ (xem `tour.js`, test `tests/test_studio_pan_tour.py`).
+   - **Tràn chữ khi đã đứng yên** (16/12, lô 6 VSD "TỪ CH", "NGUYỄN HOÀ…"): `check` của HyperFrames chỉ xếp `canvas_overflow` mức info nên qa cũ vẫn ok. `--qa` nay chạy thêm `overflow_check` (mỗi 0,5 s + mốc cặp +0,12 s, kể cả lúc chuyển cảnh; tràn như nhau ở cả hai mốc mới tính) -> `qa.json` `overflow.ok=false` (`--strict` chặn). Soát job đã dựng: `studio.py overflow <id|spec.json>...`. Thiết bị chữ lớn/nhãn dùng `c.fitText` / `c.fitSeal` (hình bao sau xoay) / `c.fitSvgText` trong core.js — co theo `L.safeL..safeR` (60..1020), đo lại khi webfont nạp; cố ý tràn thì gắn `data-layout-allow-overflow`.
    - **Mở xem và mô tả thật từng ảnh (Luật 15 & 17)**: Nhìn tận mắt, mô tả thật những gì thấy vào báo cáo.
    - Hook: `hook_lint.py` trên plan, exit 0 (cờ và danh sách từ trong `references/spec.md`).
    - **Cổng 3 giây đầu (#253)**: Tự động chạy trong `studio.py` (áp cho BUD, FS, VSD) kiểm tra:
@@ -121,6 +124,14 @@ VSD đặt ở cấp gốc spec `output/cl_staging/vsd/specs/*.json` (giữ kho�
 Uploader khai `status.containsSyntheticMedia: true` và thêm đúng một dòng cuối mô tả:
 "Một số hình là phỏng dựng bằng AI dựa trên tư liệu." Không có khoá thì giữ hành vi cũ;
 credit/AI chỉ ở mô tả, không in lên hình.
+
+## Sau khi đăng: đo mở đầu + chấm theo lô (#772)
+
+Đo, không phải cổng: không chặn render hay đăng, chỉ để đọc theo lô.
+`.venv/bin/python tools/ops/short_opening_measure.py --channels fs,bud,vsd [--limit N]` đo các mp4 đã render
+(giây vào lời, số quãng lặng > 0,3 s, chữ/giây 3 s đầu, đổi cảnh/10 s), ghép số xem, ghi
+`output/cl_staging/ops/short_opening/<ngày>.md` + `.csv`. Short chấm theo lô (trung vị view + % chạm 1.000 view,
+lô < 5 Short là chưa đủ mẫu) ở mục "Short theo lô" của `tools/ops/scorecard.py`, không phán đạt/thua từng Short.
 
 ## Tra kho trước khi tạo ảnh
 
@@ -173,6 +184,20 @@ Builder của ba kênh này là `creator_v2/motion/stier/build.py`, không phả
 - **Cổng tự động**: `short_retention()` trong `creator_v2/motion/stier/script_lint.py`, chạy ở `build.py --preflight`. Theo chuẩn chung 075b (#471, chủ kênh 17/11): `hook_kind`, câu 1 ≤ 9 từ, câu hỏi trong 3 giây đầu chỉ là CẢNH BÁO; chỉ chặn tiêu đề > 60 ký tự và cảnh mở chữ trần/logo (Short hẹn từ 01/12). Chất lượng hook do người soát, không do regex.
 - **Đợt đầu theo luật này**: dựng 1 Short mẫu mỗi kênh cho chủ kênh duyệt rồi mới làm cả loạt.
 - **Đo**: so CTR và % xem tiếp ở giây 3 với baseline 28 ngày tháng 11 của kênh; nhật ký đổi tiêu đề ở `creator_v2/output/retitle/applied.jsonl`.
+
+## Short MIM / CK / CL: know-how v5 (15/12/2026, #763)
+Đây là kinh nghiệm để tham khảo khi làm lô lab, không phải luật mới và không có cổng mới. Các cảnh báo `short_retention()` ở mục trên (câu 1 ≤ 9 từ, câu hỏi trước giây 3, tiêu đề ≤ 60 ký tự) vẫn như cũ và đi cùng nhau với mọi điều dưới đây.
+- **Đo trước khi sửa.** `python scripts/stier_opening_measure.py "*-lab-2026121*"` (từ `creator_v2/`) đọc `output/stier/<slug>/{final.mp4,timing.json}` và ghi `output/ops/stier_opening/` (csv, json, md): giây vào lời, quãng lặng > 0,3 s trong 3 s đầu, chữ/giây trong 3 s đầu, theo từng Short và theo lô. Đo trên tiếng đã trộn nên nhạc to che lặng; nếu hầu hết đã vào lời ở giây 0 thì giả thuyết "đầu bài chậm" bỏ, còn không thì chỉ sửa đúng biến đó trước. Anh em của `tools/ops/short_opening_measure.py` (FS/BUD/VSD), không thay nó.
+- **Vật quen ngay khung đầu.** Chọn đề có một thứ người xem nhận ra tức thì (tô phở, điện thoại, tờ tiền). Hỏi mình: người lướt qua có thấy vật đó cùng lúc nghe chữ đầu tiên không? Khai tuỳ chọn `frame0_object` (chữ tự do, không kiểm) trong JSON lô.
+- **Hình dáng leo thang.** Hai kiểu thử: giải pháp → lỗi → giải pháp tệ hơn → phi lý; hoặc giấu chủ thể đến khoảng ba chục phần trăm bài. Chỗ rẽ gắt nằm khá muộn (khoảng 65–85% bài), vài câu lại có điều mới, đầu bài ít số, câu cuối ngắn. Cách giao việc cho người viết: [mẫu brief](../../../creator_v2/docs/pm/briefs/short-leo-thang-brief.md), kể chuyện chứ không đưa danh sách luật, không giới hạn chữ.
+- **Điều chưa chắc đặt ngoài lời.** Nhãn giả định, số làm tròn nằm ở mô tả và chữ nhỏ trên hình; lời đọc nói dứt khoát. Gọi người nghe là "bạn" từ câu hai khi hợp mạch; vẫn không dựng nhân vật hư cấu.
+- **Giọng đầu bài.** Khung 0 có chuyển động hoặc chữ rất lớn đúng lúc từ đầu tiên được đọc; không để đầu bài lặng. Ngân sách clip Flow hotshot dùng như cũ (`docs/ops/flow.md`).
+- **Tiêu đề (giả thuyết chưa thử).** Một mệnh đề, từ khoá đứng đầu, ít dấu hai chấm, không nhồi hashtag. Chưa nằm trong đợt thí nghiệm đầu; chỉ ghi lại để lô sau tự thử.
+- **Đọc kết quả theo lô.** Trung vị 24 giờ và tỉ lệ vượt 1.000 lượt theo lô từ 5 Short trở lên; không kết luận từng Short.
+- **Khung 0 (v5).** Một con số cụ thể. Ở CK, bài thắng là số tiền, hoặc một con số tại hai thời điểm.
+- **Người viết lời Short.** Cùng thứ tự như Long (agy Gemini, rồi Gemini web hoặc codex `-m gpt-6-luna`; không Claude); gắn `lab.writer` trên spec Short.
+- **Lịch Short (phân tích 15/12).** 20:00 VN là giờ của Long hằng ngày, đừng xếp Short vào 13:00Z. CK lúc 12:00 VN yếu (0,73 lần trung vị tuần), MIM thứ Hai và thứ Tư yếu, CL gần như phẳng theo giờ. Kiểm novelty của enqueue CL cũng khớp cả video cũ đã ẩn: bản làm lại cần tiêu đề mới rõ rệt.
+- **Lab.** `shorts_lab.py hide` là công cụ ẩn Short cũ định dạng thất bại. Bản làm lại ghi `lab.format "remake-v5"` + `remake_of`.
 
 ## Khoá nội dung Short đã duyệt + cổng đăng + sổ hero (PR8, 29/11/2026)
 Sự cố bud001c: builder ngoài git sửa 8 ảnh nền nhưng SINH LẠI kịch bản/tiêu đề cả 62 bài, chỉ render 8 → 54 video lệch packaging.

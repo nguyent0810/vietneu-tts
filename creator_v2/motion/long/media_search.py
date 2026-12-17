@@ -42,6 +42,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 H = {"User-Agent": "yt-factory-research/1.0 (https://github.com/nguyent0810/Youtube_Creator_V2)"}
 KEY_FILES = (ROOT.parent / ".local.env",)
+HIRES_W = 2560
 OK_LIC = re.compile(r"^(cc0|pdm|by|by-sa)$")
 
 
@@ -275,7 +276,8 @@ def cmd_search(topic, q, srcs):
     for k, c in enumerate(new):
         c["x"] = f"X{start + k}"
         c["q"] = q
-        print(f"  {c['x']:5s} {c['license'][:13]:13s} {c['src'][:28]:28s} {c['title'][:70]}")
+        c["hires"] = int(c.get("w") or 0) >= HIRES_W   # #674 P9: ảnh >= 2560 px cho cảnh có máy quay (zoom/pano/2.5D)
+        print(f"  {c['x']:5s} {c['license'][:13]:13s} {c['src'][:28]:28s} {'2560+' if c['hires'] else '     '} {c['title'][:70]}")
     db += new
     db_p.write_text(json.dumps(db, ensure_ascii=False, indent=1), encoding="utf-8")
     if new:

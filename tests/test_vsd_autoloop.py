@@ -1,0 +1,1068 @@
+"""Vòng tự động VSD (#858): giả lập agy / Claude / Cloudflare / Commons / GitHub / check_layout, không gọi mạng thật."""
+import base64
+import fcntl
+import io
+import json
+import shutil
+import subprocess
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from pipelines.vsd.auto import agy, config, llm, loop, media, notify, rules, spec, topics
+
+EX = Path(__file__).resolve().parents[1] / "pipelines/vsd/topics/examples/vidu_3_de.json"
+TID = "su_bachdang_1288"
+
+
+@pytest.fixture
+def cfg(tmp_path, monkeypatch):
+    tdir = tmp_path / "topics"
+    tdir.mkdir()
+    shutil.copy(EX, tdir / "dot_test.json")
+    env = {"VSD_PIPELINE_HOME": tmp_path / "base", "VSD_TOPICS_DIR": tdir,
+           "VSD_AUTOLOOP_IMG_DIR": tmp_path / "img", "VSD_CF_ENV_FILE": tmp_path / "cf.env",
+           "VSD_GH_ENV_FILE": tmp_path / "gh.env", "VSD_PUBLISH_SLOTS_UTC": "23:30,04:30,08:00,11:00,13:30",
+           "AGY_BIN": tmp_path / "no_agy", "CLAUDE_BIN": tmp_path / "no_claude",
+           "VSD_CLAUDE_ENV_FILE": tmp_path / "claude.env", "VSD_GEMINI_ENV_FILE": tmp_path / "gemini.env"}
+    for k, v in env.items():
+        monkeypatch.setenv(k, str(v))
+    for k in ("VSD_GH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "VSD_CHECK_LAYOUT_CMD", "VSD_REVIEW_REQUIRE_OTHER",
+              "VSD_LLM_PROVIDERS", "VSD_CF_LLM_ROLE", "VSD_CF_LLM_VISION", "VSD_GEMINI_MODEL"):
+        monkeypatch.delenv(k, raising=False)
+    c = config.load()
+    assert c.specs_dir == config.ROOT / "output/cl_staging/vsd/specs" and c.review_require_other   # mặc định
+    c.specs_dir = tmp_path / "specs"                    # test không ghi vào repo
+    return c
+
+
+def good_draft():
+    L = [("Đây là những đầu cọc gỗ đen trên bãi **Yên Giang**, dấu tích trận **Bạch Đằng**.", ["f6"], {"kind": "image"}),
+         ("Năm **1288**, thủy quân Nguyên do **Ô Mã Nhi** chỉ huy rút về theo sông Bạch Đằng.", ["f1"],
+          {"kind": "year", "items": [{"yr": "1288", "label": "NGUYÊN RÚT QUÂN"}]}),
+         ("Hưng Đạo Vương cho đóng **cọc gỗ** dưới lòng sông để chặn đường rút.", ["f2"],
+          {"kind": "image", "key": "tranquoctuan", "note": "HƯNG ĐẠO VƯƠNG"}),
+         ("Quân Trần chờ lúc **nước triều rút** mới đánh.", ["f3"], {"kind": "stamp", "big": "TRIỀU", "text": "NƯỚC RÚT"}),
+         ("Thuyền Nguyên **vướng cọc**, nhiều chiếc bị vỡ và đắm giữa dòng.", ["f3"], {"kind": "image", "key": "tide_ships"}),
+         ("Sử chép quân Trần bắt được hơn **400** chiến thuyền.", ["f5"],
+          {"kind": "number", "value": 400, "suffix": "THUYỀN", "label": "BẮT ĐƯỢC"}),
+         ("Viên tướng cầm đầu thủy quân là **Ô Mã Nhi** bị bắt sống.", ["f4"], {"kind": "image", "key": "river_mouth"}),
+         ("Hàng cọc ấy nay vẫn còn trên bãi **Yên Giang** ở Quảng Yên.", ["f6"],
+          {"kind": "source", "source": "WIKIPEDIA", "snippet": "Bãi cọc [[Yên Giang]], Quảng Yên"}),
+         ("Lần tới qua Quảng Yên, bạn có ghé xem **bãi cọc** ấy không?", [], {"kind": "close"})]
+    return {"lines": [{"text": t, "facts": f, "visual": v} for t, f, v in L],
+            "title": "Trận Bạch Đằng 1288: hàng cọc giữ cả đoàn thuyền",
+            "description_first_line": "Trận Bạch Đằng 1288: Hưng Đạo Vương cho đóng cọc dưới lòng sông, chờ nước triều rút.",
+            "hook_words": ["BÃI CỌC", "BẠCH ĐẰNG"], "foot": "Bạch Đằng · Quảng Yên",
+            "close_text": "Bạn có ghé xem **bãi cọc** ấy không?"}
+
+
+class FakeLLM:
+    """Một 'bộ não' giả dùng chung cho agy và claude; ghi (bên, loại) từng lượt gọi."""
+
+    def __init__(self, reviews=("pass",), draft=None, images_ok=True, down=()):
+        self.reviews, self.calls, self.prompts = list(reviews), [], []
+        self.draft, self.images_ok, self.down = draft or good_draft(), images_ok, set(down)
+
+    def runner(self, name):
+        def run(cfg, prompt, schema, cwd):
+            if name in self.down:
+                raise agy.AgyQuota("RESOURCE_EXHAUSTED")
+            self.prompts.append(prompt)
+            if schema is agy.WRITE_SCHEMA:
+                self.calls.append((name, "write"))
+                return json.loads(json.dumps(self.draft)), {}
+            if schema is agy.REVIEW_SCHEMA:
+                self.calls.append((name, "review"))
+                v = self.reviews.pop(0) if len(self.reviews) > 1 else self.reviews[0]
+                issues = [] if v == "pass" else [{"where": "câu 3", "quote": "cọc gỗ", "problem": "thêm chi tiết ngoài đề"}]
+                return {"verdict": v, "issues": issues}, {}
+            self.calls.append((name, "image"))
+            files = sorted(p.name for p in Path(cwd).iterdir())          # ảnh được chép vào thư mục tạm ngoài repo
+            ok = self.images_ok if isinstance(self.images_ok, bool) else None
+            return {"images": [{"file": f, "ok": ok if ok is not None else f not in self.images_ok,
+                                "problem": "" if ok else "có chữ"} for f in files]}, {}
+        return run
+
+    def kinds(self):
+        return [k for _, k in self.calls]
+
+
+class FakeResolver:
+    def __init__(self, cfg, tid):
+        self.dir = cfg.img_dir / tid
+        self.skips = []
+
+    def get(self, key, vs, hook=False, skip=()):
+        self.skips.append((key, tuple(skip)))
+        if "commons" in vs and "commons:" + vs["commons"] not in skip:
+            src = "commons"
+        elif "library_tag" in vs and "library" not in skip:
+            src = "library"
+        elif "draw" in vs and "ai" not in skip:
+            src = "ai"
+        else:
+            raise media.NoImage(f"{key}: hết nguồn")
+        p = self.dir / f"{key}.jpg"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"x")
+        return {"path": str(p), "abs": str(p), "credit": "c" if src == "commons" else "", "ai": src == "ai",
+                "source": src, "file": vs.get("commons"), "qa": {"w": 1088, "h": 1920}}
+
+
+def deps(fake, layout=("ok", ""), notes=None, ok=("agy", "claude"), resolver=FakeResolver):
+    notes = notes if notes is not None else []
+    return loop.Deps(llm_run={n: fake.runner(n) for n in ("agy", "claude")},
+                     llm_ok={n: (lambda c, n=n: n in ok) for n in ("agy", "claude")},
+                     resolver=resolver, layout=lambda c, q: layout,
+                     notify=lambda c, todo, counts: notes.append(todo) or {"action": "opened", "number": 1},
+                     insp=lambda: {"short": "S", "pack": "P", "profile": "VSD"})
+
+
+def row(cfg, tid=TID):
+    return next(r for r in topics.Store(cfg.db).rows() if r["id"] == tid)
+
+
+def ready(cfg, tid=TID):
+    return json.loads((cfg.queue / "ready" / f"al_{tid}.json").read_text())
+
+
+def topic(i=0):
+    return topics.load_file(EX)[1][i]
+
+
+# ---------------------------------------------------------------- file chủ đề
+def test_vi_du_hop_le_va_de_vi_pham_bi_loai():
+    batch, good, errs = topics.load_file(EX)
+    assert len(good) == 3 and not errs
+    bad = json.loads(json.dumps(good[0]))
+    bad["era_year"] = 1885
+    bad["facts"][0]["text"] = "Tranh chấp Hoàng Sa năm 1974 được nhắc tới ở đây."
+    msg = " ".join(topics.validate_topic(bad))
+    assert "1885" in msg and "hoang sa" in msg and "1974" in msg
+    assert any("facts" in e for e in topics.validate_topic(dict(good[1], facts=good[1]["facts"][:3])))
+    clash = json.loads(json.dumps(good[0]))
+    clash["visuals"]["items"][0]["key"] = "__hook__"                    # trùng tên file ảnh khung 0
+    assert any(".key" in e for e in topics.validate_topic(clash))
+
+
+def test_khoa_trang_thai_lay_de_theo_thu_tu(cfg):
+    st = topics.Store(cfg.db)
+    assert st.sync_dir(cfg.topics_dir)["added"] == 3
+    assert st.sync_dir(cfg.topics_dir)["added"] == 0
+    a, b = st.claim(), st.claim()
+    assert (a["id"], b["id"]) == (TID, "van_ngoctinhlien_mac_dinh_chi")
+    assert st.counts() == {"todo": 1, "doing": 2, "done": 0, "failed": 0}
+
+
+def test_khoa_buoc_chay_chong_tra_busy(cfg):
+    cfg.state_dir.mkdir(parents=True)
+    with (cfg.state_dir / ".step.lock").open("a+") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        fake = FakeLLM()
+        assert loop.step(cfg, deps(fake))[0] == "busy" and fake.calls == []
+
+
+# ---------------------------------------------------------------- một bước: lời + nhà cung cấp
+def test_buoc_dat_vao_hang_doi_ben_soat_khac_ben_viet_roi_done(cfg):
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps(fake))
+    assert code == "ok", res
+    item = ready(cfg)
+    pk = item["packaging"]
+    assert item["channel"] == "vsd" and item["lane"] == "vsd_su" and len(item["lines"]) == 9
+    assert rules.has_phrase(pk["description_first_line"][:150], "trận Bạch Đằng 1288")
+    assert any("sử ký toàn thư" in s for s in pk["sources"]) and item["ai_realistic"] is True
+    assert fake.calls[:2] == [("agy", "write"), ("claude", "review")]       # soát độc lập: bên khác bên viết
+    r = row(cfg)
+    assert (r["stage"], r["writer"], r["reviewer"]) == ("queued", "agy", "claude")
+    assert (pk["writer"], pk["reviewer"]) == ("agy", "claude")
+    cfg.ledger.write_text(json.dumps([{"id": f"al_{TID}", "video_id": "VID123", "publish_at": "2020-01-01T00:00:00+00:00"}]))
+    loop.step(cfg, deps(FakeLLM()))
+    assert (row(cfg)["status"], row(cfg)["video_id"]) == ("done", "VID123")
+
+
+def test_agy_het_luot_claude_viet_thay_va_soat_cung_ben_khi_tat_bat_buoc(cfg):
+    cfg.review_require_other = False
+    fake = FakeLLM(down={"agy"})
+    code, res = loop.step(cfg, deps(fake))
+    assert code == "ok" and res["writer"] == "claude" and res["reviewer"] == "claude"
+    assert topics.Store(cfg.db).get("cooldown:llm:agy")                    # agy nghỉ riêng, vòng không dừng
+    log = (cfg.log).read_text()
+    assert "same_provider" in log and "switch" in log
+
+
+def test_agy_chua_dang_nhap_thi_claude_viet_agy_khong_soat(cfg):
+    cfg.review_require_other = False
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps(fake, ok=("claude",)))
+    assert code == "ok" and {n for n, _ in fake.calls} == {"claude"}
+
+
+def test_bat_buoc_ben_soat_khac_chi_con_mot_ben_thi_hoan_khong_lay_de(cfg):
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps(fake, ok=("claude",)))
+    assert code == "deferred" and "cần nhà cung cấp thứ hai" in res and fake.calls == []
+    assert topics.Store(cfg.db).counts()["doing"] == 0
+    assert "cần nhà cung cấp thứ hai (agy) để soát" in cfg.log.read_text()
+
+
+def test_bat_buoc_ben_soat_khac_ben_kia_hong_giua_luot_thi_hoan_khong_tinh(cfg):
+    fake = FakeLLM()
+    d = deps(fake)
+    real = d.llm_run["claude"]
+
+    def claude_down_on_review(c, prompt, schema, cwd):
+        if schema is agy.REVIEW_SCHEMA:
+            raise agy.AgyQuota("usage limit")
+        return real(c, prompt, schema, cwd)
+    d.llm_run["claude"] = claude_down_on_review
+    code, res = loop.step(cfg, d)
+    assert code == "deferred" and "cần nhà cung cấp thứ hai (Claude) để soát" in res["reason"]
+    assert fake.calls == [("agy", "write")]                              # agy KHÔNG tự soát bài mình viết
+    r = row(cfg)
+    assert (r["status"], r["defers"]) == ("todo", 0)
+    assert not (cfg.queue / "ready" / f"al_{TID}.json").exists()
+    assert "cần nhà cung cấp thứ hai (Claude) để soát" in cfg.log.read_text()
+
+
+def test_moi_ben_deu_het_luot_hoan_khong_dot_de(cfg):
+    fake = FakeLLM(down={"agy", "claude"})
+    code, _ = loop.step(cfg, deps(fake))
+    assert code == "deferred"
+    r = row(cfg)
+    assert (r["status"], r["defers"]) == ("todo", 0)
+    # agy hết lượt -> nghỉ; Claude KHÔNG được gọi viết vì không còn bên nào khác soát (không đốt hạn mức Claude)
+    st = topics.Store(cfg.db)
+    assert st.get("cooldown:llm:agy") and not st.get("cooldown:llm:claude")
+    code, res = loop.step(cfg, deps(fake))                                  # agy đang nghỉ: không lấy đề
+    assert code == "deferred" and "cần nhà cung cấp thứ hai (agy)" in res
+    assert topics.Store(cfg.db).counts()["doing"] == 0
+    cfg.review_require_other = False
+    st.put("cooldown:llm:claude", (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat())
+    code, res = loop.step(cfg, deps(fake))                                  # cả hai đang nghỉ
+    assert code == "deferred" and "không nhà cung cấp" in res
+
+
+def test_viet_lai_mot_lan_thi_dat(cfg):
+    fake = FakeLLM(reviews=["fail", "pass"])
+    code, res = loop.step(cfg, deps(fake))
+    assert code == "ok" and res["draft"] == 2
+    assert fake.kinds()[:4] == ["write", "review", "write", "review"]
+    assert "BẢN TRƯỚC BỊ LOẠI" in fake.prompts[2] and "thêm chi tiết ngoài đề" in fake.prompts[2]
+
+
+def test_truot_hai_lan_thi_failed_khong_vao_hang_doi(cfg):
+    fake = FakeLLM(reviews=["fail"])
+    code, _ = loop.step(cfg, deps(fake))
+    assert code == "item_failed" and fake.kinds() == ["write", "review", "write", "review"]
+    r = row(cfg)
+    assert r["status"] == "failed" and "thêm chi tiết ngoài đề" in r["reason"]
+    assert not (cfg.queue / "ready" / f"al_{TID}.json").exists()
+
+
+def test_luat_tat_dinh_chan_truoc_luot_soat(cfg):
+    d = good_draft()
+    d["lines"][5]["text"] = "Quân Trần bắt được hơn **500** chiến thuyền."
+    fake = FakeLLM(draft=d)
+    code, _ = loop.step(cfg, deps(fake))
+    assert code == "item_failed" and fake.kinds() == ["write", "write"]
+    reason = row(cfg)["reason"]
+    assert "500" in reason and "sử chép" in reason
+
+
+def test_bo_cuc_loi_thi_viet_lai_roi_failed(cfg):
+    fake = FakeLLM()
+    code, _ = loop.step(cfg, deps(fake, layout=("err", "hook text overflow")))
+    assert code == "item_failed" and fake.kinds().count("write") == 2
+    assert "bố cục" in row(cfg)["reason"]
+
+
+def test_hoan_du_max_defers_thi_failed(cfg):
+    class Boom(FakeResolver):
+        def get(self, *a, **k):
+            raise RuntimeError("đĩa đầy")
+    for _ in range(cfg.max_defers):
+        loop.step(cfg, deps(FakeLLM(), resolver=Boom))
+    r = row(cfg)
+    assert r["status"] == "failed" and "hoãn" in r["reason"]
+
+
+def test_luot_bi_ngat_duoc_tra_ve_todo(cfg):
+    st = topics.Store(cfg.db)
+    st.sync_dir(cfg.topics_dir)
+    st.claim()
+    loop.step(cfg, deps(FakeLLM(reviews=["fail"])))
+    assert row(cfg)["defers"] == 0                          # bị giết (timeout/máy tắt) không phải lỗi đề: không tính
+
+
+def test_luot_bi_ngat_sau_khi_da_xep_hang_thi_queued_hoac_done(cfg):
+    st = topics.Store(cfg.db)
+    st.sync_dir(cfg.topics_dir)
+    a = st.claim()["id"]
+    st.stage(a, "layout")
+    (cfg.queue / "ready").mkdir(parents=True)
+    (cfg.queue / "ready" / f"al_{a}.json").write_text("{}")             # đã ghi ready rồi mới bị giết
+    loop.recover_stale(cfg, st)
+    r = row(cfg, a)
+    assert (r["status"], r["stage"], r["queue_id"], r["defers"]) == ("doing", "queued", f"al_{a}", 0)
+    b = st.claim()["id"]
+    st.stage(b, "layout")
+    cfg.ledger.write_text(json.dumps([{"id": f"al_{b}", "video_id": "VB"}]))
+    loop.recover_stale(cfg, st)
+    assert (row(cfg, b)["status"], row(cfg, b)["video_id"]) == ("done", "VB")
+
+
+# ---------------------------------------------------------------- ảnh: chuỗi dự phòng, không hoãn vì Cloudflare
+def _jpeg(w=1088, h=1920, color=(150, 140, 120)):
+    b = io.BytesIO()
+    Image.new("RGB", (w, h), color).save(b, "JPEG")
+    return b.getvalue()
+
+
+def _real_resolver(commons_ok=(), search=None):
+    """Resolver thật, nguồn giả: kho trống, Commons chỉ trả các file trong commons_ok, Cloudflare hết neuron."""
+    def commons(f):
+        if f not in commons_ok:
+            raise media.MediaError(f"{f}: không PD")
+        p = Path(f"/tmp/never/{f}")
+        return p, f"{f} — PD"
+
+    def mk(cfg, tid):
+        r = media.Resolver(cfg, tid, library=lambda tag: None, commons=commons,
+                           cloudflare=lambda c, p, dst: (_ for _ in ()).throw(media.CFQuota("đã dùng 8000/8000")),
+                           search=search or (lambda q: []))
+
+        def fetch(f):                                       # ghi ảnh thật để qua cổng qa_image
+            if f not in commons_ok:
+                raise media.MediaError(f"{f}: không PD")
+            src = cfg.img_dir / "_src" / f.replace(":", "_")
+            src.parent.mkdir(parents=True, exist_ok=True)
+            src.write_bytes(_jpeg())
+            return src, f"{f} — PD"
+        r.commons = fetch
+        return r
+    return mk
+
+
+def test_het_neuron_canh_roi_xuong_commons_va_hyperframes_de_van_vao_hang_doi(cfg):
+    found = "File:Bach Dang stakes.jpg"
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps(fake, resolver=_real_resolver(
+        commons_ok=("File:Hưng Đạo Vương Trần Quốc Tuấn.jpg", found),
+        search=lambda q: [found] if "stakes" in q else [])))
+    assert code == "ok", res
+    item = ready(cfg)
+    devs = [s["device"] for s in item["scenes"]]
+    pk = item["packaging"]
+    assert pk["images"].get("__hook__") == "commons_search"            # khung 0 tìm được trên Commons, đã soát
+    assert set(res["fallback"]) == {"tide_ships", "river_mouth"}       # chỉ có prompt vẽ -> cảnh HyperFrames không ảnh
+    assert devs.count("pan_tour") == 1 and item["ai_realistic"] is False
+    assert not any("phỏng dựng bằng AI" in s for s in pk["sources"])
+    assert ("claude", "image") in fake.calls or ("agy", "image") in fake.calls
+    assert not topics.Store(cfg.db).get("cooldown:cloudflare")
+
+
+def test_khong_anh_nao_khung_0_dung_nen_giay_van_qua_cong_3_giay(cfg):
+    import studio
+    code, res = loop.step(cfg, deps(FakeLLM(), resolver=_real_resolver()))
+    assert code == "ok", res
+    item = ready(cfg)
+    s0 = item["scenes"][0]
+    assert item["packaging"]["images"] == {"__hook__": "texture"} and s0.get("img", "").endswith("__hook__.jpg")
+    assert [s["device"] for s in item["scenes"]].count("pan_tour") == (0 if s0["device"] == "hook_slam" else 1)
+    assert not loop.spec.spec_variety(item)
+    L = [{"start": i * 5.0, "end": i * 5.0 + 4.5, "text": t, "words": [{"w": w, "t": i * 5.0 + k * .3}
+          for k, w in enumerate(t.replace("**", "").split())]} for i, t in enumerate(item["lines"])]
+    s0 = dict(s0, img=str(Path(cfg.img_dir) / TID / "__hook__.jpg"))
+    assert studio.hook_errors(dict(item, scenes=[s0] + item["scenes"][1:]), None, L) == []
+
+
+def test_anh_ai_bi_soat_loai_thi_thay_nguon_hoac_canh_khong_anh(cfg):
+    fake = FakeLLM(images_ok=("__hook__.jpg", "tide_ships.jpg"))   # tên file trong danh sách này bị loại
+    rs = []
+
+    def mk(c, tid):
+        rs.append(FakeResolver(c, tid))
+        return rs[-1]
+    code, res = loop.step(cfg, deps(fake, resolver=mk))
+    assert code == "ok", res
+    assert "tide_ships" in res["fallback"]                              # ảnh thân bị loại -> cảnh không ảnh
+    assert ("__hook__", ("library",)) not in rs[0].skips                # khung 0: thư viện được thử trước AI
+    log = cfg.log.read_text()
+    assert "image_rejected" in log
+
+
+class RedrawLLM(FakeLLM):
+    """Lượt soát ảnh loại `bad` (tên file) theo hàng lỗi `problems` (mỗi lần soát lấy một lỗi; hết hàng thì đạt)."""
+
+    def __init__(self, bad, problems):
+        super().__init__()
+        self.bad, self.problems = bad, list(problems)
+
+    def runner(self, name):
+        base = super().runner(name)
+
+        def run(cfg, prompt, schema, cwd):
+            if schema in (agy.WRITE_SCHEMA, agy.REVIEW_SCHEMA):
+                return base(cfg, prompt, schema, cwd)
+            self.calls.append((name, "image"))
+            out = []
+            for f in sorted(p.name for p in Path(cwd).iterdir()):
+                prob = self.problems.pop(0) if f == self.bad and self.problems else ""
+                out.append({"file": f, "ok": not prob, "problem": prob})
+            return {"images": out}, {}
+        return run
+
+
+def _draw_resolver(drawn):
+    """Resolver thật: kho/Commons trống, Cloudflare giả ghi ảnh hợp lệ và ghi lại (key, prompt)."""
+    def mk(cfg, tid):
+        def cf(c, prompt, dst):
+            drawn.append((dst.stem, prompt))
+            dst.write_bytes(_jpeg())
+            return dst
+        return media.Resolver(cfg, tid, library=lambda tag: None,
+                              commons=lambda f: (_ for _ in ()).throw(media.MediaError("không PD")),
+                              cloudflare=cf, search=lambda q: [])
+    return mk
+
+
+def _log_rows(cfg):
+    return [json.loads(x) for x in cfg.log.read_text().splitlines() if x.strip()]
+
+
+def test_anh_ai_bi_loai_lan_1_ve_lai_co_ve_phu_dinh_dung_loai_roi_dung(cfg):
+    drawn = []
+    fake = RedrawLLM("tide_ships.jpg", ["có ký hiệu giống chữ trên câu đối"])
+    code, res = loop.step(cfg, deps(fake, resolver=_draw_resolver(drawn)))
+    assert code == "ok", res
+    tide = [p for k, p in drawn if k == "tide_ships"]
+    assert len(tide) == 2 and loop.NEGATIVE["text"] not in tide[0]
+    assert tide[1].endswith(loop.NEGATIVE["text"]) and loop.NEGATIVE["anatomy"] not in tide[1]
+    assert "tide_ships" not in res["fallback"]
+    assert ready(cfg)["packaging"]["images"].get("tide_ships") == "ai"
+    rd = [r for r in _log_rows(cfg) if r.get("result") == "image_redraw"]
+    assert [(r["key"], r["attempt"], r["fault"]) for r in rd] == [("tide_ships", 2, "text")]
+
+
+def test_anh_ai_bi_loai_3_lan_thi_canh_khong_anh(cfg):
+    drawn = []
+    fake = RedrawLLM("tide_ships.jpg", ["người có ba bàn tay", "có đồ hiện đại", "ảnh mờ", "thừa"])
+    code, res = loop.step(cfg, deps(fake, resolver=_draw_resolver(drawn)))
+    assert code == "ok", res
+    tide = [p for k, p in drawn if k == "tide_ships"]
+    assert len(tide) == 3                                                 # tổng 3 lần vẽ, không hơn
+    assert tide[1].endswith(loop.NEGATIVE["anatomy"])
+    assert loop.NEGATIVE["anatomy"] in tide[2] and loop.NEGATIVE["modern"] in tide[2]
+    assert "tide_ships" in res["fallback"]
+    rd = [(r["attempt"], r["fault"]) for r in _log_rows(cfg) if r.get("result") == "image_redraw"]
+    assert rd == [(2, "anatomy"), (3, "modern")]
+    assert loop.redraw_fault("ảnh mờ") == "other"
+    assert all(c in loop.redraw_prompt("x", ["other"]) for c in loop.NEGATIVE.values())
+
+
+def test_het_neuron_thi_khong_ve_lai(cfg):
+    drawn = []
+    from datetime import datetime as _dt, timezone as _tz
+    cfg.state_dir.mkdir(parents=True, exist_ok=True)
+    (cfg.state_dir / "cf_usage.json").write_text(json.dumps(
+        {_dt.now(_tz.utc).date().isoformat(): {"neurons": cfg.cf_daily_neurons, "images": 40, "errors": 0}}))
+    fake = RedrawLLM("tide_ships.jpg", ["có chữ"])
+    code, res = loop.step(cfg, deps(fake, resolver=_draw_resolver(drawn)))
+    assert code == "ok", res                                              # hết neuron không hoãn đề
+    assert [k for k, _ in drawn].count("tide_ships") == 1
+    assert "tide_ships" in res["fallback"]
+    assert not any(r.get("result") == "image_redraw" for r in _log_rows(cfg))
+
+
+# ---------------------------------------------------------------- đồng bộ pipeline + retry
+def test_pipeline_failed_roi_retry_chay_lai_duoc(cfg):
+    assert loop.step(cfg, deps(FakeLLM()))[0] == "ok"
+    q = cfg.queue
+    (q / "failed").mkdir(parents=True, exist_ok=True)
+    (q / "ready" / f"al_{TID}.json").rename(q / "failed" / f"al_{TID}.json")
+    (q / "failed" / f"al_{TID}.log.json").write_text(json.dumps({"step": "render", "reason": "QA đỏ"}))
+    st = topics.Store(cfg.db)
+    loop.sync_pipeline(cfg, st)
+    assert row(cfg)["status"] == "failed" and "QA đỏ" in row(cfg)["reason"]
+    assert loop.retry_topic(cfg, st, TID)
+    assert not (q / "failed" / f"al_{TID}.json").exists() and list((q / "failed_retried").glob("*.json"))
+    code, res = loop.step(cfg, deps(FakeLLM()))
+    assert code == "ok" and res["topic"] == TID                        # không bị chặn trùng, không bị đánh failed lại
+    loop.sync_pipeline(cfg, st)
+    assert row(cfg)["status"] == "doing"
+
+
+def test_retry_tu_choi_khi_pipeline_hong_o_buoc_upload_tru_khi_force(cfg):
+    assert loop.step(cfg, deps(FakeLLM()))[0] == "ok"
+    q = cfg.queue
+    (q / "failed").mkdir(parents=True, exist_ok=True)
+    (q / "ready" / f"al_{TID}.json").rename(q / "failed" / f"al_{TID}.json")
+    (q / "failed" / f"al_{TID}.log.json").write_text(json.dumps({"step": "upload", "reason": "timeout sau khi gửi"}))
+    st = topics.Store(cfg.db)
+    loop.sync_pipeline(cfg, st)
+    assert not loop.retry_topic(cfg, st, TID)
+    assert row(cfg)["status"] == "failed" and (q / "failed" / f"al_{TID}.json").exists()
+    assert "refused" in cfg.log.read_text()
+    assert loop.retry_topic(cfg, st, TID, force=True) and row(cfg)["status"] == "todo"
+
+
+def test_sync_doc_lai_truoc_khi_ket_luan_bien_mat(cfg, monkeypatch):
+    st = topics.Store(cfg.db)
+    st.sync_dir(cfg.topics_dir)
+    st.claim()
+    st.stage(TID, "queued", queue_id=f"al_{TID}")
+    reads = {"n": 0}
+
+    def ledger(c):                                          # lần đọc đầu sổ chưa có, lần sau pipeline đã ghi
+        reads["n"] += 1
+        return [] if reads["n"] == 1 else [{"id": f"al_{TID}", "video_id": "V9"}]
+    monkeypatch.setattr(loop, "_ledger", ledger)
+    loop.sync_pipeline(cfg, st)
+    assert (row(cfg)["status"], row(cfg)["video_id"]) == ("done", "V9")
+
+
+def test_gioi_han_hang_doi(cfg):
+    r = cfg.queue / "ready"
+    r.mkdir(parents=True)
+    for i in range(cfg.max_days_ahead * cfg.slots_per_day - 1):
+        (r / f"x{i}.json").write_text("{}")
+    cfg.ledger.write_text(json.dumps([{"id": "old", "publish_at": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()}]))
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps(fake))
+    assert code == "throttled" and res["cap"] == 50 and fake.calls == []
+
+
+# ---------------------------------------------------------------- luật tất định trên chữ trên hình
+def test_chu_tren_hinh_qua_cung_luat_kenh():
+    t = topic(0)
+    d = good_draft()
+    d["lines"][3]["visual"] = {"kind": "stamp", "big": "1900", "text": "HOÀNG SA"}
+    d["lines"][7]["visual"] = {"kind": "source", "source": "SÁCH BỊA", "snippet": "hơn [[999]] thuyền"}
+    d["foot"] = "Bạch Đằng · 400 thuyền"
+    d["close_text"] = "Hơn **400** chiến thuyền"
+    msg = " | ".join(rules.draft_issues(d, t))
+    assert "chữ trên hình câu 4: nhắc năm 1900" in msg and "hoang sa" in msg
+    assert "chữ trên hình câu 8: số 999" in msg
+    assert "dòng chân: không đặt số liệu sử (400)" in msg
+    assert "câu kết trên hình: nêu số liệu sử (400)" in msg
+
+
+def test_so_lieu_va_tuong_truyen_doi_chieu_file_de_khong_tin_facts_tu_khai():
+    t = topic(0)
+    d = good_draft()
+    d["lines"][5]["text"] = "Quân Trần bắt được hơn **400** con cá chép."    # "cá chép" không phải dẫn nguồn
+    d["lines"][5]["facts"] = ["f3"]                                          # tự khai sai dữ kiện
+    msg = " | ".join(rules.draft_issues(d, t))
+    assert "câu 6: nêu số liệu sử (400)" in msg
+    d["lines"][5]["facts"] = "f5"
+    assert any("facts phải là danh sách" in x for x in rules.draft_issues(d, t))
+    v = topic(1)
+    lines = [{"text": "Ở triều Nguyên ông đối đáp giỏi nên được gọi là **Lưỡng quốc trạng nguyên**.", "facts": ["f4"]}]
+    vd = {"lines": lines + [{"text": "Bạn nghĩ sao?", "facts": []}], "title": "", "description_first_line": ""}
+    assert any("tương truyền" in x for x in rules.draft_issues(vd, v))
+    lines[0]["text"] = "Tương truyền " + lines[0]["text"][0].lower() + lines[0]["text"][1:]
+    assert not any("tương truyền" in x for x in rules.draft_issues(vd, v))
+
+
+def _hoguom():
+    t = json.loads(json.dumps(topic(0)))
+    t["facts"] = [{"id": "f1", "text": "Lê Lợi đánh thắng quân Minh, lên ngôi năm 1428.", "source": "s1"},
+                  {"id": "f2", "kind": "tuong_truyen", "source": "s2",
+                   "text": "Tương truyền rùa vàng nổi lên đòi lại gươm thần, vua trả gươm, hồ được gọi là hồ Hoàn Kiếm."}]
+    t["sources"] = [{"id": "s1", "name": "Đại Việt sử ký toàn thư", "where": "Bản kỷ"},
+                    {"id": "s2", "name": "Lĩnh Nam chích quái", "where": "truyện Hồ Gươm"}]
+    return t
+
+
+def _quote_draft(text, source):
+    lines = [{"text": "Lê Lợi lên ngôi năm **1428**.", "facts": ["f1"], "visual": {"kind": "image"}},
+             {"text": "Tương truyền rùa vàng nổi lên đòi lại gươm thần.", "facts": ["f2"],
+              "visual": {"kind": "quote", "text": text, "source": source}},
+             {"text": "Bạn đã ghé hồ chưa?", "facts": []}]
+    return {"lines": lines, "title": "Lê Lợi lên ngôi", "description_first_line": "Lê Lợi lên ngôi năm 1428.", "foot": "Hà Nội"}
+
+
+def test_trich_dan_va_nguon_tren_the_phai_co_trong_de():
+    t = _hoguom()
+    msg = " | ".join(rules.draft_issues(_quote_draft("TRẢ GƯƠM CHO TA…", "Lĩnh Nam chích quái"), t))
+    assert "trích dẫn" in msg and "không phải nguồn" not in msg               # trích bịa, nguồn thật
+    msg = " | ".join(rules.draft_issues(_quote_draft("đòi lại gươm thần", "Sách cổ Hồ Gươm"), t))
+    assert "nguồn “Sách cổ Hồ Gươm” không phải nguồn của đề" in msg and "trích dẫn" not in msg
+    assert rules.draft_issues(_quote_draft("Rùa vàng nổi lên đòi lại **gươm thần**", "LĨNH NAM CHÍCH QUÁI"), t) == []
+    src = _quote_draft("x", "y")
+    src["lines"][1]["visual"] = {"kind": "source", "source": "Toàn thư giả", "snippet": "Lê Lợi"}
+    assert any("không phải nguồn của đề" in x for x in rules.draft_issues(src, t))
+
+
+def test_tieu_de_mo_ta_dong_chan_khong_duoc_mien_tuong_truyen():
+    t = _hoguom()
+    d = _quote_draft("đòi lại gươm thần", "Lĩnh Nam chích quái")
+    d["title"] = "Rùa vàng nổi lên đòi lại gươm thần"
+    msg = " | ".join(rules.draft_issues(d, t))
+    assert "tiêu đề:" in msg and "không đặt giai thoại ở đây" in msg
+    d["title"] = "Tương truyền rùa vàng nổi lên đòi lại gươm thần"
+    d["foot"] = "Rùa vàng đòi lại gươm thần"
+    d["description_first_line"] = "Rùa vàng nổi lên đòi lại gươm thần ở hồ."
+    msg = " | ".join(rules.draft_issues(d, t))
+    assert "tiêu đề:" not in msg and "dòng chân:" in msg and "mô tả:" in msg
+
+
+def test_khung_0_nen_giay_hoac_anh_muon_thi_ep_the_chu():
+    t, d = topic(0), good_draft()
+    img = {"path": "a.jpg", "credit": "", "ai": False, "qa": {"w": 1088, "h": 1920}}
+    for src in ("texture", "reuse:tranquoctuan"):
+        sp = spec.build("al_x", t, d, {"__hook__": {**img, "source": src}}, False, "o.mp4")
+        assert sp["scenes"][0]["device"] == "hook_slam" and "hook_card" not in sp
+    sp = spec.build("al_x", t, d, {"__hook__": {**img, "source": "commons"}}, False, "o.mp4")
+    assert sp["scenes"][0]["device"] == "pan_tour" and sp["hook_card"] is False
+
+
+def test_lint_dem_khung_dung_day_thiet_bi_that():
+    d = good_draft()
+    for i, ln in enumerate(d["lines"][1:-1], start=1):
+        ln["visual"] = ({"kind": "image", "key": ["tranquoctuan", "tide_ships", "river_mouth"][i % 3], "note": ""}
+                        if i % 2 else {"kind": "stamp", "big": "CỌC", "text": "BẠCH ĐẰNG"})
+    msg = " ".join(spec.draft_lint(d, topic(0), hook_card=True))
+    assert "khung khác nhau" in msg
+
+
+def test_review_prompt_co_du_chu_tren_hinh_khong_co_goc_ke():
+    p = agy.review_prompt(topic(0), good_draft())
+    assert "Dòng chân: Bạch Đằng · Quảng Yên" in p and "NGUYÊN RÚT QUÂN" in p and "Yên Giang]]" in p
+    assert "Góc kể" not in p and "Tiêu đề gợi ý" not in p
+
+
+# ---------------------------------------------------------------- báo hết đề
+def test_bao_het_de_khong_mo_trung(cfg, monkeypatch):
+    monkeypatch.setenv("VSD_GH_TOKEN", "t")
+    issues = []
+
+    def call(tok, method, path, body=None):
+        if method == "GET":
+            return [i for i in issues if i["state"] == "open"]
+        if path.endswith("/labels"):
+            return {}
+        issues.append({"number": len(issues) + 1, "state": "open", **body})
+        return issues[-1]
+    a = notify.open_low_issue(cfg, 3, {"todo": 3}, call=call)
+    b = notify.open_low_issue(cfg, 2, {"todo": 2}, call=call)
+    assert a["action"] == "opened" and b == {"action": "exists", "number": 1} and len(issues) == 1
+    monkeypatch.delenv("VSD_GH_TOKEN")
+    assert notify.open_low_issue(cfg, 1, {}, call=call)["action"] == "no_token"
+
+
+def test_bao_het_de_gian_cach_theo_gio(cfg):
+    notes = []
+    loop.step(cfg, deps(FakeLLM(), notes=notes))
+    loop.step(cfg, deps(FakeLLM(), notes=notes))
+    assert notes == [3]
+
+
+# ---------------------------------------------------------------- agy / claude / Cloudflare / ảnh / check_layout
+def _runner(out="", err="", code=0, seen=None):
+    def run(*a, **k):
+        if seen is not None:
+            seen.update(k)
+            seen["cmd"] = a[0]
+        return subprocess.CompletedProcess(a, code, out, err)
+    return run
+
+
+def test_agy_phan_loai_loi(cfg, tmp_path):
+    ok = json.dumps({"status": "SUCCESS", "structured_output": {"verdict": "pass", "issues": []}})
+    assert agy.run(cfg, "p", agy.REVIEW_SCHEMA, tmp_path / "w", _runner(ok))[0]["verdict"] == "pass"
+    with pytest.raises(agy.AgyQuota):
+        agy.run(cfg, "p", {}, tmp_path / "w", _runner("", "RESOURCE_EXHAUSTED: Individual quota reached", 1))
+    with pytest.raises(agy.AgyUnavailable):
+        agy.run(cfg, "p", {}, tmp_path / "w", _runner(json.dumps({"status": "ERROR", "error": "authentication required"}), "", 1))
+    with pytest.raises(agy.AgyError):
+        agy.run(cfg, "p", {}, tmp_path / "w", _runner(json.dumps({"status": "SUCCESS", "response": "không phải json"})))
+    with pytest.raises(agy.AgyUnavailable):
+        agy.run(cfg, "p", {}, tmp_path / "w")
+    assert agy.login_ok(cfg) is False
+
+
+def test_agy_cam_cong_cu_va_bao_denied(cfg, tmp_path):
+    seen = {}
+    ok = json.dumps({"status": "SUCCESS", "structured_output": {"verdict": "pass", "issues": []}})
+    agy.run(cfg, "lời giao", agy.REVIEW_SCHEMA, tmp_path / "w", _runner(ok, seen=seen))
+    sent = seen["cmd"][seen["cmd"].index("-p") + 1]
+    assert sent.startswith(agy.NO_TOOLS) and sent.endswith("lời giao")
+    denied = json.dumps({"status": "SUCCESS", "response": "", "denied_actions": [{"action": "command", "display_name": "Bash"}]})
+    with pytest.raises(agy.AgyError, match="Bash"):
+        agy.run(cfg, "p", {}, tmp_path / "w", _runner(denied))
+
+
+def test_claude_du_phong_doc_token_tu_file_va_phan_loai_loi(cfg, tmp_path):
+    assert llm.claude_ok(cfg) is False                                   # không binary, không token
+    cfg.claude_env_file.write_text("CLAUDE_CODE_OAUTH_TOKEN=sk-test\n")
+    seen = {}
+    out = json.dumps({"type": "result", "is_error": False, "result": "", "structured_output": {"verdict": "pass", "issues": []}})
+    data, _ = llm.claude_run(cfg, "p", agy.REVIEW_SCHEMA, tmp_path, runner=_runner(out, seen=seen))
+    assert data["verdict"] == "pass" and seen["env"]["CLAUDE_CODE_OAUTH_TOKEN"] == "sk-test"
+    assert seen["stdin"] == subprocess.DEVNULL and seen["timeout"] == cfg.claude_timeout
+    assert seen["cmd"][seen["cmd"].index("--model") + 1] == "sonnet" and "--json-schema" in seen["cmd"]
+    with pytest.raises(agy.AgyQuota):
+        llm.claude_run(cfg, "p", {}, tmp_path, runner=_runner(json.dumps({"is_error": True, "result": "Claude AI usage limit reached"}), "", 1))
+    with pytest.raises(agy.AgyUnavailable):
+        llm.claude_run(cfg, "p", {}, tmp_path, runner=_runner(json.dumps({"is_error": True, "result": "Invalid API key · Please run /login"}), "", 1))
+
+
+def test_prompt_dung_goi_cam_hung_that():
+    insp = agy.inspiration()
+    assert "ĐỌC TRƯỚC KHI VIẾT" in insp["short"] and "ĐỌC TRƯỚC KHI ĐÓNG GÓI" in insp["pack"] and "VSD" in insp["profile"]
+    p = agy.write_prompt(topic(0), insp)
+    assert p.index("ĐỌC TRƯỚC KHI VIẾT") < p.index("DỮ KIỆN ĐỀ") and "[f5] (so_lieu" in p
+
+
+def test_cloudflare_so_neuron_va_khoa(cfg):
+    with pytest.raises(media.CFUnavailable):
+        media.cf_generate(cfg, "a lotus", cfg.img_dir / "a.jpg")
+    cfg.cf_env_file.write_text("CF_ACCOUNT_ID=" + "a" * 32 + "\nexport CF_AI_TOKEN='tok'\n")
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    class Opener:
+        req = None
+
+        def open(self, req, timeout=0):
+            self.req = req
+            return Resp(json.dumps({"result": {"image": base64.b64encode(_jpeg()).decode()}}).encode())
+    op = Opener()
+    assert media.cf_generate(cfg, "a lotus", cfg.img_dir / "a.jpg", opener=op).exists()
+    assert media.cf_used_today(cfg) == cfg.cf_neurons_per_image
+    assert b"No text" in op.req.data and op.req.get_header("Authorization") == "Bearer tok"
+    cfg.cf_daily_neurons = cfg.cf_neurons_per_image
+    with pytest.raises(media.CFQuota):
+        media.cf_generate(cfg, "a lotus", cfg.img_dir / "b.jpg", opener=op)
+
+
+def test_cong_anh_dai_den_anh_toi_anh_den_hoan_toan(tmp_path):
+    im = Image.new("RGB", (1080, 1920), (0, 0, 0))
+    im.paste(Image.new("RGB", (1080, 1400), (160, 150, 130)), (0, 260))
+    p = tmp_path / "bars.jpg"
+    im.save(p)
+    qa = media.qa_image(p)
+    assert qa["cropped"] and abs(qa["h"] - 1400) < 12
+    for name, size, color, pat in (("dark.jpg", (1080, 1920), (30, 30, 30), "tối"),
+                                   ("tiny.jpg", (400, 300), (160, 150, 130), "nhỏ"),
+                                   ("black.jpg", (1080, 1920), (0, 0, 0), "dải đen")):
+        f = tmp_path / name
+        Image.new("RGB", size, color).save(f)
+        with pytest.raises(media.MediaError, match=pat):
+            media.qa_image(f, hook=True)
+
+
+def test_resolver_kho_truoc_cloudflare_sau_het_neuron_thi_noimage(cfg, tmp_path):
+    lib = tmp_path / "lib.jpg"
+    lib.write_bytes(_jpeg())
+    drew = []
+    r = media.Resolver(cfg, "t", library=lambda tag: (lib, "kho") if tag == "có" else None,
+                       commons=lambda f: (_ for _ in ()).throw(media.MediaError("không PD")),
+                       cloudflare=lambda c, p, dst: drew.append(p) or dst.write_bytes(_jpeg()) or dst)
+    assert r.get("a", {"library_tag": "có", "draw": "x"})["source"] == "library" and not drew
+    assert r.get("b", {"library_tag": "không", "commons": "File:X.jpg", "draw": "lotus"})["ai"] and drew == ["lotus"]
+    r.cloudflare = lambda c, p, dst: (_ for _ in ()).throw(media.CFQuota("hết"))
+    with pytest.raises(media.NoImage):
+        r.get("c", {"draw": "lotus"})
+
+
+def test_check_layout_doc_ket_qua_va_duong_dan_co_dau_cach(cfg):
+    assert cfg.check_layout_cmd[0] == "bash" and cfg.check_layout_cmd[1].endswith("check_layout.sh")
+    assert len(cfg.check_layout_cmd) == 2                                   # không tách đường dẫn "Local AI"
+    cfg.check_layout_cmd = ["python3", "-c", "import sys;print(sys.argv[1]+' OK');print('CHECK_DONE')"]
+    assert loop.layout_check(cfg, "al_x") == ("ok", "")
+    cfg.check_layout_cmd = ["python3", "-c",
+                            "import sys;print(sys.argv[1]+' ERR 1');print('    (\"layout\", 1.2)');print('CHECK_DONE')"]
+    st, detail = loop.layout_check(cfg, "al_x")
+    assert st == "err" and "layout" in detail
+    cfg.check_layout_cmd = ["python3", "-c", "raise SystemExit(3)"]
+    assert loop.layout_check(cfg, "al_x")[0] == "infra"
+
+
+def test_spec_chi_ghi_cong_anh_thuc_dung_va_hashtag():
+    t = topic(0)
+    imgs = {k: {"path": f"{k}.jpg", "credit": f"cr {k}", "ai": k == "kiepbac", "source": "commons",
+                "qa": {"w": 1088, "h": 1920}} for k in ("__hook__", "tranquoctuan", "tide_ships", "river_mouth", "kiepbac")}
+    sp = spec.build("al_x", t, good_draft(), imgs, False, "o.mp4")
+    assert sp["hook_card"] is False and sp["scenes"][0]["device"] == "pan_tour"
+    assert not any("kiepbac" in s for s in sp["packaging"]["sources"]) and sp["ai_realistic"] is False
+    assert sp["packaging"]["hashtags"][:2] == ["#tranbachdang1288", "#tranhungdao"]
+    assert spec.draft_lint(good_draft(), t) == [] and spec.draft_lint(good_draft(), t, hook_card=False) == []
+
+
+# ---------------------------------------------------------------- xoay khuôn giữa các bài (theme / nhạc / mở bài)
+def _imgs(hook_src="commons"):
+    return {k: {"path": f"{k}.jpg", "credit": "", "ai": False, "source": hook_src if k == "__hook__" else "commons",
+                "qa": {"w": 1088, "h": 1920}} for k in ("__hook__", "tranquoctuan", "tide_ships", "river_mouth")}
+
+
+def _simulate(tmp_path, cards):
+    """Dựng lần lượt các bài, mỗi bài ghi vào queue/<trạng thái>/ với mtime tăng dần, bài sau đọc các bài trước."""
+    import os
+    import hf_music
+    q = tmp_path / "queue"
+    out = []
+    for i, card in enumerate(cards):
+        qid = f"al_sim{i}"
+        recent = spec.recent_specs(q, exclude=qid)
+        sp = spec.build(qid, topic(0), good_draft(), _imgs("texture" if card else "commons"), card, "o.mp4",
+                        recent=recent)
+        d = q / spec.RECENT_STATES[i % len(spec.RECENT_STATES)]
+        d.mkdir(parents=True, exist_ok=True)
+        p = d / f"{qid}.json"
+        p.write_text(json.dumps(sp, ensure_ascii=False))
+        os.utime(p, (1_000_000 + i * 60, 1_000_000 + i * 60))
+        (d / f"{qid}.log.json").write_text("{}")                       # file phụ không được tính
+        out.append(sp)
+        lk = sp["look_rotation"]
+        assert lk["bgm"] in hf_music.SHORT_POOL["vsd"] and lk["bgm"] in hf_music.TITLES     # có tên gốc để ghi nguồn
+        assert sp["audio"]["pool"] == "vsd" and sp["audio"]["bgm"] == lk["bgm"]
+        assert f"Nhạc: {hf_music.title(lk['bgm'])} — Kevin MacLeod" in " ".join(sp["packaging"]["sources"])
+        assert sp["theme"] in spec.THEMES[sp.get("hook_card") is not False]
+        assert spec.spec_variety(sp) == []
+    return out
+
+
+def test_xoay_theme_nhac_sau_bai_lien_tiep_khong_lap_va_tat_dinh(tmp_path):
+    cards = [True, True, False, True, False, False]
+    a = _simulate(tmp_path / "a", cards)
+    for x, y in zip(a, a[1:]):
+        assert (x["theme"], x["audio"]["bgm"]) != (y["theme"], y["audio"]["bgm"])
+        assert x["audio"]["bgm"] != y["audio"]["bgm"]
+    assert len({s["audio"]["bgm"] for s in a}) >= 5 and len({s["theme"] for s in a}) == 4
+    b = _simulate(tmp_path / "b", cards)                                   # chạy lại: cùng lựa chọn
+    key = lambda s: (s["theme"], s["audio"]["bgm"], s["look_rotation"]["opening"]["sig"])  # noqa: E731
+    assert [key(s) for s in a] == [key(s) for s in b]
+
+
+def test_mo_bai_trung_3_bai_gan_nhat_thi_doi_canh_1(tmp_path):
+    # Cùng một bản lời 4 lần: câu 1 chỉ có 3 kiểu cảnh hợp lệ (time_spine gốc, window, source_card).
+    a = _simulate(tmp_path, [True, True, True, True])
+    sigs = [tuple(s["look_rotation"]["opening"]["sig"]) for s in a]
+    for i, s in enumerate(sigs[:3]):
+        assert s not in sigs[max(0, i - spec.OPEN_WINDOW):i]
+    # Từ 16/12 xoay kho thiết bị (rotation.gate) chạy trước: mở bài thường đã khác nhờ xoay, đổi cảnh 1 chỉ là lưới cuối.
+    for x in a:
+        op = x["look_rotation"]["opening"]
+        assert op["swapped"] or "khác" in op["why"] or "không có ứng viên" in op["why"]
+    assert len({tuple(s) for s in sigs}) >= 3
+
+
+def test_produce_ghi_look_vao_spec_va_log(cfg):
+    assert loop.step(cfg, deps(FakeLLM()))[0] == "ok"
+    lk = ready(cfg)["look_rotation"]
+    assert lk["theme"] and lk["bgm"] and lk["theme_why"] and "opening" in lk
+    rows = [r for r in _log_rows(cfg) if r["step"] == "look"]
+    assert rows and rows[-1]["theme"] == lk["theme"] and rows[-1]["bgm"] == lk["bgm"]
+
+
+# ---------------------------------------------------------------- hạn mức theo giờ reset + bên soát thứ ba (sự cố 16/12)
+ALL4 = ("agy", "claude", "gemini_api", "cf_llm")
+
+
+def deps4(fake, ok=ALL4, **kw):
+    d = deps(fake, **kw)
+    d.llm_run = {n: fake.runner(n) for n in ALL4}
+    d.llm_ok = {n: (lambda c, n=n: n in ok) for n in ALL4}
+    return d
+
+
+def _until(cfg, name):
+    v = topics.Store(cfg.db).get(f"cooldown:llm:{name}")
+    return datetime.fromisoformat(v) if v else None
+
+
+def _later(**kw):
+    return (datetime.now(timezone.utc) + timedelta(**kw)).isoformat()
+
+
+def test_doc_gio_reset_cua_agy_claude_va_http():
+    n = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+    assert agy.parse_reset("Individual quota reached. Resets in 153h45m", n) == n + timedelta(hours=153, minutes=45)
+    assert agy.parse_reset("resets in 2h3m10s", n) == n + timedelta(hours=2, minutes=3, seconds=10)
+    assert agy.parse_reset("You've hit your limit · resets 3pm (UTC)", n) == n.replace(hour=15)
+    assert agy.parse_reset("resets at 2026-12-17T05:00:00Z", n) == datetime(2026, 12, 17, 5, tzinfo=timezone.utc)
+    assert agy.parse_reset('"retryDelay": "34s"', n) == n + timedelta(seconds=34)
+    assert agy.parse_reset("Retry-After: 120", n) == n + timedelta(minutes=2)
+    assert agy.parse_reset("RESOURCE_EXHAUSTED", n) is None
+    assert agy.parse_reset("Resets in 9999h", n) == n + agy.MAX_RESET                      # đọc nhầm không thành vô hạn
+
+
+def test_agy_het_luot_nghi_toi_gio_reset_roi_hoan_truoc_khi_lay_de(cfg):
+    fake = FakeLLM()
+    msg = "RESOURCE_EXHAUSTED: Individual quota reached. Resets in 153h45m"
+
+    def d():
+        x = deps(fake)
+        x.llm_run["agy"] = lambda c, p, s, cwd: agy.run(c, p, s, cwd, _runner("", msg, 1))
+        return x
+    t0 = datetime.now(timezone.utc)
+    code, res = loop.step(cfg, d())
+    assert code == "deferred"
+    until = _until(cfg, "agy")
+    want = t0 + timedelta(hours=153, minutes=45) + llm.QUOTA_MARGIN
+    assert abs((until - want).total_seconds()) < 60                                   # đúng giờ reset + 5 phút
+    assert fake.calls == []                                                            # Claude KHÔNG viết vô ích
+    assert (row(cfg)["status"], row(cfg)["defers"]) == ("todo", 0)
+    for _ in range(3):                                                                 # các lượt sau: hoãn trước khi lấy đề
+        code, res = loop.step(cfg, d())
+        assert code == "deferred" and "cần nhà cung cấp thứ hai (agy)" in res
+    assert fake.calls == [] and topics.Store(cfg.db).counts()["doing"] == 0
+    assert loop.status(cfg)["cooldowns"]["llm:agy"] == until.isoformat()
+
+
+def test_claude_het_luot_doc_resets_at(cfg, tmp_path):
+    cfg.claude_env_file.write_text("CLAUDE_CODE_OAUTH_TOKEN=sk-test\n")
+    _at = (datetime.now(timezone.utc) + timedelta(days=2)).replace(microsecond=0)
+    out = json.dumps({"is_error": True, "result": "Claude usage limit reached · resets at " + _at.isoformat()})
+    with pytest.raises(agy.AgyQuota) as ei:
+        llm.claude_run(cfg, "p", {}, tmp_path, runner=_runner(out, "", 1))
+    assert ei.value.retry_at == _at
+
+
+def test_soat_chon_gemini_khi_agy_nghi_va_claude_viet(cfg):
+    topics.Store(cfg.db).put("cooldown:llm:agy", _later(days=3))
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps4(fake))
+    assert code == "ok", res
+    assert (res["writer"], res["reviewer"]) == ("claude", "gemini_api")
+    assert fake.calls[:2] == [("claude", "write"), ("gemini_api", "review")]
+    assert not any(n == "cf_llm" for n, _ in fake.calls)                            # gemini trước cf_llm
+
+
+def test_cf_llm_chi_soat_khong_viet(cfg):
+    st = topics.Store(cfg.db)
+    st.put("cooldown:llm:agy", _later(days=3))
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps4(fake, ok=("agy", "claude", "cf_llm")))
+    assert code == "ok" and (res["writer"], res["reviewer"]) == ("claude", "cf_llm")
+    assert ("cf_llm", "write") not in fake.calls and ("cf_llm", "image") not in fake.calls
+    # chỉ còn cf_llm (claude cũng nghỉ): không bên nào viết được -> hoãn trước khi lấy đề, không gọi gì
+    st.put("cooldown:llm:claude", _later(days=1))
+    n = len(fake.calls)
+    code, res = loop.step(cfg, deps4(fake, ok=("agy", "claude", "cf_llm")))
+    assert code == "deferred" and "không nhà cung cấp" in res and len(fake.calls) == n
+    # cf_llm (model chữ) không soát ảnh: không bên nhìn ảnh -> AllProvidersDown như cũ (ảnh không được dùng)
+    st.put("cooldown:llm:gemini_api", _later(days=1))
+    prov = llm.Providers(cfg, st, run={x: fake.runner(x) for x in ALL4}, ok={x: (lambda c: True) for x in ALL4})
+    with pytest.raises(llm.AllProvidersDown):
+        prov.call("p", agy.IMAGE_SCHEMA, files=[], role="image")
+    cfg.cf_llm_vision = True                                                          # model vision mới được soát ảnh
+    assert prov.call("p", agy.IMAGE_SCHEMA, files=[], role="image")[1] == "cf_llm"
+
+
+def test_gemini_viet_cf_llm_soat_khi_agy_claude_cung_nghi(cfg):
+    st = topics.Store(cfg.db)
+    for n in ("agy", "claude"):
+        st.put(f"cooldown:llm:{n}", _later(days=3))
+    fake = FakeLLM()
+    code, res = loop.step(cfg, deps4(fake))
+    assert code == "ok" and (res["writer"], res["reviewer"]) == ("gemini_api", "cf_llm")
+    assert [k for n, k in fake.calls if n == "cf_llm"] == ["review"]
+    assert all(n == "gemini_api" for n, k in fake.calls if k == "image")             # gemini nhìn ảnh
+
+
+class _Post:
+    def __init__(self, code, body, headers=None):
+        self.code, self.body, self.headers, self.seen = code, body, headers or {}, []
+
+    def __call__(self, url, headers, body, timeout):
+        self.seen.append((url, headers, body))
+        return self.code, json.dumps(self.body).encode(), self.headers
+
+
+SECRET = "AIzaSy-TEST-SECRET-KEY-123"
+
+
+def test_gemini_api_khoa_khong_lo_va_429_nghi_theo_retry_delay(cfg, tmp_path):
+    assert llm.gemini_ok(cfg) is False
+    cfg.gemini_env_file.write_text(f"GEMINI_API_KEY={SECRET}\n")
+    assert llm.gemini_ok(cfg) is True
+    work = tmp_path / "w"
+    work.mkdir()
+    (work / "a.jpg").write_bytes(_jpeg(2000, 3000))
+    ok = _Post(200, {"candidates": [{"content": {"parts": [{"text": json.dumps({"images": [
+        {"file": "a.jpg", "ok": True, "problem": ""}]})}]}}], "usageMetadata": {"totalTokenCount": 9}})
+    data, _ = llm.gemini_run(cfg, "soát ảnh", agy.IMAGE_SCHEMA, work, post=ok)
+    assert data["images"][0]["ok"] is True
+    url, headers, body = ok.seen[0]
+    assert SECRET not in url and headers["x-goog-api-key"] == SECRET and "generativelanguage.googleapis.com" in url
+    assert "gemini-2.5-flash" in url
+    sent = json.loads(body)
+    assert sent["generationConfig"]["responseSchema"]["type"] == "OBJECT"
+    img = Image.open(io.BytesIO(base64.b64decode(sent["contents"][0]["parts"][2]["inline_data"]["data"])))
+    assert max(img.size) <= 1024                                                       # thu nhỏ trước khi gửi
+    err = {"error": {"code": 429, "message": f"quota key={SECRET}", "details": [
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "40s"}]}}
+    t0 = datetime.now(timezone.utc)
+    with pytest.raises(agy.AgyQuota) as ei:
+        llm.gemini_run(cfg, "p", agy.REVIEW_SCHEMA, work, post=_Post(429, err))
+    assert str(ei.value) == "gemini HTTP 429"                                          # chỉ mã HTTP
+    assert abs((ei.value.retry_at - (t0 + timedelta(seconds=40))).total_seconds()) < 5
+    with pytest.raises(agy.AgyUnavailable, match="403"):
+        llm.gemini_run(cfg, "p", agy.REVIEW_SCHEMA, work, post=_Post(403, {"error": {"message": SECRET}}))
+    # qua bộ điều phối: log không có khoá, nghỉ tới retryDelay + 5 phút
+    prov = llm.Providers(cfg, topics.Store(cfg.db),
+                         run={"gemini_api": lambda c, p, s, cwd: llm.gemini_run(c, p, s, cwd, _Post(429, err))},
+                         ok={"gemini_api": llm.gemini_ok}, log=lambda *a, **k: loop.log(cfg, *a, **k))
+    with pytest.raises(llm.AllProvidersDown) as ei:
+        prov.call("p", agy.REVIEW_SCHEMA, role="review")
+    until = _until(cfg, "gemini_api")
+    assert abs((until - (t0 + timedelta(seconds=40) + llm.QUOTA_MARGIN)).total_seconds()) < 10
+    assert SECRET not in str(ei.value) and SECRET not in cfg.log.read_text() and "switch" in cfg.log.read_text()
+
+
+def test_cf_llm_tinh_neuron_chung_tran_voi_anh(cfg, tmp_path):
+    cfg.cf_env_file.write_text("CF_ACCOUNT_ID=" + "a" * 32 + "\nCF_AI_TOKEN=cf-secret-tok\n")
+    assert llm.cf_llm_ok(cfg)
+    post = _Post(200, {"success": True, "result": {"response": {"verdict": "pass", "issues": []},
+                                                   "usage": {"prompt_tokens": 10000, "completion_tokens": 1000}}})
+    data, _ = llm.cf_llm_run(cfg, "p", agy.REVIEW_SCHEMA, tmp_path, post=post)
+    assert data["verdict"] == "pass" and "@cf/meta/llama-3.3-70b-instruct-fp8-fast" in post.seen[0][0]
+    assert media.cf_used_today(cfg) == round(10000 * 26668 / 1e6 + 1000 * 204805 / 1e6)
+    assert media.cf_usage(cfg)[media._today()]["llm"] == 1
+    cfg.cf_daily_neurons = media.cf_used_today(cfg) + 10                          # trần chung với ảnh
+    assert not llm.cf_llm_ok(cfg) and not media.cf_has_budget(cfg)
+    with pytest.raises(agy.AgyQuota) as ei:
+        llm.cf_llm_run(cfg, "p", agy.REVIEW_SCHEMA, tmp_path, post=post)
+    assert ei.value.retry_at and "cf-secret-tok" not in str(ei.value)
+
+
+def test_ben_soat_fail_khong_ghi_loi_thi_hoan_khong_dot_de(cfg):
+    class EmptyFail(FakeLLM):
+        def runner(self, name):
+            base = super().runner(name)
+            def run(c, prompt, schema, cwd):
+                if schema is agy.REVIEW_SCHEMA:
+                    self.calls.append((name, "review"))
+                    return {"verdict": "fail", "issues": []}, {}
+                return base(c, prompt, schema, cwd)
+            return run
+    fake = EmptyFail()
+    code, _ = loop.step(cfg, deps(fake))
+    r = row(cfg)
+    assert code == "deferred" and r["status"] == "todo"                    # đề không bị đánh failed
+    assert topics.Store(cfg.db).get("cooldown:llm:claude")                  # bên soát hỏng phải nghỉ
+
+
+def test_claude_opus_soat_khi_agy_het_luot(cfg):
+    from pipelines.vsd.auto import llm as L
+    assert "claude_opus" in L.VISION and "claude_opus" not in L.WRITERS     # chỉ soát (lời + ảnh), không viết
+    fake = FakeLLM(down={"agy"})
+    d = deps(fake)
+    names = ("agy", "claude", "claude_opus")
+    d.llm_run = {n: fake.runner(n) for n in names}
+    d.llm_ok = {n: (lambda c: True) for n in names}
+    code, _ = loop.step(cfg, d)
+    assert ("claude", "write") in fake.calls and ("claude_opus", "review") in fake.calls
+    assert ("claude", "review") not in fake.calls                           # bên viết không tự soát

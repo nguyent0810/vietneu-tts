@@ -199,8 +199,39 @@ def _check_radar(tmp: Path) -> str:
     return f"{sum(len(d['candidates']) for d in channels.values())} đề ứng viên cho {len(channels)} kênh từ fixture"
 
 
+def _check_budget(tmp: Path) -> str:
+    """Free tier (#856): ước lượng/ngày theo cấu hình kênh hiện tại không được vượt giới hạn; trần cứng giữ nguyên."""
+    from . import budget
+    rows = budget.estimate(config.load_all())
+    problems = budget.warnings(rows)
+    assert not problems, problems
+    assert quota.DEFAULT_DAILY_CAP == 8_000 and quota.DEFAULT_CALL_CAPS["search.list"] == 60
+    return " · ".join(f"{row['resource']} {row['estimate']}/{row['limit']}" for row in rows)
+
+
+def _check_hot_inbox(tmp: Path) -> str:
+    """Hộp thư video hot: file hợp lệ ra bảng, file quá lớn / hỏng / bị chặn chỉ ra lý do (không ném lỗi)."""
+    import json
+    from datetime import date
+    from .report import hot
+    inbox, day = tmp / "inbox" / "hot", date(2026, 12, 14)
+    folder = inbox / "2026-12-13"
+    folder.mkdir(parents=True)
+    video = {"video_id": "AAAAAAAAAAA", "kenh": "fs", "format": "short", "flat": {"wpm": 180, "lufs": -14.0}}
+    data = {"schema_version": 1, "date": "2026-12-13", "status": "ok", "videos": [video], "evil": "x"}
+    (folder / "summary.json").write_text(json.dumps(data), encoding="utf-8")
+    good = hot.load(inbox, day)
+    count, table = hot.channel_table(good, "fs")
+    assert good["ok"] and count == 1 and "| Chữ / phút | 180 (n=1) |" in table, table
+    (folder / "summary.json").write_text(json.dumps({**data, "status": "blocked_by_bot"}), encoding="utf-8")
+    assert "blocked_by_bot" in hot.load(inbox, day)["reason"]
+    (folder / "summary.json").write_bytes(b" " * (hot.MAX_BYTES + 1))
+    assert "quá lớn" in hot.load(inbox, day)["reason"]
+    return "bảng từ summary.json hợp lệ; quá lớn / bị chặn chỉ ra một dòng lý do"
+
+
 CHECKS = (("store", _check_store), ("config", _check_config), ("quota", _check_quota), ("http", _check_http),
-          ("tiers", _check_tiers), ("radar", _check_radar))
+          ("tiers", _check_tiers), ("radar", _check_radar), ("budget", _check_budget), ("hot_inbox", _check_hot_inbox))
 
 
 def run(out=None) -> int:

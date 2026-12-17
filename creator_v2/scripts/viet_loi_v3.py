@@ -8,6 +8,7 @@ Luồng: điền khuôn (KENH_LUAT, GIONG, CACH_TRIEN_KHAI xoay vòng, TRANH_LAP
 (kiểm máy: bỏ dòng ## thì phải trùng bản gốc; lệch thì dùng bộ chia cục bộ) -> `output/script_inbox/<KÊNH>_<slug>_<ngày>_v3.md`;
 với --write-prose còn ghi `data/long/<slug>/prose.md` và chạy `prose_to_script.py` ra `script.md`.
 Chạy lại cùng lệnh thì viết tiếp từ state (`output/viet_loi/<KÊNH>_<slug>/state.json`, khoá "v3").
+Khối "ĐỌC TRƯỚC KHI VIẾT" (doc_truoc_khi_viet.md, gói cảm hứng, không phải luật) chèn sau VAI TRÒ nếu file có.
 Giọng mẫu `docs/pm/giong-mau/` KHÔNG dùng ở v3. `viet_loi.py` (khuôn cũ) giữ làm dự phòng.
 """
 from __future__ import annotations
@@ -96,6 +97,26 @@ def fill_template(body: str, values: dict[str, str]) -> str:
     if missing:
         raise ValueError(f"khuôn còn chỗ chưa có giá trị: {', '.join(missing)}")
     return PLACEHOLDER.sub(lambda m: values[m.group(1)], body)
+
+
+def doc_truoc(templates: Path | None = None) -> str:
+    """Khối "ĐỌC TRƯỚC KHI VIẾT" (doc_truoc_khi_viet.md, phần sau đường --- đầu tiên); thiếu file thì chuỗi rỗng."""
+    path = (templates or TEMPLATES) / "doc_truoc_khi_viet.md"
+    if not path.is_file():
+        return ""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    start = next((i for i, l in enumerate(lines) if l.strip() == "---"), -1)
+    return "\n".join(lines[start + 1:]).strip()
+
+
+def insert_doc_truoc(prompt: str, block: str) -> str:
+    """Chèn khối cảm hứng sau VAI TRÒ (ngay trước THÔNG TIN ĐẦU VÀO); khuôn không có mốc đó thì để đầu prompt."""
+    if not block:
+        return prompt
+    i = prompt.find("\nTHÔNG TIN ĐẦU VÀO")
+    if i < 0:
+        return f"{block}\n\n{prompt}"
+    return f"{prompt[:i].rstrip()}\n\n{block}\n\n{prompt[i:].lstrip()}"
 
 
 def channel_rules(channel: str) -> tuple[str, str]:
@@ -247,7 +268,7 @@ def build_prompt(channel: str, slug: str, loai: str, main_cach: str, inputs: Pat
     ct, used = cach_text(main_cach, loai, channel, rng or random.Random(slug))
     vals = {"KENH_LUAT": luat, "GIONG": giong, "CACH_TRIEN_KHAI": ct, "TRANH_LAP": tranh_lap(channel, slug, root),
             **topic_inputs(slug, channel, inputs)}
-    return fill_template(body, vals), cont, used
+    return insert_doc_truoc(fill_template(body, vals), doc_truoc()), cont, used
 
 
 # ---------------------------------------------------------------- lượt viết tiếp

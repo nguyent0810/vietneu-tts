@@ -12,16 +12,20 @@ HFS.device("stamp", {
     // Rung khi đóng dấu đặt trên lớp con `shk`, KHÔNG trên .stage: chuyển cảnh (seam) cũng tween x/y của .stage,
     // dấu rơi sát đầu/cuối cảnh thì hai tween giành x -> giật (17/11).
     const shk = c.el("div", "", null, st); shk.style.cssText = "position:absolute;inset:0";
-    if (s.han) c.el("div", "st-han", c.esc(s.han), shk);
+    if (s.han) c.el("div", "st-han", c.esc(s.han), shk).setAttribute("data-layout-allow-overflow", "");   // chữ Hán nền: cố ý tràn đáy
     c.el("div", "st-kick mono", c.esc(s.kick || ""), shk);
     const big = c.el("div", "st-big disp", c.esc(s.big || ""), shk);
-    const seals = (s.stamps || []).map((p) => { const e = c.el("div", "seal", c.esc(p.text), shk); e.style.left = p.x + "px"; e.style.top = p.y + "px"; return e; });
+    // chữ lớn co theo bề rộng thật tới mép an toàn ("TỪ CHỐI" 320px rộng 1362px -> "TỪ CH", lo6_quochieu 16/12)
+    c.fitText(big, { w: () => c.L.safeR - big.offsetLeft });
+    // dấu son xoay: hình bao sau xoay phải nằm trong khung ("NGUYỄN HOÀNG" x=520 tràn mép phải, lo6_thienmu 16/12)
+    const seals = (s.stamps || []).map((p) => { const e = c.el("div", "seal", c.esc(p.text), shk); e.style.left = p.x + "px"; e.style.top = p.y + "px";
+      e._fit = c.fitSeal(e, { x: p.x, y: p.y, rot: p.rot || -6 }); return e; });
     return { big, seals, st, shk };
   },
   enter(c, h, t0, s) {
     c.reveal(h.big, t0 + .05, { x: -90, y: 0, d: .45 });
     (s.stamps || []).forEach((p, k) => { const ts = c.t(p.at, t0 + 1 + k); c.stamp(h.seals[k], ts, p.rot || -6);
-      c.burst(h.st, p.x + 160, p.y + 50, ts + .04, "st" + t0 + k, 10);
+      c.burst(h.st, h.seals[k]._fit.x + 160, p.y + 50, ts + .04, "st" + t0 + k, 10);
       c.tl.fromTo(h.shk, { x: 0 }, { x: 8, duration: .05, yoyo: true, repeat: 3, ease: "none", immediateRender: false }, ts + .02); });
   },
 });

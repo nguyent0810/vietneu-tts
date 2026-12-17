@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vietneu-tts/pipelines/vsd/topics/schema.json",
+  "title": "Đợt chủ đề Short VSD cho vòng tự động (#858)",
+  "description": "Một file = một đợt. Kiểm thật bằng `python -m pipelines.vsd autoloop-validate <file>` (có thêm luật nội dung: trước 1858, không lãnh thổ tranh chấp, không miệt thị vùng miền). Trạng thái todo/doing/done/failed KHÔNG ghi ở đây mà ở sổ sqlite trên máy chạy.",
+  "type": "object",
+  "required": ["batch", "topics"],
+  "properties": {
+    "batch": {"type": "string", "description": "Tên đợt, vd 2027-01-a. Đợt xếp theo tên rồi theo thứ tự đề trong file."},
+    "note": {"type": "string"},
+    "topics": {"type": "array", "items": {"$ref": "#/$defs/topic"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9_]{3,48}$"},
+    "key": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_]{2,47}$"},
+    "visual": {
+      "type": "object",
+      "required": ["what"],
+      "description": "Một hình. Thứ tự nguồn khi lấy: library_tag (kho tài sản kênh vsd) -> commons (file chỉ định) -> commons_query (tìm trên Commons) -> draw (vẽ Cloudflare FLUX khi còn neuron) -> không có ảnh thì cảnh dựng bằng HyperFrames (thẻ chữ từ lời đọc đã soát). Cần ít nhất một nguồn.",
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "what": {"type": "string", "minLength": 5, "description": "Tả bằng lời thứ có trong hình; agy đọc để viết câu khớp hình."},
+        "library_tag": {"type": "string"},
+        "commons": {"type": "string", "pattern": "^File:"},
+        "commons_query": {"type": "string", "description": "Từ khoá tìm thêm trên Commons (tiếng Anh/Việt) khi kho + file chỉ định không có; ảnh tìm được phải qua lượt soát ảnh."},
+        "draw": {"type": "string", "description": "Prompt tiếng Anh NGẮN, một chủ thể (Cloudflare hỏng với prompt dài)."}
+      },
+      "anyOf": [{"required": ["library_tag"]}, {"required": ["commons"]}, {"required": ["commons_query"]}, {"required": ["draw"]}]
+    },
+    "topic": {
+      "type": "object",
+      "required": ["id", "lane", "era_year", "title_hint", "angle", "facts", "sources", "visuals", "seo_keywords"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "lane": {"enum": ["su", "dia", "van"], "description": "Mảng: sử / địa / văn."},
+        "era_year": {"type": "integer", "exclusiveMaximum": 1858, "description": "Năm sự kiện; âm = trước Công nguyên."},
+        "title_hint": {"type": "string", "minLength": 5},
+        "angle": {"type": "string", "minLength": 10, "description": "Góc kể: câu mở chỉ vào gì, chỗ lật ở đâu, kết thế nào."},
+        "facts": {
+          "type": "array", "minItems": 5,
+          "description": "Dữ kiện ĐÃ KIỂM. agy chỉ được dùng những dòng này; mọi số trong lời phải có ở đây.",
+          "items": {
+            "type": "object", "required": ["id", "text", "source"],
+            "properties": {
+              "id": {"type": "string"},
+              "text": {"type": "string", "minLength": 10},
+              "kind": {"enum": ["su_lieu", "so_lieu", "tuong_truyen"], "default": "su_lieu",
+                       "description": "so_lieu: câu dùng phải ghi 'sử chép'/'<sách> chép'. tuong_truyen: câu dùng phải có 'tương truyền'."},
+              "source": {"type": "string", "description": "id trong sources"}
+            }
+          }
+        },
+        "sources": {
+          "type": "array", "minItems": 1,
+          "items": {"type": "object", "required": ["id", "name", "where"], "properties": {
+            "id": {"type": "string"}, "name": {"type": "string", "description": "Tên sách"},
+            "where": {"type": "string", "description": "Quyển/kỷ/đoạn/năm chép"}}}
+        },
+        "visuals": {
+          "type": "object", "required": ["hook", "items"],
+          "properties": {
+            "hook": {"$ref": "#/$defs/visual", "description": "Khung 0: câu đầu chỉ vào đúng hình này (không cần key)."},
+            "items": {"type": "array", "minItems": 3, "items": {"allOf": [{"$ref": "#/$defs/visual"}, {"required": ["key"]}]},
+                      "description": "Bản đồ/vùng, tư liệu Commons, cảnh cần vẽ."}
+          }
+        },
+        "seo_keywords": {"type": "array", "minItems": 2, "items": {"type": "string", "minLength": 3},
+                         "description": "Cụm người xem gõ tìm; tiêu đề và 150 ký tự đầu mô tả phải có ít nhất một cụm."},
+        "notes": {"type": "string", "description": "Ghi chú cho Lead, agy không đọc."}
+      }
+    }
+  }
+}

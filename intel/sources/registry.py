@@ -12,7 +12,7 @@ from .. import config
 V2_SOURCES = config.REPO / "creator_v2" / "factory" / "trend" / "sources.json"
 _REQUIRED = frozenset({"id", "url", "kind", "owner_group", "channels", "tos_status", "tos_note", "role"})
 _STATUS = frozenset({"ok", "pending", "blocked"})
-ENDPOINTS = ("yt_api", "yt_rss", "suggest", "calendar")
+ENDPOINTS = ("yt_api", "yt_rss", "suggest", "calendar", "trends_rising")
 
 
 @lru_cache(maxsize=1)

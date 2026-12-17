@@ -236,10 +236,12 @@ def is_generated(file: str) -> bool:
     return Path(file).name.startswith(GEN_PREFIX)
 
 
-def gen_track(mood: str, seed: str, seconds: float = GEN_SECONDS) -> str:
+def gen_track(mood: str, seed: str, seconds: float | None = None) -> str:
     """Sinh (nếu chưa có) và trả tên file nhạc tự tạo trong LIB. mood: mood gen hoặc mood chương (tense, mystery...).
     Có thư viện mẫu -> phối khí nhạc cụ thật (tên file mang băm 'orch'); không có -> engine tổng hợp cũ (tên file như bản đầu)."""
     from bgm import gen
+    if seconds is None:
+        seconds = GEN_SECONDS      # đọc lúc gọi (không buộc lúc import) để test đổi được
     gm = mood if mood in gen.MOODS else GEN_MOOD.get(mood, "investigative")
     eng = gen.engine_for()
     if eng == "synth" and gm == "epic_reveal":
@@ -316,7 +318,11 @@ def resolve_bgm(topic: str, spec: dict, chs, od: Path) -> None:
             if key in picks:
                 in_video.add(Path(picks[key]).stem)
                 continue
-            cat = cat or catalog()
+            if cat is None:
+                try:
+                    cat = catalog()
+                except (OSError, ValueError):      # máy dựng không có thư viện/catalog: coi như hết bài -> soạn nhạc
+                    cat = {"tracks": {}}
             usable = lambda mood: [Path(m["file"]).stem for t, m in cat["tracks"].items() if mood in m["mood"] and me in _chans(m)
                                    and (LIB / m["file"]).exists() and Path(m["file"]).stem not in recent_tracks
                                    and counts.get(Path(m["file"]).stem, 0) + 1 <= cap]
@@ -329,8 +335,16 @@ def resolve_bgm(topic: str, spec: dict, chs, od: Path) -> None:
                               f"dùng mood gần nhất '{alt}' (đổi bằng bgm_picks.json nếu không hợp)", flush=True)
                         break
             if not cands:
-                print(f"  ! WARNING variety: không còn bài hợp lệ mood '{q['mood']}' cho {me} ({name}); "
-                      "kiểm tra file, luật lặp hoặc chọn tay bgm_picks.json", flush=True)
+                # Hết bài hợp lệ: tự soạn nhạc (gen.py), seed tất định theo chủ đề + ô -> chạy lại giữ nguyên, video khác bài khác.
+                try:
+                    picks[key] = gen_track(q["mood"], f"{topic}:{key}")
+                except Exception as e:      # noqa: BLE001  (thiếu numpy/engine: giữ hành vi cũ, chỉ cảnh báo)
+                    print(f"  ! WARNING variety: không còn bài hợp lệ mood '{q['mood']}' cho {me} ({name}) và không soạn được nhạc ({e}); "
+                          "kiểm tra file, luật lặp hoặc chọn tay bgm_picks.json", flush=True)
+                    continue
+                gen_changed = True
+                in_video.add(Path(picks[key]).stem)
+                print(f"  variety: {name} ({key}) hết bài hợp lệ mood '{q['mood']}' cho {me}: soạn nhạc mới {picks[key]}", flush=True)
                 continue
             slots.append((key, sorted(set(cands))))
     changed = bool(slots) or gen_changed
@@ -366,24 +380,56 @@ def _items(ch: dict) -> list[dict]:
 
 
 # ---------------- kiểm tra ----------------
-def audit(topic: str) -> list[str]:
+def audit_split(topic: str) -> tuple[list[str], set[str], list[str]]:
+    """(vấn đề nhạc, bài nhạc bị nêu, vấn đề khác như look). Chỉ nhạc mới tự chọn lại được."""
     me = profile(topic)
-    problems = []
+    music, tracks, other = [], set(), []
     prev = recent(me["channel"], topic)
     recent_tracks, counts, cap = longterm_limits(me["channel"], topic)
     for track in sorted(set(me["bgm"])):
         if track in recent_tracks:
-            problems.append(f"nhạc '{track}' đã có trong 5 Long gần nhất của kênh")
+            music.append(f"nhạc '{track}' đã có trong 5 Long gần nhất của kênh")
+            tracks.add(track)
         if counts.get(track, 0) + 1 > cap:
-            problems.append(f"nhạc '{track}' vượt giới hạn 15%: {counts[track] + 1} video, tối đa {cap}")
+            music.append(f"nhạc '{track}' vượt giới hạn 15%: {counts[track] + 1} video, tối đa {cap}")
+            tracks.add(track)
     for r in prev:
         a, b = set(me["bgm"]), set(r["bgm"])
         j = len(a & b) / max(1, len(a | b))
         if j > MAX_BGM_OVERLAP:
-            problems.append(f"nhạc nền trùng {j:.0%} với '{r['topic']}' ({len(a & b)}/{len(a | b)} bài) — ngưỡng {MAX_BGM_OVERLAP:.0%}")
+            music.append(f"nhạc nền trùng {j:.0%} với '{r['topic']}' ({len(a & b)}/{len(a | b)} bài) — ngưỡng {MAX_BGM_OVERLAP:.0%}")
+            tracks |= a & b
     if prev and prev[-1]["look"] == me["look"] and me.get("theme") not in ("lab", "chart"):   # lab (MIM) / chart (CK): diện mạo kênh cố định -- khác nhau bằng nội dung, không bằng look
-        problems.append(f"look '{me['look']}' giống video ngay trước ('{prev[-1]['topic']}') — đổi \"look\" trong spec (gợi ý: {next_look(me['channel'], topic)})")
-    return problems
+        other.append(f"look '{me['look']}' giống video ngay trước ('{prev[-1]['topic']}') — đổi \"look\" trong spec (gợi ý: {next_look(me['channel'], topic)})")
+    return music, tracks, other
+
+
+def audit(topic: str) -> list[str]:
+    music, _, other = audit_split(topic)
+    return music + other
+
+
+def repick_bgm(topic: str, spec: dict, chs, od: Path, tracks: set[str]) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """Bỏ các ô bgm_picks có bài trong `tracks`, chọn lại bằng resolve_bgm (bài mới theo đúng luật gần đây/15%).
+    Trả (đổi [(ô, bài cũ, bài mới)], ô không còn bài để chọn). Ô cạn bài giữ nguyên bài cũ để audit tiếp tục báo."""
+    picks = _picks(topic)
+    old = {k: v for k, v in picks.items() if Path(v).stem in tracks and not _gen_pick(v)}
+    if not old:
+        return [], []
+    for k in old:
+        picks.pop(k)
+    _picks_path(topic).write_text(json.dumps(picks, indent=1), encoding="utf-8")
+    resolve_bgm(topic, spec, chs, od)
+    now = _picks(topic)
+    changes, stuck = [], []
+    for k, v in old.items():
+        if k in now and Path(now[k]).stem != Path(v).stem:
+            changes.append((k, v, now[k]))
+        else:
+            now[k] = v
+            stuck.append(k)
+    _picks_path(topic).write_text(json.dumps(now, indent=1), encoding="utf-8")
+    return changes, stuck
 
 
 # Look chỉ chọn tay trong spec, không vào gợi ý tự động: chủ kênh 11/12/2026 dặn dùng collage có chủ đích

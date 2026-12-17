@@ -100,7 +100,7 @@ def connect(db_path: Path | None = None):
 #   engine      -- cách dựng (bundle.ENGINES). Lần đầu thêm cột: suy từ slug cho
 #                  hàng cũ (cl-hs- = hồ sơ S-tier, long- = video dài).
 #   claimed_by / lease_until -- worker đang giữ hàng (TTS / dựng); lease hết hạn
-#                  thì worker khác được nhận. Thay LOCK/FAILED/STOP2 của queue2.sh.
+#                  thì worker khác được nhận. Thay LOCK/FAILED/STOP2 của hàng đợi shell cũ.
 _MIGRATIONS = {"fail_stage": "TEXT", "retry_after": "TEXT", "engine": "TEXT",
                "claimed_by": "TEXT", "lease_until": "TEXT"}
 

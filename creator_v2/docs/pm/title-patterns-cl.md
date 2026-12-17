@@ -178,6 +178,10 @@ Từ dữ liệu 19 video Long thất bại nặng nề (lẹt đẹt dưới 10
 - **Trần tối đa nghiêm ngặt:** **85 ký tự**. Tuyệt đối không viết tiêu đề chạm trần 95–100 ký tự.
 - **Nguyên tắc "Đứng độc lập":** Nếu tiêu đề dài 75–85 ký tự, thì 45 ký tự đầu tiên phải tự nó tạo thành một câu hoàn chỉnh có nghĩa và kích thích tò mò, nửa sau chỉ đóng vai trò gia tăng kịch tính.
 
+### 5.4. Giả thuyết đóng gói (v5, chưa có đối chứng)
+- Tiêu đề và thumbnail là hai nửa của một câu hỏi, không lặp chữ nhau; từ khoá chủ đề nằm ở nửa đầu tiêu đề. Khuôn `TÊN + Ngoài Đời Thật` giữ nguyên cho video mới; thumbnail Long CL là mặt lớn, tối đa 4 từ.
+- Thí nghiệm 4 thử ba góc thumbnail (số nghịch lý, lợi ích / câu hỏi, trước / sau) trên video CL đầu tiên; xem `.claude/skills/long-packaging/SKILL.md` mục 5.
+
 ---
 
 ## 6. Ghi Chú Về Nghiên Cứu Packaging #111

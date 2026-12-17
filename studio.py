@@ -65,6 +65,26 @@ DEVICES = {
     "thiep_cuoi":  dict(purpose="statement", framing="card-on-field", axis="static", circle=0),
     "con_giap_card": dict(purpose="hook", framing="card-on-field", axis="static", circle=0),
 }
+# Biến thể kiểu nhìn (field `variant` của cảnh; khớp HFS.variant trong studio/devices/variants.js). Chỉ ghi khoá meta
+# đổi so với thiết bị gốc. Cảnh không có `variant` = kiểu cũ.
+VARIANTS = {
+    "pan_tour": {"frame": dict(framing="card-on-field"), "split": dict(framing="stacked-split")},
+    "hook_slam": {"fullbleed": dict(framing="full-bleed"), "frame": dict(framing="stacked-split")},
+}
+
+
+def device_meta(scene: dict) -> dict:
+    """Metadata hiệu lực của cảnh (thiết bị + ghi đè của biến thể). Thiết bị/biến thể lạ -> dừng."""
+    d, v = scene["device"], scene.get("variant") or ""
+    if d not in DEVICES:
+        raise SystemExit(f"[spec] thiết bị không có: {d} (python studio.py devices)")
+    if not v:
+        return DEVICES[d]
+    if v not in VARIANTS.get(d, {}):
+        raise SystemExit(f"[spec] biến thể không có: {d}:{v} (có: {sorted(VARIANTS.get(d, {}))})")
+    return {**DEVICES[d], **VARIANTS[d][v]}
+
+
 STAMP_KEYS = ("stampAt", "sealAt", "strikeAt")
 LAND_KEYS = ("at", "litAt", "diffAt", "valueAt")
 
@@ -170,20 +190,18 @@ def variety(scenes: list[dict], channel: str, use_ledger: bool, no_card: bool = 
     (nhánh A/B 'không thẻ chữ' của Short VSD giai thoại)."""
     warn = []
     devs = [s["device"] for s in scenes]
-    for d in devs:
-        if d not in DEVICES:
-            raise SystemExit(f"[spec] thiết bị không có: {d} (python studio.py devices)")
-    fr = [DEVICES[d]["framing"] for d in devs]
+    meta = [device_meta(s) for s in scenes]
+    fr = [m["framing"] for m in meta]
     if len(set(fr)) < 3:
         warn.append(f"chỉ {len(set(fr))} khung khác nhau (cần >= 3): {fr}")
     for i in range(1, len(devs)):
         if fr[i] == fr[i - 1]:
             warn.append(f"cảnh {i - 1}->{i} cùng khung '{fr[i]}' ({devs[i - 1]} -> {devs[i]})")
-        if DEVICES[devs[i]]["axis"] == DEVICES[devs[i - 1]]["axis"] and DEVICES[devs[i]]["axis"] != "static":
-            warn.append(f"cảnh {i - 1}->{i} cùng trục chuyển động '{DEVICES[devs[i]]['axis']}'")
-    if sum(DEVICES[d]["circle"] for d in devs) > 1:
+        if meta[i]["axis"] == meta[i - 1]["axis"] and meta[i]["axis"] != "static":
+            warn.append(f"cảnh {i - 1}->{i} cùng trục chuyển động '{meta[i]['axis']}'")
+    if sum(m["circle"] for m in meta) > 1:
         warn.append("quá 1 cơ chế tròn trong video (wheel/cycle_draw/count_ring)")
-    if DEVICES[devs[0]]["purpose"] != "hook" and not (no_card and DEVICES[devs[0]]["purpose"] == "evidence"):
+    if meta[0]["purpose"] != "hook" and not (no_card and meta[0]["purpose"] == "evidence"):
         warn.append(f"cảnh 0 nên là thiết bị móc (hook_*), đang là {devs[0]}")
     if use_ledger:
         led = ledger(channel)
@@ -620,6 +638,56 @@ def hook_errors(spec: dict, job_dir: Path | None = None, L: list[dict] | None = 
     return out
 
 
+# ---------------- cổng tràn chữ (16/12, lô 6 VSD: "TỪ CH", "NGUYỄN HOÀ…") ----------------
+# `check` của HyperFrames chỉ xếp canvas_overflow vào mức "info" -> ok=True dù chữ tràn mép; và qa() cũ chỉ đo giữa cảnh.
+# Cổng này đo DÀY (mỗi OVERFLOW_STEP giây, kể cả lúc chuyển cảnh), mỗi mốc đo thêm một mốc cặp +OVERFLOW_PAIR giây:
+# chữ tràn ở CẢ HAI mốc với cùng độ tràn = phần tử đã đứng yên mà vẫn tràn -> lỗi. Tràn chỉ trong lúc bay vào/đóng dấu
+# (scale 1.7), seam trượt/zoom thì độ tràn đổi giữa hai mốc -> bỏ qua. Cố ý tràn: data-layout-allow-overflow.
+OVERFLOW_STEP = 0.5
+OVERFLOW_PAIR = 0.12
+OVERFLOW_TOL = 2.0
+
+
+def overflow_samples(dur: float, step: float = OVERFLOW_STEP, pair: float = OVERFLOW_PAIR) -> list[float]:
+    out, t = [], step / 2
+    while t < dur - 0.02:
+        out += [round(t, 2), round(min(t + pair, dur - 0.01), 2)]
+        t += step
+    return sorted(set(out))
+
+
+def overflow_errors(findings: list[dict], pair: float = OVERFLOW_PAIR, tol: float = OVERFLOW_TOL) -> list[dict]:
+    """Từ findings layout của `hyperframes check --no-collapse-static`: chữ tràn khung (canvas_overflow) đứng yên
+    (tràn như nhau ở t và t±pair). Trả mỗi chữ một mục {text, t, overflow} (mốc đầu tiên)."""
+    hits: dict[tuple[str, float], dict] = {}
+    for f in findings:
+        if f.get("code") != "canvas_overflow" or not (f.get("text") or "").strip():
+            continue
+        ov = {k: float(v) for k, v in (f.get("overflow") or {}).items() if float(v) > tol}
+        if ov:
+            hits[(f["text"].strip(), round(float(f.get("time", 0)), 2))] = ov
+    out: dict[str, dict] = {}
+    for (txt, t), ov in sorted(hits.items(), key=lambda kv: kv[0][1]):
+        mate = hits.get((txt, round(t + pair, 2)))
+        if mate is None or set(mate) != set(ov) or any(abs(mate[k] - ov[k]) > 1.5 for k in ov):
+            continue
+        out.setdefault(txt, {"text": txt, "t": t, "overflow": {k: round(v, 1) for k, v in ov.items()}})
+    return list(out.values())
+
+
+def overflow_check(job: Path, dur: float) -> dict:
+    """Chạy check dày trên job đã dựng; ok=False khi có chữ đứng yên tràn khung hoặc thiết bị báo co chữ không đủ (fit)."""
+    at = ",".join(f"{t:.2f}" for t in overflow_samples(dur))
+    p = hf(job, f"check --json --no-contrast --no-collapse-static --max-issues 100000 --at {at}", 900)
+    try:
+        cj = json.loads(p.stdout[p.stdout.find("{"):])
+    except Exception:
+        return {"ok": None, "raw": (p.stdout + p.stderr)[-800:]}
+    errs = overflow_errors((cj.get("layout") or {}).get("findings", []))
+    fit = [str(f.get("message", ""))[:160] for f in (cj.get("runtime") or {}).get("findings", []) if "fit" in str(f.get("message", ""))]
+    return {"ok": not errs and not fit, "at": errs, "fit": fit, "samples": len((cj.get("layout") or {}).get("samples", []))}
+
+
 # ---------------- QA ----------------
 def qa(job: Path, dur: float, windows, mp4: Path | None, hook_errs: list[str] | None = None) -> dict:
     rep = {}
@@ -639,6 +707,7 @@ def qa(job: Path, dur: float, windows, mp4: Path | None, hook_errs: list[str] | 
                         "contrast_errors": len([x for x in (cj.get("contrast", {}) or {}).get("findings", []) if x.get("severity") == "error"])}
     except Exception:
         rep["check"] = {"raw": (p.stdout + p.stderr)[-800:]}
+    rep["overflow"] = overflow_check(job, windows[-1][1] if windows else dur)
     if mp4 and mp4.exists():
         sheet = job / "qa_sheet.jpg"
         frames = []
@@ -676,7 +745,8 @@ def qa_ok(rep: dict) -> bool:
     """QA đạt khi lint và check đều báo ok là True; thiếu/không đọc được (raw) tính là không đạt.
     Có đo giật khung (`jumps`, cần mp4) mà thấy giật thì cũng không đạt."""
     return ((rep.get("lint") or {}).get("ok") is True and (rep.get("check") or {}).get("ok") is True
-            and (rep.get("jumps") or {}).get("ok") is not False)
+            and (rep.get("jumps") or {}).get("ok") is not False
+            and (rep.get("overflow") or {}).get("ok") is not False)
 
 
 def qa_gate(job: Path, dur: float, windows, mp4: Path | None, strict: bool,
@@ -686,6 +756,9 @@ def qa_gate(job: Path, dur: float, windows, mp4: Path | None, strict: bool,
     print("  QA:", json.dumps({k: v for k, v in rep.items() if k != "sheet"}, ensure_ascii=False)[:600])
     if rep.get("sheet"):
         print("  bảng khung:", rep["sheet"])
+    ov = rep.get("overflow") or {}
+    if ov.get("ok") is False:
+        print(f"  !! chữ tràn khung khi đã đứng yên: {ov.get('at')} {ov.get('fit') or ''}", flush=True)
     if (rep.get("jumps") or {}).get("at"):
         print(f"  !! giật khung trong cảnh ở giây {rep['jumps']['at']} -- xem lại tween camera/thiết bị", flush=True)
     if strict and not qa_ok(rep):
@@ -851,6 +924,8 @@ def main() -> int:
     b.add_argument("--strict", action="store_true"); b.add_argument("--no-ledger", action="store_true")
     b.add_argument("--strict-hook", action="store_true", help="Chặn build nếu vi phạm cổng 3 giây đầu (mặc định chỉ CẢNH BÁO)")
     b.add_argument("--cho-phep-retire", action="store_true", help="Lead vượt khuôn retire có lý do")
+    ov = sub.add_parser("overflow", help="Cổng tràn chữ trên job ĐÃ dựng (hyperframes_short/jobs/<id>); exit 1 nếu tràn")
+    ov.add_argument("ids", nargs="+", help="id job hoặc đường dẫn spec .json")
     a = ap.parse_args()
     sys.path.insert(0, str(ROOT))
     if a.cmd == "devices":
@@ -858,6 +933,16 @@ def main() -> int:
             print(f"{k:12s} {v}")
     elif a.cmd == "fonts":
         fetch_fonts()
+    elif a.cmd == "overflow":
+        bad = 0
+        for x in a.ids:
+            rid = json.loads(Path(x).read_text(encoding="utf-8"))["id"] if x.endswith(".json") else x
+            job = JOBS / rid
+            dur = float(json.loads((job / "plan.json").read_text(encoding="utf-8"))["windows"][-1][1])
+            r = overflow_check(job, dur)
+            bad += r.get("ok") is not True
+            print(rid, "OK" if r.get("ok") else "TRÀN", json.dumps({k: r.get(k) for k in ("at", "fit", "raw") if r.get(k)}, ensure_ascii=False), flush=True)
+        return 1 if bad else 0
     elif a.cmd == "themes":
         for p in sorted((ST / "themes").glob("*.json")):
             t = json.loads(p.read_text(encoding="utf-8")); print(f"{t['id']:12s} {t['label']}")

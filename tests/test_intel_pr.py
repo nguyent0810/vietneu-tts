@@ -40,6 +40,10 @@ class FakeGitHub:
         self.fail_with: tuple[int, bytes] | None = None
         self.commit_pages: list[str] = []
         self.commit_multiplier = 1                   # nhân bản danh sách commit để thử phân trang
+        self.mergeable, self.mergeable_seq = True, []   # bước --merge: GitHub báo merge được không (None = đang tính)
+        self.files_override: list | None = None
+        self.merge_fail: tuple[int, dict] | None = None
+        self.head_seq: list[str] = []
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -83,6 +87,45 @@ class FakeGitHub:
                     "head": {"ref": body["head"]}, "created_at": self.now}
             self.pulls.append(item)
             return 201, item
+        # --- đường của bước tự merge (--merge) ---
+        match = re.match(r"^/issues/(\d+)/(labels|comments)$", path)
+        if match and method == "POST":
+            item = self.pulls[int(match.group(1)) - 1]
+            if match.group(2) == "labels":
+                item.setdefault("labels", []).extend({"name": name} for name in body["labels"])
+                return 200, item["labels"]
+            item.setdefault("comments", []).append(body["body"])
+            return 201, {"id": len(item["comments"])}
+        match = re.match(r"^/pulls/(\d+)(/files\?.*|/merge)?$", path)
+        if match and (method == "GET" and match.group(2) != "/merge" or method == "PUT" and match.group(2) == "/merge"):
+            item = self.pulls[int(match.group(1)) - 1]
+            head = git("rev-parse", pr.BRANCH, cwd=self.origin).strip()
+            if match.group(2) is None:
+                mergeable = self.mergeable_seq.pop(0) if self.mergeable_seq else self.mergeable
+                shown = self.head_seq.pop(0) if self.head_seq else head      # GitHub chậm cập nhật đỉnh sau push
+                return 200, {**item, "head": {"ref": pr.BRANCH, "sha": shown}, "mergeable": mergeable,
+                             "mergeable_state": "clean" if mergeable else ("unknown" if mergeable is None else "dirty"),
+                             "labels": item.get("labels", []), "merged": item.get("merged", False)}
+            if match.group(2).startswith("/files"):
+                page = int(re.search(r"[?&]page=(\d+)", path).group(1))
+                if self.files_override is not None:
+                    rows = self.files_override
+                else:
+                    raw = git("diff", "--raw", "-z", "--no-renames", "--no-abbrev", f"main...{pr.BRANCH}", cwd=self.origin)
+                    parts = [p for p in raw.split("\0") if p]
+                    status = {"A": "added", "M": "modified", "D": "removed"}
+                    rows = [{"filename": name, "status": status[meta.split()[4][0]], "sha": meta.split()[3]}
+                            for meta, name in zip(parts[::2], parts[1::2])]
+                return 200, rows[(page - 1) * 100:page * 100]
+            if self.merge_fail:
+                return self.merge_fail
+            assert body["sha"] == head and body["merge_method"] == "merge"
+            work = self.origin.parent / f"merge_{item['number']}_{len(self.requests)}"
+            git("clone", "-q", str(self.origin), str(work))
+            git("merge", "-q", "--no-ff", "-m", body["commit_title"], f"origin/{pr.BRANCH}", cwd=work)
+            git("push", "-q", "origin", "HEAD:main", cwd=work)
+            item.update({"state": "closed", "merged": True})
+            return 200, {"merged": True, "sha": git("rev-parse", "HEAD", cwd=work).strip()}
         match = re.match(r"^/pulls/(\d+)(/commits)?", path)
         if match:
             item = self.pulls[int(match.group(1)) - 1]
@@ -170,7 +213,7 @@ def test_day1_opens_pr_then_day2_adds_commit(env):
     gh = env["gh"]
     assert gh.writes() == [("POST", f"/repos/{REPO}/pulls")]
     assert gh.pulls[0]["title"] == "intel: báo cáo ngày 2026-12-01"
-    assert "Lead merge bằng tay; máy không bao giờ merge" in gh.pulls[0]["body"]
+    assert "Lead merge bằng tay; lượt này máy không merge" in gh.pulls[0]["body"]
     assert branch_log(env["origin"]) == ["intel: báo cáo 2026-12-01"]
     files = git("ls-tree", "-r", "--name-only", pr.BRANCH, cwd=env["origin"]).split()
     assert {"docs/intel/daily/2026/12/2026-12-01.md", "docs/intel/daily/2026/12/2026-12-01.json",
@@ -312,20 +355,32 @@ def test_remote_with_credentials_rejected(env):
         pr.Settings(home=env["home"], token=TOKEN, remote=f"https://x:{TOKEN}@github.com/{REPO}.git")
 
 
-def test_module_has_no_merge_approve_or_close_call():
+def test_module_has_no_approve_close_or_delete_call():
     source = (ROOT / "intel" / "report" / "pr.py").read_text(encoding="utf-8")
     code = re.sub(r'"""[\s\S]*?"""', "", source)                 # bỏ docstring, chỉ xét code
-    for pattern in (r"/merge", r"merges", r"/reviews", r"APPROVE", r"\bPUT\b", r"\bDELETE\b", r"closed",
+    for pattern in (r"merges", r"/reviews", r"APPROVE", r"\bDELETE\b", r"closed", r"squash", r"\brebase\b",
                     r"[\"']state[\"']\s*:"):              # không bao giờ gửi {"state": ...} (đóng PR)
         assert not re.search(pattern, code, re.I), pattern
-    allowed = {m for m, _ in pr._ALLOWED}
-    assert allowed == {"GET", "POST", "PATCH"}
+    assert {m for m, _, _ in pr._ALLOWED} == {"GET", "POST", "PATCH", "PUT"}
+    puts = [pattern.pattern for m, pattern, _ in pr._ALLOWED if m == "PUT"]
+    assert puts == [r"/pulls/[0-9]+/merge\Z"]                    # PUT duy nhất là merge PR
 
 
 def test_github_client_blocks_unlisted_calls(env):
     client = pr.GitHub(pr.Settings(home=env["home"], token=TOKEN, repo=REPO, api=env["gh"].base), str)
-    for method, path, payload in (("PUT", "/pulls/1/merge", {}), ("POST", "/pulls/1/reviews", {"event": "APPROVE"}),
-                                  ("PATCH", "/pulls/1", {"state": "closed"}), ("DELETE", "/git/refs/heads/main", None)):
+    sha = "a" * 40
+    for method, path, payload in (
+            ("PUT", "/pulls/1/merge", {}),                                         # thiếu sha, thiếu merge_method
+            ("PUT", "/pulls/1/merge", {"merge_method": "squash", "sha": sha}),       # chỉ kiểu "merge"
+            ("PUT", "/pulls/1/merge", {"merge_method": "merge", "sha": sha, "delete_branch": True}),
+            ("PUT", "/pulls/1/update-branch", {}),
+            ("POST", "/pulls/1/reviews", {"event": "APPROVE"}),
+            ("PATCH", "/pulls/1", {"state": "closed"}),
+            ("POST", "/issues/1/labels", {"labels": ["khac"]}),                     # chỉ nhãn intel-hold
+            ("POST", "/issues/1/comments", {"body": "x", "state": "closed"}),
+            ("PATCH", "/issues/1", {"state": "closed"}),
+            ("GET", "/pulls/1", {"x": 1}),                                          # GET không có payload
+            ("DELETE", "/git/refs/heads/main", None)):
         with pytest.raises(pr.GuardError):
             client._call(method, path, payload)
     assert env["gh"].requests == []

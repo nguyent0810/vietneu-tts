@@ -12,7 +12,7 @@ chồng lên video nào đã hẹn giờ, kể cả của nguồn đăng khác.
 
 Mặc định DRY-RUN. Đăng thật: python3 upload_long.py --confirm
 """
-import argparse, glob, json, os, sys
+import argparse, glob, json, os, re, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -82,7 +82,44 @@ def chapters(row: dict) -> list[str]:
     return out
 
 
-def credits(rid: str, compact: bool = False, ids: bool = True, tight: bool = False) -> str:
+COMMONS_FILE_URL = re.compile(r"https://commons\.wikimedia\.org/wiki/(File:(?:[^\s()]|\([^\s()]*\))+)")
+
+
+def _commons_pageids(titles: list[str]) -> dict[str, int]:
+    """{tiêu đề File:... (dạng URL) -> pageid} qua API Commons, 50 tiêu đề/lượt. Lỗi mạng -> {} (giữ URL dài)."""
+    import urllib.parse, urllib.request  # noqa: E401,PLC0415
+    out: dict[str, int] = {}
+    for i in range(0, len(titles), 50):
+        chunk = titles[i:i + 50]
+        names = [urllib.parse.unquote(t).replace("_", " ") for t in chunk]
+        q = urllib.parse.urlencode({"action": "query", "format": "json", "titles": "|".join(names)})
+        req = urllib.request.Request("https://commons.wikimedia.org/w/api.php", data=q.encode("utf-8"),   # POST: 50 tên dài vượt trần URL
+                                     headers={"User-Agent": "long-uploader/1.0"})
+        try:
+            data = json.loads(urllib.request.urlopen(req, timeout=30).read())
+        except Exception as e:  # noqa: BLE001
+            print(f"  (không rút được link Commons: {e})")
+            return out
+        q_ = data.get("query") or {}
+        norm = {n["from"]: n["to"] for n in q_.get("normalized") or []}
+        by_title = {p["title"]: int(p["pageid"]) for p in (q_.get("pages") or {}).values()
+                    if int(p.get("pageid") or 0) > 0 and p.get("title")}
+        for t, n in zip(chunk, names):
+            if pid := by_title.get(norm.get(n, n)):
+                out[t] = pid
+    return out
+
+
+def shorten_commons_urls(text: str) -> str:
+    """`https://commons.wikimedia.org/wiki/File:<tên dài>` -> `https://commons.wikimedia.org/?curid=<id>` (cùng trang).
+    Bậc cuối trước khi dừng vì mô tả > 5000 byte: vẫn đủ link nguồn từng tư liệu CC BY, chỉ ngắn hơn ~100 byte/dòng."""
+    titles = list(dict.fromkeys(COMMONS_FILE_URL.findall(text)))
+    ids = _commons_pageids(titles) if titles else {}
+    return COMMONS_FILE_URL.sub(lambda m: f"https://commons.wikimedia.org/?curid={ids[m.group(1)]}"
+                                if m.group(1) in ids else m.group(0), text)
+
+
+def credits(rid: str, compact: bool = False, ids: bool = True, tight: bool = False, short: bool = False) -> str:
     """Khối ghi công trong mô tả. Render có `media_evidence` (bằng chứng có cấu trúc, từ 03/12): "Tư liệu hình ảnh:" mỗi
     dòng `• Nguồn — tiêu đề/tác giả (giấy phép): URL` (hf_evidence.description_lines), credit chưa có bằng chứng ghi theo
     kiểu cũ ngay sau. Render cũ (không có `media_evidence`): y như trước (`_legacy_credits`)."""
@@ -97,7 +134,33 @@ def credits(rid: str, compact: bool = False, ids: bool = True, tight: bool = Fal
     have = {str(e.get("credit")) for e in ev}
     rest = [c for c in dict.fromkeys(data.get("media_credits") or []) if c and c not in have]
     lines = hf_evidence.description_lines(ev, compact, ids=ids, tight=tight) + _legacy_parts(rest, compact, tail_note=False)
-    return "Tư liệu hình ảnh:\n" + "\n".join(lines) if lines else ""
+    out = "Tư liệu hình ảnh:\n" + "\n".join(lines) if lines else ""
+    return _shorten(out) if short and out else out
+
+
+COLBASE_LINE = re.compile(r"^• ColBase / Japan Search \(([^)]+)\): https://colbase\.nich\.go\.jp/collection_items/(\S+)( — đã chỉnh)?$")
+
+
+def _shorten(text: str) -> str:
+    """Bậc gọn nhất: link Commons dạng curid, gộp ColBase một dòng (gốc URL + mã từng tư liệu), bỏ ` — đã chỉnh` lặp
+    mỗi dòng thay bằng một câu cuối khối. Vẫn đủ nguồn + giấy phép + đường dẫn từng tư liệu."""
+    text = shorten_commons_urls(text)
+    edited = " — đã chỉnh" in text
+    out, colbase = [], {}
+    for ln in text.split("\n"):
+        m = COLBASE_LINE.match(ln)
+        if m:
+            colbase.setdefault(m.group(1), []).append(m.group(2))
+            if len(colbase) == 1 and len(colbase[m.group(1)]) == 1:
+                out.append("\0colbase")
+            continue
+        out.append(ln.replace(" — đã chỉnh", ""))
+    cb = [f"• ColBase / Japan Search ({lic}): https://colbase.nich.go.jp/collection_items/"
+          + (codes[0] if len(codes) == 1 else f" + {', '.join(codes)}") for lic, codes in colbase.items()]
+    out = [x for ln in out for x in (cb if ln == "\0colbase" else [ln])]
+    if edited:
+        out.append("Các tư liệu trên đã được chỉnh (cắt khung, màu).")
+    return "\n".join(out)
 
 
 def _legacy_credits(data: dict, compact: bool = False) -> str:
@@ -220,7 +283,8 @@ def description(row: dict) -> str:
     if c:
         i = parts.index(c)
         # thử bản ghi nguồn gọn trước khi dừng; Long ~2 giờ hàng trăm ảnh stock: bỏ thêm danh sách mã nền tảng
-        for kw in ({"compact": True}, {"compact": True, "ids": False}, {"compact": True, "ids": False, "tight": True}):
+        for kw in ({"compact": True}, {"compact": True, "ids": False}, {"compact": True, "ids": False, "tight": True},
+                   {"compact": True, "ids": False, "tight": True, "short": True}):
             if len(out.encode("utf-8")) <= 5000:
                 break
             parts[i] = credits(row["id"], **kw)

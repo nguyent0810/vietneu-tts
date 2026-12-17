@@ -133,3 +133,13 @@ def test_ensure_gen_length_regenerates(tmp_path, monkeypatch):
     assert sf.info(str(V.LIB / name)).duration >= 70 and sf.info(str(od / name)).duration >= 70
     V.ensure_gen_length(name, od, 60)                      # đủ dài rồi thì không sinh lại
     assert sf.info(str(V.LIB / name)).duration == pytest.approx(120, abs=.1)
+
+
+def test_gen_track_reads_gen_seconds_at_call_time(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(gen, "engine_for", lambda engine="auto": "synth")
+    monkeypatch.setattr(V, "LIB", tmp_path / "music")
+    monkeypatch.setattr(V, "GEN_SECONDS", 7)
+    monkeypatch.setattr(V, "_gen_write", lambda dst, gm, seed, seconds, eng: seen.append(seconds))
+    V.gen_track("warm", "late-bind")
+    assert seen == [7]

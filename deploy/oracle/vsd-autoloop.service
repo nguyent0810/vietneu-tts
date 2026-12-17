@@ -1,0 +1,25 @@
+# MẪU unit HỆ THỐNG (chưa cài, chưa bật; Lead cài sau khi PO duyệt #858). Đặt tại /etc/systemd/system/vsd-autoloop.service.
+# Một bước vòng tự động VSD: tối đa một đề -> agy viết + soát -> ảnh -> spec -> check_layout -> pipelines/vsd/queue/ready.
+# Render + đăng vẫn do n8n (next-render / next-upload) như cũ. Bước tự khoá (flock): lượt chồng nhau thì lượt sau trả "busy".
+# EnvironmentFile chỉ chứa CẤU HÌNH (đường dẫn agy, ngưỡng...), không chứa khoá: khoá Cloudflare ở /home/ubuntu/.config/vsd/cf_ai.env
+# và token issue ở /home/ubuntu/.config/vsd/gh_issue.env do Python tự đọc (quyền 600), không bao giờ in ra log.
+[Unit]
+Description=VSD autoloop: một bước (file chủ đề -> hàng đợi render)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/vietneu-tts
+EnvironmentFile=/home/ubuntu/.config/vsd/autoloop.env
+# agy (Linux, không keyring) chỉ đọc token file khi thấy SSH_CONNECTION; thiếu biến này thì dưới systemd agy báo
+# "not signed in" dù trong SSH vẫn chạy (đo 16/12). Giá trị giả, chỉ cần có.
+Environment="SSH_CONNECTION=127.0.0.1 0 127.0.0.1 22"
+ExecStart=/home/ubuntu/vietneu-tts/.venv/bin/python -m pipelines.vsd autoloop-step
+# Trường hợp xấu nhất: 4 lượt lời (2 bản x viết+soát) + 6 lượt soát ảnh, mỗi lượt có thể thử 2 bên x 10 phút
+# (~200 phút) + 2 x check_layout 25 phút + tải ảnh. Bị giết vì quá giờ thì lượt sau tự phục hồi (không tính lần hoãn).
+TimeoutStartSec=6h
+Nice=10
+NoNewPrivileges=yes

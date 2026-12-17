@@ -314,7 +314,9 @@ def test_breakouts_and_health_sections(report):
     assert sources["yt_rss"]["status"] == "skipped" and sources["yt_rss"]["note"] == "tos_blocked"
     assert set(sources["yt_api"]) == {"source", "status", "note", "finished_at"}                # không có message/host
     quota_info = report["public"]["quota"]
-    assert quota_info["estimate_per_day"] <= quota_info["estimate_target"] == 4000 and 0 < quota_info["used_today_pt"] < 1000
+    # Lượt fixture đầu tiên gồm cả dò đối thủ (8 search) lẫn dò ngách tuần (#856, <= 12 search + videos/channels): < 2.500.
+    assert quota_info["estimate_per_day"] <= quota_info["estimate_target"] == 4000 and 0 < quota_info["used_today_pt"] < 2500
+    assert 0 < report["public"]["free_tier"]["search_calls"] <= 60
 
 
 def test_topic_signals_accumulate_across_days(tmp_path):

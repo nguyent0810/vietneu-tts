@@ -123,6 +123,45 @@ def test_template_parts_cut_at_second_turn():
     assert "{DU_KIEN}" in body and cont.startswith("Viết tiếp")
 
 
+def test_doc_truoc_inserted_after_vai_tro_both_lengths(tmp_path):
+    d = _topic(tmp_path)
+    for loai in ("dai", "vua"):
+        prompt, _, _ = V.build_prompt("BUD", "mim-test-a", loai, "NGHICH_LY", inputs=d, root=tmp_path / "data" / "long")
+        i_vai, i_doc, i_in = (prompt.index(k) for k in ("VAI TRÒ", "ĐỌC TRƯỚC KHI VIẾT", "THÔNG TIN ĐẦU VÀO"))
+        assert i_vai < i_doc < i_in, loai
+        assert prompt.count("ĐỌC TRƯỚC KHI VIẾT") == 1
+        assert "gói cảm hứng giọng kể Long" not in prompt     # phần đầu file (cho người đọc) không vào prompt
+
+
+def test_doc_truoc_missing_file_skips_quietly(tmp_path, monkeypatch):
+    assert V.doc_truoc(tmp_path) == ""
+    base = "VAI TRÒ\nx\n\nTHÔNG TIN ĐẦU VÀO\ny"
+    assert V.insert_doc_truoc(base, "") == base
+    monkeypatch.setattr(V, "doc_truoc", lambda templates=None: "")
+    d = _topic(tmp_path)
+    prompt, _, _ = V.build_prompt("MIM", "mim-test-a", "vua", "NGHICH_LY", inputs=d, root=tmp_path / "data" / "long")
+    assert "ĐỌC TRƯỚC KHI VIẾT" not in prompt and prompt.startswith("VAI TRÒ")
+
+
+def test_doc_truoc_braces_kept_verbatim(tmp_path, monkeypatch):
+    tpl = tmp_path / "tpl"
+    tpl.mkdir()
+    for f in V.TEMPLATES.glob("*.md"):
+        (tpl / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    (tpl / "doc_truoc_khi_viet.md").write_text(
+        "# đầu file\n\n---\n\nĐỌC TRƯỚC KHI VIẾT\nmẫu {KHONG_CO} và {CHU_DE} và {pd}\n", encoding="utf-8")
+    monkeypatch.setattr(V, "TEMPLATES", tpl)
+    d = _topic(tmp_path)
+    prompt, _, _ = V.build_prompt("MIM", "mim-test-a", "vua", "NGHICH_LY", inputs=d, root=tmp_path / "data" / "long")
+    for s in ("{KHONG_CO}", "{CHU_DE}", "{pd}"):
+        assert s in prompt, s
+    assert "đầu file" not in prompt
+
+
+def test_doc_truoc_block_without_anchor_goes_first():
+    assert V.insert_doc_truoc("abc", "KHỐI") == "KHỐI\n\nabc"
+
+
 def test_save_json_drops_root_backref(tmp_path):
     root = {"v2": {"x": 1}}
     st = {"chat": "", "parts": []}

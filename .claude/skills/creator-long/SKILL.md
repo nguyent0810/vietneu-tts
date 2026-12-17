@@ -7,6 +7,7 @@ description: "Làm Long cho CL / MIM / CK từ kịch bản đã duyệt đến 
 
 Đây là kiến thức tra cứu, không phải luật mới. Luật và cổng nằm ở `creator_v2/CLAUDE.md`; skill `long-video` lo BUD/FS.
 Lời Long (trước bước 1): `creator_v2/docs/pm/viet-loi-long.md`; mẫu brief dưới đây chỉ cho khâu cảnh, không phải brief người viết lời.
+Người viết lời (kinh nghiệm 15/12): agy Gemini trước. agy trả 429 "Individual quota reached" thì hạn mức tính cho cả tài khoản, đổi model Gemini không giúp. Phương án kế: Gemini web qua `scripts/gemini_chat.py`, hoặc GPT qua `codex exec --skip-git-repo-check -m gpt-6-luna -s read-only --output-last-message <file> -` với brief đưa qua stdin (prompt nhiều dòng truyền làm đối số sẽ tới nơi là rỗng; model mặc định gpt-6.1-terra bị tài khoản ChatGPT từ chối nên luôn ghi `-m`). Từ 16/12/2026 (chủ kênh duyệt) Claude Sonnet qua subagent là người viết dự phòng sau agy máy chính và agy máy thứ hai, trước GPT: dùng mẫu `docs/prompts/viet_loi/claude_viet_loi.md` (viết, trau chuốt, bổ sung), Opus chỉ điều phối và duyệt; thứ tự đầy đủ ở `viet-loi-long.md`. Hạn mức hồi lại, nên thử agy bằng một dòng trước khi giao việc cho người viết.
 Mọi lệnh chạy từ `creator_v2/`. `<t>` là tên topic (`data/long/<t>/`, `output/long/<t>/`).
 
 ## 1. Thứ tự lệnh
@@ -32,22 +33,56 @@ Cảnh và clip
 - Số trên màn hình viết `≈`, không dùng `~` (`check_scene_durations` báo lỗi).
 - Callout bằng chứng: phần tử thứ hai hiện trong vòng 1,0 s sau phần tử đầu.
 - Cảnh dài từ 2,5 s trở lên, tính 4,4 từ/giây. Một ảnh dùng quá 6 lần là lỗi.
+- Sau khi có thời gian TTS thật (`timing.json`), cảnh dưới 2,5 s làm `gen_scenes.py` báo lỗi: số từ/giây thật có thể khác 4,4, nên cảnh vừa đủ lúc viết có thể ngắn đi. Cách sửa là gộp hoặc dời các mốc `sp` trong `gen_scenes.py` cho hai cảnh sát nhau thành một, hoặc kéo mốc sang cảnh kế; đừng nới lỏng ngưỡng. Chạy lại `--audit` sau khi sửa.
 - Clip HDR (`arib-std-b67`, `bt2020`) làm `html` lỗi: đổi sang bt709 bằng ffmpeg `zscale` + `tonemap`, hoặc thêm vào `ban.txt`.
+- Clip gần đen: `clip_sheet.py` (và `html`) báo "clip gần đen", `final` sẽ bị `blackdetect` bắt. Hai cách: thay clip (id vào `ban.txt`, chạy lại cả chuỗi 1-4), hoặc nếu cảnh tối là chủ ý (đêm, hầm, lò) và đã xem tay thì ghi `"dark_ok": ["<id>"]` trong `data/long/<t>/spec.json`. Chỉ ghi `dark_ok` cho clip đã nhìn, không ghi cả lố cho qua.
 - CK: không logo, biển hiệu, linh vật, tên công ty trong clip và ảnh (áo in logo, quầy chuỗi cửa hàng, cốc có thương hiệu). Tiền nước ngoài không logo thì dùng được (chuyện quan trọng hơn đạo cụ đúng chữ).
 
 Nguồn ảnh
 - API Commons trả 429: thử lại có lùi dần. File SVG nhỏ cần ảnh thu nhỏ dạng raster (đã sửa ở bản dựng stier, PR #748).
 
+Trước khi dựng từ xa
+- `plan.md` của Long mới phải có đủ 5 dòng (`dạng`, `khuôn`, `cụm cầu`, `lăng kính`, `bằng chứng cầu`) trước khi `build_long.py <t> render`; cổng này chạy cả trên máy dựng từ xa (C, Mint), nên thiếu dòng thì cả lượt đồng bộ và xếp hàng uổng. Chạy `python motion/long/plan_fields.py <t>` ở máy chính trước khi đẩy topic sang máy khác (mã thoát 1 nếu thiếu), rồi mới `sync_topic_to_node.py`. Các dòng viết dạng `- **dạng:** ...` cũng được; dòng thêm khác (ví dụ `nhãn: S` hay `B`) cổng bỏ qua.
+
+Dựng nhiều chương
+- Dựng lại một chương có thể làm chương khác mất hiệu lực, vì nó đổi tài sản dùng chung mà khoá của chương kia băm vào. Trước `final`, kiểm mọi chương bằng `chapter_problems`, đừng chỉ chương vừa sửa.
+- Cổng đa dạng nhạc ở `final` báo lặp bản nhạc (thường do Long cùng kênh dựng song song): `final` tự bỏ các ô `bgm_picks.json` có bài bị nêu, chọn lại bằng `resolve_bgm`, chạy lại `html` chương đó để trộn tiếng (không render lại hình), audit lại, tối đa 3 lượt, và in `bài cũ -> bài mới`. Lặp `look` thì vẫn dừng: sửa tay như trước (xoá khoá bị nêu hoặc chọn bài khác trong `bgm_picks.json`, chạy lại `final`). Cạn bài hợp lệ trong thư viện thì `resolve_bgm`/`repick_bgm` tự soạn nhạc bằng `bgm/gen.py` (pick `gen:<mood>:<chủ đề>:<ô>`, seed tất định nên chạy lại giữ nguyên, video khác ra bài khác; in một dòng `soạn nhạc mới`); chạy được cả trên máy không có `output/music`. Thư viện còn bài hợp lệ thì vẫn ưu tiên thư viện. Không dùng `--allow-repeat` để qua cổng.
+
 Đăng
 - `motion/long/publish_long.py` từ chối khi `output/ops/predictions.jsonl` chưa có dòng dự đoán của topic (mẫu: một dòng hiện có; khoá `topic`, `channel`, `made`, `check`, `pred.views_7d`). Upload xong thêm `video_id` vào dòng đó.
 - A/B Studio (`python -m webauto studio abtest ...`) lỗi ngay sau upload vì nút bị ẩn khi video còn xử lý: chạy lại sau 30-60 phút.
 - Bước `jobs.py` có tiêu đề trong ngoặc kép: chạy từ bash, không từ Windows PowerShell 5.1 (ngoặc kép bị tách).
+- Cảnh điểm nhấn #258 (`woodcut`, `film16`, `blueprint`, `pencil`, `oneline`, `papercut`): chỉ khi spec ghi tên. Gợi ý (không phải luật, `html` chỉ cảnh báo): khoảng 3 mỗi Long, không liền nhau. Theo kênh: CL `woodcut`/`film16`, MIM `blueprint`/`pencil`, CK `oneline`; mẫu tĩnh `motion/long/style_demo.py`.
 
 Short
 - Spec CK cần `sources`; gói từ chối dòng "Nguồn:" rỗng.
 - Sửa spec xong thì `touch` `final.mp4` (luật mtime).
 - Short công khai hơn 24 h mà gần 0 view là chưa được phân phối: đừng lặp cùng đề tài trên một kênh trong vòng một tuần.
 - Bảng phong cách `data/style_sheets/` (tạo bằng `scripts/style_sheet.py`) cấp biến cho Shorts lab: `shorts_lab.py add --style-sheet`.
+
+## 2b. Hình và âm thanh của Long: ghi chú từ đợt nghiên cứu v5 (12/2026)
+
+Là điều để cân nhắc khi viết `director.md` và cảnh, không phải luật hay cổng; nguồn: `docs/research/viral-2026-12/dot2/de-xuat-v5.md`, và sổ tay `docs/pm/dao-dien-hinh-anh.md` (2.6, 7, 9.6). Đạo diễn quyết theo từng nội dung, không theo tỉ lệ.
+- Hỏi ở lượt đạo diễn: cảnh này là **vật làm việc** (cơ chế, bằng chứng, con số đang hiện ra) hay **không khí cộng chữ**? Với MIM/CK, một biểu đồ một ý, vẽ dần theo lời, giữ đủ lâu để đọc. Cảnh nào vẽ dần được: skill `motion-library`, mục "Vẽ cơ chế".
+- Cold open dựng từ **bằng chứng chính của đề** khi có (tài liệu gốc, bản đồ, biểu đồ đầu tiên), từ nguồn rõ bản quyền: Commons, OSM, PD, kho đã có; không CCTV, hãng thông tấn, ảnh vệ tinh có bản quyền, mặt tiền thương hiệu.
+- Một dòng **grade chung** của video ở đầu `director.md` (màu, hạt, tương phản) khi nguồn hình lệch nhau.
+- Nhãn nguồn nhỏ dưới biểu đồ và ảnh tư liệu: dùng `srcnote` / `credit`; ta có nguồn thật.
+- **Callback cảnh mở (CL, thử ở khoảng 50%):** dùng lại đúng ảnh hoặc clip của cold open (cùng khoá, không cần nguồn mới), lần này có một chi tiết mới người xem chưa thấy hoặc chưa hiểu; ghi ở ô Motif của chương giữa bài. Không có chi tiết mới thì đừng quay lại. Lời kể của đoạn ấy do người viết lời quyết (`viet-loi-long.md`); hình chỉ đi theo.
+- Âm thanh giữ như hiện nay (-14 LUFS, nhạc thấp hơn giọng khoảng 16 dB). Muốn so với video ngoài thì đo tay 150 giây đầu bằng `ffmpeg` (`ebur128`, `silencedetect`); đó là đồng hồ tham chiếu, không có ngưỡng đạt.
+- Ghi chú kiểm (chưa làm): trong kho, bản đồ, cột, đồng hồ đếm, sổ, trục thời gian, lưới ô và chấm người đã vẽ dần theo mốc `at`; mấy cảnh nến, thác tiền, lưới nhiệt chỉ bật khi theme `chart`. Chưa có dự án nào bật chúng trên MIM/CK; nếu cần, đó là việc `motion-scene-dev`.
+- Cảnh "vật thể chuyển động" (tờ giấy/cửa sổ trong không gian nhẹ, chữ nhấn đúng chữ nói) cho MIM, CL: hướng thử, chưa làm; thử trên một chương bằng `desk`/`zoom`/`escape` trước.
+
+### Showreel casewide và danh mục biến thể (#876)
+
+Trước khi viết `director.md` và `gen_scenes`, mở showreel: `python tools/casewide_showreel.py` (từ `creator_v2/`) sinh `output/showreel/showreel.jpg` + `showreel.md` (type x biến thể, tham số chính, dùng khi); `--only <type,...>`, `--look <tên>`, `--list` (danh mục). `python tools/casewide_showreel.py --recent <CL|MIM|CK>` in type và biến thể kênh chưa dùng trong ~10 Long gần nhất (chỉ in, không chặn). Biến thể: timeline rail/circle/wave/vertical/film/zoom/calendar; myth strike/split/stamp/tear/shatter; ledger book/receipt/register/notebook; bars columns/race/pictograph/versus; counter classic/flap/gauge/receipt; date reel/tearcal/postmark/typed; question plain/search/dossier/ghost; slam punch/ink/news/banner; source card/scan/circle/redact. Ép: `variant` trong cảnh, hoặc `spec.<type>_variant` cả video (ghi tay thắng tự xoay; kiểu đầu là kiểu cũ của Long legacy). Thêm biến thể mới: thêm vào `SCENE_VARIANTS` rồi một dòng mô tả vào `WHEN` của tool.
+
+### Cảnh `timeline`: biến thể `variant`
+
+Cùng dữ liệu `items:[{year,text,at,color?}]`, `title?`; chỉ đổi cách vẽ. `variant`: `rail` (trục ngang, kiểu cũ), `circle` (mặt đồng hồ, kim + cung chạy tới từng mốc), `wave` (đường sóng, mốc ở đỉnh/đáy), `vertical` (trục dọc, máy trượt xuống), `film` (dải phim, mỗi mốc một khung), `calendar` (tờ lịch bóc từng tờ), `zoom` (năm cỡ lớn đổi số giữa các mốc). Cảnh ghi tay `variant` thắng; `spec.timeline_variant` áp cho cả video; không ghi thì Long cũ (`_legacy_topics.json`) giữ `rail`, Long mới chọn theo băm topic và xoay vòng giữa các cảnh timeline trong video (`build_long.apply_timeline_variants`). Với `circle` nên ≤ 8 mốc, `wave` ≤ 7.
+
+### Cảnh `ledger` và `bars`: biến thể `variant` (#876)
+
+Cùng dữ liệu, chỉ đổi cách vẽ; màu theo biến look (`--paper --red --gold --ink`). `ledger` (`rows:[{k,v,at}]`, `total`, `title`): `book` (sổ cũ), `receipt` (hoá đơn cuộn, dòng tổng đóng dấu viền), `register` (băng in + màn hình máy tính tiền cộng dồn, số tổng nhảy; nếu các dòng cộng không ra tổng thì màn hình chỉ hiện từng giá trị nhập), `notebook` (sổ tay kẻ dòng, dòng viết từ trái sang, tổng khoanh tròn bằng nét tay). `bars` (`items:[{k,v,lbl?,at,acc?}]`, `max`, `unit`): `columns` (cột dọc cũ), `race` (thanh ngang chạy đua, số ở mũi thanh), `pictograph` (cột đồng xu xếp chồng, `icon:"block"` cho khối; mỗi ô là một bước tròn, nhãn vẫn ghi số thật), `versus` (đúng 2 mục: hai cột to + vạch đứt + "gấp N lần"; không đủ 2 mục thì giữ cột cũ). Ghi tay `variant` thắng; `spec.ledger_variant` / `spec.bars_variant` áp cả video; Long cũ giữ `book`/`columns`, Long mới chọn theo băm topic và xoay vòng (`build_long.SCENE_VARIANTS`).
 
 ## 3. Mẫu brief cho agent "chuẩn bị Long đến hết cảnh"
 
@@ -71,6 +106,8 @@ Ghi tiếng Việt bằng Python utf-8, kiểm lại diff sau khi ghi.
 3. Chủ kênh đồng ý: ghi `"approved": "<ngày> - <lời duyệt>"` vào spec.
 4. `python motion/long/publish_long.py <t> <KÊNH> <publishAt ISO UTC> [--wait] [--playlist ...]`: private + `publishAt`, bước đã xong được bỏ qua khi chạy lại. Chọn giờ theo lịch kênh; xem `schedule_audit.py` và tiêu đề đã lên kênh trước khi dựng.
 5. Thêm `video_id` vào dòng dự đoán; đặt A/B (mục 2) sau khi video xử lý xong.
+   A/B/C thử cả tiêu đề lẫn thumbnail (chủ kênh 17/12/2026): mỗi video 3 cặp tiêu đề + thumbnail, mỗi cặp là một kiểu đã học (số, câu hỏi, trước/sau, nghịch lý...), cặp 1 = `titles[0]` + t1 (bản đang chạy). Đóng gói thì viết `titles[1..2]` cùng kiểu với t2/t3.
+   `python -m webauto studio abtest studio_<kênh> <id> t2.jpg t3.jpg --title2 "<titles[1]>" --title3 "<titles[2]>" --go` (chế độ "Tiêu đề và hình thu nhỏ"), rồi `ab_log.py add ... --mode both`. Kết quả gom vào `docs/pm/title-patterns-<kênh>.md` để lần sau chọn kiểu thắng.
 6. Sau khi kiểm upload thật: dọn file nặng vào Thùng rác (theo quy ước dọn hiện hành).
 
 ## 5. Nhiều máy
@@ -78,6 +115,25 @@ Ghi tiếng Việt bằng Python utf-8, kiểm lại diff sau khi ghi.
 Chi tiết và lệnh đồng bộ: `docs/ops/render-node.md` (cũng có `docs/ops/mac-helper.md`).
 - Máy chính (Windows): viết cảnh, TTS, xem tờ soát, QA bằng mắt, upload. Chỉ máy này có credentials.
 - Máy C (Windows, máy dựng thứ hai): nhận một Long dựng trọn; mỗi lúc một việc nặng.
-- Mint (Linux): dựng trọn Long CK qua `tools/ops/sync_topic_to_node.py <t>` rồi `html` / `render` / `final`, rồi `--pull`. Không có credentials. Cũng chạy ảnh/clip đêm.
+- Mint (Linux): dựng trọn Long CK qua `tools/ops/sync_topic_to_node.py <t>` rồi `html` / `render` / `final`, rồi `--pull` (kéo cả `captions.vi.srt` do `final` sinh; máy chính không cần dựng lại phụ đề). Chạy python trên Mint bằng `.venv/bin/python`: python3 hệ thống thiếu numpy. Không có credentials. Cũng chạy ảnh/clip đêm.
 - Mac: lưu trữ và QA kỹ thuật (`qa_on_mac.py`), không dựng, không credentials.
 - Sau mỗi lần merge, cập nhật checkout trên mọi máy trước khi chạy lại (cổng nhánh đòi HEAD chứa `origin/main`).
+
+## 6. Shorts cắt từ Long
+
+Ghi chú ngắn, vì Short cắt từ Long đi qua spec Short trong khi Long đi qua skill này. Skill `shorts-studio` là nơi nói về cách dựng Short; ở đây chỉ nhắc hai điều hay sót khi viết spec:
+- `description` và `sources` của spec Short là chữ công khai: không để đường dẫn repo (`data/long/...`, `output/...`) và không chữ `factcheck` (tên file nội bộ). `enqueue` chép `sources` nguyên văn nên một dòng nội bộ sẽ lên kênh. Quét tay trước khi xếp hàng, giống bước quét mô tả Long ở mục 4.
+- Mô tả Short CK phải có dòng "Nội dung giáo dục, không phải tư vấn đầu tư." (nhãn miễn trừ của kênh; `motion/stier/enqueue_ck.py` có hằng `DISCLAIMER`). Thiếu thì thêm vào `description` của spec trước khi `enqueue`.
+
+### Viết cảnh bằng `scene_kit` thay vì chép khung gen_scenes (#876)
+
+`motion/long/scene_kit.py` gom các hàm dựng cảnh mà mọi `gen_scenes.py` từng chép (photo, broll, kinetic, ledger, counter, date, myth, timeline, quote, source, chapter...) và thêm hàm cho loại cảnh casewide mà khung chép chưa có: pano, escape, glass, zoom, calendar, candles/race/waterfall (theme chart), 6 style #258 (`woodcut`, `papercut`, `oneline`, `film16`, `blueprint`, `pencil`), `transition_in`, và 4 cảnh chuyển từ BUD/FS: `compare`, `doc`, `stat`, `list_`. Mỗi hàm trả một dict cảnh đúng khoá engine, mốc `at` do người viết truyền vào; gen_scenes cũ giữ nguyên.
+
+```python
+import sys; sys.path.insert(0, "motion/long")
+from scene_kit import photo, broll, ledger, glass, compare, stat, check
+scenes = [photo("File:A.jpg", cam="push_in"), compare({"title": "Gửi"}, {"title": "Mua"}, title="HAI CÁCH"), stat(72, "NGƯỜI BỊ LỪA", suffix="%", ring=0.72)]
+assert not check(scenes)   # soát khoá bằng scene_params, không cần render
+```
+
+Xem hình từng loại: `python motion/long/scene_kit_demo.py <thư mục ra>` (lưới `all.jpg`, ảnh tổng hợp, không đụng data/output). Đây là danh mục để chọn khi hợp nội dung, không phải luật.

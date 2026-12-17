@@ -31,7 +31,6 @@ Video mẫu làm tay: `motion/hf/compositions/monalisa.html` (vụ trộm Mona L
 | `motion/stier/research.py` | Lấy bài Wikipedia EN + ảnh Commons **chỉ giữ Public domain/CC0**. Kèm bảng ảnh đánh số để chọn bằng mắt. |
 | `motion/stier/find.py`, `grab.py`, `peek.py` | Tìm ảnh PD, trích đoạn quanh từ khoá để đối chiếu dữ kiện. |
 | `motion/stier/w.py`, `count.py` | Ghi spec và đếm số từ (mục tiêu ≤ 130 âm tiết ≈ 35 giây). |
-| `motion/stier/queue2.sh` | Hàng đợi dựng nền. Chạy nhiều luồng song song, mỗi spec khoá bằng `mkdir`. |
 | `data/stier/specs/*.json` | Spec từng vụ (nội dung đã viết). |
 
 ## Spec
@@ -132,6 +131,17 @@ Trong `evidence`, chữ chú thích dùng `tag` hoặc `callouts`: engine bỏ q
 
 **Cảnh có footage (lỗi 04/11/2026):** không có loại cảnh `clip`. Dùng `{"type": "kinetic", "clip": "pexels:<id>", "win": "top", ...}` (hoặc ô `win-band`/`full`). `build.py` chỉ gắn video khi cảnh có trường `clip` dạng `pexels:<id>`; loại cảnh lạ làm `casefile.js` ném lỗi, render vẫn thoát mã 0 và video đứng ở khung mở. Sau mỗi render phải xem tờ khung và xác nhận hình đổi.
 
+## Biến thể hiển thị cảnh Short (#885 đợt 1)
+
+Cùng dữ liệu, thêm cách vẽ: `counter` (`stack` chữ số rơi xếp chồng, `ring` vòng tiến trình, `odometer` đồng hồ cây số lăn), `date` (`tearcal` xé lịch, `postmark` dấu bưu điện, `typed` gõ máy chữ), `slam` (`glitch`/`slice`/`zoom`/`outline` = các `fx` có sẵn, thêm `ink` con dấu và `banner` băng rôn chéo), `kinetic` (`wordstack` chữ xếp dần nửa dưới, `ticker` thanh chữ trượt, `karaoke` một khối chữ tô màu theo lời). Kiểu cũ (`classic`/`reel`/`punch`) là mặc định, không bao giờ được ghi vào cảnh.
+
+- Chọn: `variant` ghi tay trong cảnh > khoá spec ép cả video (`counter_variant`, `date_variant`, `slam_variant`, `kinetic_variant`; ghi `classic`/`reel`/`punch` để ép kiểu cũ) > Short cũ giữ kiểu cũ > Short mới: băm slug chọn điểm xuất phát, các cảnh cùng loại xoay vòng (`motion/stier/variants.py`, `build.plan()` gọi trước mix_lint, chạy cả CL, không cần `mix`).
+- "Short cũ" = slug nằm trong `data/stier/_legacy_shorts.json` (mọi spec có trước 17/12/2026) hoặc không có file này: render lại không đổi byte. Spec mới ngoài danh sách là Short mới.
+- Đợt 2: `photo` (`polaroid` thẻ ảnh in, `halfsplit` ảnh nửa trên + chữ nửa dưới, `stampcrop` cắt vào chi tiết + vòng khoanh), `chart` (`race` thanh ngang xếp hạng, `lollipop` que + chấm cho `bars`; `area` đường có tô vùng cho `kind: line`), `ledger` (`receipt` hoá đơn in nhiệt), `cards3d` (`versus` hai thẻ + VS, chỉ khi đúng 2 thẻ), `timeline` (`zigzag` trục giữa, `bigyear` năm cực lớn). Khoá ép: `photo_variant`, `chart_variant`, `ledger_variant`, `cards3d_variant`, `timeline_variant`. Chọn trong các biến thể HỢP cảnh (`variants._fits`), không hợp cái nào thì giữ kiểu cũ: photo có `circles`/`focus`, chart có `ref`/`badge`/`ghost`/giá trị âm hoặc ngoài 2-7 cột, timeline quá 5-6 mốc hoặc mốc dài >64 ký tự, ledger quá 8 dòng.
+- Giữ kiểu cũ ở: cảnh mở (khung 0 là thumbnail), `counter` có `img`, `kinetic` có `win`/`hypo`/dòng `fx: "type"`, `slam` có `fx` ghi tay khác `punch`.
+- JS: bảng `SV` trong `casefile.js`; mỗi `B.<type>` có một dòng điều phối đầu hàm. Khung dọc, nội dung trong y 200..1440 (phụ đề từ y 1478), màu theo `--red/--paper`.
+- Xem thử: `python motion/stier/variant_preview.py <thư mục> [--theme mim]` chụp khung cuối từng biến thể + lưới `all.jpg`.
+
 ## Theme `gridcard` và style sheet (11/12/2026, #727)
 
 - `"theme": "gridcard"`: diện mạo Short MIM "thẻ giao diện nổi trên sàn lưới" (giọng, nhạc, mood như `mim`; phụ đề từng từ trong ô trắng, từ khoá ô vàng). Chọn tay cho đề hợp (mẹo từng bước, bảng tra); theme `mim` vẫn là mặc định của kênh. `enqueue_mim.py` nhận cả hai theme.
@@ -157,7 +167,6 @@ Trong `evidence`, chữ chú thích dùng `tag` hoặc `callouts`: engine bỏ q
 ```bash
 python motion/stier/research.py <slug>          # tư liệu + bảng ảnh
 python motion/stier/build.py <slug> --draft     # bản nháp
-sh motion/stier/queue2.sh A &                   # dựng nền mọi spec chưa có final.mp4 (chạy thêm B, C… để song song)
 ```
 
 **Yêu cầu:**

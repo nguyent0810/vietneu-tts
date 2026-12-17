@@ -1,0 +1,68 @@
+# Từ kích thích cảm xúc trong tiêu đề (so khớp không phân biệt hoa thường, theo ranh giới chữ).
+# Một dòng một cụm. Sửa danh sách qua PR; nhóm theo cảm xúc chỉ để người đọc dễ soát.
+# -- tò mò / bí mật
+bí mật
+sự thật
+không ngờ
+ai ngờ
+hóa ra
+hoá ra
+tiết lộ
+chưa ai biết
+ít ai biết
+không ai biết
+lý do
+vì sao
+tại sao
+điều gì
+# -- sợ / cảnh báo
+cảnh báo
+nguy hiểm
+đại kỵ
+kiêng
+tránh
+đừng
+cấm
+sai lầm
+hậu quả
+xui
+vận hạn
+tai họa
+tai hoạ
+mất
+# -- tham / lợi
+giàu
+phát tài
+đại lộc
+tài lộc
+may mắn
+đổi đời
+sung túc
+tiền
+lộc
+thịnh vượng
+# -- gấp / thời điểm
+ngay
+lập tức
+gấp
+hôm nay
+ngày mai
+năm 2027
+cuối năm
+# -- cực đoan / mạnh
+nhất
+duy nhất
+tuyệt đối
+chấn động
+sốc
+kinh hoàng
+rùng mình
+khủng khiếp
+đáng sợ
+thật sự
+# -- cảm động
+rơi nước mắt
+xúc động
+cảm động
+nhân quả
+báo ứng

@@ -317,3 +317,53 @@ def test_cua_so_7_va_28_ngay_khong_lay_du_mot_ngay(tmp_path):
     w = S.channel_report(tmp_path, "fs", DAY)["weekly"]
     assert {r["id"]: (r["age"], r["m"]["period"]) for r in w["rows"]} == {"A6": (6, "7d"), "A7": (7, "28d"), "A27": (27, "28d")}
     assert sum(w["counts"][7]["long"].values()) == 1 and sum(w["counts"][28]["long"].values()) == 3
+
+
+def _short_ledger(root, ch, plans, ledger):
+    d = root / "output" / "cl_staging" / ch
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "plan_x.json").write_text(json.dumps(plans, ensure_ascii=False), encoding="utf-8")
+    (d / "uploaded.json").write_text(json.dumps(ledger), encoding="utf-8")
+
+
+def test_short_theo_lo_nhan_trung_vi_ty_le_va_chua_du_mau(tmp_path):
+    plans = ([{"id": f"t{i}", "lane": "tuoi"} for i in range(5)]
+             + [{"id": f"c{i}", "lane": "tuoi", "test_cell": "F1"} for i in range(2)] + [{"id": "z"}])
+    ledger = {**{f"t{i}": f"VT{i}" for i in range(5)}, "c0": "VC0", "c1": "VC1", "z": "VZ", "gone": "VG"}
+    _short_ledger(tmp_path, "fs", plans, ledger)
+    export(tmp_path, "fs", "2026-12-06", baseline_videos())
+    hf = {"VT0": {"views": 200}, "VT1": {"views": 1500}, "VT2": {"views": 900}, "VT3": {"views": 3000},
+          "VT4": {"views": 1000}, "VC0": {"views": 50}, "VG": {"views": 10}}          # VC1, VZ chưa đóng cửa sổ
+    (tmp_path / "chunks_cache" / "brief").mkdir(parents=True)
+    (tmp_path / "chunks_cache" / "brief" / "metrics_fs.json").write_text(json.dumps(hf))
+    r = S.channel_report(tmp_path, "fs", DAY)
+    lots = {g["label"]: g for g in r["lots"]["lots"]}
+    assert r["lots"]["metric"].startswith("view 7 ngày") and r["lots"]["shorts"] == 9
+    t = lots["làn tuoi"]
+    assert (t["n"], t["median"], t["hit_share"], t["best"], t["worst"], t["enough"]) == (5, 1000, 0.6, (3000, "t3"), (200, "t0"), True)
+    assert (lots["ô thử F1"]["n"], lots["ô thử F1"]["missing"], lots["ô thử F1"]["enough"]) == (1, 1, False)
+    assert lots["UNKNOWN (plan thiếu nhãn)"]["median"] is None and lots["không còn plan cục bộ"]["n"] == 1
+    text = S.render([r], None, DAY)
+    assert "### Short theo lô" in text
+    assert "| làn tuoi | 5 | 0 | 1,000 | 60% | t3 (3,000) | t0 (200) | đủ mẫu |" in text
+    assert "| ô thử F1 | 1 | 1 | 50 | 0% | c0 (50) | c0 (50) | chưa đủ mẫu (cần ≥5) |" in text
+    assert "views_24h: UNKNOWN" in text
+
+
+def test_short_theo_lo_khong_in_dat_thua_tung_short(tmp_path):
+    export(tmp_path, "bud", "2026-12-06", baseline_videos() + [video("A", "short", "2026-11-25", **{"28d_views": 100})])
+    _short_ledger(tmp_path, "bud", [{"id": "a", "lane": "doi"}], {"a": "A"})
+    r = S.channel_report(tmp_path, "bud", DAY)
+    assert r["weekly"]["rows"][0]["stage"] == "chưa được phát"      # vẫn đếm trong bảng giai đoạn
+    text = S.render([r], None, DAY)
+    assert "Short có giai đoạn thua" not in text and "| 2026-11-25 |" not in text
+    assert "view trọn đời tới ngày bản xuất" in text and "| làn doi | 0 | 1 | UNKNOWN |" in text   # bản xuất thiếu lifetime_views
+
+
+def test_short_theo_lo_khong_co_so_xem(tmp_path):
+    _short_ledger(tmp_path, "vsd", [], [])
+    (tmp_path / "pipelines" / "vsd").mkdir(parents=True)
+    (tmp_path / "pipelines" / "vsd" / "uploaded.json").write_text(json.dumps([{"id": "gt_a", "video_id": "V1"}]))
+    r = S.channel_report(tmp_path, "vsd", DAY)
+    assert r["lots"]["metric"] is None and r["lots"]["lots"][0]["label"] == "không còn plan cục bộ"
+    assert "_Không có số xem" in S.render([r], None, DAY)

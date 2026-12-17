@@ -77,7 +77,7 @@ def ffprobe_for(ffmpeg: str) -> str:
 
 
 # HDR (Pexels 10-bit HEVC / HLG / PQ / BT.2020): Chrome trong HyperFrames ve clip HDR thi lop chu/overlay bi mat.
-# -> moi clip HDR duoc tonemap ve SDR 8-bit H.264 yuv420p BT.709 (Grok Bot, 09/10/2026; ban goc: clips.py.bak-20261009).
+# -> moi clip HDR duoc tonemap ve SDR 8-bit H.264 yuv420p BT.709 (Grok Bot, 09/10/2026).
 _HDR_TRC = ("smpte2084", "arib-std-b67")
 _SDR_VF = ("zscale=tin={tin}:min=bt2020nc:pin=bt2020:t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,"
            "tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p")

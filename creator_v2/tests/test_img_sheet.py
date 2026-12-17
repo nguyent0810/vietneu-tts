@@ -26,3 +26,20 @@ def test_crop_box_matches_cover_focus_math():
     assert (left, right) == (0, 1000)
     assert round(top, 2) == 118.75
     assert round(bottom - top, 2) == 562.5
+
+
+def test_font_picks_first_existing_candidate(monkeypatch):
+    real = next((p for p in IS.FONT_CANDIDATES if p.exists()), None)
+    if real is None:
+        import pytest
+        pytest.skip("không có font ứng viên nào trên máy này")
+    picked = []
+    monkeypatch.setattr(IS.ImageFont, "truetype", lambda path, size: picked.append(path) or "F")
+    monkeypatch.setattr(IS, "FONT_CANDIDATES", [Path("/no/such/a.ttf"), Path("/no/such/b.ttf"), real])
+    assert IS._font(20) == "F" and picked == [str(real)]
+
+
+def test_font_falls_back_to_default_when_none_exist(monkeypatch):
+    monkeypatch.setattr(IS, "FONT_BOLD_CANDIDATES", [Path("/no/such/a.ttf")])
+    monkeypatch.setattr(IS.ImageFont, "load_default", lambda: "DEFAULT")
+    assert IS._font(20, True) == "DEFAULT"

@@ -1,15 +1,14 @@
-# Gói agent BUD · 2026-12-10 (28 ngày)
-Đối thủ active: 209 video có r_proxy, 42 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
-Lưu ý — chỉ số tạm: view/ngày so trung vị kênh (chưa đủ 30 video có r; r ở dưới là r_proxy).
+# Gói agent BUD · 2026-12-16 (28 ngày)
+Đối thủ active: 230 video có r, 46 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
 
 ## Việc nên làm
-- chưa có gì đủ ý nghĩa
+- Gắn tên riêng (người, nơi, nhân vật) làm mỏ neo trong tiêu đề: lift 2.3 (CI 1.42–3.14, n=20). [title_patterns[0]]
 
 ## Cụm đề (Fisher một phía, BH q < 0,1, n ≥ 8)
 - không có
 
 ## Mẫu tiêu đề
-- không có
+- có tên riêng/mỏ neo: lift 2.3 [1.42–3.14] q=0.092 n=20 (9 thắng) · ví dụ youtu.be/JUuVSZFFa-k
 
 ## Định dạng / giờ đăng (Mann–Whitney, BH q < 0,05, mỗi nhóm ≥ 10)
 - không có
@@ -18,5 +17,4 @@ Lưu ý — chỉ số tạm: view/ngày so trung vị kênh (chưa đủ 30 vid
 - chờ T3 analytics
 
 ## Thiếu dữ liệu
-- corpus: kênh mình chưa có tiêu đề (corpus-import), chưa loại đề trùng
 - own: chờ T3 analytics

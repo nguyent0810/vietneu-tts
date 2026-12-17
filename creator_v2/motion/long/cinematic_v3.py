@@ -1,4 +1,5 @@
-"""Nghệ thuật hoá Long v3 (#674 P1/P2/P3/P8): chọn cảnh 2.5D, tách chủ thể có cache, letterbox cho cảnh phỏng dựng.
+"""Nghệ thuật hoá Long v3 (#674 P1/P2/P3/P8 + P5/P6/P7/P9): chọn cảnh 2.5D, tách chủ thể có cache, letterbox cho cảnh phỏng dựng,
+chartcam (máy bám đầu vẽ biểu đồ CK/MIM), thẻ ledger/source phóng to trên nền mờ/mặt bàn, bàn hiện vật `desk`, soát ảnh nguồn >= 2560 px.
 
 Chỉ chạy khi `build_long.cinematic_mode` trả "v3" (Long mới); Long cũ không gọi gì ở đây nên HTML/data.js không đổi byte.
 Phần động (parallax, rack focus, ẩn HUD, thanh đen) nằm ở assets/engine/cine_v3.js, đọc `CASE.cv3` và các khoá `lb` / `depth`
@@ -19,6 +20,22 @@ MASK_MIN, MASK_MAX = 0.05, 0.60   # tỉ lệ diện tích chủ thể (alpha > 
 HUD_HOLD = 4.5
 LETTERBOX_BAR = round((1080 - 1920 / 2.39) / 2)   # 138 px mỗi thanh = khung 2.39:1 trên 1920x1080
 LETTERBOX_LABELS = ("PHỎNG DỰNG",)
+
+# ---- P5 chartcam: biểu đồ có "đầu vẽ" chạy ngang; máy phóng vào đầu vẽ, bám theo rồi lùi ra. Kênh CK/MIM (spec chartcam:true ép bật ở kênh khác).
+CHARTCAM_TYPES = ("candles", "race")
+CHARTCAM_CHANNELS = ("CK", "MIM")
+CHARTCAM_ZOOM = 1.45
+CHARTCAM_MIN_DRAW = 1.5       # giây đầu vẽ chạy tối thiểu, ngắn hơn thì máy không kịp bám
+CHARTCAM_MIN_TAIL = 0.6       # giây còn lại sau khi vẽ xong để máy lùi ra
+# ---- P6 thẻ ledger/source choán 55-65% khung trên nền ảnh mờ hoặc mặt bàn
+CARD_TYPES = ("ledger", "source")
+CARD_TARGET = 0.60
+CARD_LOOKBACK = 4             # tìm ảnh nền từ tối đa ngần này cảnh liền trước
+# ---- P9 ảnh nguồn cho cảnh có máy quay
+HIRES_W = 2560
+LOWRES_ZMAX = 0.08            # ảnh dưới HIRES_W: zoom mặc định của photo tối đa 1,08 (zmax của #532)
+CAMERA_PRESETS = ("push_in", "pull_out", "dolly", "pan", "tilt_up")
+FEATURES = ("chartcam", "cardfill", "hires")
 
 
 def _score(*parts) -> int:
@@ -190,14 +207,107 @@ def plan_chapter_card(topic: str, scenes: list, imgs: dict, local_path, cutter) 
     return n
 
 
-def apply(topic: str, chapter: str, scenes: list, imgs: dict, local_path, cutter, ratio: float = DEFAULT_RATIO) -> dict:
-    """Điểm vào cho build_long: gắn `lb` + `depth`, trả `cv3` cho CASE và thống kê."""
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def chart_draw_window(s: dict) -> tuple[float, float] | None:
+    """(bắt đầu vẽ, vẽ xong) của candles/race, cùng mặc định với chart.js. None khi mốc chưa là số giây."""
+    t0, t1 = s.get("t0"), s.get("t1")
+    if not (_num(t0) and _num(t1)):
+        return None
+    if s.get("type") == "candles":
+        a0 = s.get("drawAt", t0 + 0.3)
+        a1 = s.get("until", min(t1 - 0.6, a0 + max(1.2, len(s.get("bars") or []) * 0.035))) if _num(a0) else None
+    else:
+        a0 = s.get("drawAt", t0 + 0.5)
+        a1 = s.get("until", min(t1 - 1, a0 + 4)) if _num(a0) else None
+    return (float(a0), float(a1)) if _num(a0) and _num(a1) else None
+
+
+def plan_chartcam(scenes: list, channel: str | None) -> int:
+    """P5: gắn `chartcam` {a0, a1, zoom} cho candles/race đủ dài. Scene `chartcam: false` tắt; `true` ép bật ở kênh khác."""
+    n = 0
+    for s in scenes:
+        if s.get("type") not in CHARTCAM_TYPES or s.get("chartcam") is False:
+            continue
+        if channel not in CHARTCAM_CHANNELS and s.get("chartcam") is not True:
+            continue
+        win = chart_draw_window(s)
+        if not win or win[1] - win[0] < CHARTCAM_MIN_DRAW or s["t1"] - win[1] < CHARTCAM_MIN_TAIL:
+            s.pop("chartcam", None)
+            continue
+        cfg = s["chartcam"] if isinstance(s.get("chartcam"), dict) else {}
+        s["chartcam"] = {"a0": round(win[0], 3), "a1": round(win[1], 3), "zoom": float(cfg.get("zoom", CHARTCAM_ZOOM))}
+        n += 1
+    return n
+
+
+def plan_cardfill(scenes: list, imgs: dict) -> dict:
+    """P6: ledger/source phóng 55-65% khung. Cảnh chưa có nền thì lấp nền ảnh mờ (ảnh gần nhất trước đó trong chương) hoặc mặt bàn."""
+    photo = mesa = keep = 0
+    for i, s in enumerate(scenes):
+        if s.get("type") not in CARD_TYPES or s.get("cardfill") is False:
+            continue
+        cfg = {"target": CARD_TARGET}
+        if s.get("bg") or s.get("vid"):
+            keep += 1                      # đã có nền: chỉ phóng thẻ
+        else:
+            key = next((q["img"] for q in reversed(scenes[max(0, i - CARD_LOOKBACK):i])
+                        if q.get("img") in imgs and q.get("type") in ("photo", "pano", "print", "split", "file")), None)
+            if key:
+                cfg["img"] = key
+                photo += 1
+            else:
+                mesa += 1
+        s["cardfill"] = cfg
+    return {"photo": photo, "desk": mesa, "keep": keep}
+
+
+def lowres_camera(scenes: list, imgs: dict) -> list[tuple[str, int]]:
+    """P9: (khoá ảnh, bề rộng) của cảnh photo có máy quay/zoom/2.5D mà ảnh nguồn rộng < 2560 px."""
+    out = []
+    for s in scenes:
+        if s.get("type") != "photo" or not s.get("img") or s.get("vid"):
+            continue
+        moving = s.get("cam") in CAMERA_PRESETS or s.get("zoom") or s.get("depth")
+        w = (imgs.get(s["img"]) or {}).get("w", 0)
+        if moving and 0 < w < HIRES_W:
+            out.append((s["img"], int(w)))
+    return out
+
+
+def cap_lowres_zoom(scenes: list, imgs: dict) -> int:
+    """P9: ảnh < 2560 px dùng zoom mặc định (không cam/zoom/layout riêng) thì giới hạn scale 1,08 qua `zmax` có sẵn (#532)."""
+    n = 0
+    for s in scenes:
+        if s.get("type") != "photo" or s.get("zmax") is not None or s.get("cam") or s.get("zoom") or s.get("layout") or s.get("depth"):
+            continue
+        w = (imgs.get(s.get("img")) or {}).get("w", 0)
+        if 0 < w < HIRES_W:
+            s["zmax"] = LOWRES_ZMAX
+            n += 1
+    return n
+
+
+def apply(topic: str, chapter: str, scenes: list, imgs: dict, local_path, cutter, ratio: float = DEFAULT_RATIO,
+          channel: str | None = None, features=FEATURES) -> dict:
+    """Điểm vào cho build_long: gắn `lb` + `depth` (P1-P3, P8) và P5/P6/P9, trả `cv3` cho CASE và thống kê.
+    `features` (spec "cine_features") chọn lại P5/P6/P9; cảnh `desk` (P7) chỉ có khi spec viết tay."""
     for s in scenes:
         if is_reenactment(s):
             s["lb"] = True
     stats = plan_depth(topic, chapter, scenes, imgs, local_path, cutter, ratio)
     stats["chapter_cards"] = plan_chapter_card(topic, scenes, imgs, local_path, cutter)
     stats["letterbox"] = sum(1 for s in scenes if s.get("lb"))
+    if "hires" in features:
+        stats["lowres_capped"] = cap_lowres_zoom(scenes, imgs)
+        stats["lowres_camera"] = len(lowres_camera(scenes, imgs))
+    if "chartcam" in features:
+        stats["chartcam"] = plan_chartcam(scenes, channel)
+    if "cardfill" in features:
+        stats["cardfill"] = plan_cardfill(scenes, imgs)
+    stats["desk"] = sum(1 for s in scenes if s.get("type") == "desk")
     cv3 = {"hud": {"hold": HUD_HOLD}, "bar": LETTERBOX_BAR}
     return {"cv3": cv3, "stats": stats}
 

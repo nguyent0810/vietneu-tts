@@ -81,6 +81,8 @@ Cron mỗi sáng (chỉ clip):
 
 `daily_clips.sh` thoát êm nếu hôm nay không có hàng đợi, ghi log vào `$FLOW_LIB/run.log`, trạng thái ở `$FLOW_LIB/status.txt` (dòng `STOP:` kèm lý do khi dừng, kèm ảnh `stop_*.png`). Mã thoát 2 = dừng vì an toàn.
 
+Lượt tạo hỏng (không có ô mới sau khi bấm tạo, file tải về thiếu/rỗng, hoặc md5 trùng bất kỳ clip/ảnh nào trong kho, không riêng thư mục hôm nay) không còn ghi `OK`: log ghi `FAIL <tên> <lý do>`, `status.txt` ghi `last fail ...`, rồi chạy tiếp prompt sau; 3 lần hỏng liên tiếp thì dừng. Cuối lượt `status.txt` là `DONE video (N FAIL: clip01 ...)` nếu có hỏng. Thêm thư mục kho để so trùng bằng `FLOW_LIBRARY_DIRS`.
+
 ### 5b. Mỗi lượt một project mới (`--new-project`)
 
 Ô cũ lỗi trong thư viện project ("Failed – The video failed to load") làm lớp quét an toàn dừng ở chữ `failed`. Quyết định của chủ kênh (14/12): không nới lớp quét (danh sách `BAD` giữ nguyên), mà dùng project rỗng mỗi lượt.
