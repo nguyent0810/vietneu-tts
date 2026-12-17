@@ -6,6 +6,8 @@
 
 Hồ sơ ở ~/.webauto_profiles/<profile> (Lead 01/12/2026: `studio` = Phong Thuỷ, `studio_bud` = Phật Giáo; mỗi kênh
 một hồ sơ, không chuyển tài khoản). Đo trên Studio thật 01/12/2026:
+- 17/12/2026 Studio đổi giao diện: #ab-test-button bị ẩn; vào bằng nút "Experiments" -> "A/B test" Select
+  (#select-ab-test-button), sau đó hộp A/B y như cũ (chip, ô Add title n, #set-test-button). Giữ nút cũ làm dự phòng.
 - Nút #ab-test-button -> chip "Thumbnail only" / "Chỉ hình thu nhỏ" (giao diện theo ngôn ngữ tài khoản).
 - Ô trống "Add thumbnail" / "Thêm hình thu nhỏ": bấm rồi bắt hộp chọn file (không đoán thứ tự input[type=file]:
   ô 0 là trình sửa thumbnail chính, ô 1 là thumbnail 1 của hộp A/B -> gắn nhầm là thay bản đang chạy).
@@ -36,6 +38,10 @@ CANCEL = re.compile(r"^(Cancel|Huỷ|Hủy)$")
 # "Start a new experiment? This deletes your current experiment." thay cho báo cáo.
 PENDING = re.compile(r"Start a new experiment\?|Bắt đầu thử nghiệm mới\?")
 CLOSE = '[aria-label="Close"], [aria-label="Đóng"]'
+# Giao diện mới (17/12/2026): nút #ab-test-button vẫn còn trong DOM nhưng ẨN. Mục "Titles and thumbnails" có nút
+# "Experiments" -> hộp "Experiments" có 2 thẻ (Dynamic Thumbnails, A/B test); #select-ab-test-button mở hộp A/B cũ.
+EXPERIMENTS = re.compile(r"^(Experiments|Thử nghiệm)$")
+SELECT_AB = "#select-ab-test-button button"
 
 
 def title_box(n):
@@ -152,6 +158,23 @@ def _visible(locator):
     return locator.locator("visible=true").first
 
 
+def _open_ab(page, timeout=45.0):
+    """Mở hộp A/B: nút cũ #ab-test-button nếu đang hiện, không thì Experiments -> thẻ "A/B test" -> Select."""
+    old = page.locator("#ab-test-button button").locator("visible=true")
+    exp = page.get_by_role("button", name=EXPERIMENTS).locator("visible=true")
+    if not _wait(lambda: old.count() > 0 or exp.count() > 0, timeout):
+        raise RuntimeError("không thấy nút A/B Testing cũ lẫn nút Experiments (Studio đổi giao diện?)")
+    time.sleep(3)
+    if old.count():
+        old.first.click()
+        return
+    exp.first.click()
+    sel = page.locator(SELECT_AB).locator("visible=true")
+    # video đã có thử nghiệm: Studio có thể bỏ qua bước chọn và mở thẳng báo cáo; để các kiểm tra sau xử lý
+    if _wait(lambda: sel.count() > 0, 8):
+        sel.first.click()
+
+
 def run_abtest(profile, video, files, go=False, headless=True, shots=None, titles=()):
     """Trả "running" (đã có thử nghiệm, không làm gì), "dry" (điền xong, đóng không lưu) hoặc "set"."""
     paths = check_args(profile, video, files, titles)
@@ -171,10 +194,7 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None, title
         try:
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             page.goto(f"https://studio.youtube.com/video/{video}/edit", wait_until="domcontentloaded")
-            ab = page.locator("#ab-test-button button").first
-            ab.wait_for(timeout=45000)
-            time.sleep(3)
-            ab.click()
+            _open_ab(page)
             time.sleep(4)
             if _running_shown(page):
                 shot(page, "already")
@@ -238,10 +258,7 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None, title
                 raise RuntimeError("Save chưa xong sau 30 s")
             time.sleep(2)
             page.reload()
-            ab = page.locator("#ab-test-button button").first
-            ab.wait_for(timeout=45000)
-            time.sleep(4)
-            ab.click()
+            _open_ab(page)
             time.sleep(5)
             shot(page, "verify")
             if not (_running_shown(page, 15) or _pending_shown(page)):

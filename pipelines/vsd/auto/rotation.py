@@ -28,7 +28,7 @@ SIM_MAX = 0.6         # cổng trùng dãy cảnh
 CACH_KE = [
     {"id": "khoanh_khac", "name": "Giai thoại một khoảnh khắc",
      "hint": "Mở thẳng vào khoảnh khắc đỉnh (hình khung 0), lùi lại kể vì sao đi tới đó, rồi quay về đúng khoảnh khắc ấy với "
-             "nghĩa mới. Nhịp: hình mở chữ đè -> 2–3 hình liền kể diễn biến -> một mốc năm -> chữ lật -> kết.",
+             "nghĩa mới. Nhịp: hình mở chữ đè -> 2–3 hình kể diễn biến (xen một thẻ chữ giữa hai hình) -> một mốc năm -> chữ lật -> kết.",
      "example": "“Chiếc thuyền đêm này vừa thoát khỏi giàn hỏa.” -> lùi về lời hứa gả năm 1301 -> … -> quay lại chiếc thuyền.",
      "prefer": {"hook_slam:fullbleed": 2, "pan_tour:split": 1, "stamp": 1}},
     {"id": "ba_chi_tiet", "name": "Ba chi tiết ít ai biết",
@@ -48,7 +48,7 @@ CACH_KE = [
      "prefer": {"window": 2, "source_card": 1, "quote:karaoke": 1, "hook_poster": 2}},
     {"id": "ban_do", "name": "Hành trình trên bản đồ",
      "hint": "Kể theo đường đi: mỗi chặng một địa danh, theo đúng thứ tự trên bản đồ; nơi đến cuối cùng là điểm lật. "
-             "Nhịp: hình khởi hành -> chặng 1, 2, 3 (hình liền nhau, xen một mốc năm) -> nơi đến -> kết.",
+             "Nhịp: hình khởi hành -> chặng 1, 2, 3 (mỗi chặng một hình, giữa hai hình xen một mốc năm hoặc thẻ chữ) -> nơi đến -> kết.",
      "example": "“Đoàn thuyền rời Thăng Long…” -> qua … -> tới … -> và dừng ở …",
      "prefer": {"pan_tour": 1, "pan_tour:frame": 1, "list_build": 1, "time_spine": 1}},
     {"id": "nghich_ly", "name": "Nghịch lý",
@@ -180,6 +180,53 @@ def _studio():
 
 def _warns(scenes: list[dict], no_card: bool) -> list[str]:
     return _studio().variety([{k: v for k, v in s.items()} for s in scenes], "vsd", False, no_card=no_card)
+
+
+def warns(scenes: list[dict], no_card: bool) -> list[str]:
+    return _warns(scenes, no_card)
+
+
+def _adjacent_count(scenes: list[dict], no_card: bool) -> tuple[int, int]:
+    """(số cảnh báo khung/trục liền kề, số cảnh báo khác) của studio.variety."""
+    w = _warns(scenes, no_card)
+    a = sum(1 for x in w if "cùng khung" in x or "cùng trục" in x)
+    return a, len(w) - a
+
+
+def _pair_clash(a: dict, b: dict) -> bool:
+    st = _studio()
+    ma, mb = st.device_meta(a), st.device_meta(b)
+    return ma["framing"] == mb["framing"] or (ma["axis"] == mb["axis"] and ma["axis"] != "static")
+
+
+def untangle(scenes: list[dict], cands, no_card: bool = False, fixed=()) -> tuple[list[dict], int]:
+    """Gỡ cảnh liền kề cùng khung / cùng trục chuyển động (luật đa dạng của studio) bằng cách đổi cảnh KHÔNG cố định
+    sang ứng viên `cands(i, scene)` (cùng chữ, thiết bị khác). Cảnh trong `fixed` (vd cảnh mở, close) không đổi -> cảnh
+    kề nó được đổi. Chỉ nhận đổi làm GIẢM số cảnh báo liền kề mà không tăng cảnh báo khác. Tất định. Trả (cảnh, số lần đổi)."""
+    cur = [copy.deepcopy(s) for s in scenes]
+    fixed = set(fixed)
+    moves = 0
+    for _ in range(2 * len(cur)):
+        adj, other = _adjacent_count(cur, no_card)
+        if not adj:
+            break
+        bad = sorted({j for i in range(1, len(cur)) if _pair_clash(cur[i - 1], cur[i]) for j in (i - 1, i)} - fixed,
+                     reverse=True)
+        done = False
+        for j in bad:
+            for c in cands(j, cur[j]):
+                if tok(c) == tok(cur[j]):
+                    continue
+                trial = cur[:j] + [copy.deepcopy(c)] + cur[j + 1:]
+                ta, to = _adjacent_count(trial, no_card)
+                if ta < adj and to <= other:
+                    cur, moves, done = trial, moves + 1, True
+                    break
+            if done:
+                break
+        if not done:
+            break
+    return cur, moves
 
 
 def _h(*parts) -> str:
