@@ -55,25 +55,26 @@ COMMON = {
 SCENE_KEYS: dict[str, set[str]] = {
     "chapter": {"no", "k", "title", "sub", "titleAt", "num", "classic", "variant"},
     "broll": {"kin", "align", "cam"},
-    "photo": {"img", "focus", "frame", "circles", "move", "reveal", "zoom", "kin", "align", "cam", "fx", "transition_in", "stops",
+    "photo": {"punch", "img", "focus", "frame", "circles", "move", "reveal", "zoom", "kin", "align", "cam", "fx", "transition_in", "stops",
               "layout", "tilt", "zmax", "glide", "imgs", "tri"},   # #532: bố cục theo tỉ lệ ảnh (photo_layout.py gắn khi spec.photo_layout = "auto")
     "pano": {"img", "stops", "cam", "fx", "transition_in"},
     "print": {"img", "right", "maxW", "maxH", "pos", "caption", "circles", "rot", "side", "head", "cam", "fx", "transition_in"},
     "file": {"img", "pos", "cap", "name", "k", "desc", "rows", "items", "date", "style", "hint", "cam", "convicted", "conviction_source"},
-    "kinetic": {"items", "align", "accent", "lay", "cam", "variant"},
-    "slam": {"text", "fx", "sub", "white", "cam", "typestyle", "autoStrike", "variant"},   # SLAM[fx] (beat.js) đọc typestyle; kinetic_style gắn (#277)
+    "kinetic": {"punch", "items", "align", "accent", "lay", "cam", "variant"},
+    "slam": {"punch", "text", "fx", "sub", "white", "cam", "typestyle", "autoStrike", "variant"},   # SLAM[fx] (beat.js) đọc typestyle; kinetic_style gắn (#277)
     "brand": {"name", "sub"},
     "endcard": {"sub"},
     "question": {"text", "showAt", "cam", "variant"},
-    "counter": {"from", "to", "prefix", "suffix", "year", "countAt", "until", "calls", "sub", "label", "img", "variant"},
+    "counter": {"punch", "from", "to", "prefix", "suffix", "year", "countAt", "until", "calls", "sub", "label", "img", "variant"},
     "bars": {"title", "unit", "max", "items", "calls", "variant", "icon", "base", "yearA", "yearB"},
     "myth": {"mythLab", "myth", "truthLab", "truth", "strikeAt", "truthAt", "variant"},
     "source": {"source", "ref", "snippet", "hlAt", "seal", "sealAt", "cardfill", "variant"},
     "units": {"title", "total", "cols", "lit", "litAt", "unitLabel"},
     "timeline": {"title", "items", "variant"},
     "map": {"geo", "routes", "pins", "zoom", "zoomK", "route", "arrows", "packets", "clock"},
-    "quote": {"text", "at", "typeDur", "by", "dy", "lbl", "radio", "voiceAt", "voiceEnd", "qline", "fx", "quoteKinetic", "variant"},  # fx/quoteKinetic: kinetic_style (#277 p2) tự gắn
-    "org": {"nodes", "y0"},
+    "quote": {"punch", "text", "at", "typeDur", "by", "dy", "lbl", "radio", "voiceAt", "voiceEnd", "qline", "fx", "quoteKinetic", "variant"},  # fx/quoteKinetic: kinetic_style (#277 p2) tự gắn
+    "org": {"nodes", "y0", "packets"},
+    "explode": {"layers", "title", "explodeAt"},
     "ledger": {"title", "rows", "total", "cardfill", "variant"},   # cardfill: cinematic v3 P6 (false = tắt)
     "split": {"title", "a", "b", "sign", "signAt", "cam", "fx", "transition_in"},
     "date": {"day", "dayAt", "date", "groupAt", "sub", "variant"},

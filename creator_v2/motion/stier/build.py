@@ -247,6 +247,8 @@ def scene_schema_errors(spec: dict, soft: bool = False) -> list[str]:
         elif ty == "map":
             array(scene, "pins", ("name",), where)
             array(scene, "routes", ("from", "to", "at"), where)
+        elif ty == "explode":
+            array(scene, "layers", ("t", "at"), where)
         elif ty == "doc":
             array(scene, "moves", ("at", "x", "y", "z"), where)
         # Các khối tùy chọn khi xuất hiện vẫn cần trường engine/SFX dùng.

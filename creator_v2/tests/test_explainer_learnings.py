@@ -38,3 +38,27 @@ def test_engine_has_variant_and_no_nondeterminism():
 @pytest.mark.skipif(not shutil.which("node"), reason="cần node")
 def test_js_syntax():
     assert subprocess.run(["node", "--check", str(JS)], capture_output=True).returncode == 0
+
+
+def test_explode_and_punch_keys():
+    assert {"layers", "title", "explodeAt"} <= sp.SCENE_KEYS["explode"]
+    assert "packets" in sp.SCENE_KEYS["org"]
+    assert all("punch" in sp.SCENE_KEYS[t] for t in ("photo", "slam", "kinetic", "counter", "quote"))
+    e = kit.explode("T", [("A", "a", 0.5), ("B", None, 1.0, True)])
+    assert e["type"] == "explode" and e["layers"][1]["acc"] and "s" not in e["layers"][1]
+    assert kit.check([e]) == []
+
+
+def test_engine_explode_registered_both_engines():
+    root = JS.parent
+    assert "B.explode" in (root / "casewide.js").read_text(encoding="utf-8")
+    assert "B.explode" in (root / "casefile.js").read_text(encoding="utf-8")
+    assert "camPunch" in (root / "casewide.js").read_text(encoding="utf-8")
+
+
+def test_new_scene_variants_not_auto_assigned():
+    from unittest.mock import patch
+    sc = [{"type": "bars", "items": [{"v": 1}, {"v": 2}]}, {"type": "org"}, {"type": "explode", "layers": []}]
+    with patch.object(b, "is_legacy_topic", return_value=False):
+        b.apply_scene_variants("chu-de-moi", {}, 0, sc)
+    assert sc[1].get("variant") is None and sc[2].get("variant") is None and sc[0].get("variant") != "gap"

@@ -644,9 +644,56 @@ def scene_sample_times(lines: list[dict], duration: float) -> list[dict]:
     return out
 
 
+TEXT_COLLIDE_RATIO = 0.32   # giao / diện tích hộp nhỏ hơn (học từ readcheck của doorlessai/explainer-video, MIT)
+TEXT_COLLIDE_MIN_OPACITY = 0.55
+FROZEN_MAX_DIFF = 0.25      # chênh xám trung bình giữa khung giữa và cuối cảnh (0-255)
+FROZEN_MIN_GAP_S = 1.2
+
+
+def text_collision_hits(elements: list[dict]) -> list[dict]:
+    """CẢNH BÁO: hai phần tử chữ (không phải phụ đề) chồng nhau hơn ngưỡng diện tích hộp nhỏ hơn.
+    Bỏ qua cặp cha-con (selector là tiền tố của nhau) và phần tử mờ (đang vào/ra)."""
+    txt = []
+    for el in elements:
+        if not el.get("has_text") or el.get("in_caption") or el.get("uncertain"):
+            continue
+        if float(el.get("opacity") or 0) < TEXT_COLLIDE_MIN_OPACITY:
+            continue
+        r = el.get("visible_rect") or el.get("rect") or {}
+        if r and _rect_area(r) >= 150:
+            txt.append((el.get("selector") or "", r))
+    hits = []
+    for i in range(len(txt)):
+        for j in range(i + 1, len(txt)):
+            (sa, ra), (sb, rb) = txt[i], txt[j]
+            if sa and sb and (sa.startswith(sb) or sb.startswith(sa)):
+                continue
+            inter = intersection_area(ra, rb)
+            if inter <= 0:
+                continue
+            ratio = inter / max(1.0, min(_rect_area(ra), _rect_area(rb)))
+            if ratio > TEXT_COLLIDE_RATIO:
+                hits.append({"code": "text_collision", "advisory": True, "selector": f"{sa} x {sb}"[:160], "ratio": round(ratio, 2)})
+    return hits
+
+
+def frame_motion(src_a, src_b) -> float:
+    """Chênh xám trung bình (0-255) giữa hai khung cùng kích thước."""
+    import numpy as np
+    from PIL import Image
+
+    def gray(src):
+        im = src if isinstance(src, Image.Image) else Image.open(src)
+        return np.asarray(im.convert("L"), dtype="float32")
+    a, b = gray(src_a), gray(src_b)
+    if a.shape != b.shape:
+        return 255.0
+    return float(np.abs(a - b).mean())
+
+
 def score_sample(elements: list[dict], cap_rects: list[dict], canvas: dict) -> list[dict]:
     cap = union_rect(cap_rects or [])
-    return caption_hits(elements, cap, canvas) + occlusion_hits(elements, canvas)
+    return caption_hits(elements, cap, canvas) + occlusion_hits(elements, canvas) + text_collision_hits(elements)
 
 
 def score_scenes(measured: dict) -> list[dict]:
@@ -667,6 +714,9 @@ def score_scenes(measured: dict) -> list[dict]:
             continue
         mid_bg, mid_edge = frame_bg_and_edge(mid["shot"])
         end_bg, end_edge = frame_bg_and_edge(end["shot"])
+        if float(end["t"]) - float(mid["t"]) >= FROZEN_MIN_GAP_S and frame_motion(mid["shot"], end["shot"]) < FROZEN_MAX_DIFF:
+            findings.append({"code": "frozen_scene", "advisory": True, "scene": scene, "time": end.get("t"), "phase": "end", "selector": f"#scene{scene}",
+                             "diff": round(frame_motion(mid["shot"], end["shot"]), 3)})
         if empty_end(mid_bg, mid_edge, end_bg, end_edge):
             findings.append({
                 "code": "empty_frame",
@@ -683,7 +733,8 @@ def score_scenes(measured: dict) -> list[dict]:
 
 
 def scene_summary(findings: list[dict], strict: bool = False) -> str:
-    n = len(findings)
+    advisory = [f for f in findings if f.get("advisory")]
+    n = len(findings) - (len(advisory) if strict else 0)   # advisory (chồng chữ, đứng yên) không bao giờ thành lỗi
     if strict:
         head = f"QA Scenes: {'ĐẠT' if n == 0 else 'CÓ LỖI'} -- {n} lỗi, 0 cảnh báo"
     else:
@@ -695,9 +746,13 @@ def scene_summary(findings: list[dict], strict: bool = False) -> str:
             extra = f" diện tích {f['area']}px² sâu {f['depth']}px"
         elif f["code"] == "content_occlusion":
             extra = f" che {f['cover']:.0%}"
+        elif f["code"] == "text_collision":
+            extra = f" chồng {f['ratio']:.0%}"
+        elif f["code"] == "frozen_scene":
+            extra = f" khung giữa và cuối gần như y hệt (chênh {f['diff']})"
         elif f["code"] == "empty_frame":
             extra = f" nền {f['mid_bg']:.4f}->{f['end_bg']:.4f} cạnh {f['mid_edge']:.4f}->{f['end_edge']:.4f}"
-        lines.append(f"  {'error' if strict else 'warning':7s} {f['code']} scene {f['scene']} {f.get('selector', '')} @ {f.get('time')}{extra}")
+        lines.append(f"  {'error' if strict and not f.get('advisory') else 'warning':7s} {f['code']} scene {f['scene']} {f.get('selector', '')} @ {f.get('time')}{extra}")
     return "\n".join(lines)
 
 
@@ -1035,6 +1090,7 @@ const spec = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
           above_caption: null,
           above_orders: [],
           has_visual: hasVisual,
+          has_text: hasText,
           opacity,
           z: parseFloat(cs.zIndex) || 0,
           order,
@@ -1279,7 +1335,7 @@ def _cli_scenes(argv: list[str]) -> int:
     print(rep["summary"])
     for fail in rep["failures"][:5]:
         print("  pageerror " + str(fail)[:200])
-    return 1 if strict and rep["findings"] else 0
+    return 1 if strict and any(not f.get("advisory") for f in rep["findings"]) else 0
 
 
 if __name__ == "__main__":

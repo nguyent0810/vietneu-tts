@@ -355,6 +355,26 @@
     overlay(s, d, "left");
   };
 
+  /* ---------- explode: khối tách lớp 2.5D dọc (Short 9:16, không three.js) ----------
+     layers = [{t, s?, at, acc?}] TỪ TRÊN XUỐNG; tấm hình thoi xếp chồng rồi tách theo trục dọc, nhãn bên phải. Cùng dữ liệu với casewide.js B.explode. Kỹ thuật học từ explainer-video (MIT), viết lại. Tất định. */
+  B.explode = (s, d) => {
+    const L = s.layers, n = L.length, svg = sv("svg", { class: "layer", viewBox: "0 0 1080 1920" }, d), cx = 290, PW = 440, PH = 190, TH = 16, gapC = 26, gapX = Math.min(170, Math.floor(820 / Math.max(1, n - 1))), ex = { e: 0 };
+    const ycen = 960, abs = (html, st) => { const e = el("div", "", html, d); Object.assign(e.style, { position: "absolute" }, st); return e; };
+    if (s.title) { const tt = abs(esc(s.title), { left: "60px", right: "60px", top: "230px", fontWeight: 900, fontSize: px(fsz(s.title, 64, 960, 0.6)), lineHeight: 1.1, color: "#efe4cb", opacity: 0 }); tl.to(tt, { opacity: 1, duration: 0.4 }, s.t0 + 0.2); }
+    const ys = (k, e) => ycen + (k - (n - 1) / 2) * (gapC + (gapX - gapC) * e);
+    const plates = [];
+    for (let k = n - 1; k >= 0; k--) { const q = L[k], g = sv("g", { opacity: 0 }, svg), acc = !!q.acc;
+      const top = sv("polygon", { fill: acc ? "var(--red)" : "#2b2622", stroke: acc ? "#ffb0a0" : "#efe4cb", "stroke-width": 3, "stroke-linejoin": "round" }, g);
+      const sl = sv("polygon", { fill: acc ? "#8f2a1e" : "#171310", stroke: "#efe4cb", "stroke-width": 2, "stroke-linejoin": "round" }, g), sr = sv("polygon", { fill: acc ? "#b73a29" : "#221d19", stroke: "#efe4cb", "stroke-width": 2, "stroke-linejoin": "round" }, g);
+      const ln = sv("line", { stroke: acc ? "var(--red)" : "rgba(239,228,203,.55)", "stroke-width": 3, "stroke-dasharray": "3 9", opacity: 0 }, svg);
+      const lb = abs(`<div style="font-weight:900;font-size:${fsz(q.t, 42, 440, 0.6)}px;line-height:1.05;color:${acc ? "#ff6a52" : "#efe4cb"}">${esc(q.t)}</div>${q.s ? `<div style="font-size:26px;letter-spacing:.08em;color:#9c917e;margin-top:6px">${esc(q.s)}</div>` : ""}`, { left: "590px", width: "440px", opacity: 0 });
+      plates.push({ k, g, top, sl, sr, ln, lb }); tl.to(g, { opacity: 1, duration: 0.3 }, q.at); tl.to(lb, { opacity: 1, duration: 0.3 }, q.at + 0.15); tl.to(ln, { opacity: 1, duration: 0.2 }, q.at + 0.25); }
+    const upd = () => plates.forEach((p) => { const y = ys(p.k, ex.e), a = [cx, y - PH / 2], r = [cx + PW / 2, y], b = [cx, y + PH / 2], l = [cx - PW / 2, y], f = (v) => v.map((z) => z.toFixed(1)).join(",");
+      p.top.setAttribute("points", [a, r, b, l].map(f).join(" ")); p.sl.setAttribute("points", [l, b, [b[0], b[1] + TH], [l[0], l[1] + TH]].map(f).join(" ")); p.sr.setAttribute("points", [b, r, [r[0], r[1] + TH], [b[0], b[1] + TH]].map(f).join(" "));
+      p.ln.setAttribute("x1", (r[0] + 8).toFixed(1)); p.ln.setAttribute("y1", y.toFixed(1)); p.ln.setAttribute("x2", 575); p.ln.setAttribute("y2", y.toFixed(1)); p.lb.style.top = px(y - 34); });
+    upd(); tl.to(ex, { e: 1, duration: 1.0, ease: "power3.inOut", onUpdate: upd }, s.explodeAt ?? s.t0 + 0.8);
+  };
+
   /* ---------- mug: ảnh hồ sơ đứng riêng trên nền số tù ---------- */
   B.mug = (s, d) => {
     if (s.ghost) { const g = el("div", "ghost", esc(s.ghost), d); g.style.fontSize = px(fsz(s.ghost, 330, 1120, 0.62)); g.style.top = px(1000); }

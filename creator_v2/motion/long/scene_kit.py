@@ -307,6 +307,22 @@ def org(root, kids, at=None, **k) -> dict:
     return d
 
 
+def explode(title, layers, at=None, **k) -> dict:
+    """Khối tách lớp 2.5D: layers = [(tên, mô tả, at, nổi bật?)] TỪ TRÊN XUỐNG; hợp cấu tạo/cơ chế nhiều tầng (router, gói phí, sản phẩm)."""
+    ls = []
+    for q in layers:
+        e: dict = {"t": q[0], "at": q[2] if len(q) > 2 else 0}
+        if len(q) > 1 and q[1]:
+            e["s"] = q[1]
+        if len(q) > 3 and q[3]:
+            e["acc"] = True
+        ls.append(e)
+    d: dict = {"type": "explode", "title": title, "layers": ls}
+    _put(d, at=at)
+    d.update(k)
+    return d
+
+
 def map_(geo, pins, route=None, at=None, **k) -> dict:
     """Bản đồ: `geo` = khoá địa lý trong spec, pins = [(tên, at)], route = [tên ghim] vẽ đường đi."""
     d: dict = {"type": "map", "geo": geo, "pins": [_put({"name": p[0]}, at=p[1] if len(p) > 1 else None) for p in pins]}

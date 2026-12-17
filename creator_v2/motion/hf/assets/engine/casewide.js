@@ -174,6 +174,7 @@
     const ck = s.img || s.bg, ci = ck && C.imgs[ck];
     const ctext = typeof s.credit === "string" ? s.credit : (s.credit !== false && ci && ci.lic) ? ("ẢNH: " + (ci.pd ? "TƯ LIỆU · PHẠM VI CÔNG CỘNG" : (ci.by ? ci.by.toUpperCase().slice(0, 40) + " · " : "") + ci.lic.toUpperCase())) : null;
     if (ctext) { const c = el("div", "credit", esc(ctext), d); tl.to(c, { opacity: 1, duration: 0.4 }, s.t0 + 0.3); }
+    if (s.punch != null) camPunch(d, s.punch, Math.max(0.6, s.t1 - s.punch));
     if (s.illus) el("div", "illus", s.illus === true ? "ẢNH MINH HỌA" : esc(s.illus), d);
     if (s.srcnote) el("div", "cdsrc", esc(s.srcnote), d);   // dòng ghi nguồn/miễn trừ góc dưới phải (kênh CK: mọi biểu đồ vàng)
     if (s.stamp) { const st = el("div", "stamp" + (s.stamp.ink ? " ink" : ""), esc(s.stamp.text), d); st.style.fontSize = px(fsz(s.stamp.text, 84, 760, 0.72));
@@ -266,6 +267,10 @@
   // cam: chậm, ease cruise (không dừng cuối); biên độ nằm trong phần dư của khung (scale >= 1.12 -> dư >= 115px ngang, 65px dọc)
   const CAM = { push_in: [{ scale: 1.0 }, { scale: 1.16 }], pull_out: [{ scale: 1.16 }, { scale: 1.0 }],
     dolly: [{ scale: 1.03, x: 36 }, { scale: 1.15, x: -36 }], pan: [{ scale: 1.12, x: 90 }, { scale: 1.12, x: -90 }], tilt_up: [{ scale: 1.12, y: 56 }, { scale: 1.12, y: -56 }] };
+  // camPunch (ghi tay, s.punch = mốc nhịp): đẩy nhanh vào đúng nhịp rồi hạ cánh mềm + rung nhẹ biên độ nhỏ (kỹ thuật "beat camera", explainer-video MIT, viết lại)
+  const camPunch = (node, at, dur) => { tl.fromTo(node, { scale: 1, transformOrigin: "50% 50%" }, { scale: 1.075, duration: 0.14, ease: "power3.out", immediateRender: false }, at);
+    tl.to(node, { scale: 1.035, duration: Math.max(0.3, dur - 0.14), ease: "power2.out" }, at + 0.14);
+    tl.fromTo(node, { x: -5, y: 2 }, { x: 5, y: -2, duration: Math.max(0.3, dur), ease: "sine.inOut", immediateRender: false }, at); };
   const camTween = (node, cam, at, dur) => { const c = CAM[cam]; tl.fromTo(node, c[0], { ...c[1], duration: dur, ease: EZ.cruise, immediateRender: false }, at); };
 
   // fx: lớp phủ nhẹ, mỗi lớp chạy theo nhịp riêng suốt cảnh. o = {r (PRNG), eff, t0, dur, w, h, parts}
@@ -1448,11 +1453,13 @@
     if (s.arrows) { const a = rp.getPointAtLength(len), b = rp.getPointAtLength(Math.max(0, len - 6)), ang = Math.atan2(a.y - b.y, a.x - b.x) * 180 / Math.PI;
       const hd = sv("polygon", { points: "0,0 -34,-17 -34,17", fill: "var(--red)", stroke: "#060505", "stroke-width": 3, transform: `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})` }, svg);
       tl.fromTo(hd, { opacity: 0 }, { opacity: 1, duration: 0.2, immediateRender: false }, Math.max(s.t0, r.until - 0.15)); }
-    if (s.packets) { const N = 4, per = 1.5, t0 = r.until, dur = Math.max(0.5, (s.t1 || t0 + 3) - t0);
-      const dots = Array.from({ length: N }, (_, k) => sv("circle", { r: 11 - k * 2, fill: "var(--gold)", opacity: 0 }, svg)), clock = { t: 0 };
-      const upd = () => dots.forEach((c, k) => { const u = (((clock.t / per) - k * 0.035) % 1 + 1) % 1, q = rp.getPointAtLength(len * u);
-        c.setAttribute("cx", q.x.toFixed(1)); c.setAttribute("cy", q.y.toFixed(1)); c.setAttribute("opacity", clock.t > 0 ? (1 - k * 0.22).toFixed(2) : 0); });
-      upd(); tl.to(clock, { t: dur, duration: dur, ease: "none", onUpdate: upd }, t0); } };
+    if (s.packets) flowDots(svg, rp, r.until, (s.t1 || r.until + 3) - r.until); };
+  // flowDots: chấm sáng có đuôi chạy lặp dọc một path (tween tiến trình + getPointAtLength, tất định theo t)
+  const flowDots = (svg, path, t0, dur0, per = 1.5) => { const len = path.getTotalLength(), N = 4, dur = Math.max(0.5, dur0);
+    const dots = Array.from({ length: N }, (_, k) => sv("circle", { r: 11 - k * 2, fill: "var(--gold)", opacity: 0 }, svg)), clock = { t: 0 };
+    const upd = () => dots.forEach((c, k) => { const u = (((clock.t / per) - k * 0.035) % 1 + 1) % 1, q = path.getPointAtLength(len * u);
+      c.setAttribute("cx", q.x.toFixed(1)); c.setAttribute("cy", q.y.toFixed(1)); c.setAttribute("opacity", clock.t > 0 ? (1 - k * 0.22).toFixed(2) : 0); });
+    upd(); tl.to(clock, { t: dur, duration: dur, ease: "none", onUpdate: upd }, t0); };
   const mapClock = (s, d) => { if (!s.clock || !s.clock.length) return;
     s.clock.forEach((c, k) => { const nx = s.clock[k + 1], e = abs("mono", esc(c.text), d, { left: "90px", top: "70px", fontSize: "64px", fontWeight: 900, letterSpacing: ".06em", color: "var(--gold)", opacity: 0, textShadow: "0 3px 14px #000" });
       tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 0.12, immediateRender: false }, c.at);
@@ -1461,8 +1468,10 @@
     const G = C.geo[s.geo || "main"], svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d);
     const borders = G.countries.slice().sort((a, b) => a.focus - b.focus).map((c) => [sv("path", { d: c.d, class: "ctry" + (c.focus ? " focus" : "") }, svg), c.focus]);
     borders.forEach(([p, f], k) => draw(p, s.t0 - 0.05 + (f ? 0.1 : 0) + k * 0.03, f ? 1.0 : 0.7));
+    const flowOn = !!(s.arrows || s.packets), r0 = flowOn && (s.routes || []).length ? Math.min(...s.routes.map((r) => r.at)) : null;
     G.countries.filter((c) => c.label && c.lx > 0).forEach((c) => { const t = sv("text", { x: c.lx, y: c.ly, class: "clbl", "text-anchor": "middle" }, svg); t.textContent = c.label;
-      tl.fromTo(t, { opacity: 0 }, { opacity: 1, duration: 0.4, immediateRender: false }, s.t0 + 0.5); });
+      tl.fromTo(t, { opacity: 0 }, { opacity: 1, duration: 0.4, immediateRender: false }, s.t0 + 0.5);
+      if (r0 != null) tl.to(t, { opacity: 0.06, duration: 0.3 }, Math.max(s.t0 + 0.95, r0 - 0.1)); });   // tuyến chạy qua: nhãn nước lùi xuống, không bị tuyến đè
     const P = (n) => { const p = G.pins.find((q) => q.name === n); if (!p) throw new Error("thiếu ghim " + n); return p; };
     (s.routes || []).forEach((r) => { const a = P(r.from), b = P(r.to), bend = r.bend ?? 0.25;
       const mx = (a.x + b.x) / 2 - (b.y - a.y) * bend, my = (a.y + b.y) / 2 + (b.x - a.x) * bend, dd = `M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}`;
@@ -1675,8 +1684,30 @@
       const P = pos[q.id], e = el("div", "onode" + (q.cls ? " " + q.cls : ""), `<div class="t">${esc(q.t)}</div>${q.s ? `<div class="s">${esc(q.s)}</div>` : ""}`, d);
       Object.assign(e.style, { left: px(P.x), top: px(P.y) });
       tl.fromTo(e, { opacity: 0, y: -20, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(2)", immediateRender: false }, q.at);
-      if (q.p) { const A = pos[q.p], ln = sv("path", { d: `M${A.x} ${A.y + 86} C${A.x} ${A.y + 86 + gy * 0.4} ${P.x} ${P.y - gy * 0.4} ${P.x} ${P.y}`, class: "oline" }, svg); draw(ln, q.at - 0.25, 0.3); }
+      if (q.p) { const A = pos[q.p], ln = sv("path", { d: `M${A.x} ${A.y + 86} C${A.x} ${A.y + 86 + gy * 0.4} ${P.x} ${P.y - gy * 0.4} ${P.x} ${P.y}`, class: "oline" }, svg); draw(ln, q.at - 0.25, 0.3); if (s.packets) flowDots(svg, ln, q.at + 0.1, (s.t1 || q.at + 3) - q.at - 0.1, 1.2); }
     });
+    common(s, d);
+  };
+
+  /* ---------- explode: khối tách lớp 2.5D (không three.js) ----------
+     layers = [{t, s?, at, acc?}] TỪ TRÊN XUỐNG; các tấm hình thoi xếp chồng rồi tách ra theo trục dọc (s.explodeAt, mặc định t0+0.8), nhãn bên phải có đường dẫn.
+     Hợp: cấu tạo một thứ (router, gói phí, sản phẩm tài chính), cơ chế nhiều tầng. Kỹ thuật cutaway/exploded học từ explainer-video (MIT), viết lại bằng SVG. Tất định. */
+  B.explode = (s, d) => { bg(s, d, 0.85);
+    const L = s.layers, n = L.length, svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d), cx = 640, PW = 620, PH = 250, TH = 20, ytop = 250;
+    const gapC = 30, gapX = Math.min(150, Math.floor(560 / Math.max(1, n - 1))), yb0 = ytop + (n - 1) * gapX + 20, ex = { e: 0 };
+    if (s.title) { const tt = abs("", esc(s.title), d, { left: "120px", top: "70px", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: px(fsz(s.title, 56, 1300, 0.6)), color: "#efe4cb", opacity: 0 }); tl.to(tt, { opacity: 1, duration: 0.4 }, s.t0 + 0.2); }
+    const ys = (k, e) => yb0 - (n - 1 - k) * (gapC + (gapX - gapC) * e) - ((n - 1) * gapX - (n - 1) * (gapC + (gapX - gapC) * e)) / 2;
+    const plates = [];
+    for (let k = n - 1; k >= 0; k--) { const q = L[k], g = sv("g", { opacity: 0 }, svg), acc = !!q.acc;
+      const top = sv("polygon", { fill: acc ? "var(--red)" : "#2b2622", stroke: acc ? "#ffb0a0" : "#efe4cb", "stroke-width": 3, "stroke-linejoin": "round" }, g);
+      const sl = sv("polygon", { fill: acc ? "#8f2a1e" : "#171310", stroke: "#efe4cb", "stroke-width": 2, "stroke-linejoin": "round" }, g), sr = sv("polygon", { fill: acc ? "#b73a29" : "#221d19", stroke: "#efe4cb", "stroke-width": 2, "stroke-linejoin": "round" }, g);
+      const ln = sv("line", { stroke: acc ? "var(--red)" : "rgba(239,228,203,.55)", "stroke-width": 3, "stroke-dasharray": "3 9", opacity: 0 }, svg);
+      const lb = abs("", `<div style="font-weight:900;font-size:${fsz(q.t, 44, 640, 0.6)}px;color:${acc ? "#ff6a52" : "#efe4cb"};white-space:nowrap">${esc(q.t)}</div>${q.s ? `<div class="mono" style="font-size:26px;letter-spacing:.1em;color:var(--dim);margin-top:4px;white-space:nowrap">${esc(q.s)}</div>` : ""}`, d, { left: "1230px", width: "640px", opacity: 0 });
+      plates.push({ k, g, top, sl, sr, ln, lb }); tl.to(g, { opacity: 1, duration: 0.3 }, q.at); tl.to(lb, { opacity: 1, duration: 0.3 }, q.at + 0.15); tl.to(ln, { opacity: 1, duration: 0.2 }, q.at + 0.25); }
+    const upd = () => plates.forEach((p) => { const y = ys(p.k, ex.e) + 100, a = [cx, y - PH / 2], r = [cx + PW / 2, y], b = [cx, y + PH / 2], l = [cx - PW / 2, y], f = (v) => v.map((z) => z.toFixed(1)).join(",");
+      p.top.setAttribute("points", [a, r, b, l].map(f).join(" ")); p.sl.setAttribute("points", [l, b, [b[0], b[1] + TH], [l[0], l[1] + TH]].map(f).join(" ")); p.sr.setAttribute("points", [b, r, [r[0], r[1] + TH], [b[0], b[1] + TH]].map(f).join(" "));
+      p.ln.setAttribute("x1", (r[0] + 8).toFixed(1)); p.ln.setAttribute("y1", y.toFixed(1)); p.ln.setAttribute("x2", 1210); p.ln.setAttribute("y2", y.toFixed(1)); p.lb.style.top = px(y - 30); });
+    upd(); tl.to(ex, { e: 1, duration: 1.0, ease: "power3.inOut", onUpdate: upd }, s.explodeAt ?? s.t0 + 0.8);
     common(s, d);
   };
 
