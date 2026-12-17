@@ -643,36 +643,8 @@ def hook_errors(spec: dict, job_dir: Path | None = None, L: list[dict] | None = 
 # Cổng này đo DÀY (mỗi OVERFLOW_STEP giây, kể cả lúc chuyển cảnh), mỗi mốc đo thêm một mốc cặp +OVERFLOW_PAIR giây:
 # chữ tràn ở CẢ HAI mốc với cùng độ tràn = phần tử đã đứng yên mà vẫn tràn -> lỗi. Tràn chỉ trong lúc bay vào/đóng dấu
 # (scale 1.7), seam trượt/zoom thì độ tràn đổi giữa hai mốc -> bỏ qua. Cố ý tràn: data-layout-allow-overflow.
-OVERFLOW_STEP = 0.5
-OVERFLOW_PAIR = 0.12
-OVERFLOW_TOL = 2.0
-
-
-def overflow_samples(dur: float, step: float = OVERFLOW_STEP, pair: float = OVERFLOW_PAIR) -> list[float]:
-    out, t = [], step / 2
-    while t < dur - 0.02:
-        out += [round(t, 2), round(min(t + pair, dur - 0.01), 2)]
-        t += step
-    return sorted(set(out))
-
-
-def overflow_errors(findings: list[dict], pair: float = OVERFLOW_PAIR, tol: float = OVERFLOW_TOL) -> list[dict]:
-    """Từ findings layout của `hyperframes check --no-collapse-static`: chữ tràn khung (canvas_overflow) đứng yên
-    (tràn như nhau ở t và t±pair). Trả mỗi chữ một mục {text, t, overflow} (mốc đầu tiên)."""
-    hits: dict[tuple[str, float], dict] = {}
-    for f in findings:
-        if f.get("code") != "canvas_overflow" or not (f.get("text") or "").strip():
-            continue
-        ov = {k: float(v) for k, v in (f.get("overflow") or {}).items() if float(v) > tol}
-        if ov:
-            hits[(f["text"].strip(), round(float(f.get("time", 0)), 2))] = ov
-    out: dict[str, dict] = {}
-    for (txt, t), ov in sorted(hits.items(), key=lambda kv: kv[0][1]):
-        mate = hits.get((txt, round(t + pair, 2)))
-        if mate is None or set(mate) != set(ov) or any(abs(mate[k] - ov[k]) > 1.5 for k in ov):
-            continue
-        out.setdefault(txt, {"text": txt, "t": t, "overflow": {k: round(v, 1) for k, v in ov.items()}})
-    return list(out.values())
+# Bộ đo dùng chung với cổng tràn chữ của Long (tools/long/qa_gate.py qua hf_qa.long_overflow): một nguồn, không hai.
+from hf_qa import OVERFLOW_PAIR, OVERFLOW_STEP, OVERFLOW_TOL, overflow_errors, overflow_samples  # noqa: E402,F401
 
 
 def overflow_check(job: Path, dur: float) -> dict:

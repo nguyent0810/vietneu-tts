@@ -1,4 +1,5 @@
-"""Cổng QA sau render cho Long: quét khung trống cả video + lint plan + tờ khung 15 s. upload_long đòi kết quả này.
+"""Cổng QA sau render cho Long: quét khung trống cả video + lint plan + tràn chữ (bắt buộc) + tờ khung 15 s. upload_long đòi
+kết quả này. Tràn chữ: bridge đo giữa mỗi cảnh có chữ trước khi render, kết quả trong <id>.render.json (in mốc giây + câu).
 
 PO 28/11: Dần/Thìn C27 lên YouTube có khung trống giây 60 và thẻ rác vì không cổng nào chặn sau render.
 
@@ -173,6 +174,27 @@ def blank_allowance(row: dict | None) -> float:
     return max(0.0, min(float(max_s), BLANK_OK_MAX_S))
 
 
+def render_meta(pid: str) -> dict:
+    p = DATA / "out" / f"{pid}.render.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def overflow_issues(pid: str) -> list[str]:
+    """Cổng tràn chữ BẮT BUỘC (17/12): bridge đo trước render (giữa mỗi cảnh có chữ, bộ đo chung với Short #887), kết quả
+    nằm trong <id>.render.json. Có tràn, không đo được, hoặc render cũ chưa đo -> lỗi (không cho --approve)."""
+    sys.path.insert(0, str(ROOT))
+    import hf_qa
+    ov = render_meta(pid).get("overflow")
+    if not isinstance(ov, dict):
+        return ["tràn chữ: chưa kiểm tràn (render.json không có kết quả đo) -- render lại bằng bản bridge mới"]
+    if ov.get("ok") is None:
+        return [f"tràn chữ: không đo được -- {str(ov.get('error') or '')[:200]} -- render lại"]
+    return hf_qa.overflow_issue_lines(ov) if ov.get("ok") is False else []
+
+
 def qa_path(pid: str) -> Path:
     return DATA / "out" / f"{pid}.qa_gate.json"
 
@@ -188,7 +210,7 @@ def run(pid: str) -> dict:
     blank_ok, blank_bad = [], []
     for b in blanks:
         (blank_ok if b["end"] - b["start"] <= allow else blank_bad).append(b)
-    issues = [f"khung trống {b['start']}-{b['end']}s" for b in blank_bad] + plan_issues(pid)
+    issues = [f"khung trống {b['start']}-{b['end']}s" for b in blank_bad] + plan_issues(pid) + overflow_issues(pid)
     sheet = DATA / "out" / f"{pid}.qa_sheet.jpg"
     n = contact_sheet(mp4, sheet, total)
     rep = {"id": pid, "mp4_sha256": mp4_digest(mp4), "plan_sha256": plan_digest(pid), "shotlist_sha1": shotlist_digest(pid),
@@ -216,12 +238,15 @@ def approve(pid: str) -> dict:
         raise SystemExit("shotlist đã đổi sau QA — chạy lại cổng QA")
     rep.update(status="approved", approved=True, approved_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
     p.write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
+    sys.path.insert(0, str(ROOT))
+    from tools.long import visual_ledger as VL
+    row = find_row(pid) or {}
     sl = load_shotlist(pid)
     if sl:   # PR6: ghi sổ cái hình (chỉ plan có shotlist)
-        sys.path.insert(0, str(ROOT))
-        from tools.long import visual_ledger as VL
-        row = find_row(pid) or {}
         VL.record(pid, row, sl, channel=row.get("series"), day=row.get("day"))
+    variants = render_meta(pid).get("variants")
+    if variants:   # 17/12: biến thể kho hiệu ứng thực dùng -> Long sau cùng kênh xoay sang biến thể ít dùng (mọi plan)
+        VL.record_variants(pid, variants, channel=row.get("series"), day=row.get("day"))
     return rep
 
 

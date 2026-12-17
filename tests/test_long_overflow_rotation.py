@@ -1,0 +1,347 @@
+"""Ba khoảng trống của Long trước loạt tháng 1 (audit 17/12):
+
+1. Cổng tràn chữ BẮT BUỘC cho Long: bridge đo tràn (dùng chung bộ đo của Short, #887) ở giữa mỗi cảnh có chữ,
+   qa_gate đọc kết quả từ render.json và KHÔNG cho --approve khi có tràn / chưa đo.
+2. Xoay biến thể giữa các Long: pick() trong longform.js ưu tiên biến thể ít dùng ở 3–6 Long gần nhất cùng kênh;
+   biến thể thực dùng ghi vào sổ cái hình khi duyệt.
+3. Nhạc nền: trùng quá ngưỡng hoặc hết bài hợp lệ thì tự chuyển nhạc tự soạn (gen), lý do ghi vào render.json.
+"""
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+import hf_batch_render as HBR
+import hf_music
+import hf_qa
+import hyperframes_bridge as HB
+import studio
+from tools.long import qa_gate as Q
+from tools.long import visual_ledger as VL
+
+ROOT = Path(__file__).resolve().parents[1]
+LONGFORM = ROOT / "hyperframes_short" / "compositions" / "longform.js"
+
+
+# ---------------- 1. cổng tràn chữ ----------------
+
+def _lines():
+    return [
+        {"sentence_id": 1, "start": 0.0, "end": 4.0, "chapter_no": 1},
+        {"sentence_id": 2, "start": 4.0, "end": 9.0, "media": {"src": "a.jpg"}},
+        {"sentence_id": 3, "start": 9.0, "end": 15.0, "visual": {"type": "quote"}},
+        {"sentence_id": 4, "start": 15.0, "end": 60.0},
+    ]
+
+
+def test_overflow_code_is_shared_with_studio():
+    # một bộ đo, không phải hai: studio (Short) dùng lại hàm của hf_qa
+    assert studio.overflow_errors is hf_qa.overflow_errors
+    assert studio.overflow_samples is hf_qa.overflow_samples
+
+
+def test_long_samples_mid_of_text_scenes_paired_and_filler():
+    samples = hf_qa.long_overflow_samples(_lines(), duration=60.0, every=20.0)
+    ts = [s["t"] for s in samples]
+    # giữa thẻ chương (2.0), giữa quote (12.0) + mốc cặp +0.12
+    assert 2.0 in ts and 2.12 in ts and 12.0 in ts and 12.12 in ts
+    by_t = {s["t"]: s for s in samples}
+    assert by_t[12.0]["sid"] == 3 and by_t[12.0]["kind"] == "quote"
+    assert by_t[2.0]["kind"] == "chương"
+    # câu 4 dài 45 s không có chữ cảnh -> vẫn có mốc lấp (phụ đề / nhãn) cách <= 20 s
+    assert any(15.0 < t < 60.0 for t in ts)
+    assert ts == sorted(ts) and len(ts) == len(set(ts))
+
+
+def test_long_samples_multi_line_visual_also_measured_late():
+    # list kéo qua câu 3-4 (until): giữa câu 3 mục cuối còn đang bay vào -> thêm mốc 85% cảnh
+    lines = [{"sentence_id": 3, "start": 10.0, "end": 14.0, "visual": {"type": "list"}},
+             {"sentence_id": 4, "start": 14.0, "end": 20.0, "visual_cont": 3}]
+    ts = {s["t"]: s for s in hf_qa.long_overflow_samples(lines)}
+    assert 12.0 in ts and 18.5 in ts and ts[18.5]["sid"] == 3 and ts[18.5]["kind"] == "list"
+
+
+def test_long_counts_text_clipped_in_its_box_short_gate_unchanged():
+    f = lambda t: {"code": "text_box_overflow", "time": t, "text": "Giữ chữ tín", "overflow": {"right": 40}}
+    assert hf_qa.overflow_errors([f(1.0), f(1.12)]) == []                       # Short: như cũ
+    assert hf_qa.overflow_errors([f(1.0), f(1.12)], codes=hf_qa.LONG_OVERFLOW_CODES)
+
+
+def test_long_overflow_maps_static_overflow_to_scene_with_global_time(monkeypatch):
+    finding = lambda t, px: {"code": "canvas_overflow", "severity": "info", "time": t, "text": "TÂM KINH BÁT NHÃ",
+                             "selector": "div.lf-quote", "overflow": {"right": px}}
+    report = {"layout": {"findings": [finding(12.0, 38.0), finding(12.12, 38.0)], "samples": [1, 2, 3]},
+              "runtime": {"findings": []}}
+    monkeypatch.setattr(hf_qa, "_long_check", lambda comp, vars_path, at: report)
+    rep = hf_qa.long_overflow(Path("x.html"), Path("v.json"), _lines(), seg_off=600.0)
+    assert rep["ok"] is False and rep["checked"] is True
+    (err,) = rep["errors"]
+    assert err["t"] == 612.0 and err["sid"] == 3 and err["kind"] == "quote"
+    line = hf_qa.overflow_issue_lines(rep)[0]
+    assert "10:12" in line and "câu 3" in line and "quote" in line and "TÂM KINH" in line
+
+
+def test_long_overflow_moving_text_passes(monkeypatch):
+    f = lambda t, px: {"code": "canvas_overflow", "time": t, "text": "X", "overflow": {"right": px}}
+    rep = {"layout": {"findings": [f(12.0, 90.0), f(12.12, 20.0)], "samples": [1]}, "runtime": {"findings": []}}
+    monkeypatch.setattr(hf_qa, "_long_check", lambda *a: rep)
+    out = hf_qa.long_overflow(Path("x.html"), Path("v.json"), _lines())
+    assert out["ok"] is True and out["errors"] == []
+
+
+def test_long_overflow_unmeasurable_is_not_a_pass(monkeypatch):
+    monkeypatch.setattr(hf_qa, "_long_check", lambda *a: {"ok": False, "error": "node chết"})
+    out = hf_qa.long_overflow(Path("x.html"), Path("v.json"), _lines())
+    assert out["ok"] is None and "node chết" in out["error"]
+    monkeypatch.setattr(hf_qa, "_long_check", lambda *a: {"layout": {"findings": [], "samples": []}})
+    assert hf_qa.long_overflow(Path("x.html"), Path("v.json"), _lines())["ok"] is None
+
+
+def test_bridge_long_checks_collects_overflow_and_variants(monkeypatch):
+    monkeypatch.setattr(hf_qa, "long_overflow", lambda c, v, lines, seg_off=0.0: {"ok": True, "checked": True, "seg_off": seg_off})
+    monkeypatch.setattr(hf_qa, "long_variants", lambda c, v: {"chapter": {"ink": 1}})
+    monkeypatch.delenv("HF_OVERFLOW", raising=False)
+    got = HB.long_checks(Path("c.html"), Path("v.json"), _lines(), lane="long", seg_off=30.0)
+    assert got == {"overflow": {"ok": True, "checked": True, "seg_off": 30.0}, "variants": {"chapter": {"ink": 1}}}
+    assert HB.long_checks(Path("c.html"), Path("v.json"), _lines(), lane=None) == {}
+    monkeypatch.setenv("HF_OVERFLOW", "0")
+    assert HB.long_checks(Path("c.html"), Path("v.json"), _lines(), lane="long") == {}
+
+
+def test_bridge_long_checks_variant_probe_failure_does_not_block(monkeypatch):
+    monkeypatch.setattr(hf_qa, "long_overflow", lambda *a, **k: {"ok": True, "checked": True})
+    def boom(*a):
+        raise RuntimeError("không thấy Chrome")
+    monkeypatch.setattr(hf_qa, "long_variants", boom)
+    monkeypatch.delenv("HF_OVERFLOW", raising=False)
+    got = HB.long_checks(Path("c.html"), Path("v.json"), _lines(), lane="long")
+    assert got["overflow"]["ok"] is True and got["variants"] == {}
+
+
+def test_merge_chapter_checks_shifts_sentence_ids_and_sums():
+    metas = [
+        (0, {"overflow": {"ok": True, "checked": True, "samples": 10, "errors": [], "fit": []},
+             "variants": {"chapter": {"ink": 1}, "trans": {"wipe": 2}}}),
+        (40, {"overflow": {"ok": False, "checked": True, "samples": 8, "fit": [],
+                           "errors": [{"t": 612.0, "sid": 3, "kind": "quote", "text": "X", "overflow": {"right": 38}}]},
+              "variants": {"trans": {"wipe": 1, "iris": 3}}}),
+    ]
+    got = HBR.merge_chapter_checks(metas)
+    assert got["overflow"]["ok"] is False and got["overflow"]["samples"] == 18
+    assert got["overflow"]["errors"][0]["sid"] == 43
+    assert got["variants"] == {"chapter": {"ink": 1}, "trans": {"wipe": 3, "iris": 3}}
+    # một chương chưa đo -> cả video coi như chưa đo
+    got = HBR.merge_chapter_checks([(0, {"overflow": {"ok": True, "checked": True}}), (5, {})])
+    assert got["overflow"]["ok"] is None
+
+
+@pytest.fixture
+def gate(tmp_path, monkeypatch):
+    data = tmp_path / "long"
+    (data / "out").mkdir(parents=True)
+    monkeypatch.setattr(Q, "DATA", data)
+    monkeypatch.setattr(Q, "ROOT", tmp_path)
+    monkeypatch.setattr(Q, "plan_issues", lambda pid: [])
+    monkeypatch.setattr(Q, "scan_stds", lambda p: [40.0] * 20)
+    monkeypatch.setattr(Q, "duration_s", lambda p: 10.0)
+    monkeypatch.setattr(Q, "contact_sheet", lambda *a, **k: 1)
+    monkeypatch.setattr(Q, "find_row", lambda pid: {"id": pid, "series": "bud", "day": "2027-01-05"})
+    monkeypatch.setattr(VL, "LEDGER", tmp_path / "visual_ledger.json")
+    (data / "out" / "L_x.mp4").write_bytes(b"mp4")
+    return data / "out"
+
+
+def _rj(out: Path, **kw):
+    (out / "L_x.render.json").write_text(json.dumps({"ok": True, **kw}), encoding="utf-8")
+
+
+def test_qa_gate_blocks_overflow_with_time_and_scene(gate):
+    _rj(gate, overflow={"ok": False, "checked": True, "samples": 9, "fit": [],
+                        "errors": [{"t": 754.2, "sid": 87, "kind": "list", "text": "Ba điều nên tránh", "overflow": {"right": 38}}]})
+    rep = Q.run("L_x")
+    assert rep["status"] == "fail"
+    assert any("tràn chữ" in x and "12:34" in x and "câu 87" in x for x in rep["issues"]), rep["issues"]
+    with pytest.raises(SystemExit):
+        Q.approve("L_x")
+
+
+def test_qa_gate_blocks_when_overflow_not_measured(gate):
+    _rj(gate)
+    rep = Q.run("L_x")
+    assert rep["status"] == "fail" and any("chưa kiểm tràn" in x for x in rep["issues"])
+    _rj(gate, overflow={"ok": None, "error": "hyperframes check hỏng"})
+    rep = Q.run("L_x")
+    assert rep["status"] == "fail" and any("không đo được" in x for x in rep["issues"])
+
+
+def test_qa_gate_passes_clean_overflow_and_records_variants(gate, tmp_path):
+    _rj(gate, overflow={"ok": True, "checked": True, "samples": 12, "errors": [], "fit": []},
+        variants={"chapter": {"ink": 1}, "trans": {"wipe": 2}})
+    rep = Q.run("L_x")
+    assert rep["status"] == "pending_review", rep["issues"]
+    Q.approve("L_x")
+    led = json.loads((tmp_path / "visual_ledger.json").read_text(encoding="utf-8"))
+    assert led["L_x"]["variants"] == {"chapter": {"ink": 1}, "trans": {"wipe": 2}}
+    assert led["L_x"]["channel"] == "bud"
+
+
+# ---------------- 2. xoay biến thể giữa các Long ----------------
+
+NODE_PICK = r"""
+const fs = require('fs');
+const src = fs.readFileSync(process.argv[1], 'utf8');
+const m = src.match(/\/\* PICK_PURE_START \*\/([\s\S]*?)\/\* PICK_PURE_END \*\//);
+if (!m) { console.error('no PICK_PURE block'); process.exit(2); }
+const HF = { rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
+  hashSeed(s) { let h = 2166136261; for (let i = 0; i < (s || '').length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; } };
+eval(m[1]);
+const LINES = [{ words: [{ w: 'Mot' }] }, { words: [{ w: 'Hai' }] }];
+const run = (V, n) => { begin(LINES, V); const out = []; for (let i = 0; i < n; i++) out.push(pick('fam', ['a', 'b', 'c', 'd'])); return out; };
+const res = {
+  plain: run({}, 8), plain2: run({}, 8),
+  hist: run({ vhist: JSON.stringify({ fam: { a: 5, b: 0, c: 3, d: 4 } }) }, 4),
+  histObj: run({ vhist: { fam: { a: 5, b: 0, c: 3, d: 4 } } }, 1),
+};
+begin(LINES, {});
+pick('fam', ['a', 'b']); pick('fam', ['a', 'b']);
+variantOf('chap', { variant: 'ink' }, ['ink', 'gold']);
+res.tally = tally();
+process.stdout.write(JSON.stringify(res));
+"""
+
+
+def _node_pick() -> dict:
+    res = subprocess.run(["node", "-e", NODE_PICK, str(LONGFORM)], capture_output=True, text=True, cwd=ROOT)
+    assert res.returncode == 0, res.stderr
+    return json.loads(res.stdout)
+
+
+def test_pick_prefers_variants_least_used_in_recent_longs():
+    r = _node_pick()
+    assert r["plain"] == r["plain2"]                       # tất định
+    assert sorted(r["plain"][:4]) == ["a", "b", "c", "d"]  # trong video: vẫn đi hết vòng trước khi lặp
+    # lịch sử 3–6 Long gần: b chưa dùng -> b trước, rồi c (3), d (4), a (5)
+    assert r["hist"] == ["b", "c", "d", "a"]
+    assert r["histObj"] == ["b"]
+
+
+def test_pick_tally_counts_plan_pinned_variants():
+    r = _node_pick()
+    assert r["tally"] == {"fam": {"a": 1, "b": 1}, "chap": {"ink": 1}}
+
+
+def test_ledger_variant_history_window_same_channel(tmp_path, monkeypatch):
+    monkeypatch.setattr(VL, "LEDGER", tmp_path / "vl.json")
+    for i in range(8):
+        VL.record_variants(f"L_bud_{i}", {"trans": {f"v{i}": 1, "wipe": 1}}, channel="bud", day=f"2027-01-{i + 1:02d}")
+    VL.record_variants("L_fs_1", {"trans": {"iris": 9}}, channel="fs", day="2027-01-09")
+    h = VL.variant_history("bud", exclude="L_bud_7", day="2027-01-08")
+    assert h["trans"]["wipe"] == VL.VARIANT_WINDOW
+    assert "iris" not in h["trans"] and "v7" not in h["trans"]
+    assert VL.VARIANT_WINDOW == 6
+
+
+def test_ledger_record_keeps_variants_and_avoid_ignores_variant_only_rows(tmp_path, monkeypatch):
+    monkeypatch.setattr(VL, "LEDGER", tmp_path / "vl.json")
+    VL.record_variants("L_a", {"chapter": {"ink": 1}}, channel="bud", day="2027-01-02")
+    assert VL.avoid("bud")["chapter_cards"] == {}           # bản ghi chỉ có biến thể không bị đếm là thẻ "text"
+    monkeypatch.setattr(VL, "entry", lambda *a, **k: {"channel": "bud", "day": "2027-01-02", "chapter_card": "text"})
+    VL.record("L_a", {"series": "bud"}, {})
+    assert VL.ledger()["L_a"]["variants"] == {"chapter": {"ink": 1}}
+
+
+def test_batch_freezes_variant_history_per_long(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(VL, "variant_history", lambda ch, exclude=None, day=None, n=6: calls.append(ch) or {"t": {"a": 2}})
+    row = {"id": "L_bud_9", "series": "bud", "day": "2027-01-09"}
+    assert HBR.frozen_variant_history(row, tmp_path) == {"t": {"a": 2}}
+    monkeypatch.setattr(VL, "variant_history", lambda *a, **k: {"t": {"b": 7}})
+    assert HBR.frozen_variant_history(row, tmp_path) == {"t": {"a": 2}}   # render lại ra y hệt
+    assert (tmp_path / "L_bud_9.vhist.json").exists() and calls == ["bud"]
+
+
+def test_bridge_passes_variant_history_variable():
+    assert HB.variant_vars({"variant_hist": {"t": {"a": 1}}}) == {"vhist": json.dumps({"t": {"a": 1}})}
+    assert HB.variant_vars({}) == {}
+
+
+# ---------------- 3. nhạc nền tự chuyển gen ----------------
+
+def _fake_gen(monkeypatch):
+    monkeypatch.setattr(hf_music, "gen_track", lambda series, rid, i, seconds=0, root=None: f"chunks_cache/bgm_gen/gen_{rid}_{i}.wav")
+    monkeypatch.setattr(hf_music, "gen_engine", lambda name, root=None: "synth")
+
+
+def _ledger(monkeypatch, d):
+    monkeypatch.setattr(hf_music, "ledger", lambda: d)
+    monkeypatch.setattr(hf_music, "_save", lambda x: None)
+
+
+def test_pool_auto_gen_when_no_valid_track(tmp_path, monkeypatch):
+    _fake_gen(monkeypatch)
+    d = {}
+    _ledger(monkeypatch, d)
+    (tmp_path / "bgm").mkdir()
+    row = {"id": "L_bud_n", "series": "bud", "day": "2027-01-05"}
+    pool = hf_music.pool_for(row, tmp_path)
+    assert pool and all(hf_music.is_generated(p) for p in pool)
+    assert d["L_bud_n"]["source"] == "gen" and "không còn bài" in d["L_bud_n"]["auto_gen"]
+    assert hf_music.auto_gen_reason("L_bud_n") == d["L_bud_n"]["auto_gen"]
+
+
+def test_pool_auto_gen_when_overlap_over_threshold_and_stays_gen(tmp_path, monkeypatch):
+    _fake_gen(monkeypatch)
+    only = ["white_lotus.mp3", "peace_of_mind.mp3", "garden_music.mp3", "ripples.mp3"]
+    d = {"L_bud_prev": {"series": "bud", "day": "2027-01-01", "pool": [f"bgm/{f}" for f in only], "used": only}}
+    _ledger(monkeypatch, d)
+    (tmp_path / "bgm").mkdir()
+    for f in only:
+        (tmp_path / "bgm" / f).write_bytes(b"")
+    row = {"id": "L_bud_n", "series": "bud", "day": "2027-01-03"}
+    pool = hf_music.pool_for(row, tmp_path)
+    assert all(hf_music.is_generated(p) for p in pool)
+    assert "trùng" in d["L_bud_n"]["auto_gen"] and "L_bud_prev" in d["L_bud_n"]["auto_gen"]
+    # lần sau (render lại/trộn lại): giữ gen, không chọn lại kho
+    assert hf_music.pool_for(row, tmp_path) == pool and d["L_bud_n"]["auto_gen"]
+
+
+def test_pool_without_conflict_stays_catalog(tmp_path, monkeypatch):
+    _fake_gen(monkeypatch)
+    d = {}
+    _ledger(monkeypatch, d)
+    (tmp_path / "bgm").mkdir()
+    for f, _ in hf_music.CATALOG["bud"]:
+        (tmp_path / "bgm" / f).write_bytes(b"")
+    pool = hf_music.pool_for({"id": "L_bud_n", "series": "bud", "day": "2027-01-03"}, tmp_path)
+    assert all(p.startswith("bgm/") for p in pool) and "auto_gen" not in d["L_bud_n"]
+
+
+def test_after_mix_audit_over_threshold_switches_to_gen(tmp_path, monkeypatch):
+    _fake_gen(monkeypatch)
+    d = {"L_bud_prev": {"series": "bud", "day": "2027-01-01", "used": ["a.mp3", "b.mp3"]},
+         "L_bud_n": {"series": "bud", "day": "2027-01-02", "pool": ["bgm/a.mp3", "bgm/b.mp3"], "used": ["a.mp3", "b.mp3"]}}
+    _ledger(monkeypatch, d)
+    row = {"id": "L_bud_n", "series": "bud", "day": "2027-01-02", "chapters": True}
+    reason = HBR.audit_switch_gen(row)
+    assert reason and "trùng" in reason
+    assert d["L_bud_n"]["source"] == "gen" and d["L_bud_n"]["auto_gen"] == reason
+    assert HBR.audit_switch_gen(row) is None            # đã là gen: không chuyển nữa
+
+
+def test_after_mix_audit_clean_keeps_catalog(monkeypatch):
+    d = {"L_bud_prev": {"series": "bud", "day": "2027-01-01", "used": ["x.mp3"]},
+         "L_bud_n": {"series": "bud", "day": "2027-01-02", "pool": ["bgm/a.mp3"], "used": ["a.mp3"]}}
+    _ledger(monkeypatch, d)
+    assert HBR.audit_switch_gen({"id": "L_bud_n", "series": "bud", "chapters": True}) is None
+    assert "source" not in d["L_bud_n"]
+
+
+def test_plan_pinned_bgm_source_gen_has_no_auto_reason(monkeypatch):
+    _fake_gen(monkeypatch)
+    d = {}
+    _ledger(monkeypatch, d)
+    hf_music.pool_for({"id": "L_fs_g", "series": "fs", "day": "2027-01-02", "bgm_source": "gen"})
+    assert d["L_fs_g"]["source"] == "gen" and hf_music.auto_gen_reason("L_fs_g") is None

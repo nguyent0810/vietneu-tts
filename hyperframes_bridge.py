@@ -2925,6 +2925,37 @@ def _resolve_render_layouts(media: dict, seed: str, style: str, opts: dict | Non
     return auto, cines
 
 
+def variant_vars(opts: dict) -> dict:
+    """Biến `vhist` cho longform.js: biến thể kho hiệu ứng 3–6 Long gần nhất cùng kênh đã dùng ({họ: {biến thể: lần}},
+    hf_batch_render đóng băng theo video) -> pick() ưu tiên biến thể ít dùng. Không có -> không thêm biến (như cũ)."""
+    hist = opts.get("variant_hist")
+    return {"vhist": json.dumps(hist, ensure_ascii=False, sort_keys=True)} if hist else {}
+
+
+def long_checks(comp_path: Path, vars_path: Path, lines: list[dict], *, lane: str | None,
+                seg_off: float = 0.0) -> dict:
+    """Video dài: đo tràn chữ (BẮT BUỘC -- tools/long/qa_gate.py chặn --approve khi có tràn hoặc chưa đo) + đọc biến thể
+    kho hiệu ứng thực dùng (sổ cái hình). Chạy trên composition đã nướng, trước khi render. HF_OVERFLOW=0 bỏ qua (chỉ để
+    thử nháp: qa_gate sẽ báo chưa kiểm tràn)."""
+    if lane != "long" or os.environ.get("HF_OVERFLOW") == "0":
+        return {}
+    import hf_qa  # noqa: PLC0415
+    try:
+        overflow = hf_qa.long_overflow(comp_path, vars_path, lines, seg_off=seg_off)
+    except Exception as exc:  # noqa: BLE001 -- không đo được = không đạt (ok None), không làm hỏng render
+        overflow = {"ok": None, "checked": False, "error": str(exc)[:400]}
+    try:
+        variants = hf_qa.long_variants(comp_path, vars_path)
+    except Exception as exc:  # noqa: BLE001 -- sổ biến thể chỉ để xoay, thiếu thì không chặn
+        print(f"[biến thể] không đọc được: {str(exc)[:200]}", file=sys.stderr)
+        variants = {}
+    for ln in hf_qa.overflow_issue_lines(overflow):
+        print(f"[TRÀN CHỮ] {ln}", file=sys.stderr)
+    if overflow.get("ok") is None:
+        print(f"[TRÀN CHỮ] không đo được: {overflow.get('error')}", file=sys.stderr)
+    return {"overflow": overflow, "variants": variants}
+
+
 def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "",
            kicker: str | None = None, lane: str | None = None, footer: str | None = None, bgm: Path | None = None,
            bgm_gain: float = 0.16, quality: str = "looks", style: str = "clean",
@@ -3352,6 +3383,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         "seg_off": float(opts.get("seg_off") or 0),
         "seg_total": float(opts.get("seg_total") or 0),
     }
+    variables.update(variant_vars(opts))   # xoay biến thể giữa các Long (longform.js pick); không có lịch sử -> như cũ
     if opts.get("motion_policy") == "v2" and style in LONG_STYLES:
         variables["mp"] = "v2"   # longform.js motion2: HUD tự ẩn, letterbox, cắt thẳng mặc định (plan cũ không có biến này)
     vars_path = HF_PROJECT / f".vars_{uid}.json"
@@ -3399,6 +3431,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         print(summary, file=sys.stderr)
         if os.environ.get("HF_QA") == "strict" and "CÓ LỖI" in summary:
             raise HyperFramesError("QA trước render không đạt (HF_QA=strict):\n" + summary)
+    checks = long_checks(comp_path, vars_path, lines, lane=lane, seg_off=float(opts.get("seg_off") or 0))
     silent_out = output.with_name(output.stem + "_silent.mp4")
     cmd = (f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; '
            f'nvm use {NODE_MAJOR} >/dev/null 2>&1 || exit 97; ')
@@ -3432,7 +3465,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         # Render theo chương: chỉ hình; tiếng trộn MỘT lần cho cả video (hf_batch_render).
         silent_out.replace(output)
         return {"ok": True, "output": str(output), "duration_s": duration, "n_lines": len(lines), "style": style,
-                "media_credits": [c for c in media_credits + visual_credits if c], **_evidence_key(media_evidence), "log_tail": tail}
+                "media_credits": [c for c in media_credits + visual_credits if c], **_evidence_key(media_evidence), "log_tail": tail, **checks}
     if opts.get("sound"):
         # Âm thanh 4 lớp (hf_foley): giọng + vang, không khí nơi chốn, nhạc nén theo giọng,
         # tiếng động chất liệu -- trộn sẵn một file rồi chỉ chuẩn hoá độ to (LOUD_TARGET) khi ghép.
@@ -3446,7 +3479,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         mixed.unlink(missing_ok=True)
         return {"ok": True, "output": str(output), "duration_s": duration, "n_lines": len(lines),
                 "style": style, "media_credits": [c for c in media_credits + visual_credits if c], **_evidence_key(media_evidence),
-                "bgm": str(bgm) if bgm else "", "bgm_gain": 0, "sound": "foley-v1", "log_tail": tail}
+                "bgm": str(bgm) if bgm else "", "bgm_gain": 0, "sound": "foley-v1", "log_tail": tail, **checks}
     sfx_path = None
     if opts.get("sfx"):
         import hf_sfx  # noqa: PLC0415 -- Phase D: tiếng động bám mốc cảnh
@@ -3459,7 +3492,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         sfx_path.unlink(missing_ok=True)
     return {"ok": True, "output": str(output), "duration_s": duration, "n_lines": len(lines),
             "style": style, "media_credits": [c for c in media_credits + visual_credits if c], **_evidence_key(media_evidence),
-            "bgm": str(bgm) if bgm else "", "bgm_gain": bgm_gain, "log_tail": tail}
+            "bgm": str(bgm) if bgm else "", "bgm_gain": bgm_gain, "log_tail": tail, **checks}
 
 
 # Nhạc nền đặt THEO GIỌNG, không theo một hệ số cố định: giọng Sơn (FS) nhỏ

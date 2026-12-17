@@ -54,28 +54,69 @@
   /* ---------- Bộ chọn đa dạng (kho hiệu ứng) ----------
      Mỗi họ hiệu ứng (chuyển cảnh, thẻ chương, bố cục, lối vào sơ đồ...) có
      nhiều biến thể. pick() lấy biến thể ÍT DÙNG NHẤT trong video, không bao
-     giờ trùng lần ngay trước, hoà thì bốc bằng rng hạt giống theo nội dung
-     video -- cùng video render lại ra y hệt, video khác ra tổ hợp khác. */
-  let R = () => 0.5, USED = {}, LINES_REF = [];
-  function begin(LINES) {
+     giờ trùng lần ngay trước; hoà thì ưu tiên biến thể ít dùng ở 3–6 Long gần
+     nhất cùng kênh (biến `vhist`, hf_batch_render đóng băng theo video), còn hoà
+     nữa mới bốc bằng rng hạt giống theo nội dung video -- cùng video render lại
+     ra y hệt, video khác ra tổ hợp khác. TALLY đếm biến thể thực dùng (kể cả
+     biến thể plan ghi tay) -> hf_qa.long_variants -> sổ cái hình. */
+  /* PICK_PURE_START */
+  let R = () => 0.5, USED = {}, LINES_REF = [], HIST = {}, TALLY = {};
+  function begin(LINES, V) {
     LINES_REF = LINES || [];
     const sig = LINES_REF.slice(0, 3).map((l) => (l.words || []).map((w) => w.w).join(" ")).join("|");
     R = HF.rng(HF.hashSeed(sig + "|" + LINES_REF.length));
-    USED = {};
+    USED = {}; TALLY = {}; HIST = {};
+    const vh = V && V.vhist;
+    try { HIST = (typeof vh === "string" ? (vh ? JSON.parse(vh) : {}) : (vh || {})) || {}; } catch (e) { HIST = {}; }
   }
+  function tallyOne(family, ch) { const t = TALLY[family] || (TALLY[family] = {}); t[ch] = (t[ch] || 0) + 1; }
   function pick(family, options) {
     const u = USED[family] || (USED[family] = { c: {}, last: null });
     let pool = options.filter((o) => o !== u.last);
     if (!pool.length) pool = options.slice();
     const lo = Math.min(...pool.map((o) => u.c[o] || 0));
-    const cand = pool.filter((o) => (u.c[o] || 0) === lo);
+    let cand = pool.filter((o) => (u.c[o] || 0) === lo);
+    const h = HIST[family];
+    if (h) {   // Long gần cùng kênh: ít dùng trước (không lịch sử -> y như cũ, cùng số lần gọi R())
+      const hlo = Math.min(...cand.map((o) => h[o] || 0));
+      cand = cand.filter((o) => (h[o] || 0) === hlo);
+    }
     const ch = cand[Math.floor(R() * cand.length) % cand.length];
     u.c[ch] = (u.c[ch] || 0) + 1; u.last = ch;
+    tallyOne(family, ch);
     return ch;
   }
   // Biến thể do plan chỉ định (spec.variant) thắng; không có thì để kho chọn.
-  const variantOf = (family, spec, options) =>
-    (spec && spec.variant && options.includes(spec.variant)) ? spec.variant : pick(family, options);
+  function variantOf(family, spec, options) {
+    if (spec && spec.variant && options.includes(spec.variant)) { tallyOne(family, spec.variant); return spec.variant; }
+    return pick(family, options);
+  }
+  function tally() { return JSON.parse(JSON.stringify(TALLY)); }
+  /* PICK_PURE_END */
+
+  // Co chữ theo bề rộng THẬT (cách core.js fitText, #887): hộp `box` chữ nowrap rộng hơn maxW px thì co cỡ chữ các
+  // `texts` (tới min × cỡ gốc), vẫn quá thì cho xuống dòng trong maxW. Đo lúc dựng là đo bằng font dự phòng -> chạy lại
+  // khi đúng webfont nạp xong (renderer chờ document.fonts.ready trước khung đầu). 17/12: nhãn chip vòng con giáp dài
+  // "TUỔI TUẤT GẶP NĂM LỤC PHÁ..." tràn mép phải 345 px (cổng tràn chữ Long bắt được trên showreel).
+  function fitWidth(box, maxW, texts, min = .55) {
+    if (!box || !texts.length) return;
+    const run = () => {
+      texts.forEach((n) => { if (!n.dataset.f0) n.dataset.f0 = parseFloat(getComputedStyle(n).fontSize) || 0;
+        n.style.fontSize = n.dataset.f0 + "px"; });
+      box.style.whiteSpace = ""; box.style.maxWidth = "";
+      let k = 1;
+      for (let i = 0; i < 14 && box.offsetWidth > maxW && k > min; i++) {
+        k = Math.max(min, k * Math.min(.97, maxW / box.offsetWidth));
+        texts.forEach((n) => { n.style.fontSize = (n.dataset.f0 * k).toFixed(1) + "px"; });
+      }
+      if (box.offsetWidth > maxW) { box.style.whiteSpace = "normal"; box.style.maxWidth = maxW + "px"; }
+    };
+    run();
+    if (typeof document !== "undefined" && document.fonts && document.fonts.load) {
+      const cs = getComputedStyle(texts[0]);
+      document.fonts.load(`${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`, texts.map((n) => n.textContent).join(" ")).then(run, run);
+    }
+  }
 
   function title(parent, text, left, top) {
     if (!text) return null;
@@ -318,6 +359,7 @@
           box.appendChild(t1); box.appendChild(el("div", "t2", (s.step.chi || []).join(" – ")));
           chip.appendChild(bar); chip.appendChild(box);
           legend.appendChild(chip); s.chip = chip;
+          fitWidth(chip, 720, [t1, box.lastChild]);   // .lf-legend rộng 720 px (left 1090)
         });
         inner._lf = S;
       },
@@ -5260,6 +5302,6 @@
   }
 
   window.HF_LONG = PORTRAIT
-    ? { layouts: {}, visuals, chapter, begin, pick, transition: null, ambient: null, holdCameraMove, camera: runVisualCamera }
-    : { layouts, visuals, chapter, begin, pick, transition, ambient, keycard, signatureChapter, holdCameraMove, cine: runCine, pan: runPan, camera: runVisualCamera, motion2 };
+    ? { layouts: {}, visuals, chapter, begin, pick, tally, transition: null, ambient: null, holdCameraMove, camera: runVisualCamera }
+    : { layouts, visuals, chapter, begin, pick, tally, transition, ambient, keycard, signatureChapter, holdCameraMove, cine: runCine, pan: runPan, camera: runVisualCamera, motion2 };
 })();

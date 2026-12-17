@@ -7,6 +7,9 @@ gần nhất cùng kênh (`avoid`) để cảnh báo cảnh mở trùng, xoay m�
 03/12: thêm `community_refs` (id chuẩn mọi asset cộng đồng: `si:…`, `commons:File:…`, `ov:…`, `europeana:…`, `pdvideo`,
 `<nhà stock>:<id>`); `media_plan fill --online` né asset đã dùng trong `RC.COMMUNITY_REUSE_WINDOW` (40) tập cùng kênh.
 Bản ghi cũ không có khoá này = không có gì để né.
+
+17/12: `variants` ({họ: {biến thể: số lần}}) -- biến thể kho hiệu ứng longform.js thực dùng, ghi khi --approve với MỌI plan
+(render.json "variants"); `variant_history` cộng 6 Long gần nhất cùng kênh để pick() của Long mới ưu tiên biến thể ít dùng.
 """
 from __future__ import annotations
 
@@ -19,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "output/cl_staging/long/visual_ledger.json"
 OUT = ROOT / "output/cl_staging/long/out"     # `<id>.stock.json`: id Pexels đã đóng băng lúc render (hf_batch_render)
 WINDOW = 8
+VARIANT_WINDOW = 6       # xoay biến thể longform.js: so với 6 Long gần nhất cùng kênh (17/12)
 
 
 def ledger() -> dict:
@@ -105,9 +109,39 @@ def entry(row: dict, sl: dict, channel: str, day: str, stock_ids: list[dict] | N
 
 def record(pid: str, row: dict, sl: dict, channel: str | None = None, day: str | None = None) -> dict:
     d = ledger()
-    d[pid] = entry(row, sl, channel or row.get("series") or "", day or row.get("day") or date.today().isoformat(), stock_sidecar(pid))
+    keep = {k: d[pid][k] for k in ("variants",) if isinstance(d.get(pid), dict) and k in d[pid]}
+    d[pid] = {**entry(row, sl, channel or row.get("series") or "", day or row.get("day") or date.today().isoformat(),
+                      stock_sidecar(pid)), **keep}
     _save(d)
     return d[pid]
+
+
+def record_variants(pid: str, variants: dict, channel: str | None = None, day: str | None = None) -> dict:
+    """Biến thể kho hiệu ứng Long `pid` thực dùng ({họ: {biến thể: số lần}}, render.json "variants") -- ghi khi qa_gate
+    --approve, với MỌI plan (có shotlist hay không). Bản ghi chưa có thì tạo bản tối giản {channel, day, variants}."""
+    d = ledger()
+    me = d.get(pid) if isinstance(d.get(pid), dict) else {}
+    me.setdefault("channel", str(channel or "").lower())
+    me.setdefault("day", str(day or date.today().isoformat())[:10])
+    me["variants"] = {str(f): {str(v): int(n) for v, n in (c or {}).items()} for f, c in (variants or {}).items()}
+    d[pid] = me
+    _save(d)
+    return me
+
+
+def variant_history(channel: str, exclude: str | None = None, day: str | None = None, n: int | None = None) -> dict:
+    """Cộng số lần dùng từng biến thể ở VARIANT_WINDOW (6) Long gần nhất cùng kênh có ghi biến thể -> longform.js pick()
+    ưu tiên biến thể ít dùng (hf_batch_render đóng băng kết quả theo video: <id>.vhist.json)."""
+    n = VARIANT_WINDOW if n is None else n
+    ch = str(channel or "").lower()
+    rows = [(k, v) for k, v in recent(ch, 10**6, exclude, day) if v.get("variants")][:n]
+    out: dict[str, dict[str, int]] = {}
+    for _, v in rows:
+        for fam, counts in (v.get("variants") or {}).items():
+            slot = out.setdefault(fam, {})
+            for var, c in (counts or {}).items():
+                slot[var] = slot.get(var, 0) + int(c)
+    return out
 
 
 def recent(channel: str, n: int = WINDOW, exclude: str | None = None, day: str | None = None) -> list[tuple[str, dict]]:
@@ -135,7 +169,8 @@ def avoid(channel: str, exclude: str | None = None, day: str | None = None, n: i
         out["pexels_ids"].update(str(x) for x in (v.get("pexels_ids") or []))
         out["symbols"].update(v.get("symbols") or [])
         out["motifs"].update(v.get("motifs") or [])
-        out["chapter_cards"][v.get("chapter_card", "text")] += 1
+        if "chapter_card" in v:   # bản ghi chỉ có biến thể (plan không shotlist) không có kiểu thẻ chương
+            out["chapter_cards"][v["chapter_card"]] += 1
     return out
 
 

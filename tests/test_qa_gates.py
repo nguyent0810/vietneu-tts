@@ -46,6 +46,9 @@ def test_run_approve_and_upload_gate(tmp_path, monkeypatch):
     monkeypatch.setattr(Q, "ROOT", tmp_path)
     monkeypatch.setattr(Q, "plan_issues", lambda pid: [])
     mp4 = data / "out" / "L_x.mp4"
+    # 17/12: cổng tràn chữ bắt buộc đọc render.json (bridge đo trước render)
+    (data / "out" / "L_x.render.json").write_text(
+        json.dumps({"ok": True, "overflow": {"ok": True, "checked": True, "samples": 4, "errors": [], "fit": []}}), encoding="utf-8")
 
     _make_mp4(mp4, black_mid=True)
     rep = Q.run("L_x")
@@ -188,6 +191,8 @@ def test_run_short_blank_allowed_only_when_plan_declares(tmp_path, monkeypatch):
     monkeypatch.setattr(Q, "ROOT", tmp_path)
     monkeypatch.setattr(Q, "plan_issues", lambda pid: [])
     mp4 = data / "out" / "L_x.mp4"
+    (data / "out" / "L_x.render.json").write_text(   # cổng tràn chữ (17/12) đạt -> chỉ còn khoảng đen quyết định
+        json.dumps({"ok": True, "overflow": {"ok": True, "checked": True, "samples": 4, "errors": [], "fit": []}}), encoding="utf-8")
     _make_mp4(mp4, black_mid=True)          # khoảng đen ~2 s giữa video
     monkeypatch.setattr(Q, "find_row", lambda pid: {"id": pid})
     assert Q.run("L_x")["status"] == "fail"
