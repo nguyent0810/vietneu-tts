@@ -1,5 +1,5 @@
-# Gói agent VSD · 2026-12-16 (28 ngày)
-Đối thủ active: 60 video có r_proxy, 12 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
+# Gói agent VSD · 2026-12-17 (28 ngày)
+Đối thủ active: 75 video có r_proxy, 15 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
 Lưu ý — chỉ số tạm: view/ngày so trung vị kênh (chưa đủ 30 video có r; r ở dưới là r_proxy).
 
 ## Việc nên làm
