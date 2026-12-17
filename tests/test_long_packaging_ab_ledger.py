@@ -60,3 +60,34 @@ def test_ab_ledger_validation(tmp_path: Path):
 
     with pytest.raises(KeyError):
         update_entry("non_existent", {"winner": "A"}, ledger_path=ledger_file)
+
+
+def test_ab_ledger_cli_abc_both_mode(tmp_path: Path, capsys):
+    from tools.long_packaging.ab_ledger import main
+
+    f = str(tmp_path / "ab.jsonl")
+    assert main(["add", "--video", "vidABC", "--key", "L_bud_x", "--mode", "both",
+                 "--var-a", "t1 + tiêu đề số", "--var-b", "t2 + câu hỏi", "--var-c", "t3 + nghịch lý",
+                 "--file", f]) == 0
+    rec = get_entry("vidABC", ledger_path=f)
+    assert rec["mode"] == "both"
+    assert rec["variants"] == {"A": "t1 + tiêu đề số", "B": "t2 + câu hỏi", "C": "t3 + nghịch lý"}
+
+    assert main(["close", "--video", "L_bud_x", "--winner", "C", "--imp-a", "100", "--imp-b", "110",
+                 "--imp-c", "120", "--ctr-a", "4.0", "--ctr-b", "4.5", "--ctr-c", "5.1", "--file", f]) == 0
+    rec = get_entry("vidABC", ledger_path=f)
+    assert rec["winner"] == "C"
+    assert rec["impressions"]["C"] == 120 and rec["ctr"]["C"] == 5.1
+
+    capsys.readouterr()
+    assert main(["list", "--file", f]) == 0
+    out = capsys.readouterr().out
+    assert "both" in out and "5.10%" in out
+
+
+def test_ab_ledger_two_variants_mode_optional_and_validated(tmp_path: Path):
+    f = tmp_path / "ab.jsonl"
+    rec = add_entry({"video_id": "v1", "variants": {"A": "a", "B": "b"}}, ledger_path=f)
+    assert rec["mode"] == "" and "C" not in rec["variants"]
+    with pytest.raises(ValueError):
+        add_entry({"video_id": "v2", "mode": "cap"}, ledger_path=f)

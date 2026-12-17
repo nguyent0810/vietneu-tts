@@ -3,7 +3,8 @@
 
 Đọc và ghi sổ packaging_ab.jsonl:
 - Video ID / Key
-- Các phương án A/B (tiêu đề, thumbnail)
+- Các phương án A/B/C (tiêu đề, thumbnail) và chế độ thử (mode: thumb | title | both,
+  đúng ba chip của Test & Compare; both = mỗi ô một cặp tiêu đề + thumbnail)
 - Ngày bắt đầu, ngày kết thúc
 - Impressions, CTR từng phương án
 - Bên thắng (winner)
@@ -21,6 +22,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 DEFAULT_LEDGER_FILE = "output/cl_staging/long/packaging_ab.jsonl"
+MODES = ("thumb", "title", "both")
+VARIANT_KEYS = ("A", "B", "C")
 
 
 def get_default_ledger_path() -> Path:
@@ -60,11 +63,15 @@ def add_entry(entry: dict[str, Any], ledger_path: Optional[Path | str] = None) -
     """Thêm một cuộc thử nghiệm A/B mới vào sổ."""
     if not entry.get("video_id") and not entry.get("key"):
         raise ValueError("Bản ghi A/B phải có video_id hoặc key.")
+    mode = entry.get("mode") or ""
+    if mode and mode not in MODES:
+        raise ValueError(f"mode phải thuộc {MODES}")
 
     now_iso = datetime.datetime.now().isoformat()
     record = {
         "video_id": entry.get("video_id", ""),
         "key": entry.get("key", ""),
+        "mode": mode,
         "variants": entry.get("variants", {}),
         "start_date": entry.get("start_date") or datetime.date.today().isoformat(),
         "end_date": entry.get("end_date"),
@@ -148,6 +155,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_add.add_argument("--key", default="", help="Video key (vd: L_fs_tv06)")
     p_add.add_argument("--var-a", required=True, help="Mô tả phương án A (title/thumb)")
     p_add.add_argument("--var-b", required=True, help="Mô tả phương án B (title/thumb)")
+    p_add.add_argument("--var-c", help="Mô tả phương án C (ô 3 của Test & Compare, tuỳ chọn)")
+    p_add.add_argument("--mode", choices=MODES, help="Chip Test & Compare: thumb | title | both (cặp tiêu đề + thumbnail)")
     p_add.add_argument("--start", help="Ngày bắt đầu (YYYY-MM-DD)")
     p_add.add_argument("--rule", default="", help="Mã luật thử nghiệm (vd: L1, L2)")
     p_add.add_argument("--notes", default="", help="Ghi chú thêm")
@@ -156,11 +165,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     # close
     p_close = subparsers.add_parser("close", help="Đóng cuộc thử nghiệm và ghi nhận kết quả")
     p_close.add_argument("--video", required=True, help="Video ID hoặc key")
-    p_close.add_argument("--winner", required=True, choices=["A", "B", "DRAW"], help="Bên thắng")
+    p_close.add_argument("--winner", required=True, choices=["A", "B", "C", "DRAW"], help="Bên thắng")
     p_close.add_argument("--imp-a", type=int, help="Impressions của A")
     p_close.add_argument("--imp-b", type=int, help="Impressions của B")
     p_close.add_argument("--ctr-a", type=float, help="CTR % của A")
     p_close.add_argument("--ctr-b", type=float, help="CTR % của B")
+    p_close.add_argument("--imp-c", type=int, help="Impressions của C")
+    p_close.add_argument("--ctr-c", type=float, help="CTR % của C")
     p_close.add_argument("--end", help="Ngày kết thúc (YYYY-MM-DD)")
     p_close.add_argument("--notes", default="", help="Ghi chú kết quả")
     p_close.add_argument("--file", help="Đường dẫn file jsonl")
@@ -175,24 +186,29 @@ def main(argv: Optional[list[str]] = None) -> int:
             entries = [e for e in entries if e.get("winner") == "PENDING"]
 
         print(f"\n=== SỔ A/B PACKAGING ({len(entries)} bản ghi) ===")
-        print(f"{'VIDEO/KEY':<18} | {'NGÀY BẮT ĐẦU':<12} | {'THẮNG':<7} | {'CTR A / B':<14} | {'GHI CHÚ'}")
-        print("-" * 75)
+        print(f"{'VIDEO/KEY':<18} | {'NGÀY BẮT ĐẦU':<12} | {'MODE':<5} | {'THẮNG':<7} | {'CTR A / B / C':<22} | {'GHI CHÚ'}")
+        print("-" * 90)
         for e in entries:
             v_id = e.get("key") or e.get("video_id")
             s_date = e.get("start_date", "")[:10]
             winner = e.get("winner", "PENDING")
             ctr = e.get("ctr", {})
-            ctr_str = f"{ctr.get('A', '-'):.2f}% / {ctr.get('B', '-'):.2f}%" if "A" in ctr and "B" in ctr else "Chưa có"
+            ctr_str = " / ".join(f"{ctr[k]:.2f}%" for k in VARIANT_KEYS if k in ctr) if "A" in ctr and "B" in ctr else "Chưa có"
             notes = e.get("notes", "")[:25]
-            print(f"{v_id:<18} | {s_date:<12} | {winner:<7} | {ctr_str:<14} | {notes}")
+            mode = e.get("mode") or "-"
+            print(f"{v_id:<18} | {s_date:<12} | {mode:<5} | {winner:<7} | {ctr_str:<22} | {notes}")
         print()
         return 0
 
     elif args.command == "add":
+        variants = {"A": args.var_a, "B": args.var_b}
+        if args.var_c:
+            variants["C"] = args.var_c
         entry = {
             "video_id": args.video,
             "key": args.key,
-            "variants": {"A": args.var_a, "B": args.var_b},
+            "mode": args.mode or "",
+            "variants": variants,
             "start_date": args.start,
             "rule": args.rule,
             "notes": args.notes,
@@ -206,19 +222,12 @@ def main(argv: Optional[list[str]] = None) -> int:
             "winner": args.winner,
             "end_date": args.end or datetime.date.today().isoformat(),
         }
-        if args.imp_a is not None or args.imp_b is not None:
-            updates["impressions"] = {}
-            if args.imp_a is not None:
-                updates["impressions"]["A"] = args.imp_a
-            if args.imp_b is not None:
-                updates["impressions"]["B"] = args.imp_b
-
-        if args.ctr_a is not None or args.ctr_b is not None:
-            updates["ctr"] = {}
-            if args.ctr_a is not None:
-                updates["ctr"]["A"] = args.ctr_a
-            if args.ctr_b is not None:
-                updates["ctr"]["B"] = args.ctr_b
+        imp = {k: v for k, v in (("A", args.imp_a), ("B", args.imp_b), ("C", args.imp_c)) if v is not None}
+        if imp:
+            updates["impressions"] = imp
+        ctr = {k: v for k, v in (("A", args.ctr_a), ("B", args.ctr_b), ("C", args.ctr_c)) if v is not None}
+        if ctr:
+            updates["ctr"] = ctr
 
         if args.notes:
             updates["notes"] = args.notes
