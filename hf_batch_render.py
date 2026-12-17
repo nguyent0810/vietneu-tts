@@ -510,6 +510,18 @@ def chapter_needs_recheck(meta: dict) -> bool:
     return not isinstance(ov, dict) or ov.get("ok") is None
 
 
+def overflow_recheck_wanted(meta: dict, env: dict, name: str) -> bool:
+    """Chương cache cần đo lại tràn chữ (chapter_needs_recheck) -- trừ khi HF_OVERFLOW=0: bridge khi đó không đo, chạy
+    checks_only chỉ dựng composition vô ích mỗi lần, nên bỏ qua và in cảnh báo (qa_gate vẫn chặn vì chưa đo)."""
+    if not chapter_needs_recheck(meta):
+        return False
+    if env.get("HF_OVERFLOW") == "0":
+        print(f"    !! {name}: chưa có kết quả tràn chữ nhưng HF_OVERFLOW=0 -- bỏ qua đo lại; qa_gate sẽ chặn tới khi đo",
+              flush=True)
+        return False
+    return True
+
+
 def checks_only_cmd(cmd: list[str]) -> list[str]:
     """Lệnh bridge của chương với opts thêm `checks_only` (file opts riêng; opts render gốc giữ nguyên)."""
     cmd = list(cmd)
@@ -553,9 +565,11 @@ def refresh_render_checks(out_dir: Path, rid: str, checks: list[tuple[int, dict]
 
 
 def is_published(rid: str) -> bool:
-    """Long đã đăng (có trong uploaded.json). Sổ hỏng -> coi như đã đăng (không tự đổi nhạc video có thể đã lên kênh)."""
+    """Long đã đăng (có trong uploaded.json). Sổ hỏng hoặc thiếu (máy không giữ sổ, vd Oracle) -> coi như đã đăng: không
+    tự đổi nhạc video có thể đã lên kênh."""
     if not LONG_UPLOADED.is_file():
-        return False
+        print(f"    !! không thấy sổ đăng {LONG_UPLOADED.name} -- coi {rid} như đã đăng (không tự chuyển nhạc gen)", flush=True)
+        return True
     try:
         return bool(json.loads(LONG_UPLOADED.read_text(encoding="utf-8")).get(rid))
     except (OSError, ValueError, AttributeError):
@@ -2755,7 +2769,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         if classify_mp4(mp4) == "ok" and meta.exists():
             m0 = json.loads(meta.read_text(encoding="utf-8"))
             if m0.get("input_sha1") == key:
-                if chapter_needs_recheck(m0):   # không render lại hình, chỉ đo lại tràn chữ + biến thể
+                if overflow_recheck_wanted(m0, env, name):   # không render lại hình, chỉ đo lại tràn chữ + biến thể
                     print(f"    {name}: chưa có kết quả tràn chữ hợp lệ -- đo lại (không render hình)", flush=True)
                     m0 = recheck_chapter(checks_only_cmd(chapter_cmd(c, a, b, t0, t1, name, mp4, base)), meta, m0, env)
                     rechecked = True
