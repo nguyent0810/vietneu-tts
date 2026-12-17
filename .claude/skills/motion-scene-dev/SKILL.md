@@ -98,3 +98,15 @@ Bẫy: nội dung chỉ trong y 200..1440 (kicker ở trên, phụ đề từ 14
 Xem thử: `python motion/stier/variant_preview.py <thư mục> [--theme mim]` (khung cuối từng biến thể + `all.jpg`). Bẫy harness: `evaluate` KHÔNG được trả về timeline GSAP (crash renderer), và phải seek `tl.time(t, false)` (không suppressEvents) thì `onUpdate` của bộ đếm mới chạy.
 Đợt 2 (#885): `photo` polaroid/halfsplit/stampcrop, `chart` race/lollipop (bars) + area (line), `ledger` receipt, `cards3d` versus (đúng 2 thẻ), `timeline` zigzag/bigyear. Bộ chọn lọc theo `variants._fits` (từng biến thể tự khai điều kiện hợp cảnh).
 Bẫy: chart race/lollipop dùng lớp `chtitle/chunit/chnote` của theme CK/MIM (theme `case` không có CSS biểu đồ, build đã chặn chart ở CL); `area` gọi lại `B.chart` rồi chèn vùng tô lên đầu scene; mốc trong dữ liệu mẫu của `variant_preview` tính từ đầu cảnh và được dịch đệ quy.
+
+## Chỉ ghi tay, không vào vòng xoay (#901, học từ doorlessai/explainer-video, MIT, viết lại)
+
+Một số kỹ thuật là tuỳ chọn trên cảnh sẵn có, KHÔNG thêm vào `*_VARIANTS` (thêm vào tuple đổi chỉ số băm, làm Long đang dở đổi kiểu):
+- `bars` `"variant": "gap"` (`BRV.gap`): hai đường cùng mốc `base` (mặc định 100) rồi tách; `items` đúng 2 mục `{k, v, at, acc}`, `yearA/yearB` nhãn trục. Hợp CK: lương vs giá, lãi kép.
+- `map` tuỳ chọn `arrows` (đầu mũi tên bám tiếp tuyến), `packets` (chấm sáng có đuôi chạy dọc tuyến sau khi vẽ xong, tween tiến trình + `getPointAtLength`, tất định), `clock: [{at, text}]` (bộ đếm mốc khoá trên màn). Toạ độ/mốc phải có nguồn; không có số đo thì gắn nhãn minh hoạ.
+Xem thử: `python tools/casewide_showreel.py --only bars,map`. Khoá mới phải vào `scene_params.SCENE_KEYS`.
+- `map`: nhãn nước tự lùi mờ khi bật `arrows`/`packets` và tuyến bắt đầu chạy (tránh tuyến đè chữ).
+- `org` tuỳ chọn `packets`: chấm sáng chạy dọc các đường nối (`flowDots`, dùng chung với map).
+- `s.punch` (mốc nhịp, giây, trên photo/slam/kinetic/counter/quote): `camPunch` đẩy nhanh vào đúng nhịp rồi hạ cánh mềm + rung nhỏ. Mặc định tắt; ảnh mạnh thì để yên (dao-dien-hinh-anh 1.2).
+- Cảnh mới `explode` (Long casewide.js và Short casefile.js, SVG 2.5D, không three.js): `layers: [{t, s?, at, acc?}]` từ trên xuống, `explodeAt`. Hợp cấu tạo/gói phí nhiều tầng. Short xem thử: `python motion/stier/variant_preview.py <thư mục>`.
+- hf_qa: cảnh báo `text_collision` (chữ chồng chữ > 32% hộp nhỏ hơn) và `frozen_scene` (khung giữa và cuối y hệt) gắn `advisory`: không bao giờ thành lỗi ở `--strict`.

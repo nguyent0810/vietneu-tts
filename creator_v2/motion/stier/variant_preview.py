@@ -57,6 +57,9 @@ def sample_scenes() -> list[dict]:
     items = [{"year": "1911", "text": "Bức tranh biến mất", "at": 0.4}, {"year": "1913", "text": "Tìm thấy ở Florence", "at": 1.0}, {"year": "1914", "text": "Trở lại Louvre", "at": 1.6}, {"year": "KHÔNG HỐI LỘ", "text": "Sử không nói ông nhận tiền", "at": 2.2}]
     for v in ("zigzag", "bigyear"):
         add({"type": "timeline", "variant": v, "title": "DÒNG THỜI GIAN", "items": [dict(q) for q in items]})
+    add({"type": "explode", "variant": "layers", "title": "MỘT KHOẢN PHÍ CÓ BỐN TẦNG", "explodeAt": 0.8, "layers": [
+        {"t": "PHÍ QUẢN LÝ", "s": "TRỪ NGẦM MỖI NĂM", "at": 0.3}, {"t": "PHÍ GIAO DỊCH", "s": "MỖI LẦN MUA BÁN", "at": 0.5, "acc": True},
+        {"t": "THUẾ", "s": "KHI CHỐT LỜI", "at": 0.7}, {"t": "TIỀN GỐC", "s": "PHẦN CÒN LẠI", "at": 0.9}]})
     return out
 
 
