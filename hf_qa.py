@@ -59,10 +59,9 @@ def _bake(comp_src: str, variables: dict) -> str:
     return comp_src.replace("</head>", reg + "\n</head>", 1)
 
 
-def run(comp_path: Path, vars_path: Path | None = None, times: list[float] | None = None, *,
-        samples: int | None = None, contrast: bool = True) -> dict:
-    stem = comp_path.stem.replace(".render_", "")
-    proj = QA_DIR / stem
+def _long_project(comp_path: Path, vars_path: Path | None, tag: str = "") -> Path:
+    """Project tạm cho composition video dài: index.html = composition với biến đã nướng, symlink compositions/ assets/."""
+    proj = QA_DIR / (tag + comp_path.stem.replace(".render_", ""))
     if proj.exists():
         shutil.rmtree(proj)
     proj.mkdir(parents=True)
@@ -73,6 +72,12 @@ def run(comp_path: Path, vars_path: Path | None = None, times: list[float] | Non
             shutil.copy2(HF_PROJECT / f, proj / f)
     variables = json.loads(vars_path.read_text(encoding="utf-8")) if vars_path else {}
     (proj / "index.html").write_text(_bake(comp_path.read_text(encoding="utf-8"), variables), encoding="utf-8")
+    return proj
+
+
+def run(comp_path: Path, vars_path: Path | None = None, times: list[float] | None = None, *,
+        samples: int | None = None, contrast: bool = True) -> dict:
+    proj = _long_project(comp_path, vars_path)
     at = f" --at {','.join(f'{t:.2f}' for t in times)}" if times else (f" --samples {samples}" if samples else "")
     at += "" if contrast else " --no-contrast"
     cmd = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1 || exit 97; '
@@ -135,6 +140,197 @@ def overflow_lines(report: dict) -> list[str]:
     return out
 
 
+# ---------------- cổng tràn chữ dùng chung Short (studio.py) + Long ----------------
+# 16/12 (#887, lô 6 VSD: "TỪ CH", "NGUYỄN HOÀ…"): `check` của HyperFrames chỉ xếp canvas_overflow vào mức "info" -> ok=True
+# dù chữ tràn mép. Mỗi mốc đo thêm một mốc cặp +OVERFLOW_PAIR giây: chữ tràn ở CẢ HAI mốc với cùng độ tràn = phần tử đã
+# đứng yên mà vẫn tràn -> lỗi. Tràn chỉ trong lúc bay vào/đóng dấu, seam trượt/zoom thì độ tràn đổi giữa hai mốc -> bỏ
+# qua. Cố ý tràn: data-layout-allow-overflow. Short đo DÀY (overflow_samples); Long đo giữa mỗi cảnh có chữ.
+OVERFLOW_STEP = 0.5
+OVERFLOW_PAIR = 0.12
+OVERFLOW_TOL = 2.0
+
+
+def overflow_samples(dur: float, step: float = OVERFLOW_STEP, pair: float = OVERFLOW_PAIR) -> list[float]:
+    out, t = [], step / 2
+    while t < dur - 0.02:
+        out += [round(t, 2), round(min(t + pair, dur - 0.01), 2)]
+        t += step
+    return sorted(set(out))
+
+
+def overflow_errors(findings: list[dict], pair: float = OVERFLOW_PAIR, tol: float = OVERFLOW_TOL,
+                    codes: tuple[str, ...] = ("canvas_overflow",)) -> list[dict]:
+    """Từ findings layout của `hyperframes check/inspect --no-collapse-static`: chữ tràn khung (canvas_overflow; Long thêm
+    text_box_overflow = chữ tràn hộp của nó) đứng yên (tràn như nhau ở t và t±pair). Mỗi chữ một mục {text, t, overflow}."""
+    hits: dict[tuple[str, float], dict] = {}
+    for f in findings:
+        if f.get("code") not in codes or not (f.get("text") or "").strip():
+            continue
+        ov = {k: float(v) for k, v in (f.get("overflow") or {}).items() if float(v) > tol}
+        if ov:
+            hits[(f["text"].strip(), round(float(f.get("time", 0)), 2))] = ov
+    out: dict[str, dict] = {}
+    for (txt, t), ov in sorted(hits.items(), key=lambda kv: kv[0][1]):
+        mate = hits.get((txt, round(t + pair, 2)))
+        if mate is None or set(mate) != set(ov) or any(abs(mate[k] - ov[k]) > 1.5 for k in ov):
+            continue
+        out.setdefault(txt, {"text": txt, "t": t, "overflow": {k: round(v, 1) for k, v in ov.items()}})
+    return list(out.values())
+
+
+# Long (17/12): cổng BẮT BUỘC. Bridge đo trước khi render mỗi chương/video (long_checks), kết quả theo render.json tới
+# tools/long/qa_gate.py -- có tràn / không đo được thì qa_gate không cho --approve.
+LONG_FILLER_S = 30.0       # cảnh dài không có thẻ chữ: thêm một mốc mỗi 30 s (phụ đề, nhãn góc)
+LONG_OVERFLOW_CODES = ("canvas_overflow", "text_box_overflow")
+
+
+def _scene_kind(ln: dict) -> str | None:
+    """Loại cảnh có chữ bắt đầu ở câu này; None = câu nối cảnh trước (ảnh/sơ đồ tiếp diễn) hoặc ảnh không chữ."""
+    if ln.get("chapter_no") or ln.get("heading"):
+        return "chương"
+    if isinstance(ln.get("visual"), dict):
+        return str(ln["visual"].get("type") or "visual")
+    if ln.get("media") or ln.get("media_cont") or ln.get("visual_cont"):
+        return None
+    return "chữ khoá"
+
+
+def long_overflow_samples(lines: list[dict], duration: float | None = None, every: float = LONG_FILLER_S,
+                          pair: float = OVERFLOW_PAIR) -> list[dict]:
+    """Mốc đo tràn cho Long: giữa mỗi cảnh có chữ (thẻ chương, quote, list, ledger, stat, chữ khoá...) + mốc lấp mỗi
+    `every` giây ở khoảng không có cảnh chữ; mỗi mốc kèm mốc cặp +pair. [{t, sid, kind}] tăng dần, không trùng t."""
+    if not lines:
+        return []
+    duration = float(duration if duration is not None else max(float(ln.get("end") or 0) for ln in lines))
+
+    def owner(t: float) -> dict:
+        return next((ln for ln in lines if float(ln["start"]) <= t < float(ln["end"])), lines[-1])
+
+    base = {}
+    for ln in lines:
+        kind = _scene_kind(ln)
+        if not kind:
+            continue
+        a, b = float(ln["start"]), float(ln["end"])
+        base[round((a + b) / 2, 2)] = (ln.get("sentence_id"), kind)
+        if ln.get("visual"):   # sơ đồ kéo qua nhiều câu (until): đo thêm lúc mọi mục đã vào (85% cảnh)
+            b2 = max([b] + [float(x["end"]) for x in lines if x.get("visual_cont") == ln.get("sentence_id")])
+            if b2 > b:
+                base.setdefault(round(a + (b2 - a) * .85, 2), (ln.get("sentence_id"), kind))
+    prev, fill = 0.0, {}
+    for t in sorted(base) + [duration]:
+        k = prev + every
+        while k < t - every / 2:
+            fill[round(k, 2)] = (owner(k).get("sentence_id"), "khung")
+            k += every
+        prev = t
+    out = {}
+    for t, (sid, kind) in sorted({**fill, **base}.items()):
+        for x in (t, round(min(t + pair, duration - 0.01), 2)):
+            if 0 <= x < duration:
+                out.setdefault(x, {"t": x, "sid": sid, "kind": kind})
+    return [out[t] for t in sorted(out)]
+
+
+def _long_check(comp_path: Path, vars_path: Path, at: list[float]) -> dict:
+    """`inspect` (chỉ bố cục), không `check`: lint của check gặp lỗi không liên quan (font CJK dự phòng...) là dừng hẳn,
+    để lại layout 0 mẫu (đo trên showreel 17/12) -- cùng lý do gate_overflow của Short dùng inspect."""
+    proj = _long_project(Path(comp_path), Path(vars_path), tag="ovf_")
+    at_s = ",".join(f"{t:.2f}" for t in at)
+    rep = _hf_json(proj, f"inspect . --json --no-collapse-static --max-issues 100000 --timeout 20000 --at {at_s}",
+                   timeout=1800)
+    if "error" in rep:
+        return rep
+    (proj / "inspect.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"layout": {"findings": rep.get("issues") or [], "samples": rep.get("samples") or []}}
+
+
+def long_overflow(comp_path: Path, vars_path: Path, lines: list[dict], seg_off: float = 0.0) -> dict:
+    """Đo tràn chữ một composition Long (cả video hoặc một chương). Thời điểm trả về là giây của CẢ video (+seg_off).
+    ok: True đạt / False có tràn / None không đo được (không bao giờ coi là đạt)."""
+    samples = long_overflow_samples(lines)
+    if not samples:
+        return {"ok": True, "checked": True, "samples": 0, "errors": []}
+    rep = _long_check(comp_path, vars_path, [s["t"] for s in samples])
+    if "error" in rep:
+        return {"ok": None, "checked": False, "error": str(rep["error"])[:400]}
+    layout = rep.get("layout") or {}
+    n = layout.get("samples")
+    n = len(n) if isinstance(n, list) else int(n or 0)
+    if not n:
+        return {"ok": None, "checked": False, "error": "hyperframes inspect không lấy được mẫu bố cục nào (0 mẫu)"}
+    at = {s["t"]: s for s in samples}
+    errors = []
+    for e in overflow_errors(layout.get("findings") or [], codes=LONG_OVERFLOW_CODES):
+        s = at.get(round(float(e["t"]), 2)) or {"sid": None, "kind": "?"}
+        errors.append({"t": round(float(e["t"]) + seg_off, 2), "sid": s["sid"], "kind": s["kind"],
+                       "text": e["text"][:80], "overflow": e["overflow"]})
+    return {"ok": not errors, "checked": True, "samples": n, "errors": errors}
+
+
+def overflow_issue_lines(rep: dict) -> list[str]:
+    """Dòng lỗi cho qa_gate: mốc phút:giây của cả video + câu + loại cảnh + chữ + số px vượt."""
+    out = []
+    for e in rep.get("errors") or []:
+        t = float(e.get("t") or 0)
+        side = ", ".join(f"{k} {float(v):.0f}px" for k, v in (e.get("overflow") or {}).items())
+        out.append(f"tràn chữ {int(t // 60)}:{int(t % 60):02d} ({t:.1f}s) câu {e.get('sid')} [{e.get('kind')}] "
+                   f"{e.get('text')!r} vượt {side}")
+    return out
+
+
+_VARIANTS_JS = r"""
+const fs = require('fs');
+const puppeteer = require(process.env.PUPPETEER_CORE);
+const spec = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+(async () => {
+  const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, headless: true,
+    args: ['--hide-scrollbars', '--disable-dev-shm-usage'] });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1 });
+  await page.evaluateOnNewDocument((vars) => {
+    window.__hyperframes = window.__hyperframes || {};
+    window.__hyperframes.getVariables = () => vars;
+  }, spec.variables);
+  await page.goto(spec.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await page.waitForFunction(() => window.__timelines && window.__timelines.main && typeof window.__timelines.main.seek === 'function',
+    { timeout: 60000 });
+  const out = await page.evaluate(() => (window.HF_LONG && window.HF_LONG.tally) ? window.HF_LONG.tally() : {});
+  fs.writeFileSync(spec.out, JSON.stringify(out));
+  await browser.close();
+})().catch((err) => { console.error(err && err.stack || err); process.exit(1); });
+"""
+
+
+def long_variants(comp_path: Path, vars_path: Path) -> dict:
+    """Biến thể kho hiệu ứng (longform.js pick/variantOf) composition này thực dùng: {họ: {biến thể: số lần}}.
+    Nạp trang một lần (không seek), đọc window.HF_LONG.tally(). Lỗi -> RuntimeError (bridge bắt, không chặn render)."""
+    proj = _long_project(Path(comp_path), Path(vars_path), tag="var_")
+    variables = json.loads(Path(vars_path).read_text(encoding="utf-8"))
+    probe, spec_path, out_path = proj / "variants.cjs", proj / "variants_spec.json", proj / "variants.json"
+    probe.write_text(_VARIANTS_JS, encoding="utf-8")
+
+    class _Handler(_QuietHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=str(proj), **kwargs)
+
+    server = _QuietServer(("127.0.0.1", 0), _Handler)
+    import threading
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        spec_path.write_text(json.dumps({"url": f"http://127.0.0.1:{server.server_address[1]}/index.html",
+                                         "variables": variables, "out": str(out_path)}, ensure_ascii=False), encoding="utf-8")
+        cmd = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1 || exit 97; '
+               f'PUPPETEER_CORE={_puppeteer_core()!r} CHROME_PATH={_chrome_path()!r} node {probe.as_posix()!r} {spec_path.as_posix()!r}')
+        res = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True, timeout=300)
+        if res.returncode != 0 or not out_path.is_file():
+            raise RuntimeError((res.stderr or res.stdout or "probe biến thể lỗi")[-600:])
+        return json.loads(out_path.read_text(encoding="utf-8"))
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def _standalone_project(comp_path: Path, tag: str, src: str | None = None) -> Path:
     """Project tạm cho một short tự đủ: index.html = composition (../studio/, ../assets/ đổi thành ./), symlink studio/ assets/."""
     proj = QA_DIR / f"{tag}_{comp_path.stem}"
@@ -152,10 +348,10 @@ def _standalone_project(comp_path: Path, tag: str, src: str | None = None) -> Pa
     return proj
 
 
-def _hf_json(proj: Path, args: str) -> dict:
+def _hf_json(proj: Path, args: str, timeout: int = 600) -> dict:
     cmd = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1 || exit 97; '
            f'cd {proj.as_posix()!r} && npx --yes hyperframes@0.8.75 {args}')
-    res = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True, timeout=600)
+    res = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True, timeout=timeout)
     out = res.stdout.strip()
     try:
         return json.loads(out[out.index("{"):])

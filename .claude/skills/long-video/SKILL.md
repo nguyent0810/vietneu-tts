@@ -103,7 +103,7 @@ HTML/variables, không gọi renderer; dùng ảnh local đã duyệt và so khu
 `id, day, slot (UTC, "13:00" = 20:00 VN), style (laban_long | inkwash_long), series (bud|fs),
 lane: "long", title, tags, script[], media{}, visuals{}, figures{} (mọi câu type none),
 thumbnail, playlists[{title, description?}], hold?, layout_policy?` — cú pháp `visuals`/`media`: skill
-`motion-library`. Plan Long mới ghi `"layout_policy": "v2"` (`hf_batch_render.save_plan_rows` gọi `wire_plan_row` và ghi sẵn lúc tạo plan mới). Ảnh/clip không ghi `layout` hay `cine` thì `hyperframes_bridge.assign_layouts_v2` gán: full kèm cine khoảng 55–65%, depth khoảng 10%, nhóm có khung (frame, card3d, polaroid, pinned, split, split_r) khoảng 25–35%; 120 giây đầu chỉ full+cine hoặc depth. Plan thiếu khoá này giữ `auto_layouts` (chia đều 8 kiểu). Ghi tay `layout` hoặc `cine` thì giữ đúng giá trị đó.
+`motion-library`. Plan Long mới ghi `"layout_policy": "v2"` (`hf_batch_render.save_plan_rows` gọi `wire_plan_row` và ghi sẵn lúc tạo plan mới). Ảnh/clip không ghi `layout` hay `cine` thì `hyperframes_bridge.assign_layouts_v2` gán: full kèm cine khoảng 55–65%, depth khoảng 10%, nhóm có khung (frame, card3d, polaroid, pinned, split, split_r) khoảng 25–35%; 120 giây đầu chỉ full+cine hoặc depth. Plan thiếu khoá này giữ `auto_layouts` (chia đều 8 kiểu). Ghi tay `layout` hoặc `cine` thì giữ đúng giá trị đó. Biến thể kho hiệu ứng (thẻ chương, chuyển cảnh, lối vào sơ đồ…) do `pick()` của `longform.js` chọn: ít dùng trong video trước, hoà thì ít dùng ở 6 Long gần nhất cùng kênh (sổ riêng `variant_ledger.json`, ghi khi `qa_gate.py --approve`; đóng băng ở `out/<id>.vhist.json` lần render đầu và nằm trong khoá chương, xoá file thì mọi chương render lại theo lịch sử mới). `variant` ghi tay trong plan giữ nguyên.
 Plan Long mới cũng được ghi `"motion_policy": "v2"` (cùng chỗ, `_stamp_motion_policy`; `hf_motion_v2.py`): cắt thẳng là mặc định (chữ cảnh cũ thoát 0,13 s), push/zoom/wipe/iris hoặc dip_black/whip chỉ khi cách hiệu ứng trước ≥ 30 s; flash_white chỉ ngay sau thẻ hỏi `ask` hoặc media `"shock": true`, tối đa 1 lần/180 s; light_leak khi năm được nhắc đổi; match_dissolve khi hai ảnh cine liền nhau cùng bố cục + cùng chiều; HUD (kicker + badge) ẩn sau 4,5 s mỗi chương, hiện lại ở thẻ chương; media `label`/`tag` chứa "PHỎNG DỰNG" (hoặc `"letterbox": true`) → letterbox 2.39:1 dùng chung cho chuỗi cảnh, nhãn dưới thanh trên, phụ đề trên thanh dưới. `transition_in` ghi tay giữ nguyên. Plan thiếu khoá (Long đã đăng/đang dựng) render y như cũ; Long cũ chưa render muốn bật thì ghi tay khoá này. Thử: `python hf_showreel.py draft v2`.
 - Bộ style bổ sung (#258): `save_plan_rows` ghi 1–3 cảnh vào `visuals` của id Long mới (`lane: "long"` hoặc `style` kết thúc `_long`), kênh đã biết. Id đã có trên đĩa giữ nguyên `visuals`. Người viết xoá hoặc viết lại được. `"style_suggest": false` thì không đề xuất.
   Kênh được dùng: BUD `papercut` / `oneline` / `woodcut` (`tone: "paper"`); FS `woodcut` (`tone: "dark"`) / `blueprint` / `papercut`; Văn Sử Địa `film16` / `blueprint` / `papercut` / `pencil`; CL `film16` / `pencil` / `woodcut`. Field từng type nằm ở skill `motion-library`, mục #258.
@@ -184,7 +184,10 @@ Builder gọi `library.tools.plan_enrich.enrich_long_plan(plan, "bud"|"fs")`, sa
   danh "cùng nhạc nền trên nhiều video". Mỗi video được 4 bài chọn một lần (ít dùng nhất trong 3 video cùng kênh gần
   ngày đăng nhất; bộ Meditation/Deliberate/Thinking/Mystery cũ xếp sau), ghi `output/cl_staging/long/bgm_ledger.json`;
   `music_bed` phát lần lượt, chỉ đổi bài ở thẻ chương, chồng mờ 3 giây, san đều độ to (dynaudnorm). Bài thực sự phát vào
-  `render.json` `bgm_used` → upload_long ghi nguồn đủ mọi bài. Runner in `!! nhạc nền:` khi trùng > 35% với video gần đó.
+  `render.json` `bgm_used` → upload_long ghi nguồn đủ mọi bài. Long CHƯA đăng trùng > 35% với video đăng TRƯỚC nó (lúc chọn bộ
+  bài, hoặc audit sau trộn in `!! nhạc nền:`) hoặc kho hết bài hợp lệ → TỰ chuyển nhạc tự soạn (gen, dưới) và trộn lại một
+  lần; sổ ghi `auto_gen` = lý do, `render.json` ghi `bgm_source: gen` + `bgm_auto_gen`. Video đã đăng (`uploaded.json`) và
+  video cũ bị video sau trùng giữ nguyên nhạc.
   `python hf_music.py library` xem kho; bài mới: tải từ incompetech (CC BY), đo RMS 5 giây dao động ≤ ~14 dB, thêm vào
   `CATALOG` + `bgm/LICENSE.txt`. `"bgm"` trong plan ghim một bài; `"bgm_rotate": false` tắt đổi bài.
   Đổi âm thanh video đã render: `hf_batch_render.py ... --only <id> --remix-audio` (video dài trộn lại 4 lớp, ~2 phút).
@@ -196,8 +199,8 @@ Builder gọi `library.tools.plan_enrich.enrich_long_plan(plan, "bud"|"fs")`, sa
   - `"bgm_source": "gen"`: 4 bài nhạc cụ tự tạo (creator_v2 `motion/bgm/gen.py`; BUD warm/melancholy, FS wonder/warm, không
     bộ gõ, seed = id plan), cache `chunks_cache/bgm_gen/`, đổi bài ở thẻ chương như `music_bed`, ghi sổ `bgm_ledger.json`
     (`source: "gen"`), ghi nguồn "Nhạc nền: tự tạo (mẫu nhạc cụ VSCO2 CC0)". Nhạc sinh bằng code, không phải nhạc AI.
-  - Khi dùng: BUD Đêm nghe (nền đêm/mưa/suối thật, nhạc êm không trùng kho); FS khi kho incompetech trùng nhiều với
-    video gần đó (`!! nhạc nền:`). Không có chế độ `score` (riser/stinger) cho BUD/FS.
+  - Ghi tay khi muốn ngay từ đầu (BUD Đêm nghe: nền đêm/mưa/suối thật, nhạc êm không trùng kho); trùng kho thì runner tự
+    chuyển, không cần ghi. Không có chế độ `score` (riser/stinger) cho BUD/FS.
   - Chuẩn bị (từ `creator_v2/`): `python motion/sfxlib/remote.py pull --group <n>` (mưa/dế nhóm 1, gió/suối/chim nhóm 6;
     cảnh báo runner ghi đúng nhóm; `status` xem thiếu gì; cần biến môi trường `ASSET_REMOTE`, không ghi giá trị) và
     `python motion/bgm/fetch_samples.py` (mẫu VSCO2; thiếu thì gen dùng engine tổng hợp và ghi nguồn "Nhạc nền: tự tạo").
@@ -293,8 +296,8 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
 ```
 .venv/bin/python hf_batch_render.py output/cl_staging/long --only <id> --quality looks
 ```
-- Mặc định KHÔNG chạy QA tự động (người dùng tự review video, ưu tiên render nhanh).
-  Chỉ thêm `HF_QA=1` khi viết cảnh/style mới hoặc người dùng yêu cầu.
+- Mặc định KHÔNG chạy `HF_QA` (check đầy đủ, ưu tiên render nhanh); chỉ thêm `HF_QA=1` khi viết cảnh/style mới hoặc
+  người dùng yêu cầu. Riêng đo tràn chữ LUÔN chạy (cổng QA sau render, dưới).
 - Độ to đầu ra (ticket 68, 24/10/2026): trộn → đo → tăng tới đích → limiter đỉnh thật −1 dBTP → đo lại.
   Long −16 LUFS, Short −14 LUFS (`hyperframes_bridge.LOUD_TARGET`). Nhạc nén theo giọng `"duck_db"` (mặc định 6),
   đỉnh tiếng động `"sfx_peak"` mặc định .25 (−12 dB so giọng). Bài dễ lấn giọng (`hf_music.MASKS_VOICE`) không vào Long.
@@ -304,7 +307,12 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   ~2 phút. Sửa nhỏ thì chạy lại riêng mốc lỗi: sửa `chunks_cache/qa/<id>/index.html`, rồi
   `npx hyperframes@0.8.75 check . --json --at <t1>,<t2>` trong thư mục đó (Node 22).
 - **Cổng QA sau render (bắt buộc, 28/11)**: `.venv/bin/python tools/long/qa_gate.py <id>` quét khung trống cả video
-  (≥ 1 s khung đặc → LỖI), lint plan (`visual_vun`, `visual_rong` → LỖI) và dựng tờ khung 15 s
+  (≥ 1 s khung đặc → LỖI), lint plan (`visual_vun`, `visual_rong` → LỖI), tràn chữ (17/12: bridge đo trước render, giữa
+  mỗi cảnh có chữ + 85% sơ đồ nhiều câu + mỗi 30 s, cùng bộ đo Short #887 `hf_qa.overflow_errors`; kết quả ở `render.json`
+  `overflow`; chữ đứng yên tràn khung/tràn hộp > 2 px, chưa đo hoặc không đo được → LỖI, in `phút:giây` + câu + loại cảnh;
+  chương cache chưa có kết quả hợp lệ thì runner chỉ đo lại, không render hình; ~12–25 s/chương, Long 30' thêm ~5–10 phút.
+  Tràn cố ý: plan `"overflow_allow": {"87": "lý do", "754.2s": "lý do"}` (câu cả video / mốc giây ±1 s, lý do bắt
+  buộc) → qa_gate in dòng "bỏ qua có lý do", không chặn) và dựng tờ khung 15 s
   `out/<id>.qa_sheet.jpg`. Lead MỞ tờ khung, NHÌN: chữ đọc được, ảnh đúng nghĩa, sơ đồ đúng dữ liệu, không ảnh lặp liền kề,
   không thẻ nửa câu. Đạt thì `qa_gate.py <id> --approve`. Kết quả ở `out/<id>.qa_gate.json` kèm băm mp4: render lại
   thì phải quét và duyệt lại. Sửa → render lại (TTS được cache).
@@ -323,6 +331,7 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   | Lỗi ERROR của `visual_mix` (Long `layout_policy: v2` mới) | — | CHẶN |
   | Cảnh giữ > 25 s (trừ `slow_hold`); một loại cảnh > 25%; chữ khoá cả video > 15% khi không `kinetic` | — | cảnh báo (`"pacing": "strict"` thì chặn) |
   | Khung đặc ≥ 1 s trong mp4 (`tools/long/qa_gate.py`) | std < 6 | CHẶN đăng |
+  | Chữ đứng yên tràn khung/hộp (`render.json` `overflow`, `tools/long/qa_gate.py`) | > 2 px | CHẶN duyệt |
 
   Tiền tố chặn: `hf_batch_render.PACING_BLOCK_PREFIXES`. Plan tắt cổng mở đầu bằng `"opening_gate": "off"` (ghi lý do).
 - Gửi người dùng bản nén 720p + thumbnail khi là thiết kế mới; chờ duyệt (`hold`).

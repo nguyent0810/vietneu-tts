@@ -41,7 +41,7 @@ for id in "$@"; do
   # QA kỹ thuật (đen >= 2 s, lặng, độ to -16 LUFS) chạy TRƯỚC dòng kết luận; lỗi = mã thoát lô khác 0; chạy tay cùng lệnh
   qf=$( $PY tools/long/qa_final.py "$id" ); qrc=$?; echo "$qf" | sed 's/^/   /'
   if [ $rc -ne 0 ]; then
-    echo "   $(date +%H:%M) $id QA LỖI (khung trống/visual) -- sửa rồi render lại, KHÔNG duyệt"; rc_all=1
+    echo "   $(date +%H:%M) $id QA LỖI (khung trống/tràn chữ/visual) -- sửa rồi render lại, KHÔNG duyệt"; rc_all=1
   elif [ $qrc -ne 0 ]; then
     echo "   $(date +%H:%M) $id QA KỸ THUẬT CHƯA ĐẠT (đen/lặng/độ to) -- xem lại, sửa rồi render lại trước khi duyệt"; rc_all=1
   else

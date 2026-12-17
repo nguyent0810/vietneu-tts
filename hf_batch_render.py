@@ -476,6 +476,136 @@ def note_bgm(row: dict, mixed: Path) -> list[str]:
     return used
 
 
+def audit_switch_gen(row: dict) -> str | None:
+    """Sau khi trộn: bộ bài vừa phát trùng > hf_music.MAX_OVERLAP với video gần đó -> chuyển Long này sang nhạc tự soạn
+    (sổ nhạc ghi `auto_gen` = lý do) và trả lý do để trộn lại; đã là gen hoặc không trùng -> None."""
+    if is_published(row["id"]) or not long_pool(row):   # video đã đăng giữ nguyên nhạc (remix_long cũng vậy)
+        return None
+    import hf_music  # noqa: PLC0415
+    me = hf_music.ledger().get(row["id"]) or {}
+    if me.get("source") == "gen":
+        return None
+    bad = hf_music.audit(row["id"], earlier_only=True)   # chỉ so với video đăng TRƯỚC nó
+    if not bad:
+        return None
+    reason = "audit sau trộn: " + "; ".join(bad)
+    hf_music.switch_to_gen(row, reason)
+    print(f"    !! nhạc nền: {reason} -- chuyển nhạc tự soạn (gen), trộn lại", flush=True)
+    return reason
+
+
+def bgm_meta(row: dict) -> dict:
+    """Khoá nhạc nền cho render.json: Long tự chuyển gen thì ghi nguồn + lý do (để mô tả/ghi nguồn và người duyệt thấy)."""
+    if not long_pool(row):
+        return {}
+    import hf_music  # noqa: PLC0415
+    reason = hf_music.auto_gen_reason(row["id"])
+    return {"bgm_source": "gen", "bgm_auto_gen": reason} if reason else {}
+
+
+def chapter_needs_recheck(meta: dict) -> bool:
+    """Chương đã cache (khoá khớp) nhưng chưa có kết quả tràn chữ hợp lệ: thiếu `overflow` (HF_OVERFLOW=0, chương đời
+    trước) hoặc ok None (inspect lỗi tạm/timeout). Khoá chương không chứa trạng thái đo -> không đo lại thì qa_gate kẹt."""
+    ov = meta.get("overflow")
+    return not isinstance(ov, dict) or ov.get("ok") is None
+
+
+def checks_only_cmd(cmd: list[str]) -> list[str]:
+    """Lệnh bridge của chương với opts thêm `checks_only` (file opts riêng; opts render gốc giữ nguyên)."""
+    cmd = list(cmd)
+    i = cmd.index("--opts")
+    side = Path(cmd[i + 1])
+    opts = json.loads(side.read_text(encoding="utf-8"))
+    chk = side.with_name(side.stem.replace(".opts", "") + ".checks.opts.json")
+    chk.write_text(json.dumps({**opts, "checks_only": True}), encoding="utf-8")
+    cmd[i + 1] = str(chk)
+    return cmd
+
+
+def recheck_chapter(cmd: list[str], meta_path: Path, m0: dict, env: dict) -> dict:
+    """Chỉ đo lại tràn chữ + biến thể cho chương đã cache (bridge `checks_only`, không render hình), ghi vào meta chương."""
+    proc = subprocess.run(cmd, cwd=PROJECT_ROOT, capture_output=True, text=True, env=env)
+    res = None
+    for ln in reversed((proc.stdout or "").strip().splitlines()):
+        if ln.startswith("{"):
+            try:
+                res = json.loads(ln)
+            except ValueError:
+                pass
+            break
+    if proc.returncode != 0 or not isinstance(res, dict):
+        res = {"overflow": {"ok": None, "checked": False,
+                            "error": f"đo lại tràn chữ lỗi: {((proc.stdout or '') + (proc.stderr or ''))[-300:]}"}}
+    m1 = dict(m0)
+    for k in ("overflow", "variants"):
+        if k in res:
+            m1[k] = res[k]
+    meta_path.write_text(json.dumps(m1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return m1
+
+
+def refresh_render_checks(out_dir: Path, rid: str, checks: list[tuple[int, dict]]) -> None:
+    """Video cuối đã có (không ghép lại) mà chương vừa được đo lại: cập nhật overflow/variants trong <id>.render.json."""
+    rj = Path(out_dir) / f"{rid}.render.json"
+    meta = json.loads(rj.read_text(encoding="utf-8")) if rj.exists() else {}
+    meta.update(merge_chapter_checks(checks))
+    rj.write_text(json.dumps(meta, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def is_published(rid: str) -> bool:
+    """Long đã đăng (có trong uploaded.json). Sổ hỏng -> coi như đã đăng (không tự đổi nhạc video có thể đã lên kênh)."""
+    if not LONG_UPLOADED.is_file():
+        return False
+    try:
+        return bool(json.loads(LONG_UPLOADED.read_text(encoding="utf-8")).get(rid))
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def frozen_variant_history(row: dict, out_dir: Path) -> dict:
+    """Biến thể kho hiệu ứng 6 Long gần nhất cùng kênh đã dùng (sổ cái hình), đóng băng ở <id>.vhist.json lần render đầu:
+    render lại / render từng chương vẫn ra y hệt dù sổ đã có Long mới. Xoá file để lấy lại lịch sử mới."""
+    side = Path(out_dir) / f"{row['id']}.vhist.json"
+    if side.is_file():
+        try:
+            return json.loads(side.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            pass
+    try:
+        from tools.long import visual_ledger as VL  # noqa: PLC0415
+        hist = VL.variant_history(str(row.get("series") or ""), exclude=row["id"], day=row.get("day"))
+    except Exception as exc:  # noqa: BLE001 -- sổ hỏng thì không xoay, không chặn render
+        print(f"    !! biến thể: không đọc được sổ cái hình ({exc})", flush=True)
+        hist = {}
+    side.write_text(json.dumps(hist, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    return hist
+
+
+def merge_chapter_checks(metas: list[tuple[int, dict]]) -> dict:
+    """Gộp kết quả bridge của từng chương ((số câu lệch a, meta chương)): tràn chữ (câu theo cả video; giây đã là của cả
+    video nhờ seg_off) + biến thể. Một chương chưa đo / không đo được -> cả video ok None (qa_gate chặn)."""
+    ok, samples, errors, bad = True, 0, [], []
+    variants: dict[str, dict[str, int]] = {}
+    for a, m in metas:
+        ov = m.get("overflow")
+        if not isinstance(ov, dict) or ov.get("ok") is None:
+            ok = None
+            bad.append((ov or {}).get("error") or "chương chưa đo tràn chữ")
+        elif ov.get("ok") is False and ok is not None:
+            ok = False
+        if isinstance(ov, dict):
+            samples += int(ov.get("samples") or 0)
+            errors += [{**e, "sid": (e["sid"] + a) if isinstance(e.get("sid"), int) else e.get("sid")} for e in ov.get("errors") or []]
+        for fam, counts in (m.get("variants") or {}).items():
+            slot = variants.setdefault(fam, {})
+            for var, c in counts.items():
+                slot[var] = slot.get(var, 0) + int(c)
+    overflow = {"ok": ok, "checked": ok is not None, "samples": samples, "errors": errors}
+    if bad:
+        overflow["error"] = "; ".join(dict.fromkeys(str(x) for x in bad))[:400]
+    return {"overflow": overflow, "variants": variants}
+
+
 def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
     """Video dài theo chương: trộn lại 4 lớp tiếng (hf_foley.mix_long) trên hình đã nối (silent.mp4), không render lại."""
     import hyperframes_bridge as HB  # noqa: PLC0415
@@ -513,6 +643,12 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
                               pool=long_pool(row))
             mix_log(f"{rid}: trộn xong | RAM trống {mix_fmt_gb(mix_available_gb())}")
             used = note_bgm(row, mixed)
+            if audit_switch_gen(row):   # trùng nhạc video gần > ngưỡng -> trộn lại bằng nhạc tự soạn
+                bgm = long_pool(row)[0]
+                hf_foley.mix_long(glines, row["series"], wav, PROJECT_ROOT / bgm, total, sound_spec,
+                                  {int(x) for x in row.get("silence") or []}, mixed, seed=hashlib.sha1(rid.encode()).digest()[0],
+                                  pool=long_pool(row))
+                used = note_bgm(row, mixed)
             sfx_ids = hf_foley.sfx_used(mixed, sound_spec)
             tmp = mp4.with_name(f"{rid}.remix.mp4")
             # Chương là nguồn hình mới nhất; silent.mp4 (đời trước 13/12) chỉ dùng khi không còn chương.
@@ -527,6 +663,7 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
             if rj.exists():
                 meta = json.loads(rj.read_text(encoding="utf-8"))
                 meta.update(bgm=str(PROJECT_ROOT / bgm) if bgm else "", bgm_used=used)
+                meta.update(bgm_meta(row))
                 if sfx_ids:                          # bed thư viện SFX chung đã phát (ghi công mô tả)
                     meta["sfx_used"] = sfx_ids
                 else:                                # tắt khoá / rơi về tổng hợp: bỏ ghi công cũ (plan cũ: no-op)
@@ -1198,6 +1335,8 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
     opts = base_render_opts(row)
     if layout_chosen is not None:
         opts = layout_v2_opts(opts, row, layout_chosen)
+    if row.get("lane") == "long" and (vh := frozen_variant_history(row, out_dir)):
+        opts["variant_hist"] = vh   # xoay biến thể giữa các Long (longform.js pick)
     if opts:
         side = out_dir / f"{rid}.opts.json"
         side.write_text(json.dumps(opts, ensure_ascii=False), encoding="utf-8")
@@ -2475,7 +2614,8 @@ def chapter_render_opts(t0: float, seg_total: float, **kwargs) -> dict:
 
 def chapter_key(row: dict, a: int, b: int, t0: float, t1: float, quality: str,
                 layout_sig: str | None = None, segments: list[dict] | None = None,
-                chapter_base: int = 0, seg_total: float = 0, motion_sig: dict | None = None) -> str:
+                chapter_base: int = 0, seg_total: float = 0, motion_sig: dict | None = None,
+                vhist: dict | None = None) -> str:
     """Băm nội dung chương theo thời gian cục bộ, không theo vị trí trong toàn video."""
     subs = {kind: {str(int(k) - a): _remap_at(v, a) for k, v in (row.get(kind) or {}).items() if a < int(k) <= b}
             for kind in ("media", "visuals", "text_effects")}
@@ -2515,7 +2655,8 @@ def chapter_key(row: dict, a: int, b: int, t0: float, t1: float, quality: str,
                                    + ([{"theme": row["theme"]}] if row.get("theme") else [])
                                    + ([{"subs": row["subs"]}] if row.get("subs") and row.get("subs") != "off" else [])
                                    + ([layout_sig] if layout_sig else [])
-                                   + ([{"motion_policy": row["motion_policy"], **(motion_sig or {})}] if row.get("motion_policy") else []),
+                                   + ([{"motion_policy": row["motion_policy"], **(motion_sig or {})}] if row.get("motion_policy") else [])
+                                   + ([{"vhist": vhist}] if vhist else []),
                                    ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
@@ -2547,34 +2688,15 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
     if blocking:
         return False, "nhịp hình chưa đạt: " + "; ".join(blocking)
     silence = [int(x) for x in row.get("silence") or []]
+    vhist = frozen_variant_history(row, out_dir)   # xoay biến thể giữa các Long; đóng băng theo video, có trong khoá chương
+    checks: list[tuple[int, dict]] = []            # (lệch câu, meta chương): tràn chữ + biến thể -> render.json
     credits, parts = [], []
     evidence: list[dict] = []     # 03/12: bằng chứng giấy phép có cấu trúc (bridge `media_evidence`), số câu theo cả video
-    changed = False
+    changed = rechecked = False
     env = dict(os.environ, HF_CAPTURE_PARALLEL_STREAM="true")
-    for c, (a, b, t0, t1) in enumerate(spans):
-        name = f"ch{c:02d}"
-        mp4 = cdir / f"{name}.mp4"
-        parts.append(mp4)
-        meta = cdir / f"{name}.render.json"
-        layout_sig = None
-        if layout_chosen is not None:
-            layout_sig = json.dumps(
-                {str(int(sid) - a): {"layout": choice.get("layout") or "", "cine": choice.get("cine"),
-                                    "pan": choice.get("pan"), "cuts": choice.get("cuts", [])}
-                 for sid, choice in layout_chosen.items() if a < int(sid) <= b},
-                sort_keys=True, ensure_ascii=False)
-        base = sum(1 for l in lines[:a] if l.startswith("**") and l.endswith("**") and l.count("**") == 2)
-        mv2_sig = motion_chapter_opts(row, mv2_slots, a, b)
-        key = chapter_key(row, a, b, t0, t1, quality, layout_sig=layout_sig, segments=segs,
-                          chapter_base=base, seg_total=total, motion_sig=mv2_sig.get("mv2_flash") and {"mv2_flash": mv2_sig["mv2_flash"]})
-        if classify_mp4(mp4) == "ok" and meta.exists():
-            m0 = json.loads(meta.read_text(encoding="utf-8"))
-            if m0.get("input_sha1") == key:
-                credits += m0.get("media_credits", [])
-                evidence += shift_evidence(m0.get("media_evidence"), a)
-                continue
-            print(f"    {name}: nội dung/engine đã đổi -- render lại", flush=True)
-        changed = True
+
+    def chapter_cmd(c, a, b, t0, t1, name, mp4, base):
+        """Ghi txt/wav/sidecar của chương và trả lệnh bridge (render, hoặc checks_only_cmd để chỉ đo lại)."""
         ctxt, cwav = cdir / f"{name}.txt", cdir / f"{name}.wav"
         ctxt.write_text("\n".join(lines[a:b]) + "\n", encoding="utf-8")
         sf.write(cwav, audio[int(round(t0 * sr)):int(round(t1 * sr))], sr)
@@ -2604,11 +2726,46 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         if row.get("caps"):
             opts["caps"] = row["caps"]
         opts.update(motion_chapter_opts(row, mv2_slots, a, b))   # motion v2; plan cũ không có khoá -> {}
+        if vhist:
+            opts["variant_hist"] = vhist
         if layout_chosen is not None:
             opts = layout_v2_opts(opts, row, layout_chosen, shift=a, lo=a, hi=b)
         side = cdir / f"{name}.opts.json"
         side.write_text(json.dumps(opts), encoding="utf-8")
         cmd += ["--opts", str(side)]
+        return cmd
+
+    for c, (a, b, t0, t1) in enumerate(spans):
+        name = f"ch{c:02d}"
+        mp4 = cdir / f"{name}.mp4"
+        parts.append(mp4)
+        meta = cdir / f"{name}.render.json"
+        layout_sig = None
+        if layout_chosen is not None:
+            layout_sig = json.dumps(
+                {str(int(sid) - a): {"layout": choice.get("layout") or "", "cine": choice.get("cine"),
+                                    "pan": choice.get("pan"), "cuts": choice.get("cuts", [])}
+                 for sid, choice in layout_chosen.items() if a < int(sid) <= b},
+                sort_keys=True, ensure_ascii=False)
+        base = sum(1 for l in lines[:a] if l.startswith("**") and l.endswith("**") and l.count("**") == 2)
+        mv2_sig = motion_chapter_opts(row, mv2_slots, a, b)
+        key = chapter_key(row, a, b, t0, t1, quality, layout_sig=layout_sig, segments=segs,
+                          chapter_base=base, seg_total=total, motion_sig=mv2_sig.get("mv2_flash") and {"mv2_flash": mv2_sig["mv2_flash"]},
+                          vhist=vhist)
+        if classify_mp4(mp4) == "ok" and meta.exists():
+            m0 = json.loads(meta.read_text(encoding="utf-8"))
+            if m0.get("input_sha1") == key:
+                if chapter_needs_recheck(m0):   # không render lại hình, chỉ đo lại tràn chữ + biến thể
+                    print(f"    {name}: chưa có kết quả tràn chữ hợp lệ -- đo lại (không render hình)", flush=True)
+                    m0 = recheck_chapter(checks_only_cmd(chapter_cmd(c, a, b, t0, t1, name, mp4, base)), meta, m0, env)
+                    rechecked = True
+                checks.append((a, m0))
+                credits += m0.get("media_credits", [])
+                evidence += shift_evidence(m0.get("media_evidence"), a)
+                continue
+            print(f"    {name}: nội dung/engine đã đổi -- render lại", flush=True)
+        changed = True
+        cmd = chapter_cmd(c, a, b, t0, t1, name, mp4, base)
         t = time.time()
         proc = subprocess.run(cmd, cwd=PROJECT_ROOT, capture_output=True, text=True, env=env)
         if proc.returncode != 0 or not mp4.exists():
@@ -2618,6 +2775,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
                 res = json.loads(ln)
                 res["input_sha1"] = key
                 meta.write_text(json.dumps(res, ensure_ascii=False) + "\n", encoding="utf-8")
+                checks.append((a, res))
                 credits += res.get("media_credits", [])
                 evidence += shift_evidence(res.get("media_evidence"), a)
                 break
@@ -2631,6 +2789,9 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
     if changed:
         classify_mp4(final_mp4)   # file cuối hỏng không được mang tên thật trong lúc ghép lại
     elif classify_mp4(final_mp4) == "ok" and newer_than_inputs(final_mp4, [*parts, mixed, silent]):
+        if rechecked:
+            refresh_render_checks(out_dir, rid, checks)
+            return True, "đã có (đo lại tràn chữ)"
         return True, "đã có"
     # Nối hình + trộn tiếng cả video: nạp WAV cả video vào RAM (~11 GB với Long 30 phút) -> khoá toàn máy.
     try:
@@ -2659,6 +2820,11 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
                               set(silence), mixed, seed=hashlib.sha1(rid.encode()).digest()[0], pool=long_pool(row))
             mix_log(f"{rid}: trộn xong | RAM trống {mix_fmt_gb(mix_available_gb())}")
             used = note_bgm(row, mixed)
+            if audit_switch_gen(row):   # trùng nhạc video gần > ngưỡng -> trộn lại MỘT lần bằng nhạc tự soạn
+                bgm = long_pool(row)[0]
+                hf_foley.mix_long(glines, row["series"], wav, PROJECT_ROOT / bgm, total, sound_spec,
+                                  set(silence), mixed, seed=hashlib.sha1(rid.encode()).digest()[0], pool=long_pool(row))
+                used = note_bgm(row, mixed)
             sfx_ids = hf_foley.sfx_used(mixed, sound_spec)
             # Tên tạm. File dở (đĩa đầy, thiếu moov) không bao giờ mang tên .mp4 thật.
             part = out_dir / f"{rid}.part.mp4"
@@ -2682,6 +2848,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
                 {"ok": True, "output": str(final_mp4), "duration_s": total, "style": row["style"], "chapters": len(spans),
                  "media_credits": list(dict.fromkeys(c for c in credits if c)), "bgm": str(PROJECT_ROOT / bgm) if bgm else "",
                  "bgm_used": used, "sound": "foley-v1", **({"sfx_used": sfx_ids} if sfx_ids else {}),
+                 **bgm_meta(row), **merge_chapter_checks(checks),
                  **({"media_evidence": dedupe_evidence(evidence)} if evidence else {})}, ensure_ascii=False) + "\n", encoding="utf-8")
     except FinalMixLockTimeout as exc:
         return False, str(exc)

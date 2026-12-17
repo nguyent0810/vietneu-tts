@@ -20,7 +20,11 @@ kênh -> hệ số nhạc short đã duyệt (bud .33, fs .2) giữ nguyên.
 
 File nhạc: bgm/*.mp3 (gitignore; tải từ incompetech.com theo bgm/LICENSE.txt). Sổ: output/cl_staging/long/bgm_ledger.json.
 
-Tuỳ chọn (mặc định TẮT): plan `"bgm_source": "gen"` -> pool là GEN_TRACKS bài nhạc cụ tự tạo bằng creator_v2/motion/bgm/gen.py
+Tự chuyển (17/12): Long chọn bộ bài kho mà vẫn trùng > MAX_OVERLAP với video gần, hết bài hợp lệ, hoặc audit sau trộn
+trùng quá ngưỡng (hf_batch_render.audit_switch_gen) -> TỰ dùng nhạc tự tạo; sổ ghi `auto_gen` = lý do (chỉ Long chưa đăng, chỉ so video đăng trước), render.json ghi
+`bgm_source: gen` + `bgm_auto_gen`.
+
+Ghi tay: plan `"bgm_source": "gen"` -> pool là GEN_TRACKS bài nhạc cụ tự tạo bằng creator_v2/motion/bgm/gen.py
 (#677/#678; mood êm theo kênh, không bộ gõ, seed = id plan), cache ở chunks_cache/bgm_gen/, ghi sổ như pool thường
 (`source: "gen"`) để audit vẫn chạy; ghi nguồn "Nhạc nền: tự tạo (mẫu nhạc cụ VSCO2 CC0)". Không dùng chế độ score.
 """
@@ -136,20 +140,38 @@ def gen_track(series: str, rid: str, i: int, seconds: float = GEN_SECONDS, root:
     return f"{GEN_REL}/{name}"
 
 
-def gen_pool(row: dict, root: Path = ROOT) -> list[str]:
-    """Pool nhạc tự tạo của video; giữ trong sổ (source "gen"), file thiếu (cache bị dọn) thì sinh lại đúng như cũ."""
+def gen_pool(row: dict, root: Path = ROOT, reason: str | None = None, keep_auto: bool = True) -> list[str]:
+    """Pool nhạc tự tạo của video; giữ trong sổ (source "gen"), file thiếu (cache bị dọn) thì sinh lại đúng như cũ.
+    `reason`: tự chuyển (không do plan ghi) -> sổ giữ `auto_gen` = lý do, các lần sau vẫn gen. Plan tự ghi bgm_source gen
+    (keep_auto False) -> bỏ lý do tự chuyển cũ."""
     rid, series = row["id"], row["series"]
     if series not in GEN_MOODS:
         raise SystemExit(f"hf_music: bgm_source gen chỉ cho BUD/FS (kênh {series})")
     d = ledger()
     pool = [gen_track(series, rid, i, root=root) for i in range(GEN_TRACKS)]
     me = d.get(rid) or {}
-    if me.get("source") != "gen" or me.get("pool") != pool:
+    reason = reason or (me.get("auto_gen") if keep_auto and me.get("source") == "gen" else None)
+    if me.get("source") != "gen" or me.get("pool") != pool or me.get("auto_gen") != reason:
         d[rid] = {"series": series, "day": row.get("day") or date.today().isoformat(), "pool": pool, "used": [],
                   "source": "gen", "moods": [GEN_MOODS[series][i % len(GEN_MOODS[series])] for i in range(GEN_TRACKS)],
-                  "engines": [gen_engine(p, root) for p in pool]}
+                  "engines": [gen_engine(p, root) for p in pool], **({"auto_gen": reason} if reason else {})}
         _save(d)
     return pool
+
+
+def auto_gen_reason(rid: str) -> str | None:
+    """Lý do Long `rid` bị TỰ chuyển sang nhạc tự soạn (None: kho incompetech, hoặc plan tự ghi bgm_source gen)."""
+    me = ledger().get(rid) or {}
+    return me.get("auto_gen") if me.get("source") == "gen" else None
+
+
+def switch_to_gen(row: dict, reason: str, root: Path = ROOT) -> list[str]:
+    """Chuyển Long sang nhạc tự soạn (audit trùng sau trộn) và ghi lý do vào sổ."""
+    return gen_pool(row, root, reason=reason)
+
+
+def _overlap(a: set, b: set) -> float:
+    return len(a & b) / len(a | b) if a and b else 0.0
 
 
 def gen_engine(name: str, root: Path | None = None) -> str | None:
@@ -219,11 +241,13 @@ def pool_for(row: dict, root: Path = ROOT) -> list[str]:
     if row.get("bgm_source"):
         if row["bgm_source"] != "gen":
             raise SystemExit(f"hf_music: bgm_source '{row['bgm_source']}' không có (dùng gen)")
-        return gen_pool(row, root)
+        return gen_pool(row, root, keep_auto=False)
     rid, series = row["id"], row["series"]
     d = ledger()
     if rid in d and d[rid].get("pool") and d[rid].get("source") != "gen":   # bỏ gen thì chọn lại kho incompetech
         return d[rid]["pool"]
+    if (d.get(rid) or {}).get("auto_gen") and series in GEN_MOODS:   # đã TỰ chuyển gen (trùng/hết bài): giữ, không chọn lại
+        return gen_pool(row, root)
     # Plan Long đang giữ (hold, chưa hẹn ngày): lấy hôm nay làm mốc tìm video lân cận
     day = row.get("day") or date.today().isoformat()
     near = neighbors(d, rid, series, day)
@@ -233,9 +257,17 @@ def pool_for(row: dict, root: Path = ROOT) -> list[str]:
             uses[Path(f).name] = uses.get(Path(f).name, 0) + 1
     have = [f for f, _ in CATALOG[series] if (root / "bgm" / f).exists() and f not in MASKS_VOICE]
     if not have:
+        if series in GEN_MOODS:   # 17/12: hết bài hợp lệ -> nhạc tự soạn thay vì dừng render
+            return gen_pool(row, root, reason=f"không còn bài hợp lệ của kênh {series} trong bgm/")
         raise SystemExit(f"hf_music: chưa có file nhạc nào của kênh {series} trong bgm/")
     h = lambda f: hashlib.sha1(f"{rid}|{f}".encode()).hexdigest()
     pick = sorted(have, key=lambda f: (uses.get(f, 0) + (1 if f in LEGACY else 0), h(f)))[:N_PICK]   # phạt bài cũ 1 lượt: kho FS chỉ 10 bài, phạt nặng thì các tập liền nhau trùng nhiều (F17 05/10: 60%)
+    clash = [(k, _overlap(set(pick), {Path(f).name for f in (d[k].get("used") or d[k].get("pool") or [])}))
+             for k in near if _day(d[k]["day"]) < _day(day)]   # chỉ video đăng TRƯỚC nó
+    clash = [(k, x) for k, x in clash if x > MAX_OVERLAP]
+    if clash and series in GEN_MOODS:   # 17/12: bộ bài chọn được vẫn trùng > ngưỡng với video gần -> nhạc tự soạn
+        return gen_pool(row, root, reason="bộ bài kho trùng " + ", ".join(f"{x:.0%} với {k}" for k, x in clash)
+                        + f" (> {MAX_OVERLAP:.0%})")
     d[rid] = {"series": series, "day": row["day"], "pool": [f"bgm/{f}" for f in pick], "used": []}
     _save(d)
     return d[rid]["pool"]
@@ -248,13 +280,16 @@ def record(rid: str, used: list[str]) -> None:
         _save(d)
 
 
-def audit(rid: str) -> list[str]:
+def audit(rid: str, earlier_only: bool = False) -> list[str]:
+    """earlier_only: chỉ so với video đăng TRƯỚC nó (tự chuyển gen không được đổi video cũ vì video sau trùng)."""
     d = ledger()
     me = d.get(rid)
     if not me or not me.get("used"):
         return []
     a, out = set(me["used"]), []
     for k in neighbors(d, rid, me["series"], me["day"]):
+        if earlier_only and not _day(d[k]["day"]) < _day(me["day"]):
+            continue
         b = set(d[k].get("used") or [])
         if b and len(a & b) / len(a | b) > MAX_OVERLAP:
             out.append(f"nhạc nền trùng {len(a & b) / len(a | b):.0%} với {k} ({', '.join(sorted(a & b))})")
