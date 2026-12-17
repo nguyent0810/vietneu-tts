@@ -138,3 +138,8 @@ def test_new_experiments_entry_labels():
     assert ab.EXPERIMENTS.fullmatch("Experiments") and ab.EXPERIMENTS.fullmatch("Thử nghiệm")
     assert not ab.EXPERIMENTS.fullmatch("Get suggestions")
     assert ab.SELECT_AB == "#select-ab-test-button button"
+
+
+def test_view_test_report_button_both_languages():
+    assert ab.REPORT_BTN.fullmatch("View test report") and ab.REPORT_BTN.fullmatch("Xem báo cáo thử nghiệm")
+    assert not ab.REPORT_BTN.fullmatch("Experiments")
