@@ -316,7 +316,7 @@ def _validate_ledger(ch: str, index: int, scene: dict[str, Any], theme: str | No
 
 def validate_topic(
     chapters: Iterable[tuple[str, list[dict[str, Any]]]], imgs: dict[str, Any] | None = None, theme: str | None = None,
-    check_scenes: bool = True,
+    check_scenes: bool = True, check_unused: bool = True,
 ) -> dict[str, Any]:
     """Validate planned or raw scenes; return machine-readable errors/warnings."""
     errors: list[str] = []
@@ -348,7 +348,7 @@ def validate_topic(
                     if key not in imgs:
                         errors.append(_issue(ch, index, scene, f"ảnh {key!r} chưa khai báo trong spec.imgs"))
     declared = set((imgs or {}).keys())
-    for key in sorted(declared - set(uses)):
+    for key in (sorted(declared - set(uses)) if check_unused else []):   # chạy từng phần chương: không kết luận 'không dùng'
         errors.append(f"spec.imgs: ảnh {key!r} không có cảnh nào dùng")
     counts = Counter()
     for message in errors:
