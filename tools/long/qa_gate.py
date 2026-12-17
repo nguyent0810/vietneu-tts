@@ -202,6 +202,20 @@ def overflow_allow_reason(err: dict, allow: dict) -> str | None:
     return None
 
 
+OVERFLOW_ALLOW_WARN = 5   # plan miễn tràn chữ quá số chỗ này -> cảnh báo (không chặn): miễn nhiều thường là sửa plan dễ hơn
+
+
+def overflow_allow_warnings(row: dict | None) -> list[str]:
+    """Cảnh báo (không chặn) khi plan miễn quá OVERFLOW_ALLOW_WARN chỗ tràn qua `overflow_allow` (chỉ đếm khoá có lý do)."""
+    allow = (row or {}).get("overflow_allow")
+    if not isinstance(allow, dict):
+        return []
+    n = sum(1 for why in allow.values() if isinstance(why, str) and why.strip())
+    if n <= OVERFLOW_ALLOW_WARN:
+        return []
+    return [f"plan miễn {n} chỗ tràn chữ qua overflow_allow (> {OVERFLOW_ALLOW_WARN}) -- nên sửa cảnh thay vì miễn"]
+
+
 def overflow_issues(pid: str, row: dict | None = None) -> tuple[list[str], list[str]]:
     """Cổng tràn chữ BẮT BUỘC (17/12): bridge đo trước render (giữa mỗi cảnh có chữ, bộ đo chung với Short #887), kết quả
     nằm trong <id>.render.json. Có tràn, không đo được, hoặc render cũ chưa đo -> lỗi (không cho --approve).
@@ -247,7 +261,7 @@ def run(pid: str) -> dict:
     rep = {"id": pid, "mp4_sha256": mp4_digest(mp4), "plan_sha256": plan_digest(pid), "shotlist_sha1": shotlist_digest(pid),
            "duration_s": round(total, 1), "blank": blanks, "blank_ok": blank_ok,
            "blank_allow": {"max_s": allow, "why": (row or {}).get("qa_blank_ok", {}).get("why")} if allow else None,
-           "issues": issues, "overflow_allowed": ovf_allowed, "sheet": str(sheet.relative_to(ROOT)), "sheet_tiles": n,
+           "issues": issues, "overflow_allowed": ovf_allowed, "warnings": overflow_allow_warnings(row), "sheet": str(sheet.relative_to(ROOT)), "sheet_tiles": n,
            "status": "fail" if issues else "pending_review", "approved": False,
            "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     qa_path(pid).write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -309,6 +323,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  !! {x}")
     for x in rep.get("overflow_allowed") or []:
         print(f"  (bỏ qua có lý do) {x}")
+    for x in rep.get("warnings") or []:
+        print(f"  (cảnh báo) {x}")
     return 0 if rep["status"] in ("pending_review", "approved") else 1
 
 

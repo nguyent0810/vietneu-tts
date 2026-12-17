@@ -323,6 +323,7 @@ def test_pool_without_conflict_stays_catalog(tmp_path, monkeypatch):
 
 def test_after_mix_audit_over_threshold_switches_to_gen(tmp_path, monkeypatch):
     _fake_gen(monkeypatch)
+    (tmp_path / "uploaded.json").write_text("{}", encoding="utf-8")   # có sổ, Long chưa đăng
     monkeypatch.setattr(HBR, "LONG_UPLOADED", tmp_path / "uploaded.json")
     d = {"L_bud_prev": {"series": "bud", "day": "2027-01-01", "used": ["a.mp3", "b.mp3"]},
          "L_bud_n": {"series": "bud", "day": "2027-01-02", "pool": ["bgm/a.mp3", "bgm/b.mp3"], "used": ["a.mp3", "b.mp3"]}}
@@ -335,6 +336,7 @@ def test_after_mix_audit_over_threshold_switches_to_gen(tmp_path, monkeypatch):
 
 
 def test_after_mix_audit_clean_keeps_catalog(tmp_path, monkeypatch):
+    (tmp_path / "uploaded.json").write_text("{}", encoding="utf-8")   # có sổ, Long chưa đăng
     monkeypatch.setattr(HBR, "LONG_UPLOADED", tmp_path / "uploaded.json")
     d = {"L_bud_prev": {"series": "bud", "day": "2027-01-01", "used": ["x.mp3"]},
          "L_bud_n": {"series": "bud", "day": "2027-01-02", "pool": ["bgm/a.mp3"], "used": ["a.mp3"]}}
@@ -467,6 +469,7 @@ def test_auto_gen_skips_published_long(tmp_path, monkeypatch):
 
 def test_auto_gen_only_against_earlier_videos(tmp_path, monkeypatch):
     _fake_gen(monkeypatch)
+    (tmp_path / "uploaded.json").write_text("{}", encoding="utf-8")   # có sổ, Long chưa đăng
     monkeypatch.setattr(HBR, "LONG_UPLOADED", tmp_path / "uploaded.json")
     # video sau (đăng 05/01) trùng nhạc video cũ (02/01): video cũ không bị đổi
     d = {"L_bud_old": {"series": "bud", "day": "2027-01-02", "pool": ["bgm/a.mp3", "bgm/b.mp3"], "used": ["a.mp3", "b.mp3"]},
@@ -490,3 +493,46 @@ def test_pool_clash_only_against_earlier_videos(tmp_path, monkeypatch):
 def test_fitwidth_measures_legend_not_fixed_720():
     src = LONGFORM.read_text(encoding="utf-8")
     assert "fitWidth(chip, 720" not in src and "legend.clientWidth" in src
+
+
+# ---------------- follow-up #906 ----------------
+
+def test_missing_upload_ledger_counts_as_published(tmp_path, monkeypatch, capsys):
+    # máy không có sổ đăng (Oracle): không biết Long đã lên kênh chưa -> coi như đã đăng, không tự đổi nhạc
+    monkeypatch.setattr(HBR, "LONG_UPLOADED", tmp_path / "khong_co" / "uploaded.json")
+    assert HBR.is_published("L_bud_n") is True
+    assert "uploaded.json" in capsys.readouterr().out
+
+
+def test_auto_gen_skipped_without_upload_ledger(tmp_path, monkeypatch):
+    _fake_gen(monkeypatch)
+    monkeypatch.setattr(HBR, "LONG_UPLOADED", tmp_path / "uploaded.json")
+    d = {"L_bud_prev": {"series": "bud", "day": "2027-01-01", "used": ["a.mp3", "b.mp3"]},
+         "L_bud_n": {"series": "bud", "day": "2027-01-02", "pool": ["bgm/a.mp3", "bgm/b.mp3"], "used": ["a.mp3", "b.mp3"]}}
+    _ledger(monkeypatch, d)
+    assert HBR.audit_switch_gen({"id": "L_bud_n", "series": "bud", "chapters": True}) is None
+    assert "source" not in d["L_bud_n"]
+
+
+def test_recheck_skipped_when_overflow_disabled(capsys):
+    unmeasured = {"ok": True, "input_sha1": "K"}
+    assert HBR.overflow_recheck_wanted(unmeasured, {}, "ch01") is True
+    assert HBR.overflow_recheck_wanted(unmeasured, {"HF_OVERFLOW": "1"}, "ch01") is True
+    assert HBR.overflow_recheck_wanted(unmeasured, {"HF_OVERFLOW": "0"}, "ch01") is False
+    out = capsys.readouterr().out
+    assert "HF_OVERFLOW=0" in out and "ch01" in out
+    measured = {"overflow": {"ok": True, "checked": True}}
+    assert HBR.overflow_recheck_wanted(measured, {}, "ch01") is False
+
+
+def test_qa_gate_warns_when_plan_allows_many_overflows(gate, monkeypatch):
+    errs = [{"t": 10.0 * i, "sid": i, "kind": "list", "text": f"c{i}", "overflow": {"right": 5}} for i in range(1, 8)]
+    _rj(gate, overflow={"ok": False, "checked": True, "samples": 9, "errors": errs})
+    row = {"id": "L_x", "series": "bud", "overflow_allow": {str(i): "cố ý" for i in range(1, 6)}}
+    monkeypatch.setattr(Q, "find_row", lambda pid: row)
+    rep = Q.run("L_x")
+    assert not rep.get("warnings")                                   # 5 chỗ: chưa cảnh báo
+    row["overflow_allow"] = {str(i): "cố ý" for i in range(1, 8)}
+    rep = Q.run("L_x")
+    assert rep["status"] == "pending_review"                         # cảnh báo, không chặn
+    assert any("overflow_allow" in w and "7" in w for w in rep["warnings"]), rep.get("warnings")
