@@ -132,3 +132,9 @@ def test_pending_dialog_text():
 @pytest.mark.parametrize("text", ["Test hasn't started yet", "Test hasn\u2019t started yet"])
 def test_running_matches_straight_and_curly_apostrophe(text):
     assert ab.RUNNING.search(text)
+
+
+def test_new_experiments_entry_labels():
+    assert ab.EXPERIMENTS.fullmatch("Experiments") and ab.EXPERIMENTS.fullmatch("Thử nghiệm")
+    assert not ab.EXPERIMENTS.fullmatch("Get suggestions")
+    assert ab.SELECT_AB == "#select-ab-test-button button"
