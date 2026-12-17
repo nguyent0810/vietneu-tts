@@ -2956,6 +2956,12 @@ def long_checks(comp_path: Path, vars_path: Path, lines: list[dict], *, lane: st
     return {"overflow": overflow, "variants": variants}
 
 
+def checks_only_result(opts: dict, checks: dict, duration: float) -> dict | None:
+    """opts `checks_only` (hf_batch_render đo lại chương đã cache mà chưa có kết quả tràn hợp lệ): trả kết quả đo, KHÔNG
+    render hình. None = render bình thường."""
+    return {"checks_only": True, "duration_s": duration, **checks} if opts.get("checks_only") else None
+
+
 def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "",
            kicker: str | None = None, lane: str | None = None, footer: str | None = None, bgm: Path | None = None,
            bgm_gain: float = 0.16, quality: str = "looks", style: str = "clean",
@@ -3432,6 +3438,11 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         if os.environ.get("HF_QA") == "strict" and "CÓ LỖI" in summary:
             raise HyperFramesError("QA trước render không đạt (HF_QA=strict):\n" + summary)
     checks = long_checks(comp_path, vars_path, lines, lane=lane, seg_off=float(opts.get("seg_off") or 0))
+    if (only := checks_only_result(opts, checks, duration)) is not None:
+        if not os.environ.get("HF_KEEP_HTML"):
+            vars_path.unlink(missing_ok=True)
+            comp_path.unlink(missing_ok=True)
+        return only
     silent_out = output.with_name(output.stem + "_silent.mp4")
     cmd = (f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; '
            f'nvm use {NODE_MAJOR} >/dev/null 2>&1 || exit 97; ')

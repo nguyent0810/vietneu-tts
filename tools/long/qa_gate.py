@@ -121,6 +121,8 @@ def plan_digest(pid: str) -> str:
     payload = {k: row.get(k) for k in keys}
     if "qa_blank_ok" in row:   # có điều kiện: plan không khai thì digest giữ nguyên như trước
         payload["qa_blank_ok"] = row["qa_blank_ok"]
+    if "overflow_allow" in row:
+        payload["overflow_allow"] = row["overflow_allow"]
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(raw).hexdigest()
 
@@ -182,17 +184,45 @@ def render_meta(pid: str) -> dict:
         return {}
 
 
-def overflow_issues(pid: str) -> list[str]:
+def overflow_allow_reason(err: dict, allow: dict) -> str | None:
+    """Lý do plan cho phép một chỗ tràn: khoá "87" = câu 87 (số câu cả video), "754.2s" = mốc giây (±1 s). Lý do rỗng
+    hoặc không phải chuỗi -> không cho phép."""
+    for k, why in (allow or {}).items():
+        if not isinstance(why, str) or not why.strip():
+            continue
+        k = str(k).strip()
+        if k.endswith("s"):
+            try:
+                if abs(float(k[:-1]) - float(err.get("t") or 0)) <= 1.0:
+                    return why.strip()
+            except ValueError:
+                continue
+        elif k.isdigit() and err.get("sid") == int(k):
+            return why.strip()
+    return None
+
+
+def overflow_issues(pid: str, row: dict | None = None) -> tuple[list[str], list[str]]:
     """Cổng tràn chữ BẮT BUỘC (17/12): bridge đo trước render (giữa mỗi cảnh có chữ, bộ đo chung với Short #887), kết quả
-    nằm trong <id>.render.json. Có tràn, không đo được, hoặc render cũ chưa đo -> lỗi (không cho --approve)."""
+    nằm trong <id>.render.json. Có tràn, không đo được, hoặc render cũ chưa đo -> lỗi (không cho --approve).
+    Lối thoát mức plan: `"overflow_allow": {"<câu>" | "<giây>s": "lý do"}` -> chỗ tràn đó thành dòng "cho phép" (in rõ).
+    Trả (lỗi, chỗ được cho phép)."""
     sys.path.insert(0, str(ROOT))
     import hf_qa
     ov = render_meta(pid).get("overflow")
     if not isinstance(ov, dict):
-        return ["tràn chữ: chưa kiểm tràn (render.json không có kết quả đo) -- render lại bằng bản bridge mới"]
+        return ["tràn chữ: chưa kiểm tràn (render.json không có kết quả đo) -- render lại bằng bản bridge mới"], []
     if ov.get("ok") is None:
-        return [f"tràn chữ: không đo được -- {str(ov.get('error') or '')[:200]} -- render lại"]
-    return hf_qa.overflow_issue_lines(ov) if ov.get("ok") is False else []
+        return [f"tràn chữ: không đo được -- {str(ov.get('error') or '')[:200]} -- render lại"], []
+    if ov.get("ok") is not False:
+        return [], []
+    allow = (row or {}).get("overflow_allow") or {}
+    bad, ok = [], []
+    for e in ov.get("errors") or []:
+        line = hf_qa.overflow_issue_lines({"errors": [e]})[0]
+        why = overflow_allow_reason(e, allow if isinstance(allow, dict) else {})
+        (ok.append(f"{line} -- cho phép (overflow_allow): {why}") if why else bad.append(line))
+    return bad, ok
 
 
 def qa_path(pid: str) -> Path:
@@ -210,13 +240,14 @@ def run(pid: str) -> dict:
     blank_ok, blank_bad = [], []
     for b in blanks:
         (blank_ok if b["end"] - b["start"] <= allow else blank_bad).append(b)
-    issues = [f"khung trống {b['start']}-{b['end']}s" for b in blank_bad] + plan_issues(pid) + overflow_issues(pid)
+    ovf_bad, ovf_allowed = overflow_issues(pid, row)
+    issues = [f"khung trống {b['start']}-{b['end']}s" for b in blank_bad] + plan_issues(pid) + ovf_bad
     sheet = DATA / "out" / f"{pid}.qa_sheet.jpg"
     n = contact_sheet(mp4, sheet, total)
     rep = {"id": pid, "mp4_sha256": mp4_digest(mp4), "plan_sha256": plan_digest(pid), "shotlist_sha1": shotlist_digest(pid),
            "duration_s": round(total, 1), "blank": blanks, "blank_ok": blank_ok,
            "blank_allow": {"max_s": allow, "why": (row or {}).get("qa_blank_ok", {}).get("why")} if allow else None,
-           "issues": issues, "sheet": str(sheet.relative_to(ROOT)), "sheet_tiles": n,
+           "issues": issues, "overflow_allowed": ovf_allowed, "sheet": str(sheet.relative_to(ROOT)), "sheet_tiles": n,
            "status": "fail" if issues else "pending_review", "approved": False,
            "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     qa_path(pid).write_text(json.dumps(rep, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -276,6 +307,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{rep['id']}: {rep['status']} | {rep['duration_s']}s | tờ khung {rep['sheet']} ({rep['sheet_tiles']} ô)")
     for x in rep["issues"]:
         print(f"  !! {x}")
+    for x in rep.get("overflow_allowed") or []:
+        print(f"  (bỏ qua có lý do) {x}")
     return 0 if rep["status"] in ("pending_review", "approved") else 1
 
 

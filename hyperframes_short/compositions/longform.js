@@ -101,15 +101,16 @@
   function fitWidth(box, maxW, texts, min = .55) {
     if (!box || !texts.length) return;
     const run = () => {
+      const W = typeof maxW === "function" ? maxW() : maxW;
       texts.forEach((n) => { if (!n.dataset.f0) n.dataset.f0 = parseFloat(getComputedStyle(n).fontSize) || 0;
         n.style.fontSize = n.dataset.f0 + "px"; });
       box.style.whiteSpace = ""; box.style.maxWidth = "";
       let k = 1;
-      for (let i = 0; i < 14 && box.offsetWidth > maxW && k > min; i++) {
-        k = Math.max(min, k * Math.min(.97, maxW / box.offsetWidth));
+      for (let i = 0; i < 14 && box.offsetWidth > W && k > min; i++) {
+        k = Math.max(min, k * Math.min(.97, W / box.offsetWidth));
         texts.forEach((n) => { n.style.fontSize = (n.dataset.f0 * k).toFixed(1) + "px"; });
       }
-      if (box.offsetWidth > maxW) { box.style.whiteSpace = "normal"; box.style.maxWidth = maxW + "px"; }
+      if (box.offsetWidth > W) { box.style.whiteSpace = "normal"; box.style.maxWidth = W + "px"; }
     };
     run();
     if (typeof document !== "undefined" && document.fonts && document.fonts.load) {
@@ -359,7 +360,7 @@
           box.appendChild(t1); box.appendChild(el("div", "t2", (s.step.chi || []).join(" – ")));
           chip.appendChild(bar); chip.appendChild(box);
           legend.appendChild(chip); s.chip = chip;
-          fitWidth(chip, 720, [t1, box.lastChild]);   // .lf-legend rộng 720 px (left 1090)
+          fitWidth(chip, () => legend.clientWidth || 720, [t1, box.lastChild]);   // bề rộng THẬT của .lf-legend (Long 720, Short khác)
         });
         inner._lf = S;
       },

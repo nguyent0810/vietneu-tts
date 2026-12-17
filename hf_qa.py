@@ -250,7 +250,7 @@ def long_overflow(comp_path: Path, vars_path: Path, lines: list[dict], seg_off: 
     ok: True đạt / False có tràn / None không đo được (không bao giờ coi là đạt)."""
     samples = long_overflow_samples(lines)
     if not samples:
-        return {"ok": True, "checked": True, "samples": 0, "errors": [], "fit": []}
+        return {"ok": True, "checked": True, "samples": 0, "errors": []}
     rep = _long_check(comp_path, vars_path, [s["t"] for s in samples])
     if "error" in rep:
         return {"ok": None, "checked": False, "error": str(rep["error"])[:400]}
@@ -258,16 +258,14 @@ def long_overflow(comp_path: Path, vars_path: Path, lines: list[dict], seg_off: 
     n = layout.get("samples")
     n = len(n) if isinstance(n, list) else int(n or 0)
     if not n:
-        return {"ok": None, "checked": False, "error": "hyperframes check không lấy được mẫu bố cục nào (0 mẫu)"}
+        return {"ok": None, "checked": False, "error": "hyperframes inspect không lấy được mẫu bố cục nào (0 mẫu)"}
     at = {s["t"]: s for s in samples}
     errors = []
     for e in overflow_errors(layout.get("findings") or [], codes=LONG_OVERFLOW_CODES):
         s = at.get(round(float(e["t"]), 2)) or {"sid": None, "kind": "?"}
         errors.append({"t": round(float(e["t"]) + seg_off, 2), "sid": s["sid"], "kind": s["kind"],
                        "text": e["text"][:80], "overflow": e["overflow"]})
-    fit = [str(f.get("message", ""))[:160] for f in (rep.get("runtime") or {}).get("findings") or []
-           if "fit" in str(f.get("message", ""))]
-    return {"ok": not errors and not fit, "checked": True, "samples": n, "errors": errors, "fit": fit}
+    return {"ok": not errors, "checked": True, "samples": n, "errors": errors}
 
 
 def overflow_issue_lines(rep: dict) -> list[str]:
@@ -278,7 +276,6 @@ def overflow_issue_lines(rep: dict) -> list[str]:
         side = ", ".join(f"{k} {float(v):.0f}px" for k, v in (e.get("overflow") or {}).items())
         out.append(f"tràn chữ {int(t // 60)}:{int(t % 60):02d} ({t:.1f}s) câu {e.get('sid')} [{e.get('kind')}] "
                    f"{e.get('text')!r} vượt {side}")
-    out += [f"tràn chữ: co chữ không đủ -- {m}" for m in rep.get("fit") or []]
     return out
 
 

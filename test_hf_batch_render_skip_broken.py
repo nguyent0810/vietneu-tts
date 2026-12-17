@@ -177,7 +177,8 @@ def chap(tmp_path, monkeypatch):
     chapter = cdir / "ch00.mp4"
     chapter.write_bytes(b"CHAPTER-OK")
     (cdir / "ch00.render.json").write_text(
-        json.dumps({"input_sha1": "abc", "media_credits": ["nguon"]}), encoding="utf-8")
+        json.dumps({"input_sha1": "abc", "media_credits": ["nguon"],
+                    "overflow": {"ok": True, "checked": True, "samples": 1, "errors": []}}), encoding="utf-8")
     (out / f"{rid}.wav").write_bytes(b"RIFF")
     (out / f"{rid}.json").write_text(json.dumps({
         "duration_s": 4.0, "segments": [{"start": 0.0, "end": 4.0}],
@@ -216,6 +217,10 @@ def chap(tmp_path, monkeypatch):
             Path(cmd[-1]).write_bytes(b"SILENT-OK")
             return _cp(cmd, 0)
         state["bridge"] += 1
+        opts = json.loads(Path(cmd[cmd.index("--opts") + 1]).read_text(encoding="utf-8")) if "--opts" in cmd else {}
+        if opts.get("checks_only"):   # bridge chỉ đo, không render hình
+            state["checks_only"] = state.get("checks_only", 0) + 1
+            return _cp(cmd, 0, '{"checks_only": true, "overflow": {"ok": true, "checked": true, "samples": 2, "errors": []}}\n')
         outp = Path(cmd[cmd.index("--output") + 1])
         outp.write_bytes(b"CHAPTER-NEW")
         return _cp(cmd, 0, '{"media_credits": ["moi"]}\n')
@@ -258,6 +263,23 @@ def test_file_cuoi_tot_van_bo_qua(chap):
     assert final.read_bytes() == b"GOOD-VIDEO"
     assert chap["state"]["ffmpeg"] == 0 and chap["state"]["mux_out"] is None
     assert not chap["trash"].exists()
+
+
+def test_chuong_cache_chua_do_tran_chi_do_lai_khong_render(chap):
+    # review #906: khoá chương không chứa trạng thái đo -> chương cache thiếu overflow phải được đo lại, không kẹt qa_gate
+    meta = chap["cdir"] / "ch00.render.json"
+    meta.write_text(json.dumps({"input_sha1": "abc", "media_credits": ["nguon"]}), encoding="utf-8")
+    final = chap["out"] / f"{chap['rid']}.mp4"
+    final.write_bytes(b"GOOD-VIDEO")
+    (chap["out"] / f"{chap['rid']}.render.json").write_text(json.dumps({"ok": True}), encoding="utf-8")
+    ok, note = _render(chap)
+    assert ok and note == "đã có (đo lại tràn chữ)"
+    assert chap["chapter"].read_bytes() == b"CHAPTER-OK" and chap["state"]["checks_only"] == 1
+    assert json.loads(meta.read_text(encoding="utf-8"))["overflow"]["ok"] is True
+    rj = json.loads((chap["out"] / f"{chap['rid']}.render.json").read_text(encoding="utf-8"))
+    assert rj["overflow"]["ok"] is True
+    assert _render(chap) == (True, "đã có")          # lần sau: đã có kết quả, không đo lại
+    assert chap["state"]["checks_only"] == 1
 
 
 def test_file_cuoi_hong_khong_bo_qua_roi_doi_ten_sau_khi_ghep(chap):

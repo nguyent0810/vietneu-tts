@@ -71,8 +71,7 @@ def test_long_counts_text_clipped_in_its_box_short_gate_unchanged():
 def test_long_overflow_maps_static_overflow_to_scene_with_global_time(monkeypatch):
     finding = lambda t, px: {"code": "canvas_overflow", "severity": "info", "time": t, "text": "TÂM KINH BÁT NHÃ",
                              "selector": "div.lf-quote", "overflow": {"right": px}}
-    report = {"layout": {"findings": [finding(12.0, 38.0), finding(12.12, 38.0)], "samples": [1, 2, 3]},
-              "runtime": {"findings": []}}
+    report = {"layout": {"findings": [finding(12.0, 38.0), finding(12.12, 38.0)], "samples": [1, 2, 3]}}
     monkeypatch.setattr(hf_qa, "_long_check", lambda comp, vars_path, at: report)
     rep = hf_qa.long_overflow(Path("x.html"), Path("v.json"), _lines(), seg_off=600.0)
     assert rep["ok"] is False and rep["checked"] is True
@@ -84,7 +83,7 @@ def test_long_overflow_maps_static_overflow_to_scene_with_global_time(monkeypatc
 
 def test_long_overflow_moving_text_passes(monkeypatch):
     f = lambda t, px: {"code": "canvas_overflow", "time": t, "text": "X", "overflow": {"right": px}}
-    rep = {"layout": {"findings": [f(12.0, 90.0), f(12.12, 20.0)], "samples": [1]}, "runtime": {"findings": []}}
+    rep = {"layout": {"findings": [f(12.0, 90.0), f(12.12, 20.0)], "samples": [1]}}
     monkeypatch.setattr(hf_qa, "_long_check", lambda *a: rep)
     out = hf_qa.long_overflow(Path("x.html"), Path("v.json"), _lines())
     assert out["ok"] is True and out["errors"] == []
@@ -148,6 +147,7 @@ def gate(tmp_path, monkeypatch):
     monkeypatch.setattr(Q, "contact_sheet", lambda *a, **k: 1)
     monkeypatch.setattr(Q, "find_row", lambda pid: {"id": pid, "series": "bud", "day": "2027-01-05"})
     monkeypatch.setattr(VL, "LEDGER", tmp_path / "visual_ledger.json")
+    monkeypatch.setattr(VL, "VARIANT_LEDGER", tmp_path / "variant_ledger.json")
     (data / "out" / "L_x.mp4").write_bytes(b"mp4")
     return data / "out"
 
@@ -181,7 +181,7 @@ def test_qa_gate_passes_clean_overflow_and_records_variants(gate, tmp_path):
     rep = Q.run("L_x")
     assert rep["status"] == "pending_review", rep["issues"]
     Q.approve("L_x")
-    led = json.loads((tmp_path / "visual_ledger.json").read_text(encoding="utf-8"))
+    led = json.loads((tmp_path / "variant_ledger.json").read_text(encoding="utf-8"))
     assert led["L_x"]["variants"] == {"chapter": {"ink": 1}, "trans": {"wipe": 2}}
     assert led["L_x"]["channel"] == "bud"
 
@@ -234,7 +234,7 @@ def test_pick_tally_counts_plan_pinned_variants():
 
 
 def test_ledger_variant_history_window_same_channel(tmp_path, monkeypatch):
-    monkeypatch.setattr(VL, "LEDGER", tmp_path / "vl.json")
+    monkeypatch.setattr(VL, "VARIANT_LEDGER", tmp_path / "variants.json")
     for i in range(8):
         VL.record_variants(f"L_bud_{i}", {"trans": {f"v{i}": 1, "wipe": 1}}, channel="bud", day=f"2027-01-{i + 1:02d}")
     VL.record_variants("L_fs_1", {"trans": {"iris": 9}}, channel="fs", day="2027-01-09")
@@ -244,13 +244,15 @@ def test_ledger_variant_history_window_same_channel(tmp_path, monkeypatch):
     assert VL.VARIANT_WINDOW == 6
 
 
-def test_ledger_record_keeps_variants_and_avoid_ignores_variant_only_rows(tmp_path, monkeypatch):
+def test_variant_rows_do_not_take_slots_of_visual_ledger(tmp_path, monkeypatch):
+    # review #906: bản ghi chỉ-biến-thể không được chiếm chỗ recent(ch, 8) của avoid()/look_calibrate
     monkeypatch.setattr(VL, "LEDGER", tmp_path / "vl.json")
-    VL.record_variants("L_a", {"chapter": {"ink": 1}}, channel="bud", day="2027-01-02")
-    assert VL.avoid("bud")["chapter_cards"] == {}           # bản ghi chỉ có biến thể không bị đếm là thẻ "text"
-    monkeypatch.setattr(VL, "entry", lambda *a, **k: {"channel": "bud", "day": "2027-01-02", "chapter_card": "text"})
-    VL.record("L_a", {"series": "bud"}, {})
-    assert VL.ledger()["L_a"]["variants"] == {"chapter": {"ink": 1}}
+    monkeypatch.setattr(VL, "VARIANT_LEDGER", tmp_path / "variants.json")
+    for i in range(10):
+        VL.record_variants(f"L_v{i}", {"chapter": {"ink": 1}}, channel="bud", day=f"2027-01-{i + 1:02d}")
+    assert VL.recent("bud") == [] and VL.avoid("bud")["ids"] == []
+    assert not (tmp_path / "vl.json").exists()
+    assert VL.variant_history("bud")["chapter"]["ink"] == VL.VARIANT_WINDOW
 
 
 def test_batch_freezes_variant_history_per_long(tmp_path, monkeypatch):
@@ -321,6 +323,7 @@ def test_pool_without_conflict_stays_catalog(tmp_path, monkeypatch):
 
 def test_after_mix_audit_over_threshold_switches_to_gen(tmp_path, monkeypatch):
     _fake_gen(monkeypatch)
+    monkeypatch.setattr(HBR, "LONG_UPLOADED", tmp_path / "uploaded.json")
     d = {"L_bud_prev": {"series": "bud", "day": "2027-01-01", "used": ["a.mp3", "b.mp3"]},
          "L_bud_n": {"series": "bud", "day": "2027-01-02", "pool": ["bgm/a.mp3", "bgm/b.mp3"], "used": ["a.mp3", "b.mp3"]}}
     _ledger(monkeypatch, d)
@@ -331,7 +334,8 @@ def test_after_mix_audit_over_threshold_switches_to_gen(tmp_path, monkeypatch):
     assert HBR.audit_switch_gen(row) is None            # đã là gen: không chuyển nữa
 
 
-def test_after_mix_audit_clean_keeps_catalog(monkeypatch):
+def test_after_mix_audit_clean_keeps_catalog(tmp_path, monkeypatch):
+    monkeypatch.setattr(HBR, "LONG_UPLOADED", tmp_path / "uploaded.json")
     d = {"L_bud_prev": {"series": "bud", "day": "2027-01-01", "used": ["x.mp3"]},
          "L_bud_n": {"series": "bud", "day": "2027-01-02", "pool": ["bgm/a.mp3"], "used": ["a.mp3"]}}
     _ledger(monkeypatch, d)
@@ -341,7 +345,148 @@ def test_after_mix_audit_clean_keeps_catalog(monkeypatch):
 
 def test_plan_pinned_bgm_source_gen_has_no_auto_reason(monkeypatch):
     _fake_gen(monkeypatch)
-    d = {}
+    d = {"L_fs_g": {"series": "fs", "day": "2027-01-02", "pool": [], "source": "gen", "auto_gen": "cũ"}}
     _ledger(monkeypatch, d)
     hf_music.pool_for({"id": "L_fs_g", "series": "fs", "day": "2027-01-02", "bgm_source": "gen"})
     assert d["L_fs_g"]["source"] == "gen" and hf_music.auto_gen_reason("L_fs_g") is None
+
+
+# ---------------- review #906 ----------------
+
+def test_long_overflow_has_no_dead_fit_branch_and_says_inspect(monkeypatch):
+    monkeypatch.setattr(hf_qa, "_long_check", lambda *a: {"layout": {"findings": [], "samples": []}})
+    out = hf_qa.long_overflow(Path("x.html"), Path("v.json"), _lines())
+    assert "inspect" in out["error"] and "check " not in out["error"]
+    monkeypatch.setattr(hf_qa, "_long_check", lambda *a: {"layout": {"findings": [], "samples": [1]}})
+    assert "fit" not in hf_qa.long_overflow(Path("x.html"), Path("v.json"), _lines())
+
+
+@pytest.mark.parametrize("meta,need", [
+    ({"overflow": {"ok": True, "checked": True}}, False),
+    ({"overflow": {"ok": False, "checked": True, "errors": [1]}}, False),   # tràn thật: sửa plan -> khoá đổi -> render lại
+    ({"overflow": {"ok": None, "error": "timeout"}}, True),                # inspect lỗi tạm
+    ({}, True),                                                            # HF_OVERFLOW=0 / chương cũ
+])
+def test_cached_chapter_without_valid_overflow_needs_recheck(meta, need):
+    assert HBR.chapter_needs_recheck(meta) is need
+
+
+def test_recheck_chapter_runs_checks_only_and_updates_meta(tmp_path, monkeypatch):
+    meta = tmp_path / "ch01.render.json"
+    m0 = {"ok": True, "input_sha1": "K", "media_credits": ["x"]}
+    meta.write_text(json.dumps(m0), encoding="utf-8")
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"] = cmd
+        out = json.dumps({"checks_only": True, "overflow": {"ok": True, "checked": True, "samples": 3, "errors": []},
+                          "variants": {"chapter": {"ink": 1}}})
+        return subprocess.CompletedProcess(cmd, 0, stdout="log\n" + out + "\n", stderr="")
+    monkeypatch.setattr(HBR.subprocess, "run", fake_run)
+    got = HBR.recheck_chapter(["py", "hyperframes_bridge.py"], meta, m0, env={})
+    assert got["overflow"]["ok"] is True and got["variants"] == {"chapter": {"ink": 1}}
+    assert got["input_sha1"] == "K" and got["media_credits"] == ["x"]          # khoá chương giữ nguyên: không render lại hình
+    assert json.loads(meta.read_text(encoding="utf-8"))["overflow"]["ok"] is True
+    assert "checks_only" not in json.loads(meta.read_text(encoding="utf-8"))
+
+
+def test_recheck_chapter_failure_keeps_meta_unmeasured(tmp_path, monkeypatch):
+    meta = tmp_path / "ch01.render.json"
+    m0 = {"ok": True, "input_sha1": "K"}
+    monkeypatch.setattr(HBR.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 1, stdout="", stderr="boom"))
+    got = HBR.recheck_chapter(["py"], meta, m0, env={})
+    assert got["overflow"]["ok"] is None and "boom" in got["overflow"]["error"]
+
+
+def test_checks_only_cmd_marks_opts_without_touching_render_opts(tmp_path):
+    side = tmp_path / "ch00.opts.json"
+    side.write_text(json.dumps({"video_only": True, "seg_off": 30.0}), encoding="utf-8")
+    cmd = ["py", "hyperframes_bridge.py", "--opts", str(side)]
+    cmd2 = HBR.checks_only_cmd(cmd)
+    opts2 = json.loads(Path(cmd2[cmd2.index("--opts") + 1]).read_text(encoding="utf-8"))
+    assert opts2["checks_only"] is True and opts2["seg_off"] == 30.0
+    assert json.loads(side.read_text(encoding="utf-8")).get("checks_only") is None   # opts render gốc không đổi
+
+
+def test_bridge_checks_only_result():
+    assert HB.checks_only_result({"checks_only": True}, {"overflow": {"ok": True}}, 12.0) == \
+        {"checks_only": True, "duration_s": 12.0, "overflow": {"ok": True}}
+    assert HB.checks_only_result({}, {"overflow": {"ok": True}}, 12.0) is None
+
+
+def test_refresh_render_json_after_recheck(tmp_path):
+    (tmp_path / "L_x.render.json").write_text(json.dumps({"ok": True, "bgm_used": ["a"], "overflow": {"ok": None}}),
+                                               encoding="utf-8")
+    HBR.refresh_render_checks(tmp_path, "L_x", [(0, {"overflow": {"ok": True, "checked": True, "samples": 2, "errors": []},
+                                                     "variants": {"t": {"a": 1}}})])
+    rj = json.loads((tmp_path / "L_x.render.json").read_text(encoding="utf-8"))
+    assert rj["overflow"]["ok"] is True and rj["variants"] == {"t": {"a": 1}} and rj["bgm_used"] == ["a"]
+
+
+def test_variant_history_in_chapter_key():
+    row = {"id": "L", "script": ["a", "b"], "style": "ember_long", "series": "bud"}
+    k0 = HBR.chapter_key(row, 0, 2, 0.0, 5.0, "looks")
+    assert HBR.chapter_key(row, 0, 2, 0.0, 5.0, "looks", vhist={}) == k0       # không lịch sử: khoá như cũ
+    assert HBR.chapter_key(row, 0, 2, 0.0, 5.0, "looks", vhist={"t": {"a": 1}}) != k0
+
+
+def test_overflow_allow_in_plan_with_reason(gate, monkeypatch):
+    _rj(gate, overflow={"ok": False, "checked": True, "samples": 9, "errors": [
+        {"t": 754.2, "sid": 87, "kind": "list", "text": "Ba điều", "overflow": {"right": 38}},
+        {"t": 900.0, "sid": 95, "kind": "quote", "text": "Lời kinh", "overflow": {"right": 12}}]})
+    row = {"id": "L_x", "series": "bud", "overflow_allow": {"87": "chữ chạy ngang cố ý", "900s": "  "}}
+    monkeypatch.setattr(Q, "find_row", lambda pid: row)
+    rep = Q.run("L_x")
+    assert rep["status"] == "fail"                                   # lý do rỗng không được bỏ qua (câu 95)
+    assert not any("câu 87" in x for x in rep["issues"]) and any("câu 95" in x for x in rep["issues"])
+    assert any("câu 87" in x and "chữ chạy ngang cố ý" in x for x in rep["overflow_allowed"])
+    row["overflow_allow"]["900s"] = "trích kinh dài, đã xem tờ khung"
+    rep = Q.run("L_x")
+    assert rep["status"] == "pending_review" and len(rep["overflow_allowed"]) == 2
+
+
+def test_overflow_allow_changes_plan_digest(monkeypatch):
+    row = {"id": "L_x", "script": ["a"]}
+    monkeypatch.setattr(Q, "find_row", lambda pid: row)
+    base = Q.plan_digest("L_x")
+    row["overflow_allow"] = {"87": "cố ý"}
+    assert Q.plan_digest("L_x") != base
+
+
+def test_auto_gen_skips_published_long(tmp_path, monkeypatch):
+    _fake_gen(monkeypatch)
+    up = tmp_path / "uploaded.json"
+    up.write_text(json.dumps({"L_bud_n": "vid123"}), encoding="utf-8")
+    monkeypatch.setattr(HBR, "LONG_UPLOADED", up)
+    d = {"L_bud_prev": {"series": "bud", "day": "2027-01-01", "used": ["a.mp3", "b.mp3"]},
+         "L_bud_n": {"series": "bud", "day": "2027-01-02", "pool": ["bgm/a.mp3", "bgm/b.mp3"], "used": ["a.mp3", "b.mp3"]}}
+    _ledger(monkeypatch, d)
+    assert HBR.audit_switch_gen({"id": "L_bud_n", "series": "bud", "chapters": True}) is None
+    assert "source" not in d["L_bud_n"]
+
+
+def test_auto_gen_only_against_earlier_videos(tmp_path, monkeypatch):
+    _fake_gen(monkeypatch)
+    monkeypatch.setattr(HBR, "LONG_UPLOADED", tmp_path / "uploaded.json")
+    # video sau (đăng 05/01) trùng nhạc video cũ (02/01): video cũ không bị đổi
+    d = {"L_bud_old": {"series": "bud", "day": "2027-01-02", "pool": ["bgm/a.mp3", "bgm/b.mp3"], "used": ["a.mp3", "b.mp3"]},
+         "L_bud_new": {"series": "bud", "day": "2027-01-05", "used": ["a.mp3", "b.mp3"]}}
+    _ledger(monkeypatch, d)
+    assert HBR.audit_switch_gen({"id": "L_bud_old", "series": "bud", "chapters": True}) is None
+
+
+def test_pool_clash_only_against_earlier_videos(tmp_path, monkeypatch):
+    _fake_gen(monkeypatch)
+    only = ["white_lotus.mp3", "peace_of_mind.mp3", "garden_music.mp3", "ripples.mp3"]
+    d = {"L_bud_later": {"series": "bud", "day": "2027-01-09", "pool": [f"bgm/{f}" for f in only], "used": only}}
+    _ledger(monkeypatch, d)
+    (tmp_path / "bgm").mkdir()
+    for f in only:
+        (tmp_path / "bgm" / f).write_bytes(b"")
+    pool = hf_music.pool_for({"id": "L_bud_n", "series": "bud", "day": "2027-01-03"}, tmp_path)
+    assert all(p.startswith("bgm/") for p in pool)
+
+
+def test_fitwidth_measures_legend_not_fixed_720():
+    src = LONGFORM.read_text(encoding="utf-8")
+    assert "fitWidth(chip, 720" not in src and "legend.clientWidth" in src
