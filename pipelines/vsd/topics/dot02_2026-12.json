@@ -118,55 +118,60 @@
    "facts": [
     {
      "id": "f1",
-     "text": "Vua Gia Long cho khởi công đàn Nam Giao ở phía nam Kinh thành Huế năm 1806, xong năm 1807.",
+     "text": "Năm 1803, Gia Long cho xây dựng đàn tế Trời Đất ở cánh đồng làng An Ninh, phía tây Kinh thành Huế.",
      "source": "s1"
     },
     {
      "id": "f2",
-     "text": "Đàn Nam Giao là nơi các vua Nguyễn làm lễ tế trời đất vào mùa xuân.",
+     "text": "Năm 1806, một đàn tế Trời Đất mới được khởi công xây dựng ở Dương Xuân, phía nam Kinh thành; theo đường chim bay cách Kỳ đài khoảng 3 km.",
      "source": "s1"
     },
     {
      "id": "f3",
-     "text": "Đàn có ba tầng; tầng trên hình tròn, lan can màu xanh, tượng trưng cho trời.",
+     "text": "Đàn Nam Giao là nơi các vua nhà Nguyễn tổ chức lễ tế trời đất vào mùa xuân hằng năm.",
      "source": "s1"
     },
     {
      "id": "f4",
-     "text": "Tầng giữa hình vuông, lan can màu vàng, tượng trưng cho đất.",
+     "text": "Đàn gồm ba tầng gạch xây chồng lên nhau, cao gần 4,7 mét.",
      "source": "s1"
     },
     {
      "id": "f5",
-     "text": "Tầng dưới hình vuông, lan can màu đỏ, tượng trưng cho người.",
+     "text": "Tầng trên cùng là Viên đàn, xây hình tròn, tượng trưng cho Trời; lan can quét màu xanh.",
      "source": "s1"
     },
     {
      "id": "f6",
-     "text": "Ba tầng thể hiện triết lý Tam tài: Thiên, Địa, Nhân.",
+     "text": "Tầng giữa là Phương đàn, xây hình vuông, tượng trưng cho Đất; lan can quét màu vàng.",
      "source": "s1"
     },
     {
      "id": "f7",
-     "text": "Đàn Nam Giao cách Kỳ đài Huế khoảng 3 km theo đường chim bay.",
+     "text": "Tầng dưới cùng hình vuông, lan can quét vôi màu đỏ biểu hiện cho Người.",
      "source": "s1"
     },
     {
      "id": "f8",
-     "text": "Năm 1803 vua Gia Long đã cho dựng một đàn tế trời đất tạm ở làng An Ninh, phía tây Kinh thành, trước khi dời về chỗ hiện nay.",
+     "text": "Kiến trúc theo thuyết Tam tài: Thiên, Địa, Nhân, và quan niệm Trời tròn Đất vuông.",
+     "source": "s1"
+    },
+    {
+     "id": "f9",
+     "text": "Viên đàn có đường kính 40,5 mét; Phương đàn có cạnh 83 mét; tầng dưới cùng có cạnh 165 mét.",
+     "source": "s1"
+    },
+    {
+     "id": "f10",
+     "text": "Nhà Nguyễn trồng thông quanh đàn; một rừng thông bọc lấy toàn bộ khuôn viên.",
      "source": "s1"
     }
    ],
    "sources": [
     {
      "id": "s1",
-     "name": "VinWonders, bài Khám phá đàn Nam Giao ở cố đô Huế",
-     "where": "các mục lịch sử, kiến trúc, lễ tế"
-    },
-    {
-     "id": "s2",
-     "name": "Trung tâm Bảo tồn Di tích Cố đô Huế",
-     "where": "mục Đàn Nam Giao"
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Đàn Nam Giao (triều Nguyễn), https://vi.wikipedia.org/wiki/%C4%90%C3%A0n_Nam_Giao_tri%E1%BB%81u_Nguy%E1%BB%85n"
     }
    ],
    "visuals": {
@@ -206,7 +211,7 @@
     "đàn Nam Giao Huế",
     "tế trời nhà Nguyễn"
    ],
-   "notes": "Nguồn hiện là bài du lịch + trang Trung tâm BTDT Huế; Lead nên đối chiếu Đại Nam thực lục chính biên (Gia Long năm thứ 5, 1806) trước khi chạy. Không nêu năm tế cuối (sau 1858)."
+   "notes": "18/12: thay nguồn du lịch bằng Wikipedia mục Đàn Nam Giao (triều Nguyễn); trang Trung tâm BTDT Huế không tải được. Không nêu chuyện từ 1891 (tế ba năm một lần) và năm tế cuối."
   },
   {
    "id": "van_tunggia_hoankinh_1285",
@@ -228,25 +233,30 @@
     {
      "id": "f3",
      "text": "Phiên âm: Đoạt sáo Chương Dương độ, Cầm Hồ Hàm Tử quan. Thái bình tu nỗ lực, Vạn cổ thử giang san.",
-     "source": "s1"
+     "source": "s2"
     },
     {
      "id": "f4",
-     "text": "Bản dịch thơ của Trần Trọng Kim: Chương Dương cướp giáo giặc, Hàm Tử bắt quân thù. Thái bình nên gắng sức, Non nước ấy ngàn thu.",
+     "text": "Bản dịch thơ của Trần Trọng Kim: Chương Dương cướp giáo giặc, Hàm Tử bắt quân thù. Thái bình nên gắng sức, Non nước ấy nghìn thu.",
      "source": "s2"
     },
     {
      "id": "f5",
+     "text": "Có sách chép câu thứ ba là Thái bình đương trí lực.",
+     "source": "s2"
+    },
+    {
+     "id": "f6",
      "text": "Chương Dương là một bến sông, Hàm Tử là một cửa ải, đều là nơi quân Trần thắng trận năm 1285.",
      "source": "s1"
     },
     {
-     "id": "f6",
+     "id": "f7",
      "text": "Bài thơ có bốn câu, mỗi câu năm chữ.",
      "source": "s1"
     },
     {
-     "id": "f7",
+     "id": "f8",
      "text": "Sử không chép bài thơ được làm vào giờ nào hay ở chỗ nào trên đường về; không dựng cảnh.",
      "source": "s1"
     }
@@ -255,12 +265,12 @@
     {
      "id": "s1",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Tòng giá hoàn kinh"
+     "where": "mục Tòng giá hoàn kinh, https://vi.wikipedia.org/wiki/T%E1%BB%A5ng_gi%C3%A1_ho%C3%A0n_kinh_s%C6%B0"
     },
     {
      "id": "s2",
-     "name": "Việt Nam sử lược",
-     "where": "Trần Trọng Kim, tập II, phần nhà Trần đánh quân Nguyên"
+     "name": "Thi Viện",
+     "where": "bài Tụng giá hoàn kinh sư (in trong Thơ văn Lý Trần tập II), https://www.thivien.net/Tr%E1%BA%A7n-Quang-Kh%E1%BA%A3i/T%E1%BB%A5ng-gi%C3%A1-ho%C3%A0n-kinh-s%C6%B0/poem-qrQFLWYXm2n6Cs-nv-xKow"
     }
    ],
    "visuals": {
@@ -298,7 +308,7 @@
     "Trần Quang Khải",
     "Tụng giá hoàn kinh sư"
    ],
-   "notes": "Dùng bản dịch Trần Trọng Kim (không dùng bản có chữ 'quân Hồ'). Ngày 6/6 Ất Dậu theo Wikipedia, Lead đối chiếu."
+   "notes": "18/12 soát: phiên âm + bản dịch Trần Trọng Kim chép theo Thi Viện (câu 4 'nghìn thu'; Wikipedia chép 'ngàn thu'). Không dùng bản có chữ 'quân Hồ'."
   },
   {
    "id": "su_phunghung_bocai_791",
@@ -358,7 +368,7 @@
     {
      "id": "s1",
      "name": "Việt điện u linh tập",
-     "where": "truyện Bố Cái Đại Vương (Lý Tế Xuyên)"
+     "where": "truyện Bố Cái Đại Vương (Lý Tế Xuyên); bản dịch trích tại https://daibieunhandan.vn/viet-su-giai-thoai-bo-cai-dai-vuong-phung-hung-10039041.html"
     },
     {
      "id": "s2",
@@ -533,16 +543,21 @@
     },
     {
      "id": "f5",
-     "text": "Phiên âm bài kệ: Thân như điện ảnh hữu hoàn vô, Vạn mộc xuân vinh thu hựu khô. Nhậm vận thịnh suy vô bố úy, Thịnh suy như lộ thảo đầu phô.",
-     "source": "s3"
+     "text": "Phiên âm bài kệ theo Thi Viện: Thân như điện ảnh hữu hoàn vô, Vạn mộc xuân vinh, thu hựu khô. Nhậm vận thịnh suy vô bố uý, Thịnh suy như lộ thảo đầu phô.",
+     "source": "s2"
     },
     {
      "id": "f6",
-     "text": "Bản dịch thơ của Ngô Tất Tố: Thân như bóng chớp có rồi không, Cây cối xanh tươi thu não nùng. Mặc cuộc thịnh suy đừng sợ hãi, Kìa kìa ngọn cỏ giọt sương đông.",
+     "text": "Bản dịch thơ của Ngô Tất Tố: Thân như bóng chớp, có rồi không, Cây cối xuân tươi, thu não nùng. Mặc cuộc thịnh suy đừng sợ hãi, Kìa kìa ngọn cỏ giọt sương đông.",
      "source": "s2"
     },
     {
      "id": "f7",
+     "text": "Bản dịch nghĩa: thân người như bóng chớp, có rồi lại không; cây cối mùa xuân tươi tốt, mùa thu héo khô; cứ thuận theo thịnh suy mà đừng sợ; thịnh suy như giọt sương trên đầu ngọn cỏ.",
+     "source": "s2"
+    },
+    {
+     "id": "f8",
      "text": "Sách không chép nội dung lời ông dặn đồ chúng; không bịa lời dặn.",
      "source": "s1"
     }
@@ -551,12 +566,12 @@
     {
      "id": "s1",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Vạn Hạnh"
+     "where": "mục Vạn Hạnh, https://vi.wikipedia.org/wiki/V%E1%BA%A1n_H%E1%BA%A1nh"
     },
     {
      "id": "s2",
-     "name": "Thơ văn Lý Trần",
-     "where": "tập I, phần Vạn Hạnh, bản dịch Ngô Tất Tố"
+     "name": "Thi Viện",
+     "where": "bài Thị đệ tử (in trong Thơ văn Lý Trần tập I), https://www.thivien.net/V%E1%BA%A1n-H%E1%BA%A1nh-thi%E1%BB%81n-s%C6%B0/Th%E1%BB%8B-%C4%91%E1%BB%87-t%E1%BB%AD/poem-vllyEjwntk1F3Edn7UebZw; đối chiếu baophapluat.vn bài Thơ thiền Việt Nam kỳ 3"
     },
     {
      "id": "s3",
@@ -599,7 +614,7 @@
     "thân như bóng chớp",
     "bài kệ Vạn Hạnh"
    ],
-   "notes": "Phiên âm lấy theo Thiền uyển tập anh (bản phổ biến), Lead đối chiếu. Bản dịch Ngô Tất Tố đúng theo Wikipedia."
+   "notes": "18/12 soát: phiên âm + bản dịch Ngô Tất Tố chép đúng Thi Viện (khớp baophapluat). Wikipedia chép câu 2 là 'Cây cối xanh tươi' — không dùng. Bản 'thu héo hon' là của người dịch khác, không dùng."
   },
   {
    "id": "su_lythanhtong_thuongtu_1055",
@@ -620,26 +635,31 @@
     },
     {
      "id": "f3",
-     "text": "Đại Việt sử lược chép vua nói: Ta ở trong cung sâu, sưởi lò than, mặc áo hồ cừu mà còn lạnh như thế này, huống chi những kẻ ở trong tù.",
+     "text": "Đại Việt sử lược chép vua nói với người hầu rằng mình ở trong cung sâu, có than sưởi, mặc áo hồ cừu mà còn thấy lạnh, huống chi người ở trong tù.",
      "source": "s1"
     },
     {
      "id": "f4",
-     "text": "Vua sai quan Hữu ty lấy chăn chiếu trong kho cấp cho tù nhân.",
-     "source": "s1"
+     "text": "Không trích nguyên văn lời vua năm 1055 lên thẻ: chưa có bản dịch đọc được đáng tin (bản trên Wikipedia có lỗi chép); chỉ kể ý.",
+     "source": "s4"
     },
     {
      "id": "f5",
-     "text": "Năm 1065, Toàn thư chép lời vua khi xử kiện: Lòng trẫm yêu dân cũng như yêu con trẫm vậy.",
-     "source": "s2"
+     "text": "Vua sai quan Hữu ty lấy chăn chiếu trong kho cấp cho tù nhân và cho ăn ngày hai bữa no.",
+     "source": "s4"
     },
     {
      "id": "f6",
+     "text": "Năm 1065, khi xử kiện ở điện Thiên Khánh, vua chỉ công chúa Động Thiên đứng hầu bên cạnh mà nói: Lòng trẫm yêu dân cũng như yêu con trẫm vậy.",
+     "source": "s2"
+    },
+    {
+     "id": "f7",
      "text": "Áo hồ cừu là áo làm bằng da lông cáo, loại áo ấm quý.",
      "source": "s4"
     },
     {
-     "id": "f7",
+     "id": "f8",
      "text": "Sử không chép số người tù được cấp chăn chiếu, cũng không chép tên ai; không bịa số.",
      "source": "s1"
     }
@@ -663,7 +683,7 @@
     {
      "id": "s4",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Lý Thánh Tông"
+     "where": "mục Lý Thánh Tông, https://vi.wikipedia.org/wiki/L%C3%BD_Th%C3%A1nh_T%C3%B4ng (dẫn Đại Việt sử lược bản 1993 tr. 56; Toàn thư bản 1993 tr. 106–107)"
     }
    ],
    "visuals": {
@@ -700,7 +720,7 @@
     "vua thương người tù",
     "nhà Lý"
    ],
-   "notes": "Câu 'Ta ở trong cung sâu...' Wikipedia dẫn Đại Việt sử lược (bản 1993, tr. 56) có lỗi gõ 'sưởi là than' — đã sửa 'lò'. Lead đối chiếu. Câu 1065 nguyên văn theo Wikipedia."
+   "notes": "18/12 soát: không tìm được bản dịch đọc được của đoạn 1055 (Wikipedia chép 'sưởi là than', lỗi) → bỏ trích nguyên văn, chỉ kể ý. Câu 1065 nguyên văn theo Wikipedia (dẫn Toàn thư bản 1993)."
   },
   {
    "id": "dia_thanhbatquai_1790",
@@ -809,8 +829,8 @@
    "id": "van_khonglo_ngonhoai_1063",
    "lane": "van",
    "era_year": 1063,
-   "title_hint": "Ngôn hoài: tiếng thét lạnh cả trời của thiền sư từng làm nghề chài",
-   "angle": "Mở bằng đỉnh núi trơ trọi giữa trời; người thét từng là người đánh cá; chỗ lật là bài thơ làm khi chọn được đất dựng chùa; kết bằng câu 'lạnh cả trời'.",
+   "title_hint": "Ngôn hoài: một tiếng kêu vang lạnh cả trời của thiền sư từng làm nghề chài",
+   "angle": "Mở bằng đỉnh núi trơ trọi giữa trời; người thét từng là người đánh cá; chỗ lật là bài thơ làm khi chọn được đất dựng chùa; kết bằng câu cuối bản dịch Phan Võ.",
    "facts": [
     {
      "id": "f1",
@@ -829,26 +849,31 @@
     },
     {
      "id": "f4",
-     "text": "Bài Ngôn hoài được làm khi ông vui mừng vì chọn được đất tốt để xây chùa Nghiêm Quang.",
+     "text": "Wikipedia ghi bài Ngôn hoài được làm khi ông vui mừng vì chọn được đất tốt để xây chùa Nghiêm Quang.",
      "source": "s1"
     },
     {
      "id": "f5",
-     "text": "Phiên âm: Trạch đắc long xà địa khả cư, Dã tình chung nhật lạc vô dư. Hữu thời trực thượng cô phong đỉnh, Trường khiếu nhất thanh hàn thái hư.",
+     "text": "Phiên âm theo Thi Viện: Trạch đắc long xà địa khả cư, Dã tình chung nhật lạc vô dư. Hữu thì trực thướng cô phong đính, Trường khiếu nhất thanh hàn thái hư.",
      "source": "s2"
     },
     {
      "id": "f6",
-     "text": "Bản dịch thơ (không rõ người dịch): Chọn đất long xà tới nghỉ ngơi, Lòng quê vui thích thú thảnh thơi. Núi cao có lúc trèo lên đỉnh, Thét một tiếng vang lạnh cả trời.",
-     "source": "s1"
+     "text": "Bản dịch thơ của Phan Võ: Kiểu đất long xà chọn được nơi, Tình quê nào chán suốt ngày vui. Có khi đỉnh núi trèo lên thẳng, Một tiếng kêu vang lạnh cả trời.",
+     "source": "s2"
     },
     {
      "id": "f7",
-     "text": "Không Lộ viên tịch năm 1094, thọ 79 tuổi.",
-     "source": "s1"
+     "text": "Thi Viện ghi ý bài thơ dựa theo bài Tặng Dược sơn cao tăng Duy Nghiễm của Lý Ngao đời Đường.",
+     "source": "s2"
     },
     {
      "id": "f8",
+     "text": "Các nguồn ghi năm mất của Không Lộ không thống nhất (1094 hay 1119), nên không nêu năm mất.",
+     "source": "s2"
+    },
+    {
+     "id": "f9",
      "text": "Dân gian có nhiều chuyện kỳ lạ về Không Lộ; Wikipedia lưu ý các chuyện ấy có nhiều tình tiết hoang đường, nên không kể.",
      "source": "s1"
     }
@@ -857,12 +882,12 @@
     {
      "id": "s1",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Dương Không Lộ"
+     "where": "mục Dương Không Lộ, https://vi.wikipedia.org/wiki/D%C6%B0%C6%A1ng_Kh%C3%B4ng_L%E1%BB%99"
     },
     {
      "id": "s2",
-     "name": "Thiền uyển tập anh",
-     "where": "truyện Thiền sư Không Lộ"
+     "name": "Thi Viện",
+     "where": "bài Ngôn hoài (in trong Thơ văn Lý Trần tập I), https://www.thivien.net/Kh%C3%B4ng-L%E1%BB%99-thi%E1%BB%81n-s%C6%B0/Ng%C3%B4n-ho%C3%A0i/poem-OjTO3KTcma3Jm3DT9ZW4dw"
     }
    ],
    "visuals": {
@@ -899,7 +924,7 @@
     "Ngôn hoài",
     "chùa Keo"
    ],
-   "notes": "Quê Không Lộ Wikipedia ghi hai nơi khác nhau nên không đưa vào. Phiên âm theo bản phổ biến; Lead đối chiếu Thiền uyển tập anh."
+   "notes": "18/12 soát: thay bản dịch không rõ người dịch bằng bản Phan Võ (Thi Viện), phiên âm chép theo Thi Viện. Bỏ năm mất (Wikipedia 1094, Thi Viện 1119). Quê ghi hai nơi khác nhau nên không đưa vào."
   },
   {
    "id": "su_maihacde_722",
@@ -1320,7 +1345,7 @@
     {
      "id": "s1",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Cầu ngói Thanh Toàn (dẫn sắc chỉ qua Hội nhớ Huế)"
+     "where": "mục Cầu ngói Thanh Toàn, https://vi.wikipedia.org/wiki/C%E1%BA%A7u_ng%C3%B3i_Thanh_To%C3%A0n (dẫn sắc chỉ qua Hội nhớ Huế)"
     }
    ],
    "visuals": {
@@ -1506,12 +1531,12 @@
     {
      "id": "s1",
      "name": "Đại Việt sử ký toàn thư",
-     "where": "Ngoại kỷ, quyển 5, kỷ nhà Ngô, năm Kỷ Hợi (939)"
+     "where": "Ngoại kỷ, quyển 5, kỷ nhà Ngô, năm Kỷ Hợi (939); nguyên văn bản dịch trích tại https://vi.wikipedia.org/wiki/Ng%C3%B4_Quy%E1%BB%81n"
     },
     {
      "id": "s2",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Ngô Quyền"
+     "where": "mục Ngô Quyền, https://vi.wikipedia.org/wiki/Ng%C3%B4_Quy%E1%BB%81n (trích Toàn thư năm 939 và lời bàn Ngô Sĩ Liên)"
     }
    ],
    "visuals": {
@@ -1610,7 +1635,7 @@
     {
      "id": "s1",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Núi Non Nước"
+     "where": "mục Núi Non Nước, https://vi.wikipedia.org/wiki/N%C3%BAi_Non_N%C6%B0%E1%BB%9Bc"
     }
    ],
    "visuals": {
@@ -1706,7 +1731,7 @@
     {
      "id": "s1",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Tuệ Tĩnh"
+     "where": "mục Tuệ Tĩnh, https://vi.wikipedia.org/wiki/Tu%E1%BB%87_T%C4%A9nh"
     }
    ],
    "visuals": {
@@ -1755,36 +1780,46 @@
    "facts": [
     {
      "id": "f1",
-     "text": "Lê Hoàn lên ngôi năm 980, tức vua Lê Đại Hành.",
+     "text": "Lê Hoàn tức vua Lê Đại Hành, vua đầu nhà Tiền Lê.",
      "source": "s2"
     },
     {
      "id": "f2",
-     "text": "Toàn thư chép mùa xuân năm 987, vua lần đầu cày ruộng tịch điền ở núi Đọi, được một hũ nhỏ vàng.",
+     "text": "Toàn thư chép năm Đinh Hợi, Thiên Phúc năm thứ 8 (987): Mùa xuân, vua lần đầu cày ruộng tịch điền ở núi Đọi được một hũ nhỏ vàng.",
      "source": "s1"
     },
     {
      "id": "f3",
-     "text": "Vua lại cày ở núi Bàn Hải được một hũ nhỏ bạc, nhân đó đặt tên là ruộng Kim Ngân.",
+     "text": "Toàn thư chép tiếp: Lại cày ở núi Bàn Hải, được một hũ nhỏ bạc, nhân đó đặt tên là ruộng Kim Ngân.",
      "source": "s1"
     },
     {
      "id": "f4",
+     "text": "Đại Việt sử lược chép khác về địa danh và năm niên hiệu: cày ở Đội Sơn và núi Bà Hối, ghi Thiên Phúc năm thứ 7.",
+     "source": "s3"
+    },
+    {
+     "id": "f5",
+     "text": "Có lời đồn vua đã sai chôn sẵn vàng bạc dưới ruộng; đó là suy đoán dân gian, sử không chép, không kể như sự thật.",
+     "source": "s3"
+    },
+    {
+     "id": "f6",
      "text": "Núi Đọi, còn gọi Đội Sơn hay Long Đội Sơn, nay thuộc Duy Tiên, Hà Nam cũ.",
      "source": "s2"
     },
     {
-     "id": "f5",
+     "id": "f7",
      "text": "Lễ tịch điền là lễ vua tự tay cày ruộng đầu năm để khuyến khích nghề nông.",
      "source": "s2"
     },
     {
-     "id": "f6",
+     "id": "f8",
      "text": "Kim là vàng, ngân là bạc.",
      "source": "s2"
     },
     {
-     "id": "f7",
+     "id": "f9",
      "text": "Sử không chép hũ vàng, hũ bạc nặng bao nhiêu hay về sau ra sao; không bịa chi tiết.",
      "source": "s1"
     }
@@ -1793,12 +1828,17 @@
     {
      "id": "s1",
      "name": "Đại Việt sử ký toàn thư",
-     "where": "Bản kỷ, quyển 1, kỷ nhà Lê, năm Đinh Hợi (987)"
+     "where": "Bản kỷ, quyển 1, kỷ nhà Lê, năm Đinh Hợi (987); nguyên văn bản dịch trích tại https://baophapluat.vn/le-dai-hanh-vi-hoang-de-mo-dau-le-tich-dien-post238641.html"
     },
     {
      "id": "s2",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Lê Đại Hành"
+     "where": "mục Lê Đại Hành, https://vi.wikipedia.org/wiki/L%C3%AA_%C4%90%E1%BA%A1i_H%C3%A0nh"
+    },
+    {
+     "id": "s3",
+     "name": "Báo Pháp luật",
+     "where": "bài Lê Đại Hành – vị hoàng đế mở đầu lễ tịch điền (dẫn Đại Việt sử lược, Việt sử tiêu án)"
     }
    ],
    "visuals": {
@@ -1837,7 +1877,7 @@
     "ruộng Kim Ngân",
     "lễ tịch điền"
    ],
-   "notes": "Wikipedia không hiện tên sách ở chú thích; tôi gắn Toàn thư năm 987 theo hiểu biết. Lead đối chiếu Toàn thư quyển 1."
+   "notes": "18/12 soát: đoạn Toàn thư năm 987 có nguyên văn bản dịch trên baophapluat.vn (trích Toàn thư), khớp Wikipedia."
   },
   {
    "id": "dia_thanhsontay_1822",
@@ -2073,8 +2113,8 @@
     },
     {
      "id": "f7",
-     "text": "Lam Sơn thực lục tự nói chỉ ghi những việc thực, không như người viết Lĩnh Nam chích quái; chưa rõ chuyện lá cây có trong sách ấy hay không.",
-     "source": "s3"
+     "text": "Chưa xác nhận được chuyện lá cây có được chép trong Lam Sơn thực lục hay chính sử; chỉ kể như giai thoại.",
+     "source": "s2"
     },
     {
      "id": "f8",
@@ -2092,11 +2132,6 @@
      "id": "s2",
      "name": "Wikipedia tiếng Việt",
      "where": "mục Nguyễn Trãi, phần giai thoại"
-    },
-    {
-     "id": "s3",
-     "name": "Lam Sơn thực lục",
-     "where": "lời tựa"
     }
    ],
    "visuals": {
@@ -2189,7 +2224,7 @@
     {
      "id": "s1",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Núi Bài Thơ"
+     "where": "mục Núi Bài Thơ, https://vi.wikipedia.org/wiki/N%C3%BAi_B%C3%A0i_Th%C6%A1"
     }
    ],
    "visuals": {
@@ -2390,7 +2425,7 @@
     {
      "id": "s2",
      "name": "Wikipedia tiếng Việt",
-     "where": "mục Lạc Long Quân"
+     "where": "mục Lạc Long Quân, https://vi.wikipedia.org/wiki/L%E1%BA%A1c_Long_Qu%C3%A2n"
     },
     {
      "id": "s3",
