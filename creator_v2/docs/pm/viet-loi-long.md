@@ -30,7 +30,7 @@ Người viết làm ở một thư mục riêng chỉ chứa câu chuyện, ch�
 4. **Câu "giá như".** Một câu ngắn cuối chương, giọng người kể. Ví dụ với Barrow Gang: nếu hai đứa trẻ ấy dồn tài vào việc lương thiện...
 5. **Điều không nên học.** Tính từ sáo ("khổng lồ", "đanh thép", "nghiêm trọng vượt bậc") và kể lan man thủ tục pháp lý: đó là chỗ người xem bỏ đi.
 
-Nguồn: phân tích đối thủ ngày 18/12/2026 (các video "Until Death: The Barrow Gang", How Money Works về bầu cử địa phương, Kỳ Án Người Việt).
+Nguồn: phân tích đối thủ ngày 18/12/2026 (các video "Until Death: The Barrow Gang – Chapter 2", How Money Works "How Old People Took Over The World", Kỳ Án Người Việt "2 Giờ Tổng Hợp Kỳ Án Người Việt Có Thật (Tập 127)").
 
 ## Duyệt và soát
 
