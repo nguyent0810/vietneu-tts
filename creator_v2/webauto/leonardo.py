@@ -45,7 +45,7 @@ IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
 # free plan only offers that quantity for these models); otherwise 1 image and cost grows linearly (assumed
 # for count > 1, not measured). `sizes`: size -> (pixel width x height, credits per generation).
 CATALOG = {
-    "auto":          dict(shown="Auto Image", count=None, sizes={"small": ("1344x768", 8)}),
+    "auto":          dict(shown="Auto Image", count=None, sizes={"small": ("1344x768", 20)}),
     "flux-schnell":  dict(shown="FLUX Schnell", count=4, sizes={"small": ("1184x672", 6), "medium": ("1376x768", 8)}),
     "phoenix":       dict(shown="Phoenix 1.0", count=4, sizes={"small": ("1184x672", 16), "medium": ("1376x768", 21)}),
     "lucid-origin":  dict(shown="Lucid Origin", count=4, sizes={"small": ("1376x768", 34), "medium": ("1600x896", 46)}),
