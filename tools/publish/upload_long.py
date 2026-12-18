@@ -259,27 +259,62 @@ def ai_media_missing_flag(row: dict) -> bool:
     return bool(ai_media_missing_flags(row))
 
 
+_YT_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
+
+
+def _yt_id(value) -> str | None:
+    """Id video YouTube 11 ký tự, hoặc tách từ URL youtu.be/<id> | youtube.com/watch?v=<id>. Sai -> None."""
+    v = str(value or "").strip()
+    if _YT_ID.match(v):
+        return v
+    m = re.match(r"^https?://(?:www\.|m\.)?(?:youtu\.be/([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])|youtube\.com/watch\?(?:[^#]*&)?v=([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-]))", v)
+    return (m.group(1) or m.group(2)) if m else None
+
+
+def _clean_desc_text(text) -> str:
+    """YouTube từ chối mô tả có < >; bỏ luôn xuống dòng để mục luôn là một dòng."""
+    return " ".join(str(text).replace("<", "").replace(">", "").split())
+
+
+def _publish_dt(r: dict):
+    try:
+        return datetime.fromisoformat(f"{str(r['day'])[:10]}T{r['slot']}:00+00:00")
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def related_videos(row: dict, ledger: dict | None = None, plan_rows: list | None = None) -> list[dict]:
-    """Mục "Xem thêm" (BUD): `desc_xem_them` trong plan (tối đa 3); không ghi mà có `series_key` -> tối đa 3 Long
-    cùng series_key đã đăng (uploaded.json). Ledger/plan chỉ đọc."""
+    """Mục "Xem thêm" (BUD): `desc_xem_them` trong plan (tối đa 3, id sai thì bỏ + cảnh báo); không ghi mà có `series_key`
+    -> tối đa 3 Long cùng series, cùng series_key, đã đăng (uploaded.json) và có giờ hẹn SỚM HƠN video này
+    (không link tới video còn riêng tư). Ledger/plan chỉ đọc (mọi plan_*.json)."""
     explicit = row.get("desc_xem_them")
     if isinstance(explicit, list) and explicit:
-        out = [{"title": str(x["title"]).strip(), "video_id": str(x["video_id"]).strip()}
-               for x in explicit if isinstance(x, dict) and x.get("title") and x.get("video_id")]
+        out = []
+        for x in explicit:
+            vid = _yt_id(x.get("video_id")) if isinstance(x, dict) else None
+            title = _clean_desc_text(x.get("title", "")) if isinstance(x, dict) else ""
+            if vid and title:
+                out.append({"title": title, "video_id": vid})
+            else:
+                print(f"  CẢNH BÁO {row.get('id')}: bỏ mục desc_xem_them không hợp lệ {x!r}", file=sys.stderr)
         return out[:3]
     key = row.get("series_key")
-    if not key:
+    mine = _publish_dt(row)
+    if not key or mine is None:
         return []
     if ledger is None:
         ledger = json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
     if plan_rows is None:
-        pf = HERE / "plan.json"
-        plan_rows = json.loads(pf.read_text(encoding="utf-8")) if pf.exists() else []
+        plan_rows = []
+        for f in sorted(glob.glob(str(HERE / "plan_*.json"))):
+            plan_rows += json.loads(Path(f).read_text(encoding="utf-8"))
     out = []
     for r in plan_rows:
-        vid = ledger.get(r.get("id")) if isinstance(ledger.get(r.get("id")), str) else None
-        if r.get("series_key") == key and r.get("id") != row.get("id") and vid and r.get("title"):
-            out.append({"title": r["title"], "video_id": vid})
+        vid = _yt_id(ledger.get(r.get("id")))
+        when = _publish_dt(r)
+        if (r.get("series_key") == key and r.get("series") == row.get("series") and r.get("id") != row.get("id")
+                and vid and r.get("title") and when and when < mine):
+            out.append({"title": _clean_desc_text(r["title"]), "video_id": vid})
     return out[:3]
 
 
@@ -294,8 +329,8 @@ def description(row: dict) -> str:
     if not seo.get("hook"):
         parts.append(hook)
     bud = row.get("series") == "bud"
-    if bud and isinstance(row.get("desc_niem"), str) and row["desc_niem"].strip():
-        parts.append(row["desc_niem"].strip())   # một dòng niệm ngay sau đoạn mở (keyword vẫn nằm trước)
+    if bud and isinstance(row.get("desc_niem"), str) and _clean_desc_text(row["desc_niem"]):
+        parts.append(_clean_desc_text(row["desc_niem"]))   # một dòng niệm ngay sau đoạn mở (keyword vẫn nằm trước)
     parts.append("Mục lục:\n" + "\n".join(chapters(row)))
     if seo.get("summary"):
         parts.append(seo["summary"])
@@ -304,8 +339,8 @@ def description(row: dict) -> str:
     if bud:
         if rel := related_videos(row):
             parts.append("🌸 Xem thêm:\n" + "\n".join(f"{x['title']}\nhttps://www.youtube.com/watch?v={x['video_id']}" for x in rel))
-        if isinstance(row.get("desc_cta"), str) and row["desc_cta"].strip():
-            parts.append(row["desc_cta"].strip())
+        if isinstance(row.get("desc_cta"), str) and _clean_desc_text(row["desc_cta"]):
+            parts.append(_clean_desc_text(row["desc_cta"]))
     parts.append(ch["disclaimer"])
     if (c := credits(row["id"])):
         parts.append(c)

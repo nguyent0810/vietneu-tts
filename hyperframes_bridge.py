@@ -3499,8 +3499,9 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         import hf_sfx  # noqa: PLC0415 -- Phase D: tiếng động bám mốc cảnh
         sfx_path = output.with_name(output.stem + "_sfx.wav")
         hf_sfx.build(lines, series, sfx_path, float(duration), silence=silence, seed=hashlib.sha1(output.stem.encode()).digest()[0])
+    _lu, _tp = long_loudness(opts.get("loudness")) if lane == "long" else (LOUD_TARGET["short"], LOUD_TP)
     mux_audio(silent_out, wav, output, bgm=bgm, bgm_gain=bgm_gain, duration=duration, sfx=sfx_path,
-              sfx_gain=float(opts.get("sfx_gain", 0.42)), quiet=quiet)
+              sfx_gain=float(opts.get("sfx_gain", 0.42)), quiet=quiet, loudness=_lu, true_peak=_tp)
     silent_out.unlink(missing_ok=True)
     if sfx_path:
         sfx_path.unlink(missing_ok=True)
