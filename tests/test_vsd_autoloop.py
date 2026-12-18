@@ -788,6 +788,52 @@ def test_check_layout_doc_ket_qua_va_duong_dan_co_dau_cach(cfg):
     assert st == "err" and "layout" in detail
     cfg.check_layout_cmd = ["python3", "-c", "raise SystemExit(3)"]
     assert loop.layout_check(cfg, "al_x")[0] == "infra"
+    cfg.check_layout_cmd = ["python3", "-c",
+                            "import sys;print(sys.argv[1]+' RUNTIME_FAIL Failed to launch the browser');print('CHECK_DONE')"]
+    st, detail = loop.layout_check(cfg, "al_x")
+    assert st == "infra" and "browser" in detail                         # chưa đo được thì không phải OK
+
+
+# Bản tóm tắt check của 3 đề 17/12: snap chromium chết dưới systemd -> findings rỗng, bản cũ in "OK".
+_DEAD = {"runtime": {"ok": False, "findings": [{"code": "check_runtime_failure", "severity": "error",
+                                                "message": "Failed to launch the browser process:  Code: 1\n\nsnap-confine"}]},
+         "layout": {"ok": True, "findings": []}, "contrast": {"ok": True, "findings": []}}
+_OVERLAP = {"runtime": {"ok": True, "findings": []},
+            "layout": {"findings": [{"code": "content_overlap", "severity": "error", "time": 11.1, "text": "MẶT TRỐNG",
+                                     "selector": "div.sp-a > div:nth-of-type(1)"},
+                                    {"code": "container_overflow", "severity": "info", "time": 2.0, "selector": "x"}]},
+            "contrast": {"findings": []}}
+
+
+def test_layout_summary_khong_coi_trinh_duyet_chet_la_ok():
+    from pipelines.vsd import layout_summary as ls
+    assert ls.summarize("al_x", "npx noise\n" + json.dumps(_DEAD))[0].startswith("al_x RUNTIME_FAIL Failed to launch")
+    assert ls.summarize("al_x", "")[0].startswith("al_x RUNTIME_FAIL")                      # timeout 900 giết, file rỗng
+    out = ls.summarize("al_x", json.dumps(_OVERLAP))
+    assert out[0] == "al_x ERR 1" and out[1].startswith("    ") and "MẶT TRỐNG" in out[1]
+    ok = {"runtime": {"ok": True, "findings": []}, "layout": {"findings": []}, "contrast": {"findings": []}}
+    assert ls.summarize("al_x", json.dumps(ok)) == ["al_x OK"]
+
+
+def test_check_layout_sh_khong_ep_snap_chromium():
+    sh = (Path(loop.ROOT) / "pipelines" / "vsd" / "check_layout.sh").read_text(encoding="utf-8")
+    assert "export HYPERFRAMES_BROWSER_PATH=/usr/bin/chromium HF_HUB_OFFLINE" not in sh
+    assert "ms-playwright" in sh and "PRODUCER_PAGE_NAVIGATION_TIMEOUT_MS" in sh and "layout_summary.py" in sh
+
+
+def test_ly_do_pipeline_dua_dong_loi_len_truoc():
+    out = "\n".join([
+        "RuntimeError: studio exited 1:   cine v3: {\"layers\": 2, \"depth\": 0, \"css\": 2, \"hud\": true}",
+        "  job hyperframes_short/jobs/al_x | 36.58s | 11 cảnh | engine f5afbd4b1d",
+        "  -> output/cl_staging/vsd/out/al_x.mp4",
+        "  QA: {\"lint\": {\"ok\": true, \"errors\": [], \"warnings\": [" + ", ".join(['\"nested_structure\"'] * 30)
+        + "]}, \"check\": {\"ok\": false, \"layout_errors\": 2, \"contrast_errors\": 0}}",
+        "  bảng khung: /x/qa_sheet.jpg",
+        "  LỖI (--strict): QA lint/check không đạt",
+    ])
+    r = loop.pipeline_reason(out)
+    assert r.startswith("LỖI (--strict)") and "layout_errors\": 2" in r and "studio exited 1" in r
+    assert loop.pipeline_reason("QA đỏ") == "QA đỏ"
 
 
 def test_spec_chi_ghi_cong_anh_thuc_dung_va_hashtag():

@@ -77,6 +77,8 @@ def layout_check(cfg: Config, qid: str) -> tuple[str, str]:
     head = next((ln for ln in mine if ln.startswith(qid + " ")), "")
     if head.split()[1:2] == ["OK"]:
         return "ok", ""
+    if " RUNTIME_FAIL" in head:                       # trình duyệt không mở: chưa đo gì, không được coi là OK
+        return "infra", head[len(qid) + 1:][:300]
     if " BUILD_FAIL" in head:
         return "err", head[len(qid) + 1:][:400]
     if not head:
@@ -150,6 +152,24 @@ def _live(cfg: Config, qid: str) -> bool:
     return any((cfg.queue / s / f"{qid}.json").exists() for s in QUEUE_LIVE)
 
 
+_KEY_MARKS = ("LỖI", "!!", "Traceback", "Error:")
+
+
+def pipeline_reason(text: str, limit: int = 600) -> str:
+    """Lý do pipeline gọn mà vẫn thấy nguyên nhân: "studio exited 1: <5000 ký tự stdout>" mở đầu bằng dòng cine/job/
+    đường ra mp4, cắt 300 ký tự đầu thì mất dòng "LỖI (--strict)" và kết quả check (3 đề 17/12 trông như lỗi hạ tầng).
+    Đưa các dòng then chốt (LỖI/!!, và tóm tắt check của dòng QA) lên trước, phần đầu nguyên văn theo sau."""
+    lines = text.splitlines()
+    key = [ln.strip() for ln in lines[1:] if any(m in ln for m in _KEY_MARKS)]   # dòng 0 đã đi kèm ở cuối
+    qa = next((ln for ln in lines if ln.strip().startswith("QA:")), "")
+    i = qa.find('"check"')
+    if i >= 0:
+        key.append("QA " + qa[i:i + 160].strip())
+    if not key:
+        return text[:limit]
+    return (" | ".join(dict.fromkeys(key)) + " || " + lines[0].strip())[:limit]
+
+
 def sync_pipeline(cfg: Config, store: Store) -> None:
     """Đề đã vào hàng đợi: đăng xong -> done (video_id); pipeline đánh failed -> failed (lý do của pipeline).
     Chống đua với pipeline: còn trong hàng đợi sống thì chờ; không thấy thì đọc LẠI sổ, uploaded/, failed/ (mục có thể
@@ -178,7 +198,7 @@ def sync_pipeline(cfg: Config, store: Store) -> None:
                     why = json.loads((cfg.queue / "failed" / f"{qid}.log.json").read_text(encoding="utf-8"))
                 except (FileNotFoundError, ValueError):
                     pass
-                reason = f"pipeline {why.get('step', '?')}: {str(why.get('reason', 'không rõ'))[:300]}"
+                reason = f"pipeline {why.get('step', '?')}: {pipeline_reason(str(why.get('reason', 'không rõ')))}"
                 store.finish(r["id"], "failed", reason)
                 log(cfg, "sync", r["id"], "failed", reason)
                 break

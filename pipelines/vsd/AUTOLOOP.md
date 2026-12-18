@@ -105,7 +105,9 @@ Lựa chọn ghi ở `look_rotation` của spec (`theme`, `bgm`, `music`, `theme
 
 ## Lỗi tạm và giới hạn
 
-check_layout hỏng hạ tầng → đề về `todo`, vòng nghỉ `VSD_AGY_ERROR_COOLDOWN_MIN`. Lỗi code/hạ tầng khác → đề về `todo`;
+check_layout hỏng hạ tầng (kể cả `RUNTIME_FAIL`: trình duyệt không mở nên chưa đo gì) → đề về `todo`, vòng nghỉ
+`VSD_AGY_ERROR_COOLDOWN_MIN`. Dưới systemd (`NoNewPrivileges`) snap chromium không chạy: script tự dùng Chromium của
+Playwright trong `~/.cache/ms-playwright` (hoặc `HYPERFRAMES_BROWSER_PATH` nếu đã đặt). Lỗi code/hạ tầng khác → đề về `todo`;
 một đề bị hoãn (có tính) `VSD_AUTOLOOP_MAX_DEFERS` lần thì thành failed. Lượt bị ngắt giữa chừng (máy tắt, systemd giết vì
 quá `TimeoutStartSec`) được xử lý ở lượt sau: mục `al_<id>` đã nằm trong hàng đợi sống → `queued`; đã có trong
 `uploaded.json` hoặc `queue/uploaded/` → `done`; còn lại về `todo`, KHÔNG tính lần hoãn. `TimeoutStartSec=6h` của unit phủ
