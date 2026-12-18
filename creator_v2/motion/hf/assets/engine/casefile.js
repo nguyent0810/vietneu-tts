@@ -1398,7 +1398,8 @@
       if (TH.pop && ACC.has(norm(w.w))) tl.fromTo(sp, { scale: 1 }, { scale: 1.06, duration: 0.06, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, w.t); });
     const t0 = c[0].t - 0.06, nx = chunks[n + 1], t1 = nx ? nx[0].t - 0.06 : DUR;
     tl.set(box, { opacity: 1 }, t0); tl.set(box, { opacity: 0 }, t1); });
-  C.scenes.filter((s) => s.type === "question" || s.type === "zone3" || s.type === "loopcard" || (s.type === "quote" && s.mode === "karaoke") || s.loop).forEach((s) => { tl.set("#caps", { opacity: 0 }, s.t0 - 0.01); tl.set("#caps", { opacity: 1 }, s.t1); });
+  { const hid = []; C.scenes.filter((s) => s.type === "question" || s.type === "zone3" || s.type === "loopcard" || (s.type === "quote" && s.mode === "karaoke") || s.loop).forEach((s) => { const l = hid[hid.length - 1]; if (l && s.t0 - l[1] < 0.02) l[1] = s.t1; else hid.push([s.t0, s.t1]); });   // gộp các cảnh ẩn phụ đề liền nhau (nếu không, mốc hiện lại của cảnh trước đè mốc ẩn của cảnh sau: phụ đề đáy lọt vào zone3)
+    hid.forEach(([a, b]) => { tl.set("#caps", { opacity: 0 }, a - 0.01); tl.set("#caps", { opacity: 1 }, b); }); }
 
   window.__timelines = window.__timelines || {};
   if (C.hold_end > 0) {   // #913: khung cuối đứng yên -- timeline chính chỉ tua `tl` tới DUR rồi giữ nguyên tới hết video (tất định, seek được)

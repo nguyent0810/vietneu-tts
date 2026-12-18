@@ -130,3 +130,26 @@ def test_browser_hold_still_and_loop_seamless(tmp_path):
     import io
     d = ImageChops.difference(Image.open(io.BytesIO(s0)).convert("L"), Image.open(io.BytesIO(s1)).convert("L"))
     assert sum(d.getdata()) / (1080 * 1920) < 4   # khung đầu ≈ khung cuối: nền + dòng chữ khép vòng (còn lệch nhỏ do bụi/thanh tiến độ của engine cũ)
+
+
+@pytest.mark.skipif(not _chrome_ok(), reason="cần playwright + Chrome/Edge")
+def test_browser_bottom_captions_hidden_in_zone3_and_loopcard(tmp_path):
+    """Vùng giữa / khung chữ đã là phụ đề: #caps (phụ đề đáy cũ) phải ẩn suốt mọi cảnh zone3 liền nhau và loopcard."""
+    import zone3_preview as zp
+    from playwright.sync_api import sync_playwright
+    imgs = zp.make_images(tmp_path)
+    js = "(() => parseFloat(getComputedStyle(document.querySelector('#caps')).opacity))()"
+    with sync_playwright() as p:
+        b = zp._browser(p)
+        pg, errs = zp._open(b, zp.compose_zone3("mim", imgs)[0], tmp_path, "z.html")
+        for i in range(len(zp.BGS)):
+            for off in (0.05, 0.5, 2.0, zp.SEG - 0.05):   # gồm sát mốc chuyển cảnh liền nhau
+                zp.seek(pg, i * zp.SEG + off)
+                assert pg.evaluate(js) == 0, (i, off)
+        pg.close()
+        pg, errs2 = zp._open(b, zp.compose_loop("mim", imgs), tmp_path, "l.html")
+        for t in (0.05, 3.0, 8.9):
+            zp.seek(pg, t)
+            assert pg.evaluate(js) == 0, t
+        b.close()
+    assert not errs and not errs2
