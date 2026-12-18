@@ -114,6 +114,38 @@ window.HFS = (function () {
       refit(run, node);
       return box;
     }
+    // Chữ lớn một dòng xoay rot độ quanh góc DƯỚI-TRÁI (transform-origin 0 100%), vd năm trên hook_poster: hình bao SAU
+    // xoay của VÙNG CHỮ THẬT (ascent+descent của font -- cái `hyperframes check` đo; Playfair ~1,38em dù line-height 1)
+    // phải nằm gọn trong dải {l, t, r, b}. Co cỡ chữ (tới minPx), rồi đặt top để đáy hình bao = b, dời left nếu lẹm l/r.
+    // Không đọc getBoundingClientRect (cảnh cha có thể đang scale/dịch lúc dựng): chỉ offsetWidth + số đo font từ canvas.
+    const CV = document.createElement("canvas").getContext("2d");
+    function fitBand(node, { rot = 0, l, t, r, b, minPx = 120 } = {}) {
+      const a = rot * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
+      const run = () => {
+        if (!node.dataset.f0) { node.dataset.f0 = parseFloat(getComputedStyle(node).fontSize); node.dataset.l0 = node.offsetLeft; }
+        const l0 = +node.dataset.l0;
+        if (!node.offsetHeight) return;                                   // chưa bày (display:none): không đo
+        const box = (f) => {
+          node.style.fontSize = f.toFixed(1) + "px";
+          const cs = getComputedStyle(node), w = node.offsetWidth, h = node.offsetHeight;
+          CV.font = `${cs.fontStyle} ${cs.fontWeight} ${f}px ${cs.fontFamily}`;
+          const m = CV.measureText(node.textContent || "0");
+          const ch = Math.max(h, (m.fontBoundingBoxAscent || 0) + (m.fontBoundingBoxDescent || 0) || f * 1.4);
+          const y0 = -(h + ch) / 2, y1 = -(h - ch) / 2;                 // vùng chữ, toạ độ so với gốc xoay (0, h)
+          const ps = [[0, y0], [w, y0], [0, y1], [w, y1]].map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]);
+          const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
+          return { h, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+        };
+        const fits = (q) => q.x1 - q.x0 <= r - l && q.y1 - q.y0 <= b - t;
+        let f = +node.dataset.f0, q = box(f);
+        for (let k = 0; k < 40 && !fits(q) && f > minPx; k++) {
+          f = Math.max(minPx, f * Math.min(.97, (r - l) / (q.x1 - q.x0), (b - t) / (q.y1 - q.y0))); q = box(f); }
+        node.style.left = Math.round(Math.min(Math.max(l0, l - q.x0), r - q.x1)) + "px";
+        node.style.top = Math.round(b - q.y1 - q.h) + "px";
+        if (!fits(q)) fitFail(node, "fitBand");
+      };
+      refit(run, node);
+    }
     // Chữ SVG <text> căn giữa: co font-size (mọi bản sao chữ, vd lớp clip + lớp viền) cho vừa w.
     function fitSvgText(texts, { w, min = .4 } = {}) {
       const t0 = texts[0]; if (!t0) return;
@@ -126,7 +158,7 @@ window.HFS = (function () {
       };
       refit(run, t0);
     }
-    const C = { tl: o.tl || null, T, E, S, M, L, el, sv, tokens, esc, rng, dur: o.dur, lines: o.lines || [], fail, fitText, fitSeal, fitSvgText,
+    const C = { tl: o.tl || null, T, E, S, M, L, el, sv, tokens, esc, rng, dur: o.dur, lines: o.lines || [], fail, fitText, fitSeal, fitBand, fitSvgText,
       t: (x, def) => (typeof x === "number" ? x : (def != null ? def : (fail("anchor", x), 0))),
       // chữ theo từ; mask = khung che có đệm dấu tiếng Việt
       words(box, text, { mask = false } = {}) {
