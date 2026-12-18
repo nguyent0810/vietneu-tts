@@ -16,7 +16,7 @@ HFS.device("hook_poster", {
   meta: { purpose: "hook", framing: "edge-band", axis: "static", circle: 0, energy: "H" },
   css: `.hp-num{position:absolute;left:96px;top:300px;font-size:380px;line-height:1;color:var(--accent);transform:rotate(-6deg);transform-origin:0 100%;
           text-shadow:6px 6px 0 var(--accent2),12px 12px 0 var(--shadow, rgba(0,0,0,.15));white-space:nowrap}
-        .hp-kick{position:absolute;left:108px;top:760px;font-size:32px;color:var(--ink)}
+        .hp-kick{position:absolute;left:108px;top:725px;font-size:32px;color:var(--ink)}
         .hp-big{position:absolute;left:100px;right:110px;top:810px;font-size:150px;color:var(--accent)}`,
   cssW: `.hp-num{position:absolute;left:130px;top:150px;font-size:360px;line-height:1;color:var(--accent);transform:rotate(-6deg);transform-origin:0 100%;
           text-shadow:6px 6px 0 var(--accent2),12px 12px 0 var(--shadow, rgba(0,0,0,.15));white-space:nowrap}
@@ -24,7 +24,10 @@ HFS.device("hook_poster", {
         .hp-big{position:absolute;left:142px;right:150px;top:618px;font-size:150px;color:var(--accent)}`,
   build(c, s, st) {
     st.setAttribute("data-layout-allow-overlap", "");          // số nghiêng đè lên dòng dưới là chủ ý (poster)
-    c.el("div", "hp-num disp", c.esc(s.num || ""), st);
+    const num = c.el("div", "hp-num disp", c.esc(s.num || ""), st);
+    // Năm 4 chữ số ở 380px nghiêng -6° trồi lên kicker (y 200-231) và tràn mép phải (18/12: 3 đề VSD trượt check_layout
+    // với 1285/1540/1806). Co theo VÙNG CHỮ THẬT sau xoay cho gọn trong dải giữa kicker và hp-kick; số 1-2 chữ gần như giữ cỡ.
+    if (!c.L.wide) c.fitBand(num, { rot: -6, l: 40, t: 252, r: c.L.safeR, b: 711, minPx: 150 });
     c.el("div", "hp-kick mono", c.esc(s.kick || ""), st);
     const big = c.el("div", "hp-big heavy", null, st);
     if (c.L.wide) { const n = String(s.big || "").replace(/\*\*/g, "").length;   // khổ ngang: giữ 1 dòng trên dải phụ đề
