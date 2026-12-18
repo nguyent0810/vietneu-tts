@@ -104,3 +104,35 @@ def test_ledger_register_tape_uses_theme_ink_not_fixed_dark():
     tape = next(ln for ln in seg.splitlines() if "const tape = abs(" in ln)
     assert 'color: "var(--ink)"' in tape and "#1f1a15" not in tape
     assert "#1f1a15" not in seg
+
+
+# ---------------------------------------------------------------- #923 chuỗi phân cảnh
+def test_sequence_alternates_cams_labels_and_transitions():
+    seq = K.sequence(["a", "b", "a", "b", "a"], [0, 2, 4, 6, 8], fx="fog", seq="phuc_kich")
+    assert len(seq) == 5 and all(s["type"] == "photo" for s in seq)
+    cams = [s["cam"] for s in seq]
+    assert all(x != y for x, y in zip(cams, cams[1:]))
+    assert len(set(cams)) >= 4
+    assert all(s["illus"] == "PHỎNG DỰNG" and s["seq"] == "phuc_kich" and s["fx"] == "fog" for s in seq)
+    assert seq[0]["transition_in"] == "dip_black" and all(s["transition_in"] == "match_dissolve" for s in seq[1:])
+    assert K.check(seq, IMGS) == []
+
+
+def test_sequence_crops_from_one_original_share_identity():
+    seq = K.sequence([("a", (0.3, 0.3)), {"img": "b", "src": "a", "focus": (0.7, 0.5)}, ("a", (0.5, 0.8))], [0, 1, 2])
+    assert {s["identity"] for s in seq} == {"a"}
+    assert [s["focus"] for s in seq] == [[0.3, 0.3], [0.7, 0.5], [0.5, 0.8]]
+    assert K.sequence(["a", "b"], [0, 1], identity="g")[1]["identity"] == "g"
+    assert K.sequence(["a"], [0], illus=None, transition_first=None)[0].get("illus") is None
+
+
+def test_sequence_validates_and_warns_over_three_uses():
+    with pytest.raises(ValueError):
+        K.sequence(["a", "b"], [0])
+    with pytest.warns(UserWarning):
+        K.sequence(["a"] * 4, [0, 1, 2, 3])
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        K.sequence(["a"] * 3, [0, 1, 2])
+    assert K.sequence(["a", "b"], [0, 1], cams=["pan", None])[0]["cam"] == "pan"

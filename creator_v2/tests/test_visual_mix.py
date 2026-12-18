@@ -96,3 +96,27 @@ def test_visual_mix_creator_timing_duration_and_estimate_label(tmp_path):
     after = floor.visual_mix_metrics(chapters, "topic", root=tmp_path)
     assert after["text_seconds"] == 10
     assert len(after["estimated"]) == 1
+
+
+def test_identity_counts_crops_of_one_original_and_old_gate_unchanged():
+    def run(identity):
+        scenes = [{"type": "photo", "at": float(n), "img": f"c{n}", **({"identity": "g"} if identity else {})} for n in range(5)]
+        chapters = [("ch00", {"scenes": scenes})]
+        timing = {"segments": [{"start": n, "end": n + 1} for n in range(5)], "duration": 5}
+        spec = {"imgs": {f"c{n}": f"c{n}.jpg" for n in range(5)} | {"g": "orig.jpg"}}
+        return VM.measure(floor.visual_mix_scenes(chapters, timings={"ch00": timing}, spec=spec))
+    m = run(True)
+    assert m["max_identity_repeat"] == 5 and m["max_repeat"] == 1   # cổng file cũ không đổi
+    assert m["repeated_identities"] == [{"identity": "orig.jpg", "count": 5}]
+    out = VM.issues(m, is_new=True, is_long=True)
+    assert any(level == "WARN" and "ảnh gốc" in msg for level, msg in out)
+    assert not any(level == "ERROR" for level, _ in out)
+    old = run(False)
+    assert old["max_identity_repeat"] == 0 and old["repeated_identities"] == []
+    assert not any("ảnh gốc" in msg for _, msg in VM.issues(old, is_new=True, is_long=True))
+
+
+def test_identity_three_uses_is_fine():
+    scenes = [{"kind": "photo", "t0": n, "t1": n + 1, "image": f"c{n}.jpg", "identity": "o.jpg"} for n in range(3)]
+    m = VM.measure(scenes)
+    assert m["max_identity_repeat"] == 3 and m["repeated_identities"] == []

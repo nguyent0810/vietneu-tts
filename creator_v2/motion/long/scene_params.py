@@ -47,6 +47,8 @@ COMMON = {
     "bg", "vid", "ms", "loop", "sfx", "tone", "veil", "pan", "z0", "z1",
     # Cờ pipeline tự gắn trong lúc plan (không phải người viết): idcards.py mượn ảnh cảnh trước (#276).
     "img_borrowed",
+    # #923: chuỗi phân cảnh (scene_kit.sequence): tên chuỗi + khoá ảnh gốc cho cổng lặp ảnh; engine bỏ qua.
+    "seq", "identity",
 }
 
 # Keys read by B.<type> in motion/hf/assets/engine/casewide.js.  Theme-owned

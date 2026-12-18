@@ -18,6 +18,7 @@ Ghi chú: candles / race / waterfall chỉ vẽ khi theme "chart" (chart.js); `t
 from __future__ import annotations
 
 import sys
+import warnings
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
@@ -139,6 +140,53 @@ def split(title, a, b, at=None, **k) -> dict:
     _put(d, at=at)
     d.update(k)
     return d
+
+
+def sequence(items, at_list, *, cams=None, focuses=None, illus="PHỎNG DỰNG", fx=None, transition_first="dip_black",
+             transition_rest="match_dissolve", tone=None, identity=None, seq=None, max_per_identity=3) -> list[dict]:
+    """Chuỗi phân cảnh (#923): N cảnh `photo` liền nhau, mỗi cảnh một khung và một máy chạy chậm; trả LIST cảnh (`scenes += sequence(...)`).
+
+    `items`: mỗi phần tử là khoá ảnh `"ai02a"`, hoặc `("ai02a", (x, y))` = ảnh + focus của khung cận, hoặc dict
+    `{"img", "focus", "cam", "zmax", "src", "kin"}`. Một ảnh gốc có thể xuất hiện nhiều lần với focus khác nhau (nhiều cận từ một gốc)
+    hoặc đã lưu thành file cận riêng kèm `src` = khoá gốc. `at_list`: mốc `at` của từng cảnh (cùng độ dài `items`).
+    `cams`/`focuses`: ghi đè theo vị trí (None = để vòng tự xen). Máy tự xen theo `push_in, dolly, pull_out, pan, tilt_up`, không lặp liền nhau.
+    `illus`: nhãn chip ở MỌI cảnh (ảnh AI: "PHỎNG DỰNG", đồng thời bật letterbox 2.39:1 đều); đặt None cho ảnh tư liệu thật.
+    `fx`: chung cả chuỗi. `transition_first` chỉ ở cảnh đầu (đổi không gian/thời gian), `transition_rest` (mặc định hoà tan khớp bố cục) ở các cảnh sau; None = bỏ.
+    Mỗi cảnh ghi `seq` (tên chuỗi) và `identity` (khoá ảnh gốc; `identity=` ép một gốc cho cả chuỗi): cổng `visual_mix` đếm lặp theo gốc.
+    Một gốc dùng quá `max_per_identity` lượt trong chuỗi thì cảnh báo (không chặn)."""
+    items, at_list = list(items), list(at_list)
+    if not items or len(items) != len(at_list):
+        raise ValueError("sequence cần items và at_list cùng độ dài, khác rỗng")
+    cycle = ["push_in", "dolly", "pull_out", "pan", "tilt_up"]
+    name = seq or f"seq_{items[0] if isinstance(items[0], str) else (items[0].get('img') if isinstance(items[0], dict) else items[0][0])}"
+    out: list[dict] = []
+    last_cam, turn = None, 0
+    for i, (it, at) in enumerate(zip(items, at_list)):
+        spec = dict(it) if isinstance(it, dict) else {"img": it[0], "focus": it[1]} if isinstance(it, (tuple, list)) else {"img": it}
+        img = spec.pop("img")
+        src = spec.pop("src", None) or identity or img
+        cam = spec.pop("cam", None) or (cams[i] if cams and i < len(cams) and cams[i] else None)
+        if not cam:
+            cam = cycle[turn % len(cycle)]
+            if cam == last_cam:
+                turn += 1
+                cam = cycle[turn % len(cycle)]
+            turn += 1
+        last_cam = cam
+        focus = spec.pop("focus", None) or (focuses[i] if focuses and i < len(focuses) and focuses[i] else (0.5, 0.45))
+        extra: dict = {"seq": name, "identity": src}
+        if tone is None:
+            tone = "color"
+        trans = transition_first if i == 0 else transition_rest
+        s = photo(img, at=at, cam=cam, focus=focus, tone=tone, fx=fx, transition_in=trans, illus=illus, **extra, **spec)
+        out.append(s)
+    uses: dict = {}
+    for s in out:
+        uses[s["identity"]] = uses.get(s["identity"], 0) + 1
+    for k, n in uses.items():
+        if n > max_per_identity:
+            warnings.warn(f"sequence {name!r}: ảnh gốc {k!r} dùng {n} lượt (> {max_per_identity}); thêm ảnh gốc khác hoặc bớt cận", stacklevel=2)
+    return out
 
 
 def transition_in(scene: dict, name: str = "dip_black") -> dict:
