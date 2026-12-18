@@ -20,6 +20,18 @@ Cuối lời giao có vài dòng "kể cho tai", là cách viết chứ không p
 
 Người viết làm ở một thư mục riêng chỉ chứa câu chuyện, chất liệu và giọng mẫu. Họ không đọc `CLAUDE.md` hay `AGENTS.md` trước khi viết.
 
+## Năm bài học kể chuyện từ video đối thủ (18/12/2026)
+
+Đây là kinh nghiệm nghề để người viết tham khảo, không phải luật và không có ngưỡng nào đi kèm.
+
+1. **Kể người trước, kể tội sau.** Phim "Until Death: The Barrow Gang" dành một đoạn cho đời thường trước khi Bonnie phạm pháp: học giỏi, thắng thi đánh vần, làm thơ, bênh em gái; Clyde là "cậu nhóc tai to thích ca cao". Người xem thương nhân vật trước, nên đoạn sau mới đau.
+2. **Nguồn để làm chỗ dựa, không để rào.** How Money Works dẫn nguồn chắc và gắn ngay vào con số: "Theo National Civic League, chỉ 15-27% người Mỹ đi bầu địa phương". Câu "có nguồn cho rằng..." làm câu chuyện yếu đi. Dữ kiện tranh cãi thật thì nói gọn một lần.
+3. **Kéo về người xem.** How Money Works nói thẳng với khán giả rằng hầu hết họ không biết ai ngồi hội đồng thành phố mình. Kỳ Án Người Việt kết vụ án bằng hệ quả với cộng đồng người Việt. CK và MIM dùng được ngay; CL dùng ở đoạn kết.
+4. **Câu "giá như".** Một câu ngắn cuối chương, giọng người kể. Ví dụ với Barrow Gang: nếu hai đứa trẻ ấy dồn tài vào việc lương thiện...
+5. **Điều không nên học.** Tính từ sáo ("khổng lồ", "đanh thép", "nghiêm trọng vượt bậc") và kể lan man thủ tục pháp lý: đó là chỗ người xem bỏ đi.
+
+Nguồn: phân tích đối thủ ngày 18/12/2026 (các video "Until Death: The Barrow Gang – Chapter 2", How Money Works "How Old People Took Over The World", Kỳ Án Người Việt "2 Giờ Tổng Hợp Kỳ Án Người Việt Có Thật (Tập 127)").
+
 ## Duyệt và soát
 
 Lead đọc to bản viết như một người nghe, trước mọi việc khác; nghe có hay không là câu hỏi đầu tiên. Máy chỉ chặn lỗi cứng: sai số liệu so với `factcheck.md`, câu mà TTS không đọc nổi. Lint, `floor.py` và các cổng khác chạy sau trên bản đã viết, và kết quả của chúng không được đẩy ngược vào lời giao để người viết sửa theo checklist.
