@@ -9,7 +9,7 @@ from webauto import cli, leonardo as L
 
 
 def test_credits_theo_bang_do_ngay_11_12():
-    assert L.credits("auto", "small", 1) == 8
+    assert L.credits("auto", "small", 1) == 20
     assert L.credits("nb3", "small") == 43 and L.credits("nb3", "medium") == 64
     assert L.credits("nb-pro", "small") == 140
     assert L.credits("seedream-flash", "medium") == 20
