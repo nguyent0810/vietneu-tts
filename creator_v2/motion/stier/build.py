@@ -173,6 +173,16 @@ def hypo_preflight_warnings(spec: dict) -> list[str]:
 
 
 # Trường cần trước plan/SFX/engine; các mốc plan tự tạo không bắt ở spec.
+ZONE_BGS = frozenset({"tunnel", "grid3d", "mapdrift", "waves"})   # nền chuyển động tự làm của zone3/loopcard (casefile.js ZBG)
+HOLD_END_MIN, HOLD_END_MAX = 0.5, 5.0
+
+
+def hold_end_of(spec: dict) -> float:
+    """#913: số giây khung cuối đứng yên (spec.hold_end); không ghi = 0 = hành vi cũ."""
+    h = spec.get("hold_end")
+    return float(h) if isinstance(h, (int, float)) and not isinstance(h, bool) and h > 0 else 0.0
+
+
 def scene_schema_errors(spec: dict, soft: bool = False) -> list[str]:
     """Lỗi cứng: trường engine/SFX đọc bắt buộc. soft=True: trả về lỗi ở khối phụ (chỉ cảnh báo, vì engine
     chấp nhận khối phụ dạng chuỗi hoặc thiếu `at`; vd Short đã đăng cl-clifford-irving-hoi-ky có counter.sub không `at`)."""
@@ -218,6 +228,19 @@ def scene_schema_errors(spec: dict, soft: bool = False) -> list[str]:
             missing(scene, "line" if scene.get("mode") == "karaoke" else "text", where)
         if ty == "escape" and not (spec.get("cuts") or {}).get(scene.get("img")):
             errors.append(f"{where}: ảnh {scene.get('img')!r} chưa có PNG cắt rời trong spec.cuts (motion/long/cutout.py)")
+        if ty == "zone3":   # #913: chỉ bật khi spec ghi rõ type
+            array(scene, "shots", ("img",), where, True, True)
+            if scene.get("bg", "tunnel") not in ZONE_BGS:
+                errors.append(f"{where}: bg {scene.get('bg')!r} không có (chọn {', '.join(sorted(ZONE_BGS))})")
+        elif ty == "loopcard":
+            rows = scene.get("lines")
+            n_rows = (len(rows) if isinstance(rows, list) else 0) + (1 if scene.get("question") else 0)
+            if not isinstance(rows, list) or not 4 <= n_rows <= 6:
+                errors.append(f"{where}: cần lines + question tổng 4–6 dòng, đang có {n_rows}")
+            elif not str(scene.get("question") or "").strip():
+                errors.append(f"{where}: thiếu question (câu hỏi mở cuối khung)")
+            if scene.get("bg", "tunnel") not in ZONE_BGS:
+                errors.append(f"{where}: bg {scene.get('bg')!r} không có (chọn {', '.join(sorted(ZONE_BGS))})")
         if ty == "timeline":
             array(scene, "items", ("year", "text", "at"), where, True, True)
         elif ty == "kinetic":
@@ -379,6 +402,10 @@ def crash_class_errors(spec: dict) -> list[str]:
             ln = sc.get("line")
             if isinstance(ln, bool) or not isinstance(ln, int) or not 0 <= ln < n_lines:
                 out.append(f"{where}: line {ln!r} ngoài 0..{n_lines - 1}")
+    if spec.get("hold_end") is not None:
+        h = spec["hold_end"]
+        if not _is_num(h) or not HOLD_END_MIN <= h <= HOLD_END_MAX:
+            out.append(f"hold_end phải là số giây {HOLD_END_MIN:g}–{HOLD_END_MAX:g} (khung cuối đứng yên), đang là {h!r}")
     for j, b in enumerate(spec.get("beats") or []):
         if not isinstance(b, dict) or isinstance(b.get("after"), bool) or not isinstance(b.get("after"), int) or not 0 <= b["after"] < n_lines:
             out.append(f"beats[{j}].after phải là chỉ số câu 0..{n_lines - 1}")
@@ -539,8 +566,9 @@ def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
         scene_type = scene.get("type")
         if not isinstance(scene_type, str) or scene_type not in allowed:
             out.append(f"cảnh {i}: loại cảnh lạ {scene_type!r}")
-    if not (20 if bangtra else 55) <= nw <= 135:
-        out.append(f"{nw} từ — ngoài {20 if bangtra else 55}-135")
+    lo, hi = (8, 45) if spec.get("micro") else (20 if bangtra else 55, 135)   # #913: "micro": true = khuôn cực ngắn 5–12 s
+    if not lo <= nw <= hi:
+        out.append(f"{nw} từ — ngoài {lo}-{hi}")
     if spec.get("rules") == 2 and lines_txt[-1].rstrip().endswith("?"):
         out.append(f"Short rules-2 không kết bằng câu hỏi: {lines_txt[-1]!r}")
     if spec.get("theme") in ("mim", "ck", "gridcard"):
@@ -856,6 +884,7 @@ from beatfx import apply_sync, assign_beats  # noqa: E402  (motion/beatfx.py —
 MODE = {"kinetic": "T", "slam": "T", "question": "T", "quote": "T",
         "photo": "M", "doc": "M", "hero": "M", "evidence": "M", "mug": "M", "split": "M", "file": "M", "crowd": "M",
         "escape": "M", "glass": "M", "zoom": "M",   # #733
+        "zone3": "M", "loopcard": "T",              # #913: bố cục ba vùng (ảnh + chữ + nền chuyển động) / khuôn 5–12 s
         "chart": "D", "counter": "D", "ledger": "D", "timeline": "D", "calendar": "D", "clock": "D", "date": "D", "table": "D",
         "map": "G", "board": "G", "cards3d": "G", "source": "G", "ucard": "G"}
 
@@ -1300,6 +1329,7 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
         spec["ambience"] = amb
     lines = word_lines(t, od / "voice.wav", spec.get("say"))
     dur = round(t["duration"] + float(spec.get("tail", 3.2 if bangtra else 0.6)), 2)   # 0.6s thở cuối cho vòng lặp; bảng tra: giữ khung cuối để dừng hình
+    hold = hold_end_of(spec)   # #913: khung cuối đứng yên tuyệt đối (không giọng); cảnh/mốc tính trên dur, video dài thêm hold
     adir = HF / "assets" / "cases" / slug
     imgs, credits = {}, []
     for key, file in spec.get("imgs", {}).items():
@@ -1328,6 +1358,7 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
         geo = hf_geo.bake({"countries": mp["countries"], "context": mp.get("context", []), "labels": mp.get("labels", {}),
                            "bbox": mp["bbox"], "pins": mp["pins"]})["_geo"]
     scenes = plan(spec, lines, dur, slug)
+    dur = round(dur + hold, 2)
     if th["sound"] == "music":
         explicit_music, default_music = themes.available_music(spec, th)
         if not explicit_music and not default_music:
@@ -1373,7 +1404,7 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
     seed = sum(ord(c) * (i + 1) for i, c in enumerate(slug)) % 100000 + 7
     case = {"slug": slug, "dur": dur, "seed": seed, "accent": spec.get("accent", th["accent"]), "kicker": spec["kicker"],
             "sub": spec.get("sub", ""), "acc": spec.get("acc", []), "lines": lines, "imgs": imgs, "geo": geo, "scenes": scenes,
-            "theme": th["js"], **({"mix": True} if spec.get("mix") else {}),
+            "theme": th["js"], **({"mix": True} if spec.get("mix") else {}), **({"hold_end": hold} if hold else {}),
             **({"ambience": spec["ambience"]} if spec.get("ambience") else {})}
     if look is not None:
         case["look"] = look
@@ -1404,7 +1435,7 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
     if js_errors:
         silent.unlink(missing_ok=True)
         raise SystemExit(f"{slug}: render có lỗi JavaScript\n" + "\n".join(js_errors[:8]))
-    freeze_gate(slug, silent, scenes)
+    freeze_gate(slug, silent, scenes + ([{"type": "hold", "t0": round(dur - hold, 2), "t1": dur}] if hold else []))
     final = od / ("draft_av.mp4" if draft else "final.mp4")
     fc = ("[1:a]aresample=48000,pan=stereo|c0=c0|c1=c0,apad,asplit=2[v][vk];[2:a]volume=0.5[s0];"
           "[s0][vk]sidechaincompress=threshold=0.05:ratio=4:attack=20:release=300[s];"
@@ -1457,7 +1488,7 @@ FREEZE_MIN_S = 0.5      # freezedetect chỉ báo đoạn ≥ 0,5 s
 # Đứng hình ≥ 5 s (ngoài cảnh bảng tra) = lỗi. Hiệu chỉnh 05/11/2026 trên 284 silent.mp4 đã dựng: đoạn đứng lâu nhất của video hợp lệ là
 # 3,13 s (ck-bang-de-danh-den-2030), kế đó 2,7 / 2,3 / 2,1 s -> 5 s chừa dư mà vẫn bắt timeline chết giữa chừng (đứng tới hết video).
 FREEZE_MAX_S = 5.0
-STILL_SCENE_TYPES = frozenset({"table"})   # bảng tra được đứng yên có chủ đích (profile bang-tra dừng hình 10-15 s): bỏ phần đứng hình nằm trong cảnh này
+STILL_SCENE_TYPES = frozenset({"table", "hold"})   # bảng tra được đứng yên có chủ đích (profile bang-tra dừng hình 10-15 s): bỏ phần đứng hình nằm trong cảnh này
 
 
 def freeze_runs(video: Path, ffmpeg: str | None = None, noise: str = FREEZE_NOISE, min_s: float = FREEZE_MIN_S) -> list[tuple[float, float]]:
