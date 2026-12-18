@@ -629,6 +629,9 @@ def mix_long_c(
 
     # Ghép 4 lớp
     mixed = voice_st + music + amb + sfx
+    realm = foley.realm_layer(lines, sound_cfg, voice_lufs, duration, seed)   # plan `realm_beds` (trục cõi); không có -> None
+    if realm is not None:
+        mixed += realm
     if hits_layer is not None:
         mixed += hits_layer
 

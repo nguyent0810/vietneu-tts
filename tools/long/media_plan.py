@@ -413,7 +413,8 @@ def hold_owner(row: dict) -> dict[int, int]:
         t += d
     try:
         HB.apply_visuals(lines, {k: v for k, v in (row.get("visuals") or {}).items() if int(k) not in junk_lines(row)}, media)
-        holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media)
+        import hf_pace_profile as HPP  # noqa: PLC0415 -- listen: hero giữ tới 45 s từ phút 5 (không báo câu trần, fill không lấp)
+        holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media, listen_from=HPP.listen_from_row(row))
     except Exception:  # noqa: BLE001  visual lỗi -> không tính hold (giữ hành vi cũ, thiên về báo trần)
         return {}
     return {k: i + 1 for i, j in holds.items() for k in range(i + 2, j + 2)}   # holds 0-based -> số câu 1-based
@@ -2496,6 +2497,24 @@ def cmd_ingest(pid: str, write: bool, disk: bool = False, backfill: bool = False
     return 1 if res["errors"] else 0
 
 
+def listen_pass(row: dict) -> bool:
+    """`pace_profile: "listen"` (hf_pace_profile): từ phút 5 bỏ b-roll chung để hero giữ 20-45 s; thiếu hero -> CẢNH BÁO,
+    không lấp. Plan không có khoá -> không làm gì, trả False. Trả True khi đã bỏ media (plan cần ghi)."""
+    import hf_pace_profile as HPP  # noqa: PLC0415
+    if HPP.profile(row) != "listen":
+        return False
+    from tools.long.shotlist import est_duration
+    starts, t = {}, 0.0
+    for i, text in enumerate(row.get("script") or [], 1):
+        starts[i] = t; t += est_duration(str(text))
+    dropped, warns = HPP.listen_prune(row, starts)
+    if dropped:
+        print(f"  pace listen: bỏ {len(dropped)} b-roll chung sau phút 5 (hero giữ qua): câu {dropped[:12]}")
+    for w in warns[:20]:
+        print(f"  !! pace listen: {w}")
+    return bool(dropped)
+
+
 def cmd_fill(pid: str, write: bool) -> int:
     global PLACE_LIBRARY
     data, row = load(pid)
@@ -2507,6 +2526,7 @@ def cmd_fill(pid: str, write: bool) -> int:
             filled, missing, plan_changed, sl_changed = fill_from_shotlist(pid, row, sl)
         finally:
             PLACE_LIBRARY = True
+        plan_changed = listen_pass(row) or plan_changed   # pace listen (opt-in): bỏ b-roll lấp chỗ sau phút 5
         left = bare_lines(row)
         print(f"{pid}: gắn ảnh theo beat {len(filled)} {filled[:12]}; câu trần còn {len(left)} {left[:12]}")
         if missing:
@@ -2536,6 +2556,8 @@ def cmd_fill(pid: str, write: bool) -> int:
                          "cine": {"cam": CAMS[i % len(CAMS)]}}
         used.add(own[0])
         filled.append(f"{i}->{own[0]}")
+    if listen_pass(row):   # pace listen (opt-in): bỏ b-roll lấp chỗ sau phút 5
+        filled.append("listen")
     print(f"{pid}: gắn ảnh riêng {len(filled)} câu {filled[:12]}")
     if missing:
         print(f"  !! còn {len(missing)} câu thiếu ảnh riêng: {missing[:12]} -> `media_plan.py todo {pid}` rồi tạo ảnh")
