@@ -1,24 +1,28 @@
 /* COMPARE devices */
 // Hai vùng cắt cạnh cứng (coral region split, dọc cho 9:16). static=true -> làm móc, đủ nghĩa ở khung 0.
+// Nhãn đặt CAO hơn hộp dòng của giá trị ~0,3 cỡ chữ giá trị: vùng chữ thật (ascent của font có dấu tiếng Việt chồng, Spectral
+// ~1,52em) trồi ~0,17em lên trên hộp dòng line-height 1,18. Bản cũ nhãn cách 14 px -> "MẶT TRỐNG"/"CẢ TRỐNG" chồng 14 px
+// lên "NGÔI SAO"/"BA PHẦN" (content_overlap, 3 đề VSD 17/12 hỏng sau render). Cờ data-layout-allow-overlap trên .sp-a/.sp-b
+// cũng vô hiệu: hyperframes chỉ nhận cờ trên chính khối chữ, không kế thừa -> bỏ, sửa vị trí thật.
+// Giá trị xuống 2 dòng ("VỮNG CHÃI"): line-height 1,18 (.heavy) để vùng chữ hai dòng chồng 22% -> giá trị dùng 1,3.
 HFS.device("split", {
   meta: { purpose: "compare", framing: "stacked-split", axis: "mask", circle: 0, energy: "M" },
   css: `.sp-a,.sp-b{position:absolute;left:0;right:0}
         .sp-a{top:250px;height:610px}.sp-b{top:860px;height:600px;background:var(--accent2);color:var(--on-accent2)}
-        .sp-lab{position:absolute;left:108px;font-size:30px}.sp-a .sp-lab{top:90px;color:var(--accent)}.sp-b .sp-lab{top:70px;color:var(--glow)}
-        .sp-val{position:absolute;left:100px;right:110px;font-size:160px}.sp-a .sp-val{top:140px}.sp-b .sp-val{top:120px}
+        .sp-lab{position:absolute;left:108px;font-size:30px}.sp-a .sp-lab{top:56px;color:var(--accent)}.sp-b .sp-lab{top:36px;color:var(--glow)}
+        .sp-val{position:absolute;left:100px;right:110px;font-size:160px}.sp-a .sp-val{top:140px;line-height:1.3}.sp-b .sp-val{top:120px;line-height:1.3}
         .sp-num{position:absolute;left:104px;font-size:220px;line-height:1;transform:rotate(-5deg);transform-origin:0 100%;white-space:nowrap}
         .sp-a .sp-num{top:350px;color:var(--accent)}.sp-b .sp-num{top:330px;color:var(--glow)}
         .sp-rule{position:absolute;left:0;right:0;top:856px;height:8px;background:var(--accent);transform-origin:0 50%}`,
   cssW: `.sp-a,.sp-b{position:absolute;top:0;bottom:0}
         .sp-a{left:0;width:960px}.sp-b{left:960px;right:0;background:var(--accent2);color:var(--on-accent2)}
-        .sp-lab{position:absolute;left:150px;font-size:28px}.sp-a .sp-lab{top:190px;color:var(--accent)}.sp-b .sp-lab{top:190px;left:110px;color:var(--glow)}
-        .sp-val{position:absolute;left:150px;right:70px;font-size:96px}.sp-a .sp-val{top:240px}.sp-b .sp-val{top:240px;left:110px;right:150px}
+        .sp-lab{position:absolute;left:150px;font-size:28px}.sp-a .sp-lab{top:170px;color:var(--accent)}.sp-b .sp-lab{top:170px;left:110px;color:var(--glow)}
+        .sp-val{position:absolute;left:150px;right:70px;font-size:96px}.sp-a .sp-val{top:240px;line-height:1.3}.sp-b .sp-val{top:240px;left:110px;right:150px;line-height:1.3}
         .sp-num{position:absolute;left:150px;font-size:200px;line-height:1;transform:rotate(-5deg);transform-origin:0 100%;white-space:nowrap}
         .sp-a .sp-num{top:520px;color:var(--accent)}.sp-b .sp-num{top:520px;left:110px;color:var(--glow)}
         .sp-rule{position:absolute;left:956px;width:8px;top:0;bottom:0;background:var(--accent);transform-origin:50% 0}`,
   build(c, s, st) {
     const A = c.el("div", "sp-a", null, st), B = c.el("div", "sp-b", null, st), rule = c.el("div", "sp-rule", null, st);
-    [A, B].forEach((x) => x.setAttribute("data-layout-allow-overlap", ""));
     const mk = (box, p) => { c.el("div", "sp-lab mono", c.esc(p.lab || ""), box); const v = c.el("div", "sp-val heavy", null, box);
       const ws = c.words(v, p.val); if (p.num) c.el("div", "sp-num disp", c.esc(p.num), box); return ws; };
     return { A, B, rule, wa: mk(A, s.a), wb: mk(B, s.b) };
