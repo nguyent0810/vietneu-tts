@@ -4,7 +4,7 @@
    Tất định: PRNG có hạt theo slug, không Math.random / Date / fetch.
    build.py (sfx) đặt tiếng động theo CÙNG các mốc + độ lệch cố định ghi chú ở từng loại. */
 (function () {
-  const C = window.CASE, DUR = C.dur;
+  const C = window.CASE, DUR = C.dur - (C.hold_end > 0 ? C.hold_end : 0);   // hold_end (#913): khung cuối đứng yên; DUR là phần có chuyển động
   // Giao diện theo kênh (motion/stier/themes.py): class trên #root do build.py ghi; ở đây chỉ nhãn/mặc định.
   const TH = C.theme || {}, LB = TH.labels || {};
   const LK = C.look || {};   // thư viện look của Short phối (motion/stier/looks.py); không có -> mặc định cũ
@@ -1183,6 +1183,112 @@
       const tx = sabs("", esc(q.text || ""), d, { left: "490px", width: "520px", top: px(y + 4), fontWeight: 700, fontSize: "38px", lineHeight: "1.25", color: "#f4f1ea", opacity: 0 });
       tl.fromTo([yr, dot, tx], { opacity: 0, y: 70 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out", immediateRender: false }, q.at - 0.1); }); };
 
+  /* ---------- ba vùng dọc + khuôn cực ngắn 5–12 s (#913) ----------
+     CHỈ chạy khi spec ghi đúng `type: "zone3"` / `"loopcard"`; không bộ chọn nào tự đưa vào, cảnh cũ không đổi byte.
+     zone3   : vùng TRÊN (y 0..880) ảnh đổi 2–3 s, mỗi ảnh một đường máy chậm | vùng GIỮA (y 880..1250) chữ 2–4 từ theo giọng, số/từ khoá nhấn màu
+               | vùng DƯỚI (y 1250..1920) nền chuyển động tự làm: bg = tunnel | grid3d | mapdrift | waves.
+               shots[{img, at?, focus?}] (at: mốc từ như mọi cảnh; không ghi at thì chia đều, `every` giây một ảnh, xoay vòng khi ít ảnh).
+     loopcard: khung chữ 4–6 dòng (lines[] + question cuối) trên nền chuyển động tràn khung, khép vòng liền mạch (chu kỳ nền chia đúng thời lượng,
+               hết cảnh trả mọi dòng về trạng thái đầu). rows: chuỗi hoặc {text, at}; `*từ*` nhấn màu.
+     Nền chuyển động: MỘT tween tiến trình `o.t` (giây) + onUpdate tính hình từ t -> tất định, seek được; không Math.random / Date (PRNG của engine có hạt theo slug). */
+  const ZBG = {};
+  const zSvg = (box, W, H) => { const e = sv("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}` }, box); e.style.cssText = "position:absolute;left:0;top:0"; return e; };
+  const zLine = (g, x1, y1, x2, y2, col, w, op) => { const l = sv("line", { x1, y1, x2, y2 }, g); l.style.stroke = col; l.style.strokeWidth = w; l.style.opacity = op; return l; };
+  const zPath = (g, col, w, fill) => { const p = sv("path", {}, g); p.style.stroke = col; p.style.strokeWidth = w; p.style.fill = fill || "none"; return p; };
+  // đường hầm 3D: các khung chữ nhật lao ra từ điểm biến mất (mũ), chu kỳ P giây
+  ZBG.tunnel = (box, W, H, P) => { const svg = zSvg(box, W, H), N = 9, cx = W / 2, cy = H * 0.46, rs = [];
+    for (let j = 0; j < 14; j++) { const a = (j / 14) * Math.PI * 2; zLine(svg, cx, cy, cx + Math.cos(a) * W * 1.2, cy + Math.sin(a) * W * 1.2, "var(--red)", 1.5, 0.16); }
+    for (let i = 0; i < N; i++) rs.push(sv("rect", { rx: 10 }, svg)); rs.forEach((r, i) => { r.style.fill = "none"; r.style.stroke = i % 2 ? "#e9eef7" : "var(--red)"; });
+    return (t) => rs.forEach((r, i) => { const p = ((i / N + t / P) % 1 + 1) % 1, k = 0.035 * Math.pow(64, p), w = W * 0.8 * k, h = H * 0.7 * k;
+      r.setAttribute("x", cx - w / 2); r.setAttribute("y", cy - h / 2); r.setAttribute("width", w); r.setAttribute("height", h);
+      r.style.strokeWidth = 1.5 + 5 * p; r.style.opacity = Math.pow(Math.sin(Math.PI * p), 0.8) * 0.9; }); };
+  // lưới 3D trôi: sàn có phối cảnh, các vạch ngang chạy về phía người xem
+  ZBG.grid3d = (box, W, H, P) => { const svg = zSvg(box, W, H), h0 = H * 0.2, N = 10, hs = [];
+    for (let j = -13; j <= 13; j++) zLine(svg, W / 2 + j * 46, h0, W / 2 + j * 340, H, "var(--red)", 1.6, 0.4);
+    zLine(svg, 0, h0, W, h0, "#e9eef7", 2, 0.5);
+    for (let i = 0; i < N; i++) hs.push(zLine(svg, 0, 0, W, 0, "#e9eef7", 2, 0));
+    return (t) => hs.forEach((l, i) => { const p = ((i / N + t / P) % 1 + 1) % 1, y = h0 + (H - h0) * p * p;
+      l.setAttribute("y1", y); l.setAttribute("y2", y); l.style.strokeWidth = 1 + 3.5 * p; l.style.opacity = 0.15 + 0.7 * p; }); };
+  // bản đồ / đường kẻ trôi chậm: đường đồng mức + kinh vĩ tuyến cuộn ngang, chu kỳ đúng một bề rộng khung (khép vòng)
+  ZBG.mapdrift = (box, W, H, P) => { const svg = zSvg(box, W, H), g = sv("g", {}, svg), W2 = W * 2, pins = [];
+    for (let x = 0; x <= W2; x += W / 8) zLine(g, x, 0, x, H, "#e9eef7", 1, 0.10);
+    for (let y = H / 6; y < H; y += H / 6) zLine(g, 0, y, W2, y, "#e9eef7", 1, 0.10);
+    for (let c = 0; c < 6; c++) { const y0 = H * (0.1 + c * 0.15), a1 = 22 + rnd() * 26, a2 = 8 + rnd() * 12, k1 = 1 + Math.floor(rnd() * 2), k2 = 3 + Math.floor(rnd() * 3), f1 = rnd() * 6.28, f2 = rnd() * 6.28;
+      let dd = ""; for (let x = 0; x <= W2; x += 18) dd += (x ? "L" : "M") + x + " " + (y0 + a1 * Math.sin(2 * Math.PI * k1 * x / W + f1) + a2 * Math.sin(2 * Math.PI * k2 * x / W + f2)).toFixed(1);
+      const p = zPath(g, c % 3 === 0 ? "var(--red)" : "#9fb3d1", c % 3 === 0 ? 3 : 1.6); p.setAttribute("d", dd); p.style.opacity = c % 3 === 0 ? 0.8 : 0.4; }
+    for (let k = 0; k < 5; k++) { const px0 = W * (0.1 + 0.18 * k), py = H * (0.2 + ((k * 37) % 5) * 0.14);
+      [0, W].forEach((o) => { const c = sv("circle", { cx: px0 + o, cy: py }, g); c.style.fill = "var(--red)"; pins.push({ c, k }); }); }
+    return (t) => { g.setAttribute("transform", `translate(${(-(((t / P) % 1 + 1) % 1) * W).toFixed(2)} 0)`);
+      pins.forEach((q) => q.c.setAttribute("r", (7 + 5 * Math.sin(2 * Math.PI * (3 * t / P + q.k / 5))).toFixed(2))); }; };
+  // mặt nước: các lớp sóng sin, mỗi lớp một số chu kỳ nguyên mỗi P giây (khép vòng)
+  ZBG.waves = (box, W, H, P) => { const svg = zSvg(box, W, H), L = 6, ps = [];
+    for (let i = 0; i < L; i++) { const p = zPath(svg, "none", 0, i % 2 ? "var(--red)" : "#6f8fc4"); p.style.opacity = 0.1 + i * 0.07; ps.push(p); }
+    return (t) => ps.forEach((p, i) => { const y0 = H * (0.12 + i * 0.15), a = 20 + i * 5, k = 1 + (i % 3), m = (i % 2 ? -1 : 1) * (1 + (i % 2)); let dd = "M0 " + H;
+      for (let x = 0; x <= W + 12; x += 12) dd += "L" + x + " " + (y0 + a * Math.sin(2 * Math.PI * (k * x / W + m * t / P))).toFixed(1);
+      p.setAttribute("d", dd + "L" + W + " " + H + "Z"); }); };
+  const zBg = (kind, parent, y, W, H, t0, span, per) => {
+    if (!ZBG[kind]) throw new Error("nền chuyển động lạ: " + kind);
+    const box = sabs("", "", parent, { left: "0", top: px(y), width: px(W), height: px(H), overflow: "hidden" }), P = span / Math.max(1, Math.round(span / (per || 4))), upd = ZBG[kind](box, W, H, P), o = { t: 0 };
+    upd(0); tl.to(o, { t: span, duration: span, ease: "none", onUpdate: () => upd(o.t) }, t0);
+    return box; };
+  const zChunks = (s, maxW) => { const ws = C.lines.flatMap((ln) => ln.words).filter((w) => w.t >= s.t0 - 0.05 && w.t < s.t1), out = []; let cur = [];
+    ws.forEach((w, k) => { cur.push(w); if ((/[.,…?!:;]$/.test(w.w) && cur.length >= 2) || cur.length >= maxW || k === ws.length - 1) { out.push(cur); cur = []; } });
+    if (out.length > 1 && out[out.length - 1].length === 1 && out[out.length - 2].length < maxW) { const l = out.pop(); out[out.length - 1].push(...l); }
+    return out; };
+  const zAcc = () => new Set((C.acc || []).map(norm));
+  B.zone3 = (s, d) => {
+    const W = 1080, TOP = 880, MID = 370, BH = 1920 - TOP - MID, span = s.t1 - s.t0, shots = s.shots || [];
+    if (!shots.length) throw new Error("zone3: thiếu shots");
+    // ---- vùng trên: ảnh đổi 2–3 s, mỗi ảnh một đường máy chậm
+    const hasAt = shots.every((q) => typeof q.at === "number"), every = s.every || 2.6, n = hasAt ? shots.length : (s.every ? Math.max(1, Math.round(span / every)) : shots.length);
+    const seq = Array.from({ length: n }, (_, i) => { const q = shots[i % shots.length]; return { img: q.img, focus: q.focus || [0.5, 0.45], ts: hasAt ? Math.max(s.t0, q.at) : s.t0 + i * span / n }; });
+    seq[0].ts = s.t0;
+    const top = sabs("", "", d, { left: "0", top: "0", width: px(W), height: px(TOP), overflow: "hidden" });
+    seq.forEach((q, i) => { const m = IM(q.img), g = fxCover(m, W, TOP, q.focus), te = i + 1 < n ? seq[i + 1].ts : s.t1;
+      const h = sabs("", "", top, { left: "0", top: "0", width: px(W), height: px(TOP), opacity: 0, transformOrigin: `${g.il + q.focus[0] * g.iw}px ${g.it + q.focus[1] * g.ih}px` });
+      const im = el("img", "abs " + toneCls(s.tone || "color"), null, h); im.src = m.src; Object.assign(im.style, { left: px(g.il), top: px(g.it), width: px(g.iw), height: px(g.ih) });
+      if (i === 0) tl.set(h, { opacity: 1 }, s.t0); else { tl.to(h, { opacity: 1, duration: 0.14, ease: "none" }, q.ts); tl.set(seq[i - 1].h, { opacity: 0 }, q.ts + 0.14); }
+      q.h = h; const dir = i % 2 ? -1 : 1, sc = dir > 0 ? [1.06, 1.18] : [1.18, 1.06];
+      tl.fromTo(h, { scale: sc[0], x: -dir * 18 }, { scale: sc[1], x: dir * 18, duration: Math.max(0.3, te - q.ts + 0.1), ease: "none", immediateRender: false }, q.ts); });
+    const fade = sabs("", "", d, { left: "0", top: px(TOP - 260), width: px(W), height: "260px", background: "linear-gradient(180deg,rgba(6,10,18,0),rgba(6,10,18,.95))" });
+    // ---- vùng giữa: chữ 2–4 từ theo mốc từng từ của giọng
+    const band = sabs("", "", d, { left: "0", top: px(TOP), width: px(W), height: px(MID), background: "rgba(6,10,18,.95)" });
+    sabs("", "", band, { left: "60px", right: "60px", top: "0", height: "3px", background: "var(--red)", opacity: 0.8 });
+    const ACC = zAcc(), chunks = zChunks(s, s.maxWords || 4);
+    chunks.forEach((c, k) => { const txt = c.map((w) => w.w).join(" "), len = [...txt].length, lines = len > 16 ? 2 : 1, fs = Math.max(72, Math.min(132, fsz(txt, 132, 940 * lines * 0.9, 0.6)));
+      const box = sabs("", "", band, { left: "40px", right: "40px", top: "0", height: px(MID), display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", opacity: 0 });
+      const row = el("div", null, null, box); row.style.cssText = `font-weight:900;font-size:${fs}px;line-height:${Math.round(fs * 1.12)}px;color:#f4f7fb;text-shadow:0 5px 24px rgba(0,0,0,.7)`;
+      c.forEach((w) => { const acc = ACC.has(norm(w.w)) || /\d/.test(w.w), sp = el("span", null, esc(w.w.replace(/["“”]/g, "")), row);
+        sp.style.cssText = `display:inline-block;margin:0 .13em;opacity:.22;${acc ? "color:var(--red)" : ""}`;
+        tl.to(sp, { opacity: 1, duration: 0.07, ease: "none" }, w.t);
+        if (acc) tl.fromTo(sp, { scale: 1 }, { scale: 1.1, duration: 0.07, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, w.t); });
+      tl.set(box, { opacity: 1 }, k === 0 ? s.t0 : c[0].t - 0.04); tl.set(box, { opacity: 0 }, k + 1 < chunks.length ? chunks[k + 1][0].t - 0.04 : s.t1); });
+    // ---- vùng dưới: nền chuyển động tự làm
+    const bg = zBg(s.bg || "tunnel", d, TOP + MID, W, BH, s.t0, span, s.period);
+    bg.style.background = "linear-gradient(180deg,#0a1222,#05080f)"; d.insertBefore(bg, d.firstChild); bg.style.zIndex = 0;
+    credit(d, s.credit, 1400, s.t0 + 0.3);
+  };
+  B.loopcard = (s, d) => {
+    const W = 1080, span = s.t1 - s.t0, raw = (s.lines || []).map((q) => (typeof q === "string" ? { text: q } : q)).concat(s.question ? [{ text: s.question, q: 1 }] : []), n = raw.length;
+    if (n < 4 || n > 6) throw new Error("loopcard: cần 4–6 dòng (kể cả câu hỏi cuối), đang có " + n);
+    const bg = zBg(s.bg || "tunnel", d, 0, W, 1920, s.t0, span, s.period); bg.style.background = "linear-gradient(180deg,#0a1222,#05080f)"; bg.style.opacity = 0.55; d.insertBefore(bg, d.firstChild);
+    const vl = C.lines.filter((ln) => ln.start >= s.t0 - 0.05 && ln.start < s.t1), at = raw.map((q, k) => (typeof q.at === "number" ? q.at : vl.length === n ? vl[k].start : s.t0 + span * 0.9 * k / n));
+    const FY = 360, FH = 1000, panel = sabs("", "", d, { left: "70px", right: "70px", top: px(FY), height: px(FH), border: "3px solid var(--red)", borderRadius: "22px", background: "rgba(6,10,18,.74)", boxShadow: "0 30px 90px rgba(0,0,0,.6)" });
+    const rh = (FH - 80) / n, fs = Math.min(86, Math.max(52, Math.floor(Math.min(...raw.map((q) => fsz(q.text.replace(/\*/g, ""), 86, 840, 0.58))))));
+    raw.forEach((q, k) => { const row = sabs("", "", panel, { left: "36px", right: "36px", top: px(40 + k * rh), height: px(rh), display: "flex", alignItems: "center", opacity: 0.42 });
+      const bar = sabs("", "", row, { left: "0", top: "14%", width: "10px", height: "72%", background: q.q ? "var(--red)" : "#e9eef7", borderRadius: "5px", transformOrigin: "50% 0%", opacity: 0.3 });
+      const tx = el("div", null, null, row); tx.style.cssText = `padding-left:34px;font-weight:900;font-size:${fs}px;line-height:${Math.round(fs * 1.12)}px;color:${q.q ? "var(--red)" : "#f4f7fb"};text-shadow:0 4px 20px rgba(0,0,0,.7)`;
+      tx.innerHTML = fxWords(q.text).join(" "); if (!q.q) tx.querySelectorAll("b").forEach((b) => { b.style.color = "var(--red)"; });
+      const t = Math.max(s.t0 + 0.02, at[k]), tEnd = k + 1 < n ? Math.max(t + 0.3, at[k + 1]) : s.t1 - 0.35;
+      if (t > s.t0 + 0.05) tl.to(row, { opacity: 1, duration: 0.12, ease: "none" }, t); else tl.set(row, { opacity: 1 }, s.t0 + 0.001);
+      tl.to(bar, { opacity: 1, duration: 0.12, ease: "none" }, t);
+      if (k + 1 < n) { tl.to(row, { opacity: 0.62, duration: 0.2, ease: "none" }, tEnd); tl.to(bar, { opacity: 0.55, duration: 0.2, ease: "none" }, tEnd);
+        tl.to(row, { opacity: 0.42, duration: 0.3, ease: "none" }, s.t1 - 0.35); tl.to(bar, { opacity: 0.3, duration: 0.3, ease: "none" }, s.t1 - 0.35); }
+      else { tl.to(row, { opacity: 0.42, duration: 0.3, ease: "none" }, tEnd); tl.to(bar, { opacity: 0.3, duration: 0.3, ease: "none" }, tEnd); }
+      if (q.q) tl.fromTo(tx, { scale: 1 }, { scale: 1.04, duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut", immediateRender: false }, t + 0.2); });
+    credit(d, s.credit, 1400, s.t0 + 0.3);
+  };
+
   // ---------- dựng cảnh ----------
   if (window.__SCENE_TYPES_ONLY) { window.__SCENE_TYPES = Object.keys(B).filter((name) => typeof B[name] === "function"); return; }
   if (window.HFS && window.HFS.mount) window.HFS.mount(tl, C, B);   // BUD v2.1: thiết bị Shorts Studio -> B.hf_* (chỉ khi bridge được nạp)
@@ -1292,8 +1398,13 @@
       if (TH.pop && ACC.has(norm(w.w))) tl.fromTo(sp, { scale: 1 }, { scale: 1.06, duration: 0.06, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, w.t); });
     const t0 = c[0].t - 0.06, nx = chunks[n + 1], t1 = nx ? nx[0].t - 0.06 : DUR;
     tl.set(box, { opacity: 1 }, t0); tl.set(box, { opacity: 0 }, t1); });
-  C.scenes.filter((s) => s.type === "question" || (s.type === "quote" && s.mode === "karaoke") || s.loop).forEach((s) => { tl.set("#caps", { opacity: 0 }, s.t0 - 0.01); tl.set("#caps", { opacity: 1 }, s.t1); });
+  C.scenes.filter((s) => s.type === "question" || s.type === "zone3" || s.type === "loopcard" || (s.type === "quote" && s.mode === "karaoke") || s.loop).forEach((s) => { tl.set("#caps", { opacity: 0 }, s.t0 - 0.01); tl.set("#caps", { opacity: 1 }, s.t1); });
 
   window.__timelines = window.__timelines || {};
-  window.__timelines["main"] = tl;
+  if (C.hold_end > 0) {   // #913: khung cuối đứng yên -- timeline chính chỉ tua `tl` tới DUR rồi giữ nguyên tới hết video (tất định, seek được)
+    const master = gsap.timeline({ paused: true });
+    master.to(tl, { time: DUR, duration: DUR, ease: "none" }, 0);
+    master.to({}, { duration: 0.001 }, C.dur - 0.001);
+    window.__timelines["main"] = master;
+  } else window.__timelines["main"] = tl;
 })();

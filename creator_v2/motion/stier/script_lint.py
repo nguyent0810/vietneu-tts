@@ -183,7 +183,7 @@ def contemplative(spec, L, cum, bad, W):
 # Short MIM / CK / CL (theme "case" = kênh CL). Gọi từ build.py --preflight; --allow-hook bỏ qua.
 SHORT_THEMES = {"mim", "ck", "case", "gridcard"}
 HOOK_VISUAL_TYPES = {"photo", "split", "counter", "hero", "doc", "evidence", "mug", "file", "crowd", "map",
-                     "chart", "cards3d", "board", "ucard"}
+                     "chart", "cards3d", "board", "ucard", "zone3", "loopcard"}   # zone3/loopcard (#913): cảnh mở có ảnh + chữ ngay khung 0
 HOOK_VISUAL_KEYS = ("img", "bg", "vid", "clip")
 # Không có "ai" (trùng "AI" của MIM) và "sao" trơn (trùng "ngôi sao"): câu hỏi kiểu đó phải có dấu "?".
 QUESTION_WORDS = ("vì sao", "tại sao", "làm sao", "điều gì", "chuyện gì", "bao nhiêu", "thế nào")
