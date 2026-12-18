@@ -149,9 +149,15 @@ def visual_mix_scenes(chapters, *, timings=None, spec=None) -> list[dict]:
             video = scene.get("vid") or (kind == "broll" and scene.get("pd"))
             if (scene.get("overlay") or kind in {"date", "counter"}) and (refs or video):
                 kind = "broll" if video else "photo"
+            ident = scene.get("identity")   # #923: khoá ảnh gốc của chuỗi phân cảnh; alias qua spec.imgs như ảnh
+            if ident:
+                ident = image_map.get(ident, ident)
+                if isinstance(ident, dict):
+                    ident = ident.get("path") or ident.get("file") or ident.get("ref") or ident.get("url")
             scenes.append({"kind": kind, "t0": offset + starts[i],
                            "t1": offset + (starts[i + 1] if i + 1 < len(starts) else duration),
                            "image": refs[0] if refs else None, "images": refs[1:],
+                           **({"identity": str(ident)} if ident else {}),
                            "style": scene.get("type") if scene.get("type") in _STYLE_TYPES else
                            (scene.get("style") if scene.get("style") in _STYLE_TYPES else None)})
         offset += duration

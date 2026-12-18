@@ -3,6 +3,8 @@
 Each input is one displayed scene: kind, t0, t1, image, style. Adapters must
 merge held scenes and identify static images; clips have image=None. Optional
 images lists additional panel images without adding duration to the timeline.
+A scene may carry an optional `identity` (original image of a crop/variant
+sequence): uses are also counted per identity, warn only above IDENTITY_WARN.
 Styles form separate reuse identities; crops/camera/layout never do. Unique
 images/minute counts original files, not style variants.
 """
@@ -18,6 +20,7 @@ TEXT_WARN = 0.10
 TEXT_ERROR = 0.10
 REPEAT_WARN = 4
 REPEAT_ERROR = 6
+IDENTITY_WARN = 3   # #923: mỗi ảnh gốc tối đa 3 lượt kể cả bản cắt cận (chỉ cảnh có khoá `identity`; chỉ cảnh báo)
 MIN_IMAGES_PER_MINUTE = 4.0
 VIDEO_EXT = (".mp4", ".mov", ".webm", ".m4v", ".mkv", ".avi", ".ogv")
 MIN_VIDEO_SHARE = 0.10
@@ -53,7 +56,7 @@ def media_motion_kind(spec, *, video_ext=VIDEO_EXT) -> str | None:
 
 
 def measure(scenes) -> dict:
-    seconds, counts, repeats = Counter(), Counter(), Counter()
+    seconds, counts, repeats, identities = Counter(), Counter(), Counter(), Counter()
     images = set()
     text_seconds = 0.0
     video_seconds, clip_count, pano_count, parallax_count = 0.0, 0, 0, 0
@@ -85,6 +88,8 @@ def measure(scenes) -> dict:
         images.update(refs)
         for ref in refs:
             repeats[(ref, scene.get("style") or None)] += 1
+        if scene.get("identity"):
+            identities[str(scene["identity"])] += 1
         if kind in TEXT_KINDS and (kind in FULLSCREEN_TEXT_KINDS or not refs):
             text_seconds += duration
     total = sum(seconds.values())
@@ -104,6 +109,8 @@ def measure(scenes) -> dict:
             "unique_images": len(images),
             "images_per_minute": len(images) * 60 / total if total else 0.0,
             "max_repeat": max(repeats.values(), default=0),
+            "max_identity_repeat": max(identities.values(), default=0),
+            "repeated_identities": [{"identity": k, "count": n} for k, n in identities.most_common() if n > IDENTITY_WARN],
             "repeated_images": [{"image": ref, "style": style, "count": count}
                                 for (ref, style), count in repeats.most_common() if count > REPEAT_WARN]}
 
@@ -122,6 +129,8 @@ def issues(metrics, *, is_new, is_long, reason=None) -> list[tuple[str, str]]:
         # A text-budget exception never excuses repeated images.
         out.append(("ERROR" if repeat > REPEAT_ERROR else "WARN",
                     f"ảnh tĩnh lặp tối đa {repeat} lần (cảnh báo > {REPEAT_WARN}, lỗi > {REPEAT_ERROR})"))
+    for item in metrics.get("repeated_identities") or []:
+        out.append(("WARN", f"ảnh gốc {item['identity']} dùng {item['count']} lượt kể cả bản cắt cận (cảnh báo > {IDENTITY_WARN})"))
     if metrics["images_per_minute"] < MIN_IMAGES_PER_MINUTE:
         out.append(("WARN", f"{metrics['images_per_minute']:.2f} ảnh khác nhau/phút (< {MIN_IMAGES_PER_MINUTE:g})"))
     if metrics["seconds"] >= VIDEO_FLOOR_MIN_SECONDS:

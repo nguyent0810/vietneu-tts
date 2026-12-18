@@ -64,7 +64,7 @@ def image_uses(data: Path) -> list[dict]:
                 if isinstance(key, str) and key in keys:
                     uses.append({"key": key, "focus": _focus(value), "chapter": chapter,
                                  "index": index, "type": scene_type, "field": field,
-                                 "right": value.get("right"), "maxW": value.get("maxW"),
+                                 "seq": value.get("seq") if field == "img" else None, "right": value.get("right"), "maxW": value.get("maxW"),
                                  "maxH": value.get("maxH"), "caption": value.get("caption")})
             for child in value.values():
                 walk(child, chapter, index, scene_type)
@@ -234,7 +234,9 @@ def render_sheet(topic: str, data: Path | None = None, out: Path | None = None) 
             draw.text((850, y + 47), focus, font=_font(20), fill="#b8c5d6")
         where = ", ".join(f"{u['chapter']}#{u['index']}" for u in variants)
         types = ", ".join(sorted({u["type"] for u in variants}))
-        _text(draw, (28, card_h - 46), f"DÙNG: {where} · LOẠI: {types} · {len(variants)} lần", _font(18), "#aebaca", 1530)
+        chains = sorted({str(u["seq"]) for u in variants if u.get("seq")})   # #923: cảnh thuộc chuỗi phân cảnh -> soát mặt lệch theo chuỗi
+        tail = f" · CHUỖI: {', '.join(chains)}" if chains else ""
+        _text(draw, (28, card_h - 46), f"DÙNG: {where} · LOẠI: {types} · {len(variants)} lần{tail}", _font(18), "#aebaca", 1530)
         cards.append(card)
     # JPEG tối đa 65.500 px mỗi chiều (Hòa Thân 07/11: 65 ảnh, nhiều lần dùng -> tờ quá cao): chia trang.
     pages, cur, h = [], [], 42

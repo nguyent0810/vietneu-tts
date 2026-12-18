@@ -84,6 +84,13 @@ Cùng dữ liệu `items:[{year,text,at,color?}]`, `title?`; chỉ đổi cách 
 
 Cùng dữ liệu, chỉ đổi cách vẽ; màu theo biến look (`--paper --red --gold --ink`). `ledger` (`rows:[{k,v,at}]`, `total`, `title`): `book` (sổ cũ), `receipt` (hoá đơn cuộn, dòng tổng đóng dấu viền), `register` (băng in + màn hình máy tính tiền cộng dồn, số tổng nhảy; nếu các dòng cộng không ra tổng thì màn hình chỉ hiện từng giá trị nhập), `notebook` (sổ tay kẻ dòng, dòng viết từ trái sang, tổng khoanh tròn bằng nét tay). `bars` (`items:[{k,v,lbl?,at,acc?}]`, `max`, `unit`): `columns` (cột dọc cũ), `race` (thanh ngang chạy đua, số ở mũi thanh), `pictograph` (cột đồng xu xếp chồng, `icon:"block"` cho khối; mỗi ô là một bước tròn, nhãn vẫn ghi số thật), `versus` (đúng 2 mục: hai cột to + vạch đứt + "gấp N lần"; không đủ 2 mục thì giữ cột cũ). Ghi tay `variant` thắng; `spec.ledger_variant` / `spec.bars_variant` áp cả video; Long cũ giữ `book`/`columns`, Long mới chọn theo băm topic và xoay vòng (`build_long.SCENE_VARIANTS`).
 
+### Chuỗi phân cảnh khi thiếu ảnh AI (#923)
+
+Kiến thức để cân nhắc, không phải luật. Học từ đối thủ CL: khoảnh khắc đỉnh dựng bằng 4 đến 6 ảnh liên tục cùng nhân vật và bối cảnh, máy chạy chậm. Nguồn: `docs/pm/research/storyboard-va-thieu-anh-ai-2026-12-18.md`.
+- Hàm dựng: `scene_kit.sequence(items, at_list, ...)` trả list cảnh `photo` (máy xen `push_in, dolly, pull_out, pan, tilt_up`, chuyển cảnh mềm, `illus="PHỎNG DỰNG"` ở mọi cảnh nên letterbox đều). Một gốc nhiều cận: `("ai02a", (x, y))` hoặc `{"img": "ai02a_c1", "src": "ai02a"}`. Mỗi cảnh mang `seq` và `identity`; cổng `visual_mix` cảnh báo khi một ảnh gốc quá 3 lượt kể cả cận (cổng ảnh lặp cũ giữ nguyên). Tờ `img_sheet` ghi tên chuỗi ở thẻ ảnh để soát mặt lệch theo chuỗi.
+- Prompt chuỗi: **một nguồn AI cho cả chuỗi** (trộn nguồn thì mặt đổi); dùng nguyên văn một khối neo (tuổi, áo, tóc, bối cảnh, ánh sáng, phong cách) ở mọi ảnh. Ưu tiên khung không cần mặt: vai, tay, bóng lưng, vật thay mặt rõ; mặt rõ chỉ ở 1 đến 2 ảnh gốc, còn lại là cận cắt hoặc ảnh thật.
+- Thứ tự dự phòng khi thiếu ảnh AI, chọn theo từng vai trong chuỗi: ảnh/phim PD cắt đoạn (`pdvideo` 3 đến 5 đoạn) -> một ảnh gốc nhiều cận + máy chậm -> nhiều ảnh gốc cùng một nguồn -> stock/SDXL tâm trạng (cho vai bối cảnh, vật) -> style minh hoạ #258 để đồng bộ nét. Cận phải khác khung thật sự (mắt, tay, vật, cả cảnh), không đẩy ba lần vào cùng một mặt; không lưu cận thành file khác để lách cổng, hãy khai `src`.
+
 ## 3. Mẫu brief cho agent "chuẩn bị Long đến hết cảnh"
 
 Dán nguyên, thay phần trong `<>`. Agent dừng ở `html` đã sạch, không render, không upload.
