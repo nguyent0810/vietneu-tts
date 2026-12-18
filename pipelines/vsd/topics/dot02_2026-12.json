@@ -1,0 +1,2473 @@
+{
+ "batch": "dot02",
+ "note": "Đợt 02 (18/12/2026): 25 đề mới (Sử 9, Địa 8, Văn 8), chống trùng với dot01, lô VSD gt*, lo1–lo6, ht, l3. Dữ kiện chặt: lời trích nằm nguyên văn trong fact, số liệu sử đánh so_lieu, giai thoại đánh tuong_truyen, mỗi đề có dòng ghi điều nguồn KHÔNG nói để agy không dựng cảnh. Lead đối chiếu các chỗ ghi trong notes.",
+ "topics": [
+  {
+   "id": "su_duongdinhnghe_giatu_931",
+   "lane": "su",
+   "era_year": 931,
+   "title_hint": "Dương Đình Nghệ: ba nghìn con nuôi và tòa thành Đại La",
+   "angle": "Mở bằng sân vật đông người; một hào trưởng Ái châu nuôi ba nghìn giả tử; chỗ lật là thứ sử bỏ thành chạy về nước; kết bằng người con rể tên Ngô Quyền.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Dương Đình Nghệ là người Ái châu, vùng Thanh Hóa ngày nay.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Việt sử tiêu án chép ông nuôi 3.000 giả tử, tức con nuôi, và mở trường đánh vật để chiêu tập hào kiệt.",
+     "source": "s2",
+     "kind": "so_lieu"
+    },
+    {
+     "id": "f3",
+     "text": "Bấy giờ nhà Nam Hán đặt Lý Tiến làm Thứ sử Giao Châu.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Năm 931 Dương Đình Nghệ đem quân vây thành; Lý Tiến trốn về nước.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Viện binh Nam Hán do Trần Bảo dẫn đến thì thành đã mất; Dương Đình Nghệ giết Trần Bảo.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Dương Đình Nghệ giữ lấy thành, tự xưng là Tĩnh Hải quân Tiết độ sứ.",
+     "source": "s2"
+    },
+    {
+     "id": "f7",
+     "text": "Tháng 3 năm 937, ông bị nha tướng Kiều Công Tiễn giết.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Ngô Quyền vừa là nha tướng vừa là con rể của Dương Đình Nghệ; nghe tin, Ngô Quyền kéo quân từ Ái châu ra giết Kiều Công Tiễn.",
+     "source": "s1"
+    },
+    {
+     "id": "f9",
+     "text": "Sử không chép tên từng giả tử hay ông nuôi họ ở đâu; không dựng cảnh trại quân.",
+     "source": "s3"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Đại Việt sử ký toàn thư",
+     "where": "Ngoại kỷ, quyển 5, các năm Tân Mão (931) và Đinh Dậu (937)"
+    },
+    {
+     "id": "s2",
+     "name": "Việt sử tiêu án",
+     "where": "Ngô Thì Sĩ, mục Dương Đình Nghệ"
+    },
+    {
+     "id": "s3",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Dương Đình Nghệ"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Sân đất rộng, hai đô vật cổ ghì nhau, đám đông đứng vòng quanh nhìn từ xa",
+     "draw": "two ancient wrestlers grappling in a dirt yard, crowd standing in a circle, seen from far, no close faces"
+    },
+    "items": [
+     {
+      "key": "denduongdinhnghe",
+      "what": "Đền thờ Dương Đình Nghệ ở Thanh Hóa",
+      "commons_query": "Duong Dinh Nghe temple",
+      "draw": "ancient Vietnamese temple in rural Thanh Hoa with stone gate and old trees"
+     },
+     {
+      "key": "thanhdaila",
+      "what": "Thành đất cổ bên sông, cờ của quân giữ thành đổ",
+      "draw": "ancient earthen citadel by a river with fallen banners, smoke, 10th century, wide view"
+     },
+     {
+      "key": "lytienchay",
+      "what": "Thuyền chiến rời bến chạy ra biển",
+      "draw": "ancient war junk leaving a river port toward the sea at dusk, seen from shore"
+     },
+     {
+      "key": "ngoquyenra",
+      "what": "Đoàn quân cầm giáo đi trên đường đất từ phương nam ra",
+      "draw": "column of ancient soldiers with spears marching on a dirt road, wide view, no close faces"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Dương Đình Nghệ",
+    "giả tử",
+    "Tiết độ sứ Dương Đình Nghệ"
+   ],
+   "notes": "3.000 giả tử theo Việt sử tiêu án (Wikipedia dẫn); Lead đối chiếu Toàn thư năm 931. Không trùng su_ngoquyen_coloa_939 (đề này dừng ở năm 937)."
+  },
+  {
+   "id": "dia_namgiao_hue_1806",
+   "lane": "dia",
+   "era_year": 1806,
+   "title_hint": "Đàn Nam Giao Huế: vì sao tầng trên tròn, tầng dưới vuông?",
+   "angle": "Mở bằng nhìn từ trên cao thấy một vòng tròn nằm trên hai hình vuông; hỏi vì sao; chỗ lật là ba tầng ứng với trời, đất, người; kết bằng nơi vua Nguyễn tế trời.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Năm 1803, Gia Long cho xây dựng đàn tế Trời Đất ở cánh đồng làng An Ninh, phía tây Kinh thành Huế.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Năm 1806, một đàn tế Trời Đất mới được khởi công xây dựng ở Dương Xuân, phía nam Kinh thành; theo đường chim bay cách Kỳ đài khoảng 3 km.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Đàn Nam Giao là nơi các vua nhà Nguyễn tổ chức lễ tế trời đất vào mùa xuân hằng năm.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Đàn gồm ba tầng gạch xây chồng lên nhau, cao gần 4,7 mét.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Tầng trên cùng là Viên đàn, xây hình tròn, tượng trưng cho Trời; lan can quét màu xanh.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Tầng giữa là Phương đàn, xây hình vuông, tượng trưng cho Đất; lan can quét màu vàng.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Tầng dưới cùng hình vuông, lan can quét vôi màu đỏ biểu hiện cho Người.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Kiến trúc theo thuyết Tam tài: Thiên, Địa, Nhân, và quan niệm Trời tròn Đất vuông.",
+     "source": "s1"
+    },
+    {
+     "id": "f9",
+     "text": "Viên đàn có đường kính 40,5 mét; Phương đàn có cạnh 83 mét; tầng dưới cùng có cạnh 165 mét.",
+     "source": "s1"
+    },
+    {
+     "id": "f10",
+     "text": "Nhà Nguyễn trồng thông quanh đàn; một rừng thông bọc lấy toàn bộ khuôn viên.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Đàn Nam Giao (triều Nguyễn), https://vi.wikipedia.org/wiki/%C4%90%C3%A0n_Nam_Giao_tri%E1%BB%81u_Nguy%E1%BB%85n"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Đàn tế ba tầng nhìn từ trên cao: một vòng tròn nằm trên hai hình vuông, rừng thông quanh",
+     "commons_query": "Nam Giao Esplanade Hue",
+     "draw": "aerial view of an ancient three-tier open-air altar, round top tier on two square tiers, pine forest around"
+    },
+    "items": [
+     {
+      "key": "viendan",
+      "what": "Tầng tròn trên cùng của đàn Nam Giao với lan can",
+      "commons_query": "Esplanade of Sacrifice to the Heaven and Earth Hue",
+      "draw": "round stone altar terrace with blue railing under open sky, Hue imperial style"
+     },
+     {
+      "key": "rungthong",
+      "what": "Rừng thông quanh đàn Nam Giao",
+      "commons_query": "Nam Giao Hue pine",
+      "draw": "old pine forest around an ancient stone altar in central Vietnam, soft morning light"
+     },
+     {
+      "key": "sodo",
+      "what": "Bản vẽ sơ đồ ba tầng: tròn – vuông – vuông",
+      "draw": "simple ink diagram of a circle on top of two nested squares on old paper, no text"
+     },
+     {
+      "key": "kydai",
+      "what": "Kỳ đài Huế nhìn từ xa",
+      "commons_query": "Flag tower Hue citadel",
+      "draw": "ancient brick flag tower of Hue citadel seen from far, river in front"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "đàn Nam Giao",
+    "đàn Nam Giao Huế",
+    "tế trời nhà Nguyễn"
+   ],
+   "notes": "18/12: thay nguồn du lịch bằng Wikipedia mục Đàn Nam Giao (triều Nguyễn); trang Trung tâm BTDT Huế không tải được. Không nêu chuyện từ 1891 (tế ba năm một lần) và năm tế cuối."
+  },
+  {
+   "id": "van_tunggia_hoankinh_1285",
+   "lane": "van",
+   "era_year": 1285,
+   "title_hint": "Phò giá về kinh: bài thơ hai mươi chữ sau trận thắng 1285",
+   "angle": "Mở bằng bến sông Chương Dương; người làm thơ là tướng vừa thắng trận; chỗ lật là bài thơ thắng trận lại dặn giữ thái bình; kết bằng câu cuối bản dịch.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Tụng giá hoàn kinh sư, thường gọi Phò giá về kinh, là bài thơ ngũ ngôn tứ tuyệt chữ Hán của Trần Quang Khải (1241–1294).",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Năm 1285, sau khi quân Trần đánh đuổi quân Thoát Hoan và lấy lại Thăng Long, Trần Quang Khải phò hai vua Trần về kinh và làm bài thơ trên đường phò giá.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Phiên âm: Đoạt sáo Chương Dương độ, Cầm Hồ Hàm Tử quan. Thái bình tu nỗ lực, Vạn cổ thử giang san.",
+     "source": "s2"
+    },
+    {
+     "id": "f4",
+     "text": "Bản dịch thơ của Trần Trọng Kim: Chương Dương cướp giáo giặc, Hàm Tử bắt quân thù. Thái bình nên gắng sức, Non nước ấy nghìn thu.",
+     "source": "s2"
+    },
+    {
+     "id": "f5",
+     "text": "Có sách chép câu thứ ba là Thái bình đương trí lực.",
+     "source": "s2"
+    },
+    {
+     "id": "f6",
+     "text": "Chương Dương là một bến sông, Hàm Tử là một cửa ải, đều là nơi quân Trần thắng trận năm 1285.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Bài thơ có bốn câu, mỗi câu năm chữ.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Sử không chép bài thơ được làm vào giờ nào hay ở chỗ nào trên đường về; không dựng cảnh.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Tòng giá hoàn kinh, https://vi.wikipedia.org/wiki/T%E1%BB%A5ng_gi%C3%A1_ho%C3%A0n_kinh_s%C6%B0"
+    },
+    {
+     "id": "s2",
+     "name": "Thi Viện",
+     "where": "bài Tụng giá hoàn kinh sư (in trong Thơ văn Lý Trần tập II), https://www.thivien.net/Tr%E1%BA%A7n-Quang-Kh%E1%BA%A3i/T%E1%BB%A5ng-gi%C3%A1-ho%C3%A0n-kinh-s%C6%B0/poem-qrQFLWYXm2n6Cs-nv-xKow"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Bến sông rộng, cờ chiến dựng trên bờ, đoàn thuyền cập bến",
+     "commons_query": "Chuong Duong",
+     "draw": "wide river ferry landing with ancient war banners on the bank, wooden boats docking, 13th century Vietnam"
+    },
+    "items": [
+     {
+      "key": "quangkhai",
+      "what": "Tượng hoặc đền thờ Trần Quang Khải",
+      "commons_query": "Tran Quang Khai temple",
+      "draw": "ancient Vietnamese temple gate with incense smoke, Tran dynasty style, no people"
+     },
+     {
+      "key": "xagia",
+      "what": "Đoàn xa giá vua đi trên đường đất về kinh thành",
+      "draw": "ancient royal procession with parasols on a dirt road toward a walled city, seen from afar"
+     },
+     {
+      "key": "baitho",
+      "what": "Bốn dòng chữ Hán viết bút lông trên giấy cũ",
+      "draw": "four vertical lines of brush calligraphy on aged paper, close up, no readable modern text"
+     },
+     {
+      "key": "hamtu",
+      "what": "Cửa ải ven sông, tường đất và cờ",
+      "draw": "ancient riverside earthen fortification with banners, misty, northern Vietnam"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Phò giá về kinh",
+    "Trần Quang Khải",
+    "Tụng giá hoàn kinh sư"
+   ],
+   "notes": "18/12 soát: phiên âm + bản dịch Trần Trọng Kim chép theo Thi Viện (câu 4 'nghìn thu'; Wikipedia chép 'ngàn thu'). Không dùng bản có chữ 'quân Hồ'."
+  },
+  {
+   "id": "su_phunghung_bocai_791",
+   "lane": "su",
+   "era_year": 791,
+   "title_hint": "Phùng Hưng: vì sao được gọi là Bố Cái Đại Vương?",
+   "angle": "Mở bằng tên gọi lạ Bố Cái; lùi về người tù trưởng Đường Lâm vật được trâu; chỗ lật là quan đô hộ thua, sợ mà chết; kết bằng lời giải nghĩa 'bố' và 'cái'.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Việt điện u linh tập chép ông và cha của Phùng Hưng đều nối đời làm tù trưởng đất Đường Lâm.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Việt điện u linh tập chép Phùng Hưng có thể đánh được hổ, vật được trâu.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Em ông là Phùng Hãi cũng có sức mang nổi ngàn cân.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Phùng Hưng cho phao tin sẽ đánh phủ đô hộ; quan đô hộ nhà Đường là Cao Chính Bình đem quân đi đánh, bị thua, sợ quá phát bệnh mà chết.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Sử chép Phùng Hưng vào phủ đô hộ, nắm quyền trị dân được 7 năm thì mất.",
+     "source": "s1",
+     "kind": "so_lieu"
+    },
+    {
+     "id": "f6",
+     "text": "Con ông là Phùng An tôn ông làm Bố Cái Đại Vương.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Việt điện u linh tập giải nghĩa: nước ta gọi cha là bố, gọi mẹ là cái.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Wikipedia ghi cuộc nổi dậy diễn ra năm 791, thời Bắc thuộc; quê Đường Lâm, vị trí chính xác còn bàn cãi, truyền thống coi ở vùng Sơn Tây, Hà Nội.",
+     "source": "s2"
+    },
+    {
+     "id": "f9",
+     "text": "Sử không tả dung mạo Phùng Hưng và không chép lời ông nói; không bịa lời thoại.",
+     "source": "s2"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Việt điện u linh tập",
+     "where": "truyện Bố Cái Đại Vương (Lý Tế Xuyên); bản dịch trích tại https://daibieunhandan.vn/viet-su-giai-thoai-bo-cai-dai-vuong-phung-hung-10039041.html"
+    },
+    {
+     "id": "s2",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Phùng Hưng"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Hai chữ Bố Cái trên tấm hoành phi sơn son trong đền cổ",
+     "commons_query": "Phung Hung temple Duong Lam",
+     "draw": "red lacquered horizontal plaque above an altar in an old Vietnamese temple, golden decorations, no readable text"
+    },
+    "items": [
+     {
+      "key": "duonglam",
+      "what": "Làng cổ Đường Lâm với cổng làng và tường đá ong",
+      "commons_query": "Duong Lam ancient village gate",
+      "draw": "ancient Vietnamese village gate made of laterite stone, banyan tree, quiet morning"
+     },
+     {
+      "key": "vattrau",
+      "what": "Một người đàn ông lực lưỡng ghì sừng con trâu trên bãi cỏ",
+      "draw": "strong ancient Vietnamese man wrestling a water buffalo by its horns in a field, seen from a distance"
+     },
+     {
+      "key": "phudoho",
+      "what": "Thành lũy phủ đô hộ thời Đường, cờ đổ",
+      "draw": "ancient earthen citadel wall with fallen banners, smoke, 8th century East Asia, no people close"
+     },
+     {
+      "key": "denphunghung",
+      "what": "Đền thờ Phùng Hưng ở Đường Lâm",
+      "commons_query": "Phung Hung temple",
+      "draw": "small ancient temple courtyard with stone incense burner, Vietnam, overcast"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Phùng Hưng",
+    "Bố Cái Đại Vương",
+    "Đường Lâm"
+   ],
+   "notes": "Năm 791 theo Wikipedia; bài báo khác ghi năm mất 789 — không đưa năm mất vào. Lead đối chiếu Toàn thư Ngoại kỷ quyển 5 nếu muốn thêm."
+  },
+  {
+   "id": "dia_cuudinh_hue_1835",
+   "lane": "dia",
+   "era_year": 1835,
+   "title_hint": "Cửu Đỉnh Huế: chín cái đỉnh khắc cả núi sông",
+   "angle": "Mở bằng chín cái đỉnh đồng xếp hàng trước miếu; hỏi trên đó khắc gì; chỗ lật là cả núi sông sản vật được chạm lên đồng; kết bằng Cao đỉnh đứng giữa.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Tháng 10 âm lịch năm 1835, vua Minh Mạng xuống chỉ đúc chín cái đỉnh đồng.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Phần thô của chín đỉnh đúc xong tháng 5 âm lịch năm 1836, hoàn thiện vào mùa xuân năm 1837.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Lễ khánh thành Cửu Đỉnh năm 1837 do chính vua Minh Mạng chủ trì.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Chín đỉnh đặt ở sân Thế Miếu, trước Hiển Lâm Các, trong Hoàng thành Huế.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Cao đỉnh đứng giữa, nhích về phía trước, ứng với vua Gia Long.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Trên các đỉnh có hình chạm nổi núi, sông, cây cối, sản vật, vũ khí và linh thú.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Tầng trên của Cao đỉnh chạm hình rồng.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Sử nhà Nguyễn chép Cao đỉnh nặng 4307 cân, cao khoảng 2,5 mét.",
+     "source": "s1",
+     "kind": "so_lieu"
+    },
+    {
+     "id": "f9",
+     "text": "Các tài liệu ghi tổng số hình chạm không thống nhất, nên không nêu con số tổng.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Cửu Đỉnh (nhà Nguyễn)"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Chín cái đỉnh đồng lớn xếp một hàng trước một ngôi miếu mái ngói vàng",
+     "commons_query": "Nine Dynastic Urns Hue",
+     "draw": "row of large ancient bronze ritual cauldrons in front of a yellow-roofed temple, Hue"
+    },
+    "items": [
+     {
+      "key": "hinhcham",
+      "what": "Cận cảnh hình chạm nổi trên thân đỉnh đồng",
+      "commons_query": "Cuu Dinh Hue relief",
+      "draw": "close up of relief carvings of mountains and rivers on an ancient bronze cauldron"
+     },
+     {
+      "key": "themieu",
+      "what": "Thế Miếu trong Hoàng thành Huế",
+      "commons_query": "The Mieu Hue",
+      "draw": "ancient imperial temple with yellow glazed roof tiles, Hue imperial city, morning"
+     },
+     {
+      "key": "hienlamcac",
+      "what": "Hiển Lâm Các, lầu gác nhiều tầng",
+      "commons_query": "Hien Lam Cac Hue",
+      "draw": "three-storey ancient wooden pavilion in Hue imperial city, red columns"
+     },
+     {
+      "key": "rong",
+      "what": "Hình rồng chạm nổi trên đồng",
+      "draw": "relief of a coiled dragon on dark bronze surface, close up"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Cửu Đỉnh Huế",
+    "Cửu Đỉnh nhà Nguyễn",
+    "Hoàng thành Huế"
+   ],
+   "notes": "KHÔNG nhắc tên các đỉnh ứng với vua sau 1858; không nhắc hình chạm vùng biển. Trọng lượng 4307 cân theo Wikipedia, Lead đối chiếu Khâm định Đại Nam hội điển sự lệ."
+  },
+  {
+   "id": "van_vanhanh_thandienanh_1018",
+   "lane": "van",
+   "era_year": 1018,
+   "title_hint": "Thân như bóng chớp: bài kệ cuối đời của thầy vua Lý Thái Tổ",
+   "angle": "Mở bằng tia chớp và giọt sương đầu cỏ; người đọc bài kệ là thầy của Lý Công Uẩn; chỗ lật là bài kệ dạy đừng sợ thịnh suy; kết bằng câu cuối bản dịch.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Thiền sư Vạn Hạnh quê châu Cổ Pháp, vùng Từ Sơn, Bắc Ninh ngày nay, là thầy của Lý Công Uẩn.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Vạn Hạnh góp phần giúp Lý Công Uẩn lên ngôi, mở ra triều Lý.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Rằm tháng năm năm Thuận Thiên thứ 9, tức năm 1018, Vạn Hạnh mất ở chùa Lục Tổ, thọ 80 tuổi.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Trước khi mất, ông gọi đồ chúng lại dặn dò rồi đọc một bài kệ.",
+     "source": "s3"
+    },
+    {
+     "id": "f5",
+     "text": "Phiên âm bài kệ theo Thi Viện: Thân như điện ảnh hữu hoàn vô, Vạn mộc xuân vinh, thu hựu khô. Nhậm vận thịnh suy vô bố uý, Thịnh suy như lộ thảo đầu phô.",
+     "source": "s2"
+    },
+    {
+     "id": "f6",
+     "text": "Bản dịch thơ của Ngô Tất Tố: Thân như bóng chớp, có rồi không, Cây cối xuân tươi, thu não nùng. Mặc cuộc thịnh suy đừng sợ hãi, Kìa kìa ngọn cỏ giọt sương đông.",
+     "source": "s2"
+    },
+    {
+     "id": "f7",
+     "text": "Bản dịch nghĩa: thân người như bóng chớp, có rồi lại không; cây cối mùa xuân tươi tốt, mùa thu héo khô; cứ thuận theo thịnh suy mà đừng sợ; thịnh suy như giọt sương trên đầu ngọn cỏ.",
+     "source": "s2"
+    },
+    {
+     "id": "f8",
+     "text": "Sách không chép nội dung lời ông dặn đồ chúng; không bịa lời dặn.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Vạn Hạnh, https://vi.wikipedia.org/wiki/V%E1%BA%A1n_H%E1%BA%A1nh"
+    },
+    {
+     "id": "s2",
+     "name": "Thi Viện",
+     "where": "bài Thị đệ tử (in trong Thơ văn Lý Trần tập I), https://www.thivien.net/V%E1%BA%A1n-H%E1%BA%A1nh-thi%E1%BB%81n-s%C6%B0/Th%E1%BB%8B-%C4%91%E1%BB%87-t%E1%BB%AD/poem-vllyEjwntk1F3Edn7UebZw; đối chiếu baophapluat.vn bài Thơ thiền Việt Nam kỳ 3"
+    },
+    {
+     "id": "s3",
+     "name": "Thiền uyển tập anh",
+     "where": "truyện Thiền sư Vạn Hạnh"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Một tia chớp sáng trên bầu trời đêm, phía dưới là ngọn cỏ đọng giọt sương",
+     "draw": "a single lightning bolt in a dark sky above grass blades with dew drops, close foreground"
+    },
+    "items": [
+     {
+      "key": "chualuctu",
+      "what": "Chùa cổ ở vùng Kinh Bắc, mái cong, sân gạch",
+      "commons_query": "Tieu Son pagoda Bac Ninh",
+      "draw": "ancient Buddhist pagoda in northern Vietnam countryside with curved roof and brick courtyard"
+     },
+     {
+      "key": "thu",
+      "what": "Cây cối mùa thu lá vàng rụng",
+      "draw": "trees with yellow autumn leaves falling in an ancient temple garden"
+     },
+     {
+      "key": "giotsuong",
+      "what": "Giọt sương trên đầu ngọn cỏ lúc sáng sớm",
+      "draw": "macro of a dew drop on the tip of a grass blade at dawn"
+     },
+     {
+      "key": "lythaito",
+      "what": "Tượng vua Lý Thái Tổ",
+      "commons_query": "Ly Thai To statue Hanoi",
+      "draw": "bronze statue of an ancient Vietnamese king standing, seen from below, sky"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Thiền sư Vạn Hạnh",
+    "thân như bóng chớp",
+    "bài kệ Vạn Hạnh"
+   ],
+   "notes": "18/12 soát: phiên âm + bản dịch Ngô Tất Tố chép đúng Thi Viện (khớp baophapluat). Wikipedia chép câu 2 là 'Cây cối xanh tươi' — không dùng. Bản 'thu héo hon' là của người dịch khác, không dùng."
+  },
+  {
+   "id": "su_lythanhtong_thuongtu_1055",
+   "lane": "su",
+   "era_year": 1055,
+   "title_hint": "Lý Thánh Tông: mùa đông rét, vua nghĩ đến người tù",
+   "angle": "Mở bằng chiếc chăn gấp trên nền ngục; vua ngồi trong cung vẫn thấy lạnh; chỗ lật là vua nghĩ tới người tù; kết bằng câu 'yêu dân như yêu con'.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Năm 1054 Lý Thánh Tông lên ngôi và đổi quốc hiệu Đại Cồ Việt thành Đại Việt.",
+     "source": "s3"
+    },
+    {
+     "id": "f2",
+     "text": "Mùa đông năm 1055 trời rét.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Đại Việt sử lược chép vua nói với người hầu rằng mình ở trong cung sâu, có than sưởi, mặc áo hồ cừu mà còn thấy lạnh, huống chi người ở trong tù.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Không trích nguyên văn lời vua năm 1055 lên thẻ: chưa có bản dịch đọc được đáng tin (bản trên Wikipedia có lỗi chép); chỉ kể ý.",
+     "source": "s4"
+    },
+    {
+     "id": "f5",
+     "text": "Vua sai quan Hữu ty lấy chăn chiếu trong kho cấp cho tù nhân và cho ăn ngày hai bữa no.",
+     "source": "s4"
+    },
+    {
+     "id": "f6",
+     "text": "Năm 1065, khi xử kiện ở điện Thiên Khánh, vua chỉ công chúa Động Thiên đứng hầu bên cạnh mà nói: Lòng trẫm yêu dân cũng như yêu con trẫm vậy.",
+     "source": "s2"
+    },
+    {
+     "id": "f7",
+     "text": "Áo hồ cừu là áo làm bằng da lông cáo, loại áo ấm quý.",
+     "source": "s4"
+    },
+    {
+     "id": "f8",
+     "text": "Sử không chép số người tù được cấp chăn chiếu, cũng không chép tên ai; không bịa số.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Đại Việt sử lược",
+     "where": "đời Lý Thánh Tông, mùa đông năm Ất Mùi (1055)"
+    },
+    {
+     "id": "s2",
+     "name": "Đại Việt sử ký toàn thư",
+     "where": "Bản kỷ, quyển 3, kỷ Lý Thánh Tông, năm Ất Tỵ (1065)"
+    },
+    {
+     "id": "s3",
+     "name": "Khâm định Việt sử thông giám cương mục",
+     "where": "chính biên, năm Giáp Ngọ (1054)"
+    },
+    {
+     "id": "s4",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Lý Thánh Tông, https://vi.wikipedia.org/wiki/L%C3%BD_Th%C3%A1nh_T%C3%B4ng (dẫn Đại Việt sử lược bản 1993 tr. 56; Toàn thư bản 1993 tr. 106–107)"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Chiếc chăn vải gấp trên nền đất trong gian ngục cổ, song gỗ",
+     "draw": "a folded coarse cloth blanket on the floor of an ancient wooden prison cell, cold light"
+    },
+    "items": [
+     {
+      "key": "lothan",
+      "what": "Lò than hồng trong cung điện gỗ",
+      "draw": "glowing charcoal brazier in an ancient Vietnamese wooden palace hall, warm light"
+     },
+     {
+      "key": "aohocuu",
+      "what": "Áo lông cáo vắt trên giá gỗ",
+      "draw": "an ancient fur-lined robe hanging on a wooden stand, palace interior"
+     },
+     {
+      "key": "khochan",
+      "what": "Những cuộn chăn chiếu xếp trong kho",
+      "draw": "stacks of rolled straw mats and cloth blankets in an ancient storehouse"
+     },
+     {
+      "key": "hoangthanh",
+      "what": "Hoàng thành Thăng Long, dấu tích nền điện",
+      "commons_query": "Imperial Citadel of Thang Long",
+      "draw": "ancient palace foundation ruins with stone column bases, Hanoi, morning"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Lý Thánh Tông",
+    "vua thương người tù",
+    "nhà Lý"
+   ],
+   "notes": "18/12 soát: không tìm được bản dịch đọc được của đoạn 1055 (Wikipedia chép 'sưởi là than', lỗi) → bỏ trích nguyên văn, chỉ kể ý. Câu 1065 nguyên văn theo Wikipedia (dẫn Toàn thư bản 1993)."
+  },
+  {
+   "id": "dia_thanhbatquai_1790",
+   "lane": "dia",
+   "era_year": 1790,
+   "title_hint": "Thành Bát Quái: tòa thành tám cửa ở Gia Định",
+   "angle": "Mở bằng sơ đồ thành tám cạnh trên giấy cũ; ai xây, bằng gì; chỗ lật là thành chỉ đứng hơn bốn mươi năm rồi bị phá; kết bằng thành Phụng nhỏ hơn thay thế.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Năm 1790 Nguyễn Ánh cho xây thành ở Sài Gòn, lúc ấy gọi là Gia Định kinh.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Tôn Thất Hội điều hành công trình.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Sử chép có gần 30.000 phu tham gia xây thành.",
+     "source": "s1",
+     "kind": "so_lieu"
+    },
+    {
+     "id": "f4",
+     "text": "Họa đồ do hai sĩ quan công binh người Pháp Olivier de Puymanel và Théodore Lebrun vẽ theo kiểu châu Âu, kết hợp với quy hoạch của Trần Văn Học.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Thành gần như hình bát giác, có tám cửa theo mẫu bát quái, nên gọi là thành Bát Quái.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Tường thành xây bằng đá ong Biên Hòa, cao khoảng 4,8 mét.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Năm 1835, sau khi dẹp cuộc nổi dậy của Lê Văn Khôi, vua Minh Mạng ra lệnh phá thành.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Năm 1837 nhà Nguyễn xây thành mới nhỏ hơn, gọi là thành Phụng.",
+     "source": "s1"
+    },
+    {
+     "id": "f9",
+     "text": "Nguồn đã đối chiếu không ghi chu vi thành; không nêu số đo chu vi.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Thành Bát Quái (dẫn Đại Nam liệt truyện, Trương Vĩnh Ký, Vương Hồng Sển)"
+    },
+    {
+     "id": "s2",
+     "name": "Gia Định thành thông chí",
+     "where": "Thành trì chí, mục thành Gia Định"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Bản đồ cổ vẽ tay một tòa thành tám cạnh, tám cửa, trên giấy ngả vàng",
+     "commons_query": "Citadel of Saigon map 1795",
+     "draw": "hand-drawn old map of an octagonal citadel with eight gates on yellowed paper, no text"
+    },
+    "items": [
+     {
+      "key": "bandotranvanhoc",
+      "what": "Bản đồ thành Gia Định của Trần Văn Học",
+      "commons_query": "Tran Van Hoc map Gia Dinh 1815",
+      "draw": "antique ink map of a river town with an octagonal fortress, aged paper"
+     },
+     {
+      "key": "daong",
+      "what": "Khối đá ong đỏ nâu xếp thành tường",
+      "draw": "wall of reddish-brown laterite blocks, close up, tropical light"
+     },
+     {
+      "key": "phu",
+      "what": "Đoàn phu khiêng đá đắp thành, nhìn từ xa",
+      "draw": "crowd of ancient Vietnamese laborers carrying stones to build a fortress wall, wide view, no close faces"
+     },
+     {
+      "key": "congthanh",
+      "what": "Cổng thành cổ có vọng lâu",
+      "draw": "ancient Vietnamese citadel gate with a watchtower on top, early 19th century, morning"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "thành Bát Quái",
+    "thành Gia Định",
+    "Sài Gòn xưa"
+   ],
+   "notes": "Gia Định thành thông chí chưa đối chiếu trực tiếp, chỉ để agy biết nguồn gốc; dữ kiện lấy từ Wikipedia. Không kể chuyện sau 1858."
+  },
+  {
+   "id": "van_khonglo_ngonhoai_1063",
+   "lane": "van",
+   "era_year": 1063,
+   "title_hint": "Ngôn hoài: một tiếng kêu vang lạnh cả trời của thiền sư từng làm nghề chài",
+   "angle": "Mở bằng đỉnh núi trơ trọi giữa trời; người thét từng là người đánh cá; chỗ lật là bài thơ làm khi chọn được đất dựng chùa; kết bằng câu cuối bản dịch Phan Võ.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Thiền sư Dương Không Lộ thời Lý xuất thân gia đình sống bằng nghề chài lưới ven sông.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Năm 1044, khi 29 tuổi, ông bỏ nghề đánh cá để theo học đạo thiền.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Năm 1063 ông dựng chùa Nghiêm Quang ở làng Dũng Nhuệ; chùa sau đổi tên là Thần Quang, tức chùa Keo.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Wikipedia ghi bài Ngôn hoài được làm khi ông vui mừng vì chọn được đất tốt để xây chùa Nghiêm Quang.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Phiên âm theo Thi Viện: Trạch đắc long xà địa khả cư, Dã tình chung nhật lạc vô dư. Hữu thì trực thướng cô phong đính, Trường khiếu nhất thanh hàn thái hư.",
+     "source": "s2"
+    },
+    {
+     "id": "f6",
+     "text": "Bản dịch thơ của Phan Võ: Kiểu đất long xà chọn được nơi, Tình quê nào chán suốt ngày vui. Có khi đỉnh núi trèo lên thẳng, Một tiếng kêu vang lạnh cả trời.",
+     "source": "s2"
+    },
+    {
+     "id": "f7",
+     "text": "Thi Viện ghi ý bài thơ dựa theo bài Tặng Dược sơn cao tăng Duy Nghiễm của Lý Ngao đời Đường.",
+     "source": "s2"
+    },
+    {
+     "id": "f8",
+     "text": "Các nguồn ghi năm mất của Không Lộ không thống nhất (1094 hay 1119), nên không nêu năm mất.",
+     "source": "s2"
+    },
+    {
+     "id": "f9",
+     "text": "Dân gian có nhiều chuyện kỳ lạ về Không Lộ; Wikipedia lưu ý các chuyện ấy có nhiều tình tiết hoang đường, nên không kể.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Dương Không Lộ, https://vi.wikipedia.org/wiki/D%C6%B0%C6%A1ng_Kh%C3%B4ng_L%E1%BB%99"
+    },
+    {
+     "id": "s2",
+     "name": "Thi Viện",
+     "where": "bài Ngôn hoài (in trong Thơ văn Lý Trần tập I), https://www.thivien.net/Kh%C3%B4ng-L%E1%BB%99-thi%E1%BB%81n-s%C6%B0/Ng%C3%B4n-ho%C3%A0i/poem-OjTO3KTcma3Jm3DT9ZW4dw"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Một đỉnh núi đá trơ trọi giữa biển mây, trời lạnh",
+     "draw": "a lone rocky mountain peak above a sea of clouds, cold blue sky, no people"
+    },
+    "items": [
+     {
+      "key": "chuakeo",
+      "what": "Chùa Keo ở Thái Bình với gác chuông gỗ nhiều tầng",
+      "commons_query": "Keo pagoda Thai Binh",
+      "draw": "ancient wooden multi-tiered bell tower of a Vietnamese pagoda, pond in front"
+     },
+     {
+      "key": "thuyenchai",
+      "what": "Chiếc thuyền chài nhỏ và tấm lưới trên sông",
+      "draw": "small wooden fishing boat with a net on a quiet river, northern Vietnam, dawn"
+     },
+     {
+      "key": "dinhnui",
+      "what": "Người áo nâu đứng trên đỉnh núi, nhìn từ xa",
+      "draw": "tiny figure in brown robe standing on a mountain summit, seen from far away, mist"
+     },
+     {
+      "key": "longxa",
+      "what": "Thế đất cao giữa đồng, nước bao quanh",
+      "draw": "raised land between rivers and rice fields seen from above, northern Vietnam, morning mist"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Không Lộ",
+    "Ngôn hoài",
+    "chùa Keo"
+   ],
+   "notes": "18/12 soát: thay bản dịch không rõ người dịch bằng bản Phan Võ (Thi Viện), phiên âm chép theo Thi Viện. Bỏ năm mất (Wikipedia 1094, Thi Viện 1119). Quê ghi hai nơi khác nhau nên không đưa vào."
+  },
+  {
+   "id": "su_maihacde_722",
+   "lane": "su",
+   "era_year": 722,
+   "title_hint": "Mai Hắc Đế: chữ Hắc trong tên vua có nghĩa gì?",
+   "angle": "Mở bằng hỏi vì sao một vị vua mang chữ 'đen'; hai cách giải thích; chỗ lật là ngay năm khởi nghĩa cũng chưa chắc; kết bằng thành Vạn An.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Mai Thúc Loan sinh ở làng Ngọc Trừng, châu Hoan, vùng Nghệ An ngày nay.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Ông xây thành, lập kinh đô ở Vạn An, Nghệ An ngày nay, và huấn luyện tướng sĩ.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Ông xưng hoàng đế, sử gọi là Mai Hắc Đế.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Việt điện u linh giải thích ông mang mệnh thủy, nước ứng với màu đen, nên lấy hiệu Hắc Đế.",
+     "source": "s2"
+    },
+    {
+     "id": "f5",
+     "text": "Một số nguồn khác cho rằng ông được gọi Hắc Đế vì có làn da đen.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Cựu Đường thư chép cuộc nổi dậy bị dập tắt vào tháng 8 năm 722; Tân Đường thư chép tháng 7.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Nhà Đường sai Dương Tư Húc đem quân đánh; thành Vạn An thất thủ, ông rút vào rừng, sau ốm rồi mất.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Năm bắt đầu khởi nghĩa chưa chắc chắn: có sách ghi năm 713, có nhà nghiên cứu cho rằng muộn hơn.",
+     "source": "s1"
+    },
+    {
+     "id": "f9",
+     "text": "Sách cổ nêu số quân rất lớn nhưng nhiều nhà nghiên cứu cho là thổi phồng; không nêu số quân.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Mai Thúc Loan (dẫn Toàn thư, Cương mục, Cựu Đường thư, Tân Đường thư)"
+    },
+    {
+     "id": "s2",
+     "name": "Việt điện u linh",
+     "where": "truyện Mai Hắc Đế"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Chữ Hán 黑 (đen) viết bút lông lớn trên giấy đỏ",
+     "commons_query": "Mai Thuc Loan",
+     "draw": "a single large black brush stroke character on red paper, calligraphy, close up"
+    },
+    "items": [
+     {
+      "key": "denmaihacde",
+      "what": "Đền thờ Mai Hắc Đế ở Nam Đàn, Nghệ An",
+      "commons_query": "Mai Hac De temple Nam Dan",
+      "draw": "ancient Vietnamese temple at the foot of a green mountain in Nghe An, morning"
+     },
+     {
+      "key": "nuidun",
+      "what": "Núi Đụn và đồng lúa vùng Nam Đàn",
+      "commons_query": "Nam Dan Nghe An mountain",
+      "draw": "green rounded mountain behind rice fields in central Vietnam, soft light"
+     },
+     {
+      "key": "vanan",
+      "what": "Thành lũy đất bên sông, cờ đen phấp phới",
+      "draw": "ancient earthen rampart beside a river with black banners, 8th century, wide view"
+     },
+     {
+      "key": "menhthuy",
+      "what": "Giọt nước đen loang trên mặt giấy, biểu tượng mệnh thủy",
+      "draw": "black ink drop spreading into still water, abstract, dark background"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Mai Hắc Đế",
+    "Mai Thúc Loan",
+    "khởi nghĩa Hoan Châu"
+   ],
+   "notes": "Không kể liên kết với Lâm Ấp/Chân Lạp và số quân. Lead có thể đối chiếu Toàn thư Ngoại kỷ quyển 5 (năm Nhâm Tuất 722)."
+  },
+  {
+   "id": "dia_huongtich_namthien_1770",
+   "lane": "dia",
+   "era_year": 1770,
+   "title_hint": "Động Hương Tích: ai đặt tên Nam Thiên đệ nhất động?",
+   "angle": "Mở bằng miệng động đá nhìn từ trong ra; câu tên 'động đẹp nhất trời Nam' từ đâu; chỗ lật là người đặt tên là chúa Trịnh Sâm; kết bằng các nhũ đá dân đặt tên.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Động Hương Tích là động chính trong quần thể chùa Hương, Mỹ Đức, Hà Nội.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Tháng ba năm Canh Dần, tức năm 1770, chúa Trịnh Sâm đến thăm động và đặt tên là Nam Thiên đệ nhất động.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Nam Thiên đệ nhất động nghĩa là động đẹp nhất trời Nam.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Trong động có nhiều nhũ đá được dân gian đặt tên: lợn mẹ, lợn con, đụn rơm, đụn gạo, quả bòng trái bưởi, cây bạc, cây vàng, khánh đá.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Đụn Gạo nằm ở chính giữa, gần cửa vào động.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Pho tượng Phật Bà Quan Âm trong động tạc năm 1793, năm Cảnh Thịnh thứ hai thời Tây Sơn, do Nguyễn Huy Nhật cúng tiến.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Nguồn đã đối chiếu không nói rõ năm chữ ấy được khắc ở chỗ nào trong động; không tả vị trí chữ.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Động Hương Tích"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Miệng động đá vôi lớn nhìn từ trong ra, ánh sáng hắt vào, bậc đá dẫn xuống",
+     "commons_query": "Huong Tich cave entrance",
+     "draw": "view from inside a large limestone cave looking out at the bright entrance, stone steps going down"
+    },
+    "items": [
+     {
+      "key": "suoiyen",
+      "what": "Dòng suối Yến với thuyền đò giữa núi đá vôi",
+      "commons_query": "Yen stream Perfume pagoda",
+      "draw": "small rowing boats on a calm stream between limestone mountains, northern Vietnam, spring"
+     },
+     {
+      "key": "nhuda",
+      "what": "Nhũ đá rủ xuống trong lòng động",
+      "commons_query": "Huong Tich cave stalactites",
+      "draw": "stalactites hanging inside a dim limestone cave, warm lantern light"
+     },
+     {
+      "key": "chukhac",
+      "what": "Năm chữ Hán khắc trên vách đá cửa động",
+      "commons_query": "Nam Thien de nhat dong",
+      "draw": "ancient carved calligraphy characters on a rock wall, moss, close up, no readable text"
+     },
+     {
+      "key": "quanam",
+      "what": "Tượng Phật Bà Quan Âm bằng đá trong động",
+      "commons_query": "Huong Tich cave Quan Am statue",
+      "draw": "ancient stone statue of a female bodhisattva in a cave altar, incense smoke, East Asian style"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "chùa Hương",
+    "động Hương Tích",
+    "Nam Thiên đệ nhất động"
+   ],
+   "notes": "Lead đối chiếu thêm nguồn sử về năm 1770 (Wikipedia không dẫn sách)."
+  },
+  {
+   "id": "van_phanhuychu_hienchuong_1821",
+   "lane": "van",
+   "era_year": 1821,
+   "title_hint": "Lịch triều hiến chương loại chí: mười năm soạn một bộ bách khoa",
+   "angle": "Mở bằng chồng sách cổ bốn mươi chín quyển; một người soạn suốt mười năm; chỗ lật là bộ sách chia mười chí như một bách khoa; kết bằng năm dâng vua.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Phan Huy Chú (1782–1840) là tác giả bộ Lịch triều hiến chương loại chí.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Ông soạn bộ sách trong khoảng 10 năm, từ năm 1809 đến năm 1819.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Năm 1821, Phan Huy Chú dâng bộ sách lên vua Minh Mạng.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Bộ sách gồm 49 quyển, chia làm 10 chí.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Mười chí là Địa dư chí, Nhân vật chí, Quan chức chí, Lễ nghi chí, Khoa mục chí, Quốc dụng chí, Hình luật chí, Binh chế chí, Văn tịch chí và Bang giao chí.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Vua Minh Mạng cho khắc bản gỗ, in thành nhiều bản để phổ biến.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Nguồn không nêu vua ban thưởng gì cho tác giả; không kể chuyện ban thưởng.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Lịch triều hiến chương loại chí và mục Phan Huy Chú"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Chồng sách chữ Hán cổ đóng gáy chỉ, giấy ngả vàng, xếp cao trên án thư",
+     "commons_query": "Lich trieu hien chuong loai chi",
+     "draw": "tall stack of old thread-bound East Asian books with yellowed paper on a wooden desk"
+    },
+    "items": [
+     {
+      "key": "trangsach",
+      "what": "Trang sách khắc gỗ chữ Hán in đen",
+      "commons_query": "Lich trieu hien chuong loai chi page",
+      "draw": "page of an old woodblock printed book with dense vertical characters, close up"
+     },
+     {
+      "key": "bankhac",
+      "what": "Bản khắc gỗ để in sách",
+      "draw": "carved wooden printing block with mirrored characters, ink, close up"
+     },
+     {
+      "key": "anthu",
+      "what": "Án thư, nghiên mực, bút lông bên cửa sổ",
+      "draw": "ancient scholar's writing desk with ink stone and brushes by a wooden window"
+     },
+     {
+      "key": "muoichi",
+      "what": "Mười cuộn giấy xếp thành hàng",
+      "draw": "ten rolled paper scrolls lined up on a lacquered tray, soft light"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Phan Huy Chú",
+    "Lịch triều hiến chương loại chí",
+    "bách khoa toàn thư Việt Nam"
+   ],
+   "notes": "Năm sinh/mất Phan Huy Chú theo Wikipedia mục Phan Huy Chú; Lead kiểm."
+  },
+  {
+   "id": "su_nhatduat_giotieng_1280",
+   "lane": "su",
+   "era_year": 1280,
+   "title_hint": "Trần Nhật Duật: vị vương nói được tiếng nhiều nước",
+   "angle": "Mở bằng chén rượu và mâm cơm ăn bốc trong doanh trại miền núi; người khách là hoàng tử nhà Trần; chỗ lật là chủ trại theo về; kết bằng sứ Nguyên tưởng ông là người Hán.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Trần Nhật Duật (1255–1330), tước Chiêu Văn vương, là con vua Trần Thái Tông.",
+     "source": "s2"
+    },
+    {
+     "id": "f2",
+     "text": "Ông học tiếng Tống và tiếng Chiêm Thành, từng phiên dịch cho vua khi sứ Sách Mã Tích đến.",
+     "source": "s2"
+    },
+    {
+     "id": "f3",
+     "text": "Năm 1280, ông đến doanh trại của Trịnh Giác Mật ở Đà Giang, trò chuyện theo phong tục người địa phương.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Sử chép ông uống rượu bằng mũi và ăn bốc tay không cùng Trịnh Giác Mật.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Sau đó Trịnh Giác Mật dẫn gia quyến đến xin quy phục.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Ông nói chuyện với sứ nhà Nguyên không cần người thông dịch, khiến sứ thần cho rằng ông là người Hán ở Chân Định sang làm quan; ông phủ nhận nhưng sứ thần vẫn không tin.",
+     "source": "s2"
+    },
+    {
+     "id": "f7",
+     "text": "Sử không chép ông biết tổng cộng bao nhiêu thứ tiếng; không nêu con số.",
+     "source": "s2"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Khâm định Việt sử thông giám cương mục",
+     "where": "chính biên, quyển 7, năm Canh Thìn (1280)"
+    },
+    {
+     "id": "s2",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Trần Nhật Duật (dẫn Toàn thư và Cương mục)"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Chén rượu gốm và mâm cơm trên sàn nhà sàn gỗ, ánh lửa bếp",
+     "draw": "clay wine cup and a tray of rice on the wooden floor of a stilt house, hearth fire glow"
+    },
+    "items": [
+     {
+      "key": "nhasan",
+      "what": "Nhà sàn giữa núi rừng Tây Bắc, khói bếp",
+      "draw": "wooden stilt houses in a mountain valley of northwest Vietnam, cooking smoke, morning"
+     },
+     {
+      "key": "songda",
+      "what": "Dòng sông Đà chảy giữa núi",
+      "commons_query": "Da river Vietnam",
+      "draw": "green river winding between steep mountains in northern Vietnam"
+     },
+     {
+      "key": "tiepsu",
+      "what": "Hai người mặc áo quan ngồi đối diện bên bàn trà, nhìn từ sau",
+      "draw": "two ancient East Asian officials seated facing each other at a low tea table, seen from behind, no faces"
+     },
+     {
+      "key": "dennhatduat",
+      "what": "Đền thờ Chiêu Văn vương Trần Nhật Duật",
+      "commons_query": "Tran Nhat Duat temple",
+      "draw": "ancient Vietnamese temple with stone gate and old trees, overcast"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Trần Nhật Duật",
+    "Chiêu Văn vương",
+    "nhà Trần"
+   ],
+   "notes": "Không dùng câu vua khen có chữ 'người phiên lạc' (dễ thành miệt thị). Lead đối chiếu Toàn thư năm 1280 chi tiết uống rượu bằng mũi."
+  },
+  {
+   "id": "dia_cauthanhtoan_1776",
+   "lane": "dia",
+   "era_year": 1776,
+   "title_hint": "Cầu ngói Thanh Toàn: cây cầu có mái của một người đàn bà",
+   "angle": "Mở bằng cây cầu có mái ngói bắc qua mương làng; ai bỏ tiền xây; chỗ lật là vua ban sắc miễn sưu dịch cho cả làng; kết bằng lối 'trên nhà dưới cầu'.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Cầu ngói Thanh Toàn bắc qua con mương làng Thanh Thủy Chánh, nay thuộc Huế.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Cầu xây năm 1776 nhờ bà Trần Thị Đạo cúng tiền cho làng.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Bà Trần Thị Đạo là vợ một vị quan dưới triều vua Lê Hiển Tông, không có con.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Năm 1776, vua Lê Hiển Tông ban sắc khen bà là người có đức hạnh và miễn cho làng nhiều loại sưu dịch.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Cầu xây theo lối thượng gia hạ kiều, tức trên là nhà, dưới là cầu, lợp ngói, chia 7 gian.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Tư liệu ghi cầu ban đầu dài 43 thước mộc, khoảng 18,75 mét, rộng 14 thước mộc.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Nguồn không nêu cụ thể làng được miễn những loại sưu dịch nào; không kể chi tiết.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Cầu ngói Thanh Toàn, https://vi.wikipedia.org/wiki/C%E1%BA%A7u_ng%C3%B3i_Thanh_To%C3%A0n (dẫn sắc chỉ qua Hội nhớ Huế)"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Cây cầu gỗ có mái ngói bắc qua mương nước giữa đồng lúa",
+     "commons_query": "Thanh Toan bridge Hue",
+     "draw": "small wooden covered bridge with tiled roof over a canal between rice fields, central Vietnam"
+    },
+    "items": [
+     {
+      "key": "trongcau",
+      "what": "Bên trong cầu: dãy phản gỗ hai bên để người qua lại nghỉ",
+      "commons_query": "Thanh Toan tile roofed bridge interior",
+      "draw": "interior of an old covered wooden bridge with benches along both sides, soft light"
+     },
+     {
+      "key": "sacphong",
+      "what": "Đạo sắc giấy vàng có ấn đỏ",
+      "draw": "ancient imperial decree on yellow paper with a red seal, on a wooden table, no readable text"
+     },
+     {
+      "key": "bongcau",
+      "what": "Mái ngói cầu soi bóng xuống mương nước",
+      "draw": "tiled roof of a covered bridge reflected in still canal water, dusk"
+     },
+     {
+      "key": "donglua",
+      "what": "Cánh đồng lúa làng quê Huế",
+      "draw": "green rice fields in a village near Hue with a few old trees, morning"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "cầu ngói Thanh Toàn",
+    "cầu ngói Huế",
+    "Thanh Toàn"
+   ],
+   "notes": "Nguồn sắc chỉ qua trang Hội nhớ Huế; Lead có thể bổ sung nguồn gốc (bản sắc lưu ở làng)."
+  },
+  {
+   "id": "van_lyongtrong_tuongdong",
+   "lane": "van",
+   "era_year": -220,
+   "title_hint": "Lý Ông Trọng: tượng đồng người khổng lồ đứng giữ cửa Hàm Dương",
+   "angle": "Mở bằng pho tượng đồng khổng lồ ở cổng thành; tương truyền đó là người làng Chèm; chỗ lật là chính học giả xưa cũng nghi chuyện này; kết bằng đình Chèm còn thờ ông.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Lý Ông Trọng, còn gọi Lý Thân, là nhân vật truyền thuyết, không rõ năm sinh năm mất.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Tương truyền Lý Ông Trọng là người làng Chèm, huyện Từ Liêm, cao hơn hai trượng.",
+     "source": "s2",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f3",
+     "text": "Tương truyền ông sang nhà Tần làm quan, đánh tan quân Hung Nô ở Lâm Thao rồi xin về nước.",
+     "source": "s2",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f4",
+     "text": "Tương truyền khi quân Hung Nô lại tấn công, vua Tần cho đúc tượng đồng của ông đặt ở cửa Tư Mã cung Hàm Dương, quân địch tưởng ông còn sống.",
+     "source": "s2",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f5",
+     "text": "Nhà sử học Ngô Thì Sĩ cho rằng việc ông làm quan nhà Tần chưa chắc là đúng.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Có nhà nghiên cứu xem chuyện này là truyền thuyết giải thích những pho tượng đồng có thật của Tần Thủy Hoàng.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Đình Chèm ở phường Thụy Phương, Hà Nội thờ ông; lễ hội từ ngày 14 đến 16 tháng 5 âm lịch.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Lý Ông Trọng"
+    },
+    {
+     "id": "s2",
+     "name": "Lĩnh Nam chích quái",
+     "where": "Truyện Lý Ông Trọng"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Pho tượng đồng người khổng lồ đứng trước cổng thành cổ, người đi đường nhỏ bé dưới chân",
+     "draw": "giant ancient bronze statue of a warrior standing before a city gate, tiny people below, dusk"
+    },
+    "items": [
+     {
+      "key": "dinhchem",
+      "what": "Đình Chèm, mái đình cong, sân lát gạch",
+      "commons_query": "Chem communal house Hanoi",
+      "draw": "ancient Vietnamese communal house with sweeping curved roof and brick yard, morning"
+     },
+     {
+      "key": "kyma",
+      "what": "Đoàn quân kỵ mã cổ dừng lại trước cổng thành",
+      "draw": "ancient horse riders halting before a fortified gate, dust, wide view, no close faces"
+     },
+     {
+      "key": "ducdong",
+      "what": "Lò đúc đồng cổ, đồng chảy đỏ rực",
+      "draw": "ancient bronze casting workshop with glowing molten metal poured into a mold"
+     },
+     {
+      "key": "songhong",
+      "what": "Bờ sông Hồng vùng Từ Liêm",
+      "draw": "wide brown river with sandy bank and banana trees, northern Vietnam, hazy"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Lý Ông Trọng",
+    "đình Chèm",
+    "truyền thuyết Lý Ông Trọng"
+   ],
+   "notes": "Truyền thuyết: mọi chi tiết đi sứ/tượng đồng phải gắn 'tương truyền'. Wikipedia mục này chưa có nguồn tham khảo; Lead đối chiếu Lĩnh Nam chích quái."
+  },
+  {
+   "id": "su_ngoquyen_coloa_939",
+   "lane": "su",
+   "era_year": 939,
+   "title_hint": "Ngô Quyền xưng vương năm 939: vì sao về Cổ Loa?",
+   "angle": "Mở bằng vòng thành đất Cổ Loa; sau Bạch Đằng, người thắng trận xưng vương; chỗ lật là chọn lại kinh đô của An Dương Vương; kết bằng lời khen của Ngô Sĩ Liên.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Năm 938 Ngô Quyền đánh bại quân Nam Hán trên sông Bạch Đằng.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Toàn thư chép năm 939: Mùa xuân, vua bắt đầu xưng vương, lập Dương thị làm hoàng hậu, đặt trăm quan, chế định triều nghi phẩm phục.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Ngô Quyền đóng đô ở Cổ Loa.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Cổ Loa trước đó từng là kinh đô của An Dương Vương.",
+     "source": "s2"
+    },
+    {
+     "id": "f5",
+     "text": "Ngô Sĩ Liên khen Ngô Quyền có mưu tài đánh giỏi, làm nên công dựng lại cơ đồ, đứng đầu các vua.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Ngô Sĩ Liên cũng nói cách cai trị của ông có quy mô của bậc đế vương.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Ngô Quyền mất năm 944.",
+     "source": "s2"
+    },
+    {
+     "id": "f8",
+     "text": "Sử không chép lý do Ngô Quyền chọn Cổ Loa; không suy đoán lý do.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Đại Việt sử ký toàn thư",
+     "where": "Ngoại kỷ, quyển 5, kỷ nhà Ngô, năm Kỷ Hợi (939); nguyên văn bản dịch trích tại https://vi.wikipedia.org/wiki/Ng%C3%B4_Quy%E1%BB%81n"
+    },
+    {
+     "id": "s2",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Ngô Quyền, https://vi.wikipedia.org/wiki/Ng%C3%B4_Quy%E1%BB%81n (trích Toàn thư năm 939 và lời bàn Ngô Sĩ Liên)"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Vòng thành đất Cổ Loa phủ cỏ xanh, nhìn từ trên cao",
+     "commons_query": "Co Loa citadel rampart",
+     "draw": "aerial view of ancient grassy earthen ramparts in rings among villages and fields, northern Vietnam"
+    },
+    "items": [
+     {
+      "key": "denngoquyen",
+      "what": "Đền thờ Ngô Quyền ở Cổ Loa",
+      "commons_query": "Ngo Quyen Co Loa",
+      "draw": "ancient temple near earthen ramparts with old trees, northern Vietnam, morning"
+     },
+     {
+      "key": "tuongngoquyen",
+      "what": "Tượng Ngô Quyền",
+      "commons_query": "Ngo Quyen statue",
+      "draw": "bronze statue of an ancient Vietnamese general holding a sword, seen from below"
+     },
+     {
+      "key": "tramquan",
+      "what": "Hàng quan văn võ đứng chầu, áo mũ chỉnh tề, nhìn từ sau",
+      "draw": "rows of ancient East Asian officials in court robes standing in a hall, seen from behind"
+     },
+     {
+      "key": "bachdang",
+      "what": "Sông Bạch Đằng, cọc gỗ nhô lên lúc nước ròng",
+      "commons_query": "Bach Dang river stakes",
+      "draw": "wooden stakes sticking out of a muddy river at low tide, misty"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Ngô Quyền",
+    "Ngô Quyền xưng vương",
+    "thành Cổ Loa"
+   ],
+   "notes": "Tránh lặp lô 2 (Cổ Loa chín vòng) và lô 1 (bãi cọc 1288): trọng tâm là năm 939 xưng vương."
+  },
+  {
+   "id": "dia_ducthuy_nonnuoc_1337",
+   "lane": "dia",
+   "era_year": 1337,
+   "title_hint": "Núi Non Nước Ninh Bình: ngọn núi khắc hơn bốn mươi bài thơ",
+   "angle": "Mở bằng ngọn núi đá đứng nơi hai sông gặp nhau; ai đặt tên Dục Thúy; chỗ lật là vách núi thành trang sách đá của nhiều đời thi nhân; kết bằng tháp Linh Tế.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Núi Non Nước ở Ninh Bình, tên cổ là Dục Thúy Sơn, đứng nơi sông Vân hợp lưu vào sông Đáy.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Trương Hán Siêu đặt tên núi là Dục Thúy Sơn và là người đầu tiên đề thơ khắc đá tại đây.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Tháp Linh Tế trên núi được xây năm 1091 thời nhà Lý.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Năm 1337, thời vua Trần Hiến Tông, tháp Linh Tế được khởi công xây lại, suốt sáu năm (1337–1342) mới xong.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Bài ký của Trương Hán Siêu về tháp có đoạn: Tháp xây 4 tầng, đêm tỏa hào quang, kẻ xa người gần đều trông thấy rõ.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Trên vách núi có thơ khắc của Trương Hán Siêu, Trần Minh Tông, Phạm Sư Mạnh, Lê Thánh Tông, Nguyễn Trãi.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Wikipedia ghi hiện còn 43 bài thơ văn chữ Hán và chữ Nôm khắc trên núi.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Chùa Non Nước dưới chân núi được dựng từ thời vua Lý Nhân Tông.",
+     "source": "s1"
+    },
+    {
+     "id": "f9",
+     "text": "Nguồn không nói tháp Linh Tế ngày nay còn hay mất; không kể.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Núi Non Nước, https://vi.wikipedia.org/wiki/N%C3%BAi_Non_N%C6%B0%E1%BB%9Bc"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Ngọn núi đá vôi nhỏ đứng sát mép sông nơi hai dòng nước gặp nhau",
+     "commons_query": "Non Nuoc mountain Ninh Binh",
+     "draw": "small limestone hill standing at the meeting point of two rivers, northern Vietnam, morning"
+    },
+    "items": [
+     {
+      "key": "vachkhac",
+      "what": "Vách đá có chữ Hán khắc, rêu phủ",
+      "commons_query": "Duc Thuy mountain inscriptions",
+      "draw": "weathered rock cliff with carved columns of ancient characters, moss, close up, no readable text"
+     },
+     {
+      "key": "chuanonnuoc",
+      "what": "Chùa nhỏ dưới chân núi bên sông",
+      "commons_query": "Non Nuoc pagoda Ninh Binh",
+      "draw": "small old pagoda at the foot of a limestone hill by a river, northern Vietnam"
+     },
+     {
+      "key": "thaplinhte",
+      "what": "Ngọn tháp bốn tầng trên đỉnh núi lúc đêm, có ánh đèn",
+      "draw": "four-storey ancient stone tower on a hilltop at night with a soft glowing light"
+     },
+     {
+      "key": "songday",
+      "what": "Thuyền đi trên sông Đáy",
+      "commons_query": "Day river Ninh Binh",
+      "draw": "wooden boat on a calm river near limestone hills, northern Vietnam, dusk"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "núi Non Nước",
+    "núi Dục Thúy",
+    "Ninh Bình"
+   ],
+   "notes": "Bỏ chuyện thế kỷ 20 trong bài Wikipedia. 'Hơn bốn mươi' khớp 43 bài; Lead kiểm."
+  },
+  {
+   "id": "van_tuetinh_namduoc_1385",
+   "lane": "van",
+   "era_year": 1385,
+   "title_hint": "Tuệ Tĩnh: thuốc Nam chữa người Nam",
+   "angle": "Mở bằng nắm lá thuốc phơi trên nong; câu 'Nam dược trị Nam nhân'; chỗ lật là người viết câu ấy chết ở xứ người; kết bằng dòng chữ tương truyền trên mộ.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Tuệ Tĩnh tên thật là Nguyễn Bá Tĩnh, người huyện Cẩm Giàng, sống cuối thời Trần.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Ông mồ côi từ nhỏ, được các nhà sư nuôi dạy ở chùa Hải Triều và chùa Giao Thủy.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Ông đỗ Thái học sinh nhưng không ra làm quan mà đi tu, lấy pháp hiệu Tuệ Tĩnh.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Ông chủ trương Nam dược trị Nam nhân, nghĩa là dùng thuốc nước Nam chữa cho người nước Nam.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Bộ Nam dược thần hiệu chia 10 khoa, được khắc in năm 1717.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Năm 1385, khi 55 tuổi, ông bị đưa sang nhà Minh theo lệ đi cống và mất ở Giang Nam.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Tương truyền trên mộ ông có dòng chữ: Ai về nước Nam cho tôi về với.",
+     "source": "s1",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f8",
+     "text": "Năm 1690, tiến sĩ Nguyễn Danh Nho tình cờ gặp mộ, chép lại dòng chữ và mang bia về Hải Dương.",
+     "source": "s1",
+     "kind": "tuong_truyen"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Tuệ Tĩnh, https://vi.wikipedia.org/wiki/Tu%E1%BB%87_T%C4%A9nh"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Lá thuốc nam phơi trên nong tre dưới nắng sân chùa",
+     "draw": "medicinal herbs drying on a round bamboo tray in a temple courtyard, sunlight"
+    },
+    "items": [
+     {
+      "key": "dentuetinh",
+      "what": "Tượng hoặc đền thờ Tuệ Tĩnh",
+      "commons_query": "Tue Tinh temple Hai Duong",
+      "draw": "ancient temple dedicated to a traditional healer, herb garden in front, Vietnam"
+     },
+     {
+      "key": "sachthuoc",
+      "what": "Cuốn sách thuốc cổ chữ Hán mở trên bàn, bên cạnh cối giã thuốc",
+      "commons_query": "Nam duoc than hieu",
+      "draw": "old thread-bound medical book open on a desk next to a mortar and pestle with herbs"
+     },
+     {
+      "key": "vuonthuoc",
+      "what": "Vườn cây thuốc nam bên chùa",
+      "draw": "garden of medicinal plants beside an old pagoda, northern Vietnam, morning"
+     },
+     {
+      "key": "biamo",
+      "what": "Tấm bia đá cũ phủ rêu bên mộ",
+      "draw": "old moss-covered stone stele beside a grave mound, quiet, overcast, no readable text"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Tuệ Tĩnh",
+    "Nam dược trị Nam nhân",
+    "thuốc Nam"
+   ],
+   "notes": "Wikipedia viết chi tiết bia mộ như sự thật nhưng nguồn là bài báo/tỉnh — đánh tương truyền cho chắc. Lead có thể nâng thành sử liệu nếu có nguồn tốt hơn."
+  },
+  {
+   "id": "su_lehoan_tichdien_987",
+   "lane": "su",
+   "era_year": 987,
+   "title_hint": "Lê Hoàn cày ruộng: vì sao gọi là ruộng Kim Ngân?",
+   "angle": "Mở bằng lưỡi cày lật đất thấy hũ nhỏ; vua tự cày ruộng đầu xuân; chỗ lật là hũ vàng rồi hũ bạc; kết bằng cái tên ruộng Kim Ngân.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Lê Hoàn tức vua Lê Đại Hành, vua đầu nhà Tiền Lê.",
+     "source": "s2"
+    },
+    {
+     "id": "f2",
+     "text": "Toàn thư chép năm Đinh Hợi, Thiên Phúc năm thứ 8 (987): Mùa xuân, vua lần đầu cày ruộng tịch điền ở núi Đọi được một hũ nhỏ vàng.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Toàn thư chép tiếp: Lại cày ở núi Bàn Hải, được một hũ nhỏ bạc, nhân đó đặt tên là ruộng Kim Ngân.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Đại Việt sử lược chép khác về địa danh và năm niên hiệu: cày ở Đội Sơn và núi Bà Hối, ghi Thiên Phúc năm thứ 7.",
+     "source": "s3"
+    },
+    {
+     "id": "f5",
+     "text": "Có lời đồn vua đã sai chôn sẵn vàng bạc dưới ruộng; đó là suy đoán dân gian, sử không chép, không kể như sự thật.",
+     "source": "s3"
+    },
+    {
+     "id": "f6",
+     "text": "Núi Đọi, còn gọi Đội Sơn hay Long Đội Sơn, nay thuộc Duy Tiên, Hà Nam cũ.",
+     "source": "s2"
+    },
+    {
+     "id": "f7",
+     "text": "Lễ tịch điền là lễ vua tự tay cày ruộng đầu năm để khuyến khích nghề nông.",
+     "source": "s2"
+    },
+    {
+     "id": "f8",
+     "text": "Kim là vàng, ngân là bạc.",
+     "source": "s2"
+    },
+    {
+     "id": "f9",
+     "text": "Sử không chép hũ vàng, hũ bạc nặng bao nhiêu hay về sau ra sao; không bịa chi tiết.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Đại Việt sử ký toàn thư",
+     "where": "Bản kỷ, quyển 1, kỷ nhà Lê, năm Đinh Hợi (987); nguyên văn bản dịch trích tại https://baophapluat.vn/le-dai-hanh-vi-hoang-de-mo-dau-le-tich-dien-post238641.html"
+    },
+    {
+     "id": "s2",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Lê Đại Hành, https://vi.wikipedia.org/wiki/L%C3%AA_%C4%90%E1%BA%A1i_H%C3%A0nh"
+    },
+    {
+     "id": "s3",
+     "name": "Báo Pháp luật",
+     "where": "bài Lê Đại Hành – vị hoàng đế mở đầu lễ tịch điền (dẫn Đại Việt sử lược, Việt sử tiêu án)"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Lưỡi cày gỗ lật đất ruộng, lộ ra một chiếc hũ gốm nhỏ",
+     "draw": "wooden plow turning soil in a rice field revealing a small clay jar, close up"
+    },
+    "items": [
+     {
+      "key": "nuidoi",
+      "what": "Núi Đọi ở Hà Nam nhìn từ đồng ruộng",
+      "commons_query": "Doi mountain Ha Nam",
+      "draw": "small green hill rising from flat rice fields in northern Vietnam, pagoda on top"
+     },
+     {
+      "key": "tichdien",
+      "what": "Lễ hội tịch điền: trâu kéo cày, cờ hội",
+      "commons_query": "Tich dien Doi Son festival",
+      "draw": "ceremonial plowing with a water buffalo in a field, festival banners, wide view, no close faces"
+     },
+     {
+      "key": "hukimngan",
+      "what": "Hũ gốm nhỏ đựng vàng và hũ đựng bạc",
+      "draw": "two small ancient clay jars, one with gold pieces, one with silver pieces, on earth"
+     },
+     {
+      "key": "lehoan",
+      "what": "Tượng vua Lê Đại Hành ở Hoa Lư",
+      "commons_query": "Le Dai Hanh temple Hoa Lu",
+      "draw": "ancient temple in a limestone valley, Hoa Lu, morning mist"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Lê Hoàn",
+    "ruộng Kim Ngân",
+    "lễ tịch điền"
+   ],
+   "notes": "18/12 soát: đoạn Toàn thư năm 987 có nguyên văn bản dịch trên baophapluat.vn (trích Toàn thư), khớp Wikipedia."
+  },
+  {
+   "id": "dia_thanhsontay_1822",
+   "lane": "dia",
+   "era_year": 1822,
+   "title_hint": "Thành cổ Sơn Tây: tòa thành đá ong thời Minh Mạng",
+   "angle": "Mở bằng bức tường đá ong đỏ nâu loang lổ; xây năm nào; chỗ lật là thành vuông mà tường gãy khúc; kết bằng bốn cửa theo bốn hướng.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Năm 1822, năm Minh Mạng thứ 3, vua cho xây thành Sơn Tây trên đất làng Thuần Nghệ và Mai Trai.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Thành xây bằng đá ong, các cổng xây bằng gạch.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Mặt bằng thành hình vuông, tường đi gãy khúc theo kiểu Vauban.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Thành có bốn cửa theo bốn hướng: Cửa Hậu phía bắc, Cửa Tiền phía nam, Cửa Hữu phía tây, Cửa Tả phía đông.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Sử liệu chép tường thành chu vi 326 trượng 7 thước, khoảng 1.306,8 mét, cao 1 trượng 1 thước, khoảng 4,4 mét.",
+     "source": "s1",
+     "kind": "so_lieu"
+    },
+    {
+     "id": "f6",
+     "text": "Sử liệu chép hào nước quanh thành rộng 6 trượng 7 thước, khoảng 26,8 mét, sâu khoảng 4 mét.",
+     "source": "s1",
+     "kind": "so_lieu"
+    },
+    {
+     "id": "f7",
+     "text": "Trong thành có cột cờ cao khoảng 18 mét.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Trước khi có thành, trị sở trấn Sơn Tây từng đặt ở làng La Phẩm, rồi dời về làng Mông Phụ thời Lê Cảnh Hưng.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Thành cổ Sơn Tây"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Bức tường đá ong đỏ nâu loang lổ, rễ cây bám trên mặt tường",
+     "commons_query": "Son Tay citadel laterite wall",
+     "draw": "old reddish-brown laterite fortress wall with tree roots growing over it, morning light"
+    },
+    "items": [
+     {
+      "key": "congthanh",
+      "what": "Cổng thành gạch cổ có vòm",
+      "commons_query": "Son Tay citadel gate",
+      "draw": "arched brick gate of an old Vietnamese citadel, moss, trees around"
+     },
+     {
+      "key": "haonuoc",
+      "what": "Hào nước quanh thành, cây xanh soi bóng",
+      "commons_query": "Son Tay citadel moat",
+      "draw": "wide still moat beside an old laterite wall, green trees reflected in water"
+     },
+     {
+      "key": "sodo",
+      "what": "Sơ đồ thành vuông tường gãy khúc, bốn cửa",
+      "draw": "simple ink plan of a square star-shaped fortress with four gates on old paper, no text"
+     },
+     {
+      "key": "langdaong",
+      "what": "Làng đá ong Đường Lâm gần Sơn Tây",
+      "commons_query": "Duong Lam laterite village",
+      "draw": "village lane between laterite stone walls, northern Vietnam, quiet afternoon"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "thành cổ Sơn Tây",
+    "thành Sơn Tây",
+    "Minh Mạng"
+   ],
+   "notes": "KHÔNG kể sự kiện 1883 trở về sau. Số đo theo Wikipedia (ghi 'theo sử liệu'), Lead đối chiếu Đại Nam nhất thống chí."
+  },
+  {
+   "id": "van_mannuong_tuphap",
+   "lane": "van",
+   "era_year": 200,
+   "title_hint": "Man Nương và Tứ Pháp: bốn pho tượng mây, mưa, sấm, chớp",
+   "angle": "Mở bằng bốn pho tượng sơn son được rước giữa hội; tương truyền tạc từ một cây trôi sông; chỗ lật là bốn tượng là mây, mưa, sấm, chớp; kết bằng ngày hội 8 tháng 4.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Tương truyền Man Nương là người làng Mãn Xá, vùng Luy Lâu; cha mẹ là đệ tử nhà sư Khâu Đà La.",
+     "source": "s1",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f2",
+     "text": "Tương truyền gặp hạn hán ba năm, Man Nương cắm cây gậy nhà sư trao xuống đất, nước phun lên cứu ruộng đồng.",
+     "source": "s1",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f3",
+     "text": "Tương truyền một cây lớn bị bão quật đổ trôi về Luy Lâu, người của thái thú Sĩ Nhiếp kéo không lên, Man Nương kéo được vào bờ.",
+     "source": "s1",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f4",
+     "text": "Tương truyền Sĩ Nhiếp cho tạc từ gỗ cây ấy bốn pho tượng Tứ Pháp: Pháp Vân, Pháp Vũ, Pháp Lôi, Pháp Điện.",
+     "source": "s1",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f5",
+     "text": "Pháp Vân, Pháp Vũ, Pháp Lôi, Pháp Điện là các nữ thần mây, mưa, sấm, chớp.",
+     "source": "s2"
+    },
+    {
+     "id": "f6",
+     "text": "Các pho tượng Tứ Pháp nay thờ ở các chùa vùng Thuận Thành, Bắc Ninh; chùa Dâu thờ Pháp Vân.",
+     "source": "s2"
+    },
+    {
+     "id": "f7",
+     "text": "Hằng năm ngày 8 tháng 4 âm lịch, các tượng được rước về chùa Dâu rồi về chùa Tổ thăm Man Nương.",
+     "source": "s2"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Lĩnh Nam chích quái",
+     "where": "Truyện Man Nương"
+    },
+    {
+     "id": "s2",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Man Nương"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Kiệu sơn son rước tượng giữa hội làng, cờ ngũ sắc",
+     "commons_query": "Dau pagoda festival procession",
+     "draw": "red lacquered palanquin carried in a village festival procession, colorful flags, wide view, no close faces"
+    },
+    "items": [
+     {
+      "key": "chuadau",
+      "what": "Chùa Dâu với tháp Hòa Phong bằng gạch",
+      "commons_query": "Dau pagoda Bac Ninh Hoa Phong tower",
+      "draw": "old brick tower of an ancient pagoda in northern Vietnam, rice fields"
+     },
+     {
+      "key": "caytroi",
+      "what": "Thân cây lớn trôi trên sông lũ",
+      "draw": "huge tree trunk floating on a brown flooded river, stormy sky"
+     },
+     {
+      "key": "maymua",
+      "what": "Bầu trời mây đen, mưa và tia chớp trên đồng lúa",
+      "draw": "dark storm clouds with rain and lightning over rice fields, northern Vietnam"
+     },
+     {
+      "key": "caygay",
+      "what": "Cây gậy gỗ cắm trên ruộng nứt nẻ, nước rỉ lên",
+      "draw": "wooden staff planted in cracked dry field with water seeping up, close up"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Man Nương",
+    "Tứ Pháp",
+    "chùa Dâu"
+   ],
+   "notes": "Bỏ chi tiết thụ thai (tránh nhạy cảm), chỉ kể hạn hán, cây trôi, tạc tượng. Lead đối chiếu Lĩnh Nam chích quái."
+  },
+  {
+   "id": "su_nguyentrai_lacay_1418",
+   "lane": "su",
+   "era_year": 1418,
+   "title_hint": "Lê Lợi vi quân: tám chữ trên lá cây rừng Lam Sơn",
+   "angle": "Mở bằng chiếc lá rừng thủng lỗ thành nét chữ; tương truyền kiến ăn thành tám chữ; chỗ lật là mưu của Nguyễn Trãi để lòng người tin theo; kết bằng lời nhắc đây là giai thoại, sử chính không chép chắc.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Khởi nghĩa Lam Sơn do Lê Lợi lãnh đạo nổ ra năm 1418 ở vùng Lam Sơn, Thanh Hóa.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Nguyễn Trãi (1380–1442) theo Lê Lợi, là mưu sĩ của nghĩa quân Lam Sơn.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Tương truyền Nguyễn Trãi lấy mật viết lên lá rừng tám chữ Lê Lợi vi quân, Nguyễn Trãi vi thần; kiến đục theo nét, lá thủng thành chữ.",
+     "source": "s2",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f4",
+     "text": "Có bản kể khác nói Nguyễn Trãi viết bằng mỡ chứ không phải mật.",
+     "source": "s2",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f5",
+     "text": "Lê Lợi vi quân, Nguyễn Trãi vi thần nghĩa là Lê Lợi làm vua, Nguyễn Trãi làm tôi.",
+     "source": "s2"
+    },
+    {
+     "id": "f6",
+     "text": "Tương truyền dân thấy chữ trên lá cho là ý trời, nhiều người theo về nghĩa quân.",
+     "source": "s2",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f7",
+     "text": "Chưa xác nhận được chuyện lá cây có được chép trong Lam Sơn thực lục hay chính sử; chỉ kể như giai thoại.",
+     "source": "s2"
+    },
+    {
+     "id": "f8",
+     "text": "Năm 1428 Lê Lợi lên ngôi, tức vua Lê Thái Tổ.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Khởi nghĩa Lam Sơn và mục Nguyễn Trãi"
+    },
+    {
+     "id": "s2",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Nguyễn Trãi, phần giai thoại"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Một chiếc lá rừng xanh thủng nhiều lỗ nhỏ xếp thành nét chữ, đàn kiến bò trên lá",
+     "draw": "a green forest leaf with tiny holes forming brush-stroke shapes, ants crawling on it, macro"
+    },
+    "items": [
+     {
+      "key": "runglamson",
+      "what": "Rừng núi Lam Sơn, Thanh Hóa trong sương",
+      "commons_query": "Lam Kinh Thanh Hoa",
+      "draw": "dense tropical forest on hills in Thanh Hoa, morning mist, no people"
+     },
+     {
+      "key": "butmat",
+      "what": "Bàn tay cầm bút lông chấm vào bát mật",
+      "draw": "a hand dipping a brush into a small bowl of honey, close up, forest background"
+     },
+     {
+      "key": "kien",
+      "what": "Đàn kiến bò theo vệt ngọt trên lá",
+      "draw": "line of ants following a sweet trail on a leaf, macro photography"
+     },
+     {
+      "key": "lamkinh",
+      "what": "Khu di tích Lam Kinh",
+      "commons_query": "Lam Kinh historical site",
+      "draw": "ancient stone steps and dragon balustrades of a royal site in a forested valley, Vietnam"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Lê Lợi vi quân Nguyễn Trãi vi thần",
+    "Nguyễn Trãi",
+    "khởi nghĩa Lam Sơn"
+   ],
+   "notes": "Giai thoại: mọi chi tiết chữ trên lá phải gắn 'tương truyền'. Không trùng lo6_nguyentrai (Lệ Chi viên) và dot01 su_lungnhai_1416."
+  },
+  {
+   "id": "dia_nuibaitho_1468",
+   "lane": "dia",
+   "era_year": 1468,
+   "title_hint": "Núi Bài Thơ Hạ Long: vì sao núi mang tên bài thơ?",
+   "angle": "Mở bằng ngọn núi đá bên vịnh giữa lòng thành phố; tên cũ là núi Rọi Đèn; chỗ lật là thơ vua khắc lên vách núi; kết bằng bài họa của chúa Trịnh Cương.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Núi Bài Thơ ở Hạ Long, Quảng Ninh, tên cũ là núi Rọi Đèn, tên chữ là Truyền Đăng Sơn.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Tương truyền lính gác trên núi đốt lửa báo về kinh thành khi có giặc.",
+     "source": "s1",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f3",
+     "text": "Mùa xuân năm Quang Thuận thứ 9 (1468), vua Lê Thánh Tông khắc một bài thơ lên vách đá chân núi.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Bài thơ có 56 chữ Hán khắc liền một mạch; nay 21 chữ đã mờ hẳn.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Năm 1729, chúa Trịnh Cương khắc một bài thất ngôn bát cú họa lại thơ Lê Thánh Tông.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Bản dịch thơ Trịnh Cương của Hà Minh mở đầu: Biển rộng mênh mang, nước dâng đầy.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Đỉnh cao nhất của núi khoảng 168 mét.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Nguồn không có bản dịch bài thơ của Lê Thánh Tông; không dịch hay đoán nội dung bài thơ ấy.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Núi Bài Thơ, https://vi.wikipedia.org/wiki/N%C3%BAi_B%C3%A0i_Th%C6%A1"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Ngọn núi đá vôi bên bờ vịnh, thuyền neo dưới chân núi",
+     "commons_query": "Bai Tho mountain Ha Long",
+     "draw": "limestone mountain rising from the edge of a calm bay with small boats below, morning"
+    },
+    "items": [
+     {
+      "key": "vachtho",
+      "what": "Vách đá có chữ Hán khắc mờ",
+      "commons_query": "Bai Tho mountain inscription",
+      "draw": "weathered limestone rock face with faint carved ancient characters, close up, no readable text"
+     },
+     {
+      "key": "luahieu",
+      "what": "Đống lửa hiệu trên đỉnh núi lúc chiều",
+      "draw": "signal fire burning on a rocky mountain top at dusk, smoke rising, no people"
+     },
+     {
+      "key": "vinh",
+      "what": "Vịnh nước với các đảo đá vôi",
+      "commons_query": "Ha Long Bay islands",
+      "draw": "calm bay dotted with limestone islets under soft morning haze"
+     },
+     {
+      "key": "thuyentuan",
+      "what": "Thuyền rồng cổ đi tuần trên vịnh",
+      "draw": "ancient royal dragon boat sailing in a bay among limestone islets, 15th century style"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "núi Bài Thơ",
+    "Hạ Long",
+    "Lê Thánh Tông"
+   ],
+   "notes": "Không đưa câu thơ Lê Thánh Tông (không có bản dịch có nguồn). Lead có thể bổ sung bản dịch có tên người dịch."
+  },
+  {
+   "id": "su_lynamde_vanxuan_544",
+   "lane": "su",
+   "era_year": 544,
+   "title_hint": "Lý Nam Đế đặt tên nước Vạn Xuân: muôn mùa xuân",
+   "angle": "Mở bằng hai chữ Vạn Xuân; người đặt tên là ai, năm nào; chỗ lật là triều đình có văn có võ; kết bằng ý nghĩa tên nước.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Năm 541 Lý Bí khởi nghĩa chống ách đô hộ của nhà Lương.",
+     "source": "s1"
+    },
+    {
+     "id": "f2",
+     "text": "Tháng giêng năm 544, Lý Bí tự xưng Nam Việt Đế, lên ngôi, đặt niên hiệu Thiên Đức.",
+     "source": "s1"
+    },
+    {
+     "id": "f3",
+     "text": "Ông đặt quốc hiệu là Vạn Xuân, thể hiện mong muốn xã tắc truyền đến muôn đời.",
+     "source": "s1"
+    },
+    {
+     "id": "f4",
+     "text": "Ông dựng điện Vạn Thọ làm nơi triều hội và lập triều đình có hai ban văn võ.",
+     "source": "s1"
+    },
+    {
+     "id": "f5",
+     "text": "Triệu Túc làm Thái phó, Tinh Thiều đứng đầu ban văn, Phạm Tu đứng đầu ban võ.",
+     "source": "s1"
+    },
+    {
+     "id": "f6",
+     "text": "Kinh đô được ghi ở vùng cửa sông Tô Lịch; có nguồn cho là thành Long Biên.",
+     "source": "s1"
+    },
+    {
+     "id": "f7",
+     "text": "Sử đời sau gọi ông là Lý Nam Đế.",
+     "source": "s1"
+    },
+    {
+     "id": "f8",
+     "text": "Nguồn không tả điện Vạn Thọ trông thế nào; không dựng chi tiết kiến trúc.",
+     "source": "s1"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Lý Nam Đế (dẫn Viện Sử học, Lịch sử Việt Nam tập 1)"
+    },
+    {
+     "id": "s2",
+     "name": "Đại Việt sử ký toàn thư",
+     "where": "Ngoại kỷ, quyển 4, kỷ nhà Tiền Lý"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Hai chữ Hán 萬春 viết bút lông lớn trên lụa",
+     "commons_query": "Ly Nam De",
+     "draw": "two large brush calligraphy characters on silk, ink, soft light, close up"
+    },
+    "items": [
+     {
+      "key": "denlynamde",
+      "what": "Đền thờ Lý Nam Đế",
+      "commons_query": "Ly Nam De temple",
+      "draw": "ancient Vietnamese temple with curved roof and big banyan tree, morning"
+     },
+     {
+      "key": "cuasong",
+      "what": "Cửa sông nơi sông nhỏ đổ vào sông lớn",
+      "draw": "mouth of a small river joining a wide brown river, reeds, northern Vietnam, hazy"
+     },
+     {
+      "key": "vanvo",
+      "what": "Hai hàng quan văn và võ đứng chầu trong điện gỗ, nhìn từ sau",
+      "draw": "two rows of ancient officials, civil in robes and military in armor, in a wooden hall, seen from behind"
+     },
+     {
+      "key": "tranquoc",
+      "what": "Chùa Trấn Quốc bên hồ",
+      "commons_query": "Tran Quoc pagoda",
+      "draw": "ancient red brick pagoda tower on a small island in a lake, morning mist"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Lý Nam Đế",
+    "nước Vạn Xuân",
+    "Lý Bí"
+   ],
+   "notes": "Không kể chuyện đúc tiền Thiên Đức (Wikipedia nêu nhưng còn bàn). Năm 541 khởi nghĩa theo hiểu biết chung; Lead kiểm. Chùa Trấn Quốc chỉ là hình minh hoạ Hà Nội, không nói nguồn gốc chùa."
+  },
+  {
+   "id": "van_hongbang_tramtrung",
+   "lane": "van",
+   "era_year": -2879,
+   "title_hint": "Con Rồng cháu Tiên: bọc trăm trứng chia đôi lên núi xuống biển",
+   "angle": "Mở bằng bọc trứng; tương truyền nở trăm con; chỗ lật là cha mẹ chia tay, năm mươi lên núi năm mươi xuống biển; kết bằng chữ 'đồng bào'.",
+   "facts": [
+    {
+     "id": "f1",
+     "text": "Tương truyền Lạc Long Quân là con Kinh Dương Vương, lấy Âu Cơ.",
+     "source": "s1",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f2",
+     "text": "Tương truyền Âu Cơ sinh một bọc trăm trứng, nở thành trăm người con trai.",
+     "source": "s1",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f3",
+     "text": "Theo một bản kể, Lạc Long Quân nói: Ta là giống Rồng, mình là giống Tiên, thủy hỏa khắc nhau, không ở cùng nhau được.",
+     "source": "s2",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f4",
+     "text": "Theo một bản kể, Lạc Long Quân nói: Nàng nên đem 50 con lên núi, ta đem 50 con xuống biển.",
+     "source": "s2",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f5",
+     "text": "Tương truyền người con cả được tôn làm vua, hiệu Hùng Vương, đặt tên nước là Văn Lang.",
+     "source": "s1",
+     "kind": "tuong_truyen"
+    },
+    {
+     "id": "f6",
+     "text": "Truyện được chép trong Lĩnh Nam chích quái (Truyện họ Hồng Bàng) và trong Đại Việt sử ký toàn thư, phần Ngoại kỷ.",
+     "source": "s2"
+    },
+    {
+     "id": "f7",
+     "text": "Toàn thư đặt thời Kinh Dương Vương bắt đầu năm Nhâm Tuất, tương ứng năm 2879 trước Công nguyên.",
+     "source": "s3"
+    },
+    {
+     "id": "f8",
+     "text": "Chữ đồng bào nghĩa gốc là cùng một bọc, gắn với truyện trăm trứng.",
+     "source": "s2"
+    }
+   ],
+   "sources": [
+    {
+     "id": "s1",
+     "name": "Lĩnh Nam chích quái",
+     "where": "Truyện họ Hồng Bàng"
+    },
+    {
+     "id": "s2",
+     "name": "Wikipedia tiếng Việt",
+     "where": "mục Lạc Long Quân, https://vi.wikipedia.org/wiki/L%E1%BA%A1c_Long_Qu%C3%A2n"
+    },
+    {
+     "id": "s3",
+     "name": "Đại Việt sử ký toàn thư",
+     "where": "Ngoại kỷ, quyển 1, kỷ Hồng Bàng thị"
+    }
+   ],
+   "visuals": {
+    "hook": {
+     "what": "Một bọc da mỏng đựng nhiều quả trứng sáng mờ, đặt trên lá chuối",
+     "draw": "a translucent sac holding many glowing eggs resting on banana leaves, soft mystical light"
+    },
+    "items": [
+     {
+      "key": "lennui",
+      "what": "Đoàn người theo mẹ đi lên núi trong sương, nhìn từ xa",
+      "draw": "a group of ancient people walking up a misty mountain path, seen from far away, no faces"
+     },
+     {
+      "key": "xuongbien",
+      "what": "Đoàn người theo cha đi xuống bờ biển",
+      "draw": "a group of ancient people walking toward a wide sea shore at dawn, seen from far away"
+     },
+     {
+      "key": "rongtien",
+      "what": "Rồng uốn mình trên mặt biển và chim tiên bay trên núi",
+      "draw": "a dragon swirling over the sea and a fairy bird flying over mountains, ink painting style"
+     },
+     {
+      "key": "denhung",
+      "what": "Đền Hùng trên núi Nghĩa Lĩnh",
+      "commons_query": "Hung Kings Temple Phu Tho",
+      "draw": "ancient temple gate on a forested hill with stone steps, northern Vietnam, morning mist"
+     }
+    ]
+   },
+   "seo_keywords": [
+    "Con Rồng cháu Tiên",
+    "Lạc Long Quân Âu Cơ",
+    "bọc trăm trứng"
+   ],
+   "notes": "Truyền thuyết: mọi chi tiết phải gắn 'tương truyền'. Câu thoại lấy từ bản kể Wikipedia dẫn; Lead đối chiếu Lĩnh Nam chích quái bản dịch Đinh Gia Khánh."
+  }
+ ]
+}
