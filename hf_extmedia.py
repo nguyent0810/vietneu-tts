@@ -293,9 +293,10 @@ _FULL_DATE = re.compile(r"\b\d{1,2}[./-]\d{1,2}[./-](?:19|20)\d\d\b|\b(?:19|20)\
 
 
 def archive_modern(title: str, date: str = "") -> bool:
-    """Tiêu đề/ngày cho thấy ảnh chụp hiện đại (năm >= ARCHIVE_MODERN_YEAR, ngày đủ trong tiêu đề) hoặc tiêu đề dạng sự kiện."""
+    """Tiêu đề/ngày cho thấy ảnh chụp hiện đại (năm >= ARCHIVE_MODERN_YEAR — kể cả "1990s" —, ngày đủ) hoặc tiêu đề dạng sự
+    kiện. `date`: trường ngày + mô tả (chỉ ảnh ngoài collection tuyển)."""
     from tools.long import rebalance_config as RC  # noqa: PLC0415
-    if _FULL_DATE.search(title or ""):
+    if _FULL_DATE.search(f"{title} {date}"):
         return True
     years = [int(y) for y in re.findall(r"(?<!\d)((?:1[5-9]|20)\d\d)(?!\d)", f"{title} {date}")]
     if any(y >= RC.ARCHIVE_MODERN_YEAR for y in years):
@@ -317,10 +318,12 @@ def _archive(i: dict) -> dict | None:
     curated = any(c.startswith(RC.ARCHIVE_COLLECTIONS) for c in colls)
     if not title or re.match(RC.ARCHIVE_FILENAME_TITLE, title, re.I) or not (curated or subj.strip()):
         return None   # ảnh cá nhân tải lên (tên file, không chủ đề): không phải tư liệu
-    # trường `date` của collection bảo tàng có thể là ngày số hoá -> chỉ xét với ảnh ngoài collection tuyển
-    if archive_modern(title, "" if curated else " ".join(_flat(i.get("date")))):
-        return None   # ảnh chụp hiện đại / sự kiện (review #916: "27.02.2022", tiêu đề lễ hội, triển lãm...)
     desc = " ".join(_flat(i.get("description")))[:300]
+    # trường `date`/mô tả của collection bảo tàng có thể nói ngày số hoá -> chỉ xét với ảnh ngoài collection tuyển
+    # (review #920: archive:rath4 "Sacred chariot being assembled", mô tả "circa 1990s")
+    extra = "" if curated else " ".join([*_flat(i.get("date")), desc])
+    if archive_modern(title, extra):
+        return None   # ảnh chụp hiện đại / sự kiện (review #916: "27.02.2022", tiêu đề lễ hội, triển lãm...)
     if people_or_sign(title, subj) or archive_rejected(" ".join((title, subj, desc))):
         return None
     return {"ref": f"archive:{ident}", "title": title, "license": lab, "license_url": str(lic),

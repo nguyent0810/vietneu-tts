@@ -91,3 +91,38 @@ def test_fill_caps_them_tran_library_va_fits_chan():
     assert R.fits(b, "library")
     R.secs["library"] += 1.0
     assert not R.fits(b, "library")
+
+
+# ---------------- review #920 ----------------
+@pytest.mark.parametrize("cap", [
+    "Winged Atlas-Hercules",
+    "Bird with Human Head, possibly Hermes",
+    "Herakles wrestling the lion, Gandhara",
+    "Atlas figure supporting a stupa base",
+    "Bacchanalian scene with Dionysus",
+    "Head of Apollo",
+    "Athena, Gandhara",
+    "Aphrodite relief",
+])
+def test_bud_chan_than_hy_lap_la_ma(cap):
+    assert MB.caption_blocked(cap, "bud", "bud")
+    assert MB.caption_blocked(cap, "bud", "bud_ancient")
+
+
+@pytest.mark.parametrize("cap", [
+    "Atlas of the Indian Empire",          # bản đồ: "Atlas" trơn không chặn
+    "Historical atlas of South Asia, map of Magadha",
+    "Seated Buddha, Gandhara",
+])
+def test_bud_khong_chan_atlas_ban_do(cap):
+    assert MB.caption_blocked(cap, "bud", "bud") is None
+
+
+def test_archive_xet_nam_trong_mo_ta_ngoai_collection_tuyen():
+    rath = {"identifier": "rath4", "title": "Sacred chariot being assembled", "subject": ["Rath Yatra", "chariot"],
+            "description": "Photograph, circa 1990s.", "licenseurl": CC0, "mediatype": "image"}
+    assert hf_extmedia._archive(rath) is None
+    old = {**rath, "identifier": "r1", "description": "Albumen print, circa 1890s."}
+    assert hf_extmedia._archive(old)["ref"] == "archive:r1"
+    cma = {**rath, "identifier": "c2", "collection": ["clevelandart"], "description": "Digitized 2014."}
+    assert hf_extmedia._archive(cma)["ref"] == "archive:c2"   # mô tả của collection bảo tàng không xét
