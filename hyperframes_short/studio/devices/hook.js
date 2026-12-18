@@ -17,7 +17,7 @@ HFS.device("hook_poster", {
   css: `.hp-num{position:absolute;left:96px;top:300px;font-size:380px;line-height:1;color:var(--accent);transform:rotate(-6deg);transform-origin:0 100%;
           text-shadow:6px 6px 0 var(--accent2),12px 12px 0 var(--shadow, rgba(0,0,0,.15));white-space:nowrap}
         .hp-kick{position:absolute;left:108px;top:725px;font-size:32px;color:var(--ink)}
-        .hp-big{position:absolute;left:100px;right:110px;top:810px;font-size:150px;color:var(--accent)}`,
+        .hp-big{position:absolute;left:100px;right:110px;top:810px;font-size:150px;line-height:1.3;color:var(--accent)}`,
   cssW: `.hp-num{position:absolute;left:130px;top:150px;font-size:360px;line-height:1;color:var(--accent);transform:rotate(-6deg);transform-origin:0 100%;
           text-shadow:6px 6px 0 var(--accent2),12px 12px 0 var(--shadow, rgba(0,0,0,.15));white-space:nowrap}
         .hp-kick{position:absolute;left:150px;top:572px;font-size:30px;color:var(--ink)}
