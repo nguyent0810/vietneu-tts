@@ -42,6 +42,7 @@
           "pano_of": {"type": "array", "items": {"type": "string"}}, "clip_fallback": {"type": "array", "items": {"type": "string"}},
           "motion": {"type": "string", "enum": ["parallax"]}, "keep_rank": {"type": "string"},
           "community": {"type": "boolean", "description": "nhận nguồn cộng đồng trước AI (PO 02/12)"},
+          "archival": {"type": "boolean", "description": "thứ tự lấp PO 18/12 (archival_first): nhận tư liệu thật đúng chủ thể trước AI"},
           "community_miss": {"type": "boolean", "description": "fill không tìm được asset cộng đồng hợp -> lần sau đi AI"},
           "fill_note": {"type": "string"},
           "concrete": {"type": "boolean", "description": "gắn tay, thắng từ điển CONCRETE_TERMS: true = câu tả vật/người cụ thể ở vai trừu tượng -> rebalance thử reuse ảnh AI của tập trước cộng đồng; false = không"},

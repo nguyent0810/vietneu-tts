@@ -14,6 +14,12 @@ from tools.long import media_plan as M
 from tools.long import rebalance_config as RC
 from tools.long import shotlist as S
 
+@pytest.fixture(autouse=True)
+def _thu_tu_community_first(monkeypatch):
+    """File này kiểm thứ tự PO 02–04/12 (community_first); mặc định mới archival_first (PO 18/12) có test riêng."""
+    monkeypatch.setattr(RC, "PRIORITY", "community_first")
+
+
 ROLES = ["ESTAB", "CHAR", "INSERT", "SYMBOL", "PLACE", "CHAR", "BREATH", "INSERT", "SYMBOL", "CHAR"]
 
 

@@ -451,6 +451,54 @@ def beat_query(text, beat, bible, channel):
     return query if query and not OTHER_RELIGION.search(query) and not NOT_VIETNAM.search(query) else None
 
 
+# PO 18/12 bước 3 của thứ tự lấp: b-roll CHUNG hợp cảm xúc câu khi câu không có tư liệu và hết lượt AI. Khớp trên lời còn
+# dấu (chữ thường, biên từ); dòng đầu tiên khớp thắng, truy vấn xoay theo số beat. Thế giới cổ chỉ giữ truy vấn thiên nhiên.
+BROLL_MOOD = (
+    ("sky", r"bầu trời|vòm trời|tinh tú|vì sao|ngôi sao|sao băng|vũ trụ|thiên hà|ngân hà|mặt trăng|trăng|mây|bình minh|hoàng hôn",
+     ("night sky stars timelapse", "clouds sky timelapse", "moon behind clouds night", "sunrise over mountains")),
+    ("rain", r"mưa|nước mắt|khóc|buồn|cô đơn|nhớ thương|day dứt|tiếc nuối",
+     ("rain drops leaves", "rain on window night", "rain on water surface")),
+    ("fire", r"lửa|cháy|thiêu|giận|sân hận|nóng giận|ngọn nến|đèn dầu",
+     ("candle flame dark", "campfire flames night", "oil lamp flame close up")),
+    ("wind", r"gió|buông bỏ|buông|trôi qua|thoáng qua|nhẹ nhàng|thanh thản",
+     ("wind grass field", "bamboo forest wind", "clouds sky timelapse")),
+    ("water", r"sông|suối|dòng nước|thác|biển|sóng|nước chảy|dòng chảy",
+     ("river water flowing", "mountain stream rocks", "ocean waves slow motion")),
+    ("forest", r"rừng|núi|cây|lá|hoa|cỏ|thiên nhiên",
+     ("misty mountain forest", "forest sunlight trees", "lotus pond")),
+    ("creature", r"chim|cá|bướm|ong|con vật|muông thú|chúng sinh|sinh linh|loài vật",
+     ("birds flying sky", "butterfly flower", "koi fish pond")),
+    ("village", r"làng|quê|ruộng|đồng lúa|cánh đồng|lũy tre|mái đình",
+     ("rice field countryside", "village countryside morning")),
+    ("city", r"phố|thành phố|đô thị|chợ|xe cộ|đường phố",
+     ("city night lights timelapse", "busy street timelapse")),
+)
+
+
+def broll_query(text, beat, bible, channel):
+    """Truy vấn b-roll chung theo cảm xúc lời (BROLL_MOOD); không khớp -> None (gọi `beat_query` như cũ). Cùng lọc với
+    `beat_query`: thế giới cổ chỉ thiên nhiên, BUD thêm "no people", thư viện chặn, tôn giáo khác, cảnh không phải Việt Nam."""
+    raw = unicodedata.normalize("NFC", str(text or "").replace("**", "")).lower()
+    if OTHER_RELIGION.search(raw):
+        return None
+    ancient = bool(ANCIENT_WORLD.search(str((bible or {}).get("world_en") or "")))
+    for _name, pattern, queries in BROLL_MOOD:
+        if not re.search(rf"(?<!\w)(?:{pattern})(?!\w)", raw):
+            continue
+        opts = [q for q in queries if not ancient or _ancient_ok(q)]
+        if not opts:
+            continue
+        query = opts[int((beat or {}).get("b") or 0) % len(opts)]
+        if str(channel).lower() == "bud" and "no people" not in query:
+            query += " no people"
+        from hyperframes_bridge import sanitize_query
+        query = sanitize_query(query, str(channel).upper())
+        if not query or blocked(query, channel, bible) or OTHER_RELIGION.search(query) or NOT_VIETNAM.search(query):
+            continue
+        return query
+    return None
+
+
 def blocked(query, channel, bible=None) -> str | None:
     """Thư viện chặn (library/media_blocklist.json): truy vấn chứa cụm bị cấm trong kênh/thế giới -> lý do."""
     from tools.long import media_blocklist as MB

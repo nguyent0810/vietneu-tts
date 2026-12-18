@@ -15,7 +15,10 @@ không mượn ảnh "ít dùng nhất" của câu khác (nguồn ảnh lạc ng
     .venv/bin/python tools/long/media_plan.py reshoot L_fs_d25_c27thin [--write] # xử lý ảnh gần giống
 
     .venv/bin/python tools/long/media_plan.py rebalance L_bw_c1_axathe [--ai-images 60] [--clips 0] [--promote] [--write]
-        # nguồn cộng đồng TRƯỚC (PO 02/12), AI chỉ lấp phần thiếu; `--priority ai_first` = thứ tự cũ
+        # PO 18/12 (mặc định archival_first): câu thiếu media đi tư liệu thật đúng chủ thể (Commons, bảo tàng, NASA, LoC,
+        #   Internet Archive) -> ảnh AI (lượt còn / kho) -> b-roll chung hợp cảm xúc câu -> tái dùng (crop chỉ cho mô-típ,
+        #   trần 10 % giây; `check` in tỉ lệ tư liệu/AI/b-roll/tái dùng). `--priority community_first` = thứ tự PO 02/12:
+        # nguồn cộng đồng TRƯỚC, AI chỉ lấp phần thiếu; `--priority ai_first` = thứ tự cũ
         # PO 04/12, CHỈ khi thiếu lượt AI: vai cụ thể (CHAR/REACT/INSERT/CALLBACK + câu nhắc cast/đạo cụ + SYMBOL có từ
         #   trong rebalance_config.CONCRETE_TERMS ở lời/prompt ảnh) thử REUSE ảnh AI của chính tập trước
         #   cộng đồng, khung cắt theo hộp chủ thể (tools/subject_box.py); beat liền sau ảnh AI có thể giữ ảnh đó + đổi
@@ -479,7 +482,8 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
                 return   # đã có Pexels/visual/media cân lại: giữ (không tự nâng lại)
             if b.get("community"):   # cộng đồng trước: chỉ nguồn cộng đồng; không có asset hợp -> về AI nếu còn lượt
                 # khối ký ức (look PR 2, đạo diễn chọn theo lời): chỉ tư liệu công cộng (phim/ảnh), không stock
-                got = R.realise(b, only=("public",) if b.get("memory") else ("pexels", "public"))
+                # tư liệu trước (PO 18/12): chỉ tư liệu công cộng; hết thì về AI (còn lượt) rồi b-roll chung / tái dùng
+                got = R.realise(b, only=("public",) if b.get("memory") or b.get("archival") else ("pexels", "public"))
                 if not got and b.get("memory") and b.get("source_plan") not in ("ai", "flow"):
                     # beat Pexels (PLACE/BREATH) bị kéo vào khối ký ức mà không có tư liệu: về đúng nguồn kế hoạch, KHÔNG tiêu
                     # lượt AI; community_miss -> lần rebalance sau không kéo lại vào khối
@@ -497,7 +501,8 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
                     ai_slack -= 1
                     sl["rebalance"]["ai_slack"] = ai_slack   # lượt AI dư đã tiêu: ghi lại, chạy lại fill không tiêu lần hai
                     R.moved(b, "ai")
-                    for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of", "memory", "asset", "asset_why"):
+                    for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of", "memory", "asset", "asset_why",
+                              "archival"):
                         b.pop(k, None)
                     b["source"], b["community_miss"] = b["source_plan"], True
                     b["fill_note"] = "cộng đồng không có asset hợp -> AI"
@@ -519,7 +524,8 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
             else:   # không nguồn thay nào vừa trần/luật: beat ở lại AI (cần ảnh ngoài lượt), degraded — KHÔNG vượt trần
                 unrealised.append(f"{first}(beat {b['b']} {b['source']}/{b.get('via')})")
                 R.moved(b, "ai")
-                for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of", "memory", "asset", "asset_why"):
+                for k in ("via", "demoted", "community", "reuse_of", "crop", "cam", "pano_of", "memory", "asset", "asset_why",
+                          "archival"):
                     b.pop(k, None)
                 b["source"] = b["source_plan"]
                 b["fill_note"] = "không nguồn thay nào vừa trần/luật -> vẫn cần ảnh AI (degraded)"
@@ -957,6 +963,8 @@ STILL_ADAPTERS: dict = {   # tên nguồn (registry) -> fn(q, limit) -> [ứng v
        (("met", "met"), ("cma", "cma"), ("smithsonian", "si"), ("japansearch", "jps"), ("rijksmuseum", "rijks"), ("aic", "aic"))},
     "commons": _commons_adapter, "openverse": _openverse_adapter,
     "wellcome": _ext_adapter("wellcome"), "europeana": _ext_adapter("europeana"), "dpla": _ext_adapter("dpla"),
+    # PO 18/12: tư liệu thật trước AI — NASA (chỉ chủ đề trời/sao), Library of Congress, Internet Archive (không khoá)
+    "nasa": _ext_adapter("nasa"), "loc": _ext_adapter("loc"), "archive": _ext_adapter("archive"),
 }
 
 
@@ -992,6 +1000,8 @@ def _still_queries(src: str, beat: dict, text: str, profile: str) -> list[str]:
             qs += list(_role_terms(RC.PUBLIC_QUERIES_JA, profile, role))
         if scope.get("terms"):
             qs = [q for q in qs if q in scope["terms"]]
+    elif style == "theme":   # NASA: chỉ từ của chủ đề chỉ định nguồn này (phần tử 5), không mặc định theo vai
+        qs = [w for t in themes if len(t) > 4 and src in t[4] for w in _words(t[2])]
     else:
         qs = [w for t in themes for w in _words(t[2])]
         qs += list(_role_terms(RC.PUBLIC_CORE_TERMS if style == "core" else RC.PUBLIC_QUERIES, profile, role))
@@ -1130,12 +1140,13 @@ def _still_order(profile: str, role: str, counts: dict[str, int], text: str = ""
     table = RC.PUBLIC_STILL_ORDER.get(profile) or RC.PUBLIC_STILL_ORDER["fs"]
     order = [s for s in (table.get(role) or table.get("*") or ())
              if not (s == "openverse" and role in RC.OPENVERSE_ROLES_DENY)
-             and not (s == "dpla" and role in RC.DPLA_ROLES_DENY)]
+             and not (s in RC.PEOPLE_ROLES_DENY_SOURCES and role in RC.DPLA_ROLES_DENY)]
     if any(s in RC.PUBLIC_UPSCALE_ONLY_SOURCES for s in order) and not _upscale_ok(role):
         order = [s for s in order if s not in RC.PUBLIC_UPSCALE_ONLY_SOURCES]
     head = sorted(order[:3], key=lambda s: int((counts or {}).get(s, 0)))
     order = head + order[3:]
-    first = [s for t in (_themes(text, profile) if text else []) if len(t) > 4 for s in t[4] if s in order]
+    first = [s for t in (_themes(text, profile) if text else []) if len(t) > 4 for s in t[4]
+             if s in order or (s in RC.THEME_ONLY_SOURCES and not (s in RC.PEOPLE_ROLES_DENY_SOURCES and role in RC.DPLA_ROLES_DENY))]
     return list(dict.fromkeys(first + order))
 
 
@@ -1375,6 +1386,8 @@ class Realiser:
         self.starts = _line_starts(self.script)
         self.total = sum(float(b.get("hold_s") or 0) for b in self.beats) or 1.0
         self.caps = (sl.get("rebalance") or {}).get("caps") or S.REBALANCE_CAPS.get(self.profile, S.REBALANCE_CAPS["fs"])
+        # thứ tự nguồn lúc cân lại (shotlist cũ không có khoá -> community_first như trước PO 18/12)
+        self.priority = str((sl.get("rebalance") or {}).get("priority") or "community_first")
         self.cache: dict = {}
         self.box_of = _box_lookup(pid)
         self.prompts = beat_prompts(pid)
@@ -1587,11 +1600,14 @@ class Realiser:
                 "pan": {"dir": "ltr", "stops": [{"line": n, "x": x} for n, x in zip(lines, xs)], "ease": "inOut"}}
 
     def _pexels(self, b: dict, line: int, via: str) -> dict | None:
-        from tools.long_media_mix import beat_query
+        from tools.long_media_mix import beat_query, broll_query
         if self.profile == "bud_ancient" and b["role"] in ("CHAR", "INSERT"):
             return None
-        q = beat_query(" ".join(self.script[n - 1] for n in b["lines"] if 0 < n <= len(self.script)), b,
-                       self.sl.get("bible") or {}, self.channel)
+        text = " ".join(self.script[n - 1] for n in b["lines"] if 0 < n <= len(self.script))
+        bible = self.sl.get("bible") or {}
+        # PO 18/12 bước 3: b-roll CHUNG hợp cảm xúc câu (trời/mây/sao, thiên nhiên, sinh vật, làng/phố) trước truy vấn theo vai
+        q = (broll_query(text, b, bible, self.channel) if self.priority == "archival_first" else None) \
+            or beat_query(text, b, bible, self.channel)
         if not q:
             return None
         kind = "video" if via == "video" else "image"
@@ -1679,12 +1695,14 @@ class Realiser:
         return True
 
     def options(self, b: dict, start_after: tuple | None = None) -> list[tuple[str, str]]:
-        chain = list(self.S.FALLBACK.get(b["role"], [])) + list(RC.FINAL_CHAIN)
+        motif = bool(b.get("motif"))
+        chain = self.S.fill_options(b["role"], self.priority, motif) + list(self.S.final_chain(self.priority))
         cur = (b.get("source"), b.get("via"))
         if cur in chain:
             chain = chain[chain.index(cur):]
         elif cur[0] in ("reuse", "public", "hf", "pexels", "library"):
-            chain = [cur] + chain
+            if not (self.priority == "archival_first" and cur[0] == "reuse" and not reuse_allowed(b["role"], cur[1], motif)):
+                chain = [cur] + chain   # archival_first: reuse crop cũ (không phải mô-típ) không được gắn lại
         if start_after in chain:
             chain = chain[chain.index(start_after) + 1:]
         return list(dict.fromkeys(chain))
@@ -1696,7 +1714,8 @@ class Realiser:
         media = self.row.setdefault("media", {})
         opts = self.options(b, start_after)
         if only is not None:
-            opts = [(b.get("source"), b.get("via"))] + [o for o in RC.community_first(self.profile, b["role"]) if o[0] in only]
+            pool = RC.community_first(self.profile, b["role"]) + list(RC.ARCHIVAL_FIRST.get(b["role"], []))
+            opts = [(b.get("source"), b.get("via"))] + [o for o in pool if o[0] in only]
             opts = [o for o in dict.fromkeys(opts) if o[0] in only]
             if self.starts.get(line, 0) < RC.OPENING_S:   # 0–40 s: chỉ nguồn cộng đồng có chuyển động thật
                 opts = [o for o in opts if o in RC.COMMUNITY_OPENING]
@@ -3190,13 +3209,97 @@ def dark_clip_problems(row: dict) -> tuple[list[str], list[str]]:
         return [f"CLIP_TOI_LOI: cổng clip tối không chạy được ({type(e).__name__}: {e}) -> sửa plan rồi check lại"], []
 
 
+def reuse_allowed(role: str, via: str | None, motif: bool) -> bool:
+    """Thứ tự lấp PO 18/12: tái dùng KHÔNG crop (giữ ảnh beat trước) mọi vai; crop lại ảnh của tập chỉ để gọi lại mô-típ."""
+    if via in RC.FILL_REUSE_VIAS:
+        return True
+    return via in RC.FILL_MOTIF_VIAS and (motif or role == "CALLBACK")
+
+
+_ARCHIVE_SPEC_KINDS = ("museum", "commons", "ext", "openverse", "pdvideo")
+FILL_MIX_KEYS = ("tu_lieu", "ai", "broll", "tai_dung", "khac")
+FILL_MIX_LABEL = {"tu_lieu": "tư liệu", "ai": "AI", "broll": "b-roll chung", "tai_dung": "tái dùng",
+                  "khac": "khác (sơ đồ/chữ/chương)"}
+
+
+def media_category(spec: dict, seen_paths: set | None = None) -> str:
+    """Loại nguồn của một media theo thứ tự lấp PO 18/12: tu_lieu | ai | broll | tai_dung | khac.
+    `seen_paths`: đường ảnh local đã gặp ở câu trước (lần thứ hai trở đi của cùng một ảnh = tái dùng)."""
+    if not isinstance(spec, dict):
+        return "khac"
+    kind = str(spec.get("kind") or "")
+    reb = str(spec.get("rebalance") or "")
+    if kind in _ARCHIVE_SPEC_KINDS:
+        return "tu_lieu"
+    if spec.get("provider") in RC.STOCK_PROVIDERS or spec.get("mix_auto") or (kind in ("video", "image") and spec.get("query")):
+        return "broll"
+    if kind == "local" and spec.get("path"):
+        path = str(spec["path"])
+        if reb.startswith("reuse/") or spec.get("pano_of") or spec.get("reuse_of"):
+            return "tai_dung"
+        if seen_paths is not None:
+            if path in seen_paths and not path.lower().endswith((".mp4", ".mov", ".webm")):
+                return "tai_dung"
+            seen_paths.add(path)
+        return "ai"
+    return "khac"
+
+
+def fill_mix(row: dict) -> dict:
+    """Tỉ lệ giây (ước 185 tiếng/phút) theo loại nguồn hình của plan: câu có media lấy loại media; câu đang giữ ảnh câu
+    trước lấy loại của ảnh giữ; còn lại (sơ đồ, chữ, thẻ chương, câu trần) là `khac`. -> {loại: tỉ lệ, "_total_s": giây}."""
+    from tools.long.shotlist import est_duration
+    script = [str(x) for x in row.get("script") or []]
+    media = {int(k): v for k, v in (row.get("media") or {}).items() if str(k).isdigit() and media_ok(v)}
+    owner = hold_owner(row)
+    seen: set = set()
+    cat_of: dict[int, str] = {}
+    for n in sorted(media):
+        cat_of[n] = media_category(media[n], seen)
+    secs = {k: 0.0 for k in FILL_MIX_KEYS}
+    for i, text in enumerate(script, 1):
+        d = est_duration(text)
+        if i in cat_of:
+            c = cat_of[i]
+        elif i in owner and owner[i] in cat_of:
+            c = cat_of[owner[i]]
+        else:
+            c = "khac"
+        secs[c] += d
+    total = sum(secs.values()) or 1.0
+    out = {k: round(v / total, 4) for k, v in secs.items()}
+    out["_total_s"] = round(total, 1)
+    return out
+
+
+def fill_mix_report(row: dict) -> tuple[list[str], list[str]]:
+    """(dòng in, lỗi chặn). Tái dùng > RC.REUSE_FILL_CAP: cảnh báo (RC.REUSE_FILL_GATE = "warn") hoặc chặn ("block")."""
+    mix = fill_mix(row)
+    line = "lấp hình (PO 18/12): " + " · ".join(f"{FILL_MIX_LABEL[k]} {mix[k]:.0%}" for k in FILL_MIX_KEYS)
+    lines, bad = [line], []
+    if mix["tai_dung"] > RC.REUSE_FILL_CAP + 1e-9:
+        msg = (f"TAI_DUNG_VUOT_TRAN: tái dùng {mix['tai_dung']:.0%} > trần {RC.REUSE_FILL_CAP:.0%} thời lượng -> thay bằng "
+               "tư liệu / AI / b-roll chung (`media_plan.py rebalance` rồi `fill --online`)")
+        if RC.REUSE_FILL_GATE == "block":
+            bad.append(msg)
+        else:
+            lines.append("!! " + msg)
+    return lines, bad
+
+
 def cmd_check(pid: str, write: bool) -> int:
     _, row = load(pid)
     dark, dark_notes = dark_clip_problems(row)
-    bad = problems(pid, row) + opening_repeat_problems(pid, row) + dark
+    try:
+        mix_lines, mix_bad = fill_mix_report(row)
+    except Exception as e:  # noqa: BLE001  báo cáo tỉ lệ lỗi không chặn check
+        mix_lines, mix_bad = [f"(tỉ lệ lấp hình bỏ qua: {e})"], []
+    bad = problems(pid, row) + opening_repeat_problems(pid, row) + dark + mix_bad
     for x in bad:
         print(f"  !! {x}")
     for x in dark_notes:
+        print(f"  {x}")
+    for x in mix_lines:
         print(f"  {x}")
     try:   # PR1: chỉ IN bảng vai (cảnh báo), không chặn; lỗi shotlist không làm hỏng check.
         from tools.long import shotlist as S
@@ -3230,8 +3333,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cap", action="append", default=None, metavar="NGUỒN=TỈ_LỆ",
                     help="rebalance: trần riêng tập này (lặp được), vd --cap pexels=.5 --cap public=.4; `--cap reset` bỏ ghi đè "
                          "đã lưu. Lưu ở `caps_override` của shotlist khi --write")
-    ap.add_argument("--priority", choices=["community_first", "ai_first"], default=None,
-                    help="rebalance: thứ tự nguồn (mặc định rebalance_config.PRIORITY = community_first)")
+    ap.add_argument("--priority", choices=list(RC.PRIORITIES), default=None,
+                    help="rebalance: thứ tự nguồn (mặc định rebalance_config.PRIORITY = archival_first, PO 18/12: tư liệu -> "
+                         "AI -> b-roll chung -> tái dùng ≤ 10%%)")
     ap.add_argument("--no-library", action="store_true", help="rebalance/fill: lượt này không dùng nguồn kho ảnh (library)")
     ap.add_argument("--disk", action="store_true", help="ingest: nạp cả ảnh ai_bNNN trên đĩa mà plan không trỏ tới (chưa qua QA)")
     ap.add_argument("--backfill-phash", action="store_true", help="ingest: ghi phash cho bản ghi kho cũ chưa có (một lần, ~5 phút)")

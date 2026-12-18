@@ -477,7 +477,7 @@ KEEP_ORDER = RC.KEEP_ORDER
 FALLBACK = RC.FALLBACK
 AI_SOURCES = ("ai", "flow")
 _REBAL_FIELDS = ("via", "demoted", "reuse_of", "crop", "cam", "pano_of", "clip_fallback", "motion", "keep_rank", "community",
-                 "memory", "asset", "asset_why")
+                 "memory", "asset", "asset_why", "archival")
 # `community_miss` (fill: nguồn cộng đồng không có asset hợp) KHÔNG bị xoá khi tính lại: lần sau beat đó đi thẳng AI.
 
 
@@ -498,12 +498,15 @@ def _cat(src: str) -> str:
     return "ai" if src in AI_SOURCES else src
 
 
-def _caps_for(profile: str, override: dict | None = None, library: bool = False) -> dict:
+def _caps_for(profile: str, override: dict | None = None, library: bool = False, priority: str | None = None) -> dict:
     """Trần của profile (RC.CAPS_SET) + ghi đè riêng một tập (`override`, đã qua `caps_override`). `library=True` (lượt cân
-    lại có nguồn kho): thêm trần riêng `library` (RC.LIBRARY_CAP) — không có nguồn kho thì trần y như trước."""
+    lại có nguồn kho): thêm trần riêng `library` (RC.LIBRARY_CAP) — không có nguồn kho thì trần y như trước.
+    `priority="archival_first"` (thứ tự lấp PO 18/12): trần tái dùng hạ về RC.REUSE_FILL_CAP (ghi đè riêng tập vẫn thắng)."""
     caps = dict(REBALANCE_CAPS.get(profile) or REBALANCE_CAPS["fs"])
     if profile.startswith("bud") and not RC.BUD_CHAR_MAY_USE_MUSEUM:
         caps["reuse"] = max(caps["reuse"], RC.REUSE_CAP_NO_MUSEUM)
+    if priority == "archival_first":
+        caps["reuse"] = min(caps["reuse"], RC.REUSE_FILL_CAP)
     if library:
         caps["library"] = RC.LIBRARY_CAP.get(profile, RC.LIBRARY_CAP["fs"])
     caps.update(override or {})
@@ -815,6 +818,30 @@ def _keep_rank(b: dict, ctx: _Ctx, estab_first: set, char_first: set, clip_beats
     return {"REACT": 2, "CHAR": 3 if b["b"] in char_first else 4, "INSERT": 5, "SYMBOL": 8, "CALLBACK": 8}.get(role, 7)
 
 
+def _archival_options(ctx: _Ctx, b: dict, clip_beats) -> list[tuple[str, str]]:
+    """Bước 1 của thứ tự lấp PO 18/12: tư liệu thật đúng chủ thể (`public`) theo RC.ARCHIVAL_FIRST. Cùng cổng với nguồn
+    cộng đồng: beat khung đầu clip / `community_miss` / vai không hạ đi AI; CHAR chỉ BUD; 0–40 s chỉ phim tư liệu."""
+    if b["b"] in clip_beats or b["source"] == "flow" or b.get("community_miss") or b["role"] in RC.NEVER_DEMOTE_ROLES:
+        return []
+    if b["role"] == "CHAR" and not (ctx.profile in RC.COMMUNITY_CHAR_PROFILES and RC.BUD_CHAR_MAY_USE_MUSEUM):
+        return []
+    opts = list(RC.ARCHIVAL_FIRST.get(b["role"], []))
+    if ctx.start[b["b"]] < RC.OPENING_S:
+        opts = [o for o in opts if o in RC.COMMUNITY_OPENING]
+    return opts
+
+
+def fill_options(role: str, priority: str | None, motif: bool = False) -> list[tuple[str, str]]:
+    """Bảng thay thế của beat hết lượt AI theo thứ tự nguồn (không gồm kho / chốt cuối)."""
+    if (priority or RC.PRIORITY) == "archival_first":
+        return RC.fill_chain(role, motif)
+    return list(FALLBACK.get(role, []))
+
+
+def final_chain(priority: str | None) -> tuple:
+    return RC.FILL_FINAL_CHAIN if (priority or RC.PRIORITY) == "archival_first" else RC.FINAL_CHAIN
+
+
 def _community_options(ctx: _Ctx, b: dict, clip_beats) -> list[tuple[str, str]]:
     """Nguồn cộng đồng thử trước AI (PO 02/12). 0–40 s chỉ nguồn có chuyển động thật; beat khung đầu clip và beat đã
     biết không có asset (`community_miss`) đi AI; CHAR chỉ lấy tranh bảo tàng ở BUD."""
@@ -949,10 +976,14 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
              thì beat kho được trả về AI (như reuse-trước). None -> y như trước (không có khoá `library` nào trong kết quả).
     Luôn tính từ `source_plan` nên cùng đầu vào cho JSON y hệt. Không cần cân (đủ lượt, không thiếu clip) -> trả bản sao y nguyên."""
     have = {str(x) for x in have}
+    priority = priority or RC.PRIORITY
+    if priority not in RC.PRIORITIES:
+        raise ValueError(f"priority lạ {priority!r} ({' | '.join(RC.PRIORITIES)})")
+    archival = priority == "archival_first"
     caps_arg = caps   # tham số gốc (None = không truyền --cap); `caps` bên dưới là trần đang dùng
     over = caps_override(sl.get("caps_override") if caps_arg is None else caps_arg)
     over_from = None if not over else ("shotlist.caps_override" if caps_arg is None else "tham số caps (--cap)")
-    caps = _caps_for(profile, over, library=library is not None)
+    caps = _caps_for(profile, over, library=library is not None, priority=priority)
     capacity = {"images": max(0, int((capacity or {}).get("images", 0))), "clips": max(0, int((capacity or {}).get("clips", 0)))}
     out = copy.deepcopy(sl)
     beats = [b for b in out.get("beats", []) if b.get("lines")]
@@ -980,9 +1011,6 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
     demand = [b for b in beats if b["source"] in AI_SOURCES and beat_image(b) not in have and b["b"] not in fixed
               and b["role"] not in RC.NEVER_DEMOTE_ROLES]
     missing_clips = [bn for bn, clip in sorted(clip_beats.items()) if clip not in have]
-    priority = priority or RC.PRIORITY
-    if priority not in ("community_first", "ai_first"):
-        raise ValueError(f"priority lạ {priority!r} (community_first | ai_first)")
     enough_ai = len(demand) <= capacity["images"] if priority == "ai_first" else not demand
     if enough_ai and len(missing_clips) <= capacity["clips"] and not fixed and not sl.get("rebalance") and look is None:
         same = copy.deepcopy(sl)
@@ -1042,12 +1070,30 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
     # beat đã `community_miss`...) mà bảng FALLBACK của vai mở đầu bằng reuse: để dành đủ giây cho chúng (ước lượng trên:
     # tính cả beat rồi sẽ được giữ AI khi còn lượt) và không xếp reuse sát chúng thành chuỗi > SOURCE_RUN_MAX; beat có nguồn
     # cộng đồng thì nhường.
-    reserved = {b["b"]: float(b.get("hold_s") or 0) for b in demand
+    reserved = {} if archival else {b["b"]: float(b.get("hold_s") or 0) for b in demand
                 if not b.get("memory") and ctx.start[b["b"]] >= RC.OPENING_S   # 0–40 s cấm reuse; ký ức đi public
                 and (FALLBACK.get(b["role"]) or [("", "")])[0][0] == "reuse" and not _community_options(ctx, b, clip_beats)}
     reuse_reserve = sum(reserved.values())
     short_ai = capacity["images"] < len(demand)   # reuse trước cộng đồng CHỈ khi thiếu lượt AI (Lead 04/12: còn lượt thì vẽ mới)
-    if priority == "community_first":   # lượt 1: nguồn cộng đồng trước, theo thời gian
+    archival_first: list[int] = []
+    if archival:   # PO 18/12 bước 1: tư liệu thật đúng chủ thể trước AI (không reuse-trước, không stock trước AI)
+        for i, b in enumerate(beats):
+            if b["b"] not in demand_ids or b.get("memory"):
+                continue
+            for src, via in _archival_options(ctx, b, clip_beats):
+                got, _why = _option(ctx, i, b, src, via)
+                if not got:
+                    continue
+                b.update(got)
+                ctx.add(_cat(src), via, float(b.get("hold_s") or 0))
+                b["community"], b["archival"] = True, True
+                b["demoted"] = (f"tư liệu trước (PO 18/12) -> {src}/{via}; fill không có tư liệu hợp thì về AI, hết lượt AI thì "
+                                "b-roll chung rồi mới tái dùng")
+                by_role.setdefault(b["role"], Counter())[f"{src}/{via} (tư liệu trước)"] += 1
+                community.append(b["b"])
+                archival_first.append(b["b"])
+                break
+    elif priority == "community_first":   # lượt 1: nguồn cộng đồng trước, theo thời gian
         for i, b in enumerate(beats):
             if b["b"] not in demand_ids or b.get("memory"):
                 continue
@@ -1117,7 +1163,8 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
         got = None
         # chốt cuối (trong trần, trong luật chuỗi): reuse ESTAB gần nhất của chương, rồi giữ ảnh beat trước (≤ 9 s).
         # Không lựa chọn nào vừa -> beat Ở LẠI AI (cần thêm ảnh ngoài lượt), báo `degraded`; KHÔNG vượt trần.
-        for src, via in list(dict.fromkeys(_with_library(ctx, b, FALLBACK.get(b["role"], [])) + list(RC.FINAL_CHAIN))):
+        chain = _with_library(ctx, b, fill_options(b["role"], priority, bool(b.get("motif"))))   # archival_first: kho đứng đầu
+        for src, via in list(dict.fromkeys(chain + list(final_chain(priority)))):
             got, why = _option(ctx, i, b, src, via)
             if got:
                 break
@@ -1172,6 +1219,7 @@ def rebalance(sl: dict, *, have, capacity: dict, profile: str, script: list[str]
         "capacity": capacity, "profile": profile, "caps": caps, "priority": priority,
         "caps_source": {"set": RC.CAPS_SET, "profile": profile, "override": over, "override_from": over_from},
         "reuse_first": len(reuse_first), "hold_move": sum(1 for b in beats if b.get("via") == "hold_move"),
+        "archival_first": len(archival_first),
         "community": len(community), "ai_needed": len(rest), "ai_needed_share": round(ai_needed_s / ctx.total, 4),
         "ai_slack": max(0, capacity["images"] - len(rest)),
         "demand": len(demand), "kept": [b["b"] for b in order[:capacity["images"]]],   # thứ tự ưu tiên tạo
@@ -1194,8 +1242,10 @@ def rebalance_report(sl: dict) -> list[str]:
         return []
     caps = rb.get("caps") or {}
     out = [f"  cân lại ({rb['profile']}, {rb.get('priority', 'ai_first')}, capacity ảnh {rb['capacity']['images']} / clip "
-           f"{rb['capacity']['clips']}): beat thiếu ảnh {rb['demand']}, reuse trước cộng đồng {rb.get('reuse_first', 0)}, "
-           f"cộng đồng nhận {rb.get('community', 0)}, "
+           f"{rb['capacity']['clips']}): beat thiếu ảnh {rb['demand']}, "
+           + (f"tư liệu trước {rb.get('archival_first', 0)}, " if rb.get("priority") == "archival_first" else
+              f"reuse trước cộng đồng {rb.get('reuse_first', 0)}, ")
+           + f"cộng đồng nhận {rb.get('community', 0)}, "
            f"còn cần AI {rb.get('ai_needed', rb['demand'])} ({rb.get('ai_needed_share', 0):.0%} giây), giữ AI {len(rb['kept'])}, "
            f"hạ {rb['demoted']}, còn phải tạo {rb['images_to_make']} ảnh"]
     cs = rb.get("caps_source") or {}
