@@ -7,14 +7,10 @@
 cd "$(dirname "$0")/../.."; export HF_HUB_OFFLINE=1
 # Cùng hạn nạp trang với render (pipeline next-render); mặc định 10 s của check hay hết giờ trên máy 2 nhân.
 export PRODUCER_PAGE_NAVIGATION_TIMEOUT_MS=${PRODUCER_PAGE_NAVIGATION_TIMEOUT_MS:-300000}
-# Trình duyệt: /usr/bin/chromium trên Oracle là snap -> chết dưới systemd NoNewPrivileges (vsd-autoloop.service) với
-# "snap-confine ... cap_dac_override" (đo 18/12). Đã đặt HYPERFRAMES_BROWSER_PATH thì giữ; không thì ưu tiên Chromium của
-# Playwright (không cần setuid, đo được dưới setpriv --no-new-privs), cuối cùng mới tới /usr/bin/chromium.
-if [ -z "${HYPERFRAMES_BROWSER_PATH:-}" ]; then
-  pw=$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | sort -V | tail -1)
-  if [ -n "$pw" ] && [ -x "$pw" ]; then export HYPERFRAMES_BROWSER_PATH="$pw"
-  elif [ -x /usr/bin/chromium ]; then export HYPERFRAMES_BROWSER_PATH=/usr/bin/chromium; fi
-fi
+# Trình duyệt: chọn ở pipelines/vsd/browser.py (cùng chỗ preflight của autoloop dùng). /usr/bin/chromium trên Oracle là snap,
+# chết dưới systemd NoNewPrivileges (vsd-autoloop.service); browser.py ưu tiên Chromium của Playwright.
+b=$(.venv/bin/python pipelines/vsd/browser.py path 2>/dev/null)
+[ -n "$b" ] && export HYPERFRAMES_BROWSER_PATH="$b"
 source ~/.nvm/nvm.sh >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1
 SUMMARY="$PWD/pipelines/vsd/layout_summary.py"
 for id in "$@"; do

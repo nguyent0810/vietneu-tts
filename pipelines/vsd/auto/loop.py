@@ -34,7 +34,9 @@ from typing import Callable
 
 from . import agy, llm, media, notify, rotation, rules, spec
 from . import config as config_mod
+from . import notify as notify_mod
 from .config import ROOT, Config
+from .. import browser as browser_mod
 from .topics import Store, load_file
 
 QUEUE_LIVE = ("ready", "rendering", "rendered", "uploading")
@@ -64,7 +66,8 @@ def log(cfg: Config, step: str, tid: str | None, result: str, reason: str | None
 
 # ---------------------------------------------------------------- phụ thuộc tiêm được (test giả lập)
 def layout_check(cfg: Config, qid: str) -> tuple[str, str]:
-    """('ok'|'err'|'infra', chi tiết). err = lỗi bố cục của bài; infra = công cụ hỏng (hoãn, không trách đề)."""
+    """('ok'|'err'|'infra'|'browser', chi tiết). err = lỗi bố cục/lint của bài; infra = công cụ hỏng (hoãn);
+    browser = trình duyệt của check không chạy (hoãn không tính lần, đếm vào cảnh báo hạ tầng)."""
     try:
         p = subprocess.run([*cfg.check_layout_cmd, qid], cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
                            text=True, timeout=cfg.layout_timeout)
@@ -77,8 +80,9 @@ def layout_check(cfg: Config, qid: str) -> tuple[str, str]:
     head = next((ln for ln in mine if ln.startswith(qid + " ")), "")
     if head.split()[1:2] == ["OK"]:
         return "ok", ""
-    if " RUNTIME_FAIL" in head:                       # trình duyệt không mở: chưa đo gì, không được coi là OK
-        return "infra", head[len(qid) + 1:][:300]
+    if " RUNTIME_FAIL" in head:                       # trình duyệt không mở / chưa đo mốc nào: không được coi là OK
+        return "browser", head[len(qid) + 1:][:300]
+    # LINT_FAIL (lint chặn trình duyệt) và ERR: lỗi nội dung của bài -> "err" ở dưới, cho viết lại.
     if " BUILD_FAIL" in head:
         return "err", head[len(qid) + 1:][:400]
     if not head:
@@ -93,6 +97,8 @@ class Deps:
     resolver: Callable = media.Resolver
     layout: Callable = layout_check
     notify: Callable = notify.open_low_issue
+    browser_probe: Callable = lambda: browser_mod.probe(browser_mod.resolve())   # noqa: E731
+    alert: Callable = notify_mod.browser_issue    # `notify` ở trên đã che tên module trong thân lớp
     insp: Callable = agy.inspiration
 
 
@@ -161,6 +167,7 @@ def pipeline_reason(text: str, limit: int = 600) -> str:
     Đưa các dòng then chốt (LỖI/!!, và tóm tắt check của dòng QA) lên trước, phần đầu nguyên văn theo sau."""
     lines = text.splitlines()
     key = [ln.strip() for ln in lines[1:] if any(m in ln for m in _KEY_MARKS)]   # dòng 0 đã đi kèm ở cuối
+    key.sort(key=lambda ln: "LỖI" not in ln)                                        # dòng LỖI lên đầu (sort ổn định)
     qa = next((ln for ln in lines if ln.strip().startswith("QA:")), "")
     i = qa.find('"check"')
     if i >= 0:
@@ -465,8 +472,12 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
         store.stage(tid, "layout")
         status, detail = deps.layout(cfg, qid)
         log(cfg, "layout", tid, status, detail[:600] or None)
+        if status == "browser":
+            browser_health(cfg, store, deps, False, f"check_layout: {detail}")
+            raise Defer(f"check_layout: {detail}", "layout", cfg.agy_error_cooldown_min, count=False)
         if status == "infra":
             raise Defer(f"check_layout: {detail}", "layout", cfg.agy_error_cooldown_min)
+        browser_health(cfg, store, deps, True, "")
         if status != "ok":
             issues = [f"bố cục (check_layout) lỗi, rút ngắn chữ trên hình: {detail}"]
             continue
@@ -478,6 +489,50 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
 
 
 # ---------------------------------------------------------------- một bước
+BROWSER_ALERT_AFTER = 3        # số lần hạ tầng trình duyệt hỏng LIÊN TIẾP thì mở/cập nhật issue (một lần tới khi hồi)
+BROWSER_PREFLIGHT_TTL_MIN = 10  # cache kết quả thử trình duyệt
+
+
+def browser_health(cfg: Config, store: Store, deps: Deps, ok: bool, detail: str) -> None:
+    """Đếm lần trình duyệt hỏng liên tiếp; đủ BROWSER_ALERT_AFTER thì báo qua notify (một lần cho tới khi hồi)."""
+    if ok:
+        if store.get("browser:fails"):
+            log(cfg, "browser", None, "recovered", None, after=int(store.get("browser:fails") or 0))
+        store.put("browser:fails", 0)
+        store.put("browser:alerted", "")
+        return
+    n = int(store.get("browser:fails") or 0) + 1
+    store.put("browser:fails", n)
+    log(cfg, "browser", None, "fail", detail[:600], consecutive=n)
+    if n >= BROWSER_ALERT_AFTER and not store.get("browser:alerted"):
+        try:
+            res = deps.alert(cfg, n, detail)
+        except Exception as exc:  # noqa: BLE001  báo hỏng không được làm hỏng bước
+            res = {"action": "error", "reason": f"{type(exc).__name__}"}
+        if res.get("action") in ("opened", "commented"):
+            store.put("browser:alerted", now().isoformat(timespec="seconds"))
+        log(cfg, "notify", None, res.get("action", "?"), res.get("reason"), kind="browser", number=res.get("number"))
+
+
+def browser_preflight(cfg: Config, store: Store, deps: Deps) -> tuple[bool, str]:
+    """Thử khởi Chromium của check trước khi lấy đề; kết quả cache BROWSER_PREFLIGHT_TTL_MIN phút."""
+    c = store.get("browser:preflight")
+    if c:
+        try:
+            if now() - datetime.fromisoformat(c["at"]) < timedelta(minutes=BROWSER_PREFLIGHT_TTL_MIN):
+                return bool(c["ok"]), str(c["detail"])
+        except (ValueError, KeyError, TypeError):
+            pass
+    try:
+        ok, detail = deps.browser_probe()
+    except Exception as exc:  # noqa: BLE001
+        ok, detail = False, f"{type(exc).__name__}: {exc}"[:300]
+    store.put("browser:preflight", {"at": now().isoformat(timespec="seconds"), "ok": ok, "detail": detail})
+    if not ok:     # thử được KHÔNG coi là hồi: chỉ check_layout đo xong (ok/err) mới xoá bộ đếm (check có thể hỏng kiểu khác)
+        browser_health(cfg, store, deps, False, f"preflight: {detail}")
+    return ok, detail
+
+
 def step(cfg: Config | None = None, deps: Deps | None = None) -> tuple[str, object]:
     cfg = cfg or config_mod.load()
     deps = deps or Deps()
@@ -514,6 +569,9 @@ def _step_locked(cfg: Config, deps: Deps) -> tuple[str, object]:
         return "throttled", cap
     if not store.counts()["todo"]:
         return "no_work", "hết đề todo"
+    ok_b, why_b = browser_preflight(cfg, store, deps)
+    if not ok_b:                                     # không lấy đề, không gọi LLM khi cổng bố cục chắc chắn hỏng
+        return "deferred", f"trình duyệt của check_layout hỏng: {why_b}"
     prov = llm.Providers(cfg, store, run=deps.llm_run, ok=deps.llm_ok, log=lambda *a, **k: log(cfg, *a, **k))
     # Bên đang nghỉ (tới giờ reset hạn mức + 5 phút) coi như không dùng được. Kiểm TRƯỚC khi lấy đề, không gọi LLM nào.
     ok, writer = prov.ready()

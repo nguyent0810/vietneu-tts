@@ -118,7 +118,9 @@ def deps(fake, layout=("ok", ""), notes=None, ok=("agy", "claude"), resolver=Fak
                      llm_ok={n: (lambda c, n=n: n in ok) for n in ("agy", "claude")},
                      resolver=resolver, layout=lambda c, q: layout,
                      notify=lambda c, todo, counts: notes.append(todo) or {"action": "opened", "number": 1},
-                     insp=lambda: {"short": "S", "pack": "P", "profile": "VSD"})
+                     insp=lambda: {"short": "S", "pack": "P", "profile": "VSD"},
+                     browser_probe=lambda: (True, "/fake/chrome"),
+                     alert=lambda c, n, d: {"action": "opened", "number": 9})
 
 
 def row(cfg, tid=TID):
@@ -791,7 +793,10 @@ def test_check_layout_doc_ket_qua_va_duong_dan_co_dau_cach(cfg):
     cfg.check_layout_cmd = ["python3", "-c",
                             "import sys;print(sys.argv[1]+' RUNTIME_FAIL Failed to launch the browser');print('CHECK_DONE')"]
     st, detail = loop.layout_check(cfg, "al_x")
-    assert st == "infra" and "browser" in detail                         # chưa đo được thì không phải OK
+    assert st == "browser" and "browser" in detail                       # chưa đo được thì không phải OK
+    cfg.check_layout_cmd = ["python3", "-c",
+                            "import sys;print(sys.argv[1]+' LINT_FAIL 1');print(\"    ('lint', 'x')\");print('CHECK_DONE')"]
+    assert loop.layout_check(cfg, "al_x")[0] == "err"                    # lint chặn = lỗi nội dung, cho viết lại
 
 
 # Bản tóm tắt check của 3 đề 17/12: snap chromium chết dưới systemd -> findings rỗng, bản cũ in "OK".
@@ -799,7 +804,7 @@ _DEAD = {"runtime": {"ok": False, "findings": [{"code": "check_runtime_failure",
                                                 "message": "Failed to launch the browser process:  Code: 1\n\nsnap-confine"}]},
          "layout": {"ok": True, "findings": []}, "contrast": {"ok": True, "findings": []}}
 _OVERLAP = {"runtime": {"ok": True, "findings": []},
-            "layout": {"findings": [{"code": "content_overlap", "severity": "error", "time": 11.1, "text": "MẶT TRỐNG",
+            "layout": {"samples": [2.27, 7.39], "findings": [{"code": "content_overlap", "severity": "error", "time": 11.1, "text": "MẶT TRỐNG",
                                      "selector": "div.sp-a > div:nth-of-type(1)"},
                                     {"code": "container_overflow", "severity": "info", "time": 2.0, "selector": "x"}]},
             "contrast": {"findings": []}}
@@ -807,18 +812,113 @@ _OVERLAP = {"runtime": {"ok": True, "findings": []},
 
 def test_layout_summary_khong_coi_trinh_duyet_chet_la_ok():
     from pipelines.vsd import layout_summary as ls
-    assert ls.summarize("al_x", "npx noise\n" + json.dumps(_DEAD))[0].startswith("al_x RUNTIME_FAIL Failed to launch")
+    assert ls.summarize("al_x", "npx noise\n" + json.dumps(_DEAD))[0].startswith("al_x RUNTIME_FAIL check_runtime_failure: Failed to launch")
     assert ls.summarize("al_x", "")[0].startswith("al_x RUNTIME_FAIL")                      # timeout 900 giết, file rỗng
     out = ls.summarize("al_x", json.dumps(_OVERLAP))
     assert out[0] == "al_x ERR 1" and out[1].startswith("    ") and "MẶT TRỐNG" in out[1]
-    ok = {"runtime": {"ok": True, "findings": []}, "layout": {"findings": []}, "contrast": {"findings": []}}
+    ok = {"runtime": {"ok": True, "findings": []}, "lint": {"errorCount": 0, "findings": []},
+          "layout": {"samples": [2.27, 7.39], "findings": []}, "contrast": {"findings": []}}
     assert ls.summarize("al_x", json.dumps(ok)) == ["al_x OK"]
+    assert ls.summarize("al_x", "no json here")[0].startswith("al_x RUNTIME_FAIL")
+
+
+def test_layout_summary_chua_do_moc_nao_la_runtime_fail():
+    from pipelines.vsd import layout_summary as ls
+    empty = {"runtime": {"ok": True, "findings": []}, "lint": {"errorCount": 0, "findings": []},
+             "layout": {"ok": True, "samples": [], "findings": []}, "contrast": {"findings": []}}
+    assert ls.summarize("al_x", json.dumps(empty))[0].startswith("al_x RUNTIME_FAIL layout.samples")
+    lint_dead = {**empty, "runtime": {"ok": False, "findings": [{"code": "check_lint_failure", "message": "boom"}]}}
+    assert ls.summarize("al_x", json.dumps(lint_dead))[0].startswith("al_x RUNTIME_FAIL check_lint_failure")
+
+
+def test_layout_summary_lint_chan_la_lint_fail_khong_phai_ok():
+    from pipelines.vsd import layout_summary as ls
+    blocked = {"runtime": {"ok": True, "findings": []},       # hyperframes trả emptyBrowserResult khi lint chặn
+               "lint": {"ok": False, "errorCount": 1, "findings": [{"code": "missing_timeline", "severity": "error",
+                                                                     "message": "no timeline"}]},
+               "layout": {"ok": True, "samples": [], "findings": []}, "contrast": {"findings": []}}
+    out = ls.summarize("al_x", json.dumps(blocked))
+    assert out[0] == "al_x LINT_FAIL 1" and out[1].startswith("    ") and "missing_timeline" in out[1]
+
+
+def test_browser_resolve_va_probe(tmp_path):
+    from pipelines.vsd import browser as br
+    assert br.resolve({"HYPERFRAMES_BROWSER_PATH": "/x/chrome"}) == "/x/chrome"
+    exe = tmp_path / "chrome"
+    exe.write_text("#!/bin/sh\n"); exe.chmod(0o755)
+    assert br.resolve({}, pw_path=lambda: str(exe), home=str(tmp_path), snap="/nope") == str(exe)
+    for v in ("1140", "1248"):
+        d = tmp_path / ".cache" / "ms-playwright" / f"chromium-{v}" / "chrome-linux-arm64"
+        d.mkdir(parents=True); (d / "chrome").write_text(""); (d / "chrome").chmod(0o755)
+    assert "chromium-1248" in br.resolve({}, pw_path=lambda: "", home=str(tmp_path), snap="/nope")
+    assert br.resolve({}, pw_path=lambda: "", home=str(tmp_path / "none"), snap="/nope") == ""
+    ok = lambda *a, **k: subprocess.CompletedProcess(a, 0, "<p id=vsdprobe>vsd-ok</p>", "")   # noqa: E731
+    dead = lambda *a, **k: subprocess.CompletedProcess(a, 1, "", "snap-confine is packaged without ...")  # noqa: E731
+    assert br.probe("/c", run=ok) == (True, "/c")
+    good, why = br.probe("/c", run=dead)
+    assert not good and "snap-confine" in why
+    assert not br.probe("")[0]
+
+
+def test_preflight_hong_thi_khong_lay_de_khong_goi_llm_va_bao_mot_lan(cfg, monkeypatch):
+    fake = FakeLLM()
+    alerts = []
+    d = deps(fake)
+    d.browser_probe = lambda: (False, "snap-confine")
+    d.alert = lambda c, n, det: alerts.append(n) or {"action": "opened", "number": 9}
+    t = [datetime(2026, 12, 18, 3, 0, tzinfo=timezone.utc)]
+    monkeypatch.setattr(loop, "now", lambda: t[0])
+    for k in range(5):
+        code, res = loop.step(cfg, d)
+        assert code == "deferred" and "trình duyệt" in res
+        t[0] += timedelta(minutes=loop.BROWSER_PREFLIGHT_TTL_MIN + 1)
+    assert row(cfg)["status"] == "todo" and row(cfg)["defers"] == 0 and not fake.calls
+    assert alerts == [loop.BROWSER_ALERT_AFTER]                           # chỉ báo một lần
+    d.browser_probe = lambda: (True, "/pw/chrome")
+    code, _ = loop.step(cfg, d)                                          # hồi: check_layout đo được -> xoá bộ đếm
+    assert code == "ok"
+    st = topics.Store(cfg.db)
+    assert st.get("browser:fails") == 0 and not st.get("browser:alerted")
+
+
+def test_preflight_cache_khong_thu_lai_trong_ttl(cfg, monkeypatch):
+    n = []
+    d = deps(FakeLLM())
+    d.browser_probe = lambda: n.append(1) or (False, "x")
+    t = datetime(2026, 12, 18, 3, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr(loop, "now", lambda: t)
+    loop.step(cfg, d); loop.step(cfg, d)
+    assert len(n) == 1
+
+
+def test_runtime_fail_cua_check_hoan_khong_tinh_lan(cfg):
+    d = deps(FakeLLM(), layout=("browser", "RUNTIME_FAIL check_runtime_failure: snap-confine"))
+    code, _ = loop.step(cfg, d)
+    assert code == "deferred" and row(cfg)["status"] == "todo" and row(cfg)["defers"] == 0
+    assert topics.Store(cfg.db).get("browser:fails") == 1
+
+
+def test_browser_issue_mo_hoac_binh_luan(monkeypatch):
+    monkeypatch.setenv("VSD_GH_TOKEN", "t")
+    calls, open_issues = [], [[{"number": 42}]]
+
+    def call(tok, method, path, body=None):
+        calls.append((method, path))
+        return open_issues[0] if method == "GET" else {"number": 77}
+
+    class C:
+        gh_repo, gh_env_file = "o/r", Path("/nonexistent")
+    assert notify.browser_issue(C, 3, "snap", call=call) == {"action": "commented", "number": 42}
+    assert calls[-1] == ("POST", "/repos/o/r/issues/42/comments")
+    calls.clear(); open_issues[0] = []
+    assert notify.browser_issue(C, 3, "snap", call=call) == {"action": "opened", "number": 77}
+    assert calls[-1] == ("POST", "/repos/o/r/issues")
 
 
 def test_check_layout_sh_khong_ep_snap_chromium():
     sh = (Path(loop.ROOT) / "pipelines" / "vsd" / "check_layout.sh").read_text(encoding="utf-8")
     assert "export HYPERFRAMES_BROWSER_PATH=/usr/bin/chromium HF_HUB_OFFLINE" not in sh
-    assert "ms-playwright" in sh and "PRODUCER_PAGE_NAVIGATION_TIMEOUT_MS" in sh and "layout_summary.py" in sh
+    assert "browser.py path" in sh and "PRODUCER_PAGE_NAVIGATION_TIMEOUT_MS" in sh and "layout_summary.py" in sh
 
 
 def test_ly_do_pipeline_dua_dong_loi_len_truoc():
@@ -828,6 +928,7 @@ def test_ly_do_pipeline_dua_dong_loi_len_truoc():
         "  -> output/cl_staging/vsd/out/al_x.mp4",
         "  QA: {\"lint\": {\"ok\": true, \"errors\": [], \"warnings\": [" + ", ".join(['\"nested_structure\"'] * 30)
         + "]}, \"check\": {\"ok\": false, \"layout_errors\": 2, \"contrast_errors\": 0}}",
+        "  !! chữ tràn khung khi đã đứng yên: [3.1]",
         "  bảng khung: /x/qa_sheet.jpg",
         "  LỖI (--strict): QA lint/check không đạt",
     ])
