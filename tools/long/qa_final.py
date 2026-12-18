@@ -111,6 +111,25 @@ def summary(name: str, rep: dict, bad: list[str], night: bool) -> str:
     return "\n".join([head] + [f"  !! {x}" for x in bad])
 
 
+def target_for_row(row: dict | None) -> float:
+    """Mục tiêu LUFS của tập: plan khai `loudness` thì theo đó (HB.long_loudness), không thì như cũ (-16)."""
+    if not row or row.get("loudness") is None:
+        return loud_target()
+    try:
+        from hyperframes_bridge import long_loudness  # noqa: PLC0415
+        return float(long_loudness(row.get("loudness"))[0])
+    except Exception:  # noqa: BLE001
+        return loud_target()
+
+
+def _row_for(pid: str) -> dict | None:
+    try:
+        from tools.long import qa_gate as QG
+        return QG.find_row(pid)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _night_for(pid: str) -> bool:
     try:
         from tools.long import dark_clips as DC
@@ -140,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, RuntimeError) as e:
         print(f"{mp4.name}: QA kỹ thuật không chạy được ({e})")
         return 2
-    bad = issues(rep, night)
+    bad = issues(rep, night, target_for_row(_row_for(pid) if pid is not None else None))
     print(summary(pid or mp4.name, rep, bad, night))
     if pid is not None:
         try:
