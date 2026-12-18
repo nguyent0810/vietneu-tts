@@ -246,14 +246,30 @@ def pull(host: str, topic: str, overwrite: bool) -> None:
     od = ROOT / "output/long" / topic
     r = ssh(host, f"cd {REMOTE_DIR}/output/long/{topic} && find . -type f \\( -name 'final.*' -o -name 'captions.vi.srt' -o -path './ch*/silent.*' -o -path './ch*/draft*.mp4' \\) "
                   "-printf '%P\\t%s\\n'")
+    entries = []
     for line in r.stdout.splitlines():
         rel, _, size = line.rpartition("\t")
-        if not size.isdigit() or not _match_pull(rel):
-            continue
+        if size.isdigit() and _match_pull(rel):
+            entries.append((rel, int(size)))
+    # File nhỏ dạng khoá/manifest (silent.key, *.json nhỏ) cùng kích thước vẫn có thể khác nội dung: so sha256, không so kích thước.
+    cand = [rel for rel, size in entries if overwrite and _small_by_content(rel, size) and (od / rel).is_file()
+            and (od / rel).stat().st_size == size]
+    rh = remote_hashes(host, [f"output/long/{topic}/{rel}" for rel in cand])
+    for rel, size in entries:
         dst = od / rel
-        if dst.exists() and (dst.stat().st_size == int(size) or not overwrite):
-            print(f"  bỏ qua {rel} ({'cùng kích thước' if dst.stat().st_size == int(size) else 'đã có, thêm --overwrite để thay'})")
-            continue
+        if dst.exists():
+            if not overwrite:
+                print(f"  bỏ qua {rel} (đã có, thêm --overwrite để thay)")
+                continue
+            if dst.stat().st_size == size:
+                remote = rh.get(f"output/long/{topic}/{rel}")
+                if rel in cand and remote is not None and remote == _sha(dst):
+                    print(f"  bỏ qua {rel} (cùng nội dung)")
+                    continue
+                if rel not in cand:
+                    print(f"  bỏ qua {rel} (cùng kích thước)")
+                    continue
+                # cand mà thiếu/khác sha -> kéo lại
         dst.parent.mkdir(parents=True, exist_ok=True)
         tmp = dst.with_name(f".{dst.name}.pulling")
         t0 = time.time()
@@ -264,6 +280,11 @@ def pull(host: str, topic: str, overwrite: bool) -> None:
             raise SystemExit(f"kéo {rel} lỗi")
         os.replace(tmp, dst)
         print(f"  đã kéo {rel} ({int(size) / 1e6:.0f} MB, {time.time() - t0:.0f}s)", flush=True)
+
+
+def _small_by_content(rel: str, size: int) -> bool:
+    """File so bằng nội dung (hash) thay vì kích thước: khoá và json nhỏ."""
+    return rel.endswith(".key") or (rel.endswith(".json") and size < SMALL_FILE)
 
 
 def _match_pull(rel: str) -> bool:
