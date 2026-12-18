@@ -511,7 +511,8 @@ def fill_from_shotlist(pid: str, row: dict, sl: dict) -> tuple[list[str], list[s
                     return
                 if not got:
                     b["community_miss"] = True; changed = True
-                    got = R.realise(b)
+                    # tư liệu trước trượt (PO 18/12): không thử lại tư liệu; kho -> b-roll chung -> tái dùng (giữ ảnh / mô-típ)
+                    got = R.realise(b, skip_current=bool(b.get("archival")))
             else:
                 got = R.realise(b)
             if got:
@@ -1522,6 +1523,25 @@ class Realiser:
         # không ghi layout/cine: ảnh kho là ảnh trọn khung mới với tập này -> bridge xoay layout + cam như ảnh AI của beat
         return {"kind": "local", "path": rel, "asset_id": aid}
 
+    def _library_pick(self, b: dict, line: int) -> dict | None:
+        """Ảnh kho cho beat chưa được rebalance chọn ảnh (beat tư liệu trước trượt tư liệu, PO 18/12): `Library.pick` như
+        rebalance, bỏ ảnh đã gắn trong tập. -> {"asset": id} | None."""
+        if self.starts.get(line, 0) < RC.OPENING_S or b["role"] not in RC.LIBRARY_ROLES:
+            return None
+        if self._lib is False:
+            self._lib = library_for(self.pid, self.profile, self.row.get("ancient_lines"))
+        if self._lib is None:
+            return None
+        taken = frozenset(str(x.get("asset_id")) for m in (self.row.get("media") or {}).values() if isinstance(m, dict)
+                          for x in shots(m) if x.get("asset_id"))
+        text = " ".join(self.script[n - 1] for n in b["lines"] if 0 < n <= len(self.script))
+        try:
+            hit = self._lib.pick(b, text, self.prompts.get(self.S.beat_image(b), ""), taken)
+        except Exception as e:  # noqa: BLE001  kho lỗi không chặn fill
+            self.notes.append(f"beat {b['b']}: tra kho lỗi ({e}) -> b-roll")
+            return None
+        return {"asset": str(hit["asset"])} if hit and hit.get("asset") else None
+
     def _same_world(self, a, line: int) -> bool:
         """Câu `a` (chủ ảnh đang giữ) và câu `line` cùng phía ranh `ancient_lines`; tập thường / không có chủ -> True."""
         if not self.ancient or a is None:
@@ -1694,10 +1714,15 @@ class Realiser:
             (self.row.get("media") or {}).pop(str(n), None)
         return True
 
-    def options(self, b: dict, start_after: tuple | None = None) -> list[tuple[str, str]]:
+    def options(self, b: dict, start_after: tuple | None = None, skip_current: bool = False) -> list[tuple[str, str]]:
+        """`skip_current`: nguồn hiện tại vừa trượt (beat tư liệu trước không có tư liệu hợp) -> không thử lại; archival_first
+        thì kho `library` (ảnh AI đã soát) đứng trước b-roll cho vai RC.LIBRARY_ROLES."""
         motif = bool(b.get("motif"))
         chain = self.S.fill_options(b["role"], self.priority, motif) + list(self.S.final_chain(self.priority))
         cur = (b.get("source"), b.get("via"))
+        if skip_current:
+            lib = ([self.S.LIBRARY_OPTION] if self.priority == "archival_first" and b["role"] in RC.LIBRARY_ROLES else [])
+            return list(dict.fromkeys(o for o in lib + chain if o != cur))
         if cur in chain:
             chain = chain[chain.index(cur):]
         elif cur[0] in ("reuse", "public", "hf", "pexels", "library"):
@@ -1708,11 +1733,12 @@ class Realiser:
         return list(dict.fromkeys(chain))
 
     def realise(self, b: dict, line: int | None = None, start_after: tuple | None = None,
-                only: tuple | None = None) -> tuple[str, str] | None:
-        """Gắn beat ở câu `line` (mặc định câu đầu). `only`: chỉ thử các nguồn này (cộng đồng trước). -> (source, via) | None."""
+                only: tuple | None = None, skip_current: bool = False) -> tuple[str, str] | None:
+        """Gắn beat ở câu `line` (mặc định câu đầu). `only`: chỉ thử các nguồn này (cộng đồng trước). `skip_current`: bỏ nguồn
+        hiện tại vừa trượt (xem `options`). -> (source, via) | None."""
         line = line or b["lines"][0]
         media = self.row.setdefault("media", {})
-        opts = self.options(b, start_after)
+        opts = self.options(b, start_after, skip_current=skip_current)
         if only is not None:
             pool = RC.community_first(self.profile, b["role"]) + list(RC.ARCHIVAL_FIRST.get(b["role"], []))
             opts = [(b.get("source"), b.get("via"))] + [o for o in pool if o[0] in only]
@@ -1744,7 +1770,9 @@ class Realiser:
             elif src == "public":
                 spec = self._public(b, line, via)
             elif src == "library":
-                spec = self._library(b, line, preset)
+                spec = self._library(b, line, preset if (preset or {}).get("asset") else self._library_pick(b, line))
+                if spec and spec.get("asset_id") and not b.get("asset"):
+                    b["asset"] = str(spec["asset_id"])   # beat nhận ảnh kho lúc fill: rebalance sau giữ đúng ảnh này
             elif src == "hf":
                 if self._hf(b, line):
                     self.moved(b, src)
@@ -2352,6 +2380,16 @@ def parse_caps(items) -> dict | None:
     return out
 
 
+def kept_priority(sl: dict) -> str:
+    """Thứ tự nguồn khi `rebalance` không có `--priority`: shotlist đã cân lại giữ thứ tự của nó (`rebalance.priority`;
+    shotlist cân lại không ghi khoá = community_first như Realiser), shotlist chưa cân lại lấy RC.PRIORITY."""
+    rb = sl.get("rebalance")
+    if not rb:
+        return RC.PRIORITY
+    p = str(rb.get("priority") or "community_first")
+    return p if p in RC.PRIORITIES else RC.PRIORITY
+
+
 def cmd_rebalance(pid: str, write: bool, ai_images: int | None = None, clips: int | None = None, promote: bool = False,
                   priority: str | None = None, cap_items=None, samples: int = 0) -> int:
     """Đọc sổ hạn mức + ảnh đã có, gọi `shotlist.rebalance`, in báo cáo trước/sau; `--write` ghi shotlist v2.
@@ -2369,6 +2407,7 @@ def cmd_rebalance(pid: str, write: bool, ai_images: int | None = None, clips: in
     if clips is not None:
         cap["clips"] = clips
     profile = S.rebalance_profile(row.get("series") or "fs", (sl.get("bible") or {}).get("world_en", ""))
+    priority = priority or kept_priority(sl)
     try:
         cli = parse_caps(cap_items)
         caps = None
@@ -3245,9 +3284,11 @@ def media_category(spec: dict, seen_paths: set | None = None) -> str:
     return "khac"
 
 
-def fill_mix(row: dict) -> dict:
+def fill_mix(row: dict, sl: dict | None = None) -> dict:
     """Tỉ lệ giây (ước 185 tiếng/phút) theo loại nguồn hình của plan: câu có media lấy loại media; câu đang giữ ảnh câu
-    trước lấy loại của ảnh giữ; còn lại (sơ đồ, chữ, thẻ chương, câu trần) là `khac`. -> {loại: tỉ lệ, "_total_s": giây}."""
+    trước lấy loại của ảnh giữ; còn lại (sơ đồ, chữ, thẻ chương, câu trần) là `khac`. -> {loại: tỉ lệ, "_total_s": giây}.
+    Có shotlist `sl`: câu giữ ảnh của beat KHÁC (giữ sang beat sau, beat `reuse/hold|hold_move`) tính là tái dùng; giữ
+    trong cùng beat vẫn là một cảnh."""
     from tools.long.shotlist import est_duration
     script = [str(x) for x in row.get("script") or []]
     media = {int(k): v for k, v in (row.get("media") or {}).items() if str(k).isdigit() and media_ok(v)}
@@ -3256,13 +3297,17 @@ def fill_mix(row: dict) -> dict:
     cat_of: dict[int, str] = {}
     for n in sorted(media):
         cat_of[n] = media_category(media[n], seen)
+    beat_of = {n: b for b in (sl or {}).get("beats", []) if b.get("lines") for n in b["lines"]}
     secs = {k: 0.0 for k in FILL_MIX_KEYS}
     for i, text in enumerate(script, 1):
         d = est_duration(text)
+        bt = beat_of.get(i) or {}
         if i in cat_of:
             c = cat_of[i]
         elif i in owner and owner[i] in cat_of:
-            c = cat_of[owner[i]]
+            other = beat_of.get(owner[i])
+            c = ("tai_dung" if sl and (bt.get("source") == "reuse" or (other is not None and bt and other is not bt))
+                 else cat_of[owner[i]])
         else:
             c = "khac"
         secs[c] += d
@@ -3272,9 +3317,9 @@ def fill_mix(row: dict) -> dict:
     return out
 
 
-def fill_mix_report(row: dict) -> tuple[list[str], list[str]]:
+def fill_mix_report(row: dict, sl: dict | None = None) -> tuple[list[str], list[str]]:
     """(dòng in, lỗi chặn). Tái dùng > RC.REUSE_FILL_CAP: cảnh báo (RC.REUSE_FILL_GATE = "warn") hoặc chặn ("block")."""
-    mix = fill_mix(row)
+    mix = fill_mix(row, sl)
     line = "lấp hình (PO 18/12): " + " · ".join(f"{FILL_MIX_LABEL[k]} {mix[k]:.0%}" for k in FILL_MIX_KEYS)
     lines, bad = [line], []
     if mix["tai_dung"] > RC.REUSE_FILL_CAP + 1e-9:
@@ -3291,7 +3336,7 @@ def cmd_check(pid: str, write: bool) -> int:
     _, row = load(pid)
     dark, dark_notes = dark_clip_problems(row)
     try:
-        mix_lines, mix_bad = fill_mix_report(row)
+        mix_lines, mix_bad = fill_mix_report(row, load_shotlist(pid))
     except Exception as e:  # noqa: BLE001  báo cáo tỉ lệ lỗi không chặn check
         mix_lines, mix_bad = [f"(tỉ lệ lấp hình bỏ qua: {e})"], []
     bad = problems(pid, row) + opening_repeat_problems(pid, row) + dark + mix_bad

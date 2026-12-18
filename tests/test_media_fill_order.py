@@ -309,3 +309,136 @@ def test_realiser_archival_first_khong_gan_lai_reuse_crop_cu():
     assert R.options({**old, "role": "CALLBACK", "via": "motif"})[0] == ("reuse", "motif")
     R.priority = "community_first"   # shotlist cũ: y như trước
     assert R.options(old)[0] == ("reuse", "detail")
+
+
+# ---------------- review 18/12 ----------------
+@pytest.mark.parametrize("title,kw,desc", [
+    ("Moon to Mars Infrastructure", ("moon",), "Planning lunar surface infrastructure."),
+    ("Mapping the Moon, Point by Point", ("moon", "lunar"), "Lunar laser altimeter."),
+    ("Evening With The Stars - 2019", ("stars",), "An evening event with guests at the center."),
+    ("Milky Way behind the SpaceX Dragon", ("milky way",), "The spacecraft is seen at the pad."),
+    ("Full Moon over the launch pad", ("moon",), "Rocket rolls out."),
+    ("Lunar eclipse", ("moon",), "Artist's concept of the eclipse."),
+    ("Astronaut photographs the aurora", ("aurora",), ""),
+    ("Kennedy Space Center at night", ("night sky",), ""),
+])
+def test_nasa_chan_do_hien_dai(title, kw, desc):
+    assert hf_extmedia._nasa(_nasa_item("x", title=title, kw=kw, desc=desc)) is None
+
+
+def test_nasa_nhan_anh_thien_van_thuan():
+    assert hf_extmedia._nasa(_nasa_item("m1", title="Full Moon rising", kw=("moon",), desc="The full moon over clouds."))
+    assert hf_extmedia._nasa(_nasa_item("m2", title="Untitled", kw=("earth",), desc="")) is None   # không có từ thiên văn
+
+
+def test_nasa_khong_cho_bud_ancient():
+    assert "nasa" not in M._still_order("bud_ancient", "SYMBOL", {}, "Bầu trời đầy những vì sao")
+
+
+@pytest.mark.parametrize("doc", [
+    {"identifier": "a", "title": "IMG 20170211 072816", "subject": ["lotus"]},
+    {"identifier": "b", "title": "Photo 123", "subject": ["lotus"]},
+    {"identifier": "c", "title": "DSC01234", "subject": ["lotus"]},
+    {"identifier": "d", "title": "Lotus flower"},                                    # không subject, không collection tuyển
+])
+def test_archive_chan_anh_ca_nhan(doc):
+    doc = {**doc, "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/", "mediatype": "image"}
+    assert hf_extmedia._archive(doc) is None
+
+
+def test_archive_collection_tuyen_khong_can_subject():
+    doc = {"identifier": "cma-1", "title": "Lotus pond scroll", "collection": ["clevelandart"], "mediatype": "image",
+           "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/"}
+    assert hf_extmedia._archive(doc)["ref"] == "archive:cma-1"
+
+
+def test_403_khong_thu_lai(monkeypatch):
+    import urllib.error
+    calls = []
+
+    def urlopen(req, timeout=90):
+        calls.append(1)
+        raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, io.BytesIO(b""))
+    monkeypatch.setattr(hf_extmedia.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(hf_extmedia.time, "sleep", lambda *_a: pytest.fail("không được chờ thử lại khi 403"))
+    with pytest.raises(urllib.error.HTTPError):
+        hf_extmedia._get("https://www.loc.gov/photos/?q=x")
+    assert len(calls) == 1
+
+
+def test_blocklist_nhan_tien_to_loc_archive(monkeypatch, tmp_path):
+    from tools.long import media_blocklist as MB
+    monkeypatch.setenv("MEDIA_BLOCKLIST", str(tmp_path / "bl.json"))
+    assert MB.add("all", "loc:2004672345", "test")["kind"] == "id"
+    assert MB.add("all", "archive:lotus1", "test")["kind"] == "id"
+
+
+def test_broll_bud_khong_lay_pho():
+    assert LMM.broll_query("Phố xá đông đúc", {"b": 0}, {}, "bud") is None
+    assert LMM.broll_query("Phố xá đông đúc", {"b": 0}, {}, "fs")
+
+
+def test_rebalance_khong_co_co_priority_giu_thu_tu_cu(monkeypatch):
+    from tools.long import source_capacity as SC
+    sl = make_sl(chapters=1, per=10)
+    sl["rebalance"] = {"priority": "community_first"}
+    row = {"series": "bud", "script": [WORDS] * 10, "media": {}}
+    seen = []
+
+    def fake_rebalance(sl_, **kw):
+        seen.append(kw["priority"])
+        return sl_
+    monkeypatch.setattr(M, "load", lambda pid: ([], row))
+    monkeypatch.setattr(M, "load_shotlist", lambda pid: sl)
+    monkeypatch.setattr(SC, "capacity", lambda ch: {"images": 0, "clips": 0})
+    for name in ("library_for", "_box_lookup"):
+        monkeypatch.setattr(M, name, lambda *a, **k: None)
+    monkeypatch.setattr(M, "have_names", lambda pid: set())
+    monkeypatch.setattr(M, "keep_realised", lambda r, s: {})
+    monkeypatch.setattr(M, "beat_prompts", lambda pid: {})
+    monkeypatch.setattr(S, "rebalance", fake_rebalance)
+    M.cmd_rebalance("L_bud_t", False)
+    M.cmd_rebalance("L_bud_t", False, priority="archival_first")
+    sl.pop("rebalance")
+    M.cmd_rebalance("L_bud_t", False)
+    assert seen == ["community_first", "archival_first", RC.PRIORITY]
+
+
+def test_fill_tu_lieu_truot_thu_kho_truoc_broll_khong_thu_lai_public():
+    R = M.Realiser.__new__(M.Realiser)
+    R.S, R.priority = S, "archival_first"
+    b = {"b": 9, "role": "SYMBOL", "source": "public", "via": "image", "lines": [9], "archival": True}
+    opts = R.options(b, skip_current=True)
+    assert opts[0] == ("library", "image") and ("public", "image") not in opts
+    assert opts.index(("library", "image")) < opts.index(("pexels", "image"))
+    assert R.options({**b, "role": "REACT"}, skip_current=True)[0] == ("pexels", "video")   # vai không có kho
+
+
+def test_degrade_archival_khong_crop_ngoai_mo_tip(monkeypatch):
+    from tools import pexels_long as PL
+    from tools.long import source_capacity as SC
+    monkeypatch.setattr(SC, "ready", lambda *a, **k: False)   # không nhà stock nào: thẳng tới nhánh tái dùng
+
+    def row():
+        return {"script": [WORDS] * 10, "media": {"1": {"kind": "local", "path": "x/ai_b001.png"},
+                                                  "5": {"kind": "video", "provider": "pexels", "query": "rain"}}}
+    r = row()
+    PL._degrade(r["media"]["5"], r, "rain", set(), (), "fs", None, set(), ValueError("hết"), fill_order="archival_first")
+    assert r["media"]["5"].get("_drop") and r["media"]["5"].get("stock_fallback") != "reuse"
+    r = row()
+    r["media"]["5"]["motif"] = "tờ lịch"
+    PL._degrade(r["media"]["5"], r, "rain", set(), (), "fs", None, set(), ValueError("hết"), fill_order="archival_first")
+    assert r["media"]["5"].get("stock_fallback") == "reuse"   # mô-típ, 10% trong trần
+    r = row()
+    PL._degrade(r["media"]["5"], r, "rain", set(), (), "fs", None, set(), ValueError("hết"))   # thứ tự cũ: như trước
+    assert r["media"]["5"].get("stock_fallback") == "reuse"
+
+
+def test_fill_mix_cau_giu_anh_beat_khac_la_tai_dung():
+    row = {"script": [WORDS] * 4, "media": {"1": {"kind": "local", "path": "x/ai_b001.png"}}, "visuals": {}}
+    sl = {"beats": [{"b": 1, "lines": [1, 2], "source": "ai"}, {"b": 2, "lines": [3, 4], "source": "reuse", "via": "hold"}]}
+    owner = M.hold_owner(row)
+    mix = M.fill_mix(row, sl)
+    held_other = sum(1 for n in (3, 4) if n in owner)
+    assert mix["tai_dung"] == pytest.approx(held_other / 4, abs=.01)
+    assert mix["ai"] == pytest.approx((1 + (2 in owner)) / 4, abs=.01)

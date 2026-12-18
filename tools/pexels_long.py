@@ -319,7 +319,7 @@ def _est_total_s(row) -> float:
     return float(sum(S.est_duration(str(x)) for x in row.get("script") or []))
 
 
-def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, look=None):
+def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, look=None, fill_order=None):
     """Resolve once per whole Long; never reset used files at a chapter boundary.
 
     `stock_order=None` (mọi plan/test cũ): chỉ Pexels, y như trước. Có `stock_order` (shotlist có `rebalance.stock_order`,
@@ -328,15 +328,18 @@ def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, look=None)
     SourceDown trong lượt. `spec["provider"]` giữ "pexels" (làn stock); nhà thật ở `stock_source.provider`.
 
     `look` (sl["look"], look PR 2): có `vibe` -> ứng viên stock CHƯA đóng băng qua lọc vibe + lọc sáng/trời xanh (shadow: chỉ
-    cảnh báo, ghi `vibe` vào spec); file đã đóng băng không chấm lại. None / vibe null -> y như cũ."""
+    cảnh báo, ghi `vibe` vào spec); file đã đóng băng không chấm lại. None / vibe null -> y như cũ.
+
+    `fill_order` (= `rebalance.priority` của shotlist): "archival_first" (PO 18/12) -> `_degrade` không crop tái dùng ngoài
+    mô-típ và giữ trần tái dùng RC.REUSE_FILL_CAP. None -> như cũ."""
     global VIBE
     hook = _stock_vibe_hook(look)
     if hook is None:
-        return _prepare(row, avoid_ids, stock_order, per_source_cap)
+        return _prepare(row, avoid_ids, stock_order, per_source_cap, fill_order=fill_order)
     old = VIBE
     VIBE = hook
     try:
-        return _prepare(row, avoid_ids, stock_order, per_source_cap, vibe=True)
+        return _prepare(row, avoid_ids, stock_order, per_source_cap, vibe=True, fill_order=fill_order)
     finally:
         VIBE = old
         _VIBE_SEEN.clear()
@@ -358,7 +361,7 @@ def _stock_vibe_hook(look):
     return run
 
 
-def _prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, vibe=False):
+def _prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, vibe=False, fill_order=None):
     from hyperframes_bridge import sanitize_query
     out, used = copy.deepcopy(row), set()
     # Include every cut, not just the first shot. Existing frozen files are
@@ -412,7 +415,7 @@ def _prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, vibe=Fals
                 path, meta = _vibe_fetch(lambda: _fetch_rotating(order, k - 1, query, used, avoid_ids, channel, world, counts,
                                                                  cap_clips, down), vibe)
             except ValueError as exc:   # plan đã cân lại: KHÔNG dừng render vì nguồn stock (PR 2, review 03/12)
-                _degrade(spec, out, query, used, avoid_ids, channel, world, down, exc)
+                _degrade(spec, out, query, used, avoid_ids, channel, world, down, exc, fill_order=fill_order)
                 continue
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest in used:
@@ -450,7 +453,31 @@ def _tone_frozen(specs):
         hf_tone.ensure(Path(s["stock_path"]), s["tone"], mode=s.get("tone_mode") or "std", source=src)
 
 
-def _degrade(spec, row, query, used, avoid_ids, channel, world, down, exc):
+def _reuse_share(row, extra_spec=None) -> float:
+    """Tỉ lệ giây (ước) các câu có media tái dùng (`stock_fallback: reuse`, `rebalance: reuse/...`) + câu của `extra_spec`."""
+    from tools.long.shotlist import est_duration  # noqa: PLC0415
+    script = [str(x) for x in row.get("script") or []]
+    total = sum(est_duration(t) for t in script) or 1.0
+    reuse = 0.0
+    for k, v in (row.get("media") or {}).items():
+        if not (str(k).isdigit() and isinstance(v, dict) and 0 < int(k) <= len(script)):
+            continue
+        if (v is extra_spec or v.get("stock_fallback") == "reuse" or str(v.get("rebalance") or "").startswith("reuse/")
+                or any(isinstance(c, dict) and c is extra_spec for c in v.get("cuts") or [])):
+            reuse += est_duration(script[int(k) - 1])
+    return reuse / total
+
+
+def _line_text(row, spec) -> str:
+    script = [str(x) for x in row.get("script") or []]
+    for k, v in (row.get("media") or {}).items():
+        if str(k).isdigit() and 0 < int(k) <= len(script) and isinstance(v, dict) and (
+                v is spec or any(c is spec for c in v.get("cuts") or [])):
+            return script[int(k) - 1]
+    return ""
+
+
+def _degrade(spec, row, query, used, avoid_ids, channel, world, down, exc, fill_order=None):
     """Mọi nhà video stock chết/hết clip cho một spec (chỉ plan có `stock_order`): theo chuỗi thay của thiết kế
     (`FALLBACK`/`FINAL_FALLBACK`: ảnh stock, rồi reuse ảnh ESTAB gần nhất của bài), chốt cuối bỏ media của beat.
     Plan cũ (không `stock_order`) vẫn dừng như trước PR 2 (origin/main: ValueError -> render_one báo lỗi)."""
@@ -472,6 +499,28 @@ def _degrade(spec, row, query, used, avoid_ids, channel, world, down, exc):
             down.add("pexels")
         except (ValueError, OSError):
             pass
+    if fill_order == "archival_first":   # PO 18/12: b-roll chung theo cảm xúc câu trước; tái dùng chỉ mô-típ, trong trần
+        from tools.long_media_mix import broll_query  # noqa: PLC0415
+        mood = broll_query(_line_text(row, spec), {"b": 0}, {"world_en": "ancient" if world == "bud_ancient" else ""}, channel)
+        if mood and mood != query and "pexels" not in down and SC.ready("pexels"):
+            try:
+                path, meta = SC.guard("pexels:shared", lambda: _vibe_fetch(
+                    lambda: fetch("image", mood, used, avoid_ids, channel=channel, world=world), VIBE is not None))
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                if digest not in used:
+                    used.add(digest)
+                    spec.update(kind="image", query=mood, stock_path=str(path.resolve()), stock_sha256=digest,
+                                stock_source=meta, stock_fallback="image")
+                    print(f"   -> ảnh b-roll chung {mood!r} ({meta.get('id')})", flush=True)
+                    return
+            except SC.SourceDown:
+                down.add("pexels")
+            except (ValueError, OSError):
+                pass
+        if not spec.get("motif") or _reuse_share(row, spec) > RC.REUSE_FILL_CAP + 1e-9:
+            spec["_drop"] = True   # câu giữ ảnh câu trước (hold), không crop tái dùng
+            print("   -> archival_first: không crop tái dùng (ngoài mô-típ / vượt trần 10%) -> giữ ảnh câu trước", flush=True)
+            return
     stills = [v for _, v in sorted(((int(a), b) for a, b in (row.get("media") or {}).items() if str(a).isdigit()),
                                    key=lambda kv: kv[0])
               if isinstance(v, dict) and v.get("kind") == "local" and v.get("path")

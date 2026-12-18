@@ -398,6 +398,22 @@ ARCHIVE_PEOPLE_SIGN_TERMS = (
     r"signs?", r"signage", r"billboards?", r"posters?", r"logos?", r"insignia", r"advertis\w*", r"newspapers?", r"lettering",
     r"text", r"banners?", r"flags?",
 )
+# NASA (review 18/12): ảnh thiên văn THUẦN. Tiêu đề + thẻ + mô tả có đồ/hoạt động hiện đại -> loại; tiêu đề + thẻ phải có ít
+# nhất một từ thiên văn (NASA_ASTRO_TERMS).
+NASA_REJECT_TERMS = (
+    r"illustrations?", r"artist'?s? concepts?", r"concepts?", r"renderings?", r"animations?", r"maps?", r"mapping",
+    r"diagrams?", r"charts?", r"graphs?", r"infographics?", r"spacecraft", r"satellites?", r"iss", r"space station",
+    r"rovers?", r"rockets?", r"launch\w*", r"mars", r"dragon", r"spacex", r"boeing", r"starliner", r"orion", r"artemis",
+    r"shuttle", r"events?", r"evening", r"ceremony", r"gala", r"awards?", r"conference", r"visit\w*", r"tours?",
+    r"exhibits?", r"astronauts?", r"kennedy", r"infrastructure", r"mission", r"hardware", r"test(?:ing)?", r"engineers?",
+    r"facility", r"buildings?", r"aircraft", r"planes?", r"balloons?", r"instruments?", r"telescope", r"antennas?",
+)
+NASA_ASTRO_TERMS = (r"moon", r"lunar", r"full moon", r"supermoon", r"stars?", r"starry", r"milky way", r"galax\w*",
+                    r"nebula\w*", r"night sky", r"sky", r"aurora\w*", r"comet", r"meteors?", r"eclipse", r"constellations?")
+NASA_PROFILES = ("fs", "bud")   # bud_ancient: không NASA (bỏ khỏi chủ đề trời/sao bên dưới)
+# Internet Archive (review 18/12): chỉ collection tuyển (bảo tàng) HOẶC bản ghi có subject; tiêu đề kiểu tên file -> loại.
+ARCHIVE_COLLECTIONS = ("clevelandart", "metropolitanmuseum", "smithsonian", "brooklynmuseum")
+ARCHIVE_FILENAME_TITLE = r"^\s*(?:img|image|photo|pic|dsc|dscn|dcim|p|pxl|screenshot)[\s_-]*\d[\d\s_-]*(?:\.\w{3,4})?\s*$"
 LOC_NKR_BEFORE_YEAR = 1929   # LoC "No known restrictions": chỉ nhận khi tác phẩm trước năm này (PD tại Mỹ theo năm)
 PUBLIC_CORE_TERMS = {
     "bud_ancient": {"CHAR": ("Gandhara", "Buddha", "bodhisattva"), "INSERT": ("Buddhist reliquary", "Gandhara", "stupa"),
@@ -454,7 +470,7 @@ PUBLIC_THEMES = (
     # PO 18/12: trời/sao/vũ trụ -> ảnh thật NASA (PD) trước; NASA chỉ vào thứ tự qua dòng này (THEME_ONLY_SOURCES)
     (r"bau troi|vom troi|tinh tu|vi sao|ngoi sao|sao bang|sao choi|thien ha|ngan ha|dai ngan ha|vu tru|mat trang|"
      r"mat troi|nhat thuc|nguyet thuc|trang tron|trang khuyet", None, ("night sky", "Milky Way", "Moon", "stars"),
-     ("fs", "bud", "bud_ancient"), ("nasa",)),
+     ("fs", "bud"), ("nasa",)),
 )
 JPS_AUTO_DBS = ("cobas",)       # Japan Search tự động: chỉ ColBase; NDL (dignl) chỉ qua catalog tuyển tay kèm số trang
 JPS_TITLE_REJECT = ("春画", "裸婦", "遊女", "武士", "合戦", "甲冑", "刀", "神社", "鳥居")

@@ -49,13 +49,18 @@ SOURCES = ("wellcome", "artic", "europeana")      # mặc định của search()
 DPLA_UA = {"User-Agent": "vietneu-tts/1.0 (educational documentaries)"}
 
 
+def _forbidden(e: Exception) -> bool:
+    import urllib.error  # noqa: PLC0415
+    return isinstance(e, urllib.error.HTTPError) and e.code in (401, 403)
+
+
 def _get(url: str, tries: int = 4, headers: dict | None = None) -> bytes:
     for k in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers or UA), timeout=90) as r:
                 return r.read()
         except Exception as e:  # noqa: BLE001 -- 429/5xx: lùi dần
-            if k == tries - 1:
+            if k == tries - 1 or _forbidden(e):   # 401/403 (LoC chặn máy): thử lại vô ích, trả lỗi ngay
                 raise
             time.sleep(3 * (k + 1) + (6 if "429" in str(e) else 0))
     raise RuntimeError("unreachable")
@@ -203,6 +208,19 @@ def people_or_sign(*texts) -> bool:
 _NASA_THIRD_PARTY = re.compile(r"©|\bcopyright\b|\bcourtesy of\b|all rights reserved|\bgetty\b|\bap photo\b", re.I)
 
 
+def _words_re(terms) -> str:
+    return r"(?<!\w)(?:" + "|".join(terms) + r")(?!\w)"
+
+
+def nasa_pure_sky(title: str, kw: str, desc: str = "") -> bool:
+    """Ảnh thiên văn thuần (review 18/12): không từ hiện đại (NASA_REJECT_TERMS) trong tiêu đề/thẻ/mô tả, và tiêu đề/thẻ có
+    từ thiên văn (NASA_ASTRO_TERMS)."""
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
+    if re.search(_words_re(RC.NASA_REJECT_TERMS), f"{title} {kw} {desc}", re.I):
+        return False
+    return bool(re.search(_words_re(RC.NASA_ASTRO_TERMS), f"{title} {kw}", re.I))
+
+
 def _nasa(i: dict) -> dict | None:
     """Một item của images-api.nasa.gov -> ứng viên; bản ghi bên thứ ba (©/courtesy), có người/biển chữ, chiến tranh -> None."""
     d = (i.get("data") or [{}])[0]
@@ -213,7 +231,8 @@ def _nasa(i: dict) -> dict | None:
     kw = "; ".join(str(k) for k in (d.get("keywords") or [])[:20])
     desc = " ".join(str(d.get("description") or "").split())[:400]
     who = " ".join(str(d.get(k) or "") for k in ("secondary_creator", "photographer"))
-    if _NASA_THIRD_PARTY.search(" ".join((desc, who))) or people_or_sign(title, kw) or archive_rejected(f"{title} {kw}"):
+    if (_NASA_THIRD_PARTY.search(" ".join((desc, who))) or people_or_sign(title, kw, desc)
+            or archive_rejected(f"{title} {kw} {desc}") or not nasa_pure_sky(title, kw, desc)):
         return None
     thumb = next((str(x.get("href")) for x in i.get("links") or [] if x.get("href")), "")
     q = urllib.parse.quote(nid)
@@ -277,8 +296,13 @@ def _archive(i: dict) -> dict | None:
     ident = str(i.get("identifier") or "").strip()
     if not lab or not ident or str(i.get("mediatype") or "image") != "image":
         return None
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
     title = " ".join(" ".join(_flat(i.get("title"))).split())
     subj = "; ".join(_flat(i.get("subject"))[:12])
+    colls = [c.lower() for c in _flat(i.get("collection"))]
+    curated = any(c.startswith(RC.ARCHIVE_COLLECTIONS) for c in colls)
+    if not title or re.match(RC.ARCHIVE_FILENAME_TITLE, title, re.I) or not (curated or subj.strip()):
+        return None   # ảnh cá nhân tải lên (tên file, không chủ đề): không phải tư liệu
     desc = " ".join(_flat(i.get("description")))[:300]
     if people_or_sign(title, subj) or archive_rejected(" ".join((title, subj, desc))):
         return None
@@ -320,7 +344,7 @@ def search(q: str, srcs: tuple[str, ...] = SOURCES, limit: int = 15,
             elif s == "archive":
                 d = _json("https://archive.org/advancedsearch.php", q=f"({q}) AND mediatype:(image) AND licenseurl:(*)",
                           rows=min(100, max(limit * 4, 20)), output="json",
-                          **{"fl[]": ["identifier", "title", "licenseurl", "creator", "subject", "description", "mediatype"]})
+                          **{"fl[]": ["identifier", "title", "licenseurl", "creator", "subject", "description", "mediatype", "collection"]})
                 rows = [_archive(i) for i in (d.get("response") or {}).get("docs", [])]
             elif s == "artic":
                 d = _json("https://api.artic.edu/api/v1/artworks/search", q=q, limit=40, fields="id,title,image_id,artist_display,is_public_domain")

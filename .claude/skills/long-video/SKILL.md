@@ -235,14 +235,17 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
 - Thứ tự: relink → clean → **`media_plan.py rebalance <id> [--ai-images N] [--clips N] --write`** → mix → fill → todo
   → clips → check. Không thiếu ảnh/clip thì shotlist giữ nguyên; không chạy `rebalance` thì mọi bước như cũ.
 - **Thứ tự lấp hình (PO 18/12, mặc định `PRIORITY = "archival_first"`) — không phụ thuộc ảnh AI.** Câu thiếu media đi:
-  (1) tư liệu thật đúng chủ thể: Commons, bảo tàng, LoC, Internet Archive, NASA (chỉ khi lời nói trời/sao/trăng); chỉ
-  PD/CC0/CC BY/CC BY-SA, bỏ ảnh có người/biển chữ theo thẻ, BUD vẫn qua blocklist tôn giáo khác; credit vào sổ bằng chứng
-  -> mô tả, không in lên hình. (2) Ảnh AI còn lượt, rồi ảnh kho `library`. (3) B-roll chung hợp cảm xúc câu
+  (1) tư liệu thật đúng chủ thể: Commons, bảo tàng, LoC, Internet Archive (collection bảo tàng hoặc có subject, không
+  tiêu đề kiểu tên file), NASA (chỉ khi lời nói trời/sao/trăng, chỉ ảnh thiên văn thuần — không tàu/tên lửa/bản đồ/minh
+  hoạ/sự kiện; không cho BUD cổ); chỉ PD/CC0/CC BY/CC BY-SA, bỏ ảnh có người/biển chữ theo thẻ, BUD vẫn qua blocklist tôn
+  giáo khác (`blocklist add ... loc:<id>|archive:<id>|nasa:<id>`); credit vào sổ bằng chứng -> mô tả, không in lên hình.
+  Fill: tư liệu trượt thì kho -> b-roll -> tái dùng, không thử lại tư liệu. (2) Ảnh AI còn lượt, rồi ảnh kho `library`. (3) B-roll chung hợp cảm xúc câu
   (`long_media_mix.BROLL_MOOD`: trời/mây/sao, mưa, lửa, gió, sông, rừng, sinh vật, làng/phố; Pexels/Pixabay/Coverr,
   video Commons). (4) Tái dùng ảnh của tập: crop CHỈ cho beat gọi lại mô-típ (CALLBACK / `motif`), còn lại chỉ giữ ảnh
   beat trước; trần 10% giây (`REUSE_FILL_CAP`). `media_plan.py check` in dòng "lấp hình: tư liệu · AI · b-roll chung ·
-  tái dùng · khác" và `!! TAI_DUNG_VUOT_TRAN` khi tái dùng > 10% (`REUSE_FILL_GATE = "block"` để chặn). Shotlist đã cân lại
-  trước 18/12 giữ thứ tự cũ (`rebalance.priority` trong shotlist); muốn thứ tự mới thì `rebalance --write` lại.
+  tái dùng · khác" và `!! TAI_DUNG_VUOT_TRAN` khi tái dùng > 10% (`REUSE_FILL_GATE = "block"` để chặn). Câu giữ ảnh của beat khác tính là tái dùng; render
+  hết clip stock (`pexels_long._degrade`) cũng không crop ngoài mô-típ. Shotlist đã cân lại giữ thứ tự của nó
+  (`rebalance.priority`) khi không có `--priority`; muốn thứ tự mới: `rebalance <id> --priority archival_first --write`.
   `--priority community_first` = thứ tự PO 02/12 dưới đây.
 - **Nguồn cộng đồng TRƯỚC (PO 02/12, `--priority community_first`):** beat chưa có ảnh thử Pexels ảnh/video,
   ảnh bảo tàng/Commons (BUD cổ: CHAR được dùng tranh/phù điêu Ajanta, Gandhara), pdvideo trong trần loại; 0–40 s chỉ

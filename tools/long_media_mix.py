@@ -475,6 +475,9 @@ BROLL_MOOD = (
 )
 
 
+BROLL_MOOD_DENY = {"bud": ("city",)}   # review 18/12: BUD không lấy phố/đô thị làm b-roll chung
+
+
 def broll_query(text, beat, bible, channel):
     """Truy vấn b-roll chung theo cảm xúc lời (BROLL_MOOD); không khớp -> None (gọi `beat_query` như cũ). Cùng lọc với
     `beat_query`: thế giới cổ chỉ thiên nhiên, BUD thêm "no people", thư viện chặn, tôn giáo khác, cảnh không phải Việt Nam."""
@@ -482,7 +485,9 @@ def broll_query(text, beat, bible, channel):
     if OTHER_RELIGION.search(raw):
         return None
     ancient = bool(ANCIENT_WORLD.search(str((bible or {}).get("world_en") or "")))
-    for _name, pattern, queries in BROLL_MOOD:
+    for name, pattern, queries in BROLL_MOOD:
+        if name in BROLL_MOOD_DENY.get(str(channel).lower(), ()):
+            continue
         if not re.search(rf"(?<!\w)(?:{pattern})(?!\w)", raw):
             continue
         opts = [q for q in queries if not ancient or _ancient_ok(q)]

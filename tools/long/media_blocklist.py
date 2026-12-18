@@ -101,7 +101,7 @@ def ids(channel, world=None) -> set[str]:
 
 def add(scope: str, value: str, why: str, kind: str | None = None) -> dict:
     if kind is None:
-        kind = "id" if re.match(r"^(pexels|commons|aic|met|cma|ia|nasa|openverse|si|jps|rijks|ov|wellcome|europeana|artic|pixabay|coverr):", value) else "query"
+        kind = "id" if re.match(r"^(pexels|commons|aic|met|cma|ia|nasa|openverse|si|jps|rijks|ov|wellcome|europeana|artic|pixabay|coverr|dpla|loc|archive):", value) else "query"
     if kind not in KINDS:
         raise ValueError(f"kind phải là {KINDS}")
     p = path()
