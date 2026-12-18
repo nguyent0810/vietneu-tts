@@ -239,17 +239,47 @@ if MOTION_V2:  # chuyển động Long v2 (hf_motion_v2): HUD tự ẩn, letterb
         "4": {"type": "stat", "value": 108, "label": "HẠT CHUỖI", "at": 4, "word": "đích"},
         "9": {"type": "ask", "text": "Vì sao lại như thế?"},
     }
+REALM = len(sys.argv) > 2 and sys.argv[2] == "realm"
+extra_opts = {}
+if REALM:  # trục cõi (hf_realm + realm/realm_axis.js): đi LÊN cõi người -> Tứ Thiên Vương, đi XUỐNG -> khổ cảnh; pace listen
+    OUT = Path("output/cl_staging/reel_realm"); OUT.mkdir(parents=True, exist_ok=True)
+    STEP = 4.0
+    L = [
+        "Ở làng quê, người ta sống một đời rất bình thường.",
+        "Ai cũng mang theo một câu hỏi về nơi mình sẽ tới.",
+        "**Tứ Thiên Vương và trời Ba Mươi Ba**",
+        "Bốn vị vua trời giữ bốn phương của cõi này.",
+        "Một ngày ở đây bằng năm mươi năm của người.",
+        "**Địa ngục và các sứ giả của trời**",
+        "Đáy bản đồ không phải chỗ để doạ ai cả.",
+        "Chỉ là ba sứ giả mà ai cũng đã từng gặp.",
+    ]
+    n = len(L)
+    from hyperframes_bridge import REPO_ROOT as REPO   # ảnh AI ở kho của checkout chính (output/ ngoài git)
+    AI = REPO / "output/cl_staging/long/research/ai_media"
+    img = lambda rel, **kw: {"kind": "local", "path": str(AI / rel), "layout": "full", "cine": {"cam": "push_in"},
+                             "credit": " ", **kw}
+    media = {"1": img("bud_ngaquy/ai_b001.png"), "4": img("bud_adida/ai_b047.png"), "7": img("bud_ngaquy/ai_b205.png")}
+    visuals = {}
+    extra_opts = {"motion_policy": "v2", "pace_profile": "listen", "realm_axis": {
+        "levels": 31, "open": {"level": 5}, "chapter_variant": "axis",
+        "chapters": {"3": {"level": 6, "sub": "tầng trời thấp nhất"},
+                     "6": {"level": [1, 4], "dir": "down", "via": "ember", "sub": "bốn đường khổ"}}}}
 (OUT / "reel.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
-segs = [{"start": round(k * STEP, 3), "end": round(k * STEP + STEP - .15, 3), "text": l.replace("**", "")} for k, l in enumerate(L)]
+durs = [(6.5 if REALM and l.startswith("**") else STEP) for l in L]   # realm: thẻ chương dài như mốc nghỉ chương 2,5 s
+t0s = [sum(durs[:k]) for k in range(len(L))]
+segs = [{"start": round(t0s[k], 3), "end": round(t0s[k] + durs[k] - .15, 3), "text": l.replace("**", "")} for k, l in enumerate(L)]
+TOTAL = sum(durs)
 wav = OUT / "reel.wav"
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", str(n * STEP), str(wav)], check=True)
-wav.with_suffix(".json").write_text(json.dumps({"duration_s": n * STEP, "segments": segs}, ensure_ascii=False), encoding="utf-8")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", str(TOTAL), str(wav)], check=True)
+wav.with_suffix(".json").write_text(json.dumps({"duration_s": TOTAL, "segments": segs}, ensure_ascii=False), encoding="utf-8")
 (OUT / "reel.media.json").write_text(json.dumps(media, ensure_ascii=False), encoding="utf-8")
 (OUT / "reel.visuals.json").write_text(json.dumps(visuals, ensure_ascii=False), encoding="utf-8")
 opts_path = OUT / "reel.opts.json"
-opts_path.write_text(json.dumps({"wordts": True, **({"motion_policy": "v2"} if MOTION_V2 else {})}, ensure_ascii=False), encoding="utf-8")
-cmd = [sys.executable, "hyperframes_bridge.py", "--script", str(OUT / "reel.txt"), "--wav", str(wav), "--series", "fs",
-       "--style", "laban_long", "--lane", "long", "--footer", "Kho hiệu ứng — bản xem thử",
+opts_path.write_text(json.dumps({"wordts": True, **({"motion_policy": "v2"} if MOTION_V2 else {}), **extra_opts},
+                                ensure_ascii=False), encoding="utf-8")
+cmd = [sys.executable, "hyperframes_bridge.py", "--script", str(OUT / "reel.txt"), "--wav", str(wav), "--series", "bud" if REALM else "fs",
+       "--style", "ember_long" if REALM else "laban_long", "--lane", "long", "--footer", "Kho hiệu ứng — bản xem thử",
        "--bgm", os.environ.get("HF_BGM") or "bgm/comfortable_mystery_4.mp3", "--bgm-gain", "0.5",   # HF_BGM: worktree không có bgm/ (ngoài git)
        "--opts", str(opts_path),
        "--media", str(OUT / "reel.media.json"), "--visuals", str(OUT / "reel.visuals.json"),

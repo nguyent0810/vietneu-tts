@@ -2777,10 +2777,12 @@ def media_holds(
     media_ids: set[int],
     max_span: float = HOLD_MAX_S,
     media_specs: dict | None = None,
+    listen_from: float | None = None,
 ) -> dict[int, int]:
     """{chỉ số dòng có ảnh: chỉ số dòng cuối cùng ảnh còn hiện} (0-based).
     Trong 40s đầu (026): câu không có hình giữ hình của mốc trước (không rơi về chữ khoá kể cả quá max_span);
-    thẻ ask/timeline/stat/list có overlay: true phủ lên ảnh đang chạy, không ngắt nhịp giữ ảnh."""
+    thẻ ask/timeline/stat/list có overlay: true phủ lên ảnh đang chạy, không ngắt nhịp giữ ảnh.
+    `listen_from` (pace_profile listen, giây theo đồng hồ lần render): ảnh bắt đầu từ mốc đó giữ tới 45 s."""
     holds = {}
     media_specs = media_specs or {}
     n = len(lines)
@@ -2801,6 +2803,10 @@ def media_holds(
 
         k = i
         last_valid = i
+        span_cap = max_span
+        if listen_from is not None:
+            import hf_pace_profile  # noqa: PLC0415
+            span_cap = hf_pace_profile.hold_cap(float(ln.get("start", 0.0)), listen_from, max_span)
         while k + 1 < n:
             if spec.get("hold") is False:
                 break  # Stock selected for one literal sentence must not spill into a character scene.
@@ -2813,7 +2819,7 @@ def media_holds(
                     or nxt.get("heading")
                     or (nxt.get("figure") or {}).get("type", "none") != "none"
                     or has_blocking_visual
-                    or (not in_opening and nxt["end"] - ln["start"] > max_span)):
+                    or (not in_opening and nxt["end"] - ln["start"] > span_cap)):
                 break
             k += 1
         k = max(k, min_k)
@@ -3110,7 +3116,13 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
                       + (" (ƯỚC theo tiếng đọc)" if ln["word_timing_source"].startswith("estimated") else ""), file=sys.stderr)
     if hold_media is None:
         hold_media = lane == "long"
-    holds = media_holds(lines, {int(k) for k in (media or {})}, media_specs=media) if hold_media else {}
+    import hf_pace_profile  # noqa: PLC0415 -- pace_profile "listen": giữ hero tới 45 s từ phút 5 (plan cũ: None, như cũ)
+    listen_from = hf_pace_profile.listen_from_local(opts)
+    if listen_from is not None:
+        print(f"[pace listen] giữ ảnh tới {hf_pace_profile.LISTEN_HOLD_MAX_S:.0f}s từ giây {listen_from:.1f} của lần render",
+              file=sys.stderr)
+    holds = (media_holds(lines, {int(k) for k in (media or {})}, media_specs=media, listen_from=listen_from)
+             if hold_media else {})
     auto, cine_by_sid = _resolve_render_layouts(
         media or {}, output.stem, style, opts, script, manifest, visuals, series,
         lines=lines if any(ln.get("word_cut") for ln in lines) else None)
@@ -3392,6 +3404,22 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
     variables.update(variant_vars(opts))   # xoay biến thể giữa các Long (longform.js pick); không có lịch sử -> như cũ
     if opts.get("motion_policy") == "v2" and style in LONG_STYLES:
         variables["mp"] = "v2"   # longform.js motion2: HUD tự ẩn, letterbox, cắt thẳng mặc định (plan cũ không có biến này)
+    realm_on = False
+    if opts.get("realm_axis"):   # trục cõi (hf_realm): chỉ Long v2; plan không có khoá -> không biến, không script
+        import hf_realm  # noqa: PLC0415
+        if opts.get("motion_policy") != "v2" or style not in LONG_STYLES:
+            print("[realm_axis] bỏ qua: cần \"motion_policy\": \"v2\" và style video dài", file=sys.stderr)
+        else:
+            try:
+                rcfg = hf_realm.parse(opts["realm_axis"])
+            except hf_realm.RealmError as exc:
+                raise HyperFramesError(str(exc)) from exc
+            rout = hf_realm.apply_lines(lines, rcfg, assets_dir=HF_ASSETS, uid=uid, duration=duration, root=REPO_ROOT)
+            for w in rout["warnings"]:
+                print(f"[realm_axis] {w}", file=sys.stderr)
+            variables["ra"] = rout["ra"]
+            variables["lines"] = json.dumps(lines, ensure_ascii=False)   # ln.realm vừa gắn
+            realm_on = True
     vars_path = HF_PROJECT / f".vars_{uid}.json"
     vars_path.write_text(json.dumps(variables, ensure_ascii=False), encoding="utf-8")
 
@@ -3404,6 +3432,8 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
     if style == "studio_long":
         comp_src, variables["accent"] = studio_long_inject(comp_src, opts.get("theme"))
         vars_path.write_text(json.dumps(variables, ensure_ascii=False), encoding="utf-8")
+    if realm_on:
+        comp_src = hf_realm.inject(comp_src)
     if opts.get("wordts"):   # phông cho kiểu chữ thẻ chữ (đều có bộ tiếng Việt) + Lora của thẻ trích kinh (trước đây không nạp)
         comp_src = comp_src.replace("</head>", WORDTS_FONTS + "\n</head>", 1)
 

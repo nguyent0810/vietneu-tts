@@ -223,7 +223,18 @@ def layout_v2_opts(opts: dict, row: dict, chosen: dict, shift: int = 0,
 def base_render_opts(row: dict) -> dict:
     """opts cho bridge khi render MỘT file (không theo chương). Khoá vắng thì không có trong opts (plan cũ y nguyên)."""
     return {k: row[k] for k in ("caps", "subs", "loop", "silence", "sfx", "sfx_gain", "sound", "kinetic", "wordts", "theme",
-                                "text_effects", "chapter_bg", "motion_policy") if k in row}
+                                "text_effects", "chapter_bg", "motion_policy", "pace_profile", "realm_axis") if k in row}
+
+
+def realm_chapter_opts(row: dict, a: int, b: int) -> dict:
+    """Trục cõi + hồ sơ nhịp cho opts của chương [a, b). Plan không có khoá -> {} (opts, băm chương y như cũ)."""
+    out = {}
+    if row.get("pace_profile"):
+        out["pace_profile"] = row["pace_profile"]
+    if row.get("realm_axis"):
+        import hf_realm  # noqa: PLC0415
+        out["realm_axis"] = hf_realm.chapter_slice(row["realm_axis"], a, b, row.get("media") or {})
+    return out
 
 
 def motion_flash_slots(row: dict, segs: list[dict], layout_chosen: dict | None = None) -> list[int] | None:
@@ -652,6 +663,7 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
             if row.get("ambience") or row.get("beats") or row.get("sfx_source"):
                 import hf_ambience  # noqa: PLC0415
                 sound_spec = hf_ambience.sound_spec(row)
+            sound_spec = hf_foley.realm_spec(row, sound_spec)   # nền âm theo nhóm cõi; plan không có realm_beds -> như cũ
             hf_foley.mix_long(glines, row["series"], wav, PROJECT_ROOT / bgm if bgm else None, total, sound_spec,
                               {int(x) for x in row.get("silence") or []}, mixed, seed=hashlib.sha1(rid.encode()).digest()[0],
                               pool=long_pool(row))
@@ -1844,7 +1856,9 @@ def pacing(row: dict, segs: list[dict]) -> tuple[dict, list[str]]:
     original_segs = segs
     lines, media = _shot_plan(row, segs)
     segs, n = lines, len(lines)
-    holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media)
+    import hf_pace_profile as HPP  # noqa: PLC0415 -- pace_profile listen: giữ hero tới 45 s từ phút 5 (plan cũ: như cũ)
+    holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media,
+                           listen_from=HPP.LISTEN_FROM_S if HPP.profile(row) == "listen" else None)
     owner = {k: i for i, j in holds.items() for k in range(i + 1, j + 1)}   # dòng ảnh còn hiện -> dòng mang ảnh
     sec, shots, shot_kinds, prev, cur = collections.Counter(), [], [], None, 0.0
     starts, t_first = [], 0.0             # giây bắt đầu của từng cảnh
@@ -1883,7 +1897,7 @@ def pacing(row: dict, segs: list[dict]) -> tuple[dict, list[str]]:
     # Ticket 65: cảnh giữ > 25 giây chỉ được khi plan ghi lý do (`slow_hold`: {câu đầu cảnh: "lý do"}).
     reasons = {int(k): v for k, v in (row.get("slow_hold") or {}).items()}
     for sec_len, t0 in zip(shots, starts):
-        if sec_len > 25:
+        if sec_len > 25 and not HPP.long_hold_ok(row, t0, sec_len):
             shot = next(ln for ln in lines if ln["start"] >= t0 - 1e-6)
             sid = shot.get("source_sentence_id", shot["sentence_id"])
             if sid not in reasons:
@@ -2672,8 +2686,18 @@ def chapter_key(row: dict, a: int, b: int, t0: float, t1: float, quality: str,
                                    + ([{"subs": row["subs"]}] if row.get("subs") and row.get("subs") != "off" else [])
                                    + ([layout_sig] if layout_sig else [])
                                    + ([{"motion_policy": row["motion_policy"], **(motion_sig or {})}] if row.get("motion_policy") else [])
-                                   + ([{"vhist": vhist}] if vhist else []),
+                                   + ([{"vhist": vhist}] if vhist else [])
+                                   + ([_realm_sig(row, a, b)] if row.get("realm_axis") or row.get("pace_profile") else []),
                                    ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def _realm_sig(row: dict, a: int, b: int) -> dict:
+    """Phần băm chương của trục cõi / pace listen: cấu hình của chương + mã realm_axis.js (nằm ngoài _engine_sig)."""
+    import hf_realm  # noqa: PLC0415
+    sig = {"realm": realm_chapter_opts(row, a, b)}
+    if row.get("realm_axis"):
+        sig["realm_js"] = hf_realm.js_sig()
+    return sig
 
 
 def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path, bgm: str) -> tuple[bool, str]:
@@ -2742,6 +2766,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         if row.get("caps"):
             opts["caps"] = row["caps"]
         opts.update(motion_chapter_opts(row, mv2_slots, a, b))   # motion v2; plan cũ không có khoá -> {}
+        opts.update(realm_chapter_opts(row, a, b))                # trục cõi / pace listen; plan cũ -> {}
         if vhist:
             opts["variant_hist"] = vhist
         if layout_chosen is not None:
@@ -2832,6 +2857,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
             if row.get("ambience") or row.get("beats") or row.get("sfx_source"):
                 import hf_ambience  # noqa: PLC0415
                 sound_spec = hf_ambience.sound_spec(row)
+            sound_spec = hf_foley.realm_spec(row, sound_spec)   # nền âm theo nhóm cõi; plan không có realm_beds -> như cũ
             hf_foley.mix_long(glines, row["series"], wav, PROJECT_ROOT / bgm if bgm else None, total, sound_spec,
                               set(silence), mixed, seed=hashlib.sha1(rid.encode()).digest()[0], pool=long_pool(row))
             mix_log(f"{rid}: trộn xong | RAM trống {mix_fmt_gb(mix_available_gb())}")

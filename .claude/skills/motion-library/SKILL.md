@@ -219,6 +219,56 @@ Short dọc chưa mở (bridge chặn như các cảnh Long khác). CL/MIM/CK (c
 `longform_styles.*` sang `creator_v2/motion/hf/compositions/` (bản sao của `hyperframes_short/`) và thêm một loại cảnh
 casewide gọi `HF_LONG.visuals.<style>.build/enter` với `ln`/`ctx` cùng khuôn (`start`, `end`, `words`, `until`).
 
+## Trục cõi `realm_axis` + chuyển chương `tower` + nhịp `pace_profile: "listen"` (Long BUD theo tầng, 18/12)
+
+Thiết bị cho Long có cấu trúc DỌC (đầu tiên: 31 cõi, 27/01/2027; chẩn đoán ở `docs/research/2026-12-18-bud-render-dot-pha.md`).
+Opt-in hoàn toàn, chỉ chạy khi plan có `"motion_policy": "v2"`; plan không có khoá thì không nạp script, không đổi opts hay
+băm chương. Mã: `hf_realm.py` (parse, cắt theo chương, gắn `ln.realm`), `hyperframes_short/compositions/realm/realm_axis.js`
+(thư mục con, NGOÀI băm engine: sửa nó không làm Long cũ render lại; bọc `HF_LONG.motion2` + `chapter`/`signatureChapter`,
+không sửa longform.js/engine.js), `hf_pace_profile.py`, `hf_foley.realm_layer`.
+
+```json
+"motion_policy": "v2",
+"pace_profile": "listen",
+"realm_axis": {
+  "levels": 31,
+  "bands": [{"id": "kho", "from": 1, "to": 4, "name": "Bốn đường khổ", "color": "#c0603a"},
+            {"id": "duc", "from": 5, "to": 11, "name": "Người & trời Dục giới", "color": "#e6b65a"},
+            {"id": "sac", "from": 12, "to": 22, "name": "Sắc giới", "color": "#a9d0e8"},
+            {"id": "tinhcu", "from": 23, "to": 27, "name": "Tịnh Cư", "color": "#cfe9e4"},
+            {"id": "vo", "from": 28, "to": 31, "name": "Vô sắc giới", "color": "#f4efe2"}],
+  "open": {"level": 5},
+  "chapter_variant": "axis",
+  "chapters": {"<số câu **tiêu đề chương**>": {"level": 6, "dir": "up", "via": "cloud", "sub": "tầng trời thấp nhất",
+                                              "from": "<ảnh local>", "to": "<ảnh local>"}}
+},
+"realm_beds": {"gap": 26, "xfade": 2.5, "bell": true, "bell_gap": 16,
+               "bands": {"kho": "ember"}, "chapters": {"<số câu>": "earth"}, "open": "earth"}
+```
+- `bands` vắng = 5 dải mặc định ở trên (Abhidhammattha Saṅgaha). Dải phải phủ đủ 1..levels, không chồng.
+- `level`: một tầng hoặc `[thấp, cao]` (chương gom tầng: dải sáng cả khoảng, chip "8–11 / 31"). `dir` vắng -> so với tầng
+  trước. `via`: `cloud` (lên, mặc định), `light` (lên Sắc/Vô sắc), `mist` (xuống), `ember` (xuống khổ cảnh: than hồng xa,
+  bóng tối dịu, KHÔNG lửa dữ / hình doạ), hoặc đường dẫn ảnh lớp chuyển. `from`/`to` vắng -> ảnh liền trước thẻ / ảnh đầu
+  tiên sau thẻ (render theo chương: `hf_realm.chapter_slice` lấy ảnh local cuối của chương trước). Cảnh đầu chương sau thẻ
+  nên là `layout: full` cùng ảnh `to` để nối liền.
+- Hình: trục 31 vạch mép trái (y 170..860, dưới HUD, trên phụ đề). Thẻ chương: trục MỞ thành mục lục (nền tối mép trái,
+  nhãn nhóm 30 px), máy quay đi lên/xuống tháp ảnh (ảnh cũ -> lớp chuyển -> ảnh mới, mây/khói tiền cảnh trôi 1,8x thị sai),
+  chấm sáng leo đúng nhịp máy, thẻ "CHƯƠNG n / tiêu đề / Tầng thứ n trên 31" hiện ở 62% quãng đi. Quãng đi = 60% khoảng thẻ
+  chương, kẹp 2,4–5 s (cần nghỉ chương ~2,5 s, `TN_giang_cham`). Thân chương: trục THU GỌN trên viên thuốc tối 52% + chip
+  "6 / 31" nền tối 80% (đọc được trên trời sáng lẫn khổ cảnh tối; đã sửa lỗi mờ + nhãn đè vật sáng của prototype).
+- `chapter_variant: ""` giữ thẻ chương cũ, chỉ dùng lớp phủ trục.
+- `pace_profile: "listen"`: 90 s đầu và cổng mở đầu/120 s như cũ; từ phút 5 ảnh giữ tới 45 s (bridge `media_holds`
+  `listen_from`, cổng "cảnh đứng > 25 s" cho qua tới 45 s), `media_plan.py fill` bỏ b-roll chung (stock/truy vấn,
+  `mix_auto`; giữ `lock`/`hero`) sau phút 5 và CẢNH BÁO hero giữ > 45 s hoặc câu không có hero (thêm ảnh, không lấp).
+- `realm_beds` (cần `realm_axis` để biết nhóm cõi): nền tổng hợp tất định, lọc 120 Hz, 26 dB dưới giọng, crossfade ở
+  tiêu đề chương; `earth` (người: gió đất + Rê trầm), `pad` (Dục giới: ngũ cung Rê 290–740 Hz), `bowl` (Sắc), `clear`
+  (Tịnh Cư), `still` (Vô sắc: một nốt treo), `ember` (khổ cảnh: gió khô + nhịp trầm, không la hét). Chuông bát ở thẻ
+  chương (`"bell": false` để tắt nếu trùng chuông chương sẵn có). Chạy cả mix_long cũ lẫn preset C.
+- Thử: `python hf_showreel.py draft realm` (lên Tứ Thiên Vương, xuống khổ cảnh; worktree cần chép 3 ảnh AI vào
+  `output/cl_staging/long/research/ai_media/` vì REPO_ROOT của worktree là chính nó). Test: `tests/test_realm_axis.py`.
+- Chưa làm (PR sau): nhạc chữ ký ngũ cung soạn bằng `creator_v2/motion/bgm/orch.py` (`"bgm_compose"`), khoá
+  `loudness` của PR mix.
+
 ## Vẽ cơ chế: cảnh nào vẽ dần theo lời (CL / MIM / CK, ghi chú 15/12/2026)
 
 Ghi chú tra cứu từ đợt nghiên cứu v5, không phải luật. Ý: khi lời đang giải thích một cơ chế, hình tốt thường là chính cơ chế ấy hiện ra theo từng chữ (xem `creator_v2/docs/pm/dao-dien-hinh-anh.md` 2.6), thay vì một thẻ chữ mô tả nó. Phần trên của file này nói về kho `longform.js` (BUD/FS); Long CL/MIM/CK dựng bằng `creator_v2/motion/hf/assets/engine/casewide.js` (+ `chart.js`, `lab.js`), cảnh khai trong `data/long/<t>/gen_scenes.py`, khoá hợp lệ ở `creator_v2/motion/long/scene_params.py`. Bảng dưới đọc từ mã (không đoán), theo cái mỗi cảnh làm theo mốc `at` của lời:
