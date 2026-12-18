@@ -366,6 +366,11 @@ B.HTML_BUILDERS["trial_miles"] = build_trial_html
 
 def _ledger(t, dur, segs):
     html = B.build_yeartable_custom(t, dur, segs)
+    # 19/12: nhãn chi 4–5 chữ (THÂN, TUẤT) làm cột năm sinh hẹp lại, 3 ô năm 84px tràn 27px -> hạ cỡ chữ ô năm.
+    rows = t.get("rows") or []
+    if rows and isinstance(rows[0], (list, tuple)) and len(str(rows[0][0])) >= 4:   # nhãn hàng năm sinh
+        assert "</style>" in html
+        html = html.replace("</style>", ".years:not(.txt):not(.col4) .y { font-size: 70px !important; }\n</style>", 1)
     return html.replace("DỪNG HÌNH TÌM NĂM SINH CỦA BẠN", t.get("subfoot_text") or SUB_NAM)
 
 
