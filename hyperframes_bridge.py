@@ -2807,6 +2807,8 @@ def media_holds(
         if listen_from is not None:
             import hf_pace_profile  # noqa: PLC0415
             span_cap = hf_pace_profile.hold_cap(float(ln.get("start", 0.0)), listen_from, max_span)
+            if pan and span_cap > max_span:   # ảnh có pan (kể cả hold_move): listen không kéo quá trần pan 20 s
+                span_cap = min(span_cap, PAN_HOLD_MAX_S)
         while k + 1 < n:
             if spec.get("hold") is False:
                 break  # Stock selected for one literal sentence must not spill into a character scene.

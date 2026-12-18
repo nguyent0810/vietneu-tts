@@ -413,7 +413,8 @@ def hold_owner(row: dict) -> dict[int, int]:
         t += d
     try:
         HB.apply_visuals(lines, {k: v for k, v in (row.get("visuals") or {}).items() if int(k) not in junk_lines(row)}, media)
-        holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media)
+        import hf_pace_profile as HPP  # noqa: PLC0415 -- listen: hero giữ tới 45 s từ phút 5 (không báo câu trần, fill không lấp)
+        holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media, listen_from=HPP.listen_from_row(row))
     except Exception:  # noqa: BLE001  visual lỗi -> không tính hold (giữ hành vi cũ, thiên về báo trần)
         return {}
     return {k: i + 1 for i, j in holds.items() for k in range(i + 2, j + 2)}   # holds 0-based -> số câu 1-based

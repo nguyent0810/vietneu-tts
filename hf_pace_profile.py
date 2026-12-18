@@ -36,6 +36,11 @@ def listen_from_local(opts: dict | None) -> float | None:
     return max(0.0, LISTEN_FROM_S - float((opts or {}).get("seg_off") or 0.0))
 
 
+def listen_from_row(row: dict | None) -> float | None:
+    """Mốc giây (cả video) cho `media_holds(listen_from=...)` khi tính trên plan (cổng nhịp, visual_mix, media_plan)."""
+    return LISTEN_FROM_S if profile(row) == "listen" else None
+
+
 def hold_cap(t_local: float, listen_from: float | None, default: float) -> float:
     """Trần giây giữ ảnh cho câu bắt đầu ở `t_local`."""
     if listen_from is not None and t_local >= listen_from:

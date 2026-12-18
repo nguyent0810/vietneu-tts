@@ -734,44 +734,73 @@ def _hp(x, lo=120.0, order=2):
     return lfilter(b, a, x)
 
 
-def realm_bed(kind: str, dur: float, rng: np.random.Generator) -> np.ndarray:
-    """Một đoạn nền mono dài `dur` giây. Điều biến chậm (chu kỳ 5-15 s), không vòng lặp ngắn."""
-    n = max(1, int(dur * SR)); t = np.arange(n) / SR
+class _Filt:
+    """Bộ lọc có trạng thái: lọc nối tiếp từng khối mà không vỡ ở mép khối."""
+
+    def __init__(self, btype: str, freq):
+        from scipy.signal import lfilter_zi  # noqa: PLC0415
+        w = [f / (SR / 2) for f in freq] if isinstance(freq, (list, tuple)) else freq / (SR / 2)
+        self.b, self.a = butter(2, w, btype)
+        self.zi = lfilter_zi(self.b, self.a) * 0.0
+
+    def __call__(self, x):
+        y, self.zi = lfilter(self.b, self.a, x, zi=self.zi)
+        return y
+
+
+REALM_BLOCK_S = 30.0
+
+
+def realm_bed(kind: str, dur: float, rng: np.random.Generator, block: float = REALM_BLOCK_S) -> np.ndarray:
+    """Một đoạn nền mono float32 dài `dur` giây, đã lọc thông cao 120 Hz. Sinh theo khối 30 s (bộ lọc giữ trạng thái)
+    nên RAM chỉ tỉ lệ với một khối + mảng ra float32 (Long 35' một nền ~400 MB float64 trước đây). Điều biến chậm."""
+    if kind not in REALM_BED_KINDS:
+        raise ValueError(f"realm_beds: nền {kind!r} lạ (có: {', '.join(REALM_BED_KINDS)})")
+    n = max(1, int(dur * SR))
+    out = np.empty(n, dtype="float32")
     ph = rng.random(8) * 6.28
-    if kind == "earth":   # cõi người: gió đất + drone Rê trầm (D3/A3, trên 120 Hz)
-        wind = _bp(rng.standard_normal(n), 160, 900) * (.6 + .4 * np.sin(2 * np.pi * .13 * t + ph[0]))
-        drone = (np.sin(2 * np.pi * 146.83 * t) * (.8 + .2 * np.sin(2 * np.pi * .11 * t + ph[1]))
-                 + .7 * np.sin(2 * np.pi * 220.0 * t) * (.8 + .2 * np.sin(2 * np.pi * .07 * t + ph[2])))
-        return wind * .5 + drone * .35
-    if kind == "pad":     # trời Dục giới: pad ngũ cung Rê dải trung + lấp lánh cao rất nhỏ
-        pad = sum(np.sin(2 * np.pi * f * t) * (.6 + .4 * np.sin(2 * np.pi * (.09 + .03 * k) * t + ph[k % 8])) * (1 - k * .1)
-                  for k, f in enumerate(D_PENTA[:6]))
-        shimmer = _bp(rng.standard_normal(n), 4200, 6800) * (.5 + .5 * np.sin(2 * np.pi * .05 * t + ph[3])) * .12
-        return pad * .22 + shimmer
-    if kind in ("bowl", "clear"):   # Sắc giới / Tịnh Cư: chuông bát ngân dài, rất thưa, trên nền khí mỏng
-        out = _bp(rng.standard_normal(n), 900 if kind == "clear" else 500, 3200) * .05
+    noise = {"earth": [160, 900], "pad": [4200, 6800], "bowl": [500, 3200], "clear": [900, 3200], "ember": [200, 1400]}
+    f_noise = _Filt("band", noise[kind]) if kind in noise else None
+    f_crk = _Filt("band", [1500, 5000]) if kind == "ember" else None
+    f_hp = _Filt("high", 120.0)
+    B = max(1, int(block * SR))
+    for a in range(0, n, B):
+        m = min(B, n - a)
+        t = (a + np.arange(m)) / SR          # float64 trong khối: pha của sin ở phút 30 vẫn chính xác
+        if kind == "earth":   # cõi người: gió đất + drone Rê trầm (D3/A3, trên 120 Hz)
+            x = (f_noise(rng.standard_normal(m)) * (.6 + .4 * np.sin(2 * np.pi * .13 * t + ph[0])) * .5
+                 + .35 * (np.sin(2 * np.pi * 146.83 * t) * (.8 + .2 * np.sin(2 * np.pi * .11 * t + ph[1]))
+                          + .7 * np.sin(2 * np.pi * 220.0 * t) * (.8 + .2 * np.sin(2 * np.pi * .07 * t + ph[2]))))
+        elif kind == "pad":   # trời Dục giới: pad ngũ cung Rê dải trung + lấp lánh cao rất nhỏ
+            x = sum(np.sin(2 * np.pi * f * t) * (.6 + .4 * np.sin(2 * np.pi * (.09 + .03 * k) * t + ph[k % 8])) * (1 - k * .1)
+                    for k, f in enumerate(D_PENTA[:6])) * .22
+            x = x + f_noise(rng.standard_normal(m)) * (.5 + .5 * np.sin(2 * np.pi * .05 * t + ph[3])) * .12
+        elif kind in ("bowl", "clear"):   # Sắc giới / Tịnh Cư: khí mỏng (chuông bát thêm sau vòng khối)
+            x = f_noise(rng.standard_normal(m)) * .05
+            if kind == "clear":
+                x = x + np.sin(2 * np.pi * 587.33 * t) * (.5 + .5 * np.sin(2 * np.pi * .04 * t + ph[4])) * .05
+        elif kind == "still":   # Vô sắc: gần như lặng, một nốt treo
+            x = np.sin(2 * np.pi * 440.0 * t) * (.55 + .45 * np.sin(2 * np.pi * .03 * t + ph[5])) * .12
+        else:                 # ember -- khổ cảnh: gió khô + tiếng trầm đập chậm (không la hét, không tiếng doạ)
+            crackle = (rng.random(m) > .9993) * rng.standard_normal(m)
+            x = (f_noise(rng.standard_normal(m)) * (.55 + .45 * np.sin(2 * np.pi * .08 * t + ph[6])) * .55
+                 + np.sin(2 * np.pi * 130.81 * t) * np.maximum(0, np.sin(2 * np.pi * .45 * t)) ** 6 * .35
+                 + f_crk(crackle) * .25)
+        out[a:a + m] = f_hp(x)
+    if kind in ("bowl", "clear"):   # chuông bát ngân dài, rất thưa (14–22 s một tiếng)
         p = Foley(int(rng.integers(1 << 30)))
         f0 = 396.0 if kind == "clear" else 264.0
         tt = 1.0 + rng.random() * 3
         while tt < dur - 1:
-            s = p.bowl(f0=f0 * (1.0 if rng.random() < .6 else 1.5), dur=min(14.0, dur - tt))
-            i = int(tt * SR); out[i:i + len(s)] += s[: n - i] * .5
+            sig = _hp(p.bowl(f0=f0 * (1.0 if rng.random() < .6 else 1.5), dur=min(14.0, dur - tt))) * .5
+            i = int(tt * SR); out[i:i + len(sig)] += sig[: n - i].astype("float32")
             tt += 14 + rng.random() * 8
-        if kind == "clear":
-            out += np.sin(2 * np.pi * 587.33 * t) * (.5 + .5 * np.sin(2 * np.pi * .04 * t + ph[4])) * .05
-        return out
-    if kind == "still":   # Vô sắc: gần như lặng, một nốt treo
-        return np.sin(2 * np.pi * 440.0 * t) * (.55 + .45 * np.sin(2 * np.pi * .03 * t + ph[5])) * .12
-    if kind == "ember":   # khổ cảnh: gió khô + tiếng trầm đập chậm (không la hét, không tiếng doạ)
-        wind = _bp(rng.standard_normal(n), 200, 1400) * (.55 + .45 * np.sin(2 * np.pi * .08 * t + ph[6]))
-        beat = np.sin(2 * np.pi * 130.81 * t) * np.maximum(0, np.sin(2 * np.pi * .45 * t)) ** 6
-        crackle = (rng.random(n) > .9993) * rng.standard_normal(n)
-        return wind * .55 + beat * .35 + _bp(crackle, 1500, 5000) * .25
-    raise ValueError(f"realm_beds: nền {kind!r} lạ (có: {', '.join(REALM_BED_KINDS)})")
+    return out
 
 
 def realm_segments(lines: list[dict], spec: dict, duration: float) -> list[tuple[float, float, str]]:
-    """[(giây đầu, giây cuối, loại nền)] theo mốc tiêu đề chương. Thuần, cho test."""
+    """[(giây đầu, giây cuối, loại nền)] theo mốc tiêu đề chương. Chương không khai báo trong realm_axis/realm_beds giữ
+    nền của chương trước (không cắt về im lặng). Thuần, cho test."""
     import hf_realm  # noqa: PLC0415
     cfg_r = (spec.get("_realm") or {})
     beds = cfg_r.get("beds") or {}
@@ -788,17 +817,18 @@ def realm_segments(lines: list[dict], spec: dict, duration: float) -> list[tuple
             return "earth"    # cõi người (31 cõi): gió đất thay pad trời
         return by_band.get(hf_realm.band_of(axis, lo, hi)["id"])
 
-    heads = [ln for ln in lines if ln.get("heading")]
     first = beds.get("open")
     if not first and axis and axis.get("open"):
         first = kind_of(None, axis["open"]["lo"], axis["open"]["hi"])
     cuts: list[tuple[float, str | None]] = [(0.0, first)]
-    for ln in heads:
+    for ln in lines:
+        if not ln.get("heading"):
+            continue
         key = str(ln.get("source_sentence_id") or ln["sentence_id"])
-        ent = (axis or {}).get("chapters", {}).get(key) if axis else None
+        ent = axis["chapters"].get(key) if axis else None
         k = kind_of(key, ent["lo"] if ent else None, ent["hi"] if ent else None)
-        cuts.append((max(0.0, float(ln["start"]) - .3), k if (k or not ent) else None))
-    out = []
+        cuts.append((max(0.0, float(ln["start"]) - .3), k or cuts[-1][1]))   # không khai báo -> giữ nền trước
+    out: list[tuple[float, float, str]] = []
     for i, (t0, k) in enumerate(cuts):
         t1 = cuts[i + 1][0] if i + 1 < len(cuts) else duration
         if k and t1 > t0:
@@ -812,7 +842,9 @@ def realm_segments(lines: list[dict], spec: dict, duration: float) -> list[tuple
 
 
 def realm_layer(lines: list[dict], spec: dict, voice_lufs: float, duration: float, seed: int = 11) -> np.ndarray | None:
-    """Lớp nền theo nhóm cõi (stereo float32) hoặc None khi plan không có `realm_beds`."""
+    """Lớp nền theo nhóm cõi (stereo float32) hoặc None khi plan không có `realm_beds`.
+    Chuông bát ở thẻ chương MẶC ĐỊNH TẮT: events()/preset C đã gõ chuông (temple_bell BUD, gong FS) ở mọi tiêu đề
+    chương; hai chuông chồng nhau nghe rối. `"bell": true` chỉ khi plan đã tắt chuông chương của kênh."""
     cfg_r = (spec or {}).get("_realm")
     if not cfg_r:
         return None
@@ -824,16 +856,16 @@ def realm_layer(lines: list[dict], spec: dict, voice_lufs: float, duration: floa
     rng = np.random.default_rng(seed + 7)
     for t0, t1, kind in realm_segments(lines, spec, duration):
         a, b = max(0.0, t0 - xf / 2), min(duration, t1 + xf / 2)
-        seg = _hp(realm_bed(kind, b - a, rng))
+        seg = realm_bed(kind, b - a, rng)
         probe = seg[: int(min(len(seg), 60 * SR))]
         if np.abs(probe).max() > 0:
-            seg *= _db(voice_lufs - gap - lufs(probe.astype("float32")))
-        k = np.arange(len(seg)) / SR
+            seg *= np.float32(_db(voice_lufs - gap - lufs(probe)))
+        k = np.arange(len(seg), dtype="float32") / SR
         fin = xf if a > 0 else .8
-        seg *= np.clip(np.minimum(k / max(fin, 1e-3), (b - a - k) / max(xf, 1e-3)), 0, 1) ** .5 if b < duration else \
-            np.clip(k / max(fin, 1e-3), 0, 1) ** .5 * np.clip((b - a - k) / 2.0, 0, 1)
-        i = int(a * SR); out[i:i + len(seg)] += seg[: N - i].astype("float32")
-    if beds.get("bell", True):
+        tail = (b - a - k) / max(xf, 1e-3) if b < duration else (b - a - k) / 2.0
+        seg *= np.sqrt(np.clip(np.minimum(k / max(fin, 1e-3), tail), 0, 1)).astype("float32")
+        i = int(a * SR); out[i:i + len(seg)] += seg[: N - i]
+    if beds.get("bell", False):
         p = Foley(seed + 3)
         bowl = _hp(p.bowl(f0=264.0, dur=7.0), 150)
         bell_db = voice_lufs - float(beds.get("bell_gap", 16)) - lufs(bowl.astype("float32"))
@@ -843,7 +875,7 @@ def realm_layer(lines: list[dict], spec: dict, voice_lufs: float, duration: floa
                 i = int(max(0.0, float(ln["start"]) - .05) * SR)
                 if i < N:
                     out[i:i + len(bowl)] += bowl[: N - i]
-    return _st(out)
+    return np.stack([out, out], axis=1)
 
 
 def write_sfx_used(out_wav: Path, ids: list[str]) -> None:

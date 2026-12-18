@@ -152,6 +152,8 @@ def test_opts_plan_cu_khong_co_khoa_moi():
 def test_bam_chuong_plan_cu_khong_doi(monkeypatch):
     monkeypatch.setattr(HBR, "_engine_sig", lambda: "e")
     k0 = HBR.chapter_key(ROW_OLD, 1, 3, 2.0, 9.0, "looks")
+    # ghim: băm tính bằng hf_batch_render của base a7dae2bc (trước PR) với cùng row + _engine_sig giả
+    assert k0 == "7810c2b8d21c83a894c98983cce11417bfd8880f"
     row = {**ROW_OLD, "realm_axis": {"chapters": {"2": {"level": 6}}}}
     k1 = HBR.chapter_key(row, 1, 3, 2.0, 9.0, "looks")
     assert k0 != k1
@@ -176,6 +178,15 @@ def test_pace_profile_mac_dinh_none():
 def _hold_lines(n, step):
     # bắt đầu ở 100 s: ngoài vùng mở đầu 40 s (vùng đó giữ hình vô hạn)
     return [{"sentence_id": k + 1, "start": 100 + k * step, "end": 100 + k * step + step - .2} for k in range(n)]
+
+
+def test_media_holds_listen_khong_keo_anh_pan_qua_20s():
+    """Ảnh có pan (kể cả hold_move): listen không được kéo quá PAN_HOLD_MAX_S (trước đây raise 'pan hold 44.8s')."""
+    lines = _hold_lines(12, 5.0)
+    specs = {"1": {"kind": "local", "path": "a.png", "pan": {"stops": [{"line": 1, "x": 0}, {"line": 2, "x": 1}]}}}
+    h = HB.media_holds(lines, {1}, media_specs=specs, listen_from=0.0)
+    assert lines[h[0]]["end"] - lines[0]["start"] <= HB.PAN_HOLD_MAX_S
+    assert h == HB.media_holds(lines, {1}, media_specs=specs)   # cùng kết quả như không listen
 
 
 def test_media_holds_listen_giu_toi_45s():
@@ -204,6 +215,33 @@ def test_listen_prune_bo_broll_va_canh_bao_thieu_hero():
     assert HPP.listen_prune({"script": script, "media": {"8": {"provider": "pexels"}}}, starts) == ([], [])
 
 
+def _listen_row(listen=True):
+    script = [f"Câu số {k} có vừa đủ chữ để đọc chừng năm giây cho bài thử nhịp nghe này." for k in range(1, 81)]
+    row = {"id": "L_t", "series": "bud", "style": "ember_long", "lane": "long", "script": script,
+           "media": {"70": {"kind": "local", "path": "a/ai_b070.png"}}}
+    if listen:
+        row["pace_profile"] = "listen"
+    return row
+
+
+def test_visual_mix_scenes_listen_giu_hero():
+    """Vùng hero 22–45 s sau phút 5 vẫn là ảnh (không bị tính chữ khoá rồi visual_mix ERROR chặn render)."""
+    segs = [{"start": 300.0 + (k - 70) * 5.0 if k >= 70 else k * 4.0, "end": 0.0} for k in range(1, 81)]
+    for s_ in segs:
+        s_["end"] = s_["start"] + 4.8
+    on = HBR.visual_mix_scenes(_listen_row(True), segs)
+    off = HBR.visual_mix_scenes(_listen_row(False), segs)
+    hero = lambda sc: max((x["t1"] - x["t0"] for x in sc if x.get("image")), default=0.0)
+    assert hero(on) == pytest.approx(45.0) and hero(off) < 25.0
+
+
+def test_media_plan_hold_owner_listen():
+    from tools.long import media_plan as MP
+    on, off = MP.hold_owner(_listen_row(True)), MP.hold_owner(_listen_row(False))
+    assert max(on) > max(off)          # listen: câu 70 giữ xa hơn -> không bị báo câu trần / fill không lấp
+    assert set(off) <= set(on)
+
+
 def test_long_hold_ok_chi_khi_listen_va_sau_phut_5():
     assert HPP.long_hold_ok({"pace_profile": "listen"}, 320, 40)
     assert not HPP.long_hold_ok({"pace_profile": "listen"}, 320, 50)
@@ -224,13 +262,16 @@ def test_realm_segments_theo_chuong():
     segs = hf_foley.realm_segments(lines, spec, 40.0)
     assert [s[2] for s in segs] == ["earth", "pad", "ember", "still"]
     assert segs[0][0] == 0.0 and abs(segs[1][0] - 7.7) < 1e-6 and segs[-1][1] == 40.0
+    # chương không khai báo (câu 8) giữ nền chương trước, không cắt về im lặng
+    keep = hf_foley.realm_segments(lines, hf_foley.realm_spec({"realm_beds": {"gap": 26}, "realm_axis": AXIS}, {}), 40.0)
+    assert [s[2] for s in keep] == ["earth", "pad", "ember"] and keep[-1][1] == 40.0
 
 
 @pytest.mark.parametrize("kind", hf_foley.REALM_BED_KINDS)
 def test_nen_tat_dinh_va_khong_don_bass(kind):
-    a = hf_foley.realm_bed(kind, 6.0, np.random.default_rng(3))
-    b = hf_foley.realm_bed(kind, 6.0, np.random.default_rng(3))
-    assert np.array_equal(a, b) and np.isfinite(a).all()
+    a = hf_foley.realm_bed(kind, 6.0, np.random.default_rng(3), block=2.5)   # nhiều khối: bộ lọc nối không vỡ
+    b = hf_foley.realm_bed(kind, 6.0, np.random.default_rng(3), block=2.5)
+    assert np.array_equal(a, b) and np.isfinite(a).all() and a.dtype == np.float32
     x = hf_foley._hp(a)
     spec = np.abs(np.fft.rfft(x)) ** 2
     f = np.fft.rfftfreq(len(x), 1 / hf_foley.SR)
@@ -244,6 +285,11 @@ def test_realm_layer_tron_duoc(monkeypatch):
     out = hf_foley.realm_layer(lines, spec, -18.0, 40.0, seed=5)
     assert out.shape == (int(40.0 * hf_foley.SR), 2) and np.abs(out).max() > 0
     assert np.array_equal(out, hf_foley.realm_layer(lines, spec, -18.0, 40.0, seed=5))
+    # chuông bát mặc định TẮT (kênh đã gõ chuông ở tiêu đề chương); bật thì có thêm năng lượng ở thẻ chương
+    bell = hf_foley.realm_layer(lines, hf_foley.realm_spec({"realm_beds": {"bell": True}, "realm_axis": AXIS}, {}),
+                                -18.0, 40.0, seed=5)
+    i = int(8.0 * hf_foley.SR)
+    assert np.abs(bell[i:i + 4800]).sum() > np.abs(out[i:i + 4800]).sum()
 
 
 def test_media_plan_listen_pass_opt_in():

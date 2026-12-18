@@ -242,7 +242,7 @@ không sửa longform.js/engine.js), `hf_pace_profile.py`, `hf_foley.realm_layer
   "chapters": {"<số câu **tiêu đề chương**>": {"level": 6, "dir": "up", "via": "cloud", "sub": "tầng trời thấp nhất",
                                               "from": "<ảnh local>", "to": "<ảnh local>"}}
 },
-"realm_beds": {"gap": 26, "xfade": 2.5, "bell": true, "bell_gap": 16,
+"realm_beds": {"gap": 26, "xfade": 2.5, "bell": false, "bell_gap": 16,
                "bands": {"kho": "ember"}, "chapters": {"<số câu>": "earth"}, "open": "earth"}
 ```
 - `bands` vắng = 5 dải mặc định ở trên (Abhidhammattha Saṅgaha). Dải phải phủ đủ 1..levels, không chồng.
@@ -258,12 +258,15 @@ không sửa longform.js/engine.js), `hf_pace_profile.py`, `hf_foley.realm_layer
   "6 / 31" nền tối 80% (đọc được trên trời sáng lẫn khổ cảnh tối; đã sửa lỗi mờ + nhãn đè vật sáng của prototype).
 - `chapter_variant: ""` giữ thẻ chương cũ, chỉ dùng lớp phủ trục.
 - `pace_profile: "listen"`: 90 s đầu và cổng mở đầu/120 s như cũ; từ phút 5 ảnh giữ tới 45 s (bridge `media_holds`
-  `listen_from`, cổng "cảnh đứng > 25 s" cho qua tới 45 s), `media_plan.py fill` bỏ b-roll chung (stock/truy vấn,
+  `listen_from`; ảnh có `pan`/hold_move vẫn kẹp 20 s; cổng "cảnh đứng > 25 s", visual_mix, pace gate, `bare_lines` và
+  `media_plan.hold_owner` cùng tính listen), `media_plan.py fill` bỏ b-roll chung (stock/truy vấn,
   `mix_auto`; giữ `lock`/`hero`) sau phút 5 và CẢNH BÁO hero giữ > 45 s hoặc câu không có hero (thêm ảnh, không lấp).
 - `realm_beds` (cần `realm_axis` để biết nhóm cõi): nền tổng hợp tất định, lọc 120 Hz, 26 dB dưới giọng, crossfade ở
   tiêu đề chương; `earth` (người: gió đất + Rê trầm), `pad` (Dục giới: ngũ cung Rê 290–740 Hz), `bowl` (Sắc), `clear`
-  (Tịnh Cư), `still` (Vô sắc: một nốt treo), `ember` (khổ cảnh: gió khô + nhịp trầm, không la hét). Chuông bát ở thẻ
-  chương (`"bell": false` để tắt nếu trùng chuông chương sẵn có). Chạy cả mix_long cũ lẫn preset C.
+  (Tịnh Cư), `still` (Vô sắc: một nốt treo), `ember` (khổ cảnh: gió khô + nhịp trầm, không la hét). Chương không khai
+  báo giữ nền chương trước. Chuông bát ở thẻ chương MẶC ĐỊNH TẮT (`"bell": false`): events()/preset C đã gõ
+  temple_bell (BUD) / gong (FS) ở mọi tiêu đề chương, hai chuông chồng nhau nghe rối; chỉ bật `"bell": true` khi đã tắt
+  chuông chương của kênh. Nền sinh theo khối 30 s float32 (RAM nhỏ). Chạy cả mix_long cũ lẫn preset C.
 - Thử: `python hf_showreel.py draft realm` (lên Tứ Thiên Vương, xuống khổ cảnh; worktree cần chép 3 ảnh AI vào
   `output/cl_staging/long/research/ai_media/` vì REPO_ROOT của worktree là chính nó). Test: `tests/test_realm_axis.py`.
 - Chưa làm (PR sau): nhạc chữ ký ngũ cung soạn bằng `creator_v2/motion/bgm/orch.py` (`"bgm_compose"`), khoá

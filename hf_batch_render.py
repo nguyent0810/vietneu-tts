@@ -763,7 +763,8 @@ def bare_lines(row: dict) -> list[int]:
               "heading": t.startswith("**") and t.endswith("**") and t.count("**") == 2} for i, t in enumerate(script)]
     media = row.get("media") or {}
     HB.apply_visuals(lines, row.get("visuals") or {}, media)
-    holds = HB.media_holds(lines, {int(k) for k in media})
+    import hf_pace_profile as HPP  # noqa: PLC0415
+    holds = HB.media_holds(lines, {int(k) for k in media}, listen_from=HPP.listen_from_row(row))
     held = {k for i, j in holds.items() for k in range(i + 1, j + 1)}
     return [i + 1 for i, ln in enumerate(lines)
             if not ln.get("visual") and not ln.get("visual_cont") and str(i + 1) not in media
@@ -1640,7 +1641,8 @@ def visual_mix_scenes(row: dict, segs: list[dict] | None = None) -> list[dict]:
     if len(segs) != len(script):
         raise ValueError("visual_mix: số segments không khớp script")
     lines, media = _shot_plan(row, segs)
-    holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media)
+    import hf_pace_profile as HPP  # noqa: PLC0415 -- listen: vùng hero 22–45 s vẫn là ảnh, không phải chữ khoá
+    holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media, listen_from=HPP.listen_from_row(row))
     owner = {k: i for i, j in holds.items() for k in range(i + 1, j + 1)}
     scenes, previous_token = [], None
     for i, line in enumerate(lines):
@@ -1744,7 +1746,8 @@ def pace_gate_issues(row: dict, segs: list[dict], warnings: list[str] | None = N
             flat_choices[ln["sentence_id"]] = choice if index == 0 else (choice.get("cuts") or [{}] * index)[index - 1]
         auto_layouts = flat_choices
     segs, n = lines, len(lines)
-    holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media)
+    import hf_pace_profile as HPP  # noqa: PLC0415
+    holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media, listen_from=HPP.listen_from_row(row))
     owner = {k: i for i, j in holds.items() for k in range(i + 1, j + 1)}
     pan_cuts = _pan_stop_lines(media)
     shots, shot_kinds, shot_moving, starts, prev, prev_moving, cur, t_first = [], [], [], [], None, None, 0.0, 0.0
@@ -1857,8 +1860,7 @@ def pacing(row: dict, segs: list[dict]) -> tuple[dict, list[str]]:
     lines, media = _shot_plan(row, segs)
     segs, n = lines, len(lines)
     import hf_pace_profile as HPP  # noqa: PLC0415 -- pace_profile listen: giữ hero tới 45 s từ phút 5 (plan cũ: như cũ)
-    holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media,
-                           listen_from=HPP.LISTEN_FROM_S if HPP.profile(row) == "listen" else None)
+    holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=media, listen_from=HPP.listen_from_row(row))
     owner = {k: i for i, j in holds.items() for k in range(i + 1, j + 1)}   # dòng ảnh còn hiện -> dòng mang ảnh
     sec, shots, shot_kinds, prev, cur = collections.Counter(), [], [], None, 0.0
     starts, t_first = [], 0.0             # giây bắt đầu của từng cảnh
@@ -2087,7 +2089,8 @@ def _build_lines_for_gate(row: dict, segs: list[dict] | None = None) -> tuple[li
         HB.apply_visuals(lines, visuals, media)
     except Exception:
         pass
-    holds = HB.media_holds(lines, {int(k) for k in media if str(k).isdigit()})
+    import hf_pace_profile as HPP  # noqa: PLC0415
+    holds = HB.media_holds(lines, {int(k) for k in media if str(k).isdigit()}, listen_from=HPP.listen_from_row(row))
     owner = {k: i for i, j in holds.items() for k in range(i + 1, j + 1)}
     return lines, segs[:n], media, owner
 
