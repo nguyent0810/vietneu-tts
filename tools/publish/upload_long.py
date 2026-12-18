@@ -259,6 +259,30 @@ def ai_media_missing_flag(row: dict) -> bool:
     return bool(ai_media_missing_flags(row))
 
 
+def related_videos(row: dict, ledger: dict | None = None, plan_rows: list | None = None) -> list[dict]:
+    """Mục "Xem thêm" (BUD): `desc_xem_them` trong plan (tối đa 3); không ghi mà có `series_key` -> tối đa 3 Long
+    cùng series_key đã đăng (uploaded.json). Ledger/plan chỉ đọc."""
+    explicit = row.get("desc_xem_them")
+    if isinstance(explicit, list) and explicit:
+        out = [{"title": str(x["title"]).strip(), "video_id": str(x["video_id"]).strip()}
+               for x in explicit if isinstance(x, dict) and x.get("title") and x.get("video_id")]
+        return out[:3]
+    key = row.get("series_key")
+    if not key:
+        return []
+    if ledger is None:
+        ledger = json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
+    if plan_rows is None:
+        pf = HERE / "plan.json"
+        plan_rows = json.loads(pf.read_text(encoding="utf-8")) if pf.exists() else []
+    out = []
+    for r in plan_rows:
+        vid = ledger.get(r.get("id")) if isinstance(ledger.get(r.get("id")), str) else None
+        if r.get("series_key") == key and r.get("id") != row.get("id") and vid and r.get("title"):
+            out.append({"title": r["title"], "video_id": vid})
+    return out[:3]
+
+
 def description(row: dict) -> str:
     """SEO (học từ V2 motion/long/describe.py): 2 dòng đầu chứa từ khoá (YouTube chỉ hiện chừng ấy
     trước "xem thêm"), mục lục chương, phần tóm tắt giá trị (bảng 12 tuổi...), link xem tiếp, nguồn.
@@ -269,11 +293,19 @@ def description(row: dict) -> str:
     parts = [hook if seo.get("hook") else row["title"]]
     if not seo.get("hook"):
         parts.append(hook)
+    bud = row.get("series") == "bud"
+    if bud and isinstance(row.get("desc_niem"), str) and row["desc_niem"].strip():
+        parts.append(row["desc_niem"].strip())   # một dòng niệm ngay sau đoạn mở (keyword vẫn nằm trước)
     parts.append("Mục lục:\n" + "\n".join(chapters(row)))
     if seo.get("summary"):
         parts.append(seo["summary"])
     if seo.get("more"):
         parts.append("Xem tiếp:\n" + "\n".join(seo["more"]))
+    if bud:
+        if rel := related_videos(row):
+            parts.append("🌸 Xem thêm:\n" + "\n".join(f"{x['title']}\nhttps://www.youtube.com/watch?v={x['video_id']}" for x in rel))
+        if isinstance(row.get("desc_cta"), str) and row["desc_cta"].strip():
+            parts.append(row["desc_cta"].strip())
     parts.append(ch["disclaimer"])
     if (c := credits(row["id"])):
         parts.append(c)

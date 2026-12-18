@@ -347,6 +347,7 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   | Chữ đứng yên tràn khung/hộp (`render.json` `overflow`, `tools/long/qa_gate.py`) | > 2 px | CHẶN duyệt |
 
   Tiền tố chặn: `hf_batch_render.PACING_BLOCK_PREFIXES`. Plan tắt cổng mở đầu bằng `"opening_gate": "off"` (ghi lý do).
+- Độ to Long: mặc định −16 LUFS / đỉnh thật −1 dBTP. Plan khai `"loudness": {"lufs": -15.0, "tp": -2.0}` để đổi (lufs −24..−10, tp −6..−0.5; sai thì cảnh báo + dùng mặc định). Không có khoá thì y như cũ.
 - Gửi người dùng bản nén 720p + thumbnail khi là thiết kế mới; chờ duyệt (`hold`).
 
 ## 7. Thumbnail & Đóng gói
@@ -370,6 +371,7 @@ cộng dồn), mục lục chương có mốc, ghi nguồn ảnh + nhạc đúng
 thêm playlist (công khai, idempotent). Mỗi kênh một API project, quota riêng; hết quota
 search thì chờ reset 14:00 VN, không đăng mù. Kiểm lại bằng video ID (privacy, publishAt).
 **Đổi giờ hẹn chỉ qua `tools/publish/slot_guard.py move <kênh> <video_id> <giờ UTC> --confirm`** (dò khung đã có video, gửi đủ status, kiểm lại). Không gọi videos.update tay: 02/12 kéo lịch 11 Long FS tay -> 5 khung phát hai video cùng lúc. Soát trùng: `slot_guard.py audit fs bud vsd` (chỉ đọc).
+Mô tả Long BUD có 3 khoá plan tuỳ chọn (FS không đổi): `"desc_niem"` (một dòng niệm sau đoạn mở), `"desc_xem_them": [{"title","video_id"}]` (≤3, mục "🌸 Xem thêm"; thiếu mà có `series_key` thì tự lấy ≤3 Long cùng `series_key` đã đăng trong uploaded.json), `"desc_cta"` (một dòng kêu gọi bình luận, trước phần nguồn/credit).
 `upload_long` gọi `seo_check.check_row` (ticket 69) trước mỗi lần đăng: ERROR thì dừng (bỏ qua bằng `--seo-ok`).
 `seo_check` còn soát thân thiện quảng cáo (`library/ad_friendly_terms.json`: hứa chữa bệnh, xổ số/lô đề, tục, máu me = ERROR; dọa chết/bệnh = WARN). Sau khi đăng, uploader tự ghi hồ sơ dấu vết sáng tạo `output/cl_staging/ops/creative/<id>.json`.
 `upload_long` DỪNG khi (28/11): chưa có cổng QA duyệt đúng bản mp4 (`tools/long/qa_gate.py`, bỏ qua bằng
