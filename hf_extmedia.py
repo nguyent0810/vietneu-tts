@@ -289,6 +289,20 @@ def _loc(i: dict) -> dict | None:
             "caption": f"{title} {subj}".strip()}
 
 
+_FULL_DATE = re.compile(r"\b\d{1,2}[./-]\d{1,2}[./-](?:19|20)\d\d\b|\b(?:19|20)\d\d[./-]\d{1,2}[./-]\d{1,2}\b")
+
+
+def archive_modern(title: str, date: str = "") -> bool:
+    """Tiêu đề/ngày cho thấy ảnh chụp hiện đại (năm >= ARCHIVE_MODERN_YEAR, ngày đủ trong tiêu đề) hoặc tiêu đề dạng sự kiện."""
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
+    if _FULL_DATE.search(title or ""):
+        return True
+    years = [int(y) for y in re.findall(r"(?<!\d)((?:1[5-9]|20)\d\d)(?!\d)", f"{title} {date}")]
+    if any(y >= RC.ARCHIVE_MODERN_YEAR for y in years):
+        return True
+    return bool(re.search(_words_re(RC.ARCHIVE_EVENT_TERMS), title or "", re.I))
+
+
 def _archive(i: dict) -> dict | None:
     """Một doc advancedsearch của Internet Archive -> ứng viên (ảnh lấy lúc tải qua /metadata, file lớn nhất)."""
     lic = i.get("licenseurl")
@@ -303,6 +317,9 @@ def _archive(i: dict) -> dict | None:
     curated = any(c.startswith(RC.ARCHIVE_COLLECTIONS) for c in colls)
     if not title or re.match(RC.ARCHIVE_FILENAME_TITLE, title, re.I) or not (curated or subj.strip()):
         return None   # ảnh cá nhân tải lên (tên file, không chủ đề): không phải tư liệu
+    # trường `date` của collection bảo tàng có thể là ngày số hoá -> chỉ xét với ảnh ngoài collection tuyển
+    if archive_modern(title, "" if curated else " ".join(_flat(i.get("date")))):
+        return None   # ảnh chụp hiện đại / sự kiện (review #916: "27.02.2022", tiêu đề lễ hội, triển lãm...)
     desc = " ".join(_flat(i.get("description")))[:300]
     if people_or_sign(title, subj) or archive_rejected(" ".join((title, subj, desc))):
         return None
@@ -344,7 +361,7 @@ def search(q: str, srcs: tuple[str, ...] = SOURCES, limit: int = 15,
             elif s == "archive":
                 d = _json("https://archive.org/advancedsearch.php", q=f"({q}) AND mediatype:(image) AND licenseurl:(*)",
                           rows=min(100, max(limit * 4, 20)), output="json",
-                          **{"fl[]": ["identifier", "title", "licenseurl", "creator", "subject", "description", "mediatype", "collection"]})
+                          **{"fl[]": ["identifier", "title", "licenseurl", "creator", "subject", "description", "mediatype", "collection", "date"]})
                 rows = [_archive(i) for i in (d.get("response") or {}).get("docs", [])]
             elif s == "artic":
                 d = _json("https://api.artic.edu/api/v1/artworks/search", q=q, limit=40, fields="id,title,image_id,artist_display,is_public_domain")

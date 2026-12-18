@@ -414,6 +414,15 @@ NASA_PROFILES = ("fs", "bud")   # bud_ancient: không NASA (bỏ khỏi chủ đ
 # Internet Archive (review 18/12): chỉ collection tuyển (bảo tàng) HOẶC bản ghi có subject; tiêu đề kiểu tên file -> loại.
 ARCHIVE_COLLECTIONS = ("clevelandart", "metropolitanmuseum", "smithsonian", "brooklynmuseum")
 ARCHIVE_FILENAME_TITLE = r"^\s*(?:img|image|photo|pic|dsc|dscn|dcim|p|pxl|screenshot)[\s_-]*\d[\d\s_-]*(?:\.\w{3,4})?\s*$"
+# Internet Archive (review #916 chạy thật): ảnh chụp hiện đại (năm >= ARCHIVE_MODERN_YEAR trong tiêu đề/ngày, hoặc ngày đủ
+# dd.mm.yyyy / yyyy-mm-dd) và tiêu đề dạng sự kiện (Anh/Đức) -> loại.
+ARCHIVE_MODERN_YEAR = 1950
+ARCHIVE_EVENT_TERMS = (
+    r"events?", r"festivals?", r"exhibitions?", r"opening", r"ceremony", r"concerts?", r"conferences?", r"meetings?",
+    r"weddings?", r"party", r"parade", r"visit", r"tour", r"workshop", r"seminar", r"celebration", r"anniversary",
+    r"veranstaltung\w*", r"(?!mani)\w*fest", r"feier\w*", r"ausstellung\w*", r"eröffnung\w*", r"konzert\w*", r"tagung\w*",
+    r"messe", r"besuch\w*", r"jubiläum\w*", r"hochzeit\w*", r"gottesdienst\w*", r"umzug", r"empfang",
+)
 LOC_NKR_BEFORE_YEAR = 1929   # LoC "No known restrictions": chỉ nhận khi tác phẩm trước năm này (PD tại Mỹ theo năm)
 PUBLIC_CORE_TERMS = {
     "bud_ancient": {"CHAR": ("Gandhara", "Buddha", "bodhisattva"), "INSERT": ("Buddhist reliquary", "Gandhara", "stupa"),
