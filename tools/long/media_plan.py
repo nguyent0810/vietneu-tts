@@ -1369,6 +1369,15 @@ def _line_starts(script: list[str]) -> dict[int, float]:
     return out
 
 
+def fill_caps(sl: dict, profile: str) -> dict:
+    """Trần lúc fill: trần đã ghi khi cân lại (hoặc trần profile). Thiếu trần `library` (cân lại không có nguồn kho) thì thêm
+    RC.LIBRARY_CAP: ảnh kho chọn lúc fill (review #916) vẫn trong trần riêng của kho."""
+    from tools.long import shotlist as S
+    caps = dict((sl.get("rebalance") or {}).get("caps") or S.REBALANCE_CAPS.get(profile, S.REBALANCE_CAPS["fs"]))
+    caps.setdefault("library", RC.LIBRARY_CAP.get(profile, RC.LIBRARY_CAP["fs"]))
+    return caps
+
+
 class Realiser:
     """Gắn media/visual thật cho beat bị hạ theo `source/via` của shotlist; không được thì đi tiếp FALLBACK của vai,
     chốt cuối reuse ảnh ESTAB gần nhất. Mọi lần gắn đều qua: file tồn tại, ≤ REUSE_MAX_USES lần/ảnh, cách ≥ 8 câu,
@@ -1386,7 +1395,7 @@ class Realiser:
         self.have = have_names(pid)
         self.starts = _line_starts(self.script)
         self.total = sum(float(b.get("hold_s") or 0) for b in self.beats) or 1.0
-        self.caps = (sl.get("rebalance") or {}).get("caps") or S.REBALANCE_CAPS.get(self.profile, S.REBALANCE_CAPS["fs"])
+        self.caps = fill_caps(sl, self.profile)
         # thứ tự nguồn lúc cân lại (shotlist cũ không có khoá -> community_first như trước PO 18/12)
         self.priority = str((sl.get("rebalance") or {}).get("priority") or "community_first")
         self.cache: dict = {}
