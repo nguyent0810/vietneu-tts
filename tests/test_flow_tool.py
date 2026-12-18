@@ -114,9 +114,18 @@ def test_credit_cap():
 
 
 def test_stop_phrases():
-    for p in ("unusual activity", "captcha", "quota", "limit reached", "failed", "sign in"):
+    for p in ("unusual activity", "captcha", "quota", "limit reached", "sign in"):
         assert fl.text_hits_stop("Some text " + p.upper() + " here") == p
     assert fl.text_hits_stop("all good, generating 42%") is None
+
+
+def test_failed_only_counts_new_tiles():
+    old = "Failed The video failed to load. retry"
+    assert fl.text_hits_stop(old) is None                      # chưa đo mốc: không xét failed
+    base = old.lower().count("failed")
+    assert fl.text_hits_stop(old, base) is None                # ô lỗi cũ không làm dừng
+    assert fl.text_hits_stop(old + " Failed oops", base) == "failed"   # ô lỗi mới sinh thì dừng
+    assert fl.text_hits_stop("QUOTA", base) == "quota"
 
 
 def test_parse_video_settings_new_ui():

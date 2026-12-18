@@ -223,7 +223,7 @@ def layout_v2_opts(opts: dict, row: dict, chosen: dict, shift: int = 0,
 def base_render_opts(row: dict) -> dict:
     """opts cho bridge khi render MỘT file (không theo chương). Khoá vắng thì không có trong opts (plan cũ y nguyên)."""
     return {k: row[k] for k in ("caps", "subs", "loop", "silence", "sfx", "sfx_gain", "sound", "kinetic", "wordts", "theme",
-                                "text_effects", "chapter_bg", "motion_policy", "pace_profile", "realm_axis") if k in row}
+                                "text_effects", "chapter_bg", "motion_policy", "loudness", "pace_profile", "realm_axis") if k in row}
 
 
 def realm_chapter_opts(row: dict, a: int, b: int) -> dict:
@@ -677,12 +677,13 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
                 used = note_bgm(row, mixed)
             sfx_ids = hf_foley.sfx_used(mixed, sound_spec)
             tmp = mp4.with_name(f"{rid}.remix.mp4")
+            _lu, _tp = HB.long_loudness(row.get("loudness"))
             # Chương là nguồn hình mới nhất; silent.mp4 (đời trước 13/12) chỉ dùng khi không còn chương.
             if chapters:
                 HB.mux_audio(write_concat_list(cdir, chapters), mixed, tmp, duration=total,
-                             loudness=HB.LOUD_TARGET["long"], video_concat=True, video_bitrate=vrate)
+                             loudness=_lu, true_peak=_tp, video_concat=True, video_bitrate=vrate)
             else:
-                HB.mux_audio(silent, mixed, tmp, duration=total, loudness=HB.LOUD_TARGET["long"],
+                HB.mux_audio(silent, mixed, tmp, duration=total, loudness=_lu, true_peak=_tp,
                              video_bitrate=vrate)
             tmp.replace(mp4)
             rj = out_dir / f"{rid}.render.json"
@@ -711,12 +712,12 @@ def remix_audio(row: dict, out_dir: Path, allow_published: str | None = None) ->
     mp4, wav = out_dir / f"{rid}.mp4", out_dir / f"{rid}.wav"
     if not mp4.exists() or not wav.exists():
         return True, "bỏ qua (chưa render)"
-    from hyperframes_bridge import LOUD_TARGET, mux_audio  # noqa: PLC0415
+    from hyperframes_bridge import LOUD_TARGET, LOUD_TP, long_loudness, mux_audio  # noqa: PLC0415
     bgm, gain = pick_bgm(row, wav)
     dur = json.loads(wav.with_suffix(".json").read_text(encoding="utf-8"))["duration_s"]
     tmp = mp4.with_name(f"{rid}.remix.mp4")
-    mux_audio(mp4, wav, tmp, bgm=PROJECT_ROOT / bgm, bgm_gain=gain, duration=dur,
-              loudness=LOUD_TARGET["long" if row.get("lane") == "long" else "short"])
+    _lu, _tp = long_loudness(row.get("loudness")) if row.get("lane") == "long" else (LOUD_TARGET["short"], LOUD_TP)
+    mux_audio(mp4, wav, tmp, bgm=PROJECT_ROOT / bgm, bgm_gain=gain, duration=dur, loudness=_lu, true_peak=_tp)
     tmp.replace(mp4)
     rj = out_dir / f"{rid}.render.json"
     if rj.exists():
@@ -2874,7 +2875,8 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
             # Tên tạm. File dở (đĩa đầy, thiếu moov) không bao giờ mang tên .mp4 thật.
             part = out_dir / f"{rid}.part.mp4"
             try:
-                HB.mux_audio(lst, mixed, part, duration=total, loudness=HB.LOUD_TARGET["long"],
+                _lu, _tp = HB.long_loudness(row.get("loudness"))
+                HB.mux_audio(lst, mixed, part, duration=total, loudness=_lu, true_peak=_tp,
                              video_concat=True, video_bitrate=vrate)
             except (HB.HyperFramesError, subprocess.CalledProcessError, OSError) as exc:
                 extra = ""

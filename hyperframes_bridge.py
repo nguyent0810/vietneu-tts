@@ -3516,8 +3516,11 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         mixed = output.with_name(output.stem + "_mix.wav")
         hf_foley.mix_long(lines, series, wav, bgm, float(duration), opts["sound"], silence, mixed,
                           seed=hashlib.sha1(output.stem.encode()).digest()[0])
-        mux_audio(silent_out, mixed, output, duration=duration,
-                  loudness=LOUD_TARGET["long" if lane == "long" else "short"])
+        if lane == "long":
+            _lu, _tp = long_loudness(opts.get("loudness"))
+        else:
+            _lu, _tp = LOUD_TARGET["short"], LOUD_TP
+        mux_audio(silent_out, mixed, output, duration=duration, loudness=_lu, true_peak=_tp)
         silent_out.unlink(missing_ok=True)
         mixed.unlink(missing_ok=True)
         return {"ok": True, "output": str(output), "duration_s": duration, "n_lines": len(lines),
@@ -3528,8 +3531,9 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         import hf_sfx  # noqa: PLC0415 -- Phase D: tiếng động bám mốc cảnh
         sfx_path = output.with_name(output.stem + "_sfx.wav")
         hf_sfx.build(lines, series, sfx_path, float(duration), silence=silence, seed=hashlib.sha1(output.stem.encode()).digest()[0])
+    _lu, _tp = long_loudness(opts.get("loudness")) if lane == "long" else (LOUD_TARGET["short"], LOUD_TP)
     mux_audio(silent_out, wav, output, bgm=bgm, bgm_gain=bgm_gain, duration=duration, sfx=sfx_path,
-              sfx_gain=float(opts.get("sfx_gain", 0.42)), quiet=quiet)
+              sfx_gain=float(opts.get("sfx_gain", 0.42)), quiet=quiet, loudness=_lu, true_peak=_tp)
     silent_out.unlink(missing_ok=True)
     if sfx_path:
         sfx_path.unlink(missing_ok=True)
@@ -3568,6 +3572,24 @@ def relative_bgm_gain(narration: Path, bgm: Path, gap_db: float = BGM_GAP_DB) ->
 LOUD_TARGET = {"short": -14.0, "long": -16.0}
 LOUD_TP = -1.0
 LOUD_TOL = 0.3
+
+
+def long_loudness(spec) -> tuple[float, float]:
+    """(LUFS, dBTP) cho Long từ khoá plan tuỳ chọn `"loudness": {"lufs": -15.0, "tp": -2.0}`.
+    Không có khoá -> mặc định (-16 / -1). Ngoài giới hạn (lufs -24..-10, tp -6..-0.5) hoặc sai kiểu -> cảnh báo, dùng mặc định."""
+    default = (LOUD_TARGET["long"], LOUD_TP)
+    if spec is None:
+        return default
+    try:
+        lufs, tp = float(spec["lufs"]), float(spec["tp"])
+        ok = -24.0 <= lufs <= -10.0 and -6.0 <= tp <= -0.5
+    except (KeyError, TypeError, ValueError):
+        ok = False
+    if not ok:
+        print(f"Loudness warning: plan 'loudness'={spec!r} không hợp lệ (lufs -24..-10, tp -6..-0.5); dùng mặc định {default}",
+              file=sys.stderr)
+        return default
+    return lufs, tp
 
 
 def _limit(src: Path, dst: Path, gain_db: float, true_peak: float = LOUD_TP) -> None:
@@ -3631,8 +3653,8 @@ def mux_audio(video: Path, narration: Path, output: Path, *, bgm: Path | None = 
               bgm_gain: float = 0.16, duration: float = 0.0, sfx: Path | None = None,
               sfx_gain: float = 0.42, quiet: list[tuple[float, float]] | None = None,
               loudness: float = LOUD_TARGET["short"], video_concat: bool = False,
-              video_bitrate: str | None = None) -> None:
-    """Ghép tiếng vào video câm, độ to `loudness` LUFS, đỉnh thật <= -1 dBTP.
+              video_bitrate: str | None = None, true_peak: float = LOUD_TP) -> None:
+    """Ghép tiếng vào video câm, độ to `loudness` LUFS, đỉnh thật <= `true_peak` dBTP (mặc định -1).
     `video_concat`: `video` là danh sách concat (ffmpeg concat demuxer) -- nối chương thẳng vào file cuối, không ghi bản
     nối câm trung gian. `video_bitrate` (vd "8M"): nén lại hình H.264 ở bitrate đó thay vì chép luồng (13/12/2026).
     Làm ở đây thay vì để HyperFrames xử lý audio vì compiler của nó chỉ đếm media KHAI BÁO TĨNH
@@ -3658,7 +3680,7 @@ def mux_audio(video: Path, narration: Path, output: Path, *, bgm: Path | None = 
                               "-c:a", "pcm_f32le", "-ar", "48000", "-ac", "2", str(mixed)], capture_output=True, text=True)
         if res.returncode != 0:
             raise HyperFramesError(f"ffmpeg trộn tiếng lỗi: {(res.stderr or '')[-800:]}")
-        normalize_loudness(mixed, final, loudness)
+        normalize_loudness(mixed, final, loudness, true_peak=true_peak)
         vin = (["-f", "concat", "-safe", "0"] if video_concat else []) + ["-i", str(video)]
         vcodec = h264_encode_args(video_bitrate) if video_bitrate else ["-c:v", "copy"]
         res = subprocess.run(["ffmpeg", "-v", "error", "-y", *vin, "-i", str(final),

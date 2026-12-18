@@ -14,7 +14,7 @@ Giá của **một lần tạo** đọc trên nút Generate. Cột "ảnh" là s
 
 | Khoá `--model` | Mô hình | Small | Medium | Ảnh | Credit/ảnh (Small) |
 |---|---|---|---|---|---|
-| `auto` | Auto Image (ghi "Included in Free") | 8 (1344x768, kích thước duy nhất) | - | 1 | 8 |
+| `auto` | Auto Image (ghi "Included in Free") | 20 (1344x768, kích thước duy nhất; đo 18/12, trước đó 8) | - | 1 | 20 |
 | `flux-schnell` | FLUX Schnell | 6 (1184x672) | 8 (1376x768) | 4 | 1,5 |
 | `phoenix` | Phoenix 1.0 | 16 (1184x672) | 21 (1376x768) | 4 | 4 |
 | `lucid-origin` | Lucid Origin (Fast) | 34 (1376x768) | 46 (1600x896); Large 67 | 4 | 8,5 |
@@ -30,7 +30,7 @@ Giá của **một lần tạo** đọc trên nút Generate. Cột "ảnh" là s
 
 Ghi chú:
 - Thẻ "Unlimited" (Lucid, Phoenix, FLUX Schnell/Dev, Cinematic Kino...) trên gói free vẫn hiện giá trên nút Generate (như bảng), nên coi là **có trừ credit**; chỉ Auto Image được thử thật. Thử thật ngày 11/12: bấm Generate với FLUX Schnell hiện bảng "Unlock FLUX Schnell on a plan" và không trừ credit, nên công cụ dừng ở đó và không ghi credit; các mô hình khác chưa thử. Trên gói free các mô hình này chỉ cho tạo 4 ảnh một lần (số lượng 1-3 là "Premium option", bấm vào hiện bảng nâng cấp; công cụ không bấm).
-- Auto Image: nút Generate không hiện số, nhưng 1 ảnh trừ **8 credit** (150 xuống 142, đo thực tế).
+- Auto Image: nút Generate không hiện số; 1 ảnh trừ **8 credit** ngày 11/12 nhưng **20 credit** ngày 18/12 (150 xuống 130, đo thực tế qua engine browsentic). Giá Auto thay đổi, nên nhìn số dư trước/sau (manifest ghi số tụt thật) thay vì tin bảng.
 - Giá nhiều ảnh cho mô hình 1 ảnh chưa đo, công cụ giả định tuyến tính; giá trên nút luôn thắng bảng.
 - Chất lượng thực chỉ mới xem trên Auto Image (cảnh quán ăn đêm Sài Gòn, đạt). Các mô hình khác chưa tạo thử để khỏi tốn credit: chạy lô nhỏ so cảnh trước khi dồn cả ngày.
 
@@ -85,3 +85,7 @@ Nhập kho như Flow: `library/tools/assets.py add <file> --pham-vi <kênh|chung
 - Auto Image tự chọn mô hình thật phía sau (14/12 ra tên file `lucid-origin_...-0.jpg`); chip vẫn ghi "Auto Image" và giá 8, đó là bình thường.
 - Tải (engine browsentic): sau khi đủ nút Download mới, chờ gallery ổn định rồi bấm; nếu không có file thì bấm Download lại (tối đa 3 lần, mỗi lần chờ 45 giây, đợi cả file `.crdownload`). File tìm trên máy chạy Chrome theo thời gian sửa (mtime) sau lúc bấm, nên tên lạ như `... (1).webp` vẫn nhận; tên trùng nhưng ghi lại sau cũng nhận; file đã nhận cho ảnh trước không bị nhận lại.
 - Nếu vẫn thiếu file: ảnh đã tạo và đã tính credit; công cụ dừng và nhắc tải tay từ gallery, **không tạo lại để bù**.
+
+## 7. Kiểm ngày 18/12/2026 (#922)
+
+Engine browsentic trên Chrome của node Mint còn chạy: đăng nhập còn, 1 ảnh Auto 16:9 ra đúng (`.jpg`, manifest ghi credit thật). Không phải sửa selector. Giá Auto đã sửa trong bảng và `CATALOG` (8 thành 20), nên `--cap` nhỏ hơn 20 sẽ không còn chạy lố một lần tạo.

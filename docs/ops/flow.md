@@ -106,9 +106,19 @@ Dùng đúng cách khai báo AI/nhãn của kênh mình. Công cụ này lưu fi
 | Triệu chứng | Cách xử |
 |---|---|
 | `FLOW_PROJECT_URL thiếu hoặc sai` | đặt biến đúng dạng `https://flow.google.com/project/<id>` |
-| `settings chip lost` / `settings check failed` | trong Flow chọn lại mô hình (Nano Banana 3, x1, "will use 0 credits"); clip: Veo 3.1 - Lite, 16:9, x1. Công cụ không tự đổi mô hình |
+| `settings chip lost` / `settings check failed` / `settings panel did not open` | trong Flow chọn lại mô hình (Nano Banana 3, x1, "will use 0 credits"); clip: Veo 3.1 - Lite, 16:9, x1. Công cụ không tự đổi mô hình |
 | `click selector failed` | Flow đổi giao diện: chạy `--probe`, so selector ở đầu `flowloop.py`; thu nhỏ/phóng to cửa sổ không phải nguyên nhân (không dựa toạ độ), nhưng cửa sổ quá hẹp có thể ẩn nút, nên mở rộng ra |
-| Ô lỗi (tile "failed") trong lưới | công cụ dừng; xem ảnh `stop_*.png`, xoá ô lỗi bằng tay, sửa prompt rồi chạy lại ngày hôm sau nếu là hạn mức |
+| Ô lỗi (tile "failed") trong lưới | chỉ ô lỗi **mới sinh trong lượt** làm dừng (công cụ đếm chữ "failed" trước khi bấm tạo và so lại; ô lỗi cũ của project không làm dừng); xem ảnh `stop_*.png`, xoá ô lỗi bằng tay, sửa prompt rồi chạy lại ngày hôm sau nếu là hạn mức |
 | `download missing` | kiểm tra `FLOW_DOWNLOADS` đúng thư mục Chrome tải về, Chrome không hỏi nơi lưu |
 | `mcp closed` / thiếu tool | `browsentic mcp` không chạy hoặc ssh không vào được; kiểm tra extension đang bật |
 | Trả sai tab | tab trước đó đã đóng; tự chuyển tay |
+
+## 9. Giao diện Flow mới (dò 18/12/2026, #922)
+
+Giao diện có sidebar Library/Tools; ô prompt `flow-base-prompt-box` có chip "Video · 720p · 8s · crop_16_9 x1".
+
+- Mở bảng cài đặt: `page_trustedClick` với `target={"text": "Settings trigger"}` (nút nằm trong `flow-base-prompt-box`, trên trang hiện nhãn chip). Selector cũ `flow-prompt-box-settings` không còn, nên đọc chữ cả trang: bảng hiện các mục `Image`/`Video`, `Frames`/`Ingredients`, `16:9`/`9:16`, tên mô hình (`Veo 3.1 - Lite`), `x1`..`x4`, "Generating will use N credits". `parse_video_settings` khớp đúng chuỗi này.
+- Ô prompt `flow-base-prompt-box [contenteditable]`, nút tạo `flow-generate-icon-button > button` (nhãn "Start generation").
+- Đóng bảng bằng Escape. Dự án trống mới tạo mặc định Video, 720p, 8s, 16:9, x1.
+- Luật dừng "failed": xem mục 8 (mốc đếm trước khi tạo).
+- Flow có thể trả ô lỗi "We noticed some unusual activity... You will be refunded for this generation" ngay sau khi bấm tạo. Đó là phản ứng chống tự động của Google: công cụ dừng theo luật cứng (không thử lại, không đổi cách bấm để lách), credit được hoàn sau vài phút. Ngày 18/12 gặp đúng trường hợp này ở lần thử đầu tiên trong project trống.

@@ -30,6 +30,17 @@ Chủ kênh duyệt 16/12/2026, sau hai lần thử độc lập cùng gói dữ
 >
 > Trả về toàn bộ bài, không giải thích gì thêm.
 
+## TƯ THẾ NGƯỜI NGHE (cho Lead và người viết)
+
+Khi plan ghi nhịp giảng chậm (`pace_profile: listen`), người nghe đang ngồi nghe chứ không lướt: viết câu tròn, chảy, ít câu cụt; câu ngắn chỉ để dành cho khoảnh khắc thật. Cuối chương chừa một chỗ thở, một câu chậm trước khi mở sang chương sau. Số đo từ bóc tách một kênh đối thủ BUD (7 bài dài): câu từ 6 chữ trở xuống chỉ 0–6%, tốc độ 158–182 chữ/phút. Đây là mức sàn "đủ nghe", không phải thứ quyết định thắng: bài thắng (168.659 view) và bài thua (109 view) của họ cùng tay nghề, các chỉ số lời, giọng, nhạc, hình chênh không quá 10%. Thắng nằm ở đề và đóng gói, nên đừng gò lời cho giống họ. Nguồn: `docs/research/2026-12-18-doi-thu-phat-phap-mau-nhiem.md`.
+
+Không lấy từ họ: "Kính thưa quý vị" mở mỗi chương (kênh mình giữ ngôi "bạn") và nhân vật dựng (bà nội, bà cụ đi chùa).
+
+Viết theo điều người nghe từng kênh cần được nhận. Đây là nguyên tắc cảm xúc cho người viết, không phải luật lint; cụ thể chỉ khi nó chạm cảm xúc, không phải cứ cụ thể là tốt.
+- BUD: người tìm đến đạo Phật muốn được vỗ về, an ủi, thấy mình được thương và có chỗ dựa. Kết ấm, đưa họ về lại chính mình, giọng dịu, nhẹ lòng; giáo lý vẫn đúng kinh.
+- FS: người xem lo về năm tới, muốn được trấn an và có hướng đi. Giọng thầy vững, vỗ về tương lai, cho họ niềm tin mình làm được gì đó; không hù doạ, không hứa tiền.
+- VSD: người xem muốn tò mò được thoả, tự hào và thấy gần gũi với cha ông. Kết bằng sự ngỡ ngàng, sự kết nối; không giảng đạo lý.
+
 ## Lượt 2: trau chuốt
 
 > Đây là bản bạn vừa viết. Đọc lại như một người nghe. Bỏ mọi câu nhắc nguồn kiểu "theo trang…", "theo báo cáo…" (nguồn đã nằm ở gói, không cần nói trong lời). Bỏ so sánh hay hình ảnh mà gói không có và bạn đã tự thêm cho có vẻ hay. Chỗ giải thích đang khô thì nâng lên bằng một hình, một vật có thật trong chuyện. Giảm rào đón ("có lẽ", "có thể nói là", "phần nào") xuống mức người kể vẫn trung thực mà không ngập ngừng. Giữ nguyên dữ kiện, tên, số, thứ tự chương và câu nối chương. Trả về toàn bộ bài.

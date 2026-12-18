@@ -42,8 +42,10 @@ VIDEO_MODEL = "veo 3.1 - lite"
 GAP = 60      # giây giữa hai ảnh
 VGAP = 90     # giây giữa hai clip
 
-# Cụm chữ làm dừng ngay. Giữ "unusual activity" và "failed".
-BAD = ["unusual activity", "sign in", "captcha", "quota", "limit reached", "failed"]
+# Cụm chữ làm dừng ngay. "failed" không nằm ở đây: ô lỗi cũ của project (hay gặp, ví dụ
+# "The video failed to load.") không được làm dừng; chỉ ô lỗi MỚI sinh trong lượt chạy mới dừng (xem FAILED_WORD).
+BAD = ["unusual activity", "sign in", "captcha", "quota", "limit reached"]
+FAILED_WORD = "failed"
 
 
 def log(*a):
@@ -171,12 +173,16 @@ def credit_decision(per_clip, used_today, clip_budget, day_budget):
     return True, ""
 
 
-def text_hits_stop(text):
-    """Cụm dừng đầu tiên có trong chữ trang, hoặc None."""
+def text_hits_stop(text, failed_base=None):
+    """Cụm dừng đầu tiên có trong chữ trang, hoặc None.
+    failed_base: số lần chữ "failed" đã có trên trang trước khi bấm tạo (ô lỗi cũ). None = chưa đo, không xét "failed".
+    Có thêm "failed" so với mốc nghĩa là một ô mới sinh trong lượt này đã lỗi."""
     low = text.lower()
     for b in BAD:
         if b in low:
             return b
+    if failed_base is not None and low.count(FAILED_WORD) > failed_base:
+        return FAILED_WORD
     return None
 
 
@@ -267,6 +273,7 @@ class Ctx:
         self.cfg = cfg
         self.m = m
         self.user_tab = ""
+        self.failed_base = None   # số "failed" trên trang lúc bắt đầu một lượt tạo (ô lỗi cũ)
 
 
 def write_status(cfg, msg):
@@ -291,7 +298,7 @@ def safety(ctx, where):
     if re.search(r'"captcha"\s*:\s*(true|\{|\[\s*\{)', info.lower()):
         stop(ctx, "captcha at " + where)
     txt = m.page_text().lower()
-    hit = text_hits_stop(txt)
+    hit = text_hits_stop(txt, getattr(ctx, "failed_base", None))
     if hit:
         stop(ctx, "text '%s' at %s" % (hit, where))
     return info, txt
@@ -334,6 +341,12 @@ def newest_download(downloads, since):
     return max(fs, key=os.path.getmtime) if fs else None
 
 
+def mark_failed_baseline(ctx):
+    """Đếm chữ "failed" đang có (ô lỗi cũ trong project) để luật dừng chỉ xét ô lỗi mới sinh sau lúc này."""
+    ctx.failed_base = ctx.m.page_text().lower().count(FAILED_WORD)
+    return ctx.failed_base
+
+
 def type_prompt(m, prompt):
     m.click_sel(PROMPT_SEL)
     time.sleep(1)
@@ -373,6 +386,7 @@ def one_image(ctx, name, prompt):
     if cfg["model"] not in txt and cfg["model"] not in info.lower():
         stop(ctx, "settings chip lost '%s'" % cfg["model"])
     type_prompt(m, prompt)
+    mark_failed_baseline(ctx)
     tile_before = tile_identity(m)
     t0 = time.time()
     m.click_sel(GENERATE_BTN)
@@ -633,6 +647,7 @@ def one_clip(ctx, name, prompt):
     if not ok:
         stop(ctx, "%s %s" % (name, why))
     type_prompt(m, prompt)
+    mark_failed_baseline(ctx)
     tile_before = tile_identity(m)
     t0 = time.time()
     m.click_sel(GENERATE_BTN)
