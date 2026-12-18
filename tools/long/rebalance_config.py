@@ -39,6 +39,11 @@ SOURCE_REGISTRY |= {
     "rijksmuseum":  {"kind": "community_image", "per_channel": False, "cap": None},
     # DPLA (PO 04/12): kho gộp thư viện Mỹ; chỉ rightsCategory "Unlimited Re-Use" + danh sách trắng URL quyền (DPLA_RIGHTS)
     "dpla":         {"kind": "community_image", "per_channel": False, "cap": None, "env": "DPLA_KEY"},
+    # PO 18/12 (tư liệu thật trước AI): không cần khoá. NASA chỉ khi lời khớp chủ đề trời/sao (THEME_ONLY_SOURCES);
+    # LoC + Internet Archive theo PUBLIC_STILL_ORDER, chỉ PD/CC0/CC BY/CC BY-SA (hf_extmedia).
+    "nasa":         {"kind": "community_image", "per_channel": False, "cap": None},
+    "loc":          {"kind": "community_image", "per_channel": False, "cap": None},
+    "archive":      {"kind": "community_image", "per_channel": False, "cap": None},
     # clip stock (PR 2): `pexels_long.prepare` xoay nhà theo `rebalance.stock_order` của shotlist
     "pexels":       {"kind": "community_clip",  "per_channel": False, "cap": None, "env": "PEXELS_API_KEY"},
     "pixabay":      {"kind": "community_clip",  "per_channel": False, "cap": None, "env": "PIXABAY_API_KEY"},       # 100 lệnh/60 s
@@ -63,8 +68,46 @@ GROK_EXHAUSTED_DAYS = 7         # Grok 402/balance: 7 ngày rồi thử lại 1 
 OTHER_EXHAUSTED_DAYS = 7        # nguồn khác hết tiền/credit (Flow: tới ngày 1 tháng sau, xem source_capacity)
 
 # ---------------- cân lại (shotlist.rebalance) ----------------
-# PO 02/12 (quan trọng nhất): NGUỒN CỘNG ĐỒNG TRƯỚC, AI chỉ lấp phần còn thiếu. "ai_first" = thứ tự cũ (giữ AI tới hết lượt).
-PRIORITY = "community_first"
+# PO 02/12: NGUỒN CỘNG ĐỒNG TRƯỚC, AI chỉ lấp phần còn thiếu. "ai_first" = thứ tự cũ (giữ AI tới hết lượt).
+# PO 18/12 (mặc định mới, "archival_first"): lấp hình KHÔNG phụ thuộc ảnh AI, câu thiếu media đi lần lượt
+#   1. tư liệu thật đúng chủ thể (Commons, bảo tàng, NASA, LoC, Internet Archive...: nguồn `public`, ARCHIVAL_FIRST);
+#   2. ảnh AI (còn lượt, hoặc ảnh AI đã soát trong kho `library`);
+#   3. b-roll cộng đồng CHUNG hợp cảm xúc câu (Pexels/Pixabay/Coverr, video Commons: BROLL_FALLBACK; truy vấn theo
+#      long_media_mix.BROLL_MOOD: trời/mây/sao, thiên nhiên, sinh vật, làng/phố);
+#   4. tái dùng ảnh đã có trong tập: crop CHỈ khi cố ý gọi lại mô-típ (CALLBACK / beat có `motif`), còn lại chỉ giữ ảnh
+#      beat trước (hold/hold_move); trần REUSE_FILL_CAP giây, `media_plan.py check` cảnh báo khi vượt.
+# "community_first" vẫn chọn được bằng `rebalance --priority community_first`.
+PRIORITY = "archival_first"
+PRIORITIES = ("archival_first", "community_first", "ai_first")
+ARCHIVAL_FIRST = {   # bước 1 theo vai (vẫn qua trần `public`, cổng mở bài, CHAR chỉ BUD — COMMUNITY_CHAR_PROFILES)
+    "ESTAB":  [("public", "pdvideo"), ("public", "image")],
+    "CHAR":   [("public", "image")],
+    "INSERT": [("public", "image")],
+    "SYMBOL": [("public", "image")],
+    "PLACE":  [("public", "image")],
+    "BREATH": [("public", "image")],
+}
+BROLL_FALLBACK = {   # bước 3 theo vai (sau AI + kho); cảnh HF chỉ cho câu có dữ liệu
+    "ESTAB":  [("pexels", "video"), ("public", "pdvideo"), ("pexels", "image")],
+    "CHAR":   [("pexels", "video"), ("pexels", "image"), ("hf", "scene")],
+    "REACT":  [("pexels", "video"), ("pexels", "image")],
+    "INSERT": [("pexels", "image"), ("pexels", "video")],
+    "SYMBOL": [("pexels", "image"), ("pexels", "video"), ("hf", "scene")],
+    "PLACE":  [("pexels", "image"), ("pexels", "video"), ("public", "pdvideo")],
+    "BREATH": [("pexels", "image"), ("pexels", "video"), ("public", "pdvideo")],
+    "CALLBACK": [],   # gọi lại mô-típ: b-roll chung không thay được -> thẳng bước 4 (reuse/motif)
+}
+REUSE_FILL_CAP = .10            # bước 4: trần giây tái dùng (archival_first); `--cap reuse=...` của một tập vẫn thắng
+REUSE_FILL_GATE = "warn"        # `media_plan.py check` khi tái dùng > REUSE_FILL_CAP: "warn" (in cảnh báo) | "block" (chặn render)
+FILL_REUSE_VIAS = ("hold_move", "hold")   # tái dùng KHÔNG crop được phép mọi vai (giữ ảnh beat trước, ≤ 9/14 s)
+FILL_MOTIF_VIAS = ("motif",)              # crop lại ảnh của tập: CHỈ beat CALLBACK hoặc có `motif`
+FILL_FINAL_CHAIN = (("reuse", "hold"),)   # chốt cuối của archival_first (không còn reuse/estab = crop ảnh ESTAB)
+
+
+def fill_chain(role: str, motif: bool = False) -> list[tuple[str, str]]:
+    """Bước 3 + 4 của thứ tự lấp PO 18/12 cho beat đã hết lượt AI (kho `library` do shotlist chèn đầu)."""
+    tail = [("reuse", v) for v in FILL_MOTIF_VIAS] if (motif or role == "CALLBACK") else []
+    return list(dict.fromkeys(list(BROLL_FALLBACK.get(role, [])) + tail + [("reuse", v) for v in FILL_REUSE_VIAS]))
 # Nguồn cộng đồng thử TRƯỚC AI cho beat chưa có ảnh, theo vai (trần loại + luật thế giới + blocklist vẫn áp).
 # REACT (mặt người) và CALLBACK (mô-típ của chính bài) không có nguồn cộng đồng hợp.
 COMMUNITY_FIRST = {
@@ -332,18 +375,46 @@ PUBLIC_STILL_ORDER = {
                     "SYMBOL": ("smithsonian", "met", "rijksmuseum", "japansearch", "cma", "aic", "dpla", "commons"),
                     "*":      ("met", "cma", "smithsonian", "rijksmuseum", "dpla", "commons", "wellcome")},
     "bud":         {"CHAR":   ("smithsonian", "japansearch", "met", "cma", "commons"),
-                    "INSERT": ("smithsonian", "japansearch", "met", "cma", "aic", "dpla", "commons", "wellcome"),
-                    "SYMBOL": ("japansearch", "smithsonian", "met", "cma", "aic", "dpla", "commons", "openverse"),
-                    "*":      ("smithsonian", "met", "cma", "japansearch", "dpla", "commons", "openverse")},
-    "fs":          {"INSERT": ("japansearch", "met", "cma", "smithsonian", "aic", "dpla", "commons", "wellcome"),
-                    "SYMBOL": ("japansearch", "commons", "met", "cma", "wellcome", "smithsonian", "aic", "dpla"),
-                    "ESTAB":  ("commons", "europeana", "rijksmuseum", "dpla", "openverse"),
-                    "PLACE":  ("commons", "europeana", "rijksmuseum", "dpla", "openverse"),
+                    "INSERT": ("smithsonian", "japansearch", "met", "cma", "aic", "dpla", "commons", "wellcome", "loc", "archive"),
+                    "SYMBOL": ("japansearch", "smithsonian", "met", "cma", "aic", "dpla", "commons", "openverse", "loc", "archive"),
+                    "*":      ("smithsonian", "met", "cma", "japansearch", "dpla", "commons", "openverse", "loc", "archive")},
+    "fs":          {"INSERT": ("japansearch", "met", "cma", "smithsonian", "aic", "dpla", "commons", "wellcome", "loc", "archive"),
+                    "SYMBOL": ("japansearch", "commons", "met", "cma", "wellcome", "smithsonian", "aic", "dpla", "loc", "archive"),
+                    "ESTAB":  ("commons", "europeana", "rijksmuseum", "dpla", "openverse", "loc", "archive"),
+                    "PLACE":  ("commons", "europeana", "rijksmuseum", "dpla", "openverse", "loc", "archive"),
                     "*":      ("commons", "europeana", "met", "cma")},          # FS "*" = REACT/BREATH: không DPLA
 }
 OPENVERSE_ROLES_DENY = ("CHAR", "INSERT")
 DPLA_ROLES_DENY = ("CHAR", "REACT")     # DPLA: ảnh người hiện đại/tư liệu Mỹ -> không cho vai có mặt người (cả khi rơi về "*")
-PUBLIC_QUERY_STYLE = {"smithsonian": "core", "rijksmuseum": "core", "dpla": "core", "japansearch": "ja"}    # còn lại: cụm PUBLIC_QUERIES
+PEOPLE_ROLES_DENY_SOURCES = ("dpla", "loc", "archive", "nasa")   # kho ảnh tư liệu hiện đại: không cho DPLA_ROLES_DENY
+# "theme": chỉ truy vấn bằng từ của PUBLIC_THEMES khớp lời (không có mặc định theo vai)
+PUBLIC_QUERY_STYLE = {"smithsonian": "core", "rijksmuseum": "core", "dpla": "core", "japansearch": "ja",
+                      "loc": "core", "archive": "core", "nasa": "theme"}    # còn lại: cụm PUBLIC_QUERIES
+THEME_ONLY_SOURCES = ("nasa",)   # không nằm trong PUBLIC_STILL_ORDER: chỉ vào thứ tự khi chủ đề khớp lời chỉ định (phần tử 5)
+# Tư liệu NASA/LoC/Internet Archive (PO 18/12): tiêu đề + thẻ/chủ đề có người hoặc biển chữ/logo -> bỏ ứng viên.
+ARCHIVE_PEOPLE_SIGN_TERMS = (
+    r"people", r"persons?", r"portraits?", r"astronauts?", r"cosmonauts?", r"crew", r"men", r"women", r"man", r"woman",
+    r"girls?", r"boys?", r"child", r"children", r"families", r"family", r"crowds?", r"faces?", r"selfie", r"group photo",
+    r"signs?", r"signage", r"billboards?", r"posters?", r"logos?", r"insignia", r"advertis\w*", r"newspapers?", r"lettering",
+    r"text", r"banners?", r"flags?",
+)
+# NASA (review 18/12): ảnh thiên văn THUẦN. Tiêu đề + thẻ + mô tả có đồ/hoạt động hiện đại -> loại; tiêu đề + thẻ phải có ít
+# nhất một từ thiên văn (NASA_ASTRO_TERMS).
+NASA_REJECT_TERMS = (
+    r"illustrations?", r"artist'?s? concepts?", r"concepts?", r"renderings?", r"animations?", r"maps?", r"mapping",
+    r"diagrams?", r"charts?", r"graphs?", r"infographics?", r"spacecraft", r"satellites?", r"iss", r"space station",
+    r"rovers?", r"rockets?", r"launch\w*", r"mars", r"dragon", r"spacex", r"boeing", r"starliner", r"orion", r"artemis",
+    r"shuttle", r"events?", r"evening", r"ceremony", r"gala", r"awards?", r"conference", r"visit\w*", r"tours?",
+    r"exhibits?", r"astronauts?", r"kennedy", r"infrastructure", r"mission", r"hardware", r"test(?:ing)?", r"engineers?",
+    r"facility", r"buildings?", r"aircraft", r"planes?", r"balloons?", r"instruments?", r"telescope", r"antennas?",
+)
+NASA_ASTRO_TERMS = (r"moon", r"lunar", r"full moon", r"supermoon", r"stars?", r"starry", r"milky way", r"galax\w*",
+                    r"nebula\w*", r"night sky", r"sky", r"aurora\w*", r"comet", r"meteors?", r"eclipse", r"constellations?")
+NASA_PROFILES = ("fs", "bud")   # bud_ancient: không NASA (bỏ khỏi chủ đề trời/sao bên dưới)
+# Internet Archive (review 18/12): chỉ collection tuyển (bảo tàng) HOẶC bản ghi có subject; tiêu đề kiểu tên file -> loại.
+ARCHIVE_COLLECTIONS = ("clevelandart", "metropolitanmuseum", "smithsonian", "brooklynmuseum")
+ARCHIVE_FILENAME_TITLE = r"^\s*(?:img|image|photo|pic|dsc|dscn|dcim|p|pxl|screenshot)[\s_-]*\d[\d\s_-]*(?:\.\w{3,4})?\s*$"
+LOC_NKR_BEFORE_YEAR = 1929   # LoC "No known restrictions": chỉ nhận khi tác phẩm trước năm này (PD tại Mỹ theo năm)
 PUBLIC_CORE_TERMS = {
     "bud_ancient": {"CHAR": ("Gandhara", "Buddha", "bodhisattva"), "INSERT": ("Buddhist reliquary", "Gandhara", "stupa"),
                     "SYMBOL": ("stupa", "Buddhist lotus", "Borobudur"), "*": ("Buddha", "Borobudur")},
@@ -396,6 +467,10 @@ PUBLIC_THEMES = (
     (r"la ban|la kinh", None, ("feng shui compass", "luopan", "geomantic compass"), ("fs",), ("wellcome",)),   # 羅盤: ColBase 0 (chỉ NDL) -> không JA tự động
     (r"phong thuy", "風水", ("feng shui", "geomancy"), ("fs",)),     # khớp rất nhiều câu FS: không đẩy nguồn lên đầu
     (r"kham du|dia ly phong thuy|thay dia ly", "堪輿", ("geomancy", "feng shui"), ("fs",), ("wellcome",)),
+    # PO 18/12: trời/sao/vũ trụ -> ảnh thật NASA (PD) trước; NASA chỉ vào thứ tự qua dòng này (THEME_ONLY_SOURCES)
+    (r"bau troi|vom troi|tinh tu|vi sao|ngoi sao|sao bang|sao choi|thien ha|ngan ha|dai ngan ha|vu tru|mat trang|"
+     r"mat troi|nhat thuc|nguyet thuc|trang tron|trang khuyet", None, ("night sky", "Milky Way", "Moon", "stars"),
+     ("fs", "bud"), ("nasa",)),
 )
 JPS_AUTO_DBS = ("cobas",)       # Japan Search tự động: chỉ ColBase; NDL (dignl) chỉ qua catalog tuyển tay kèm số trang
 JPS_TITLE_REJECT = ("春画", "裸婦", "遊女", "武士", "合戦", "甲冑", "刀", "神社", "鳥居")

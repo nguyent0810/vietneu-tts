@@ -1439,6 +1439,8 @@ def stock_rotation_kw(sl_path: Path, row: dict, rid: str) -> dict:
     if not order:
         return {}
     out = {"stock_order": tuple(order), "per_source_cap": (rb.get("caps") or {}).get("stock_video_per_source")}
+    if rb.get("priority") == "archival_first":   # PO 18/12: _degrade không crop tái dùng ngoài mô-típ, trần 10%
+        out["fill_order"] = "archival_first"
     try:
         from tools.long import visual_ledger as VL
         out["community_avoid"] = {r for r in VL.community_refs(str(row.get("series") or ""), exclude=rid, day=row.get("day"))

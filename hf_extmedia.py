@@ -10,6 +10,13 @@ Port motion/long/media_search.py của Youtube_Creator_V2 (04/10/2026) — chỉ
               danh sách trắng URL quyền (rebalance_config.DPLA_RIGHTS: PDM, CC0, CC BY, CC BY-SA, NoC-US); loại nội dung
               chiến tranh/quân sự (ARCHIVE_REJECT_TERMS). Ảnh `object` thường là thumbnail -> lúc tải thử IIIF/bản lớn
               trước, giữ bản lớn nhất. Khoá không bao giờ vào chỉ mục, sidecar, bằng chứng hay tên cache.
+- nasa      : NASA Image and Video Library (images-api.nasa.gov, không khoá; PO 18/12). Ảnh NASA không có bản quyền tại Mỹ
+              (hướng dẫn dùng media NASA) -> "Public domain"; bản ghi ghi bản quyền/"courtesy" của bên thứ ba thì loại.
+- loc       : Library of Congress (loc.gov JSON API, không khoá). Chỉ nhận lời khuyên quyền "public domain", hoặc "No known
+              restrictions" khi tác phẩm trước LOC_NKR_BEFORE_YEAR (PD tại Mỹ theo năm). IIIF lấy bản !2400.
+- archive   : Internet Archive (advancedsearch, không khoá): chỉ bản ghi có licenseurl trong danh sách trắng (như DPLA).
+  Ba nguồn này loại nội dung chiến tranh (ARCHIVE_REJECT_TERMS) và ứng viên có người / biển chữ / logo theo tiêu đề + thẻ
+  (ARCHIVE_PEOPLE_SIGN_TERMS).
 
     python hf_extmedia.py search "pagoda tonkin"            # in ứng viên (ref, giấy phép, tiêu đề)
     media trong plan: {"kind": "ext", "ref": "europeana:/2048128/618564", "tagged": true}
@@ -33,12 +40,18 @@ UA = {"User-Agent": "vietneu-tts/1.0 (educational documentaries; Buddhism & feng
       # AIC chặn IIIF (403) nếu thiếu header riêng của họ -- đây là lý do hf_museum "aic:" tải hỏng từ trước 04/10/2026
       "AIC-User-Agent": "vietneu-tts (educational documentaries)"}
 SRC_NAME = {"wellcome": "Wellcome Collection", "artic": "Art Institute of Chicago", "europeana": "Europeana",
-            "dpla": "Digital Public Library of America"}
+            "dpla": "Digital Public Library of America", "nasa": "NASA Image and Video Library",
+            "loc": "Library of Congress", "archive": "Internet Archive"}
 SOURCES = ("wellcome", "artic", "europeana")      # mặc định của search() (giữ như cũ); dpla gọi riêng qua srcs=("dpla",)
 
 
 # Tải ảnh DPLA: tường lửa ids.si.edu từ chối UA có dấu "&" ("Request Rejected", HTML 200) -> UA riêng, không ký tự lạ.
 DPLA_UA = {"User-Agent": "vietneu-tts/1.0 (educational documentaries)"}
+
+
+def _forbidden(e: Exception) -> bool:
+    import urllib.error  # noqa: PLC0415
+    return isinstance(e, urllib.error.HTTPError) and e.code in (401, 403)
 
 
 def _get(url: str, tries: int = 4, headers: dict | None = None) -> bytes:
@@ -47,7 +60,7 @@ def _get(url: str, tries: int = 4, headers: dict | None = None) -> bytes:
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers or UA), timeout=90) as r:
                 return r.read()
         except Exception as e:  # noqa: BLE001 -- 429/5xx: lùi dần
-            if k == tries - 1:
+            if k == tries - 1 or _forbidden(e):   # 401/403 (LoC chặn máy): thử lại vô ích, trả lỗi ngay
                 raise
             time.sleep(3 * (k + 1) + (6 if "429" in str(e) else 0))
     raise RuntimeError("unreachable")
@@ -66,7 +79,7 @@ def _eu_key() -> str:
 
 
 def _json(url: str, **params) -> dict:
-    return json.loads(_get(url + ("?" + urllib.parse.urlencode(params) if params else "")))
+    return json.loads(_get(url + ("?" + urllib.parse.urlencode(params, doseq=True) if params else "")))
 
 
 def _wellcome(i: dict) -> dict | None:
@@ -185,6 +198,130 @@ def _dpla(i: dict) -> dict | None:
             "hub": prov[:60], "caption": f"{title} {subj} {desc[:200]}".strip()}
 
 
+def people_or_sign(*texts) -> bool:
+    """Tiêu đề/thẻ cho biết có người hoặc biển chữ/logo (rebalance_config.ARCHIVE_PEOPLE_SIGN_TERMS, so nguyên từ)."""
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
+    pat = r"(?<!\w)(?:" + "|".join(RC.ARCHIVE_PEOPLE_SIGN_TERMS) + r")(?!\w)"
+    return any(re.search(pat, str(t or ""), re.I) for t in texts)
+
+
+_NASA_THIRD_PARTY = re.compile(r"©|\bcopyright\b|\bcourtesy of\b|all rights reserved|\bgetty\b|\bap photo\b", re.I)
+
+
+def _words_re(terms) -> str:
+    return r"(?<!\w)(?:" + "|".join(terms) + r")(?!\w)"
+
+
+def nasa_pure_sky(title: str, kw: str, desc: str = "") -> bool:
+    """Ảnh thiên văn thuần (review 18/12): không từ hiện đại (NASA_REJECT_TERMS) trong tiêu đề/thẻ/mô tả, và tiêu đề/thẻ có
+    từ thiên văn (NASA_ASTRO_TERMS)."""
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
+    if re.search(_words_re(RC.NASA_REJECT_TERMS), f"{title} {kw} {desc}", re.I):
+        return False
+    return bool(re.search(_words_re(RC.NASA_ASTRO_TERMS), f"{title} {kw}", re.I))
+
+
+def _nasa(i: dict) -> dict | None:
+    """Một item của images-api.nasa.gov -> ứng viên; bản ghi bên thứ ba (©/courtesy), có người/biển chữ, chiến tranh -> None."""
+    d = (i.get("data") or [{}])[0]
+    nid = str(d.get("nasa_id") or "").strip()
+    if not nid or str(d.get("media_type") or "image") != "image":
+        return None
+    title = " ".join(str(d.get("title") or "").split())
+    kw = "; ".join(str(k) for k in (d.get("keywords") or [])[:20])
+    desc = " ".join(str(d.get("description") or "").split())[:400]
+    who = " ".join(str(d.get(k) or "") for k in ("secondary_creator", "photographer"))
+    if (_NASA_THIRD_PARTY.search(" ".join((desc, who))) or people_or_sign(title, kw, desc)
+            or archive_rejected(f"{title} {kw} {desc}") or not nasa_pure_sky(title, kw, desc)):
+        return None
+    thumb = next((str(x.get("href")) for x in i.get("links") or [] if x.get("href")), "")
+    q = urllib.parse.quote(nid)
+    base = f"https://images-assets.nasa.gov/image/{q}/{q}"
+    return {"ref": f"nasa:{nid}", "title": title, "license": "Public domain",
+            "rights_basis": "NASA media usage guidelines: NASA imagery is not copyrighted in the US",
+            "artist": (who.strip() or str(d.get("center") or "NASA"))[:80], "thumb": thumb, "full": base + "~orig.jpg",
+            "alt": [base + "~large.jpg"], "page": f"https://images.nasa.gov/details/{q}",
+            "provider": str(d.get("center") or "NASA")[:40], "caption": f"{title} {kw} {desc[:200]}".strip()}
+
+
+def _year(v) -> int | None:
+    m = re.search(r"\b(1[5-9]\d\d|20\d\d)\b", " ".join(_flat(v)))
+    return int(m.group(1)) if m else None
+
+
+def _loc_rights(i: dict) -> str | None:
+    """Lời khuyên quyền LoC -> "Public domain" (PD rõ, hoặc NKR với tác phẩm trước LOC_NKR_BEFORE_YEAR); khác -> None."""
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
+    item = i.get("item") if isinstance(i.get("item"), dict) else {}
+    txt = " ".join(_flat(i.get("rights_advisory")) + _flat(item.get("rights_advisory")) + _flat(i.get("rights"))
+                   + _flat(item.get("rights"))).lower()
+    if not txt or re.search(r"\brestricted\b|\bpermission\b|copyright (?:is )?(?:held|owned)|rights status not evaluated", txt):
+        return None
+    if "public domain" in txt:
+        return "Public domain"
+    year = _year(i.get("date") or item.get("date"))
+    if re.search(r"no known (?:copyright )?restrictions", txt) and year and year < RC.LOC_NKR_BEFORE_YEAR:
+        return "Public domain"
+    return None
+
+
+def _loc_full(url: str) -> str:
+    u = str(url or "").split("#", 1)[0]
+    return re.sub(r"/full/[^/]+/0/default\.(jpg|png)$", "/full/!2400,2400/0/default.jpg", u)
+
+
+def _loc(i: dict) -> dict | None:
+    lab = _loc_rights(i)
+    imgs = [str(x) for x in _flat(i.get("image_url")) if str(x).startswith("http")]
+    oid = re.search(r"loc\.gov/(?:item|pictures/item|resource)/([^/?#]+)", str(i.get("id") or i.get("url") or ""))
+    if not lab or not imgs or not oid:
+        return None
+    title = " ".join(" ".join(_flat(i.get("title"))).split())
+    subj = "; ".join(_flat(i.get("subject"))[:12])
+    if people_or_sign(title, subj) or archive_rejected(f"{title} {subj}"):
+        return None
+    return {"ref": f"loc:{oid.group(1)}", "title": title, "license": lab,
+            "rights_basis": "loc.gov rights advisory: " + " ".join(_flat(i.get("rights_advisory")))[:160],
+            "artist": (" ".join(_flat(i.get("contributor"))[:1]) or "Library of Congress")[:80], "thumb": imgs[0],
+            "full": _loc_full(imgs[-1]),   # image_url xếp nhỏ -> lớn
+            "alt": [_loc_full(u) for u in reversed(imgs[:-1])][:2],
+            "page": f"https://www.loc.gov/item/{oid.group(1)}/", "provider": "Library of Congress",
+            "caption": f"{title} {subj}".strip()}
+
+
+def _archive(i: dict) -> dict | None:
+    """Một doc advancedsearch của Internet Archive -> ứng viên (ảnh lấy lúc tải qua /metadata, file lớn nhất)."""
+    lic = i.get("licenseurl")
+    lab = dpla_rights(lic[0] if isinstance(lic, list) and lic else lic)
+    ident = str(i.get("identifier") or "").strip()
+    if not lab or not ident or str(i.get("mediatype") or "image") != "image":
+        return None
+    from tools.long import rebalance_config as RC  # noqa: PLC0415
+    title = " ".join(" ".join(_flat(i.get("title"))).split())
+    subj = "; ".join(_flat(i.get("subject"))[:12])
+    colls = [c.lower() for c in _flat(i.get("collection"))]
+    curated = any(c.startswith(RC.ARCHIVE_COLLECTIONS) for c in colls)
+    if not title or re.match(RC.ARCHIVE_FILENAME_TITLE, title, re.I) or not (curated or subj.strip()):
+        return None   # ảnh cá nhân tải lên (tên file, không chủ đề): không phải tư liệu
+    desc = " ".join(_flat(i.get("description")))[:300]
+    if people_or_sign(title, subj) or archive_rejected(" ".join((title, subj, desc))):
+        return None
+    return {"ref": f"archive:{ident}", "title": title, "license": lab, "license_url": str(lic),
+            "artist": (" ".join(_flat(i.get("creator"))[:1]) or "Internet Archive")[:80],
+            "thumb": f"https://archive.org/services/img/{ident}", "full": "", "identifier": ident,
+            "page": f"https://archive.org/details/{ident}", "caption": f"{title} {subj} {desc[:200]}".strip()}
+
+
+def archive_files(ident: str) -> list[str]:
+    """URL ảnh gốc (JPEG/PNG) của một item Internet Archive, lớn -> nhỏ theo cỡ file; bỏ thumbnail."""
+    meta = _json(f"https://archive.org/metadata/{urllib.parse.quote(ident)}")
+    files = [f for f in meta.get("files") or [] if str(f.get("name") or "").lower().endswith((".jpg", ".jpeg", ".png"))
+             and "thumb" not in str(f.get("format") or "").lower() and "_thumb" not in str(f.get("name"))]
+    files.sort(key=lambda f: -int(f.get("size") or 0))
+    q = urllib.parse.quote(ident)
+    return [f"https://archive.org/download/{q}/{urllib.parse.quote(str(f['name']))}" for f in files[:3]]
+
+
 def search(q: str, srcs: tuple[str, ...] = SOURCES, limit: int = 15,
            strict: bool = False) -> list[dict]:
     """Gộp các kho. Mặc định nuốt lỗi từng kho (in ra); `strict=True` ném lỗi cho `source_capacity.guard`."""
@@ -198,6 +335,17 @@ def search(q: str, srcs: tuple[str, ...] = SOURCES, limit: int = 15,
                 d = _json("https://api.dp.la/v2/items", q=q, api_key=_dpla_key(), rightsCategory="Unlimited Re-Use",
                           page_size=min(100, max(limit * 4, 20)), **{"sourceResource.type": "image"})
                 rows = [_dpla(i) for i in d.get("docs", [])]
+            elif s == "nasa":
+                d = _json("https://images-api.nasa.gov/search", q=q, media_type="image")
+                rows = [_nasa(i) for i in (d.get("collection") or {}).get("items", [])]
+            elif s == "loc":
+                d = _json("https://www.loc.gov/photos/", q=q, fo="json", c=min(100, max(limit * 4, 20)))
+                rows = [_loc(i) for i in d.get("results", [])]
+            elif s == "archive":
+                d = _json("https://archive.org/advancedsearch.php", q=f"({q}) AND mediatype:(image) AND licenseurl:(*)",
+                          rows=min(100, max(limit * 4, 20)), output="json",
+                          **{"fl[]": ["identifier", "title", "licenseurl", "creator", "subject", "description", "mediatype", "collection"]})
+                rows = [_archive(i) for i in (d.get("response") or {}).get("docs", [])]
             elif s == "artic":
                 d = _json("https://api.artic.edu/api/v1/artworks/search", q=q, limit=40, fields="id,title,image_id,artist_display,is_public_domain")
                 rows = [_artic(i) for i in d.get("data", [])]
@@ -257,8 +405,18 @@ def _lookup(ref: str, fresh: bool = False) -> dict:
         r = _europeana({"id": oid, "rights": [((agg.get("edmRights") or {}).get("def") or [""])[0]],
                         "edmIsShownBy": [agg.get("edmIsShownBy")], "title": [(rec.get("title") or {}).get("def", [""])[0]],
                         "dataProvider": [((agg.get("edmDataProvider") or {}).get("def") or [""])[0]], "guid": agg.get("edmIsShownAt")})
+    elif src == "nasa":
+        items = (_json("https://images-api.nasa.gov/search", nasa_id=oid).get("collection") or {}).get("items") or [{}]
+        r = _nasa(items[0])
+    elif src == "loc":
+        d = _json(f"https://www.loc.gov/item/{urllib.parse.quote(oid)}/", fo="json")
+        it = d.get("item") or {}
+        r = _loc({**it, "id": f"https://www.loc.gov/item/{oid}/", "image_url": it.get("image_url") or d.get("image_url")})
+    elif src == "archive":
+        md = _json(f"https://archive.org/metadata/{urllib.parse.quote(oid)}").get("metadata") or {}
+        r = _archive({**md, "identifier": oid})
     else:
-        raise ValueError(f"{ref}: nguồn không hỗ trợ (wellcome|artic|europeana|dpla)")
+        raise ValueError(f"{ref}: nguồn không hỗ trợ (wellcome|artic|europeana|dpla|nasa|loc|archive)")
     if not r:
         raise ValueError(f"{ref}: giấy phép không dùng được (cần PD/CC0/CC BY/CC BY-SA)")
     return r
@@ -287,6 +445,8 @@ def fetch(ref: str):
     r["full"] = r["full"].replace("/full/1686,/", "/full/843,/")   # chỉ mục cũ: AIC tối đa 843px
     if ref.startswith("dpla:"):
         r["full"], raw, im = _dpla_largest(r)
+    elif ref.startswith(("nasa:", "loc:", "archive:")):
+        r["full"], raw, im = _largest(r, open_candidates(r))
     else:
         raw = _get(r["full"])
         im = Image.open(io.BytesIO(raw))
@@ -299,7 +459,8 @@ def fetch(ref: str):
     if max(im.size) > 2400:
         im.thumbnail((2400, 2400))
     im.save(dst, quality=90)
-    src = ("DPLA" if ref.startswith("dpla:") else SRC_NAME[ref.split(":", 1)[0]]) + (f" ({r['provider']})" if r.get("provider") else "")
+    name = "DPLA" if ref.startswith("dpla:") else SRC_NAME[ref.split(":", 1)[0]]
+    src = name + (f" ({r['provider']})" if r.get("provider") and r["provider"] != name else "")
     title = re.sub(r"\s+", " ", r.get("title") or "").strip()[:80]
     credit = f"{title} — {r.get('artist') or 'không rõ tác giả'}, {r['license']}, {src}"
     ev = _evidence(ref, r, raw, dst, credit, title)
@@ -365,6 +526,37 @@ def dpla_candidates(r: dict) -> list[str]:
 DPLA_MAX_TRIES = 3
 
 
+def open_candidates(r: dict) -> list[str]:
+    """URL ảnh NASA / LoC / Internet Archive theo thứ tự lớn -> nhỏ (IA: tra /metadata lúc tải)."""
+    if str(r.get("ref") or "").startswith("archive:"):
+        try:
+            return archive_files(str(r.get("identifier") or r["ref"].split(":", 1)[1]))
+        except Exception as e:  # noqa: BLE001
+            import hf_evidence  # noqa: PLC0415
+            raise ValueError(f"{r.get('ref')}: Internet Archive tra file lỗi ({hf_evidence.scrub(str(e))[:80]})") from None
+    return list(dict.fromkeys(u for u in [r.get("full"), *(r.get("alt") or [])] if u))
+
+
+def _largest(r: dict, cands: list[str]):
+    """Tải tối đa DPLA_MAX_TRIES URL, giữ ảnh có cạnh dài lớn nhất (đủ 2400 px thì dừng). Không được -> ValueError."""
+    from PIL import Image  # noqa: PLC0415
+    best = None
+    for u in cands[:DPLA_MAX_TRIES]:
+        try:
+            raw = _get(u, tries=2, headers=DPLA_UA)
+            im = Image.open(io.BytesIO(raw))
+            im.load()
+        except Exception:  # noqa: BLE001 -- URL này hỏng: URL kế
+            continue
+        if best is None or max(im.size) > max(best[2].size):
+            best = (u, raw, im)
+        if max(im.size) >= 2400:
+            break
+    if best is None:
+        raise ValueError(f"{r.get('ref')}: không tải được ảnh nào")
+    return best
+
+
 def _dpla_largest(r: dict):
     """Tải tối đa DPLA_MAX_TRIES URL ứng viên, giữ ảnh có cạnh dài lớn nhất; đủ 2400 px thì dừng. Không tải được -> ValueError."""
     from PIL import Image  # noqa: PLC0415
@@ -396,9 +588,10 @@ def _evidence(ref: str, r: dict, raw: bytes, dst: Path, credit: str, title: str)
     import hf_evidence as E  # noqa: PLC0415
     try:
         src = ref.split(":", 1)[0]
-        lic = E.licence(r["license"], url=str(r.get("license_url") or "") if src == "dpla" else "",
+        lic = E.licence(r["license"], url=str(r.get("license_url") or "") if src in ("dpla", "archive") else "",
                         basis=f"{SRC_NAME.get(src, src)} API: {r['license']}"
-                        + (f" (rightsCategory Unlimited Re-Use; {r.get('hub')} / {r.get('provider')})" if src == "dpla" else ""))
+                        + (f" (rightsCategory Unlimited Re-Use; {r.get('hub')} / {r.get('provider')})" if src == "dpla" else "")
+                        + (f" ({r['rights_basis']})" if r.get("rights_basis") else ""))
         snap = E.snapshot({k: v for k, v in r.items() if k != "credit"}, kind="api_record", url=r.get("page") or "")
         return E.record(source=src, asset_id=ref, page_url=r.get("page") or "", licence=lic, snapshot=snap,
                         source_url=r["full"], source_bytes=raw, local=dst, credit=credit, title=title,

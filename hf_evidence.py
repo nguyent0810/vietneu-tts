@@ -174,7 +174,8 @@ _SOURCE_NAME = {"smithsonian": "Smithsonian", "japansearch": "ColBase / Japan Se
                 "met": "The Met", "cma": "Cleveland Museum of Art", "aic": "Art Institute of Chicago",
                 "commons": "Wikimedia Commons", "openverse": "Openverse", "wellcome": "Wellcome Collection",
                 "europeana": "Europeana", "artic": "Art Institute of Chicago", "pexels": "Pexels", "pixabay": "Pixabay",
-                "coverr": "Coverr", "pdvideo": "Phim tư liệu", "dpla": "Digital Public Library of America"}
+                "coverr": "Coverr", "pdvideo": "Phim tư liệu", "dpla": "Digital Public Library of America",
+                "nasa": "NASA Image and Video Library", "loc": "Library of Congress", "archive": "Internet Archive"}
 _MOD_VI = {"resize": "thu nhỏ", "cut": "cắt đoạn", "speed": "chỉnh tốc độ", "crop": "cắt khung", "scale": "đổi cỡ",
            "audio_removed": "bỏ tiếng", "upscale_2x_realesrgan": "phóng to",
            "color": "chỉnh màu", "grain": "thêm hạt phim", "soften": "làm mềm"}   # hf_tone (look 04/12)

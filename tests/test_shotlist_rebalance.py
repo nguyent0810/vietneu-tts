@@ -2,8 +2,16 @@
 import copy
 import json
 
+import pytest
+
 from tools.long import rebalance_config as RC
 from tools.long import shotlist as S
+
+@pytest.fixture(autouse=True)
+def _thu_tu_community_first(monkeypatch):
+    """File này kiểm thứ tự PO 02/12 (community_first); mặc định mới archival_first (PO 18/12): tests/test_media_fill_order.py."""
+    monkeypatch.setattr(RC, "PRIORITY", "community_first")
+
 
 CYCLE = ["ESTAB", "CHAR", "INSERT", "SYMBOL", "CHAR", "REACT", "INSERT", "CHAR", "SYMBOL", "PLACE",
          "CHAR", "INSERT", "CALLBACK", "CHAR", "SYMBOL", "DATA", "CHAR", "INSERT", "BREATH", "CHAR"]
@@ -65,7 +73,6 @@ def test_community_first_khong_thieu_anh_thi_khong_doi():
 
 
 def test_community_first_mac_dinh_lay_nguon_cong_dong_truoc_ai_chi_lap_phan_thieu():
-    assert RC.PRIORITY == "community_first"
     sl = make_sl(chapters=4, per=20)
     have = have_every(sl)
     out = S.rebalance(sl, have=have, capacity={"images": 999, "clips": 0}, profile="bud_ancient")
