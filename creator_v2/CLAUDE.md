@@ -52,6 +52,8 @@ GitHub Issues của `nguyent0810/vietneu-tts` là nơi quản lý việc duy nh�
 
 ## Điều phối agent (từ 28/10/2026)
 
+Nhận vai Lead hoặc bắt đầu phiên: đọc skill `.claude/skills/lead-ops/SKILL.md` (checklist đầu phiên), `docs/ops/lead-runbook.md` (việc theo nhịp, nguồn lực, quyền, sự cố, bẫy) và `docs/ops/quyet-dinh-chu-kenh.md` (quyết định đang hiệu lực của chủ kênh) ở gốc repo.
+
 Claude điều phối, review và duyệt. Các agent CLI trên máy làm việc theo issue: Codex (`codex exec`), agy (`agy -p`), Grok (`grok -p`). Với Long, Codex sửa cảnh, agy QA và render, Claude review rồi duyệt (chủ kênh, 29/10).
 
 - **Giao việc:**
