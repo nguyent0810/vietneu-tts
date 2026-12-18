@@ -219,3 +219,5 @@ Hình, nguồn, dọn dẹp
 - 28/10: ticket cục bộ `tk`. Thay bằng GitHub Issues ngày 29/10.
 - Bản nháp render của Long (`render --draft`): bỏ từ 09/10.
 - Đề xuất cổng "bằng chứng cầu" (từ chối 11/12) và công cụ autopilot Long (từ chối 15/12).
+
+- 18/12 (D3): nhật ký Lead là issue ghim #930 "Nhật ký Lead"; mỗi lượt kiểm một comment ngắn (đã làm / đang chờ / câu hỏi chờ chủ kênh). Repo giữ public (chủ kênh 18/12).

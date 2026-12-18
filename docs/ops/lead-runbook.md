@@ -17,7 +17,7 @@ Quy ước: repo public. Không ghi tài khoản, email, đường dẫn tuyệt
 Làm theo thứ tự, không bỏ bước. Sau khi nén ngữ cảnh, trí nhớ đã mất: coi như phiên mới.
 
 1. Đọc skill `lead-ops`, rồi mục 4 (quyền) của file này.
-2. Chạy `python tools/lead/state.py` (từ `creator_v2/`). Bảng này cho biết mỗi Long theo kênh đang ở bước nào, job đang chạy, lịch đã hẹn. Công cụ này đến từ phần B của #929 ("sắp có"). Khi chưa có, thay bằng:
+2. Chạy `python tools/lead/state.py` (từ `creator_v2/`). Bảng này cho biết mỗi Long theo kênh đang ở bước nào, job đang chạy, lịch đã hẹn. Công cụ này đến từ phần B của #929 ("có trong `creator_v2/tools/lead/`"). Khi chưa có, thay bằng:
    - `python tools/runners/jobs.py status` (job);
    - `python scripts/schedule_audit.py` (lịch trên kênh);
    - `git worktree list` và `gh pr list --repo nguyent0810/vietneu-tts` (PR đang mở).
@@ -96,7 +96,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
    - Chọn `look` khác 2-3 Long gần nhất của kênh, ghi vào `spec.json`. `python motion/variety.py audit` (tránh lỗi muộn ở `final`).
    - Xong khi: có `director.md` và `look` đã đặt. Không duyệt.
 6. Giọng.
-   - `python motion/long/build_long.py <t> takes 3`, `python motion/long/stt_takes.py <t>` (bọc STT cho node: `tools/lead`, sắp có), `build_long.py <t> pick`, `build_long.py <t> tts`.
+   - `python motion/long/build_long.py <t> takes 3`, `python motion/long/stt_takes.py <t>` (hoặc `python tools/lead/stt_wrap.py <t>`), `build_long.py <t> pick`, `build_long.py <t> tts`.
    - Xong khi: `voice.wav`, `timing.json` từng chương; kiểm tên nước ngoài (`say`). Dòng rỗng trong lời làm TTS lỗi "âm thanh rỗng": gộp vào dòng trước.
 7. Hình bổ sung.
    - Ảnh AI: `data/long/<t>/ai_prompts.md` (prompt tự đủ nghĩa) rồi MỘT nguồn: `python scripts/ai_img_request.py <t> --wait 900`, hoặc Grok trên Mac, hoặc Flow trên Mint. Hết hạn thì điền Commons, Pexels/Pixabay/Coverr, dùng lại, không chờ.
@@ -131,7 +131,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
 
 | Việc | Bắt đầu khi | Xong khi | Duyệt |
 |---|---|---|---|
-| Thẻ điểm thứ Hai: `python tools/lead/scorecard.py` (sắp có; hiện dùng `scripts/ops_scorecard.py` và `tools/ops/scorecard.py`) | Sáng thứ Hai | Có kết quả kênh, độ lệch dự đoán, chỉ số vận hành; ghi vào #930 | Không |
+| Thẻ điểm thứ Hai: `python tools/lead/scorecard.py` | Sáng thứ Hai | Có kết quả kênh, độ lệch dự đoán, chỉ số vận hành; ghi vào #930 | Không |
 | Chấm dự đoán 7 ngày: `python tools/ops/score_predictions.py` | Video đủ 7 ngày | Mỗi dòng `predictions.jsonl` đủ 7 ngày có số thật | Không |
 | Đo Long ở 24 giờ, 72 giờ, 7 ngày | Mốc tương ứng sau `publishAt` | Ghi số vào issue theo dõi; chẩn đoán: impressions thấp = đề, CTR thấp = đóng gói, rời sớm = mở đầu | Không |
 | A/B: đọc kết quả `ab_log`; cập nhật `docs/pm/title-patterns-<kênh>.md` | Test kết thúc | Kiểu thắng đã ghi | Không |
@@ -191,7 +191,7 @@ Chọn agent theo loại việc ở `creator_v2/docs/pm/model-routing.md`. Giao 
 | Grok trên Mac | Ảnh theo lô, được phép không hỏi | `ssh mac ~/grokimg/run.sh` (gọi từ PowerShell, bọc prompt trong dấu nháy đơn) | Flow, SDXL |
 | Leonardo | 150 credit/ngày, ảnh | `docs/ops/leonardo.md` | Bing, stock |
 | Bing Image Creator | Nguồn cuối khi Commons, stock, Flow, Leonardo hết; tối đa 200 prompt/24 giờ | `docs/ops/bing.md` | Stock |
-| Cloudflare Workers AI | Ảnh dự phòng (khoá chỉ trên node Mint) | `ssh mint 'test -s ~/.config/cloudflare/workers_ai.env && echo ok'` (không in khoá) | Các nguồn trên |
+| Cloudflare Workers AI | Ảnh dự phòng (khoá chỉ trên node Mint) | hỏi Lead/chủ kênh nơi cấu hình trên node (không in, không ghi khoá) | Các nguồn trên |
 | Pexels, Pixabay, Coverr, Europeana, data.gov, DPLA | B-roll, ảnh tư liệu | `python -c "import os;print(bool(os.environ.get('PEXELS_API_KEY')))"` (chỉ in true/false); `python motion/long/pexels.py search <t> "<q>"` | Commons, Internet Archive |
 | Wikimedia Commons | Ảnh lịch sử (nguồn đầu) | `python motion/long/commons_find.py` | Pexels... |
 | Internet Archive (Prelinger, Universal Newsreels), Met, LoC, NARA | Phim PD, ảnh | `python hf_pdvideo.py search "<q>" --src ia --n 10` | Stock tâm trạng |
@@ -339,7 +339,7 @@ Gom từ memory và các issue. "Cách tránh" là hành động, không phải 
 
 ## 8. Tự đánh giá
 
-- Thẻ điểm tuần: `python tools/lead/scorecard.py` (sắp có; phần B của #929). Gồm: kết quả kênh (sub, giờ xem, CTR, view Long và Short theo kênh), độ lệch dự đoán, chỉ số vận hành (số Long đúng lịch, số job FAIL, giờ máy rảnh, số lỗi lặp). Không ghi số doanh thu hay số riêng vào repo; để ở `output/ops/` (ngoài git).
+- Thẻ điểm tuần: `python tools/lead/scorecard.py`. Gồm: kết quả kênh (sub, giờ xem, CTR, view Long và Short theo kênh), độ lệch dự đoán, chỉ số vận hành (số Long đúng lịch, số job FAIL, giờ máy rảnh, số lỗi lặp). Không ghi số doanh thu hay số riêng vào repo; để ở `output/ops/` (ngoài git).
 - Dự đoán so với thực tế: trước mỗi lần đăng ghi một dòng vào `output/ops/predictions.jsonl` (`python tools/ops/prediction_gate.py` là cổng). Chấm ở 7 ngày và 28 ngày (`python tools/ops/score_predictions.py`). Lệch nhiều thì hỏi vì sao (đề, đóng gói hay mở đầu), ghi bài học.
 - Retro sau mỗi lô đăng: giao subagent Sonnet; đầu vào là danh sách vừa đăng + ghi chú review. Đầu ra: file ở `creator_v2/docs/pm/<ngày>-retro-<tên>.md`, gồm vấn đề, nguyên nhân gốc, cách ngăn lặp lại. Phải đọc retro cũ: lỗi lặp là lỗi quy trình. Không sửa video đã đăng; sửa gốc.
 - Kiểm tra độc lập: đọc lời như người nghe; xem khung hình thật; so với Long hay nhất của kênh (`golden`); cổng qua chưa chứng minh chất lượng.
