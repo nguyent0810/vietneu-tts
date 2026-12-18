@@ -52,7 +52,8 @@ def judge(out: str) -> tuple[int, str]:
     return 0, tail.splitlines()[-1] if tail else "ok"
 
 
-def run(topic: str, render: bool, host: str, runner=subprocess.run) -> tuple[int, str]:
+def run(topic: str, render: bool, host: str, runner=None) -> tuple[int, str]:
+    runner = runner or subprocess.run   # tra lúc gọi để test patch được subprocess.run
     try:
         r = runner(["ssh", host, remote_command(topic, render)], capture_output=True, text=True, encoding="utf-8",
                    errors="replace")
