@@ -70,3 +70,41 @@ def open_low_issue(cfg: Config, todo: int, counts: dict, call=_call) -> dict:
         return {"action": "error", "reason": f"GitHub HTTP {exc.code}"}
     except (urllib.error.URLError, OSError, ValueError) as exc:
         return {"action": "error", "reason": f"{type(exc).__name__}"}
+
+
+BROWSER_LABEL = "vsd-browser-check"
+BROWSER_TITLE = "VSD: trình duyệt check hỏng"
+
+
+def browser_issue(cfg: Config, fails: int, detail: str, call=_call) -> dict:
+    """Trình duyệt của check_layout hỏng `fails` lần liên tiếp: issue nhãn `vsd-browser-check` đang mở thì thêm bình
+    luận, chưa có thì mở. {'action': 'commented'|'opened'|'no_token'|'error', ...}. Không ghi token/đường máy vào issue."""
+    tok = token(cfg)
+    if not tok:
+        return {"action": "no_token"}
+    repo = cfg.gh_repo
+    body = (f"Vòng tự động VSD: trình duyệt của `check_layout` hỏng **{fails}** lần liên tiếp, vòng đang KHÔNG lấy đề mới"
+            f" (đề không bị tính lần hoãn).\n\nLỗi cuối: `{' '.join(detail.split())[:400]}`\n\n"
+            "Kiểm trên Oracle: `.venv/bin/python pipelines/vsd/browser.py probe` (chạy dưới "
+            "`systemd-run --user -p NoNewPrivileges=yes` để giống service). Chromium Playwright: "
+            "`.venv/bin/python -m playwright install chromium`. Vòng tự hồi khi check đo được; đóng issue sau khi hồi.")
+    try:
+        found = call(tok, "GET", f"/repos/{repo}/issues?" + urllib.parse.urlencode(
+            {"state": "open", "labels": BROWSER_LABEL, "per_page": 5}))
+        found = [i for i in (found or []) if "pull_request" not in i]
+        if found:
+            num = found[0].get("number")
+            call(tok, "POST", f"/repos/{repo}/issues/{num}/comments", {"body": body})
+            return {"action": "commented", "number": num}
+        try:
+            call(tok, "POST", f"/repos/{repo}/labels",
+                 {"name": BROWSER_LABEL, "color": "b60205", "description": "VSD autoloop: trình duyệt của check_layout hỏng"})
+        except urllib.error.HTTPError as exc:
+            if exc.code != 422:
+                raise
+        made = call(tok, "POST", f"/repos/{repo}/issues", {"title": BROWSER_TITLE, "body": body, "labels": [BROWSER_LABEL]})
+        return {"action": "opened", "number": (made or {}).get("number")}
+    except urllib.error.HTTPError as exc:
+        return {"action": "error", "reason": f"GitHub HTTP {exc.code}"}
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        return {"action": "error", "reason": f"{type(exc).__name__}"}

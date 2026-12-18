@@ -342,6 +342,30 @@ def type_prompt(m, prompt):
 
 
 # ---------------- ảnh ----------------
+def _leave_detail(m):
+    """Rời màn xem chi tiết clip/ảnh về lưới project. Thông báo nổi 'Dismiss' có thể che nút Done,
+    nên bấm Dismiss trước; còn thấy 'Hide history'/'Animate' nghĩa là chưa rời, thử Escape + Done lại (tối đa 3 lượt)."""
+    for _ in range(3):
+        try:
+            m.click_text("Dismiss")
+        except RuntimeError:
+            pass
+        try:
+            m.click_text("Done")
+        except RuntimeError:
+            pass
+        time.sleep(1)
+        low = m.page_text().lower()
+        if "hide history" not in low and "animate" not in low:
+            return True
+        try:
+            m.call("page_pressKey", key="Escape")
+        except RuntimeError:
+            pass
+        time.sleep(1)
+    return False
+
+
 def one_image(ctx, name, prompt):
     cfg, m = ctx.cfg, ctx.m
     dst = os.path.join(cfg["out"], name + ".png")
@@ -391,7 +415,7 @@ def one_image(ctx, name, prompt):
         _recover_ui(m)
         raise
     shutil.move(f, dst)
-    m.click_text("Done")
+    _leave_detail(m)
     time.sleep(2)
     return time.time() - t0
 
@@ -585,6 +609,9 @@ def video_settings(ctx):
     m = ctx.m
     low = open_settings(m)
     if not low:
+        _leave_detail(m)
+        low = open_settings(m)
+    if not low:
         stop(ctx, "video settings mismatch: target_not_found: settings panel did not open")
     cr, why = parse_video_settings(low)
     m.call("page_pressKey", key="Escape")
@@ -659,7 +686,7 @@ def one_clip(ctx, name, prompt):
     shutil.move(f, dst)
     if not os.path.isfile(dst) or os.path.getsize(dst) <= 0:
         raise GenFail("%s: saved file missing or empty" % name)
-    m.click_text("Done")
+    _leave_detail(m)
     time.sleep(2)
     return time.time() - t0
 

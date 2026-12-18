@@ -299,6 +299,60 @@ def test_clip_success_saves(tmp_path, monkeypatch):
     assert (Path(c["clipdir"]) / "clip01.mp4").read_bytes() == b"FRESH"
 
 
+class _DetailM:
+    """MCP giả cho màn chi tiết: Done chỉ có tác dụng sau `needs` lần bấm; Dismiss có thể ném lỗi."""
+    def __init__(self, needs, dismiss_raises=False):
+        self.needs, self.done_clicks, self.dismiss_raises = needs, 0, dismiss_raises
+        self.keys = []
+
+    def click_text(self, t, role=None):
+        if t == "Dismiss" and self.dismiss_raises:
+            raise RuntimeError("target_not_found")
+        if t == "Done":
+            self.done_clicks += 1
+
+    def call(self, name, **a):
+        if name == "page_pressKey":
+            self.keys.append(a.get("key"))
+        return {}, ""
+
+    def page_text(self):
+        if self.done_clicks >= self.needs:
+            return "project grid"
+        return "Done Hide history Animate Edit"
+
+
+def test_leave_detail_first_try(monkeypatch):
+    monkeypatch.setattr(fl, "time", _FakeTime())
+    m = _DetailM(1, dismiss_raises=True)
+    assert fl._leave_detail(m) is True
+    assert m.done_clicks == 1 and m.keys == []
+
+
+def test_leave_detail_retries_with_escape(monkeypatch):
+    monkeypatch.setattr(fl, "time", _FakeTime())
+    m = _DetailM(2)
+    assert fl._leave_detail(m) is True
+    assert m.done_clicks == 2 and m.keys == ["Escape"]
+
+
+def test_leave_detail_gives_up(monkeypatch):
+    monkeypatch.setattr(fl, "time", _FakeTime())
+    m = _DetailM(99)
+    assert fl._leave_detail(m) is False
+    assert m.done_clicks == 3
+
+
+def test_video_settings_leaves_detail_then_retries(tmp_path, monkeypatch):
+    ctx, m, c = _ctx(tmp_path, monkeypatch, [], "x1 page 50%", b"X")
+    calls = []
+    seq = iter(["", "videocam veo 3.1 - lite 16:9 will use 10 credits x1"])
+    monkeypatch.setattr(fl, "open_settings", lambda mm: next(seq))
+    monkeypatch.setattr(fl, "_leave_detail", lambda mm: calls.append(1) or True)
+    fl.video_settings(ctx)
+    assert calls == [1]
+
+
 def test_main_video_logs_fail_and_continues(tmp_path, monkeypatch, capsys):
     ctx, m, c = _ctx(tmp_path, monkeypatch, [], "x1 page 50%", b"FRESH")
     ids = iter(["t1", "t1", "t1", "t2"])  # clip01: trước/sau giống nhau -> FAIL; clip02: khác -> OK
