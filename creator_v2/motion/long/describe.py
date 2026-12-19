@@ -135,9 +135,10 @@ def toned_note(spec, m) -> str:
 EXT_STOCK = {"EXT:pexels:": "Pexels", "EXT:pixabay:": "Pixabay"}
 
 
-def mim_lines(spec, meta, chapters, used, vids, music, od):
+def mim_lines(spec, meta, chapters, used, vids, music, od, compact=False):
     """Kênh MIM / CK: nguồn gốc (không phải Wikipedia), ảnh CC BY ghi đủ tác giả + giấy phép + link trang Commons, ghi tên
-    người quay clip; kênh CK thêm nguồn dữ liệu biểu đồ (giấy phép Vnstock yêu cầu trích dẫn công cụ)."""
+    người quay clip; kênh CK thêm nguồn dữ liệu biểu đồ (giấy phép Vnstock yêu cầu trích dẫn công cụ).
+    compact: gom ảnh theo giấy phép, đường dẫn giấy phép ghi một lần (vẫn đủ tên, tác giả, link từng ảnh)."""
     ch = spec.get("channel", "MIM")
     L = [meta.get("summary", ""), "", *meta.get("more", []), "", "⏱ CHƯƠNG", *chapters, "",
          "📚 NGUỒN (tài liệu gốc, bài báo, trang chính thức)", SRC_SLOT, "",
@@ -148,6 +149,7 @@ def mim_lines(spec, meta, chapters, used, vids, music, od):
         L += ["", "🖼 ẢNH (Wikimedia Commons" + "".join(", " + n for p, n in EXT_STOCK.items()
                                               if any(str(spec["imgs"][k]).startswith(p) for k in used)) + ")"]
     pd = 0
+    by_lic: dict[str, list[str]] = {}
     stock_n: dict[str, int] = {}   # nhà cung cấp -> số ảnh stock (gộp một dòng, tránh mô tả > 5.000 byte)
     for k in sorted(used):
         f = spec["imgs"][k]
@@ -165,8 +167,14 @@ def mim_lines(spec, meta, chapters, used, vids, music, od):
             continue
         name = re.sub(r"\s*\(\d{6,}\)|\.(jpe?g|png|tif)$", "", f[5:], flags=re.I)[:80].strip()
         page = quote(f.replace(" ", "_"), safe=":()',")
-        L.append(f"• {name} — {by[:40].strip()} — {m['license']}{toned_note(spec, m)} {_lic_url(m['license'])} — "
-                 f"https://commons.wikimedia.org/wiki/{page}")
+        link = f"https://commons.wikimedia.org/wiki/{page}"
+        if compact:
+            by_lic.setdefault(f"{m['license']} {_lic_url(m['license'])}".strip(), []).append(
+                f"• {name} — {by[:40].strip()}{toned_note(spec, m)} — {link}")
+            continue
+        L.append(f"• {name} — {by[:40].strip()} — {m['license']}{toned_note(spec, m)} {_lic_url(m['license'])} — {link}")
+    for lic, rows in sorted(by_lic.items()):
+        L += [f"Giấy phép {lic}:", *rows]
     for n, c in stock_n.items():
         lic = "Pexels" if n == "Pexels" else "Pixabay Content License"
         L.append(f"• {c} ảnh stock từ {n} (giấy phép {lic}, dùng tự do): {n.lower()}.com")
@@ -397,6 +405,8 @@ def main(topic, shrink=0):
     lines += ["", hashtag_line(meta)]
     if mim:
         lines = mim_lines(spec, meta, chapters, used, vids, music, od)
+        if len("\n".join(lines).strip().encode("utf-8")) >= LIMIT:   # nhiều ảnh CC BY (Y2K 39 ảnh: 6.174 byte)
+            lines = mim_lines(spec, meta, chapters, used, vids, music, od, compact=True)
     else:
         lines = add_ai_faces_notice(lines, meta.get("sources", []), spec.get("ai_faces") is True)
         lines = sources_for_description(lines, meta.get("sources", []), LIMIT)
