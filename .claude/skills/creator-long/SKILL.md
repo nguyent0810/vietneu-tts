@@ -24,6 +24,7 @@ Mọi lệnh chạy từ `creator_v2/`. `<t>` là tên topic (`data/long/<t>/`, 
 6. Thay clip xấu: ghi id vào `data/long/<t>/ban.txt`, chạy lại cả chuỗi 1-4 (không chạy lẻ).
 7. Tờ soát: `python motion/long/clip_sheet.py <t>` và `python motion/long/img_sheet.py <t>`, xem ảnh tờ, rồi thêm `--ok`. Đổi cảnh là dấu `--ok` cũ hết hiệu lực: chạy lại cả hai trước khi render.
 8. `python motion/long/build_long.py <t> html` cho CẢ topic (không `html chNN`: cổng `spec.imgs` chỉ thấy chương đã xử lý nên báo sai "ảnh không cảnh nào dùng").
+   - Soi đồ hoạ trước khi xếp render: `python tools/lead/snap_scenes.py <t>` (~3 phút) rồi nhìn `output/long/<t>/snap/sheet_N.jpg`. 19–20/12 cách này bắt được chữ tối trên thẻ tối, 29/37 cột không có số, thẻ redact che đen suốt cảnh, nhãn chồng nhau: cổng tự động và lưới khung sau render đều bỏ sót.
 9. Kiểm mức nhạc: xem `output/long/<t>/chNN/music_level.json` sau `html`. Nhạc thấp hơn giọng khoảng 21 dB trở lên thì `final` báo lỗi; nâng gain cue của chương đó trong bảng BGM ở `gen_scenes.py`, chạy lại từ bước 2 và `html`.
 10. `build_long.py <t> render` rồi `build_long.py <t> final`. Sửa audio hay cảnh của một chương sau khi render thì chương đó mất hiệu lực: `render chNN` lại rồi `final`.
 11. QA: xem khung hình thật; QA kỹ thuật trên Mac: `python tools/ops/qa_on_mac.py <t>`. Khoảng 9 s đen ở cuối cùng là chỗ màn hình kết, không phải lỗi.
