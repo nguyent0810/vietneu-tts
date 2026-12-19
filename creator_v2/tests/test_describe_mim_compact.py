@@ -25,4 +25,4 @@ def test_gom_giay_phep_van_du_ghi_cong(tmp_path):
     assert short.count("creativecommons.org/licenses/by/2.0/") == 1
     assert short.count("creativecommons.org/licenses/by/4.0/") == 1
     for i in range(30):
-        assert f"Anh so {i} — Tac gia {i} — https://commons.wikimedia.org/wiki/File:Anh_so_{i}.jpg" in short
+        assert f"• Tac gia {i} — https://commons.wikimedia.org/wiki/File:Anh_so_{i}.jpg" in short
