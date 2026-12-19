@@ -300,6 +300,8 @@ SCENE_VARIANTS = {
 # Biến thể chỉ hợp một số cảnh: (type, variant) -> hàm kiểm cảnh; không hợp thì cảnh giữ kiểu cũ.
 VARIANT_GUARD = {
     ("bars", "versus"): lambda sc: len(sc.get("items") or []) == 2,
+    # register vẽ máy tính bỏ túi hiện giá trị từng dòng: "SÚNG GỖ" trên màn hình máy tính (Dillinger 19/12/2026) -> chỉ khi mọi dòng có số
+    ("ledger", "register"): lambda sc: all(re.search(r"\d", str(r.get("v") or "")) for r in sc.get("rows") or []),
 }
 
 
