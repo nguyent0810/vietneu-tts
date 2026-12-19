@@ -1698,7 +1698,7 @@
   B.explode = (s, d) => { bg(s, d, 0.85);
     const L = s.layers, n = L.length, svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d), cx = 640, PW = 620, PH = 250, TH = 20, ytop = 250;
     const gapC = 30, gapX = Math.min(150, Math.floor(560 / Math.max(1, n - 1))), yb0 = ytop + (n - 1) * gapX + 20, ex = { e: 0 };
-    if (s.title) { const tt = abs("", esc(s.title), d, { left: "120px", top: "70px", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: px(fsz(s.title, 56, 1300, 0.6)), color: "#efe4cb", opacity: 0 }); tl.to(tt, { opacity: 1, duration: 0.4 }, s.t0 + 0.2); }
+    if (s.title) { const tt = abs("", esc(s.title), d, { left: "120px", top: "104px", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: px(fsz(s.title, 56, 1300, 0.6)), color: "#efe4cb", opacity: 0 }); tl.to(tt, { opacity: 1, duration: 0.4 }, s.t0 + 0.2); }
     const ys = (k, e) => yb0 - (n - 1 - k) * (gapC + (gapX - gapC) * e) - ((n - 1) * gapX - (n - 1) * (gapC + (gapX - gapC) * e)) / 2;
     const plates = [];
     for (let k = n - 1; k >= 0; k--) { const q = L[k], g = sv("g", { opacity: 0 }, svg), acc = !!q.acc;
