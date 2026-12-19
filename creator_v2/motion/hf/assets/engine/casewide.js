@@ -825,6 +825,7 @@
 
   /* ---------- counter: số đếm lớn + nhãn (+ ảnh in bên trái) ----------
      sfx: tick theo từng bước (tối đa 28) từ at tới until; until -> thud */
+  const lblOf = (q) => q.lbl || (Number.isInteger(q.v) ? vn(q.v) : String(q.v).replace(".", ","));   // nhãn cột trống ("" từ scene_kit) -> hiện chính giá trị (Long Mixue: 17/24 cột không có số)
   const cpre = (s) => { const p = s.prefix || ""; return /\p{L}$/u.test(p) ? p + " " : p; };   // prefix chữ cần dấu cách: "KHOẢNG89 TRIỆU" (CK c13, 30/11/2026)
   /* Theme chart/lab có --paper TỐI: chữ/nét sáng lấy LITE; đạo cụ giấy thật (biên lai, bưu thiếp, bìa hồ sơ) gọi realPaper để có giấy kem, mực đậm (Long Bách Hoá Xanh 19/12/2026). */
   const DARKPAPER = !COLLAGE && (C.theme === "lab" || C.theme === "chart"), LITE = DARKPAPER ? "var(--ink)" : "var(--paper)";
@@ -980,7 +981,7 @@
     const n = s.items.length, cw = 1620, slot = cw / n, bw = Math.min(170, slot * 0.56), mx = s.max || Math.max(...s.items.map((q) => q.v)), hmax = 470;
     s.items.forEach((q, k) => { const x = slot * k + slot / 2, h = Math.max(4, hmax * q.v / mx);
       const b = el("div", "bb" + (q.acc ? " acc" : ""), null, ch); Object.assign(b.style, { left: px(x - bw / 2), width: px(bw), height: px(h) });
-      const v = el("div", "bv2", esc(q.lbl ?? vn(q.v)), ch); Object.assign(v.style, { left: px(x - 150), width: "300px", bottom: px(63 + h + 10) });
+      const v = el("div", "bv2", esc(lblOf(q)), ch); Object.assign(v.style, { left: px(x - 150), width: "300px", bottom: px(63 + h + 10) });
       const kk = el("div", "bk", esc(q.k), ch); Object.assign(kk.style, { left: px(x - 150), width: "300px" });
       tl.to(kk, { opacity: 1, duration: 0.2 }, s.t0 + 0.1 + k * 0.05);
       tl.to(b, { scaleY: 1, duration: 0.5, ease: "power3.out" }, q.at);
@@ -1813,7 +1814,7 @@
       const cap = el("div", "mono", esc(txt), ch); Object.assign(cap.style, { position: "absolute", left: "0", top: "-4px", fontSize: px(fsz(txt, 22, 1600, 0.74)), letterSpacing: ".14em", color: "var(--dim)", whiteSpace: "nowrap", opacity: 0 });
       tl.to(cap, { opacity: 1, duration: 0.3 }, s.label.at ?? s.t0 + 0.4); } else common(s, d); };
   const barsHead = (s, d) => { const ch = el("div", "bch", null, d); if (s.title) el("div", "t", esc(s.title), ch); if (s.unit) el("div", "u", esc(s.unit), ch); return ch; };
-  const barVal = (ch, q, left, w, bottom, fs) => { const v = el("div", "bv2", esc(q.lbl ?? vn(q.v)), ch); Object.assign(v.style, { left: px(left), width: px(w), bottom: bottom == null ? "" : px(bottom), fontSize: px(fs) }); return v; };
+  const barVal = (ch, q, left, w, bottom, fs) => { const v = el("div", "bv2", esc(lblOf(q)), ch); Object.assign(v.style, { left: px(left), width: px(w), bottom: bottom == null ? "" : px(bottom), fontSize: px(fs) }); return v; };
   const barGrad = (q) => (q.acc ? "linear-gradient(180deg, #ff6a52, var(--red))" : "linear-gradient(180deg, #f1e7d3, #b9ab93)");
 
   // (a) thanh ngang chạy đua: mỗi mục một làn, thanh lao từ trái, số ở mũi thanh
