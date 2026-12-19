@@ -1744,12 +1744,12 @@
     abs("", "", strip, { left: "0", right: "0", bottom: "0", height: "22px", background: "linear-gradient(135deg, transparent 50%, #060505 50%) 0 0/24px 22px repeat-x, linear-gradient(225deg, transparent 50%, #060505 50%) 0 0/24px 22px repeat-x" });
     let prev = 0, ring = null;
     rows.forEach((r, k) => { const tot = !!r.tot, y = HEAD + k * RH + (tot ? 14 : 0), h = tot ? TH : RH, t = Math.max(0, r.at - 0.12);
-      const e = abs("", `<span style="overflow:hidden;text-overflow:ellipsis">${esc(r.k)}</span><span>${esc(r.v)}</span>`, roll, { left: "48px", right: "48px", top: px(y), height: px(h), display: "flex", justifyContent: "space-between", alignItems: "center", gap: "20px", whiteSpace: "nowrap", fontFamily: "'JetBrains Mono',monospace", fontWeight: tot ? 900 : 700, fontSize: px(tot ? fs + 10 : fs), borderTop: tot ? "4px dashed rgba(31,26,21,.55)" : "0", opacity: 0 });
+      const e = abs("", `<span style="overflow:hidden;text-overflow:ellipsis">${esc(r.k)}</span><span>${esc(r.v)}</span>`, roll, { left: "48px", right: "48px", top: px(y), height: px(h), display: "flex", justifyContent: "space-between", alignItems: "center", gap: "20px", whiteSpace: "nowrap", fontFamily: "'JetBrains Mono',monospace", fontWeight: tot ? 900 : 700, fontSize: px(tot ? Math.min(fs + 10, Math.floor((RW - 130) / ((String(r.k).length + String(r.v).length) * 0.62))) : fs), borderTop: tot ? "4px dashed rgba(31,26,21,.55)" : "0", opacity: 0 });
       const vv = e.children[1]; tl.fromTo(e, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out", immediateRender: false }, t);
       if (!tot) { tl.set(vv, { opacity: 0 }, 0); tl.set(vv, { opacity: 1 }, r.at + 0.07); }
       const off = Math.max(0, y + h + 50 - VH);
       if (off > prev) { tl.fromTo(roll, { y: -prev }, { y: -off, duration: 0.3, ease: "power2.out", immediateRender: false }, Math.max(0, t - 0.05)); prev = off; }
-      if (tot) { const len = String(r.v).length * (fs + 10) * 0.6 + 70;
+      if (tot) { const fsT = Math.min(fs + 10, Math.floor((RW - 130) / ((String(r.k).length + String(r.v).length) * 0.62))), len = String(r.v).length * fsT * 0.6 + 34;
         ring = abs("", "", roll, { right: "30px", top: px(y + 6), width: px(len + 20), height: px(h - 12), border: "7px double var(--red)", borderRadius: "12px", opacity: 0, transformOrigin: "50% 50%" });
         tl.fromTo(ring, { opacity: 0, scale: 1.8, rotation: -9 }, { opacity: 0.92, scale: 1, rotation: -3, duration: 0.22, ease: "power4.in", immediateRender: false }, r.at);
         tl.fromTo(ring, { scale: 1 }, { scale: 1.06, duration: 0.14, ease: "power2.out", immediateRender: false }, r.at + 0.24);
@@ -2645,8 +2645,12 @@
   };
   B.glass = (s, d) => {
     bg({ ...s, bgTone: s.bgTone || "color" }, d, s.veil ?? 0.25);
-    const lines = String(s.text).split("\n").filter(Boolean), fs = fsz(lines.reduce((a, b) => (a.replace(/\*/g, "").length > b.replace(/\*/g, "").length ? a : b)).replace(/\*/g, ""), s.size || 92, 1040, 0.56);
-    const panel = el("div", "fxg" + (COLLAGE ? " fxg-cj" : ""), null, d); panel.style.top = px(s.y ?? 300);
+    // câu dài một dòng co chữ tới mức không đọc được trên điện thoại: tự xuống dòng ~30 ký tự (tối đa 4 dòng), giữ cặp *nhấn* khi ngắt giữa cụm
+    const wrapG = (ln) => { const n = ln.replace(/\*/g, "").length; if (n <= 36) return [ln]; const lim = Math.max(26, Math.ceil(n / Math.min(4, Math.ceil(n / 30))) + 2), out = []; let cur = "", on = false;
+      ln.split(" ").forEach((w) => { if (cur && (cur + " " + w).replace(/\*/g, "").length > lim) { out.push(cur + (on ? "*" : "")); cur = (on ? "*" : "") + w; } else cur = cur ? cur + " " + w : w; if ((w.match(/\*/g) || []).length % 2) on = !on; });
+      if (cur) out.push(cur); return out; };
+    const lines = String(s.text).split("\n").filter(Boolean).flatMap(wrapG), fs = fsz(lines.reduce((a, b) => (a.replace(/\*/g, "").length > b.replace(/\*/g, "").length ? a : b)).replace(/\*/g, ""), s.size || (lines.length > 2 ? 76 : 92), 1040, lines.length > 1 ? 0.63 : 0.56);
+    const panel = el("div", "fxg" + (COLLAGE ? " fxg-cj" : ""), null, d); panel.style.top = px(s.y ?? 300); if (!COLLAGE) panel.style.backgroundColor = "rgba(8,12,20,.42)";   // nền ảnh sáng: chữ trắng vẫn đủ tương phản
     if (COLLAGE) { cjTape(d, 330, (s.y ?? 300) - 22, -6, 150); cjTape(d, 1440, (s.y ?? 300) + 8, 8, 150); }
     el("div", "fxg-edge", null, panel); const sh = el("div", "fxg-shine", null, panel);
     if (s.k) el("div", "fxg-k mono", esc(s.k), panel);
