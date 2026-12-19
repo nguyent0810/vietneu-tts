@@ -13,6 +13,8 @@ from motion.long import factcheck_lint as F
     ("sáu mươi lăm triệu mỗi ngày", "65000000"),
     ("bốn nghìn sáu trăm điểm bán", "4600"),
     ("mười cửa hàng", "10"),
+    ("khoảng một tỷ bốn", "1400000000"),
+    ("năm mươi lăm nghìn rưỡi", "55500"),
     ("ba nghìn một trăm linh năm", "3105"),
 ])
 def test_doc_so_viet_bang_chu(text, number):

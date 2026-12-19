@@ -177,6 +177,8 @@ def _spelled_value(words: list[str]) -> float | None:
     if buffer:
         if buffer == ["rưỡi"] and last:
             return total + last / 2
+        if last and len(buffer) == 1 and buffer[0] in _DIGIT_WORDS:   # "một tỷ bốn" = 1,4 tỷ; "hai nghìn mốt" = 2.100
+            return total + _DIGIT_WORDS[buffer[0]] * last / 10
         small = _small_number(buffer)
         if small is None or (last and small >= last):
             return None
