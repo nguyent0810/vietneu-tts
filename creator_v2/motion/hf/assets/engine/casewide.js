@@ -1539,7 +1539,7 @@
     const h = estLines(L, fs, TW, 0.6) * fs * 1.36, top = Math.max(200, 470 - h / 2);
     const qm = abs("serif", "“", d, { left: "176px", top: px(Math.max(30, top - 190)), fontSize: "230px", lineHeight: 1, color: "var(--red)", opacity: 0 });
     const rule = abs("", "", d, { left: "176px", top: px(top), width: "8px", height: px(h), background: "var(--red)", transformOrigin: "50% 0%" });
-    const box = abs("", "", d, { left: "250px", width: px(TW), top: px(top), fontFamily: "var(--serif), Georgia, serif", fontWeight: 700, fontSize: px(fs), lineHeight: 1.36, color: "var(--paper)", textShadow: "0 6px 30px rgba(0,0,0,.85)" });
+    const box = abs("", "", d, { left: "250px", width: px(TW), top: px(top), fontFamily: "var(--serif), Georgia, serif", fontWeight: 700, fontSize: px(fs), lineHeight: 1.36, color: C.theme === "lab" || C.theme === "chart" ? "var(--ink)" : "var(--paper)", textShadow: "0 6px 30px rgba(0,0,0,.85)" });
     const ws = vwords(s.text).map((w) => { const sp = el("span", "", esc(w), box); Object.assign(sp.style, { display: "inline-block", marginRight: ".28em", opacity: 0 }); return sp; });
     tl.fromTo(qm, { opacity: 0, y: 24 }, { opacity: 0.9, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
     tl.fromTo(rule, { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: "power3.inOut", immediateRender: false }, s.t0 + 0.05);
@@ -2683,11 +2683,13 @@
       const hd = el("div", "hd", esc(o.title || ""), c); hd.style.fontSize = px((o.title || "").length > 40 ? 44 : (o.title || "").length > 22 ? 54 : 64);
       if (o.body) { const bd = el("div", "bd", esc(o.body), c); bd.style.fontSize = px(o.body.length > 110 ? 28 : o.body.length > 60 ? 32 : 36); }
       if (o.badge) el("div", "badge", esc(o.badge), c);
+      if (!(s.left || {}).body && !(s.right || {}).body) c.style.minHeight = "230px";   // không có thân chữ: thẻ thấp lại, khỏi trống nửa dưới
       return c; };
     const L = s.left || {}, Rt = s.right || {}, cL = mk("left", L), cR = mk("right", Rt);
+    // đứng yên ở rotationY 0: thẻ còn nghiêng 3D thì Chrome dựng phần mềm (Mint) hở khe đen ngang qua chữ suốt cảnh (19/12/2026)
     const tL = L.at ?? s.t0 + 0.3, tR = Rt.at ?? Math.max(tL + 0.6, s.t0 + 1.3);
-    tl.fromTo(cL, { x: -260, rotationY: 34, opacity: 0, transformPerspective: 1600 }, { x: 0, rotationY: 12, opacity: 1, duration: 0.8, ease: "power3.out", immediateRender: false }, tL);
-    tl.fromTo(cR, { x: 260, rotationY: -34, opacity: 0, transformPerspective: 1600 }, { x: 0, rotationY: -12, opacity: 1, duration: 0.8, ease: "power3.out", immediateRender: false }, tR);
+    tl.fromTo(cL, { x: -260, rotationY: 34, opacity: 0, transformPerspective: 1600 }, { x: 0, rotationY: 0, opacity: 1, duration: 0.8, ease: "power3.out", immediateRender: false }, tL);
+    tl.fromTo(cR, { x: 260, rotationY: -34, opacity: 0, transformPerspective: 1600 }, { x: 0, rotationY: 0, opacity: 1, duration: 0.8, ease: "power3.out", immediateRender: false }, tR);
     [[cL, tL], [cR, tR]].forEach(([c, t]) => { const b = c.querySelector(".badge");
       if (b) tl.fromTo(b, { scale: 0 }, { scale: 1, duration: 0.45, ease: "back.out(3)", immediateRender: false }, t + 0.7); });
     const hold = Math.max(1, s.t1 - tR - 1.3);

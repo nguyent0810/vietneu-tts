@@ -85,6 +85,105 @@ def numbers(text: str) -> set[str]:
     return out
 
 
+_DIGIT_WORDS = {"không": 0, "một": 1, "mốt": 1, "hai": 2, "ba": 3, "bốn": 4, "tư": 4, "năm": 5, "lăm": 5, "nhăm": 5,
+                "sáu": 6, "bảy": 7, "bẩy": 7, "tám": 8, "chín": 9}
+_GROUP_WORDS = {"nghìn": 10 ** 3, "ngàn": 10 ** 3, "triệu": 10 ** 6, "tỷ": 10 ** 9, "tỉ": 10 ** 9}
+
+
+def _small_number(words: list[str]) -> float | None:
+    """0-999 viết bằng chữ, kèm "phẩy X" hoặc "rưỡi" ở cuối; không đọc trọn được thì None."""
+    half = bool(words) and words[-1] == "rưỡi"
+    words = words[:-1] if half else words
+    decimal = ""
+    if "phẩy" in words:
+        cut = words.index("phẩy")
+        words, tail = words[:cut], words[cut + 1:]
+        if not tail or any(w not in _DIGIT_WORDS for w in tail):
+            return None
+        decimal = "".join(str(_DIGIT_WORDS[w]) for w in tail)
+    total, digit, seen = 0, None, False
+    for word in words:
+        if word in _DIGIT_WORDS:
+            if digit is not None:
+                return None
+            digit, seen = _DIGIT_WORDS[word], True
+        elif word == "mười" and digit is None:
+            total, seen = total + 10, True
+        elif word in ("mươi", "trăm") and digit is not None:
+            total, digit = total + digit * (10 if word == "mươi" else 100), None
+        elif word in ("linh", "lẻ") and digit is None and seen:
+            continue
+        else:
+            return None
+    if not seen:
+        return None
+    value = total + (digit or 0)
+    return value + (float("0." + decimal) if decimal else 0) + (0.5 if half else 0)
+
+
+def spelled_numbers(text: str) -> set[str]:
+    """Số viết bằng chữ trong lời đọc ("tám nghìn sáu trăm tỷ" -> 8600000000000), cùng dạng với ``numbers``.
+
+    Lời Long từ 12/2026 viết số bằng chữ; chỉ dùng để biết một số trong factcheck còn được nói trong bài hay không.
+    """
+    known = set(_DIGIT_WORDS) | set(_GROUP_WORDS) | {"mười", "mươi", "trăm", "linh", "lẻ", "phẩy", "rưỡi"}
+    out: set[str] = set()
+    for clause in re.split(r"[^\w\s]|\n", text.casefold()):
+        run: list[str] = []
+        for word in [*clause.split(), ""]:
+            if word in known:
+                run.append(word)
+                continue
+            # "năm" vừa là 5 vừa là đơn vị thời gian: thử mọi đoạn con bắt đầu từ từng từ, lấy đoạn dài nhất đọc được
+            start = 0
+            while start < len(run):
+                for end in range(len(run), start, -1):
+                    value = _spelled_value(run[start:end])
+                    if value is not None:
+                        if value:
+                            out.add(f"{value:.6f}".rstrip("0").rstrip("."))
+                        start = end
+                        break
+                else:
+                    start += 1
+            run = []
+    return out
+
+
+def _spelled_value(words: list[str]) -> float | None:
+    """Cả số có nhóm nghìn/triệu/tỷ; "nghìn tỷ" nhân dồn, "rưỡi" sau nhóm là nửa nhóm ấy."""
+    total, buffer, last = 0.0, [], None
+    for word in words:
+        if word not in _GROUP_WORDS:
+            buffer.append(word)
+            continue
+        unit = _GROUP_WORDS[word]
+        if buffer:
+            small = _small_number(buffer)
+            if small is None:
+                return None
+            if word in ("tỷ", "tỉ") and last == 10 ** 3:   # "tám nghìn sáu trăm tỷ" = 8.600 tỷ
+                total = (total + small) * unit
+            elif last is not None and unit >= last:
+                return None
+            else:
+                total += small * unit
+            buffer = []
+        elif last == 10 ** 3 and word in ("tỷ", "tỉ"):     # "ba nghìn tỷ"
+            total *= unit
+        else:
+            return None
+        last = unit
+    if buffer:
+        if buffer == ["rưỡi"] and last:
+            return total + last / 2
+        small = _small_number(buffer)
+        if small is None or (last and small >= last):
+            return None
+        total += small
+    return total
+
+
 def evidence_numbers(text: str) -> set[str]:
     """Số có trong nguồn, cộng phần nguyên của số thập phân kiểu Việt.
 
@@ -176,7 +275,7 @@ def stale_factcheck_issues(article: str, factcheck: str) -> list[str]:
     Đây là kiểm tra bảo thủ: mục không có số không bị kết luận là stale vì có thể
     đã được diễn đạt lại; một số biến mất hoàn toàn là dấu hiệu lệch bản rõ ràng.
     """
-    article_numbers = numbers(article)
+    article_numbers = numbers(article) | spelled_numbers(article)
     out = []
     for line in factcheck.splitlines():
         if not re.match(r"\|\s*CH\d{2}\s*\|", line, re.I):
