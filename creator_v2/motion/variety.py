@@ -86,6 +86,8 @@ def fonts_url(name: str | None) -> str:
            f"family={L['serif'][0].replace(' ', '+')}:ital,wght@{L['serif'][1]}",
            "family=JetBrains+Mono:wght@500;700", "family=Noto+Serif+SC:wght@900",
            "family=Itim", "family=IBM+Plex+Mono:wght@400;700"]
+    if "Be Vietnam Pro" not in (L["sans"][0], L["serif"][0]):   # theme lab/chart đặt --serif = Be Vietnam Pro ở MỌI look; thiếu thì rơi về Times (19/12/2026)
+        fam.append("family=Be+Vietnam+Pro:wght@700;800;900")
     return "https://fonts.googleapis.com/css2?" + "&".join(fam) + "&display=swap"
 
 

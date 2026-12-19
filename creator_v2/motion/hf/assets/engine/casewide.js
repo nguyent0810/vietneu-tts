@@ -826,6 +826,9 @@
   /* ---------- counter: số đếm lớn + nhãn (+ ảnh in bên trái) ----------
      sfx: tick theo từng bước (tối đa 28) từ at tới until; until -> thud */
   const cpre = (s) => { const p = s.prefix || ""; return /\p{L}$/u.test(p) ? p + " " : p; };   // prefix chữ cần dấu cách: "KHOẢNG89 TRIỆU" (CK c13, 30/11/2026)
+  /* Theme chart/lab có --paper TỐI: chữ/nét sáng lấy LITE; đạo cụ giấy thật (biên lai, bưu thiếp, bìa hồ sơ) gọi realPaper để có giấy kem, mực đậm (Long Bách Hoá Xanh 19/12/2026). */
+  const DARKPAPER = !COLLAGE && (C.theme === "lab" || C.theme === "chart"), LITE = DARKPAPER ? "var(--ink)" : "var(--paper)";
+  const realPaper = (n) => { if (DARKPAPER) [["--paper", "#efe4cb"], ["--ink", "#1b1714"], ["--red", C.theme === "lab" ? "#0e7490" : "#b45309"]].forEach(([k, v]) => n.style.setProperty(k, v)); return n; };
   const vn = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   /* ---------- counter: biến thể (s.variant) ----------
      "classic" (mặc định, Long cũ) = B.counter bên dưới, không đổi byte.
@@ -866,7 +869,7 @@
     if (pre) mkx(pre.trim());
     const cards = [...core].map((x) => { if (sep(x)) { const e = abs("", x, row, { position: "relative", width: px(c * 0.34), textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, fontSize: px(fs * 0.7), lineHeight: "1", color: "var(--red)", alignSelf: "flex-end", opacity: 0 }); return { sep: true, ch: x, e }; }
       const e = abs("", "", row, { position: "relative", width: px(c), height: px(ch), borderRadius: "12px", border: "2px solid rgba(239,228,203,.18)", boxSizing: "border-box", overflow: "hidden", background: "linear-gradient(180deg,#2a241e 0 49.4%,#0d0a08 50.6% 100%)", boxShadow: "0 22px 50px rgba(0,0,0,.65)" });
-      const t = abs("", "", e, { left: "0", right: "0", top: "0", height: px(ch), lineHeight: px(ch), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: px(fs), color: "var(--paper)" });
+      const t = abs("", "", e, { left: "0", right: "0", top: "0", height: px(ch), lineHeight: px(ch), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: px(fs), color: LITE });
       abs("", "", e, { left: "0", right: "0", top: px(ch / 2 - 2), height: "4px", background: "#000", opacity: 0.85 });
       [-1, 1].forEach((sd) => abs("", "", e, { [sd < 0 ? "left" : "right"]: "0", top: px(ch / 2 - 9), width: "8px", height: "18px", background: "#5c534a" }));
       return { sep: false, t, e }; });
@@ -893,11 +896,11 @@
     sv("path", { d: AD, fill: "none", stroke: "rgba(239,228,203,.2)", "stroke-width": 24, "stroke-linecap": "round" }, svg);
     const arc = sv("path", { d: AD, fill: "none", stroke: "var(--red)", "stroke-width": 24, "stroke-linecap": "round", "stroke-dasharray": L, "stroke-dashoffset": L }, svg);
     for (let i = 0; i <= 40; i++) { const big = i % 5 === 0, [ax, ay] = pol(A0 + SP * i / 40, R - 34), [bx, by] = pol(A0 + SP * i / 40, R - (big ? 76 : 56));
-      sv("line", { x1: ax, y1: ay, x2: bx, y2: by, stroke: "var(--paper)", "stroke-width": big ? 6 : 3, opacity: big ? 0.9 : 0.5 }, svg); }
-    const lab = (txt, a) => { const [lx, ly] = pol(a, R + 4), t = abs("", esc(txt), d, { left: px(lx - 150), width: "300px", top: px(ly + 24), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 700, fontSize: "30px", color: "var(--paper)", opacity: 0.75, whiteSpace: "nowrap" }); return t; };
+      sv("line", { x1: ax, y1: ay, x2: bx, y2: by, stroke: LITE, "stroke-width": big ? 6 : 3, opacity: big ? 0.9 : 0.5 }, svg); }
+    const lab = (txt, a) => { const [lx, ly] = pol(a, R + 4), t = abs("", esc(txt), d, { left: px(lx - 150), width: "300px", top: px(ly + 24), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 700, fontSize: "30px", color: LITE, opacity: 0.75, whiteSpace: "nowrap" }); return t; };
     lab(fmt(0), A0); lab(fmt(MAX), A0 + SP);
-    const ndl = sv("g", {}, svg); sv("line", { x1: cx, y1: cy + 28, x2: cx, y2: cy - R + 56, stroke: "var(--paper)", "stroke-width": 11, "stroke-linecap": "round" }, ndl);
-    sv("circle", { cx, cy, r: 26, fill: "var(--red)", stroke: "var(--paper)", "stroke-width": 6 }, svg);
+    const ndl = sv("g", {}, svg); sv("line", { x1: cx, y1: cy + 28, x2: cx, y2: cy - R + 56, stroke: LITE, "stroke-width": 11, "stroke-linecap": "round" }, ndl);
+    sv("circle", { cx, cy, r: 26, fill: "var(--red)", stroke: LITE, "stroke-width": 6 }, svg);
     const str = cpre(s) + fmt(to) + (s.suffix || ""), fs = fsz(str, 150, cw - 100, /[MWmw]/.test(str) ? 0.7 : 0.6), rtop = cy + R * 0.5 + 125;
     const ro = abs("count", esc(cpre(s) + fmt(from) + (s.suffix || "")), d, { left: px(cx0), width: px(cw), top: px(rtop), fontSize: px(fs), right: "auto" });
     const st = { k: 0 }, ang = (v) => A0 + SP * Math.max(0, Math.min(1, v / MAX));
@@ -918,7 +921,7 @@
     for (let i = 0; i * zz <= pw + zz; i++) pts.push(`${Math.min(pw, i * zz)}px ${i % 2 ? 0 : 14}px`);
     for (let i = Math.ceil(pw / zz); i >= 0; i--) pts.push(`${Math.min(pw, i * zz)}px ${ph - (i % 2 ? 0 : 14)}px`);
     const shadow = abs("", "", d, { left: px(cx0 + (cw - pw) / 2 + 8), top: px(top + 22), width: px(pw), height: px(ph), background: "rgba(0,0,0,.55)", filter: "blur(22px)", transform: "rotate(-1.2deg)", opacity: 0 });
-    const paper = abs("", "", d, { left: px(cx0 + (cw - pw) / 2), top: px(top), width: px(pw), height: px(ph), background: "var(--paper)", clipPath: `polygon(${pts.join(",")})`, color: "var(--ink)", transform: "rotate(-1.2deg)", opacity: 0 });
+    const paper = abs("", "", d, { left: px(cx0 + (cw - pw) / 2), top: px(top), width: px(pw), height: px(ph), background: "var(--paper)", clipPath: `polygon(${pts.join(",")})`, color: "var(--ink)", transform: "rotate(-1.2deg)", opacity: 0 }); realPaper(paper);
     abs("", "", paper, { left: "40px", right: "40px", top: "50px", borderTop: "5px dashed rgba(27,23,20,.35)" });
     const num = abs("", esc(cpre(s) + fmt(s.from || 0) + (s.suffix || "")), paper, { left: "30px", right: "30px", top: px(78), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, fontSize: px(fs), lineHeight: "1.05", whiteSpace: "nowrap", color: "var(--ink)", textShadow: "1px 1px 0 rgba(27,23,20,.3), 0 0 2px rgba(27,23,20,.45)" });
     const ulTop = 78 + fs * 1.05 + 12, ul = abs("", "", paper, { left: "60px", right: "60px", top: px(ulTop), height: "10px", background: "var(--red)", transformOrigin: "0 50%", transform: "scaleX(0)" });
@@ -1551,13 +1554,13 @@
   // chapter (a) leader: đếm lùi phim 16mm (3-2-1, quét kim đồng hồ) rồi số chương; tiêu đề bên phải hiện đúng titleAt
   CHV.leader = (s, d) => { bg(s, d, 0.7);
     const t0 = Math.max(0, s.t0), ta = Math.max(0, s.titleAt ?? t0 + 0.35), step = Math.min(0.3, Math.max(0.14, (s.t1 - t0) * 0.2)), CX = 470, CY = 540, R = 300, RW = R - 64;
-    const svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d), g = sv("g", { fill: "none", "stroke-width": 5, opacity: 0.85 }, svg); g.style.stroke = "var(--paper)";
+    const svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d), g = sv("g", { fill: "none", "stroke-width": 5, opacity: 0.85 }, svg); g.style.stroke = LITE;
     for (let k = 0; k < 12; k++) [34, 1850].forEach((x) => sv("rect", { x, y: 48 + k * 86, width: 36, height: 54, rx: 9, "stroke-width": 3, opacity: 0.55 }, g));   // lỗ kéo phim hai mép
     sv("circle", { cx: CX, cy: CY, r: R }, g); sv("circle", { cx: CX, cy: CY, r: R - 64, "stroke-width": 3 }, g);
     sv("path", { d: `M${CX - R - 40} ${CY}H${CX + R + 40}M${CX} ${CY - R - 40}V${CY + R + 40}`, "stroke-width": 3, opacity: 0.6 }, g);
     const wedge = sv("circle", { cx: CX, cy: CY, r: RW / 2, fill: "none", stroke: "rgba(239,228,203,.2)", "stroke-width": RW, transform: `rotate(-90 ${CX} ${CY})` }, svg), CIRC = Math.PI * RW;
     wedge.style.strokeDasharray = CIRC;
-    const digs = ["3", "2", "1"].map((n, k) => { const e = el("div", "serif", n, d); Object.assign(e.style, { position: "absolute", left: px(CX - 200), width: "400px", textAlign: "center", top: px(CY - 190), fontSize: "380px", fontWeight: 900, lineHeight: 1, color: "var(--paper)", opacity: 0 });
+    const digs = ["3", "2", "1"].map((n, k) => { const e = el("div", "serif", n, d); Object.assign(e.style, { position: "absolute", left: px(CX - 200), width: "400px", textAlign: "center", top: px(CY - 190), fontSize: "380px", fontWeight: 900, lineHeight: 1, color: LITE, opacity: 0 });
       tl.set(e, { opacity: 1 }, t0 + k * step); tl.set(e, { opacity: 0 }, t0 + (k + 1) * step);
       tl.fromTo(wedge, { strokeDashoffset: CIRC }, { strokeDashoffset: 0, duration: step, ease: "none", immediateRender: false }, t0 + k * step); return e; });
     const no = el("div", "serif", esc(s.no), d); const nf = String(s.no).length > 2 ? 230 : 330; Object.assign(no.style, { position: "absolute", left: px(CX - 210), width: "420px", textAlign: "center", top: px(CY - nf * 0.52), fontSize: px(nf), fontWeight: 900, lineHeight: 1, color: "var(--red)", opacity: 0 });
@@ -1581,7 +1584,7 @@
     const ta = Math.max(0, s.titleAt ?? s.t0 + 0.35), t0 = Math.max(0, s.t0), FW = 1560;
     const lines = (s.title || "").split("\n"), fs = fsz(lines.reduce((a, b) => (a.length > b.length ? a : b)), 96, FW - 220, 0.6);
     const lblH = lines.length * fs * 1.14 + 64, FH = Math.max(540, 110 + lblH + (s.sub ? 120 : 50) + 190), FY = Math.max(130, 560 - FH / 2);
-    const host = abs("", "", d, { left: px(960 - FW / 2), top: px(FY), width: px(FW), height: px(FH), opacity: 0, transformOrigin: "50% 50%" });
+    const host = abs("", "", d, { left: px(960 - FW / 2), top: px(FY), width: px(FW), height: px(FH), opacity: 0, transformOrigin: "50% 50%" }); realPaper(host);
     const man = "linear-gradient(180deg,color-mix(in srgb,var(--paper) 86%,#8a6d3b),color-mix(in srgb,var(--paper) 74%,#6b5330))";
     const tab = abs("mono", esc(s.k || "CHƯƠNG " + s.no), host, { left: "40px", top: "-56px", width: "470px", height: "64px", lineHeight: "64px", textAlign: "center", fontSize: "28px", fontWeight: 700, letterSpacing: ".24em", color: "#1b1714", background: man, borderRadius: "16px 16px 0 0" });
     const body = abs("", "", host, { left: "0", top: "0", width: px(FW), height: px(FH), background: man, borderRadius: "0 10px 10px 10px", boxShadow: "0 28px 70px rgba(0,0,0,.6)" });
@@ -1603,7 +1606,7 @@
     if (f.at - s.t0 > 2.0) f.at = s.t0 + 0.5;
     const sizes = it.map((q) => q.size || fsz(q.text, q.sm ? 64 : 138, 1640, 0.5)), total = sizes.reduce((a, b) => a + b * 1.5, 0), left = s.align === "l";
     let y = Math.max(110, 470 - total / 2);
-    it.forEach((q, k) => { const fs = sizes[k], hh = fs * 1.5, est = [...q.text].length * fs * 0.47, xs = left ? 120 : 960 - est / 2, col = q.acc ? "var(--red)" : q.sm ? "#e6dccb" : "var(--paper)", LD = fs * 6;
+    it.forEach((q, k) => { const fs = sizes[k], hh = fs * 1.5, est = [...q.text].length * fs * 0.47, xs = left ? 120 : 960 - est / 2, col = q.acc ? "var(--red)" : q.sm ? "#e6dccb" : LITE, LD = fs * 6;
       const svg = sv("svg", { viewBox: `0 0 ${W} ${hh}`, width: W, height: hh }, d); Object.assign(svg.style, { position: "absolute", left: "0", top: px(y), overflow: "visible" });
       const flt = sv("filter", { id: "inkw" + k + "_" + Math.round(s.t0 * 100), x: "-2%", y: "-10%", width: "104%", height: "120%" }, svg);
       sv("feTurbulence", { type: "fractalNoise", baseFrequency: "0.03", numOctaves: 2, seed: 4 + k, result: "n" }, flt); sv("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: 3.2 }, flt);
@@ -1626,7 +1629,7 @@
     const left = s.align === "l", sizes = it.map((q) => { const ws = vwords(q.text).length, ch = [...q.text].length;
       return q.size || Math.max(48, Math.min(q.sm ? 60 : 118, Math.floor((1640 - ws * 46) / (ch * 0.64)))); });
     const total = sizes.reduce((a, b) => a + b * 1.72, 0); let y = Math.max(110, 470 - total / 2), n = 0;
-    it.forEach((q, k) => { const fs = sizes[k], row = abs("", "", d, { left: "120px", right: "120px", top: px(y), display: "flex", flexWrap: "wrap", justifyContent: left ? "flex-start" : "center", gap: px(fs * 0.12) + " " + px(fs * 0.16) });
+    it.forEach((q, k) => { const fs = sizes[k], row = abs("", "", d, { left: "120px", right: "120px", top: px(y), display: "flex", flexWrap: "wrap", justifyContent: left ? "flex-start" : "center", gap: px(fs * 0.12) + " " + px(fs * 0.16) }); realPaper(row);
       const ws = vwords(q.text); ws.forEach((w, j) => { const i = n++, acc = q.acc, pp = acc ? ["var(--red)", "#fff"] : PAPERS[(i + k) % 4], sc = el("span", "", esc(w), row);
         const rot = (((i * 37) % 7) - 3) * 0.9, dy = (((i * 53) % 5) - 2) * 4;
         Object.assign(sc.style, { position: "relative", display: "inline-block", padding: `${fs * 0.05}px ${fs * 0.2}px`, fontFamily: FONTS[(i * 3 + k) % 4], fontWeight: 900, fontSize: px(fs), lineHeight: 1.1, whiteSpace: "nowrap", color: pp[1], background: pp[0], borderRadius: ((i % 3) + 1) + "px", boxShadow: pp[0] === "#1b1714" ? "inset 0 0 0 3px rgba(239,228,203,.6)" : "none", opacity: 0, clipPath: i % 2 ? "polygon(0 4%,100% 0,98% 100%,2% 96%)" : "polygon(1% 0,100% 5%,99% 95%,0 100%)" });
@@ -1732,7 +1735,7 @@
   LGV.receipt = (s, d) => { bg(s, d, 0.82);
     const rows = ledgerRows(s), n = rows.length, RW = 840, RH = 66, TH = 100, VH = 780, HEAD = s.title ? 140 : 56, X = (W - RW) / 2;
     const mxl = Math.max(...rows.map((r) => String(r.k).length + String(r.v).length + 3)), fs = Math.max(28, Math.min(34, Math.floor((RW - 96) / (mxl * 0.6))));
-    const strip = abs("", "", d, { left: px(X), top: "100px", width: px(RW), height: px(VH), overflow: "hidden", background: "var(--paper)", color: "#1f1a15", boxShadow: "0 50px 120px rgba(0,0,0,.8)", opacity: 0 });
+    const strip = abs("", "", d, { left: px(X), top: "100px", width: px(RW), height: px(VH), overflow: "hidden", background: "var(--paper)", color: "#1f1a15", boxShadow: "0 50px 120px rgba(0,0,0,.8)", opacity: 0 }); realPaper(strip);
     const roll = abs("", "", strip, { left: "0", top: "0", width: px(RW), height: px(HEAD + n * RH + TH + 80) });
     if (s.title) abs("", esc(s.title), roll, { left: "40px", right: "40px", top: "30px", textAlign: "center", fontFamily: "var(--serif),serif", fontWeight: 900, whiteSpace: "nowrap", fontSize: px(fsz(s.title, 48, RW - 80, 0.62)) });
     abs("", "", roll, { left: "40px", right: "40px", top: px(HEAD - 18), borderTop: "4px dashed rgba(31,26,21,.55)" });
@@ -1980,10 +1983,10 @@
   // (b) dấu bưu điện: tờ giấy có tem, dấu tròn hai vòng đóng xuống (mực đỏ), ngày hiện theo từng nhóm số, vạch huỷ tem lượn sóng
   DTV.postmark = (s, d) => { bg(s, d, 0.62); dtDay(s, d, 50);
     const parts = dtParts(s), txt = parts.map((p) => p.txt).join(""), PL = 300, PT = 150, PW = 1400, PH = 660, R = 270, cx = PL + 470, cy = PT + 330;
-    const paper = abs("", "", d, { left: px(PL), top: px(PT), width: px(PW), height: px(PH), background: "var(--paper)", borderRadius: "6px", boxShadow: "0 40px 90px rgba(0,0,0,.7)", transform: "rotate(-1deg)", opacity: 0 });
+    const paper = abs("", "", d, { left: px(PL), top: px(PT), width: px(PW), height: px(PH), background: "var(--paper)", borderRadius: "6px", boxShadow: "0 40px 90px rgba(0,0,0,.7)", transform: "rotate(-1deg)", opacity: 0 }); realPaper(paper);
     for (let i = 0; i < 4; i++) abs("", "", paper, { left: "60px", right: px(PW - 760), top: px(60 + i * 18), height: "7px", background: "rgba(27,23,20,.1)" });
     abs("", "", paper, { left: px(PW - 250), top: "50px", width: "170px", height: "210px", border: "4px dashed rgba(27,23,20,.4)", background: "rgba(27,23,20,.05)" });
-    const host = abs("", "", d, { left: px(cx - R), top: px(cy - R), width: px(2 * R), height: px(2 * R), opacity: 0, mixBlendMode: "multiply", transform: "rotate(-9deg)" });
+    const host = abs("", "", d, { left: px(cx - R), top: px(cy - R), width: px(2 * R), height: px(2 * R), opacity: 0, mixBlendMode: "multiply", transform: "rotate(-9deg)" }); realPaper(host);
     const sg = sv("svg", { width: 2 * R, height: 2 * R, viewBox: `0 0 ${2 * R} ${2 * R}`, style: "position:absolute;left:0;top:0" }, host);
     sv("circle", { cx: R, cy: R, r: R - 8, fill: "none", stroke: "var(--red)", "stroke-width": 10 }, sg); sv("circle", { cx: R, cy: R, r: R - 44, fill: "none", stroke: "var(--red)", "stroke-width": 4 }, sg);
     const two = [...txt].length > 10, lastDig = parts.map((p) => p.dig).lastIndexOf(true), cut = two && lastDig > 0 ? lastDig : parts.length, rowLen = (a, z) => parts.slice(a, z).reduce((n, p) => n + [...p.txt].length, 0);   // ngày dài: dòng 2 là nhóm số cuối (năm)
@@ -1994,6 +1997,7 @@
     parts.forEach((p, pi) => { if (two && pi === cut) el("br", null, null, tx); const e = el("span", null, /\s/.test(p.txt) ? "&nbsp;" : esc(p.txt), tx); e.style.display = "inline-block"; e.style.opacity = 0; tl.set(e, { opacity: 1 }, p.t);
       if (p.dig) tl.fromTo(e, { scale: 1.25 }, { scale: 1, duration: 0.14, ease: "power2.out", immediateRender: false }, p.t); });
     const wv = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d), x0 = cx + R - 60, x1 = PL + PW - 70;
+    realPaper(wv);
     for (let i = 0; i < 5; i++) { const y = cy - 80 + i * 40, n = 8, dx = (x1 - x0) / n; let dd = `M${x0} ${y}`; for (let k = 0; k < n; k++) dd += ` q${dx / 4} ${k % 2 ? 22 : -22} ${dx / 2} 0 t${dx / 2} 0`;
       const pth = sv("path", { d: dd, fill: "none", stroke: "var(--ink)", "stroke-width": 6, "stroke-linecap": "round", opacity: 0.72 }, wv); draw(pth, s.groupAt[0] + 0.05, 0.35, "power1.out"); }
     const t0 = s.groupAt[0] - 0.05;
@@ -2703,7 +2707,7 @@
     const wrap = el("div", "stt", null, d), svg = sv("svg", { viewBox: "-260 -260 520 520", width: 520, height: 520 }, wrap);
     sv("circle", { r: R, class: "trk" }, svg);
     const arc = sv("circle", { r: R, class: "arc", transform: "rotate(-90)" }, svg); arc.style.strokeDasharray = CIRC; arc.style.strokeDashoffset = CIRC;
-    const pre = s.prefix ? esc(s.prefix) : "", suf = s.suffix ? esc(s.suffix) : "", full = pre + nvn(s.value, dp) + suf;
+    const pre = esc(cpre(s)), suf = s.suffix ? esc(s.suffix) : "", full = pre + nvn(s.value, dp) + suf;
     const num = el("div", "num", pre + nvn(0, dp) + suf, wrap); num.style.fontSize = px(fsz(full, 190, 400, 0.62));
     const a = s.at ?? s.t0 + 0.2, land = Math.max(a + 0.6, s.until ?? a + 1.6), cnt = land - a, o = { v: 0 };
     tl.fromTo(wrap, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out", immediateRender: false }, a - 0.1);
