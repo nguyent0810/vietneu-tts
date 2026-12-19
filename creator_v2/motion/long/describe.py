@@ -138,7 +138,7 @@ EXT_STOCK = {"EXT:pexels:": "Pexels", "EXT:pixabay:": "Pixabay"}
 def mim_lines(spec, meta, chapters, used, vids, music, od, compact=False):
     """Kênh MIM / CK: nguồn gốc (không phải Wikipedia), ảnh CC BY ghi đủ tác giả + giấy phép + link trang Commons, ghi tên
     người quay clip; kênh CK thêm nguồn dữ liệu biểu đồ (giấy phép Vnstock yêu cầu trích dẫn công cụ).
-    compact: gom ảnh theo giấy phép, đường dẫn giấy phép ghi một lần (vẫn đủ tên, tác giả, link từng ảnh)."""
+    compact: gom ảnh theo giấy phép, đường dẫn giấy phép ghi một lần (vẫn đủ tác giả và link File: mang tên ảnh)."""
     ch = spec.get("channel", "MIM")
     L = [meta.get("summary", ""), "", *meta.get("more", []), "", "⏱ CHƯƠNG", *chapters, "",
          "📚 NGUỒN (tài liệu gốc, bài báo, trang chính thức)", SRC_SLOT, "",
@@ -170,7 +170,7 @@ def mim_lines(spec, meta, chapters, used, vids, music, od, compact=False):
         link = f"https://commons.wikimedia.org/wiki/{page}"
         if compact:
             by_lic.setdefault(f"{m['license']} {_lic_url(m['license'])}".strip(), []).append(
-                f"• {name} — {by[:40].strip()}{toned_note(spec, m)} — {link}")
+                f"• {by[:40].strip()}{toned_note(spec, m)} — {link}")   # tên ảnh nằm sẵn trong link File:; chỗ dôi ra để giữ nguồn bài báo
             continue
         L.append(f"• {name} — {by[:40].strip()} — {m['license']}{toned_note(spec, m)} {_lic_url(m['license'])} — {link}")
     for lic, rows in sorted(by_lic.items()):
