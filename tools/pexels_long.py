@@ -41,6 +41,23 @@ def _slow_video(data: bytes, duration: float, max_h: int | None = None) -> bytes
     return out
 
 
+HDR_TRANSFER = ("smpte2084", "arib-std-b67")
+
+
+def is_hdr(path: Path) -> bool:
+    """Clip HDR (PQ/HLG). Một clip HDR làm HyperFrames dựng cả chương ở chế độ HDR: HEVC 10-bit, chậm ~10 lần,
+    và ghép chung với chương H.264 thì hỏng hình (L_bud_tyluuly 18/12, L_bud_nanda 20/12). Ảnh / không có ffprobe -> False."""
+    if Path(path).suffix.lower() not in (".mp4", ".mov", ".webm", ".m4v"):
+        return False
+    try:
+        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                              "stream=color_transfer", "-of", "csv=p=0", str(path)],
+                             capture_output=True, text=True, timeout=30, check=False).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out.strip().lower() in HDR_TRANSFER
+
+
 def has_visible_text(path: Path, min_words: int = 2) -> bool:
     """OCR (tesseract) ảnh hoặc khung giữa video: có ≥ min_words từ Latin rõ thì coi là dính chữ.
 
@@ -188,7 +205,8 @@ def fetch(kind, query, used, avoid_ids=(), channel=None, world=None):
             continue
         if path.is_file():
             asset_safety.assert_asset_safe_for_assembly(path)
-            if (not has_visible_text(path) and hashlib.sha256(path.read_bytes()).hexdigest() not in used
+            if (not has_visible_text(path) and not is_hdr(path)
+                    and hashlib.sha256(path.read_bytes()).hexdigest() not in used
                     and not vibe_reject(path, kind, query)):
                 return path, data
     pexels_key, _ = stock_image.load_keys()
@@ -262,6 +280,8 @@ def fetch(kind, query, used, avoid_ids=(), channel=None, world=None):
             path.with_suffix(".source.json").write_text(json.dumps(metadata, ensure_ascii=False))
             if has_visible_text(path):
                 continue  # dính chữ (OCR) -> lấy kết quả kế tiếp
+            if is_hdr(path):
+                continue  # HDR -> chương render HEVC 10-bit, hỏng khi ghép -> kết quả kế
             if hashlib.sha256(path.read_bytes()).hexdigest() not in used:
                 if vibe_reject(path, kind, query):
                     continue  # look PR 2: trời xanh / quá sáng / lệch vibe (chỉ khi enforce hoặc ép) -> kết quả kế
