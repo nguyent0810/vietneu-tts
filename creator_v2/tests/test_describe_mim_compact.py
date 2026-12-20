@@ -26,3 +26,12 @@ def test_gom_giay_phep_van_du_ghi_cong(tmp_path):
     assert short.count("creativecommons.org/licenses/by/4.0/") == 1
     for i in range(30):
         assert f"• Tac gia {i} — https://commons.wikimedia.org/wiki/File:Anh_so_{i}.jpg" in short
+
+
+def test_rut_nguon_mim_dung_o_gioi_han_kiem(tmp_path):
+    """20/12/2026 (Y2K): nhánh MIM rút nguồn tới 5.000 byte trong khi main() đòi <= LIMIT, nên bớt lời mấy cũng bị lấp lại."""
+    src = [f"Báo số {i}: https://example.org/bai-viet-{i:03d}-" + "x" * 60 for i in range(60)]
+    lines = describe.mim_lines({"channel": "MIM", "imgs": {}}, {"summary": "Tóm tắt", "sources": src, "hashtags": ["a"]},
+                               ["00:00 Mở đầu"], [], [], [], tmp_path, compact=True)
+    n = len(("\n".join(lines).strip() + "\n").encode("utf-8"))
+    assert describe.LIMIT - 200 < n <= describe.LIMIT
