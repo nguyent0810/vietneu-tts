@@ -1,12 +1,12 @@
-<!-- intel 2026-12-20 -->
+<!-- intel 2026-12-21 -->
 ## FS
 ### Đề nóng (top 5)
 | # | Đề | Điểm | Vì sao (bằng chứng) | Tin cậy | Định dạng gợi ý |
 |---|---|---|---|---|---|
-| 1 | Tuổi Mùi nhất định phải xem! Tháng 12, sao đổi vị trí, chuyện lớn nào… | 33.81 | [video đối thủ](https://youtu.be/Apkqk0srTTc) r = 5.94 lúc 24 giờ (11.171 view) | thấp | Short bảng |
-| 2 | Tử Vi Tuổi Ất Mùi 1955 Nữ Mạng Năm 2027: Sao Kế Đô Chiếu Mệnh, Đề Phò… | 33.6 | [video đối thủ](https://youtu.be/CuuzX-PaH1I) r = 15.75 lúc 168 giờ (9.915 view) | thấp | Short bảng |
-| 3 | Rằm tháng Mười Một âm lịch 2026 (qua đỉnh) | 32.09 | [video đối thủ](https://youtu.be/xxk_G9HpCLY) r = 4.18 lúc 24 giờ (5.657 view); lịch: Rằm tháng Mười Một âm lịch 2026 ngày 23/12, còn 3 ngày | vừa | Short |
-| 4 | Tuổi Tuất 1958 cần biết! Năm 2027, tuổi 69 hãy tránh xa người này! (qua đỉnh) | 30 | [video đối thủ](https://youtu.be/wgk79fWw3VM) r = 44.55 lúc 168 giờ (16.554 view) | thấp | Short bảng |
+| 1 | 4 Con Giáp May Mắn Nhất Tháng 11 Âm Lịch, PHÚC ĐỨC ĐƠM HOA, Tiền Bạc… | 32.66 | [video đối thủ](https://youtu.be/EJU4N3nYFfo) r = 12.17 lúc 168 giờ (11.512 view) | thấp | Short bảng |
+| 2 | tử vi tuổi quý mão năm 2027 (qua đỉnh) | 31.08 | gợi ý “tử vi quý mão năm 2027” hạng 5 (seed “tử vi 2027 q”, 3 cụm cùng đề); [video đối thủ](https://youtu.be/heWmR4N1iHQ) r = 2.16 lúc 24 giờ (2.499 view) | vừa | Short bảng |
+| 3 | Tuổi Dậu 1957 Thứ thiếu trong số mệnh không phải tiền, mà chính là ng… | 30 | [video đối thủ](https://youtu.be/0nDQ7OErzqk) r = 84.99 lúc 168 giờ (12.686 view) | thấp | Long |
+| 4 | Tuổi Tuất 1958 cần biết! Năm 2027, tuổi 69 hãy tránh xa người này! | 30 | [video đối thủ](https://youtu.be/wgk79fWw3VM) r = 44.55 lúc 168 giờ (16.554 view) | thấp | Short bảng |
 | 5 | Tuổi Tuất sau 69 đổi vận lớn! 3 tin vui liên tiếp kéo đến, điều cuối… | 30 | [video đối thủ](https://youtu.be/Pifz32Wkg5c) r = 48.65 lúc 168 giờ (6.059 view) | thấp | Long |
 ### Đã có trên kênh (không đề xuất lại)
 - 2027 tuổi nào làm nhà đẹp: https://youtu.be/c2YnMWpDaXE, https://youtu.be/itV-GBSNUQo, https://youtu.be/voTbsmOwlDA
@@ -18,11 +18,11 @@
 ### Từ khoá đang lên (S gợi ý tìm kiếm YouTube, T Google Trends)
 | Cụm | Nguồn | Mới từ | Mới so với | Kênh mình có bài? |
 |---|---|---|---|---|
-| phong thủy hoàng kim quan audio | S | 16/12 | 28 ngày (mới theo dõi 3 ngày) | chưa |
-| phong thủy tâm linh | S | 16/12 | 28 ngày (mới theo dõi 3 ngày) | chưa |
-| phong thủy cát tường ngày 20 tháng 12 | S | 18/12 | 28 ngày (mới theo dõi 3 ngày) | chưa |
-| tử vi ngày 18 tháng 12 | S | 18/12 | 28 ngày (mới theo dõi 3 ngày) | chưa |
-| tử vi ngày 17 tháng 12 | S | 17/12 | 28 ngày (mới theo dõi 3 ngày) | chưa |
+| anh ba tử vi 2027 | S | 21/12 | 28 ngày (mới theo dõi 4 ngày) | chưa |
+| phong thủy hoàng kim quan audio | S | 16/12 | 28 ngày (mới theo dõi 4 ngày) | chưa |
+| phong thủy tâm linh | S | 16/12 | 28 ngày (mới theo dõi 4 ngày) | chưa |
+| bảng tuổi 2027 | S | 21/12 | 28 ngày (mới theo dõi 4 ngày) | chưa |
+| tuổi hợi 2027 hợp màu gì | S | 21/12 | 28 ngày (mới theo dõi 4 ngày) | chưa |
 - … và 10 cụm khác (xem file JSON)
 ### Thắng/thua 7 ngày qua · Đặc điểm chung nhóm thắng
 Chưa có: thuộc ticket T3 (analytics kênh mình).
