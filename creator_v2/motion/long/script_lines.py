@@ -214,6 +214,13 @@ def parse(md: str):
             continue
         pause = s.endswith("‖")
         s = s.rstrip("‖").strip()
+        if not s:      # dòng chỉ còn nhãn/dấu nghỉ (vd "[DIỄN Ý] ‖"): gộp vào câu trước, không sinh câu rỗng làm TTS lỗi
+            if cur["lines"]:
+                last = cur["lines"][-1]
+                last.update({**({"diy": 1} if diy else {}), **({"tr": 1} if tr else {}), **({"p": LONG_PAUSE} if pause else {})})
+                for mark in marks_here:
+                    cur["marks"].append({"i": len(cur["lines"]) - 1, "raw": mark})
+            continue
         parts = [p.strip() for p in s.split("»")]
         out = []
         if s.startswith("HỎI:"):           # câu hỏi của người xem, đọc bằng giọng "người hỏi" (kênh có CHAN["ask"])
