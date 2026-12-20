@@ -192,7 +192,7 @@ def mim_lines(spec, meta, chapters, used, vids, music, od, compact=False):
     L += sfx_credit(od)
     L += ["", FOOTER.get(ch, ""), "", hashtag_line(meta)]
     L = add_ai_faces_notice(L, meta.get("sources", []), spec.get("ai_faces") is True)
-    return sources_for_description(L, meta.get("sources", []))
+    return sources_for_description(L, meta.get("sources", []), LIMIT)
 
 
 SRC_SLOT = object()
