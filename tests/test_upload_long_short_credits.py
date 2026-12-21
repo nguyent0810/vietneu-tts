@@ -108,3 +108,19 @@ def test_short_tier_only_when_tight_still_too_long(U, monkeypatch):
     monkeypatch.setattr(U, "credits", tight_fits)
     U.description(row)
     assert calls == [False, False, False, False]                          # bậc tight vừa đủ -> không gọi short
+
+
+def test_group_commons_by_author_licence(U):
+    """Nan Đà 21/12 (~45 tư liệu Commons, 5690 byte): bậc cuối gộp cùng tác giả + giấy phép, bỏ tiêu đề file."""
+    text = """Tư liệu hình ảnh:
+• Bernard Gagnon «North Torana, Sanchi 01» (CC BY-SA 3.0): https://commons.wikimedia.org/?curid=1
+• Anandajoti (CC BY-SA 4.0): https://commons.wikimedia.org/?curid=2
+• Bernard Gagnon «East Torana…» (CC BY-SA 3.0): https://commons.wikimedia.org/?curid=3
+• Bernard Gagnon «Other» (CC BY 2.0): https://commons.wikimedia.org/?curid=4
+• The Met (CC0): 24 tư liệu"""
+    out = U._group_commons(text).split("\n")
+    assert out == ["Tư liệu hình ảnh:",
+                   "• Bernard Gagnon (CC BY-SA 3.0): https://commons.wikimedia.org/?curid=1, ?curid=3",
+                   "• Anandajoti (CC BY-SA 4.0): https://commons.wikimedia.org/?curid=2",
+                   "• Bernard Gagnon (CC BY 2.0): https://commons.wikimedia.org/?curid=4",
+                   "• The Met (CC0): 24 tư liệu"]
