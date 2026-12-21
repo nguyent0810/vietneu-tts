@@ -62,8 +62,11 @@ def actual_views(videos: list[dict], vday: dict, video_id: str, n: int, data_end
     names = [h["name"] for h in block.get("columnHeaders", [])]
     by = {}
     for r in block.get("rows") or []:
-        d = dict(zip(names, r))
-        by[date.fromisoformat(d["day"])] = d.get("views") or 0
+        # Hai dạng: dòng là dict {"day", "views", ...} (analytics_pull_183 mới) hoặc list theo columnHeaders (cũ).
+        d = r if isinstance(r, dict) else dict(zip(names, r))
+        if "day" not in d:
+            continue
+        by[date.fromisoformat(str(d["day"])[:10])] = d.get("views") or 0
     return int(sum(by.get(pub + timedelta(days=i), 0) for i in range(n))), ""
 
 
