@@ -65,12 +65,12 @@ def test_plan_resolves_shot_anchors():
     assert sc[0]["t1"] == dur
 
 
-def test_micro_word_range():
+def test_no_word_count_gate():
+    # Chủ kênh 21/12/2026: không còn cổng số từ; Short ngắn hay dài theo nội dung.
     base = dict(title="t", kicker="k", scenes=[{"type": "loopcard", "lines": list("abc"), "question": "Sao?"}])
-    short = build.spec_preflight_errors("x", {**base, "lines": [" ".join(["từ"] * 20)], "micro": True})
-    assert not any("từ — ngoài" in e for e in short)
-    plain = build.spec_preflight_errors("x", {**base, "lines": [" ".join(["từ"] * 20)]})
-    assert any("từ — ngoài" in e for e in plain)
+    for extra in ({"micro": True}, {}):
+        errs = build.spec_preflight_errors("x", {**base, "lines": [" ".join(["từ"] * 20)], **extra})
+        assert not any("từ — ngoài" in e for e in errs)
 
 
 def test_engine_new_code_is_deterministic_and_additive():
