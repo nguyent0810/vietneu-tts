@@ -107,9 +107,11 @@ def test_rejects_impossible_datetime():
         _bundle(publish_at="2026-02-31T23:00:00Z").validate()
 
 
-def test_short_word_count_must_fit_the_format():
-    with pytest.raises(BundleInvalid, match="short phải"):
-        _bundle(script="Quá ngắn.").validate()
+def test_short_word_count_only_platform_limit():
+    _bundle(script="Quá ngắn.").validate()
+    _bundle(script=" ".join(["từ"] * 146)).validate()
+    with pytest.raises(BundleInvalid, match="short quá"):
+        _bundle(script=" ".join(["từ"] * 600)).validate()
 
 
 def test_long_requires_thumbnail_text():

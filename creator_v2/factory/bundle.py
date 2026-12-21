@@ -44,7 +44,7 @@ MAX_TAGS_TOTAL_CHARS = 500
 # Short phải <= 3 phút mới được YouTube xếp vào Shorts. Ta nhắm 25-45 giây:
 # đủ dài để kể một ý trọn vẹn, đủ ngắn để giữ chân.
 SHORT_MIN_WORDS = 35
-SHORT_MAX_WORDS = 140   # hồ sơ S-tier ~35 giây vẫn nằm trong khung Short
+SHORT_MAX_WORDS = 594   # 180 s x 3,3 từ/giây: giới hạn 3 phút của YouTube Shorts
 
 _ILLEGAL_TITLE = re.compile(r"[<>]")
 
@@ -153,10 +153,10 @@ class Bundle:
         if not self.script.strip():
             err.append("script rỗng")
         elif self.kind == "short":
+            # Chủ kênh 21/12/2026: bỏ cổng số từ của Short; chỉ còn giới hạn nền tảng (Shorts tối đa 3 phút, ~3,3 từ/giây).
             n = self.word_count
-            lo = 20 if self.render.get("profile") == "bang-tra" else SHORT_MIN_WORDS   # bảng tra dừng hình 10–15 s (22/10/2026)
-            if not (lo <= n <= SHORT_MAX_WORDS):
-                err.append(f"short phải {lo}-{SHORT_MAX_WORDS} từ, đang {n}")
+            if n > SHORT_MAX_WORDS:
+                err.append(f"short quá {SHORT_MAX_WORDS} từ (~3 phút, giới hạn YouTube Shorts), đang {n}")
 
         # Tiêu đề: YouTube từ chối '<' '>' và cắt cụt quá 100 ký tự.
         if not self.title.strip():
