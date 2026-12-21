@@ -11,5 +11,5 @@ Chủ kênh 21/12: "anh cần một bộ runbook để em điều phối lâu d�
 1. Mỗi góp ý của chủ kênh → một ADR trong `docs/adr/`: bối cảnh có số đo, phương án, quyết định của Lead, hệ quả, cách đo.
 2. Lead cân góp ý với hệ thống đang có (cổng, bộ điều phối, sổ tay, ADR cũ) và tích hợp; không thay thế phần đã chạy được chỉ để làm theo một góp ý.
 3. Luật bảo vệ không cân: bí mật, không trả phí, hỏi trước khi xoá/gỡ video, luật nội dung tôn giáo và an toàn, không `rm`.
-4. Chủ kênh duyệt đề, duyệt hướng; Lead quyết cách làm.
+4. Chủ kênh duyệt đề, duyệt hướng; Lead quyết cách làm và duyệt `plan.md`. Điểm này thay "chủ kênh duyệt plan.md" của ADR-0002 và skill `long-script` §1 bước 3.
 5. Sổ ADR từ góp ý nằm ở `docs/ops/lead-runbook-fs-bud-vsd.md` mục 8.

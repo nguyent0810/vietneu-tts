@@ -11,7 +11,7 @@ Chủ kênh hỏi: "mình có run bug với orchestration điều phối lâu d�
 - Vòng thợ tự động đã chết từ 01/12; việc vẫn chạy bằng tay, không mất dữ liệu; các bảng giám sát báo sai vì đọc nguồn chết.
 - Bộ điều phối hình chưa tin được để chạy tự động: trần stock thủng, truy vấn stock không theo lời, không biết hình tay đã có, không kiểm giấy phép. Gốc của Nan Đà 25 lượt render.
 - Nhiều kiểm chỉ chạy lúc render/đăng thay vì trước: giấy phép, trùng file, mô tả, stock.
-- Thứ tự sửa (mỗi mảng một PR, test trước): (1) cổng trước render: `checks_only` mọi chương + giấy phép + trùng nguồn trong `media_plan check`; (2) freeze stock vào plan + tờ soát từng câu vào repo; (3) `media_plan`: trần stock áp cho mọi nguồn, truy vấn theo lời, bảo vệ media tay, 429 tôn trọng Retry-After; (4) `publish_issues()` chạy ở `qa_gate --approve`; (5) giám sát thợ: quota/worker stale, tắt/sửa loophealth, `review_due` có lệnh đóng; sửa skill `lead-dispatch`; (6) đưa builder/agy_turns/perline vào repo, sửa 3 test đỏ.
+- Thứ tự sửa (mỗi mảng một PR, test trước): (1) cổng trước render: `checks_only` mọi chương + giấy phép + trùng nguồn trong `media_plan check`; (2) freeze stock vào plan + tờ soát từng câu vào repo; (3) `media_plan`: trần stock áp cho mọi nguồn, truy vấn theo lời, bảo vệ media tay, 429 tôn trọng Retry-After; (4) `publish_issues()` chạy ở `qa_gate --approve`; (5) giám sát thợ: quota/worker stale, tắt/sửa loophealth, `review_due` có lệnh đóng; sửa skill `lead-dispatch`; (6) đưa builder/agy_turns/perline vào repo, sửa các test đỏ (5 trên checkout main, xem phụ lục render_publish §5).
 
 Runbook: `docs/ops/lead-runbook-fs-bud-vsd.md` mục 7.
 
@@ -39,7 +39,7 @@ Ngoài ra có **bốn thước đo khác nhau cho cùng một tỉ lệ**: rebal
 
 ## 1. Tái hiện
 
-Cách làm: chép plan đầu vào (`plan_L_fs_2027_tamtai.json.bak20261221170102`, bản trước mix) sang id tạm `L_fs_audit_tmp`. Chạy đúng chuỗi relink → clean → shotlist → rebalance `--cap pexels=.05 --cap public=.45` → mix → fill → todo → check, toàn bộ offline. Log và các bản chụp trung gian nằm ở `/private/tmp/claude-501/-Users-nguyenthanhtung-Documents-Local-AI-Vietneu-TTS/a39fe0e6-8b52-49ea-bde1-8b1bbb19b0b5/scratchpad/run/`.
+Cách làm: chép plan đầu vào (`plan_L_fs_2027_tamtai.json.bak20261221170102`, bản trước mix) sang id tạm `L_fs_audit_tmp`. Chạy đúng chuỗi relink → clean → shotlist → rebalance `--cap pexels=.05 --cap public=.45` → mix → fill → todo → check, toàn bộ offline. Log và các bản chụp trung gian nằm ở `<thư mục tạm của phiên audit>`.
 
 Kết quả **trùng khớp `plan_tools_variant.json`**: `visuals` giống hệt; `media` chỉ khác đường dẫn `lib_…` do id khác. Mọi file tạm đã chuyển vào `~/.Trash/audit_1221_media_plan_tmp_171555/`. Không còn file `*audit_tmp*` trong `output/`.
 
@@ -365,7 +365,7 @@ Short (`upload_fs.py`/`upload_bud.py`):
   `pw_browser.page_captureDownload` lưu vào cùng `DOWNLOAD_DIR` (`pw_browser.py:134-157`). Hồ sơ `~/.webauto_profiles/
   {studio,studio_bud}` đã có.
 - Adapter tay `output/cl_staging/analytics/studio_pw_collect.py` import **checkout khác**
-  (``) và vá `studio.newest_download`. Đây là bản trùng của tính năng đã có.
+   và vá `studio.newest_download`. Đây là bản trùng của tính năng đã có.
 - Chưa kiểm được trên Studio thật (ngoài phạm vi: không đụng YouTube). Cần một lượt Lead chạy
   `python -m webauto studio collect --profile studio --channel <FS>` để xác nhận. Nếu lỗi thì sửa trong
   `creator_v2/webauto/studio.py`, không giữ adapter.
@@ -588,7 +588,7 @@ phải script vá.
 
 ## Cron / launchd
 - Chỉ có `com.vieneu.loophealth` (LaunchAgent, mỗi 600 s, `loop_health.py --notify`), LastExitStatus 256 (exit 1) vì kiểm thấy "queue có task chờ nhưng không làn nào sống". Tức là cứ 10 phút báo lỗi (có thể spam thông báo) về một vòng đã bỏ. Nó cũng là bằng chứng loop chết.
-- Không có launchd/cron nào cho loop_v5.sh, quota_state, worker_status. crontab của user chỉ chứa việc của dự án khác (nextgen-bindup), không liên quan; không ảnh hưởng.
+- Không có launchd/cron nào cho loop_v5.sh, quota_state, worker_status. crontab của user chỉ chứa việc của dự án khác, không liên quan; không ảnh hưởng.
 - heartbeat: all.json updated 01/12 (pid 33138 chết); only-codex/skip-codex từ 04/11; file `.*.state.json` và agy_quota.json không có `updated_at_epoch` nên loop_health coi "cũ không rõ" = LỖI (loop_health.py:132-134). Đây là bug nhỏ: file không phải heartbeat vòng bị lẫn vào glob("*.json") và bị tính LỖI.
 - Hook STOP: `output/cl_staging/grok/STOP` và `DUNG` có tồn tại; loop_v4 tìm `$G/DUNG` (loop_v4_ledger.sh:17), kiểm tra file DUNG, không phải STOP: hai tên khác nhau.
 

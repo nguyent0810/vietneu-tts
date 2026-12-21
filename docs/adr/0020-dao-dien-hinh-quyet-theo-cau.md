@@ -1,6 +1,6 @@
 # Đạo diễn hình quyết theo từng câu; thứ bậc nguồn là gợi ý, không phải tỉ lệ
 
-Trạng thái: chấp nhận (21/12/2026). Bổ sung ADR-0004 (thứ bậc nguồn hình). Lead quyết theo ADR-0021.
+Trạng thái: chấp nhận (21/12/2026). ADR-0004 (thứ bậc nguồn hình) đã huỷ 29/10; thứ bậc hiện hành là `archival_first` (chủ kênh 18/12, `tools/long/media_plan.py`). ADR này nói ai quyết và quyết thế nào. Lead quyết theo ADR-0021.
 
 ## Bối cảnh
 
