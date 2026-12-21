@@ -1,12 +1,11 @@
-# Gói agent MIM · 2026-12-20 (28 ngày)
-Đối thủ active: 69 video có r_proxy, 14 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
-Lưu ý — chỉ số tạm: view/ngày so trung vị kênh (chưa đủ 30 video có r; r ở dưới là r_proxy).
+# Gói agent MIM · 2026-12-21 (28 ngày)
+Đối thủ active: 30 video có r, 6 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
 
 ## Việc nên làm
-- Ưu tiên đề quanh “trung quốc”: nhóm thắng đối thủ có cụm này gấp 2.22× (n=11, q=0.076). [topics[0]]
+- chưa có gì đủ ý nghĩa
 
 ## Cụm đề (Fisher một phía, BH q < 0,1, n ≥ 8)
-- “trung quốc” lift 2.22 [1.19–3.38] q=0.076 n=11 (5 thắng) · youtu.be/qz0YiJRuK2o, youtu.be/oGiGg4Lli7M, youtu.be/h0AJAQINSqM
+- không có
 
 ## Mẫu tiêu đề
 - không có
