@@ -1268,11 +1268,12 @@ def preflight(slug: str, allow_hook: bool = False) -> tuple[list[str], dict]:
         errors += short_errors
     spec = prepare_pd(spec)
     lines, dur = estimated_word_lines(spec["lines"], spec.get("say"))
-    if not 25 <= dur <= 40:
-        errors.append(f"thời lượng ước lượng {dur:.1f}s ngoài 25-40s (3,3 từ/giây)")
+    # Chủ kênh 21/12/2026: bỏ sàn cứng 25 s, thời lượng theo nội dung câu chuyện; chỉ giữ trần 40 s.
+    if dur > 40:
+        errors.append(f"thời lượng ước lượng {dur:.1f}s quá 40s (3,3 từ/giây)")
     from long.studio_lint import year_counter_issues
     errors += year_counter_issues(spec.get("scenes"))
-    # Mốc đo thật của lần dựng trước (nếu còn khớp lời) chính xác hơn 3,3 từ/giây cho anchor/plan/sfx; cổng 25-40 s ở trên giữ nguyên trên ước lượng.
+    # Mốc đo thật của lần dựng trước (nếu còn khớp lời) chính xác hơn 3,3 từ/giây cho anchor/plan/sfx; cổng trần 40 s ở trên giữ nguyên trên ước lượng.
     plan_lines, plan_dur = cached_word_lines(slug, spec["lines"]) or (lines, dur)
     anchors = anchor_errors(spec, plan_lines)   # chạy cả khi schema lỗi: một lượt preflight báo hết
     errors += anchors

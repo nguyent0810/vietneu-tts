@@ -108,7 +108,7 @@ Cùng ba vùng và ba lằn ranh đỏ; khác loại cảm xúc và nhiệt đ�
 3. **Viết vùng 1 trước**, đủ dữ kiện, hook ≤ 9 từ có số hoặc từ khoá tiêu đề.
 4. **Thêm vùng 2 và 3** vào chỗ cần: sau dữ kiện đắt thì thêm một câu; trước câu hỏi cuối thì thêm một câu. Mỗi câu thêm phải qua bốn phép thử (mục 3) và kỹ thuật ở mục 5.
 5. **Ghi bảng vùng**: mỗi câu một dòng `câu | vùng | căn cứ (URL hoặc "suy từ dòng N" hoặc "khái quát chưa nguồn")`.
-6. **Soát thời lượng**: Short 25–40 giây ở 3,3 từ/giây, 55–135 từ. Nếu vượt, **cắt vùng 2/3, không cắt dữ kiện vùng 1**.
+6. **Soát thời lượng**: Short tối đa 40 giây ở 3,3 từ/giây (không còn sàn 25 giây, chủ kênh 21/12), 55–135 từ. Nếu vượt, **cắt vùng 2/3, không cắt dữ kiện vùng 1**.
 7. **Đọc to một lần**. Câu nào nghe sến, giảng đạo hay gượng thì bỏ. Nghe thử TTS với câu hỏi và câu 3–4 từ.
 
 ## 8. Cặp ví dụ ĐƯỢC / KHÔNG ĐƯỢC (rút từ Short CL)
@@ -169,7 +169,7 @@ Hai mẫu còn lại (Bao Chửng) nằm trong bản review, mục 5.
 
 **Kênh và kỹ thuật**
 - [ ] CỨNG (CK): không hứa lợi nhuận, không "nên mua/bán", nhãn VÍ DỤ GIẢ ĐỊNH đọc được ở 360 px.
-- [ ] CỨNG (preflight có sẵn): hook ≤ 9 từ có số hoặc từ khoá tiêu đề; 55–135 từ; 25–40 giây ước lượng.
+- [ ] CỨNG (preflight có sẵn): hook ≤ 9 từ có số hoặc từ khoá tiêu đề; 55–135 từ; tối đa 40 giây ước lượng.
 - [ ] CỨNG (preflight có sẵn): không viết tắt chưa có `say`; gợi ý: không ký hiệu lạ, số viết bằng chữ.
 - [ ] Đã ghi bảng vùng cho từng câu (do công cụ sinh, mục 12).
 - [ ] `build.py --preflight <slug>` OK.
