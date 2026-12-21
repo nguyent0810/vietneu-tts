@@ -47,6 +47,9 @@ Nhiều file bằng chứng nằm trong `output/` (gitignore), nên chỉ có tr
 | [0016](0016-seo-la-diem-kiem-truoc-khi-dang.md) | Soát SEO trước khi đăng Long, khai keyword | chấp nhận (PR #29) |
 | [0017](0017-do-bang-bai-trung-va-so-that-bai.md) | Đo bằng số bài trúng + AVP so theo độ dài; nhân khuôn sớm, luật dừng khuôn; **sổ thất bại** 22 dòng | chấp nhận |
 | [0018](0018-thu-vien-tri-thuc-chung.md) | Thư viện tri thức chung hai tầng (bản ghi do thuật toán, thẻ do người duyệt); 137 kỹ thuật; **chỉ áp vào thử nghiệm và dạng thua/ngang** | chấp nhận |
+| [0019](0019-long-fs-de-tra-cuu-drama-tri-thuc.md) | Long FS: đề tra cứu theo tuổi/hạn, drama từ tri thức, không nhân vật | chấp nhận 21/12 |
+| [0020](0020-dao-dien-hinh-quyet-theo-cau.md) | Đạo diễn hình quyết theo câu; thứ bậc nguồn là gợi ý | chấp nhận 21/12 |
+| [0021](0021-gop-y-chu-kenh-la-adr.md) | Góp ý chủ kênh là ADR để Lead quyết | chấp nhận 21/12 |
 
 ## Bẫy hay gặp (có ví dụ thật)
 
