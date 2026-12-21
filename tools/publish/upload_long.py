@@ -119,8 +119,7 @@ def shorten_commons_urls(text: str) -> str:
                                 if m.group(1) in ids else m.group(0), text)
 
 
-def credits(rid: str, compact: bool = False, ids: bool = True, tight: bool = False, short: bool = False,
-            group: bool = False) -> str:
+def credits(rid: str, compact: bool = False, ids: bool = True, tight: bool = False, short: bool = False) -> str:
     """Khối ghi công trong mô tả. Render có `media_evidence` (bằng chứng có cấu trúc, từ 03/12): "Tư liệu hình ảnh:" mỗi
     dòng `• Nguồn — tiêu đề/tác giả (giấy phép): URL` (hf_evidence.description_lines), credit chưa có bằng chứng ghi theo
     kiểu cũ ngay sau. Render cũ (không có `media_evidence`): y như trước (`_legacy_credits`)."""
@@ -136,34 +135,35 @@ def credits(rid: str, compact: bool = False, ids: bool = True, tight: bool = Fal
     rest = [c for c in dict.fromkeys(data.get("media_credits") or []) if c and c not in have]
     lines = hf_evidence.description_lines(ev, compact, ids=ids, tight=tight) + _legacy_parts(rest, compact, tail_note=False)
     out = "Tư liệu hình ảnh:\n" + "\n".join(lines) if lines else ""
-    if group and out:
-        return _group_commons(_shorten(out))
     return _shorten(out) if short and out else out
 
 
-COMMONS_CURID_LINE = re.compile(r"^• (.+?)(?: «[^»]*»)? \(([^)]+)\): https://commons\.wikimedia\.org/\?curid=(\d+)$")
+# Dòng `tight` CC BY/BY-SA: "• Tác giả «tiêu đề…» (giấy phép): curid". Tác giả không chứa " — " (dòng pdvideo/CC0
+# "• Phim tư liệu — «…»" giữ nguyên).
+COMMONS_CURID_LINE = re.compile(r"^• ((?:(?! — ).)+?)( «[^»]*»)? \(([^)]+)\): https://commons\.wikimedia\.org/\?curid=(\d+)$")
 
 
 def _group_commons(text: str) -> str:
     """Bậc cuối (Long nhiều tư liệu Commons, mô tả vẫn > 5000 byte): gộp dòng Commons cùng tác giả + giấy phép thành
-    một dòng `• Tác giả (giấy phép): https://commons.wikimedia.org/?curid=<id>, ?curid=<id>`. Vẫn đủ tác giả, giấy phép
-    và mã trang từng tư liệu; chỉ bỏ tiêu đề file."""
+    `• Tác giả (giấy phép): https://commons.wikimedia.org/?curid=<id> «tiêu đề», ?curid=<id> «tiêu đề»`. Giữ tiêu đề
+    (CC 2.x/3.0 bắt buộc ghi tên tác phẩm), chỉ bỏ tên tác giả + tiền tố URL lặp; mã trùng ghi một lần."""
     out, groups = [], {}
     for ln in text.split("\n"):
         m = COMMONS_CURID_LINE.match(ln)
         if not m:
             out.append(ln)
             continue
-        key = (m.group(1), m.group(2))
+        key = (m.group(1), m.group(3))
         if key not in groups:
-            groups[key] = []
-            out.append(("\0commons", key))
-        groups[key].append(m.group(3))
+            groups[key] = {}
+            out.append(key)
+        groups[key].setdefault(m.group(4), (m.group(2) or "").strip())
+
     def render(ln):
         if not isinstance(ln, tuple):
             return ln
-        (author, lic), ids = ln[1], groups[ln[1]]
-        return f"• {author} ({lic}): https://commons.wikimedia.org/?curid=" + ", ?curid=".join(ids)
+        items = [f"?curid={i}" + (f" {t}" if t else "") for i, t in groups[ln].items()]
+        return f"• {ln[0]} ({ln[1]}): https://commons.wikimedia.org/" + ", ".join(items)
     return "\n".join(render(ln) for ln in out)
 
 
@@ -380,11 +380,13 @@ def description(row: dict) -> str:
         i = parts.index(c)
         # thử bản ghi nguồn gọn trước khi dừng; Long ~2 giờ hàng trăm ảnh stock: bỏ thêm danh sách mã nền tảng
         for kw in ({"compact": True}, {"compact": True, "ids": False}, {"compact": True, "ids": False, "tight": True},
-                   {"compact": True, "ids": False, "tight": True, "short": True},
-                   {"compact": True, "ids": False, "tight": True, "short": True, "group": True}):
+                   {"compact": True, "ids": False, "tight": True, "short": True}):
             if len(out.encode("utf-8")) <= 5000:
                 break
             parts[i] = credits(row["id"], **kw)
+            out = synthetic_media_description("\n\n".join(parts), row.get("ai_faces") is True, row.get("ai_realistic") is True)
+        if len(out.encode("utf-8")) > 5000:   # bậc cuối: gộp Commons theo tác giả trên bản đã rút (không gọi lại API)
+            parts[i] = _group_commons(parts[i])
             out = synthetic_media_description("\n\n".join(parts), row.get("ai_faces") is True, row.get("ai_realistic") is True)
     if len(out.encode("utf-8")) > 5000:
         raise SystemExit(f"Mô tả {row['id']} dài {len(out.encode('utf-8'))} byte > 5000 -- rút gọn seo.summary/credits")
