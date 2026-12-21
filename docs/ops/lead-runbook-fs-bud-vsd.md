@@ -1,6 +1,6 @@
 # Runbook của Lead: FS, BUD, VSD
 
-Cập nhật 21/12/2026. Viết cho agent nhận vai Lead (Claude điều phối) ba kênh Phong Thuỷ (FS), Phật Giáo (BUD), Văn Sử Địa (VSD). Kênh MIM/CK/CL dùng `docs/ops/lead-runbook.md`.
+Cập nhật 21/12/2026 (thêm mục 9–11). Viết cho agent nhận vai Lead (Claude điều phối) ba kênh Phong Thuỷ (FS), Phật Giáo (BUD), Văn Sử Địa (VSD). Kênh MIM/CK/CL dùng `docs/ops/lead-runbook.md`.
 
 Đọc xong file này là biết: mình được quyết gì, làm việc gì theo nhịp nào, một Long đi qua những bước nào và xong khi nào, giao việc cho ai, chỗ nào trong hệ thống đang hỏng.
 
@@ -126,3 +126,43 @@ Báo cáo: `docs/research/2026-12-21-audit-dieu-phoi.md`. Sửa xong mục nào 
 | [0021](../adr/0021-gop-y-chu-kenh-la-adr.md) | 21/12: góp ý là ADR để Lead quyết, không phá hệ thống | Quy trình ADR; Lead duyệt `plan.md` |
 
 ADR cũ vẫn hiệu lực trừ khi ghi thay/thu hẹp: `docs/adr/README.md`.
+
+## 9. Bảng thắng / thua / đang thử theo kênh
+
+Cập nhật sau mỗi lần phân tích tuần (Studio + API). Bản đầy đủ có số và ví dụ: `docs/research/2026-12-21-thang-thua-3kenh.md` (21/12, 28 ngày). Luật "bài trúng" và "dừng khuôn": ADR-0017.
+
+| Kênh | Thắng | Thua (đừng làm lại) | Đang thử (hạn đọc) |
+|---|---|---|---|
+| FS Short | Ngày tốt theo tháng `month_sheet` (trung vị 36k, CTR 12,7%); "Năm 2027: tuổi nào…" `yeartable` (64 bài, 800k, ngừng từ 25/11, sóng đề đã tắt dần); bài bám mốc lịch (Tam Nương 43,6k) | `hongchi`, `decade_grid`, `ngaytot/yeartable`, `laban`, `congiap_thang`, `nhao`, Ngũ Hành | thẻ 7 s `fs_c7_*` (13–18/01), `shift` "3 tuổi lên 3 tuổi chững" (14,7k sau 2 ngày), Tết `fs_tet_0204` (11/02) |
+| FS Long | "Tuổi X Năm 2027" **5–6 phút** (64k/41k/19k); tử vi theo năm sinh có mốc tuổi lớn (Kỷ Mùi 1979 tuổi 49: 18k, CTR 9,5%) | Long 30 phút kiến thức (24 bài, trung vị 125); `d25` theo năm sinh tiêu đề chữ thường (trung vị 142); tháng âm × tuổi (trung vị 243) | `L_fs_tet2027` (16/01), `L_fs_dem_thuy` (13/01), 3 Long ADR-0019 (lên hương, Tam Tai, Kim Lâu) |
+| BUD Short | Chưa có bài trúng. Tín hiệu: v2 đa cảnh câu hỏi lạ (tóc tượng Phật xoắn 3,1k, AVP 101%); thẻ tượng giữ sub tốt hơn thẻ AI | `oilpaint`, `dustbeam`, `lightfield`, `silence`, `inkwash` | `BV2_*`, `DOT5` (đọc lại 28/12), thẻ kệ lặp vòng |
+| BUD Long | Chưa có (72 bài, tổng 3k view/28 ngày) | `L_bud_NN` 30 phút (trung vị 4,5); `L_bw_*` 65–69 phút (trung vị 68); tụng kinh/kinh chiều (100/79); Tiền Thân `tt01..03` (0–2 view) | 10 Long hẹn đọc 24/12–23/01 (Nan Đà 20/01) |
+| VSD Short | Câu hỏi "vì sao / có thật" về di tích, giai thoại (trung vị 393, top 1k); kênh được phân phối từ 15/12 | Chưa đủ số | `vsd_l3_*`, `gt*_*`, `vsd_ht_*` |
+
+Hệ quả Lead đang áp: Long FS cân độ dài theo chất liệu, ưu tiên dạng tra cứu gọn có mốc tuổi; cân nhắc mở lại khuôn Short "Năm 2027: tuổi nào…" với đề mới, thay khung thua (chờ chủ kênh).
+
+## 10. Việc tồn (cập nhật mỗi phiên)
+
+**Chờ chủ kênh**: duyệt đề tuần; BUD lô B 3 hay 5 Short/ngày; mở lại khuôn Short FS "Năm 2027: tuổi nào…".
+
+**Đang làm**
+- Long FS ADR-0019: `L_fs_2027_lenhuong`, `_tamtai`, `_kimlau` (lời: so mù agy/Sonnet; hình: plan đã dựng trên bản Sonnet; ảnh Tam Tai xong) → đăng trước Tết. Tiếp: Ất Mão 1975 tuổi 53, Tân Hợi 1971 tuổi 57.
+- Sửa theo audit (mỗi mảng một PR): (1) kiểm giấy phép + trùng file mọi chương trước render; (2) freeze stock vào plan + tờ soát từng câu vào repo; (3) `media_plan`; (4) `publish_issues()` ở `qa_gate --approve`; (5) giám sát thợ + `lead-dispatch`; (6) script ngoài git, test đỏ.
+- Sửa skill theo `docs/research/2026-12-21-audit-skill.md` (mục 11).
+
+**Hàng render Long**: FS Xông đất (18/01), Bính Thân + Đinh Dậu (21/01); BUD Sám hối (23/01), 31 cõi (27/01), Khi bị chửi mắng (30/01).
+
+**Định kỳ trễ**: review tháng 12; khoản "ĐO" quá hạn ở `review_due`; GrokBot `fs_refresh_1218` chờ Lead review; PR #769.
+
+**Nhỏ**: kiểm trùng "tử vi Quý Mão 2027" trước khi làm Short; `hf_cleanup.py`; commit blocklist + builder Short.
+
+## 11. Audit hệ thống skill (21/12)
+
+Bản đầy đủ (28 mục P0→P2, file:dòng): `docs/research/2026-12-21-audit-skill.md`. Điểm chính:
+- Không có skill cửa vào cho Lead FS/BUD/VSD (`lead-ops` chỉ MIM/CK/CL); VSD không có skill, chưa trỏ `pipelines/vsd/AUTOLOOP.md`. Tạm thời: file này là cửa vào.
+- Số trong skill lệch code: trần Pexels (`long-video` ghi .28/.25, code `community_1204` .45/.40), sàn ảnh mở đầu (ghi 8, code 6), nguồn clip.
+- Lệch quyết định: chuỗi người viết 5 chỗ 3 phiên bản; `long-script/references/formats.md` còn mở Long FS bằng nhân vật (trái ADR-0019); `long-script` còn "chủ kênh duyệt plan.md" (trái ADR-0021); trỏ `loop_v4_ledger.sh` không còn; ADR-0004 đã huỷ vẫn được dẫn.
+- Luật cũ: trần 24 upload/24 giờ (bỏ 12/12), Short BUD "5 câu 21–27 s" (v2 là 30–45 s).
+- Trùng/chồng lớp: `shorts-studio` và `shorts-lookup` chép nhau; `long-video` 388 dòng nên đẩy ~150 dòng xuống references.
+- Thiếu: `director.md`, kiểm trước render, soát từng câu, Codex tạo ảnh, Studio Playwright, gói số liệu + builder từng tập.
+Thứ tự sửa: một PR P0, hai PR P1 (Short gộp; luồng Long), P2 khi rảnh. Nguyên tắc: trỏ tới hằng số trong code thay vì chép số.
