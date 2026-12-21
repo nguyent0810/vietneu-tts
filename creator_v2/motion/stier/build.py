@@ -556,8 +556,6 @@ def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
                 out_clips.append(f"cảnh {i}: {err}")
     out_clips += cut_errors(spec)
     lines_txt = spec["lines"]
-    nw = sum(len(line.split()) for line in lines_txt)
-    bangtra = spec.get("profile") == "bang-tra"
     out = scene_schema_errors(spec) + ear_errors + out_clips
     if not scene_schema_errors(spec):
         out += crash_class_errors(spec)
@@ -566,9 +564,7 @@ def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
         scene_type = scene.get("type")
         if not isinstance(scene_type, str) or scene_type not in allowed:
             out.append(f"cảnh {i}: loại cảnh lạ {scene_type!r}")
-    lo, hi = (8, 45) if spec.get("micro") else (20 if bangtra else 55, 135)   # #913: "micro": true = khuôn cực ngắn 5–12 s
-    if not lo <= nw <= hi:
-        out.append(f"{nw} từ — ngoài {lo}-{hi}")
+    # Chủ kênh 21/12/2026: bỏ cổng số từ (55–135, micro 8–45, bảng tra 20–135); Lead điều phối độ dài theo nội dung.
     if spec.get("rules") == 2 and lines_txt[-1].rstrip().endswith("?"):
         out.append(f"Short rules-2 không kết bằng câu hỏi: {lines_txt[-1]!r}")
     if spec.get("theme") in ("mim", "ck", "gridcard"):
@@ -1268,12 +1264,13 @@ def preflight(slug: str, allow_hook: bool = False) -> tuple[list[str], dict]:
         errors += short_errors
     spec = prepare_pd(spec)
     lines, dur = estimated_word_lines(spec["lines"], spec.get("say"))
-    # Chủ kênh 21/12/2026: bỏ sàn cứng 25 s, thời lượng theo nội dung câu chuyện; chỉ giữ trần 40 s.
-    if dur > 40:
-        errors.append(f"thời lượng ước lượng {dur:.1f}s quá 40s (3,3 từ/giây)")
+    # Chủ kênh 21/12/2026: bỏ mọi mốc thời lượng cứng (25–40 s), thời lượng theo nội dung câu chuyện.
+    # Chỉ còn giới hạn của nền tảng: YouTube Shorts tối đa 3 phút.
+    if dur > 180:
+        errors.append(f"thời lượng ước lượng {dur:.1f}s quá 3 phút, giới hạn của YouTube Shorts (3,3 từ/giây)")
     from long.studio_lint import year_counter_issues
     errors += year_counter_issues(spec.get("scenes"))
-    # Mốc đo thật của lần dựng trước (nếu còn khớp lời) chính xác hơn 3,3 từ/giây cho anchor/plan/sfx; cổng trần 40 s ở trên giữ nguyên trên ước lượng.
+    # Mốc đo thật của lần dựng trước (nếu còn khớp lời) chính xác hơn 3,3 từ/giây cho anchor/plan/sfx; cổng 3 phút ở trên giữ nguyên trên ước lượng.
     plan_lines, plan_dur = cached_word_lines(slug, spec["lines"]) or (lines, dur)
     anchors = anchor_errors(spec, plan_lines)   # chạy cả khi schema lỗi: một lượt preflight báo hết
     errors += anchors
