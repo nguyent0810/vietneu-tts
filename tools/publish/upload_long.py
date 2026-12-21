@@ -138,6 +138,35 @@ def credits(rid: str, compact: bool = False, ids: bool = True, tight: bool = Fal
     return _shorten(out) if short and out else out
 
 
+# Dòng `tight` CC BY/BY-SA: "• Tác giả «tiêu đề…» (giấy phép): curid". Tác giả không chứa " — " (dòng pdvideo/CC0
+# "• Phim tư liệu — «…»" giữ nguyên).
+COMMONS_CURID_LINE = re.compile(r"^• ((?:(?! — ).)+?)( «[^»]*»)? \(([^)]+)\): https://commons\.wikimedia\.org/\?curid=(\d+)$")
+
+
+def _group_commons(text: str) -> str:
+    """Bậc cuối (Long nhiều tư liệu Commons, mô tả vẫn > 5000 byte): gộp dòng Commons cùng tác giả + giấy phép thành
+    `• Tác giả (giấy phép): https://commons.wikimedia.org/?curid=<id> «tiêu đề», ?curid=<id> «tiêu đề»`. Giữ tiêu đề
+    (CC 2.x/3.0 bắt buộc ghi tên tác phẩm), chỉ bỏ tên tác giả + tiền tố URL lặp; mã trùng ghi một lần."""
+    out, groups = [], {}
+    for ln in text.split("\n"):
+        m = COMMONS_CURID_LINE.match(ln)
+        if not m:
+            out.append(ln)
+            continue
+        key = (m.group(1), m.group(3))
+        if key not in groups:
+            groups[key] = {}
+            out.append(key)
+        groups[key].setdefault(m.group(4), (m.group(2) or "").strip())
+
+    def render(ln):
+        if not isinstance(ln, tuple):
+            return ln
+        items = [f"?curid={i}" + (f" {t}" if t else "") for i, t in groups[ln].items()]
+        return f"• {ln[0]} ({ln[1]}): https://commons.wikimedia.org/" + ", ".join(items)
+    return "\n".join(render(ln) for ln in out)
+
+
 COLBASE_LINE = re.compile(r"^• ColBase / Japan Search \(([^)]+)\): https://colbase\.nich\.go\.jp/collection_items/(\S+)( — đã chỉnh)?$")
 
 
@@ -355,6 +384,9 @@ def description(row: dict) -> str:
             if len(out.encode("utf-8")) <= 5000:
                 break
             parts[i] = credits(row["id"], **kw)
+            out = synthetic_media_description("\n\n".join(parts), row.get("ai_faces") is True, row.get("ai_realistic") is True)
+        if len(out.encode("utf-8")) > 5000:   # bậc cuối: gộp Commons theo tác giả trên bản đã rút (không gọi lại API)
+            parts[i] = _group_commons(parts[i])
             out = synthetic_media_description("\n\n".join(parts), row.get("ai_faces") is True, row.get("ai_realistic") is True)
     if len(out.encode("utf-8")) > 5000:
         raise SystemExit(f"Mô tả {row['id']} dài {len(out.encode('utf-8'))} byte > 5000 -- rút gọn seo.summary/credits")
