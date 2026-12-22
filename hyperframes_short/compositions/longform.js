@@ -40,7 +40,7 @@
     const L = step && step.at ? ctx.LINES[step.at - 1] : null;
     if (!L) return fallback;
     if (step.word) {
-      const key = step.word.toLowerCase();
+      const key = String(step.word).toLowerCase();   // yr số (2025) không được làm sập cả chương (Tam Tai ch02 22/12)
       const w = (L.words || []).find((x) => clean(x.w).toLowerCase().includes(key));
       if (w) return w.t;
     }
