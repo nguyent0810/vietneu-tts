@@ -1,37 +1,40 @@
 {
- "channel": "cl",
+ "channel": "mim",
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
-  "tone": "dark",
-  "scrim": "left",
-  "scrim_opacity": 0.55,
+  "tone": "light",
   "pos": "70% 50%"
  },
  "block": {
   "pos": "left",
-  "x": 110,
+  "box": [
+   3,
+   10,
+   43,
+   76
+  ],
   "fx": [
    "punch"
   ],
-  "ry": 24,
+  "ry": 16,
   "rx": 0,
-  "perspective": 1100
+  "rotate": -6
  },
  "lines": [
   {
-   "size": 240,
+   "size": 150,
    "words": [
-    "GIÂY",
-    "THỨ"
+    "SAO",
+    "VẪN"
    ],
-   "color": "#fff"
+   "color": "#ffffff"
   },
   {
-   "size": 430,
+   "size": 150,
    "words": [
-    "61"
+    "NGHE?"
    ],
-   "color": "#ffd400"
+   "color": "#ffe600"
   }
  ]
 }

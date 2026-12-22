@@ -10,7 +10,10 @@ Mô tả (JSON), mọi toạ độ dấu chỉ mắt tính theo % khung:
           "scrim": "left|right|bottom|top|none", "scrim_opacity": 0.6, "tone": "dark|light",
           "base": "#0b0b0b", "filter": "brightness(.9) contrast(1.1)"},
    "block": {"pos": "left|right|top", "x": 80, "y": null, "valign": "middle|top|bottom", "dy": 0,
+             "box": [x%, y%, w%, h%],          # tự phóng khối chữ vào vùng này (mỗi dòng tới hết bề ngang, tối đa `grow` lần cỡ gốc)
+             "halo": {"color": "#000000", "opacity": 0.5},   # quầng cục bộ dưới khối chữ
              "fx": ["slant"], "skew": -12, "rotate": -4, "gap": 0},
+   "fg": {"src": "cut.png", "box": [x%, y%, w%, h%]},       # chủ thể PNG cắt nền đè lên một phần chữ
    "lines": [{"text": "SAO VẪN NGHE?", "size": 190, "color": "#fff", "font": null, "fx": [],
               "words": ["SAO", {"t": "VẪN", "fx": "marker", "color": "#111"}, "NGHE?"]}],
    "marks": [{"type": "circle", "cx": 70, "cy": 40, "rx": 9, "ry": 14, "color": "#ff2a2a"},
@@ -122,19 +125,78 @@ def _svg_uri(svg: str) -> str:
     return "url(\"data:image/svg+xml," + quote(svg, safe="/:=,;") + "\")"
 
 
-def brush_box_uri(fill: str) -> str:
-    path = ("M8 20 L52 7 L140 15 L232 5 L322 13 L392 3 L398 30 L388 53 L397 78 L381 96 L300 89 L212 98 L120 91 L40 99 "
-            "L5 85 L14 58 L3 38 Z")
-    streak = "".join(f'<path d="M{10 + i * 7} {18 + i * 15} L{390 - i * 11} {14 + i * 15}" stroke="#fff" stroke-opacity=".22" stroke-width="3"/>'
-                     for i in range(5))
-    return _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 104" preserveAspectRatio="none">'
-                    f'<path d="{path}" fill="{fill}"/>{streak}</svg>')
+def _rng(seed: int):
+    import random
+    return random.Random(seed)
 
 
-def underline_uri(fill: str) -> str:
-    path = "M3 22 C58 8 140 30 222 17 S362 12 397 21 L393 31 C332 26 252 39 182 33 S58 35 5 34 Z"
-    return _svg_uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 44" preserveAspectRatio="none">'
-                    f'<path d="{path}" fill="{fill}"/></svg>')
+def _ribbon(pts, widths, jit=0.0, rnd=None) -> str:
+    """Đường viền khép kín của một nét có độ dày thay đổi dọc đường tâm `pts` (mép xơ nhẹ nếu jit > 0)."""
+    n = len(pts)
+    left, right = [], []
+    for i, (x, y) in enumerate(pts):
+        x0, y0 = pts[max(i - 1, 0)]
+        x1, y1 = pts[min(i + 1, n - 1)]
+        dx, dy = x1 - x0, y1 - y0
+        ln = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / ln, dx / ln
+        w = widths[i] / 2
+        jl = rnd.uniform(-jit, jit) if (rnd and jit) else 0.0
+        jr = rnd.uniform(-jit, jit) if (rnd and jit) else 0.0
+        left.append((x + nx * (w + jl), y + ny * (w + jl)))
+        right.append((x - nx * (w + jr), y - ny * (w + jr)))
+    poly = left + right[::-1]
+    return "M" + " L".join(f"{a:.1f} {b:.1f}" for a, b in poly) + " Z"
+
+
+def brush_stroke(pts, wmax, fill, seed, tail=True, dry=True, extra_layer=True) -> str:
+    """Nét cọ tất định theo seed: đầu đậm, đuôi thuôn, mép xơ, lớp thứ hai lệch, vệt khô và vài sợi lông ở đuôi."""
+    r = _rng(seed)
+    n = len(pts)
+    base = [wmax * (1 - 0.72 * (i / max(n - 1, 1)) ** 1.25) * r.uniform(0.9, 1.08) for i in range(n)]
+    out = [f'<path d="{_ribbon(pts, base, wmax * 0.06, r)}" fill="{fill}"/>']
+    if extra_layer:
+        off = [(x + wmax * 0.05, y + wmax * 0.2) for x, y in pts]
+        out.append(f'<path d="{_ribbon(off, [w * 0.62 for w in base], wmax * 0.05, r)}" fill="{fill}" opacity=".78"/>')
+    if dry:
+        for k in range(3):
+            sub = [(x, y + (k - 1) * wmax * 0.2) for x, y in pts[int(n * 0.08): int(n * (0.62 + 0.12 * k)) + 1]]
+            if len(sub) > 2:
+                out.append(f'<path d="{_ribbon(sub, [wmax * 0.045] * len(sub))}" fill="#000" opacity=".16"/>')
+    if tail:
+        xe, ye = pts[-1]
+        x0, y0 = pts[-3]
+        dx, dy = xe - x0, ye - y0
+        ln = math.hypot(dx, dy) or 1.0
+        dx, dy = dx / ln, dy / ln
+        for k in range(3):
+            o = (k - 1) * wmax * 0.16
+            seg = [(xe + dx * t * wmax * 1.3 - dy * o, ye + dy * t * wmax * 1.3 + dx * o) for t in (0, 0.4, 0.8, 1.0)]
+            out.append(f'<path d="{_ribbon(seg, [wmax * 0.16, wmax * 0.12, wmax * 0.07, 0.5])}" fill="{fill}" opacity=".85"/>')
+    return "".join(out)
+
+
+def underline_uri(fill: str, seed: int = 3) -> str:
+    pts = [(8 + 384 * t / 20, 34 + 7 * math.sin(t / 20 * 5.0) - 9 * t / 20) for t in range(21)]
+    return _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 64" preserveAspectRatio="none">'
+                    + brush_stroke(pts, 25, fill, seed) + "</svg>")
+
+
+def brush_box_uri(fill: str, seed: int = 5) -> str:
+    """Vệt cọ rộng: 6 nét ngang chồng nhau, đầu cuối so le, kiểu quét một mảng sơn."""
+    r = _rng(seed)
+    out = []
+    for k in range(7):
+        y = 12 + k * 15.5
+        x0, x1 = r.uniform(4, 26), r.uniform(372, 396)
+        pts = [(x0 + (x1 - x0) * t / 14, y + r.uniform(-2.5, 2.5)) for t in range(15)]
+        out.append(f'<path d="{_ribbon(pts, [r.uniform(21, 27) * (0.55 if t in (0, 14) else 1) for t in range(15)], 1.6, r)}" '
+                   f'fill="{fill}" opacity="{r.uniform(.9, 1):.2f}"/>')
+    for k in range(5):
+        y = 20 + k * 20
+        out.append(f'<path d="M{r.uniform(20, 80):.0f} {y} L{r.uniform(260, 380):.0f} {y + r.uniform(-3, 3):.0f}" stroke="#000" stroke-opacity=".13" '
+                   f'stroke-width="2.2" fill="none"/>')
+    return _svg_uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 124" preserveAspectRatio="none">' + "".join(out) + "</svg>")
 
 
 def stone_uri() -> str:
@@ -240,7 +302,18 @@ def word_font(line_font, w, fx_all, idx) -> str:
 
 
 def build(spec: dict) -> tuple[str, list[str]]:
-    """Trả (html, vấn đề). Có vấn đề tức là kit từ chối ghi (chữ tràn, nhỏ, đè badge, ...). Lỗi mô tả ném KitError."""
+    """Trả (html, vấn đề). Có vấn đề tức là kit từ chối ghi (chữ tràn, nhỏ, đè badge, ...). Lỗi mô tả ném KitError.
+    Có block.box thì kit tự phóng cỡ chữ vào vùng đó và tự thu nhỏ từng bước nếu sau xoay/phối cảnh còn tràn."""
+    shrink = 1.0
+    while True:
+        page, problems = _build(spec, shrink)
+        geometry = [x for x in problems if "tràn" in x or "badge" in x]
+        if not geometry or not (spec.get("block") or {}).get("box") or shrink < 0.45:
+            return page, problems
+        shrink *= 0.95
+
+
+def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
     problems: list[str] = []
     channel = spec.get("channel")
     if channel is not None and channel not in CHANNEL_HINTS:
@@ -282,12 +355,9 @@ def build(spec: dict) -> tuple[str, list[str]]:
     if pos not in ("left", "right", "top"):
         raise KitError("block.pos phải là left, right hoặc top")
     margin_x = num(blk.get("x"), 80, SAFE, 900, "block.x")
-    gap = num(blk.get("gap"), 0, -60, 200, "block.gap")
 
     # ---- bố cục từng dòng ----
-    layout = []
-    for li, ln in enumerate(lines):
-        size = ln["size"]
+    def measure(li, ln, size):
         total_w, lh_max = 0.0, 0.0
         parts = []
         for wi, w in enumerate(ln["words"]):
@@ -297,20 +367,51 @@ def build(spec: dict) -> tuple[str, list[str]]:
             else:
                 scale = num(w.get("scale"), 1.0, 0.4, 3.5, "words[].scale")
             ws = size * scale
-            if ws < MIN_PX:
-                problems.append(f"chữ {w['t']!r} chỉ {ws:.0f}px < {MIN_PX}px (44px ở khung 1280)")
             pad = 0.36 if any(n in BOX_FX for n in w["fx"]) else 0.0
             pad += 0.2 if "news_cut" in w["fx"] else 0.0
+            if "brush_box" in w["fx"]:
+                pad += 0.5                                   # vệt cọ tràn ra ngoài chữ
             total_w += est_width(str(w["t"]), ws, font) + pad * ws
             parts.append({"w": w, "font": font, "scale": scale, "size": ws})
-            lh_max = max(lh_max, FONTS[font]["lh"] * scale)
+            lh = FONTS[font]["lh"] * scale + (0.12 if any(n in BOX_FX for n in w["fx"]) else 0.0)
+            lh_max = max(lh_max, lh)
         total_w += (len(parts) - 1) * 0.26 * size
-        layout.append({"parts": parts, "size": size, "w": total_w, "h": size * lh_max, "ln": ln, "font": parts[0]["font"]})
+        return parts, total_w, size * lh_max
+
+    gap = num(blk.get("gap"), 0, -60, 200, "block.gap")
+    box = blk.get("box")
+    sizes = [ln["size"] for ln in lines]
+    if box is not None:
+        if not (isinstance(box, list) and len(box) == 4):
+            raise KitError("block.box dạng [x%, y%, w%, h%]")
+        bx, by, bw, bh = (num(v, 0, 0, 100, "block.box") * (W if i % 2 == 0 else H) / 100 for i, v in enumerate(box))
+        grow = num(blk.get("grow"), 2.2, 1.0, 4.0, "block.grow")
+        ratios = []
+        for li, ln in enumerate(lines):
+            _, w1, h1 = measure(li, ln, 1.0)
+            ratios.append((w1, h1))
+        # mỗi dòng phóng tới bề ngang của vùng (dòng ngắn to hơn dòng dài), không quá `grow` lần cỡ gốc
+        sizes = [min(bw / r[0], lines[i]["size"] * grow) for i, r in enumerate(ratios)]
+        total = sum(sizes[i] * ratios[i][1] for i in range(len(sizes))) + gap * (len(sizes) - 1)
+        if total > bh:
+            sizes = [z * (bh - gap * (len(sizes) - 1)) / max(1.0, total - gap * (len(sizes) - 1)) for z in sizes]
+        sizes = [z * shrink for z in sizes]
+        margin_x = bx if pos != "right" else W - (bx + bw)
+    layout = []
+    for li, ln in enumerate(lines):
+        size = sizes[li]
+        parts, total_w, h = measure(li, ln, size)
+        for p_ in parts:
+            if p_["size"] < MIN_PX:
+                problems.append(f"chữ {p_['w']['t']!r} chỉ {p_['size']:.0f}px < {MIN_PX}px (44px ở khung 1280)")
+        layout.append({"parts": parts, "size": size, "w": total_w, "h": h, "ln": ln, "font": parts[0]["font"]})
 
     total_h = sum(r["h"] for r in layout) + gap * (len(layout) - 1)
     valign = blk.get("valign", "middle")
     if blk.get("y") is not None:
         y0 = num(blk.get("y"), 0, 0, H, "block.y")
+    elif box is not None:
+        y0 = by if valign == "top" else (by + bh - total_h if valign == "bottom" else by + (bh - total_h) / 2)
     elif valign == "top" or pos == "top":
         y0 = 70.0
     elif valign == "bottom":
@@ -340,11 +441,29 @@ def build(spec: dict) -> tuple[str, list[str]]:
         fn = _mat_slant(rot, skew)
     elif "punch" in block_fx:
         ry, rx = num(blk.get("ry"), 14, -40, 40, "block.ry"), num(blk.get("rx"), 4, -25, 25, "block.rx")
+        rot = num(blk.get("rotate"), -5, -25, 25, "block.rotate")
         persp = num(blk.get("perspective"), 1400, 500, 5000, "block.perspective")
-        css_tf = f"perspective({persp:g}px) rotateY({ry:g}deg) rotateX({rx:g}deg)"
-        fn = _mat_persp(persp, ry, rx)
-        extra = layout[0]["size"] * 0.12                  # độ dày khối 3D đổ ra
-    depth = int(max(6, round(layout[0]["size"] * 0.075))) if "punch" in block_fx else 0
+        css_tf = f"rotate({rot:g}deg) perspective({persp:g}px) rotateY({ry:g}deg) rotateX({rx:g}deg)"
+        f3, fr = _mat_persp(persp, ry, rx), _mat_slant(rot, 0)
+        fn = lambda x, y: fr(*f3(x, y))                    # noqa: E731  (xoay phẳng sau phối cảnh)
+        extra = max(r["size"] for r in layout) * 0.15      # độ dày khối 3D đổ ra
+    depth = int(max(8, round(max(r["size"] for r in layout) * 0.11))) if "punch" in block_fx else 0
+
+    if box is not None and fn is not None:
+        # Có vùng chữ: sau xoay/phối cảnh nếu cả khối lệch ra ngoài khung an toàn thì tịnh tiến nó vào (không co cỡ chữ vội).
+        for _ in range(3):
+            ub = [transformed_box((r["x0"], r["y"], r["x1"] + extra, r["y"] + r["h"] + extra), origin, fn) for r in layout]
+            ux0, uy0, ux1, uy1 = min(b[0] for b in ub), min(b[1] for b in ub), max(b[2] for b in ub), max(b[3] for b in ub)
+            dx = max(0.0, SAFE - ux0) - max(0.0, ux1 - (W - SAFE))
+            dy = max(0.0, SAFE - uy0) - max(0.0, uy1 - (H - SAFE))
+            if abs(dx) < 1 and abs(dy) < 1:
+                break
+            for r in layout:
+                r["x0"] += dx
+                r["x1"] += dx
+                r["y"] += dy
+            origin = (origin[0] + dx, origin[1] + dy)
+            rect_all = (rect_all[0] + dx, rect_all[1] + dy, rect_all[2] + dx, rect_all[3] + dy)
 
     for i, r in enumerate(layout):
         rect = (r["x0"], r["y"], r["x1"] + extra, r["y"] + r["h"] + extra)
@@ -376,27 +495,27 @@ def build(spec: dict) -> tuple[str, list[str]]:
     if tone == "dark":
         css.append(".kl{text-shadow:0 .05em .22em rgba(0,0,0,.55)}")
     css.append(f".fx-marker{{color:#111!important;text-shadow:none;margin:0 .12em}}.fx-marker::before{{content:'';position:absolute;z-index:-1;"
-               f"left:-.14em;right:-.14em;top:.08em;bottom:-.02em;background:{accent};clip-path:{MARKER_CLIP};transform:rotate(-1.4deg)}}")
+               f"left:-.16em;right:-.16em;top:-.13em;bottom:-.06em;background:{accent};clip-path:{MARKER_CLIP};transform:rotate(-1.4deg)}}")
     css.append(f".fx-brush_box{{color:#fff!important;text-shadow:none;margin:0 .14em;padding:0 .04em}}.fx-brush_box::before{{content:'';position:absolute;z-index:-1;"
-               f"left:-.3em;right:-.3em;top:-.02em;bottom:-.1em;background:{brush_box_uri(accent2)} 0 0/100% 100% no-repeat;transform:rotate(-1.8deg)}}")
-    css.append(f".fx-underline{{line-height:1.1}}.fx-underline::after{{content:'';position:absolute;z-index:-1;left:-.04em;right:-.06em;bottom:.0em;height:.24em;"
+               f"left:-.5em;right:-.5em;top:-.12em;bottom:-.16em;background:{brush_box_uri(accent2)} 0 0/100% 100% no-repeat;transform:rotate(-3.5deg)}}")
+    css.append(f".fx-underline{{line-height:1.1}}.fx-underline::after{{content:'';position:absolute;z-index:-1;left:-.06em;right:-.1em;bottom:-.1em;height:.34em;"
                f"background:{underline_uri(accent2)} 0 0/100% 100% no-repeat;transform:rotate(-1deg)}}")
     css.append(f".fx-tag_box{{color:#111!important;text-shadow:none;background:{accent};padding:0 .16em;margin:0 .06em;border-radius:.07em;"
                f"box-shadow:.07em .07em 0 #000;transform:rotate(-2.2deg)}}")
     css.append(".fx-metal{color:transparent!important;background:linear-gradient(180deg,#ffffff 0%,#dfe4ea 30%,#8a939e 48%,#f4f7fa 52%,#aab2bc 78%,#69727d 100%);"
                "-webkit-background-clip:text;background-clip:text;text-shadow:none;filter:drop-shadow(.025em 0 0 #14181e) drop-shadow(-.025em 0 0 #14181e) "
-               "drop-shadow(0 .025em 0 #14181e) drop-shadow(0 -.025em 0 #14181e) drop-shadow(0 .07em .06em rgba(0,0,0,.75))}")
+               "drop-shadow(0 .025em 0 #14181e) drop-shadow(0 -.025em 0 #14181e) drop-shadow(.045em 0 0 #07090c) drop-shadow(-.045em 0 0 #07090c) drop-shadow(0 .045em 0 #07090c) drop-shadow(0 -.045em 0 #07090c) drop-shadow(0 0 .05em rgba(255,255,255,.55)) drop-shadow(0 .08em .07em rgba(0,0,0,.8))}")
     css.append(f".fx-stone{{color:transparent!important;background:{stone_uri()},linear-gradient(180deg,#fff6dc 0%,#d9ccab 45%,#a69a7c 100%);"
                "background-blend-mode:multiply,normal;-webkit-background-clip:text;background-clip:text;text-shadow:none;"
-               "filter:drop-shadow(-.018em -.018em 0 #fff3d6) drop-shadow(.03em .04em 0 #2a2218) drop-shadow(0 .09em .07em rgba(0,0,0,.8))}")
-    css.append(".fx-news_cut{padding:.02em .13em;margin:.02em .04em;box-shadow:0 .05em .12em rgba(0,0,0,.55);text-shadow:none}")
+               "filter:drop-shadow(-.018em -.018em 0 #fff3d6) drop-shadow(.03em .04em 0 #2a2218) drop-shadow(.05em 0 0 #0d0a06) drop-shadow(-.05em 0 0 #0d0a06) drop-shadow(0 .05em 0 #0d0a06) drop-shadow(0 -.05em 0 #0d0a06) drop-shadow(0 0 .05em rgba(255,240,200,.5)) drop-shadow(0 .09em .07em rgba(0,0,0,.8))}")
+    css.append(".fx-news_cut{padding:.12em .15em .03em;margin:.02em .05em;box-shadow:0 .05em .12em rgba(0,0,0,.55);text-shadow:none}")
     if depth:
         steps = []
         for d in range(1, depth + 1):
             t = d / depth
             steps.append(f"{d}px {d}px 0 rgb({int(210 - 120 * t)},{int(24 - 18 * t)},{int(30 - 22 * t)})")
         steps.append(f"{depth + 6}px {depth + 10}px 26px rgba(0,0,0,.65)")
-        css.append(f".punch{{text-shadow:{','.join(steps)}!important;-webkit-text-stroke:{max(5, depth // 2)}px #0d0d0d;paint-order:stroke fill}}")
+        css.append(f".punch{{text-shadow:{','.join(steps)}!important;-webkit-text-stroke:{max(6, depth // 2)}px #0d0d0d;paint-order:stroke fill;filter:drop-shadow(0 0 {max(3, depth // 4)}px rgba(255,255,255,.7))}}")
 
     body = []
     bg_src = bg.get("src")
@@ -423,23 +542,27 @@ def build(spec: dict) -> tuple[str, list[str]]:
         ang = {"left": "90deg", "right": "270deg", "bottom": "0deg", "top": "180deg"}[scrim]
         body.append(f'<div class="abs" style="inset:0;background:linear-gradient({ang},rgba({c0},{s_op:g}) 0%,rgba({c0},{s_op * .55:g}) 38%,rgba({c0},0) 70%)"></div>')
 
-    # ---- dấu chỉ mắt (SVG, toạ độ % khung) ----
+    # ---- dấu chỉ mắt (SVG, toạ độ % khung): nét cọ độ dày thay đổi, tất định theo seed ----
     svg = []
     for mi, m in enumerate(spec.get("marks") or []):
         kind = m.get("type")
         col = color(m.get("color"), accent2)
-        sw = num(m.get("width"), 12, 3, 40, "marks[].width")
+        sw = num(m.get("width"), 24, 8, 60, "marks[].width")     # 24 px ở khung 1920 = 16 px ở khung 1280
+        seed = int(num(m.get("seed"), 11 + mi * 7, 0, 10 ** 6, "seed"))
         if kind == "circle":
             cx, cy = num(m.get("cx"), 50, 0, 100, "cx") * W / 100, num(m.get("cy"), 50, 0, 100, "cy") * H / 100
             rx, ry = num(m.get("rx"), 8, 1, 60, "rx") * W / 100, num(m.get("ry"), 12, 1, 60, "ry") * H / 100
-            n = 70
-            pts = []
-            for k in range(n + 1):
-                a = -2.2 + 2 * math.pi * 1.07 * k / n
-                j = 1 + 0.045 * math.sin(a * 3 + mi) + 0.03 * math.sin(a * 5.3) + 0.06 * (k / n)
-                pts.append((cx + rx * j * math.cos(a), cy + ry * j * math.sin(a)))
-            svg.append(f'<path d="M{" L".join(f"{px:.1f} {py:.1f}" for px, py in pts)}" fill="none" stroke="{col}" stroke-width="{sw:g}" '
-                       f'stroke-linecap="round" stroke-linejoin="round"/>')
+            rr = _rng(seed)
+            n = 72
+            for layer, (shrink_r, wmul, op) in enumerate(((1.0, 1.0, 1.0), (0.955, 0.5, 0.8))):
+                pts, wd = [], []
+                for k in range(n + 1):
+                    t = k / n
+                    a = -2.3 + 2 * math.pi * 1.1 * t
+                    j = shrink_r * (1 + 0.04 * math.sin(a * 3 + mi + layer) + 0.025 * math.sin(a * 5.3) + 0.07 * t)
+                    pts.append((cx + rx * j * math.cos(a), cy + ry * j * math.sin(a)))
+                    wd.append(sw * wmul * (1 - 0.68 * t ** 1.2) * rr.uniform(0.92, 1.06))
+                svg.append(f'<path d="{_ribbon(pts, wd, sw * 0.04, rr)}" fill="{col}" opacity="{op}"/>')
         elif kind in ("arrow", "line"):
             p1, p2 = m.get("from"), m.get("to")
             if not (isinstance(p1, list) and isinstance(p2, list) and len(p1) == 2 and len(p2) == 2):
@@ -448,26 +571,30 @@ def build(spec: dict) -> tuple[str, list[str]]:
             x2, y2 = num(p2[0], 0, 0, 100, "to.x") * W / 100, num(p2[1], 0, 0, 100, "to.y") * H / 100
             bend = num(m.get("bend"), 0.25 if kind == "arrow" else 0.0, -1, 1, "bend")
             dx, dy = x2 - x1, y2 - y1
-            ln_ = math.hypot(dx, dy) or 1.0
             cxp, cyp = (x1 + x2) / 2 - dy * bend * 0.5, (y1 + y2) / 2 + dx * bend * 0.5
-            svg.append(f'<path d="M{x1:.1f} {y1:.1f} Q{cxp:.1f} {cyp:.1f} {x2:.1f} {y2:.1f}" fill="none" stroke="{col}" stroke-width="{sw:g}" '
-                       f'stroke-linecap="round"/>')
+            head = sw * 3.6 if kind == "arrow" else 0.0
+            tl = math.hypot(x2 - cxp, y2 - cyp) or 1.0
+            ux, uy = (x2 - cxp) / tl, (y2 - cyp) / tl            # hướng tiếp tuyến ở đầu mũi tên
+            ex, ey = x2 - ux * head * 0.8, y2 - uy * head * 0.8   # thân dừng trong đầu mũi tên
+            pts = []
+            for k in range(31):
+                t = k / 30
+                pts.append(((1 - t) ** 2 * x1 + 2 * (1 - t) * t * cxp + t * t * ex, (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cyp + t * t * ey))
+            rr = _rng(seed)
+            wd = [sw * (1 - 0.55 * (k / 30) ** 1.2) * rr.uniform(0.94, 1.05) for k in range(31)]
             if kind == "arrow":
-                tx, ty = x2 - cxp, y2 - cyp
-                tl = math.hypot(tx, ty) or 1.0
-                tx, ty = tx / tl, ty / tl
-                for sgn in (1, -1):
-                    ang = math.radians(150) * sgn
-                    hx = x2 + sw * 3.4 * (tx * math.cos(ang) - ty * math.sin(ang))
-                    hy = y2 + sw * 3.4 * (tx * math.sin(ang) + ty * math.cos(ang))
-                    svg.append(f'<path d="M{x2:.1f} {y2:.1f} L{hx:.1f} {hy:.1f}" stroke="{col}" stroke-width="{sw:g}" stroke-linecap="round"/>')
+                svg.append(f'<path d="{_ribbon(pts, wd, sw * 0.04, rr)}" fill="{col}"/>')
+                px_, py_ = -uy, ux
+                tri = [(x2, y2), (x2 - ux * head + px_ * head * 0.55, y2 - uy * head + py_ * head * 0.55),
+                       (x2 - ux * head * 0.72, y2 - uy * head * 0.72), (x2 - ux * head - px_ * head * 0.55, y2 - uy * head - py_ * head * 0.55)]
+                svg.append(f'<path d="M{" L".join(f"{a:.1f} {b:.1f}" for a, b in tri)} Z" fill="{col}" stroke="{col}" stroke-width="5" stroke-linejoin="round"/>')
             else:
-                svg.append(f'<circle cx="{x1:.1f}" cy="{y1:.1f}" r="{sw * 0.9:g}" fill="{col}"/><circle cx="{x2:.1f}" cy="{y2:.1f}" r="{sw * 0.9:g}" fill="{col}"/>')
-            del ln_
+                svg.append(brush_stroke(pts, sw, col, seed, tail=True, dry=True, extra_layer=False))
+                svg.append(f'<circle cx="{x1:.1f}" cy="{y1:.1f}" r="{sw * 0.75:g}" fill="{col}"/>')
         else:
             raise KitError(f"dấu chỉ mắt lạ {kind!r}: circle | arrow | line")
     if svg:
-        body.append(f'<svg class="abs" style="left:0;top:0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{"".join(svg)}</svg>')
+        body.append(f'<svg class="abs" style="left:0;top:0;filter:drop-shadow(0 4px 7px rgba(0,0,0,.5))" width="{W}" height="{H}" viewBox="0 0 {W} {H}">{"".join(svg)}</svg>')
 
     # ---- khối chữ ----
     line_html = []
@@ -501,7 +628,28 @@ def build(spec: dict) -> tuple[str, list[str]]:
         line_html.append(f'<div class="kl big" style="{place};top:{r["y"]:.0f}px;font-size:{r["size"]:g}px;line-height:{r["h"]:.0f}px;'
                          f'font-family:{base_f["css"]},sans-serif">{"<span class=sp></span>".join(inner)}</div>')
     tf = f"transform-origin:{origin[0]:.0f}px {origin[1]:.0f}px;transform:{css_tf};" if css_tf else ""
+    halo = blk.get("halo")
+    if halo:
+        hc = color(halo.get("color"), "#000000")
+        if len(hc) != 7:
+            raise KitError("block.halo.color dạng #rrggbb")
+        ho = num(halo.get("opacity"), 0.55, 0, 1, "block.halo.opacity")
+        rgb = ",".join(str(int(hc[i:i + 2], 16)) for i in (1, 3, 5))
+        hw, hh = (rect_all[2] - rect_all[0]) * 0.75 + 120, (rect_all[3] - rect_all[1]) * 0.75 + 120
+        body.append(f'<div class="abs" style="left:{origin[0] - hw:.0f}px;top:{origin[1] - hh:.0f}px;width:{2 * hw:.0f}px;height:{2 * hh:.0f}px;'
+                    f'background:radial-gradient(ellipse closest-side,rgba({rgb},{ho:g}) 0%,rgba({rgb},{ho * .65:g}) 55%,rgba({rgb},0) 100%)"></div>')
     body.append(f'<div class="abs" style="left:0;top:0;width:{W}px;height:{H}px;{tf}">{"".join(line_html)}</div>')
+
+    fg = spec.get("fg")
+    if fg:                                                  # chủ thể PNG trong suốt đè lên một phần chữ
+        if SRC_BAD.search(str(fg.get("src", ""))) or not fg.get("src"):
+            raise KitError("fg.src thiếu hoặc có ký tự không an toàn")
+        fpos = str(fg.get("pos", "50% 100%"))
+        if not re.match(r"^\d{1,3}%\s+\d{1,3}%$", fpos):
+            raise KitError("fg.pos dạng '50% 100%'")
+        fx_, fy_, fw_, fh_ = (num(v, 0, 0, 100, "fg.box") for v in (fg.get("box") or [0, 0, 100, 100]))
+        body.append(f'<img class="abs" src="{esc(fg["src"])}" style="left:{fx_:g}%;top:{fy_:g}%;width:{fw_:g}%;height:{fh_:g}%;'
+                    f'object-fit:contain;object-position:{fpos}"/>')
 
     note = f"<!-- thumb_kit: fx={','.join(fx_union) or '-'}; kênh={channel or '-'}; sinh bằng motion/long/thumb_kit.py, sửa mô tả JSON rồi sinh lại -->"
     page = (f'<!doctype html><html lang="vi"><head><meta charset="UTF-8" />\n<link href="{link}" rel="stylesheet" />\n'

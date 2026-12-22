@@ -151,3 +151,90 @@ def test_shipped_examples_build():
     for f in files:
         html, problems = K.build(json.loads(f.read_text(encoding="utf-8")))
         assert problems == [], f.name
+
+
+# ---- vòng 2: tự phóng vào vùng, nét cọ thật, chiều sâu ----
+def _sizes(html):
+    import re
+    return [float(x) for x in re.findall(r'class="kl big"[^>]*font-size:([\d.]+)px', html)]
+
+
+def test_box_autofit_short_line_bigger_and_inside_box():
+    sp = {"bg": {"src": "a.jpg"}, "block": {"pos": "left", "box": [4, 14, 50, 72]},
+          "lines": [{"size": 150, "words": ["SAO", "VẪN"]}, {"size": 150, "words": ["NGHE?"]}]}
+    html, problems = K.build(sp)
+    assert problems == []
+    long_sz, short_sz = _sizes(html)
+    assert short_sz > long_sz > 100                      # dòng ngắn to hơn dòng dài, cả hai lớn hơn cỡ gốc
+    import re
+    tops = [float(x) for x in re.findall(r'class="kl big"[^>]*top:([\d.]+)px', html)]
+    assert tops[0] >= 0.14 * 1080 - 2 and tops[-1] + short_sz <= 0.86 * 1080 + 2   # trong vùng cao 14-86%
+
+
+def test_box_autofit_width_fills_about_half_frame():
+    html, _ = K.build({"bg": {"src": "a.jpg"}, "block": {"pos": "left", "box": [4, 10, 52, 80]},
+                       "lines": [{"size": 80, "words": ["GIÂY", "THỨ"]}, {"size": 80, "words": ["61"]}]})
+    big = max(_sizes(html))
+    assert K.est_width("GIÂY THỨ", big, "bevn") <= 0.52 * 1920 * 1.1
+
+
+def test_box_slant_translates_not_shrinks_to_fit():
+    sp = {"bg": {"src": "a.jpg"}, "block": {"pos": "left", "box": [3, 12, 50, 74], "fx": ["slant"], "rotate": -8, "skew": -10},
+          "lines": [{"size": 100, "words": ["99", "ĐIỆN"]}, {"size": 100, "words": ["THOẠI", "="]}]}
+    html, problems = K.build(sp)
+    assert problems == [] and max(_sizes(html)) > 150
+
+
+def test_brush_strokes_deterministic_and_variable_width():
+    a = K.brush_stroke([(0, 0), (50, 4), (100, 0), (150, 5), (200, 0)], 24, "#f00", 7)
+    assert a == K.brush_stroke([(0, 0), (50, 4), (100, 0), (150, 5), (200, 0)], 24, "#f00", 7)
+    assert a != K.brush_stroke([(0, 0), (50, 4), (100, 0), (150, 5), (200, 0)], 24, "#f00", 8)
+    assert a.count("<path") >= 5                         # thân, lớp lệch, vệt khô, lông đuôi
+    assert K.underline_uri("#f00") == K.underline_uri("#f00") and K.brush_box_uri("#f00").count("%3Cpath") >= 7
+
+
+def test_arrow_has_solid_head_and_thick_stroke():
+    html, _ = K.build(spec(marks=[{"type": "arrow", "from": [10, 80], "to": [40, 40]}]))
+    assert 'stroke-linejoin="round"' in html            # đầu mũi tên tô đặc
+    import re
+    d = re.findall(r'<svg class="abs"[^>]*>(.*?)</svg>', html, flags=re.S)[0]
+    assert len(re.findall(r"<path", d)) >= 2
+    with pytest.raises(K.KitError):
+        K.build(spec(marks=[{"type": "arrow", "from": [10, 80], "to": [40, 40], "width": 3}]))   # nét quá mảnh
+
+
+def test_punch_is_thicker_rotated_and_lit():
+    html, problems = K.build(spec(words=["GIÂY", "THỨ"], size=200, block={"pos": "left", "fx": ["punch"], "x": 150}))
+    assert problems == [] and "rotate(-5deg) perspective(" in html and "drop-shadow(0 0 " in html
+    assert html.count("px 0 rgb(") >= 16                # khối 3D dày
+
+
+def test_metal_stone_have_outer_dark_outline_and_rim_light():
+    for fx in ("metal", "stone"):
+        html, _ = K.build(spec(words=[{"t": "VUA", "fx": fx}]))
+        assert "#07090c" in html or "#0d0a06" in html
+        assert "rgba(255," in html
+
+
+def test_halo_and_fg_depth():
+    html, problems = K.build(spec(block={"pos": "left", "halo": {"color": "#000000", "opacity": 0.5}},
+                                  fg={"src": "cut.png", "box": [50, 0, 50, 100]}))
+    assert problems == [] and "radial-gradient(ellipse" in html
+    assert html.index("cut.png") > html.index('class="kl big"')   # chủ thể cắt nền nằm TRÊN lớp chữ
+    with pytest.raises(K.KitError):
+        K.build(spec(fg={"src": 'a.png" onerror="x'}))
+    with pytest.raises(K.KitError):
+        K.build(spec(block={"pos": "left", "halo": {"color": "red"}}))
+
+
+def test_diacritic_room_on_marker_and_paper():
+    html, _ = K.build(spec(words=[{"t": "VẪN", "fx": "marker"}, {"t": "SƯ", "fx": "news_cut"}]))
+    assert "top:-.13em" in html and "padding:.12em" in html
+
+
+def test_examples_pass_lint():
+    import json
+    for f in sorted((K.HERE / "thumb_kit_examples").glob("*.json")):
+        html, problems = K.build(json.loads(f.read_text(encoding="utf-8")))
+        assert problems == [], f.name
+        assert T.lint_html(html)[1] == [] and T.lint_feed(html)[1] == [], f.name

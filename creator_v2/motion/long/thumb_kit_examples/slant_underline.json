@@ -3,27 +3,32 @@
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
   "tone": "light",
-  "pos": "70% 50%",
-  "scrim": "left",
-  "scrim_opacity": 0.5
+  "pos": "70% 50%"
  },
  "block": {
   "pos": "left",
-  "x": 90,
+  "box": [
+   3,
+   12,
+   43,
+   74
+  ],
   "fx": [
    "slant"
-  ]
+  ],
+  "skew": -10,
+  "rotate": -4
  },
  "lines": [
   {
-   "size": 180,
+   "size": 150,
    "words": [
     "SAO",
     "VẪN"
    ]
   },
   {
-   "size": 180,
+   "size": 150,
    "words": [
     {
      "t": "NGHE?",

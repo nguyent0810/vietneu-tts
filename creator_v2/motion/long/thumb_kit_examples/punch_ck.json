@@ -1,0 +1,40 @@
+{
+ "channel": "ck",
+ "bg": {
+  "src": "assets/long/chu-de/img/anh.jpg",
+  "tone": "dark",
+  "pos": "60% 50%"
+ },
+ "block": {
+  "pos": "left",
+  "box": [
+   3,
+   12,
+   56,
+   76
+  ],
+  "fx": [
+   "punch"
+  ],
+  "halo": {
+   "opacity": 0.5
+  }
+ },
+ "lines": [
+  {
+   "size": 150,
+   "words": [
+    "GIÂY",
+    "THỨ"
+   ],
+   "color": "#fff"
+  },
+  {
+   "size": 150,
+   "words": [
+    "61"
+   ],
+   "color": "#ffe600"
+  }
+ ]
+}

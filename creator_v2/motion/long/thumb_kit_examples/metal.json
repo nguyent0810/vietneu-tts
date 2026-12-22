@@ -3,17 +3,23 @@
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
   "tone": "dark",
-  "scrim": "left",
-  "scrim_opacity": 0.6,
-  "pos": "50% 50%"
+  "pos": "70% 50%"
  },
  "block": {
   "pos": "left",
-  "x": 90
+  "box": [
+   3,
+   12,
+   50,
+   74
+  ],
+  "halo": {
+   "opacity": 0.45
+  }
  },
  "lines": [
   {
-   "size": 200,
+   "size": 150,
    "words": [
     {
      "t": "GIÂY",
@@ -26,7 +32,7 @@
    ]
   },
   {
-   "size": 300,
+   "size": 150,
    "words": [
     {
      "t": "61",

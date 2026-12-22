@@ -128,12 +128,14 @@ Công cụ THÊM, không thay: mẫu HTML cũ trong `motion/long/thumbs/` và l�
 
 ```bash
 cd creator_v2
-python motion/long/thumb_kit.py motion/long/thumb_kit_examples/marker.json <topic> t2   # ví dụ 10 mô tả mẫu ở thư mục đó
+python motion/long/thumb_kit.py motion/long/thumb_kit_examples/marker_arrow.json <topic> t2   # 11 mô tả mẫu ở thư mục đó
 python motion/long/thumb_kit.py --effects     # liệt kê hiệu ứng;  --hints = gợi ý theo kênh;  --fonts = font
 python motion/long/thumb.py <topic> t2        # dựng + lint như mọi thumbnail
 ```
 
 Hiệu ứng (tối đa 2 loại khác nhau trên một thumbnail để không rối): `marker` (băng dạ quang mép xù), `brush_box` (vệt cọ đỏ), `underline` (nét cọ gạch dưới), `slant` (cả khối nghiêng/xéo), `punch` (chữ đâm ra theo phối cảnh, khối 3D), `size_jump` (một số to gấp 2-3 lần), `metal` / `stone` (khắc kim loại, đá), `tag_box` (số trong hộp màu), `news_cut` (chữ cắt dán báo cũ). Dấu chỉ mắt SVG: `circle` (vòng khoanh tay), `arrow` (mũi tên cong), `line` (đường nối), toạ độ theo % khung.
+
+Cỡ chữ và chiều sâu (vòng 2): `block.box` `[x%, y%, w%, h%]` cho kit tự phóng khối chữ vào vùng đó, mỗi dòng tới hết bề ngang vùng (dòng ngắn to hơn dòng dài, tối đa `block.grow` = 2,2 lần cỡ gốc; ảnh mẫu của chủ kênh cho chữ chiếm 45-60% bề ngang, 40-75% chiều cao). Slant/punch bị lệch ra khung thì kit tịnh tiến khối vào, không co chữ; vẫn tràn thì mới co từng bước. `block.halo` đặt quầng tối/sáng cục bộ dưới khối chữ để tách nền thay vì phủ tối cả ảnh; `fg` đặt chủ thể PNG cắt nền ĐÈ lên một phần chữ. Nét cọ của `underline`, `brush_box`, `circle`, `arrow`, `line` vẽ bằng path độ dày thay đổi (đầu đậm, đuôi thuôn, mép xơ, lớp lệch, vệt khô, tất định theo `seed`), mũi tên có đầu tô đặc, nét tối thiểu 24 px khung 1920. `metal` và `stone` vẫn mờ hơn các kiểu khác ở 168 px: chỉ dùng khi nền rất đơn giản (tường, bầu trời, mặt nước).
 
 Gợi ý kiểu theo kênh (gợi ý, không phải luật): **MIM** sáng, sạch, `marker` / `slant` / `underline`; **CK** cắt dán màu tươi, `size_jump` / `tag_box` / `underline`; **CL** hồ sơ, `news_cut` / `brush_box` / `stone` / `metal` (đề lịch sử, bia, vương triều dùng đá/kim loại; hồ sơ vụ án dùng báo cắt dán).
 

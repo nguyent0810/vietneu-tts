@@ -3,17 +3,23 @@
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
   "tone": "dark",
-  "scrim": "left",
-  "scrim_opacity": 0.6,
-  "pos": "60% 50%"
+  "pos": "50% 50%"
  },
  "block": {
   "pos": "left",
-  "x": 90
+  "box": [
+   3,
+   10,
+   50,
+   80
+  ],
+  "halo": {
+   "opacity": 0.45
+  }
  },
  "lines": [
   {
-   "size": 250,
+   "size": 150,
    "words": [
     {
      "t": "VUA",
@@ -22,17 +28,12 @@
    ]
   },
   {
-   "size": 250,
+   "size": 150,
    "words": [
     {
      "t": "NỢ",
      "fx": "stone"
-    }
-   ]
-  },
-  {
-   "size": 250,
-   "words": [
+    },
     {
      "t": "TIỀN",
      "fx": "stone"

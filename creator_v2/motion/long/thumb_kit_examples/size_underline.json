@@ -3,31 +3,36 @@
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
   "tone": "dark",
-  "scrim": "left",
-  "scrim_opacity": 0.75,
   "pos": "50% 50%"
  },
  "block": {
   "pos": "left",
-  "x": 90,
-  "fx": []
+  "box": [
+   3,
+   10,
+   58,
+   78
+  ],
+  "halo": {
+   "opacity": 0.6
+  }
  },
  "lines": [
   {
-   "size": 185,
+   "size": 150,
    "words": [
     "AI",
     "LẤY"
    ]
   },
   {
-   "size": 185,
+   "size": 150,
    "words": [
     {
      "t": "14",
      "fx": "size_jump",
-     "scale": 2.1,
-     "color": "#ffd400"
+     "scale": 2.0,
+     "color": "#ffe600"
     },
     {
      "t": "TRIỆU?",
