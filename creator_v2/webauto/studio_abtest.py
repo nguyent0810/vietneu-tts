@@ -179,19 +179,23 @@ def _open_ab(page, timeout=45.0):
     # "Experiments" nên không được dùng sự có mặt của "Experiments" để loại nhánh này.
     if rep.count() and not old.count():
         return "report"
-    if old.count():
-        old.first.click()
-        return None
-    exp.first.click()
+    # 22/12: nút cũ hiện lại nhưng có lúc mở màn "Chọn" như Experiments, nên cả hai đi chung vòng chờ dưới
+    start = old if old.count() else exp
     sel = page.locator(SELECT_AB).locator("visible=true")
-    # video đã có thử nghiệm: Studio có thể bỏ qua bước chọn và mở thẳng báo cáo; để các kiểm tra sau xử lý
-    if _wait(lambda: sel.count() > 0, 8):
-        # hộp còn đang mở ra thì cú bấm đầu có thể bị nuốt (22/12): bấm lại khi vẫn còn ở màn chọn
-        for _ in range(3):
-            time.sleep(1.5)
+    # hộp A/B, báo cáo bài thử cũ, hoặc hộp hỏi xoá bài chưa chạy: một trong ba là đã mở xong
+    opened = page.get_by_text(re.compile("|".join(r.pattern for r in (DIALOG, RUNNING, PENDING)))).locator("visible=true")
+    # Studio vẽ lại hộp ngay sau khi mở nên cú bấm có thể rơi vào khoảng trống (22/12): chỉ dừng khi THẤY hộp,
+    # không suy ra từ việc nút "Chọn" biến mất.
+    for _ in range(4):
+        if opened.count():
+            break
+        if not sel.count() and start.count():
+            start.first.click()
+            _wait(lambda: sel.count() > 0 or opened.count() > 0, 8)
+        time.sleep(2)
+        if sel.count():
             sel.first.click()
-            if _wait(lambda: sel.count() == 0, 6):
-                break
+        _wait(lambda: opened.count() > 0, 8)
     return None
 
 
@@ -247,10 +251,15 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None, title
                         return "old-test"
                     ok.first.click()
                     time.sleep(3)
-                    # Studio xoá bài cũ rồi quay về trang chi tiết: phải mở lại hộp để đặt bài mới
+                    # Studio xoá bài cũ rồi quay về trang chi tiết, lớp phủ còn che nút: tải lại rồi mở hộp mới
                     if not page.get_by_text(DIALOG).locator("visible=true").count():
+                        page.reload(wait_until="domcontentloaded")
                         _open_ab(page)
-            _visible(page.get_by_text(DIALOG)).wait_for(timeout=20000)
+            try:
+                _visible(page.get_by_text(DIALOG)).wait_for(timeout=20000)
+            except Exception:
+                shot(page, "no_dialog")     # có ảnh để biết Studio đang ở màn nào
+                raise
             _visible(page.get_by_text(chip)).click()
             time.sleep(1.5)
             for i, t in enumerate(titles):
