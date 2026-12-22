@@ -151,6 +151,11 @@ def draft_issues(draft: dict, topic: dict) -> list[str]:
             if q and not any(q in ff for ff in fact_folds):
                 issues.append(f"chữ trên hình câu {i + 1}: trích dẫn “{v['text'][:60]}” không có nguyên văn trong dữ kiện"
                               " của đề")
+        if v.get("kind") == "source" and isinstance(v.get("snippet"), str):
+            q = fold(v["snippet"].replace("[[", "").replace("]]", ""))
+            if q and not any(q in ff for ff in fact_folds):
+                issues.append(f"chữ trên hình câu {i + 1}: thẻ nguồn “{v['snippet'][:60]}” không có nguyên văn trong dữ"
+                              " kiện của đề")
         if v.get("kind") in ("quote", "source") and isinstance(v.get("source"), str):
             sv = fold(v["source"])
             if not sv or not any(sv == sf or sv in sf for sf in src_folds if sf):

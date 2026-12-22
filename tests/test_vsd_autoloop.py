@@ -50,7 +50,7 @@ def good_draft():
           {"kind": "number", "value": 400, "suffix": "THUYỀN", "label": "BẮT ĐƯỢC"}),
          ("Viên tướng cầm đầu thủy quân là **Ô Mã Nhi** bị bắt sống.", ["f4"], {"kind": "image", "key": "river_mouth"}),
          ("Hàng cọc ấy nay vẫn còn trên bãi **Yên Giang** ở Quảng Yên.", ["f6"],
-          {"kind": "source", "source": "WIKIPEDIA", "snippet": "Bãi cọc [[Yên Giang]], Quảng Yên"}),
+          {"kind": "source", "source": "WIKIPEDIA", "snippet": "Ở [[Yên Giang]], thị xã Quảng Yên"}),
          ("Lần tới qua Quảng Yên, bạn có ghé xem **bãi cọc** ấy không?", [], {"kind": "close"})]
     return {"lines": [{"text": t, "facts": f, "visual": v} for t, f, v in L],
             "title": "Trận Bạch Đằng 1288: hàng cọc giữ cả đoàn thuyền",
@@ -1426,3 +1426,20 @@ def test_C_viet_lai_nhan_loi_gop_moi_ban_truoc_khong_lap(cfg):
     assert code == "ok" and res["draft"] == 3
     third = fake.prompts[4]
     assert third.count("lỗi số 1") == 1 and third.count("lỗi số 2") == 1
+
+
+def test_commons_ban_ghi_vao_log_cua_de(cfg, monkeypatch):
+    """Commons báo bận phải hiện trong log thật của vòng, kèm mã đề (trước đây trông như "không có ảnh")."""
+    import hf_commons
+    monkeypatch.setattr(hf_commons, "search", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("Commons đang bận: x")))
+    r = media.Resolver(cfg, "de_x")
+    seen = []
+    monkeypatch.setattr(loop, "log", lambda c, *a, **k: seen.append(a))
+    d = deps(FakeLLM())
+    d.resolver = lambda c, t: r
+    r.library = lambda *a, **k: None
+    r.commons = lambda *a, **k: (_ for _ in ()).throw(media.MediaError("x"))
+    r.cloudflare = lambda *a, **k: (_ for _ in ()).throw(media.CFQuota("hết"))
+    loop.step(cfg, d)
+    hits = [a for a in seen if len(a) > 2 and a[2] == "commons_error"]
+    assert hits and hits[0][0] == "media" and hits[0][1] and "đang bận" in hits[0][3]

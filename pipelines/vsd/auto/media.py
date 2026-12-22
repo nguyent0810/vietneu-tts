@@ -181,8 +181,14 @@ def cf_generate(cfg: Config, prompt: str, dst: Path, opener=None) -> Path:
             payload = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code == 429 or exc.code == 402:
-            _cf_record(cfg, 0, False, "quota")
-            raise CFQuota(f"Cloudflare HTTP {exc.code}") from exc
+            try:
+                why = exc.read(500).decode("utf-8", "replace")
+            except (OSError, ValueError):
+                why = ""
+            # 429 vì gọi dồn thì chỉ hỏng lượt này; không đọc được lý do thì coi là hết ngày như cũ.
+            burst = exc.code == 429 and why.strip() and not re.search(r"neuron|daily|allocation|quota", why, re.I)
+            _cf_record(cfg, 0, False, "" if burst else "quota")
+            raise (CFUnavailable if burst else CFQuota)(f"Cloudflare HTTP {exc.code}: {why[:120]}") from exc
         _cf_record(cfg, 0, False)
         if exc.code in (401, 403):
             raise CFUnavailable(f"Cloudflare HTTP {exc.code} (khoá sai/hết quyền)") from exc
@@ -265,13 +271,15 @@ class NoImage(MediaError):
     """Không nguồn ảnh nào đạt: cảnh rơi xuống dựng bằng HyperFrames không cần ảnh (spec.fallback_scene)."""
 
 
-def commons_search(query: str, limit: int = 6) -> list[str]:
+def commons_search(query: str, limit: int = 6, log=None) -> list[str]:
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
     import hf_commons
     try:
         rows = hf_commons.search(query, limit=limit * 3, allow_by=True)
-    except Exception:  # noqa: BLE001  mạng/Commons lỗi -> nguồn kế
+    except Exception as exc:  # noqa: BLE001  mạng/Commons lỗi -> nguồn kế
+        if log:
+            log("media", None, "commons_error", f"{query}: {type(exc).__name__}: {exc}"[:300])
         return []
     rows = [r for r in rows if (r.get("w") or 0) >= MIN_SHORT_SIDE and (r.get("h") or 0) >= MIN_SHORT_SIDE]
     return [r["file"] for r in rows[:limit]]
@@ -287,6 +295,8 @@ class Resolver:
         self.cfg, self.dir = cfg, cfg.img_dir / topic_id
         self.library, self.commons, self.cloudflare, self.search = library, commons, cloudflare, search
         self.log = log or (lambda *a, **k: None)
+        if search is commons_search:       # Commons báo bận phải thấy được trong log, đừng trông như "không có ảnh"
+            self.search = lambda q: commons_search(q, log=self.log)
         self.tried: dict[str, set] = {}
 
     def get(self, key: str, spec: dict, hook: bool = False, skip: tuple = ()) -> dict:
