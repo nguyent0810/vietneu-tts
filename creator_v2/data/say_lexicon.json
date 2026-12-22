@@ -1,0 +1,1829 @@
+{
+ "version": 1,
+ "entries": {
+  "6a": {
+   "say": "sáu a",
+   "topics": 2
+  },
+  "6s": {
+   "say": "sáu ét",
+   "topics": 2
+  },
+  "7a": {
+   "say": "bảy a",
+   "topics": 2
+  },
+  "8a": {
+   "say": "tám a",
+   "topics": 2
+  },
+  "=AECL": {
+   "say": "ây-i-xi-eo",
+   "topics": 2
+  },
+  "=AI": {
+   "say": "ây ai",
+   "topics": 13
+  },
+  "=Al": {
+   "say": "an",
+   "topics": 2
+  },
+  "=AlphaGo": {
+   "say": "An-pha Gô",
+   "topics": 4
+  },
+  "=B": {
+   "say": "bê",
+   "topics": 2
+  },
+  "=CAP": {
+   "say": "cáp",
+   "topics": 2
+  },
+  "=CGR": {
+   "say": "xi-gi-a",
+   "topics": 2
+  },
+  "=CRPB": {
+   "say": "xi-a-pi-bi",
+   "topics": 2
+  },
+  "=ENIAC": {
+   "say": "Ê-ni-ác",
+   "topics": 2
+  },
+  "=GAO": {
+   "say": "gi-ây-ô",
+   "topics": 2
+  },
+  "=IBM": {
+   "say": "ai bi em",
+   "topics": 4
+  },
+  "=Jim": {
+   "say": "gim",
+   "topics": 2
+  },
+  "=John": {
+   "say": "gion",
+   "topics": 2
+  },
+  "=LO": {
+   "say": "eo ô",
+   "topics": 16
+  },
+  "=Mark": {
+   "say": "mác",
+   "topics": 2
+  },
+  "=MeV": {
+   "say": "mê-ga-ê-lếch-tron-vôn",
+   "topics": 2
+  },
+  "=New": {
+   "say": "niu",
+   "topics": 18
+  },
+  "=SE": {
+   "say": "ét i",
+   "topics": 2
+  },
+  "=T": {
+   "say": "tê",
+   "topics": 17
+  },
+  "=XR": {
+   "say": "ích a",
+   "topics": 2
+  },
+  "=XS": {
+   "say": "ích ét",
+   "topics": 2
+  },
+  "abalak": {
+   "say": "A-ba-lắc",
+   "topics": 3
+  },
+  "ada": {
+   "say": "Ây-đa",
+   "topics": 2
+  },
+  "adam": {
+   "say": "A-đam",
+   "topics": 2
+  },
+  "alaska": {
+   "say": "A-lát-xca",
+   "topics": 2
+  },
+  "alberta": {
+   "say": "An-béc-ta",
+   "topics": 2
+  },
+  "alcatraz": {
+   "say": "an ca trát",
+   "topics": 2
+  },
+  "alexandra": {
+   "say": "A-lếch-xan-đra",
+   "topics": 3
+  },
+  "alexandrovna": {
+   "say": "A-lếch-xan-đrốp-na",
+   "topics": 3
+  },
+  "alexei": {
+   "say": "A-lếch-xê",
+   "topics": 3
+  },
+  "alexey": {
+   "say": "A-lếch-xi",
+   "topics": 3
+  },
+  "alexy": {
+   "say": "A-lếch-xi",
+   "topics": 3
+  },
+  "alix": {
+   "say": "A-lích",
+   "topics": 3
+  },
+  "alley": {
+   "say": "A-li",
+   "topics": 3
+  },
+  "alphafold": {
+   "say": "An-pha Phôn",
+   "topics": 2
+  },
+  "alphago": {
+   "say": "An-pha Gô",
+   "topics": 5
+  },
+  "alphazero": {
+   "say": "An-pha Di-rô",
+   "topics": 2
+  },
+  "alto": {
+   "say": "An-tô",
+   "topics": 2
+  },
+  "amsterdam": {
+   "say": "Am-xtơ-đam",
+   "topics": 2
+  },
+  "anastasia": {
+   "say": "A-na-xta-xi-a",
+   "topics": 4
+  },
+  "and": {
+   "say": "en",
+   "topics": 2
+  },
+  "angeles": {
+   "say": "An-giơ-lét",
+   "topics": 3
+  },
+  "angelo": {
+   "say": "An-giê-lô",
+   "topics": 2
+  },
+  "anna": {
+   "say": "An-na",
+   "topics": 4
+  },
+  "archer": {
+   "say": "A-chơ",
+   "topics": 2
+  },
+  "arizona": {
+   "say": "A-ri-dô-na",
+   "topics": 2
+  },
+  "arnold": {
+   "say": "Ác-nôn",
+   "topics": 2
+  },
+  "aspirin": {
+   "say": "Át-xpi-rin",
+   "topics": 3
+  },
+  "athos": {
+   "say": "A-tốt",
+   "topics": 3
+  },
+  "audrey": {
+   "say": "Ô-đờ-ri",
+   "topics": 3
+  },
+  "auguste": {
+   "say": "Ô-guýt",
+   "topics": 2
+  },
+  "australe": {
+   "say": "Ốt-xtra-lê",
+   "topics": 3
+  },
+  "average": {
+   "say": "e-vơ-rịt",
+   "topics": 12
+  },
+  "avrekh": {
+   "say": "Áp-rếch",
+   "topics": 3
+  },
+  "barbara": {
+   "say": "Ba-ba-ra",
+   "topics": 2
+  },
+  "barber": {
+   "say": "Ba-bơ",
+   "topics": 3
+  },
+  "beach": {
+   "say": "Bích",
+   "topics": 2
+  },
+  "berlatskaya": {
+   "say": "Bê-lát-xcai-a",
+   "topics": 3
+  },
+  "berlin": {
+   "say": "Béc-lin",
+   "topics": 7
+  },
+  "bernard": {
+   "say": "Béc-na",
+   "topics": 2
+  },
+  "bhtn": {
+   "say": "bảo hiểm thất nghiệp",
+   "topics": 2
+  },
+  "bhxh": {
+   "say": "bảo hiểm xã hội",
+   "topics": 2
+  },
+  "bhyt": {
+   "say": "bảo hiểm y tế",
+   "topics": 2
+  },
+  "białowieża": {
+   "say": "Bi-a-lô-vi-ê-gia",
+   "topics": 3
+  },
+  "blogger": {
+   "say": "blóc-gơ",
+   "topics": 2
+  },
+  "blue": {
+   "say": "Blu",
+   "topics": 6
+  },
+  "bolshevik": {
+   "say": "Bôn-sê-vích",
+   "topics": 3
+  },
+  "bolshoy": {
+   "say": "Bôn-sôi",
+   "topics": 3
+  },
+  "boney": {
+   "say": "Bô-ni",
+   "topics": 3
+  },
+  "borealis": {
+   "say": "Bo-rê-a-lít",
+   "topics": 3
+  },
+  "boris": {
+   "say": "Bô-rít",
+   "topics": 3
+  },
+  "botkin": {
+   "say": "Bốt-kin",
+   "topics": 3
+  },
+  "braithwaite": {
+   "say": "Brết-uết",
+   "topics": 3
+  },
+  "brock": {
+   "say": "Brốc",
+   "topics": 12
+  },
+  "brown": {
+   "say": "Brao",
+   "topics": 2
+  },
+  "buchanan": {
+   "say": "Biu-ca-nân",
+   "topics": 3
+  },
+  "byte": {
+   "say": "bai",
+   "topics": 3
+  },
+  "cafef": {
+   "say": "ca-phê-ép",
+   "topics": 2
+  },
+  "cameron": {
+   "say": "Ca-mơ-rần",
+   "topics": 2
+  },
+  "canada": {
+   "say": "Ca-na-đa",
+   "topics": 11
+  },
+  "cape": {
+   "say": "Kây-p",
+   "topics": 3
+  },
+  "capone": {
+   "say": "ca pôn",
+   "topics": 2
+  },
+  "carl": {
+   "say": "Các",
+   "topics": 2
+  },
+  "carlo": {
+   "say": "Các-lô",
+   "topics": 3
+  },
+  "carolyn": {
+   "say": "Ca-rô-lin",
+   "topics": 3
+  },
+  "casani": {
+   "say": "Ca-xa-ni",
+   "topics": 3
+  },
+  "cassini": {
+   "say": "Ca-xi-ni",
+   "topics": 3
+  },
+  "chanel": {
+   "say": "Sa-nen",
+   "topics": 3
+  },
+  "chemin": {
+   "say": "Sơ-manh",
+   "topics": 2
+  },
+  "chesmensky": {
+   "say": "Chê-xmen-xki",
+   "topics": 3
+  },
+  "chip": {
+   "say": "chíp",
+   "topics": 2
+  },
+  "class": {
+   "say": "cờ-lát",
+   "topics": 2
+  },
+  "climate": {
+   "say": "Clai-mịt",
+   "topics": 4
+  },
+  "cocaine": {
+   "say": "cô ca in",
+   "topics": 3
+  },
+  "coco": {
+   "say": "Cô-cô",
+   "topics": 4
+  },
+  "colorado": {
+   "say": "Cô-lô-ra-đô",
+   "topics": 5
+  },
+  "compton": {
+   "say": "Côm-tơn",
+   "topics": 3
+  },
+  "computer": {
+   "say": "com-piu-tơ",
+   "topics": 2
+  },
+  "computing": {
+   "say": "com-piu-tinh",
+   "topics": 2
+  },
+  "cook": {
+   "say": "Cúc",
+   "topics": 5
+  },
+  "corleone": {
+   "say": "Cọc-lê-ô-nê",
+   "topics": 2
+  },
+  "cornell": {
+   "say": "Coóc-nen",
+   "topics": 2
+  },
+  "crimea": {
+   "say": "Cri-mê-a",
+   "topics": 3
+  },
+  "cross": {
+   "say": "Crốt",
+   "topics": 2
+  },
+  "dames": {
+   "say": "Đam",
+   "topics": 2
+  },
+  "davos": {
+   "say": "Đa-vốt",
+   "topics": 3
+  },
+  "dec": {
+   "say": "đéc",
+   "topics": 2
+  },
+  "deep": {
+   "say": "Đíp",
+   "topics": 9
+  },
+  "deepmind": {
+   "say": "Đíp-mai",
+   "topics": 4
+  },
+  "delta": {
+   "say": "Đen-ta",
+   "topics": 5
+  },
+  "denver": {
+   "say": "Đen-vơ",
+   "topics": 4
+  },
+  "disco": {
+   "say": "Đít-cô",
+   "topics": 3
+  },
+  "dmitri": {
+   "say": "Đi-mi-tri",
+   "topics": 3
+  },
+  "dmitry": {
+   "say": "Đi-mi-tri",
+   "topics": 3
+  },
+  "doji": {
+   "say": "đô-gi",
+   "topics": 15
+  },
+  "doodle": {
+   "say": "Đu-đồ",
+   "topics": 3
+  },
+  "dubrovina": {
+   "say": "Đu-brô-vi-na",
+   "topics": 3
+  },
+  "duma": {
+   "say": "Đu-ma",
+   "topics": 3
+  },
+  "east": {
+   "say": "Ít",
+   "topics": 3
+  },
+  "electron": {
+   "say": "ê-lếch-trôn",
+   "topics": 2
+  },
+  "elizabeth": {
+   "say": "E-li-da-bét",
+   "topics": 3
+  },
+  "ema": {
+   "say": "i em a",
+   "topics": 12
+  },
+  "email": {
+   "say": "i-meo",
+   "topics": 4
+  },
+  "emery": {
+   "say": "E-mơ-ri",
+   "topics": 3
+  },
+  "eniac": {
+   "say": "Ê-ni-ác",
+   "topics": 3
+  },
+  "eps": {
+   "say": "i-pi-ét",
+   "topics": 3
+  },
+  "esma": {
+   "say": "ét-ma",
+   "topics": 3
+  },
+  "eugene": {
+   "say": "Ơ-gin",
+   "topics": 3
+  },
+  "euro": {
+   "say": "ơ-rô",
+   "topics": 2
+  },
+  "fedorov": {
+   "say": "Phê-đô-rốp",
+   "topics": 3
+  },
+  "feet": {
+   "say": "phít",
+   "topics": 2
+  },
+  "felix": {
+   "say": "Phê-lích",
+   "topics": 3
+  },
+  "fomo": {
+   "say": "phô-mô",
+   "topics": 17
+  },
+  "fuhrmann": {
+   "say": "Phuơ-man",
+   "topics": 3
+  },
+  "fyodorovna": {
+   "say": "Phi-ô-đô-rốp-na",
+   "topics": 3
+  },
+  "ga-ra": {
+   "say": "ga ra",
+   "topics": 2
+  },
+  "galaxy": {
+   "say": "Ga-lắc-xi",
+   "topics": 2
+  },
+  "galileo": {
+   "say": "Ga-li-lê-ô",
+   "topics": 3
+  },
+  "gambino": {
+   "say": "Gam-bi-nô",
+   "topics": 2
+  },
+  "game": {
+   "say": "ghêm",
+   "topics": 2
+  },
+  "garry": {
+   "say": "Ga-ri",
+   "topics": 4
+  },
+  "gazette": {
+   "say": "Ga-dét",
+   "topics": 4
+  },
+  "gdp": {
+   "say": "gi đi pi",
+   "topics": 19
+  },
+  "geekbench": {
+   "say": "Gích-ben",
+   "topics": 2
+  },
+  "gene": {
+   "say": "Gin",
+   "topics": 2
+  },
+  "genovese": {
+   "say": "Giê-nô-vê-dê",
+   "topics": 2
+  },
+  "gigabyte": {
+   "say": "gi-ga-bai",
+   "topics": 3
+  },
+  "gigante": {
+   "say": "Gi-gan-tê",
+   "topics": 2
+  },
+  "gilliard": {
+   "say": "Gi-li-a",
+   "topics": 3
+  },
+  "global": {
+   "say": "Glô-bồ",
+   "topics": 4
+  },
+  "goldin": {
+   "say": "Gôn-đin",
+   "topics": 3
+  },
+  "gordon": {
+   "say": "Go-đần",
+   "topics": 2
+  },
+  "gorokhovaya": {
+   "say": "Gô-rô-khô-va-ya",
+   "topics": 3
+  },
+  "gps": {
+   "say": "gi pi ét",
+   "topics": 2
+  },
+  "gregory": {
+   "say": "Grê-gô-ri",
+   "topics": 3
+  },
+  "grigori": {
+   "say": "Gri-gô-ri",
+   "topics": 3
+  },
+  "grigory": {
+   "say": "Gri-gô-ri",
+   "topics": 3
+  },
+  "gruber": {
+   "say": "Gru-bơ",
+   "topics": 2
+  },
+  "guilherme": {
+   "say": "Ghi-lê-mê",
+   "topics": 2
+  },
+  "guseva": {
+   "say": "Gu-xê-va",
+   "topics": 3
+  },
+  "guyane": {
+   "say": "Guy-an",
+   "topics": 2
+  },
+  "h-tilt": {
+   "say": "ếch-tin",
+   "topics": 2
+  },
+  "hagenbeck": {
+   "say": "Ha-gen-béc",
+   "topics": 3
+  },
+  "hagenbeck-wallace": {
+   "say": "Ha-gen-béc Oa-lít",
+   "topics": 3
+  },
+  "hal": {
+   "say": "Han",
+   "topics": 2
+  },
+  "hall": {
+   "say": "Hon",
+   "topics": 3
+  },
+  "hampshire": {
+   "say": "Hem-sơ",
+   "topics": 2
+  },
+  "hassabis": {
+   "say": "Ha-xa-bít",
+   "topics": 2
+  },
+  "hemophilia": {
+   "say": "Hê-mô-phi-li-a",
+   "topics": 3
+  },
+  "herald": {
+   "say": "Hê-ran",
+   "topics": 2
+  },
+  "hermogen": {
+   "say": "Hê-mô-ghen",
+   "topics": 3
+  },
+  "hesse": {
+   "say": "Hết-xơ",
+   "topics": 3
+  },
+  "hidden": {
+   "say": "Hít-đần",
+   "topics": 2
+  },
+  "hirise": {
+   "say": "Hai-rai-sơ",
+   "topics": 3
+  },
+  "hitler": {
+   "say": "Hít-le",
+   "topics": 2
+  },
+  "hms": {
+   "say": "H-M-S",
+   "topics": 3
+  },
+  "hoare": {
+   "say": "Hoa",
+   "topics": 3
+  },
+  "hollywood": {
+   "say": "Hô-li-út",
+   "topics": 5
+  },
+  "hyderabad": {
+   "say": "Hai-đơ-ra-bát",
+   "topics": 2
+  },
+  "hydrazine": {
+   "say": "Hai-đra-din",
+   "topics": 3
+  },
+  "iliodor": {
+   "say": "I-li-ô-đo",
+   "topics": 3
+  },
+  "ilya": {
+   "say": "I-li-a",
+   "topics": 2
+  },
+  "instagram": {
+   "say": "In-xta-gram",
+   "topics": 2
+  },
+  "ios": {
+   "say": "ai-ô-ét",
+   "topics": 5
+  },
+  "ioussou": {
+   "say": "I-u-xu",
+   "topics": 3
+  },
+  "ipatiev": {
+   "say": "I-pa-ti-ép",
+   "topics": 3
+  },
+  "ipos": {
+   "say": "ai-pốt",
+   "topics": 6
+  },
+  "irfē": {
+   "say": "Ơ-phê",
+   "topics": 3
+  },
+  "irina": {
+   "say": "I-ri-na",
+   "topics": 3
+  },
+  "italy": {
+   "say": "I-ta-li",
+   "topics": 2
+  },
+  "jakarta": {
+   "say": "Gia-các-ta",
+   "topics": 2
+  },
+  "java": {
+   "say": "Gia-va",
+   "topics": 3
+  },
+  "jean": {
+   "say": "Giăng",
+   "topics": 3
+  },
+  "jersey": {
+   "say": "Giơ-di",
+   "topics": 2
+  },
+  "jerusalem": {
+   "say": "Giê-ru-xa-lem",
+   "topics": 2
+  },
+  "joe": {
+   "say": "Giô",
+   "topics": 3
+  },
+  "johnny": {
+   "say": "gion ni",
+   "topics": 2
+  },
+  "kadet": {
+   "say": "Ca-đét",
+   "topics": 3
+  },
+  "kahneman": {
+   "say": "Ca-nơ-men",
+   "topics": 2
+  },
+  "kazan": {
+   "say": "Ca-dan",
+   "topics": 3
+  },
+  "kennestone": {
+   "say": "Ken-nơ-xtôn",
+   "topics": 2
+  },
+  "kerensky": {
+   "say": "Kê-ren-xki",
+   "topics": 3
+  },
+  "khioniya": {
+   "say": "Khi-ô-ni-a",
+   "topics": 3
+  },
+  "khlysty": {
+   "say": "Khơ-lít-xti",
+   "topics": 3
+  },
+  "khvostov": {
+   "say": "Khơ-vôt-xtốp",
+   "topics": 3
+  },
+  "ki-lô-gam": {
+   "say": "ki lô gam",
+   "topics": 3
+  },
+  "ki-lô-mét": {
+   "say": "ki lô mét",
+   "topics": 3
+  },
+  "knight": {
+   "say": "Nai",
+   "topics": 3
+  },
+  "kornilov": {
+   "say": "Coóc-ni-lốp",
+   "topics": 3
+  },
+  "kosorotov": {
+   "say": "Cô-xô-rô-tốp",
+   "topics": 3
+  },
+  "kulikov": {
+   "say": "Cu-li-cốp",
+   "topics": 3
+  },
+  "kursk": {
+   "say": "Cúc-xcơ",
+   "topics": 3
+  },
+  "kyoto": {
+   "say": "Ki-ô-tô",
+   "topics": 4
+  },
+  "labs": {
+   "say": "Láp",
+   "topics": 3
+  },
+  "lakonishok": {
+   "say": "La-cô-ni-sốc",
+   "topics": 12
+  },
+  "lander": {
+   "say": "Lan-đơ",
+   "topics": 4
+  },
+  "lane": {
+   "say": "Lên",
+   "topics": 2
+  },
+  "langley": {
+   "say": "Lăng-li",
+   "topics": 3
+  },
+  "lansky": {
+   "say": "Lan-xki",
+   "topics": 2
+  },
+  "las": {
+   "say": "Lát",
+   "topics": 2
+  },
+  "laser": {
+   "say": "la-de",
+   "topics": 2
+  },
+  "lavr": {
+   "say": "La-vơ",
+   "topics": 3
+  },
+  "lazovert": {
+   "say": "La-dô-véc",
+   "topics": 3
+  },
+  "lebaron": {
+   "say": "Lơ-ba-rông",
+   "topics": 12
+  },
+  "lee": {
+   "say": "Li",
+   "topics": 6
+  },
+  "lenin": {
+   "say": "Lê-nin",
+   "topics": 4
+  },
+  "lesnoye": {
+   "say": "Lê-xnô-ê",
+   "topics": 3
+  },
+  "lev": {
+   "say": "Lép",
+   "topics": 3
+  },
+  "leveson": {
+   "say": "Lê-vi-sần",
+   "topics": 2
+  },
+  "little": {
+   "say": "Lít-tồ",
+   "topics": 2
+  },
+  "logo": {
+   "say": "lô-gô",
+   "topics": 2
+  },
+  "los": {
+   "say": "Lốt",
+   "topics": 4
+  },
+  "louis": {
+   "say": "Lu-i",
+   "topics": 4
+  },
+  "madeira": {
+   "say": "Ma-đê-ra",
+   "topics": 3
+  },
+  "mafia": {
+   "say": "Ma-phi-a",
+   "topics": 2
+  },
+  "makary": {
+   "say": "Ma-ca-ri",
+   "topics": 3
+  },
+  "maklakov": {
+   "say": "Ma-cla-cốp",
+   "topics": 3
+  },
+  "malaya": {
+   "say": "Ma-la-ya",
+   "topics": 3
+  },
+  "malfunction": {
+   "say": "Man-phăng-sần",
+   "topics": 2
+  },
+  "manhattan": {
+   "say": "Man-hát-tần",
+   "topics": 4
+  },
+  "manuel": {
+   "say": "Ma-nu-en",
+   "topics": 2
+  },
+  "margaret": {
+   "say": "Mác-gơ-rét",
+   "topics": 2
+  },
+  "margarita": {
+   "say": "Mác-ga-ri-ta",
+   "topics": 3
+  },
+  "margin": {
+   "say": "ma-gin",
+   "topics": 19
+  },
+  "maria": {
+   "say": "Ma-ri-a",
+   "topics": 3
+  },
+  "marietta": {
+   "say": "Ma-ri-ét-ta",
+   "topics": 2
+  },
+  "mark": {
+   "say": "Mác",
+   "topics": 3
+  },
+  "marlborough": {
+   "say": "Mác-bơ-rơ",
+   "topics": 3
+  },
+  "mars": {
+   "say": "Mác",
+   "topics": 4
+  },
+  "massie": {
+   "say": "Ma-xi",
+   "topics": 3
+  },
+  "mata": {
+   "say": "Ma-ta",
+   "topics": 2
+  },
+  "max": {
+   "say": "Mác",
+   "topics": 2
+  },
+  "mellon": {
+   "say": "Me-lần",
+   "topics": 3
+  },
+  "members": {
+   "say": "Mem-bơ",
+   "topics": 2
+  },
+  "mev": {
+   "say": "mê-ga-ê-lếch-tron-vôn",
+   "topics": 2
+  },
+  "meyer": {
+   "say": "Mai-ơ",
+   "topics": 2
+  },
+  "mgm": {
+   "say": "Ém-Gi-Ém",
+   "topics": 3
+  },
+  "mi6": {
+   "say": "Em-Ai-Xích",
+   "topics": 3
+  },
+  "micro": {
+   "say": "mi-crô",
+   "topics": 2
+  },
+  "microswitch": {
+   "say": "mai-crô-switch",
+   "topics": 2
+  },
+  "militsa": {
+   "say": "Mi-li-tsa",
+   "topics": 3
+  },
+  "milyukov": {
+   "say": "Mi-li-u-cốp",
+   "topics": 3
+  },
+  "miramar": {
+   "say": "Mi-ra-ma",
+   "topics": 2
+  },
+  "mit": {
+   "say": "em ai ti",
+   "topics": 3
+  },
+  "mogilev": {
+   "say": "Mô-gi-liốp",
+   "topics": 3
+  },
+  "moika": {
+   "say": "Mô-i-ka",
+   "topics": 3
+  },
+  "monitor": {
+   "say": "Mo-ni-tơ",
+   "topics": 2
+  },
+  "montenegro": {
+   "say": "Môn-tê-nê-grô",
+   "topics": 3
+  },
+  "moving": {
+   "say": "mu-vinh",
+   "topics": 12
+  },
+  "mtl": {
+   "say": "em tê eo",
+   "topics": 16
+  },
+  "mulberry": {
+   "say": "Mơ-bơ-ri",
+   "topics": 2
+  },
+  "nagano": {
+   "say": "Na-ga-nô",
+   "topics": 2
+  },
+  "napoleon": {
+   "say": "Na-pô-lê-ông",
+   "topics": 2
+  },
+  "napoli": {
+   "say": "na pô li",
+   "topics": 2
+  },
+  "napoléon": {
+   "say": "Na-pô-lê-ông",
+   "topics": 2
+  },
+  "neil": {
+   "say": "Nin",
+   "topics": 2
+  },
+  "nelipa": {
+   "say": "Nê-li-pa",
+   "topics": 3
+  },
+  "nestlé": {
+   "say": "nét-lê",
+   "topics": 3
+  },
+  "neva": {
+   "say": "Nê-va",
+   "topics": 3
+  },
+  "nevka": {
+   "say": "Nép-ca",
+   "topics": 3
+  },
+  "next": {
+   "say": "Nét-xờt",
+   "topics": 2
+  },
+  "nicholas": {
+   "say": "Ni-cô-lát",
+   "topics": 4
+  },
+  "nikolai": {
+   "say": "Ni-cô-lai",
+   "topics": 3
+  },
+  "nikolayevich": {
+   "say": "Ni-cô-la-ê-vích",
+   "topics": 3
+  },
+  "nison": {
+   "say": "nai-xơn",
+   "topics": 15
+  },
+  "nobel": {
+   "say": "Nô-ben",
+   "topics": 4
+  },
+  "normandy": {
+   "say": "Noóc-măng-đi",
+   "topics": 2
+  },
+  "note": {
+   "say": "Nốt",
+   "topics": 2
+  },
+  "novorossiysk": {
+   "say": "Nô-vô-rô-xi-xcơ",
+   "topics": 3
+  },
+  "novykh": {
+   "say": "Nô-vích",
+   "topics": 3
+  },
+  "nyssa": {
+   "say": "Ni-xa",
+   "topics": 3
+  },
+  "okhrana": {
+   "say": "Ô-khơ-ra-na",
+   "topics": 3
+  },
+  "olga": {
+   "say": "Ôn-ga",
+   "topics": 3
+  },
+  "online": {
+   "say": "on-lai",
+   "topics": 2
+  },
+  "ontario": {
+   "say": "Ôn-ta-ri-ô",
+   "topics": 3
+  },
+  "orly": {
+   "say": "Oóc-li",
+   "topics": 3
+  },
+  "oswald": {
+   "say": "Óc-xoan",
+   "topics": 3
+  },
+  "paley": {
+   "say": "Pa-lây",
+   "topics": 3
+  },
+  "paris": {
+   "say": "Pa-ri",
+   "topics": 10
+  },
+  "park": {
+   "say": "Pác",
+   "topics": 5
+  },
+  "pasadena": {
+   "say": "Pa-xa-đê-na",
+   "topics": 3
+  },
+  "pathfinder": {
+   "say": "Pát-phai-đơ",
+   "topics": 3
+  },
+  "pavlovich": {
+   "say": "Pa-vlô-vích",
+   "topics": 3
+  },
+  "pdp": {
+   "say": "pi-đi-pi",
+   "topics": 2
+  },
+  "pennsylvania": {
+   "say": "Pen-xin-vê-ni-a",
+   "topics": 2
+  },
+  "peterhof": {
+   "say": "Pi-tơ-hốp",
+   "topics": 3
+  },
+  "petersburg": {
+   "say": "Pi-tơ-bơ-gơ",
+   "topics": 3
+  },
+  "petrograd": {
+   "say": "Pê-trô-grát",
+   "topics": 3
+  },
+  "petrov": {
+   "say": "Pê-trốp",
+   "topics": 2
+  },
+  "petrovich": {
+   "say": "Pê-trô-vích",
+   "topics": 3
+  },
+  "petrovsky": {
+   "say": "Pê-trốp-xki",
+   "topics": 3
+  },
+  "philip": {
+   "say": "Phi-líp",
+   "topics": 2
+  },
+  "phoenix": {
+   "say": "Phi-ních",
+   "topics": 3
+  },
+  "pierre": {
+   "say": "Pi-e",
+   "topics": 6
+  },
+  "piskarevka": {
+   "say": "Pi-xca-rép-ca",
+   "topics": 3
+  },
+  "pixel": {
+   "say": "Pích-xồ",
+   "topics": 2
+  },
+  "planum": {
+   "say": "Pla-num",
+   "topics": 3
+  },
+  "plaza": {
+   "say": "Pla-da",
+   "topics": 2
+  },
+  "poker": {
+   "say": "pô-cơ",
+   "topics": 2
+  },
+  "pokrovskoye": {
+   "say": "Pô-cờ-rốp-xcô-ê",
+   "topics": 3
+  },
+  "polyana": {
+   "say": "Pô-li-a-na",
+   "topics": 3
+  },
+  "poole": {
+   "say": "Pun",
+   "topics": 2
+  },
+  "pound": {
+   "say": "pao",
+   "topics": 2
+  },
+  "pov": {
+   "say": "Pốp",
+   "topics": 3
+  },
+  "powerd": {
+   "say": "pao-ờ-đi",
+   "topics": 2
+  },
+  "praskovya": {
+   "say": "Pra-xcốp-ya",
+   "topics": 3
+  },
+  "primate": {
+   "say": "Prai-mết",
+   "topics": 2
+  },
+  "purishkevich": {
+   "say": "Pu-ri-xkê-vích",
+   "topics": 3
+  },
+  "pyotr": {
+   "say": "Pi-ốt",
+   "topics": 3
+  },
+  "queens": {
+   "say": "Quin",
+   "topics": 3
+  },
+  "rad": {
+   "say": "rát",
+   "topics": 2
+  },
+  "rakitnoye": {
+   "say": "Ra-kít-nô-ê",
+   "topics": 3
+  },
+  "rambo": {
+   "say": "Ram-bô",
+   "topics": 2
+  },
+  "rasputin": {
+   "say": "Ra-xpu-tin",
+   "topics": 3
+  },
+  "rasputin-novykh": {
+   "say": "Ra-xpu-tin Nô-vích",
+   "topics": 3
+  },
+  "rayner": {
+   "say": "Rây-nơ",
+   "topics": 3
+  },
+  "reagan": {
+   "say": "Rây-gần",
+   "topics": 2
+  },
+  "reddit": {
+   "say": "Re-đít",
+   "topics": 3
+  },
+  "ree": {
+   "say": "rê ê ê",
+   "topics": 19
+  },
+  "rembrandt": {
+   "say": "Rem-brăn",
+   "topics": 3
+  },
+  "rodric": {
+   "say": "Rô-đrích",
+   "topics": 3
+  },
+  "rogers": {
+   "say": "Rô-giơ",
+   "topics": 2
+  },
+  "romania": {
+   "say": "Rô-ma-ni-a",
+   "topics": 3
+  },
+  "romanov": {
+   "say": "Rô-ma-nốp",
+   "topics": 3
+  },
+  "roosevelt": {
+   "say": "Rô-dơ-ven",
+   "topics": 2
+  },
+  "row": {
+   "say": "Râu",
+   "topics": 2
+  },
+  "rudolph": {
+   "say": "Ru-đôn",
+   "topics": 2
+  },
+  "s25": {
+   "say": "ét hai mươi lăm",
+   "topics": 2
+  },
+  "sainte-geneviève-des-bois": {
+   "say": "Xanh Giơ-nơ-vi-ép đơ Boa",
+   "topics": 3
+  },
+  "samuel": {
+   "say": "Xam-mi-ơn",
+   "topics": 3
+  },
+  "sapo": {
+   "say": "xa-pô",
+   "topics": 5
+  },
+  "scale": {
+   "say": "Xcây-lơ",
+   "topics": 3
+  },
+  "science": {
+   "say": "Xai-ần",
+   "topics": 5
+  },
+  "sebi": {
+   "say": "sê-bi",
+   "topics": 3
+  },
+  "sedol": {
+   "say": "Xê-đôn",
+   "topics": 4
+  },
+  "selo": {
+   "say": "Xê-lô",
+   "topics": 3
+  },
+  "seoul": {
+   "say": "Xơ-un",
+   "topics": 3
+  },
+  "sequence": {
+   "say": "Xi-quân",
+   "topics": 3
+  },
+  "sergei": {
+   "say": "Xéc-gây",
+   "topics": 3
+  },
+  "shannon": {
+   "say": "Sen-nần",
+   "topics": 2
+  },
+  "shift": {
+   "say": "síp",
+   "topics": 2
+  },
+  "simbirsk": {
+   "say": "Xim-bia-xcơ",
+   "topics": 3
+  },
+  "sir": {
+   "say": "Xơ",
+   "topics": 3
+  },
+  "siri": {
+   "say": "Xi-ri",
+   "topics": 2
+  },
+  "sjc": {
+   "say": "ét giây xi",
+   "topics": 4
+  },
+  "skynet": {
+   "say": "Xcai-nét",
+   "topics": 2
+  },
+  "sofia": {
+   "say": "Xô-phi-a",
+   "topics": 3
+  },
+  "soloviev": {
+   "say": "Xô-lô-vi-ép",
+   "topics": 3
+  },
+  "sorbo": {
+   "say": "Xoóc-bô",
+   "topics": 2
+  },
+  "spała": {
+   "say": "Xpa-oa",
+   "topics": 3
+  },
+  "stardust": {
+   "say": "Xta-đớt",
+   "topics": 3
+  },
+  "stock": {
+   "say": "Xtốc",
+   "topics": 3
+  },
+  "stockholm": {
+   "say": "Xtốc-khôm",
+   "topics": 3
+  },
+  "stolypin": {
+   "say": "Xtô-ly-pin",
+   "topics": 3
+  },
+  "stone": {
+   "say": "Xtôn",
+   "topics": 2
+  },
+  "strannik": {
+   "say": "Xtơ-ran-níc",
+   "topics": 3
+  },
+  "sukhotin": {
+   "say": "Xu-khô-tin",
+   "topics": 3
+  },
+  "sullivan": {
+   "say": "Xu-li-vần",
+   "topics": 12
+  },
+  "sutskever": {
+   "say": "Xút-xke-vơ",
+   "topics": 2
+  },
+  "sydney": {
+   "say": "Xít-ni",
+   "topics": 5
+  },
+  "t0": {
+   "say": "tê không",
+   "topics": 3
+  },
+  "tahoe": {
+   "say": "Ta-hô",
+   "topics": 2
+  },
+  "tama": {
+   "say": "Ta-ma",
+   "topics": 2
+  },
+  "tatiana": {
+   "say": "Ta-ti-a-na",
+   "topics": 3
+  },
+  "taylor": {
+   "say": "Tây-lơ",
+   "topics": 2
+  },
+  "teckfire": {
+   "say": "Téc-phai",
+   "topics": 2
+  },
+  "tega": {
+   "say": "Tê-ga",
+   "topics": 3
+  },
+  "terrance": {
+   "say": "Te-rần",
+   "topics": 2
+  },
+  "theodore": {
+   "say": "Thi-ô-đo",
+   "topics": 4
+  },
+  "theofan": {
+   "say": "Thê-ô-phan",
+   "topics": 3
+  },
+  "therac": {
+   "say": "Thê-rắc",
+   "topics": 2
+  },
+  "therac-20": {
+   "say": "Thê-rắc hai mươi",
+   "topics": 2
+  },
+  "therac-25": {
+   "say": "Thê-rắc hai mươi lăm",
+   "topics": 2
+  },
+  "therac-6": {
+   "say": "Thê-rắc sáu",
+   "topics": 2
+  },
+  "timmermann": {
+   "say": "Tim-mơ-man",
+   "topics": 12
+  },
+  "tncn": {
+   "say": "tê-en-xê-en",
+   "topics": 3
+  },
+  "tobolsk": {
+   "say": "Tô-bôn-xcơ",
+   "topics": 3
+  },
+  "tolstoy": {
+   "say": "Tôn-xtôi",
+   "topics": 3
+  },
+  "tomsk": {
+   "say": "Tôm-xcơ",
+   "topics": 3
+  },
+  "torr": {
+   "say": "Tô",
+   "topics": 3
+  },
+  "tp.hcm": {
+   "say": "thành phố Hồ Chí Minh",
+   "topics": 2
+  },
+  "trufanov": {
+   "say": "Tru-pha-nốp",
+   "topics": 3
+  },
+  "tsarskoye": {
+   "say": "Xa-xcô-ê",
+   "topics": 3
+  },
+  "tura": {
+   "say": "Tu-ra",
+   "topics": 3
+  },
+  "turner": {
+   "say": "Tơ-nơ",
+   "topics": 2
+  },
+  "tyumen": {
+   "say": "Chu-men",
+   "topics": 3
+  },
+  "tyutcheva": {
+   "say": "Chiu-chê-va",
+   "topics": 3
+  },
+  "university": {
+   "say": "Diu-ni-vơ-xi-ti",
+   "topics": 2
+  },
+  "varvara": {
+   "say": "Var-va-ra",
+   "topics": 3
+  },
+  "vasily": {
+   "say": "Va-xi-li",
+   "topics": 3
+  },
+  "vasilyev": {
+   "say": "Va-xi-li-ép",
+   "topics": 3
+  },
+  "vastitas": {
+   "say": "Vát-ti-tát",
+   "topics": 3
+  },
+  "vaughan": {
+   "say": "Von",
+   "topics": 2
+  },
+  "vcci": {
+   "say": "vê-xê-xê-i",
+   "topics": 5
+  },
+  "verkhoturye": {
+   "say": "Ve-khô-tu-ri-ê",
+   "topics": 3
+  },
+  "vest": {
+   "say": "vét",
+   "topics": 2
+  },
+  "vhm": {
+   "say": "vi hát em",
+   "topics": 19
+  },
+  "vic": {
+   "say": "vi ai xi",
+   "topics": 19
+  },
+  "video": {
+   "say": "vi-đê-ô",
+   "topics": 2
+  },
+  "vietnambiz": {
+   "say": "Việt Nam Biz",
+   "topics": 19
+  },
+  "viking": {
+   "say": "Vai-king",
+   "topics": 3
+  },
+  "vincennes": {
+   "say": "Vanh-xen",
+   "topics": 2
+  },
+  "vincent": {
+   "say": "Vin-xần",
+   "topics": 2
+  },
+  "vingroup": {
+   "say": "Vin-grúp",
+   "topics": 19
+  },
+  "vishnyakova": {
+   "say": "Vi-sơ-nhia-cô-va",
+   "topics": 3
+  },
+  "vito": {
+   "say": "Vi-tô",
+   "topics": 2
+  },
+  "vladimir": {
+   "say": "Vla-đi-mia",
+   "topics": 4
+  },
+  "vladivostok": {
+   "say": "Vla-đi-vô-xtốc",
+   "topics": 3
+  },
+  "vlasyuk": {
+   "say": "Vla-xiúc",
+   "topics": 3
+  },
+  "vnx": {
+   "say": "vi en ích",
+   "topics": 16
+  },
+  "volga": {
+   "say": "Vôn-ga",
+   "topics": 3
+  },
+  "voucher": {
+   "say": "vao-chơ",
+   "topics": 3
+  },
+  "voyager": {
+   "say": "Voi-a-giơ",
+   "topics": 3
+  },
+  "vpl": {
+   "say": "vi pê en",
+   "topics": 19
+  },
+  "vre": {
+   "say": "vi rờ e",
+   "topics": 19
+  },
+  "vyrubova": {
+   "say": "Vư-ru-bô-va",
+   "topics": 3
+  },
+  "wallace": {
+   "say": "Oa-lít",
+   "topics": 3
+  },
+  "walters": {
+   "say": "Oan-tơ",
+   "topics": 2
+  },
+  "watson": {
+   "say": "Oát-xần",
+   "topics": 2
+  },
+  "webley": {
+   "say": "Ue-bli",
+   "topics": 3
+  },
+  "white": {
+   "say": "Oai",
+   "topics": 14
+  },
+  "wilhelm": {
+   "say": "Vin-hem",
+   "topics": 2
+  },
+  "yakima": {
+   "say": "Da-ki-ma",
+   "topics": 2
+  },
+  "yankee": {
+   "say": "Dan-ki",
+   "topics": 3
+  },
+  "yard": {
+   "say": "Gia",
+   "topics": 2
+  },
+  "yasnaya": {
+   "say": "Dát-na-ya",
+   "topics": 3
+  },
+  "yefim": {
+   "say": "Ê-phim",
+   "topics": 3
+  },
+  "yefimovich": {
+   "say": "Ê-phi-mô-vích",
+   "topics": 3
+  },
+  "yekaterinburg": {
+   "say": "Ê-ca-tê-rin-bua",
+   "topics": 3
+  },
+  "yokohama": {
+   "say": "Dô-cô-ha-ma",
+   "topics": 2
+  },
+  "young": {
+   "say": "Dăng",
+   "topics": 3
+  },
+  "yusupov": {
+   "say": "I-u-xu-pốp",
+   "topics": 3
+  }
+ }
+}
