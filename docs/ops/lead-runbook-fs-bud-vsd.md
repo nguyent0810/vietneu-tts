@@ -1,6 +1,6 @@
 # Runbook của Lead: FS, BUD, VSD
 
-Cập nhật 21/12/2026 (thêm mục 9–11). Viết cho agent nhận vai Lead (Claude điều phối) ba kênh Phong Thuỷ (FS), Phật Giáo (BUD), Văn Sử Địa (VSD). Kênh MIM/CK/CL dùng `docs/ops/lead-runbook.md`.
+Cập nhật 22/12/2026 (bước 12–14: thumbnail, A/B/C). Viết cho agent nhận vai Lead (Claude điều phối) ba kênh Phong Thuỷ (FS), Phật Giáo (BUD), Văn Sử Địa (VSD). Kênh MIM/CK/CL dùng `docs/ops/lead-runbook.md`.
 
 Đọc xong file này là biết: mình được quyết gì, làm việc gì theo nhịp nào, một Long đi qua những bước nào và xong khi nào, giao việc cho ai, chỗ nào trong hệ thống đang hỏng.
 
@@ -43,6 +43,7 @@ Lead là **quản lý và đạo diễn**: chọn đề trong khung chủ kênh 
 |---|---|---|
 | Ngày | Soát lịch đã hẹn, đĩa, Short đến hạn | `.venv/bin/python tools/publish/slot_guard.py audit fs bud vsd`; `hf_coverage.py` (cần `--credentials`) |
 | Thứ Hai | Kéo số 3 kênh + ticket phân tích tuần + đề xuất đề tuần | mục 3.1 |
+| Thứ Hai | Đọc thử nghiệm A/B/C đã đủ hạn trong Studio, đóng sổ | `tools/long_packaging/ab_ledger.py close` |
 | Sau mỗi đợt đăng | Retro, dọn file, `slot_guard audit` | `output/cl_staging/retro/<ngày>.md`, `hf_cleanup.py`, Thùng rác |
 | Mùng 1 | Review tháng: dự đoán đến hạn, khuôn thắng/thua | `output/cl_staging/ops/predictions.jsonl`, issue định kỳ |
 
@@ -68,9 +69,10 @@ Mỗi bước có tiêu chí xong. Chưa xong bước trước thì không sang 
 | 9 | **Trước render**: `tools/long/media_plan.py check <id>`; giấy phép + trùng file mọi chương; soát stock từng câu | Lead | 0 lỗi chặn |
 | 10 | Render `HF_RENDER_TIMEOUT_X=25 bash tools/long/render_long.sh <id>` (nền, ghi log). Cần ~8 GB trống cho bước ghép (thiếu → mục 1, tự dọn). Nhiều Long: một chuỗi tuần tự trong một lệnh, hoặc chờ theo PID (`while kill -0 <pid>`), không chờ bằng `pgrep -f` | máy | Log in `QA kỹ thuật ĐẠT` (`qa_final` đen/lặng/LUFS) và không có dòng `Decoding error` (đếm bằng grep trên log) |
 | 11 | **Soát từng câu sau render**: 1 khung giữa MỌI câu (không chỉ câu có media), tờ 8×6. Tờ `qa_sheet` lấy mẫu 15 s bỏ sót. Kèm dung lượng/giây từng `ch*.mp4`: chương < ~60 KB/s là chương đứng hình | Lead | Không cảnh lạc bối cảnh, không người (Long FS), không chương đứng hình |
-| 12 | `tools/long/qa_gate.py <id> --approve`, dòng `output/cl_staging/ops/predictions.jsonl`, thumbnail | Lead | approved |
+| 12 | `tools/long/qa_gate.py <id> --approve`, dòng `output/cl_staging/ops/predictions.jsonl`, thumbnail. Long FS: con giáp cận mặt hoặc biểu tượng của hạn, không có người (ADR-0019 mục 6). Làm luôn bản B, C cho bước 14 | Lead | approved, đủ 3 thumbnail đã xem ở 168 px |
 | 13 | `tools/publish/upload_long.py --only <id> --confirm`; kiểm privacy + publishAt bằng API; `slot_guard audit` | Lead | private + đúng giờ |
-| 14 | Dọn mp4/wav vào Thùng rác | Lead | — |
+| 14 | **Mở A/B/C** ngay sau khi hẹn giờ: skill `long-packaging` mục 3 bước 5–6 (`webauto studio abtest`, rồi `ab_ledger.py add`) | Lead | Studio hiện thử nghiệm và sổ có dòng PENDING |
+| 15 | Dọn mp4/wav vào Thùng rác | Lead | Đĩa đủ cho Long kế |
 
 ## 5. Thợ và định tuyến (thực tế 21/12/2026)
 
@@ -119,12 +121,14 @@ Báo cáo: `docs/research/2026-12-21-audit-dieu-phoi.md`. Sửa xong mục nào 
 - 412 script ngoài git (builder từng tập, script agy nhiều lượt, tờ soát từng câu). Cái dùng lại → đưa vào repo.
 
 **Gặp khi làm 3 Long FS (21–22/12)**
-- Chương render **đứng hình** (Tam Tai ch02: 197 s chỉ một nền, 22 KB/s) mà `render.json` vẫn `ok`, `qa_final` ĐẠT vì khung không đen. Cần cổng: KB/s từng chương. Tạm thời: bước 11.
+- Chương render **đứng hình** (Tam Tai ch02: 197 s chỉ một nền, 22 KB/s) mà `render.json` vẫn `ok`, `qa_final` ĐẠT vì khung không đen. Nguyên nhân: mục `years` có `yr` là số, thiếu `word`, làm JS của chương dừng. ~~Cần cổng~~ Đã sửa ở #968: `when()` ép chuỗi, chương < 60 KB/s bị cách ly và báo lỗi.
 - Vòng chờ render bằng `pgrep -f "render_long.sh <id>"` khớp cả lệnh của vòng chờ khác → ba vòng chờ nhau cả đêm (21→22/12). Chờ theo PID.
 - Commons tìm theo từ khoá trả nhầm vật: "Milky Way" ra thanh kẹo (Tam Tai, 2 câu); ảnh di tích có người đạp xe/ngồi làm hương. `media_plan check` không thấy được; chỉ bước 11 bắt.
 - Cổng tràn chữ báo nhầm ở ô lật chữ số (`lookup`): số cuộn ngoài ô giữa nhịp. Xem khung dừng, sạch thì `"overflow_allow": {"<câu>": "lý do"}` trong builder.
 - Builder neo bằng chuỗi con theo bản lời v1 (`script_v1.txt`): sửa chữ câu được neo thì sửa cả bản v1, không thì builder dừng giữa chừng và ghi plan dở.
 - Bridge chặn: hai câu liền nhau cùng file (kể cả có `crop`); cùng file Commons hai lần trong một chương (`crop` chỉ cứu ảnh local). Trường plan (`dang`, `khuon`, `cum_cau`, `lang_kinh`, `bang_chung_cau`) phải ở `research/L_<id>/plan.md`. Tên `ambience` hợp lệ: rain, wind, forest, river, temple_bell_far, market, night_insects, fire, cave, none.
+- Đăng: mô tả tối đa 5000 byte (tiếng Việt 2–3 byte/chữ có dấu), rút `seo.hook`/`summary` trong builder; từ khoá SEO phải nằm đầu mô tả. Khung giờ đã có video khác thì dời 30 phút, soát bằng `slot_guard audit` trước khi đăng.
+- Kho chung: `tags` phải là `{"core": [...], "domain": [...]}` và `source` có `type`; sai một dòng là `assets.py find` hỏng cho cả kho. Đóng lô ảnh bot bằng `library/tools/pack_bot_batch.py`.
 - Dấu `»` của bản nháp Sonnet lọt vào lời đọc và thẻ trích dẫn: xoá trước bước 6.
 - agy stream-json không nhận `gemini-4-neon-high`; dùng tên hiển thị của model đang có, vd "Gemini Helium (High)" hoặc "Gemini Hydrogen (High)". Bộ dò dừng của script nhiều lượt cắt sớm 2 bản.
 
@@ -157,7 +161,7 @@ Hệ quả Lead đang áp: Long FS cân độ dài theo chất liệu, ưu tiên
 **Chờ chủ kênh**: duyệt đề tuần; BUD lô B 3 hay 5 Short/ngày; mở lại khuôn Short FS "Năm 2027: tuổi nào…".
 
 **Đang làm**
-- Long FS ADR-0019 (22/12): Kim Lâu + Tam Tai đang render lại sau soát từng câu, Lên hương render sau; dự kiến đăng 26/12, 29/12, 05/01 (20:00 VN). Tiếp: Ất Mão 1975 tuổi 53, Tân Hợi 1971 tuổi 57 (bản tin 22/12: "tử vi tân hợi 2027" đang lên; ứng viên thêm Kỷ Dậu 1969).
+- Long FS ADR-0019 (22/12): đã hẹn giờ cả 3: Kim Lâu 26/12 20:00, Tam Tai 29/12 20:30, Lên hương 05/01 20:00 (giờ VN). Còn mở A/B/C cho 3 bài này; 4 Long FS cũ dùng ảnh người đã mở A/B/C ngày 22/12. Tiếp: Ất Mão 1975 tuổi 53, Tân Hợi 1971 tuổi 57 (bản tin 22/12: "tử vi tân hợi 2027" đang lên; ứng viên thêm Kỷ Dậu 1969).
 - Sửa theo audit (mỗi mảng một PR): (1) kiểm giấy phép + trùng file mọi chương trước render; (2) freeze stock vào plan + tờ soát từng câu vào repo; (3) `media_plan`; (4) `publish_issues()` ở `qa_gate --approve`; (5) giám sát thợ + `lead-dispatch`; (6) script ngoài git, test đỏ.
 - Sửa skill theo `docs/research/2026-12-21-audit-skill.md` (mục 11).
 

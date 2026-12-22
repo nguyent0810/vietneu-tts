@@ -33,7 +33,7 @@ Nhiều file bằng chứng nằm trong `output/` (gitignore), nên chỉ có tr
 | [0002](0002-luat-giu-chan-tu-duong-cong-that.md) | Luật giữ chân từ đường cong thật → lint + duyệt plan | chấp nhận |
 | [0003](0003-ba-lop-nguon-va-du-kien-sinh-bang-code.md) | Ba lớp nguồn, dữ kiện sinh bằng code, bộ kiểm độc lập | chấp nhận |
 | [0004](0004-thu-bac-nguon-hinh-va-anh-ai.md) | Tư liệu thật > ảnh AI > stock; được dùng ảnh AI có mặt Đức Phật | đã huỷ 29/10 (hiện hành: `archival_first` 18/12, ADR-0020) |
-| [0005](0005-thumbnail-nen-ai-chu-tu-dat.md) | Thumbnail nền AI không chữ, chữ tự đặt, tên mỏ neo | chấp nhận |
+| [0005](0005-thumbnail-nen-ai-chu-tu-dat.md) | Thumbnail nền AI không chữ, chữ tự đặt, tên mỏ neo | chấp nhận, 0019 thu hẹp cho Long FS |
 | [0006](0006-short-chi-lam-chuoi-thang.md) | Short chỉ làm chuỗi thắng; chép cơ chế, không chép bề mặt | chấp nhận |
 | [0007](0007-dang-rieng-tu-hen-gio-dem-theo-id.md) | Đăng riêng tư + hẹn giờ, đếm theo ID, 24 upload/24 giờ | chấp nhận |
 | [0008](0008-lead-va-tho-qua-hang-doi-file.md) | Lead và thợ qua hàng đợi file; phản biện ngoài chỉ để tham khảo | chấp nhận |

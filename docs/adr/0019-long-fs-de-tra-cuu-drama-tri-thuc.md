@@ -23,6 +23,8 @@ Cần đồng bộ theo: `docs/prompts/long-v3/kenh_luat.md` (mục FS: bỏ "ng
 4. Kiến thức trường phái (`output/cl_staging/fs/research/12chi_nguhanh_truongphai.md`) là chất liệu bên trong, không làm đề.
 5. Tiêu đề theo công thức thắng: mốc tuổi/năm sinh, một cụm VIẾT HOA, "Nam Mạng & Nữ Mạng" khi hợp.
 
+6. (Thêm 22/12/2026) Thumbnail Long FS không có người: chủ thể là con giáp của tuổi đang nói, cận mặt, mắt nhìn thẳng (luật L2 của skill `long-packaging`); đề nhiều tuổi hoặc hạn thì dùng nhóm con giáp hoặc biểu tượng của hạn. Lý do: chủ kênh 22/12 thấy các Long mới vẫn dùng ảnh người; lô `d25`/`C27` làm ngày 27/11 theo brief "mặt cận" hiểu là mặt người. Thu hẹp ADR-0005 cho Long FS; BUD giữ nguyên.
+
 ## Hệ quả
 
 - Ba Long đầu theo hướng này (21/12): `L_fs_2027_lenhuong`, `L_fs_2027_tamtai`, `L_fs_2027_kimlau`; tiếp theo Ất Mão 1975 tuổi 53, Tân Hợi 1971 tuổi 57.
