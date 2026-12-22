@@ -1,0 +1,3057 @@
+{
+ "version": 1,
+ "hash": {
+  "algo": "dhash",
+  "size": 16
+ },
+ "marks": [
+  "start",
+  "mid",
+  "end"
+ ],
+ "engines": {
+  "casewide": {
+   "types": 50,
+   "types_with_sample": 44,
+   "missing": [
+    "broll",
+    "compare",
+    "doc",
+    "escape",
+    "list",
+    "stat"
+   ],
+   "samples": [
+    {
+     "id": "casewide-timeline-rail",
+     "engine": "casewide",
+     "type": "timeline",
+     "variant": "rail",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "timeline",
+      "tag": "rail",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-timeline-circle",
+     "engine": "casewide",
+     "type": "timeline",
+     "variant": "circle",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "timeline",
+      "tag": "circle",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-timeline-wave",
+     "engine": "casewide",
+     "type": "timeline",
+     "variant": "wave",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "timeline",
+      "tag": "wave",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-timeline-vertical",
+     "engine": "casewide",
+     "type": "timeline",
+     "variant": "vertical",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "timeline",
+      "tag": "vertical",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-timeline-film",
+     "engine": "casewide",
+     "type": "timeline",
+     "variant": "film",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "timeline",
+      "tag": "film",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-timeline-zoom",
+     "engine": "casewide",
+     "type": "timeline",
+     "variant": "zoom",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "timeline",
+      "tag": "zoom",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-timeline-calendar",
+     "engine": "casewide",
+     "type": "timeline",
+     "variant": "calendar",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "timeline",
+      "tag": "calendar",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-myth-strike",
+     "engine": "casewide",
+     "type": "myth",
+     "variant": "strike",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "myth",
+      "tag": "strike",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-myth-split",
+     "engine": "casewide",
+     "type": "myth",
+     "variant": "split",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "myth",
+      "tag": "split",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-myth-stamp",
+     "engine": "casewide",
+     "type": "myth",
+     "variant": "stamp",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "myth",
+      "tag": "stamp",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-myth-tear",
+     "engine": "casewide",
+     "type": "myth",
+     "variant": "tear",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "myth",
+      "tag": "tear",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-myth-shatter",
+     "engine": "casewide",
+     "type": "myth",
+     "variant": "shatter",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "myth",
+      "tag": "shatter",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-ledger-book",
+     "engine": "casewide",
+     "type": "ledger",
+     "variant": "book",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "ledger",
+      "tag": "book",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-ledger-receipt",
+     "engine": "casewide",
+     "type": "ledger",
+     "variant": "receipt",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "ledger",
+      "tag": "receipt",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-ledger-register",
+     "engine": "casewide",
+     "type": "ledger",
+     "variant": "register",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "ledger",
+      "tag": "register",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-ledger-notebook",
+     "engine": "casewide",
+     "type": "ledger",
+     "variant": "notebook",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "ledger",
+      "tag": "notebook",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-bars-columns",
+     "engine": "casewide",
+     "type": "bars",
+     "variant": "columns",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "bars",
+      "tag": "columns",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-bars-race",
+     "engine": "casewide",
+     "type": "bars",
+     "variant": "race",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "bars",
+      "tag": "race",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-bars-pictograph",
+     "engine": "casewide",
+     "type": "bars",
+     "variant": "pictograph",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "bars",
+      "tag": "pictograph",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-bars-versus",
+     "engine": "casewide",
+     "type": "bars",
+     "variant": "versus",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "bars",
+      "tag": "versus",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-counter-classic",
+     "engine": "casewide",
+     "type": "counter",
+     "variant": "classic",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "counter",
+      "tag": "classic",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-counter-flap",
+     "engine": "casewide",
+     "type": "counter",
+     "variant": "flap",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "counter",
+      "tag": "flap",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-counter-gauge",
+     "engine": "casewide",
+     "type": "counter",
+     "variant": "gauge",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "counter",
+      "tag": "gauge",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-counter-receipt",
+     "engine": "casewide",
+     "type": "counter",
+     "variant": "receipt",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "counter",
+      "tag": "receipt",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-date-reel",
+     "engine": "casewide",
+     "type": "date",
+     "variant": "reel",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "date",
+      "tag": "reel",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-date-tearcal",
+     "engine": "casewide",
+     "type": "date",
+     "variant": "tearcal",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "date",
+      "tag": "tearcal",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-date-postmark",
+     "engine": "casewide",
+     "type": "date",
+     "variant": "postmark",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "date",
+      "tag": "postmark",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-date-typed",
+     "engine": "casewide",
+     "type": "date",
+     "variant": "typed",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "date",
+      "tag": "typed",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-question-plain",
+     "engine": "casewide",
+     "type": "question",
+     "variant": "plain",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "question",
+      "tag": "plain",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-question-search",
+     "engine": "casewide",
+     "type": "question",
+     "variant": "search",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "question",
+      "tag": "search",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-question-dossier",
+     "engine": "casewide",
+     "type": "question",
+     "variant": "dossier",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "question",
+      "tag": "dossier",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-question-ghost",
+     "engine": "casewide",
+     "type": "question",
+     "variant": "ghost",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "question",
+      "tag": "ghost",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-slam-punch",
+     "engine": "casewide",
+     "type": "slam",
+     "variant": "punch",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "slam",
+      "tag": "punch",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-slam-ink",
+     "engine": "casewide",
+     "type": "slam",
+     "variant": "ink",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "slam",
+      "tag": "ink",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-slam-news",
+     "engine": "casewide",
+     "type": "slam",
+     "variant": "news",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "slam",
+      "tag": "news",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-slam-banner",
+     "engine": "casewide",
+     "type": "slam",
+     "variant": "banner",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "slam",
+      "tag": "banner",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-source-card",
+     "engine": "casewide",
+     "type": "source",
+     "variant": "card",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "source",
+      "tag": "card",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-source-scan",
+     "engine": "casewide",
+     "type": "source",
+     "variant": "scan",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "source",
+      "tag": "scan",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-source-circle",
+     "engine": "casewide",
+     "type": "source",
+     "variant": "circle",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "source",
+      "tag": "circle",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-source-redact",
+     "engine": "casewide",
+     "type": "source",
+     "variant": "redact",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "source",
+      "tag": "redact",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-quote-type",
+     "engine": "casewide",
+     "type": "quote",
+     "variant": "type",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "quote",
+      "tag": "type",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-quote-press",
+     "engine": "casewide",
+     "type": "quote",
+     "variant": "press",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "quote",
+      "tag": "press",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-quote-soft",
+     "engine": "casewide",
+     "type": "quote",
+     "variant": "soft",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "quote",
+      "tag": "soft",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-quote-plain",
+     "engine": "casewide",
+     "type": "quote",
+     "variant": "plain",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "quote",
+      "tag": "plain",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-quote-type-2",
+     "engine": "casewide",
+     "type": "quote",
+     "variant": "type",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "quote",
+      "tag": "type",
+      "n": 1
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-chapter-card",
+     "engine": "casewide",
+     "type": "chapter",
+     "variant": "card",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "chapter",
+      "tag": "card",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-chapter-leader",
+     "engine": "casewide",
+     "type": "chapter",
+     "variant": "leader",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "chapter",
+      "tag": "leader",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-chapter-dossier",
+     "engine": "casewide",
+     "type": "chapter",
+     "variant": "dossier",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "chapter",
+      "tag": "dossier",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-chapter-card-2",
+     "engine": "casewide",
+     "type": "chapter",
+     "variant": "card",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "chapter",
+      "tag": "card",
+      "n": 1
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-kinetic-beat",
+     "engine": "casewide",
+     "type": "kinetic",
+     "variant": "beat",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "kinetic",
+      "tag": "beat",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-kinetic-ink",
+     "engine": "casewide",
+     "type": "kinetic",
+     "variant": "ink",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "kinetic",
+      "tag": "ink",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-kinetic-cutout",
+     "engine": "casewide",
+     "type": "kinetic",
+     "variant": "cutout",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "kinetic",
+      "tag": "cutout",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-kinetic-beat-2",
+     "engine": "casewide",
+     "type": "kinetic",
+     "variant": "beat",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "kinetic",
+      "tag": "beat",
+      "n": 1
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-kinetic-lay-stack",
+     "engine": "casewide",
+     "type": "kinetic",
+     "variant": "lay=stack",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "kinetic",
+      "tag": "lay=stack",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-kinetic-lay-hero",
+     "engine": "casewide",
+     "type": "kinetic",
+     "variant": "lay=hero",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "kinetic",
+      "tag": "lay=hero",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-kinetic-lay-split",
+     "engine": "casewide",
+     "type": "kinetic",
+     "variant": "lay=split",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "kinetic",
+      "tag": "lay=split",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-kinetic-lay-ladder",
+     "engine": "casewide",
+     "type": "kinetic",
+     "variant": "lay=ladder",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "kinetic",
+      "tag": "lay=ladder",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-photo-cam-push-in",
+     "engine": "casewide",
+     "type": "photo",
+     "variant": "cam=push_in",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "photo",
+      "tag": "cam=push_in",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-photo-cam-pan",
+     "engine": "casewide",
+     "type": "photo",
+     "variant": "cam=pan",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "photo",
+      "tag": "cam=pan",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-photo-cam-tilt-up",
+     "engine": "casewide",
+     "type": "photo",
+     "variant": "cam=tilt_up",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "photo",
+      "tag": "cam=tilt_up",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-photo-cam-dolly",
+     "engine": "casewide",
+     "type": "photo",
+     "variant": "cam=dolly",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "photo",
+      "tag": "cam=dolly",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-photo-layout-framed",
+     "engine": "casewide",
+     "type": "photo",
+     "variant": "layout=framed",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "photo",
+      "tag": "layout=framed",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-photo-layout-tilt",
+     "engine": "casewide",
+     "type": "photo",
+     "variant": "layout=tilt",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "photo",
+      "tag": "layout=tilt",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-photo-layout-triptych",
+     "engine": "casewide",
+     "type": "photo",
+     "variant": "layout=triptych",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "photo",
+      "tag": "layout=triptych",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-photo-fx-rain-frame",
+     "engine": "casewide",
+     "type": "photo",
+     "variant": "fx=rain+frame",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "photo",
+      "tag": "fx=rain+frame",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-photo-reveal-circle",
+     "engine": "casewide",
+     "type": "photo",
+     "variant": "reveal=circle",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "photo",
+      "tag": "reveal=circle",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-bars-gap",
+     "engine": "casewide",
+     "type": "bars",
+     "variant": "gap",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "bars",
+      "tag": "gap",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-map-flow",
+     "engine": "casewide",
+     "type": "map",
+     "variant": "flow",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "map",
+      "tag": "flow",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-explode",
+     "engine": "casewide",
+     "type": "explode",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "explode",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-org-packets",
+     "engine": "casewide",
+     "type": "org",
+     "variant": "packets",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "org",
+      "tag": "packets",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-slam-punch-1-0",
+     "engine": "casewide",
+     "type": "slam",
+     "variant": "punch=1.0",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "slam",
+      "tag": "punch=1.0",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-quote",
+     "engine": "casewide",
+     "type": "quote",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "quote",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-quote-radio",
+     "engine": "casewide",
+     "type": "quote",
+     "variant": "radio",
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "quote",
+      "tag": "radio",
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-brand",
+     "engine": "casewide",
+     "type": "brand",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "brand",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-endcard",
+     "engine": "casewide",
+     "type": "endcard",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "endcard",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-units",
+     "engine": "casewide",
+     "type": "units",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "units",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-split",
+     "engine": "casewide",
+     "type": "split",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "split",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-dots",
+     "engine": "casewide",
+     "type": "dots",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "dots",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-org",
+     "engine": "casewide",
+     "type": "org",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "org",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-cards",
+     "engine": "casewide",
+     "type": "cards",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "cards",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-calendar",
+     "engine": "casewide",
+     "type": "calendar",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "calendar",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-file",
+     "engine": "casewide",
+     "type": "file",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "file",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-print",
+     "engine": "casewide",
+     "type": "print",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "print",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-evidence",
+     "engine": "casewide",
+     "type": "evidence",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "evidence",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-paper",
+     "engine": "casewide",
+     "type": "paper",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "paper",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-pizzini",
+     "engine": "casewide",
+     "type": "pizzini",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "pizzini",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-board",
+     "engine": "casewide",
+     "type": "board",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "board",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-memorial",
+     "engine": "casewide",
+     "type": "memorial",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "memorial",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-sticker",
+     "engine": "casewide",
+     "type": "sticker",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "sticker",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-sketch",
+     "engine": "casewide",
+     "type": "sketch",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "sketch",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-saint",
+     "engine": "casewide",
+     "type": "saint",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "saint",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-seismo",
+     "engine": "casewide",
+     "type": "seismo",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "seismo",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-pano",
+     "engine": "casewide",
+     "type": "pano",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "pano",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-glass",
+     "engine": "casewide",
+     "type": "glass",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "glass",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-zoom",
+     "engine": "casewide",
+     "type": "zoom",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "zoom",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-desk",
+     "engine": "casewide",
+     "type": "desk",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "desk",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-woodcut",
+     "engine": "casewide",
+     "type": "woodcut",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "woodcut",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-papercut",
+     "engine": "casewide",
+     "type": "papercut",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "papercut",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-oneline",
+     "engine": "casewide",
+     "type": "oneline",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "oneline",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-film16",
+     "engine": "casewide",
+     "type": "film16",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "film16",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-blueprint",
+     "engine": "casewide",
+     "type": "blueprint",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "blueprint",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-pencil",
+     "engine": "casewide",
+     "type": "pencil",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "pencil",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-candles",
+     "engine": "casewide",
+     "type": "candles",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "candles",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-race",
+     "engine": "casewide",
+     "type": "race",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "race",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-breadth",
+     "engine": "casewide",
+     "type": "breadth",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "breadth",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-basket",
+     "engine": "casewide",
+     "type": "basket",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "basket",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-waterfall",
+     "engine": "casewide",
+     "type": "waterfall",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "waterfall",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-heat",
+     "engine": "casewide",
+     "type": "heat",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "heat",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-stack",
+     "engine": "casewide",
+     "type": "stack",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "stack",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-book",
+     "engine": "casewide",
+     "type": "book",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "book",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-punch",
+     "engine": "casewide",
+     "type": "punch",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "punch",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-guess",
+     "engine": "casewide",
+     "type": "guess",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "guess",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-chat",
+     "engine": "casewide",
+     "type": "chat",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "chat",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-nn",
+     "engine": "casewide",
+     "type": "nn",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "nn",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-go",
+     "engine": "casewide",
+     "type": "go",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "go",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-chess",
+     "engine": "casewide",
+     "type": "chess",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "chess",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-qr",
+     "engine": "casewide",
+     "type": "qr",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "qr",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-barcode",
+     "engine": "casewide",
+     "type": "barcode",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "barcode",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-flap",
+     "engine": "casewide",
+     "type": "flap",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "flap",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-captcha",
+     "engine": "casewide",
+     "type": "captcha",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "captcha",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    },
+    {
+     "id": "casewide-keyboard",
+     "engine": "casewide",
+     "type": "keyboard",
+     "variant": null,
+     "gen": {
+      "kind": "casewide_catalog",
+      "type": "keyboard",
+      "tag": null,
+      "n": 0
+     },
+     "marks": {
+      "start": 0.6,
+      "mid": 3.5,
+      "end": 6.45
+     }
+    }
+   ]
+  },
+  "longform": {
+   "types": 47,
+   "types_with_sample": 21,
+   "missing": [
+    "annot",
+    "bagua",
+    "breath",
+    "chiwheel",
+    "clock",
+    "clues",
+    "compass",
+    "cuudieu",
+    "dialog",
+    "doc",
+    "eclipse",
+    "hexagram",
+    "lookup",
+    "luoshu",
+    "map",
+    "museum",
+    "napam",
+    "photo",
+    "pie",
+    "relic",
+    "scroll",
+    "shadow",
+    "stamp",
+    "studio",
+    "teaser",
+    "wind"
+   ],
+   "samples": [
+    {
+     "id": "longform-woodcut",
+     "engine": "longform",
+     "type": "woodcut",
+     "variant": null,
+     "gen": {
+      "kind": "style_reel",
+      "reel": "s1",
+      "key": "2"
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-papercut",
+     "engine": "longform",
+     "type": "papercut",
+     "variant": null,
+     "gen": {
+      "kind": "style_reel",
+      "reel": "s1",
+      "key": "4"
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-oneline",
+     "engine": "longform",
+     "type": "oneline",
+     "variant": null,
+     "gen": {
+      "kind": "style_reel",
+      "reel": "s1",
+      "key": "6"
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-film16",
+     "engine": "longform",
+     "type": "film16",
+     "variant": null,
+     "gen": {
+      "kind": "style_reel",
+      "reel": "s2",
+      "key": "2"
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-blueprint",
+     "engine": "longform",
+     "type": "blueprint",
+     "variant": null,
+     "gen": {
+      "kind": "style_reel",
+      "reel": "s2",
+      "key": "4"
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-pencil",
+     "engine": "longform",
+     "type": "pencil",
+     "variant": null,
+     "gen": {
+      "kind": "style_reel",
+      "reel": "s2",
+      "key": "6"
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-wheel",
+     "engine": "longform",
+     "type": "wheel",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "base",
+      "key": "2",
+      "line": "Vòng mười hai con giáp — lối vào một.",
+      "spec": {
+       "type": "wheel",
+       "title": "VÒNG 12 CON GIÁP",
+       "steps": [
+        {
+         "at": 2,
+         "rel": "focus",
+         "chi": [
+          "Tuất"
+         ],
+         "label": "TUỔI TUẤT"
+        },
+        {
+         "at": 3,
+         "rel": "pha",
+         "chi": [
+          "Tuất",
+          "Mùi"
+         ],
+         "label": "LỤC PHÁ"
+        }
+       ],
+       "until": 3
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-elements",
+     "engine": "longform",
+     "type": "elements",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "base",
+      "key": "6",
+      "line": "Ngũ hành nạp âm — lối vào một.",
+      "spec": {
+       "type": "elements",
+       "year": {
+        "element": "Thủy",
+        "label": "2027 · THIÊN HÀ THỦY"
+       },
+       "steps": [
+        {
+         "at": 6,
+         "from": "Kim",
+         "to": "Thủy",
+         "kind": "sinh",
+         "card": {
+          "yr": "1970",
+          "sub": "Canh Tuất",
+          "note": "Thoa Xuyến Kim"
+         },
+         "pill": "KIM SINH THỦY"
+        },
+        {
+         "at": 7,
+         "from": "Thủy",
+         "to": "Hỏa",
+         "kind": "khac",
+         "card": {
+          "yr": "1994",
+          "sub": "Giáp Tuất",
+          "note": "Sơn Đầu Hỏa"
+         },
+         "pill": "THỦY KHẮC HỎA"
+        }
+       ],
+       "until": 7
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-years",
+     "engine": "longform",
+     "type": "years",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "base",
+      "key": "9",
+      "line": "Thẻ năm sinh — biến thể một.",
+      "spec": {
+       "type": "years",
+       "items": [
+        {
+         "yr": "1970",
+         "sub": "Canh Tuất"
+        },
+        {
+         "yr": "1982",
+         "sub": "Nhâm Tuất"
+        },
+        {
+         "yr": "1994",
+         "sub": "Giáp Tuất"
+        }
+       ]
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-list",
+     "engine": "longform",
+     "type": "list",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "base",
+      "key": "10",
+      "line": "Danh sách — biến thể một.",
+      "spec": {
+       "type": "list",
+       "title": "LIST 1",
+       "items": [
+        {
+         "text": "Đọc kỹ giấy tờ"
+        },
+        {
+         "text": "Làm từng bước nhỏ"
+        },
+        {
+         "text": "Giữ chữ tín"
+        }
+       ],
+       "until": 11
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-timeline",
+     "engine": "longform",
+     "type": "timeline",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "base",
+      "key": "14",
+      "line": "Điểm sáng chạy qua từng mốc năm.",
+      "spec": {
+       "type": "timeline",
+       "title": "VÒNG MƯỜI HAI NĂM",
+       "items": [
+        {
+         "yr": "1982"
+        },
+        {
+         "yr": "1994"
+        },
+        {
+         "yr": "2006"
+        },
+        {
+         "yr": "2018"
+        },
+        {
+         "yr": "2027",
+         "label": "Đinh Mùi",
+         "now": true
+        }
+       ],
+       "until": 15
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-compare",
+     "engine": "longform",
+     "type": "compare",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "base",
+      "key": "16",
+      "line": "So sánh hai vế — thẻ mở như sách.",
+      "spec": {
+       "type": "compare",
+       "title": "HÌNH & PHÁ",
+       "left": {
+        "eyebrow": "TAM HÌNH",
+        "title": "Vướng mắc",
+        "body": "Giấy tờ, lời qua tiếng lại",
+        "badge": "HÌNH"
+       },
+       "right": {
+        "eyebrow": "LỤC PHÁ",
+        "title": "Gián đoạn",
+        "body": "Việc đang làm dễ dở dang",
+        "badge": "PHÁ",
+        "at": 17
+       },
+       "until": 17
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-stat",
+     "engine": "longform",
+     "type": "stat",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "base",
+      "key": "18",
+      "line": "Con số lớn đếm lên cùng vòng.",
+      "spec": {
+       "type": "stat",
+       "value": 12,
+       "suffix": "",
+       "label": "NĂM MỘT VÒNG CON GIÁP"
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-quote-page",
+     "engine": "longform",
+     "type": "quote",
+     "variant": "page",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "base",
+      "key": "39",
+      "line": "Người xưa xem năm xung là lời nhắc thận trọng, không phải một bản án.",
+      "spec": {
+       "type": "quote",
+       "variant": "page",
+       "source": "Lời người xưa"
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-quote-kinetic",
+     "engine": "longform",
+     "type": "quote",
+     "variant": "kinetic",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "base",
+      "key": "40",
+      "line": "Hình là vướng mắc, còn phá là gián đoạn giữa chừng.",
+      "spec": {
+       "type": "quote",
+       "variant": "kinetic"
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-quote-glass",
+     "engine": "longform",
+     "type": "quote",
+     "variant": "glass",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "base",
+      "key": "41",
+      "line": "Tuổi Tuất giữ chữ tín làm điểm tựa trong năm này.",
+      "spec": {
+       "type": "quote",
+       "variant": "glass",
+       "source": "Tóm ý"
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-word",
+     "engine": "longform",
+     "type": "word",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "c",
+      "key": "2",
+      "line": "Mọi thứ đều vô thường.",
+      "spec": {
+       "type": "word"
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-illus",
+     "engine": "longform",
+     "type": "illus",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "c",
+      "key": null,
+      "line": "",
+      "spec": {
+       "type": "illus"
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-endcard",
+     "engine": "longform",
+     "type": "endcard",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "c",
+      "key": "15",
+      "line": "Hẹn gặp lại.",
+      "spec": {
+       "type": "endcard",
+       "text": "Đăng ký kênh",
+       "sub": "MỖI NGÀY MỘT BÀI SUY NGẪM"
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-region",
+     "engine": "longform",
+     "type": "region",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "g",
+      "key": "2",
+      "line": "Toàn vùng Quảng Bình, nền địa hình.",
+      "spec": {
+       "type": "region",
+       "title": "QUẢNG BÌNH",
+       "bbox": [
+        106.05,
+        17.2,
+        107.05,
+        17.8
+       ],
+       "source": "showreel",
+       "certainty": "thử",
+       "camera": [
+        {
+         "center": [
+          106.55,
+          17.5
+         ],
+         "zoom": 1
+        },
+        {
+         "at": 4,
+         "center": [
+          106.62,
+          17.45
+         ],
+         "zoom": 2.4
+        },
+        {
+         "at": 7,
+         "center": [
+          106.55,
+          17.5
+         ],
+         "zoom": 1.1
+        }
+       ],
+       "pins": [
+        {
+         "name": "Quảng Bình Quan",
+         "lon": 106.62405,
+         "lat": 17.46334,
+         "at": 3
+        },
+        {
+         "name": "Cửa Gianh",
+         "lon": 106.49105,
+         "lat": 17.70121,
+         "at": 3,
+         "side": "left"
+        }
+       ],
+       "lines": [
+        {
+         "name": "Đường thử",
+         "sub": "không phải vị trí lũy",
+         "kind": "wall",
+         "at": 5,
+         "certainty": "C",
+         "label": [
+          106.585,
+          17.475
+         ],
+         "coords": [
+          [
+           106.626,
+           17.4834
+          ],
+          [
+           106.6235,
+           17.47
+          ],
+          [
+           106.617,
+           17.456
+          ],
+          [
+           106.605,
+           17.442
+          ]
+         ]
+        },
+        {
+         "kind": "arrow",
+         "at": 5,
+         "coords": [
+          [
+           106.5,
+           17.66
+          ],
+          [
+           106.55,
+           17.58
+          ],
+          [
+           106.6,
+           17.5
+          ]
+         ]
+        }
+       ],
+       "areas": [
+        {
+         "name": "Vùng thử",
+         "center": [
+          106.58,
+          17.43
+         ],
+         "r_km": 1.5,
+         "at": 6
+        }
+       ],
+       "until": 7
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-profile",
+     "engine": "longform",
+     "type": "profile",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "g",
+      "key": "8",
+      "line": "Mặt cắt độ cao, tây sang đông.",
+      "spec": {
+       "type": "profile",
+       "title": "MẶT CẮT ĐỒNG HỚI",
+       "from": [
+        106.45,
+        17.463
+       ],
+       "to": [
+        106.7,
+        17.463
+       ],
+       "source": "showreel",
+       "marks": [
+        {
+         "label": "Quảng Bình Quan",
+         "lon": 106.62405,
+         "lat": 17.463,
+         "at": 9
+        }
+       ],
+       "until": 9
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-word-kinetic-punch",
+     "engine": "longform",
+     "type": "word",
+     "variant": "kinetic_punch",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "k",
+      "key": "1",
+      "line": "Ngược lại, số bốn là tứ, nghe gần với chữ tử là chết.",
+      "spec": {
+       "type": "word",
+       "preset": "kinetic_punch",
+       "text": "Số bốn · là tứ",
+       "font": "Be Vietnam Pro",
+       "entrance": 0.36,
+       "emphasis": 0.26,
+       "hold": 0.12
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-word-keyword-spotlight",
+     "engine": "longform",
+     "type": "word",
+     "variant": "keyword_spotlight",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "k",
+      "key": "2",
+      "line": "Hãy để ý: đây là chơi chữ dựa vào âm đọc của từ.",
+      "spec": {
+       "type": "word",
+       "preset": "keyword_spotlight",
+       "font": "Be Vietnam Pro",
+       "text": "chơi chữ",
+       "entrance": 0.46,
+       "emphasis": 0.32
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-stat-number-impact",
+     "engine": "longform",
+     "type": "stat",
+     "variant": "number_impact",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "k",
+      "key": "3",
+      "line": "Trận lớn trên sông Bạch Đằng năm một nghìn hai trăm tám mươi tám.",
+      "spec": {
+       "type": "stat",
+       "preset": "number_impact",
+       "value": 1288,
+       "from": 1276,
+       "plain": true,
+       "label": "Bạch Đằng",
+       "entrance": 0.46,
+       "emphasis": 0.32
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-quote-quote-reveal",
+     "engine": "longform",
+     "type": "quote",
+     "variant": "quote_reveal",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "k",
+      "key": "4",
+      "line": "Theo truyện kể: khi ấy Đức Phật đang ở tinh xá Kỳ Viên.",
+      "spec": {
+       "type": "quote",
+       "preset": "quote_reveal",
+       "font": "Lora",
+       "source": "Truyện kể",
+       "entrance": 0.62,
+       "emphasis": 0.4,
+       "hold": 0.05
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-compare-contrast-split",
+     "engine": "longform",
+     "type": "compare",
+     "variant": "contrast_split",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "k",
+      "key": "5",
+      "line": "Không phải vì vua sợ, mà vì ở bên ngoài thì dễ hiệu triệu.",
+      "spec": {
+       "type": "compare",
+       "preset": "contrast_split",
+       "left": {
+        "eyebrow": "KHÔNG PHẢI",
+        "title": "Không phải vì sợ",
+        "body": "Không phải vì vua sợ."
+       },
+       "right": {
+        "eyebrow": "Ở BÊN NGOÀI",
+        "title": "Ở bên ngoài",
+        "body": "Dễ hiệu triệu thiên hạ."
+       },
+       "entrance": 0.46,
+       "emphasis": 0.32,
+       "hold": 0.15
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-word-decode-reveal",
+     "engine": "longform",
+     "type": "word",
+     "variant": "decode_reveal",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "k",
+      "key": "6",
+      "line": "Thử thách đầu tiên năm một nghìn hai trăm tám mươi tám.",
+      "spec": {
+       "type": "word",
+       "preset": "decode_reveal",
+       "text": "1288",
+       "font": "Be Vietnam Pro",
+       "entrance": 0.46,
+       "emphasis": 0.32
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-word-image-text-fusion",
+     "engine": "longform",
+     "type": "word",
+     "variant": "image_text_fusion",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "k",
+      "key": "7",
+      "line": "Một chiều nhìn ngắm mặt trăng sáng trên mặt nước hồ.",
+      "spec": {
+       "type": "word",
+       "preset": "image_text_fusion",
+       "text": "MẶT TRĂNG",
+       "src": "assets/kinetic86_compass.png",
+       "font": "Be Vietnam Pro",
+       "entrance": 0.46,
+       "emphasis": 0.32
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-ask-question-answer",
+     "engine": "longform",
+     "type": "ask",
+     "variant": "question_answer",
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "k",
+      "key": "8",
+      "line": "Vì sao một con thỏ lại tự nhảy vào ngọn lửa đang cháy?",
+      "spec": {
+       "type": "ask",
+       "preset": "question_answer",
+       "font": "Be Vietnam Pro",
+       "text": "Vì sao thỏ nhảy vào lửa?",
+       "answer": "Không ai đẩy chú.",
+       "entrance": 0.62,
+       "emphasis": 0.4
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-ledger",
+     "engine": "longform",
+     "type": "ledger",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "motion_v2",
+      "key": "3",
+      "line": "Một bảng kê ba dòng.",
+      "spec": {
+       "type": "ledger",
+       "title": "BẢNG KÊ",
+       "cols": [
+        "MỤC",
+        "GHI CHÚ"
+       ],
+       "rows": [
+        {
+         "cells": [
+          "Một",
+          "dòng thường"
+         ],
+         "at": 3,
+         "word": "bảng"
+        },
+        {
+         "cells": [
+          "Hai",
+          "dòng thường"
+         ],
+         "at": 3,
+         "word": "ba"
+        },
+        {
+         "cells": [
+          "Chốt",
+          "dòng nổi bật"
+         ],
+         "hot": true,
+         "at": 3,
+         "word": "dòng"
+        }
+       ]
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    },
+    {
+     "id": "longform-ask",
+     "engine": "longform",
+     "type": "ask",
+     "variant": null,
+     "gen": {
+      "kind": "showreel_scene",
+      "section": "motion_v2",
+      "key": "9",
+      "line": "Vì sao lại như thế?",
+      "spec": {
+       "type": "ask",
+       "text": "Vì sao lại như thế?"
+      }
+     },
+     "marks": {
+      "start": 1.0,
+      "mid": 3.9,
+      "end": 6.85
+     }
+    }
+   ]
+  }
+ }
+}
