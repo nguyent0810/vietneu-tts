@@ -1,6 +1,6 @@
 """Đăng video dài lên kênh: upload (private + publishAt) → thumbnail → phụ đề SRT → playlist mới.
 
-    python motion/long/publish_long.py <topic> <CH> <publishAt ISO UTC> [--wait] [--playlist "Tên" "mô tả" id1 id2 ...] [--add-to <playlistId>] [--allow-edit-published]
+    python motion/long/publish_long.py <topic> <CH> <publishAt ISO, nên ghi Z hoặc +07:00> [--wait] [--playlist "Tên" "mô tả" id1 id2 ...] [--add-to <playlistId>] [--allow-edit-published]
 
 --check (#983): chạy mọi phép kiểm của lệnh đăng (nhánh, floor, duyệt, final, thumbnail, mô tả, dự đoán, đóng gói, trùng giờ,
 trùng tiêu đề, đã đăng chưa) mà KHÔNG gọi API và KHÔNG ghi sổ/file; in "sẵn sàng đăng" hoặc danh sách việc còn thiếu (mã thoát 0/1).
@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "motion"))
 sys.path.insert(0, str(ROOT / "motion" / "long"))
 import branch_gate  # noqa: E402
-from factory import channels, publish as P, store  # noqa: E402
+from factory import channels, publish as P, store, timeutil  # noqa: E402
 from factory.bundle import Bundle  # noqa: E402
 from factory.channel import Channel, Upload, upload_when_free, wait_turn  # noqa: E402
 
@@ -224,6 +224,7 @@ def main():
         print((f"! {bad}\n" if bad else "") + "\n".join((__doc__ or "").split("\n")[:3]), flush=True)
         raise SystemExit(0 if not bad else 2)
     topic, ch, publish_at, *rest = sys.argv[1:]
+    publish_at = timeutil.announce_publish_at(publish_at, strict=True)      # #985: nhận +07:00 hoặc Z, quy về UTC Z, in cả hai dạng; thiếu múi giờ thì dừng kèm cách ghi đúng
     if "--check" in rest:      # #983: chỉ đọc, không API, không ghi sổ/file; logic ở motion/long/preflight.py
         import preflight as _pf
         raise SystemExit(_pf.publish_check_cli([topic, ch, publish_at], sys.modules[__name__]))
