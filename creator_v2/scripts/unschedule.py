@@ -26,7 +26,7 @@ utf8_console()  # console Windows cp1252 không in được tiếng Việt
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from factory import channels, publish, store  # noqa: E402
+from factory import channels, ops_journal, publish, store  # noqa: E402
 from factory.channel import Channel  # noqa: E402
 
 
@@ -143,6 +143,8 @@ def main(argv: list[str] | None = None) -> None:
                 "UPDATE item SET stage='failed', attempts=99, error=?, updated_at=? WHERE id=?",
                 (reason, now.strftime("%Y-%m-%dT%H:%M:%SZ"), row["id"]),
             )
+            ops_journal.record("unschedule", channel=args.channel, slug=row["slug"], video_id=row["video_id"],
+                               before={"publish_at": row["publish_at"]}, after={"stage": "failed", "reason": reason})
             if done % 10 == 0:
                 print(f"   đã gỡ {done}/{len(todo)}")
     print(f"ĐÃ GỠ LỊCH {len(todo)} video (private, không hẹn giờ).")
