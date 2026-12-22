@@ -143,3 +143,24 @@ def test_new_experiments_entry_labels():
 def test_view_test_report_button_both_languages():
     assert ab.REPORT_BTN.fullmatch("View test report") and ab.REPORT_BTN.fullmatch("Xem báo cáo thử nghiệm")
     assert not ab.REPORT_BTN.fullmatch("Experiments")
+
+
+def test_not_started_only_matches_pending_tests():
+    from webauto import studio_abtest as sa
+    assert sa.is_not_started("Thử nghiệm chưa bắt đầu")
+    assert sa.is_not_started("Test hasn’t started")
+    # bài đang chạy hoặc đã xong thì không được coi là thay được
+    for t in ("Thử nghiệm đang chạy", "Test running", "Thử nghiệm đã hoàn tất", "", None):
+        assert not sa.is_not_started(t)
+
+
+def test_replace_pending_is_off_by_default():
+    import argparse
+    import inspect
+    from webauto import studio_abtest as sa
+    assert inspect.signature(sa.run_abtest).parameters["replace_pending"].default is False
+    ap = argparse.ArgumentParser()
+    sa.add_parser(ap.add_subparsers())
+    base = ["abtest", "studio_cl", "abcdefghijk", "b.jpg"]
+    assert ap.parse_args(base).replace_pending is False
+    assert ap.parse_args(base + ["--replace-pending"]).replace_pending is True

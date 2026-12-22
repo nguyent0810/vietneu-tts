@@ -1,0 +1,51 @@
+{
+ "channel": "ck",
+ "palette": "cam",
+ "bg": {
+  "src": "assets/long/chu-de/img/anh.jpg",
+  "box": [
+   40,
+   0,
+   60,
+   100
+  ],
+  "pos": "50% 50%"
+ },
+ "block": {
+  "pos": "left",
+  "box": [
+   3,
+   10,
+   40,
+   80
+  ]
+ },
+ "lines": [
+  {
+   "size": 150,
+   "words": [
+    "AI",
+    "LẤY"
+   ]
+  },
+  {
+   "size": 150,
+   "words": [
+    {
+     "t": "14",
+     "fx": "size_jump",
+     "scale": 2.0
+    }
+   ]
+  },
+  {
+   "size": 150,
+   "words": [
+    {
+     "t": "TRIỆU?",
+     "fx": "underline"
+    }
+   ]
+  }
+ ]
+}

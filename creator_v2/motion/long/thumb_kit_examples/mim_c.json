@@ -1,0 +1,45 @@
+{
+ "channel": "mim",
+ "palette": "vang-nhat",
+ "bg": {
+  "src": "assets/long/chu-de/img/anh.jpg",
+  "pos": "70% 50%",
+  "offset": [
+   0,
+   17
+  ],
+  "base": "#b9f8dd"
+ },
+ "block": {
+  "pos": "left",
+  "box": [
+   3,
+   1,
+   58,
+   44
+  ],
+  "fx": [
+   "punch"
+  ],
+  "ry": 14,
+  "rx": 0,
+  "rotate": -5
+ },
+ "lines": [
+  {
+   "size": 150,
+   "words": [
+    "SAO",
+    "VẪN"
+   ],
+   "color": "#ffffff"
+  },
+  {
+   "size": 150,
+   "words": [
+    "NGHE?"
+   ],
+   "color": "#ffe600"
+  }
+ ]
+}

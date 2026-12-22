@@ -1,0 +1,64 @@
+{
+ "channel": "cl",
+ "palette": "do-tham",
+ "bg": {
+  "src": "assets/long/chu-de/img/anh.jpg",
+  "tone": "dark",
+  "pos": "50% 50%"
+ },
+ "block": {
+  "pos": "left",
+  "box": [
+   3,
+   8,
+   58,
+   56
+  ],
+  "halo": {
+   "opacity": 0.5
+  }
+ },
+ "lines": [
+  {
+   "size": 150,
+   "words": [
+    {
+     "t": "AI",
+     "fx": "brush_box"
+    },
+    {
+     "t": "BÁN",
+     "fx": "brush_box"
+    }
+   ]
+  },
+  {
+   "size": 150,
+   "words": [
+    "HỒ",
+    "SƠ?"
+   ]
+  }
+ ],
+ "marks": [
+  {
+   "type": "circle",
+   "cx": 62,
+   "cy": 66,
+   "rx": 13,
+   "ry": 14
+  },
+  {
+   "type": "line",
+   "from": [
+    40,
+    76
+   ],
+   "to": [
+    62,
+    66
+   ],
+   "bend": 0.2
+  }
+ ]
+}

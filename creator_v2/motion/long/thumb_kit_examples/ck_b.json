@@ -1,0 +1,53 @@
+{
+ "channel": "ck",
+ "palette": "ngoc",
+ "bg": {
+  "src": "assets/long/chu-de/img/anh.jpg",
+  "box": [
+   44,
+   0,
+   56,
+   100
+  ],
+  "pos": "45% 50%"
+ },
+ "block": {
+  "pos": "left",
+  "box": [
+   3,
+   8,
+   42,
+   84
+  ]
+ },
+ "lines": [
+  {
+   "size": 150,
+   "words": [
+    {
+     "t": "1",
+     "fx": "tag_box"
+    },
+    "TỜ",
+    "Ế"
+   ]
+  },
+  {
+   "size": 150,
+   "words": [
+    "XOÁ",
+    "LỜI"
+   ]
+  },
+  {
+   "size": 150,
+   "words": [
+    {
+     "t": "8 TỜ",
+     "fx": "tag_box",
+     "color": "#ff3b2e"
+    }
+   ]
+  }
+ ]
+}

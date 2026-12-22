@@ -1,0 +1,45 @@
+{
+ "channel": "cl",
+ "palette": "kem-do",
+ "bg": {
+  "src": "assets/long/chu-de/img/anh.jpg",
+  "tone": "dark",
+  "pos": "70% 50%"
+ },
+ "block": {
+  "pos": "left",
+  "box": [
+   3,
+   12,
+   50,
+   74
+  ],
+  "halo": {
+   "opacity": 0.45
+  }
+ },
+ "lines": [
+  {
+   "size": 150,
+   "words": [
+    {
+     "t": "GIÂY",
+     "fx": "metal"
+    },
+    {
+     "t": "THỨ",
+     "fx": "metal"
+    }
+   ]
+  },
+  {
+   "size": 150,
+   "words": [
+    {
+     "t": "61",
+     "fx": "metal"
+    }
+   ]
+  }
+ ]
+}

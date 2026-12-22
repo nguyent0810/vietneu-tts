@@ -2,6 +2,7 @@
 
     python -m webauto studio abtest <profile> <video_id> <thumb2.jpg> [thumb3.jpg]          # chạy thử: điền, chụp, đóng không lưu
     python -m webauto studio abtest <profile> <video_id> <thumb2.jpg> [thumb3.jpg] --go     # Set test + Save + đọc lại
+    ... --replace-pending                                                                    # thay bài thử chưa chạy của video hẹn giờ
     python -m webauto studio abtest-login <profile>                                         # mở cửa sổ để đăng nhập 1 lần
 
 Hồ sơ ở ~/.webauto_profiles/<profile> (Lead 01/12/2026: `studio` = Phong Thuỷ, `studio_bud` = Phật Giáo; mỗi kênh
@@ -31,6 +32,8 @@ BOTH = re.compile(r"^(Title and thumbnail|Tiêu đề và hình thu nhỏ)$")
 ADD = re.compile(r"^(Add thumbnail|Thêm hình thu nhỏ)$")
 # video hẹn giờ/riêng tư: thử nghiệm đã lưu nhưng "chưa bắt đầu" tới khi video công khai
 RUNNING = re.compile(r"Test running|Thử nghiệm đang chạy|Test hasn[’']t started|Test not started|Thử nghiệm chưa bắt đầu")
+# chỉ khớp bài thử ĐÃ ĐẶT NHƯNG CHƯA CHẠY (video hẹn giờ): chưa có số liệu nên thay được
+NOT_STARTED = re.compile(r"Test hasn[’']t started|Test not started|Thử nghiệm chưa bắt đầu")
 NEW_TEST = re.compile(r"^(New test|Thử nghiệm mới)$")   # video đã có thử nghiệm KẾT THÚC: Studio mở báo cáo cũ trước
 CONFIRM_NEW = re.compile(r"^(Continue|Tiếp tục)$")   # "Bắt đầu thử nghiệm mới? … sẽ xoá thử nghiệm hiện tại"
 CANCEL = re.compile(r"^(Cancel|Huỷ|Hủy)$")
@@ -129,6 +132,10 @@ def _running_shown(page, timeout=6.0):
     return _wait(lambda: loc.count() > 0, timeout)
 
 
+def is_not_started(text):
+    return bool(NOT_STARTED.search(text or ""))
+
+
 def is_pending(text):
     return bool(PENDING.search(text or ""))
 
@@ -183,8 +190,9 @@ def _open_ab(page, timeout=45.0):
     return None
 
 
-def run_abtest(profile, video, files, go=False, headless=True, shots=None, titles=()):
-    """Trả "running" (đã có thử nghiệm, không làm gì), "dry" (điền xong, đóng không lưu) hoặc "set"."""
+def run_abtest(profile, video, files, go=False, headless=True, shots=None, titles=(), replace_pending=False):
+    """Trả "running" (đã có thử nghiệm, không làm gì), "dry" (điền xong, đóng không lưu) hoặc "set".
+    replace_pending: thay bài thử đã đặt nhưng CHƯA CHẠY; bài đang chạy vẫn trả "running"."""
     paths = check_args(profile, video, files, titles)
     titles = check_titles(titles)
     mode = mode_for(len(paths), len(titles))
@@ -203,20 +211,29 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None, title
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             page.goto(f"https://studio.youtube.com/video/{video}/edit", wait_until="domcontentloaded")
             if _open_ab(page) == "report":
-                shot(page, "already")
-                return "running"
+                if not replace_pending:
+                    shot(page, "already")
+                    return "running"
+                _visible(page.get_by_role("button", name=REPORT_BTN)).click()
             time.sleep(4)
-            if _running_shown(page):
+            pending = False
+            if replace_pending:
+                # chỉ đi tiếp khi Studio ghi rõ bài thử chưa bắt đầu
+                pending = _wait(lambda: page.get_by_text(NOT_STARTED).locator("visible=true").count() > 0, 10) or _pending_shown(page)
+            if pending:
+                shot(page, "pending")
+            elif _running_shown(page):
                 shot(page, "already")
                 return "running"
-            if _pending_shown(page):
+            if not pending and _pending_shown(page):
                 shot(page, "already")
                 return "running"
             new = page.get_by_role("button", name=NEW_TEST).locator("visible=true")
-            if new.count():
+            if new.count() or pending:
                 shot(page, "report")
-                new.first.click()
-                time.sleep(3)
+                if new.count():     # không có nút: Studio đã mở thẳng hộp hỏi "Start a new experiment?"
+                    new.first.click()
+                    time.sleep(3)
                 ok = page.get_by_role("button", name=CONFIRM_NEW).locator("visible=true")
                 if ok.count():
                     shot(page, "confirm_new")
@@ -306,7 +323,8 @@ def cli_titles(title2, title3):
 
 def _cmd_abtest(args):
     titles = cli_titles(args.title2, args.title3)
-    state = run_abtest(args.profile, args.video, args.thumbs, go=args.go, headless=not args.headed, titles=titles)
+    state = run_abtest(args.profile, args.video, args.thumbs, go=args.go, headless=not args.headed, titles=titles,
+                       replace_pending=args.replace_pending)
     print(f"{state} {args.video}")
 
 
@@ -323,6 +341,8 @@ def add_parser(sub):
     p.add_argument("--title3", help="tiêu đề thử ô 3")
     p.add_argument("--go", action="store_true", help="bấm Set test + Save (mặc định chỉ điền rồi đóng)")
     p.add_argument("--headed", action="store_true", help="hiện cửa sổ (mặc định headless)")
+    p.add_argument("--replace-pending", action="store_true",
+                   help="thay bài thử đã đặt nhưng CHƯA CHẠY (video hẹn giờ); bài đang chạy vẫn bị từ chối")
     p.set_defaults(func=_cmd_abtest)
     lg = sub.add_parser("abtest-login", help="mở cửa sổ để đăng nhập hồ sơ Studio một lần")
     lg.add_argument("profile")

@@ -119,3 +119,40 @@ Phần này là hiểu biết để dùng, không thêm cổng. `motion/long/thu
 - **Tiêu đề và thumbnail là hai nửa của một câu hỏi** (giả thuyết, chưa có đối chứng): thumbnail nêu vật / con số, tiêu đề đặt câu hỏi; không lặp nguyên chữ nhau. Từ khoá chủ đề nằm ở nửa đầu tiêu đề.
 - **Dòng đầu mô tả và mốc chương** mang một hai cụm người Việt thật sự gõ để tìm (giả thuyết). Vẫn quét mô tả tìm ghi chú nội bộ trước khi đăng (`meta_lint.py`, `CẦN KIỂM`, `<>`).
 
+
+---
+
+## 6. Bộ kiểu chữ thumbnail (`motion/long/thumb_kit.py`, creator_v2: MIM / CK / CL)
+
+Công cụ THÊM, không thay: mẫu HTML cũ trong `motion/long/thumbs/` và lệnh `thumb.py <topic>` chạy y nguyên. Kit sinh một mẫu `thumbs/<topic>_tN.html` từ file mô tả JSON nhỏ (ảnh nền + khung cắt, dòng chữ, hiệu ứng gắn từ/dòng, vị trí khối chữ trái/phải/trên, dấu chỉ mắt), rồi `thumb.py` dựng và lint như cũ. Kit tự tính khung chữ sau xoay/phối cảnh và từ chối ghi khi chữ tràn khung an toàn 40 px, đè badge thời lượng hoặc nhỏ hơn 44 px ở khung 1280; từ chối ghi đè file đã có trừ khi `--overwrite`.
+
+```bash
+cd creator_v2
+python motion/long/thumb_kit.py motion/long/thumb_kit_examples/mim_a.json <topic> t2   # 11 mô tả mẫu ở thư mục đó
+python motion/long/thumb_kit.py --effects     # liệt kê hiệu ứng;  --hints = gợi ý theo kênh;  --fonts = font
+python motion/long/thumb.py <topic> t2        # dựng + lint như mọi thumbnail
+```
+
+Hiệu ứng (tối đa 2 loại khác nhau trên một thumbnail để không rối): `marker` (băng dạ quang mép xù), `brush_box` (vệt cọ đỏ), `underline` (nét cọ gạch dưới), `slant` (cả khối nghiêng/xéo), `punch` (chữ đâm ra theo phối cảnh, khối 3D), `size_jump` (một số to gấp 2-3 lần), `metal` / `stone` (khắc kim loại, đá), `tag_box` (số trong hộp màu), `news_cut` (chữ cắt dán báo cũ). Dấu chỉ mắt SVG: `circle` (vòng khoanh tay), `arrow` (mũi tên cong), `line` (đường nối), toạ độ theo % khung.
+
+Cỡ chữ và chiều sâu (vòng 2): `block.box` `[x%, y%, w%, h%]` cho kit tự phóng khối chữ vào vùng đó, mỗi dòng tới hết bề ngang vùng (dòng ngắn to hơn dòng dài, tối đa `block.grow` = 2,2 lần cỡ gốc; ảnh mẫu của chủ kênh cho chữ chiếm 45-60% bề ngang, 40-75% chiều cao). Slant/punch bị lệch ra khung thì kit tịnh tiến khối vào, không co chữ; vẫn tràn thì mới co từng bước. `block.halo` đặt quầng tối/sáng cục bộ dưới khối chữ để tách nền thay vì phủ tối cả ảnh; `fg` đặt chủ thể PNG cắt nền ĐÈ lên một phần chữ. Nét cọ của `underline`, `brush_box`, `circle`, `arrow`, `line` vẽ bằng path độ dày thay đổi (đầu đậm, đuôi thuôn, mép xơ, lớp lệch, vệt khô, tất định theo `seed`), mũi tên có đầu tô đặc, nét tối thiểu 24 px khung 1920. `metal` và `stone` vẫn mờ hơn các kiểu khác ở 168 px: chỉ dùng khi nền rất đơn giản (tường, bầu trời, mặt nước).
+
+Preset theo kênh (gợi ý mặc định, ghi đè được trong JSON, không phải luật): `"channel": "mim|ck|cl"` + `"palette": "<tên|số>"`; ghi đè bằng `bg.base`, `bg.tone`, `block.accent`, `block.accent2`. Mỗi kênh có 4 bảng màu xoay vòng để video liền nhau không giống nhau.
+- **MIM** (công nghệ quanh ta): nền sáng (xanh bạc hà, xanh trời, vàng nhạt, kem cam), chữ đen than, băng vàng chanh, nhấn cam và xanh dương, mũi tên cong đỏ; `marker` / `slant` / `punch` / `underline`.
+- **CK** (tiền, số): nền đậm màu tươi (ngọc, cam, tím, đỏ đen) hoặc cắt dán (ảnh đặt vào một ô `bg.box`, phần còn lại là màu nền), chữ trắng viền đậm (mặc định `outline`), số vàng to vượt trội, hộp đỏ/vàng; `size_jump` / `tag_box` / `punch` / `underline`. Không dùng màu hay hình gợi logo ngân hàng.
+- **CL** (hồ sơ, tội phạm, lịch sử): giấy cũ, kem, đỏ thẫm, đen; `news_cut` / `brush_box`, vòng khoanh và dây đỏ kiểu bảng điều tra (`circle`, `line`); `stone` / `metal` chỉ cho đề cổ sử trên nền đơn giản. Không máu me, không hài.
+- `python motion/long/thumb_kit.py --preset <kênh>` in bảng màu và hiệu ứng; `--suggest <kênh> --history-dir <thư mục JSON đã dùng>` (hoặc `--history a.json b.json ...`) đọc 3 mô tả mới nhất và chỉ IN bảng màu + hiệu ứng khác chúng, không ghi gì.
+- `news_cut` tô màu giấy theo DÒNG (cùng dòng cùng màu) và khoảng từ trong dòng hẹp hơn khoảng dòng, để mắt đọc theo dòng chứ không theo cột. `bg.offset [dx%, dy%]` và `bg.scale` dời/phóng ảnh nền (để chữ nằm trên, phần hình kể chuyện như làn sóng vẫn thấy); `avoid` `[[x%,y%,w%,h%],...]` là các ô cần chừa (mặt, chủ thể): chữ chạm vào thì kit cảnh báo, không chặn.
+
+Font: chỉ font OFL đủ dấu tiếng Việt in hoa, đã nhìn chữ thử `Ậ Ệ Ỗ Ữ Ằ Ẵ Ỷ Ơ Ư Đ` sau khi dựng. Dùng: Be Vietnam Pro, Anton, Barlow Condensed (thẳng và nghiêng), Playfair Display, Alfa Slab One, Yeseva One. Đã loại vì thiếu glyph: Archivo Black, Courier Prime, Lilita One; Bebas Neue, Staatliches, Cinzel không có tiếng Việt. Bước dòng của từng font đã đủ cho dấu chồng; đừng ép `line-height` thấp hơn.
+
+**Năm bài học rút từ 18 thumbnail mẫu của chủ kênh. Là kinh nghiệm để thử A/B, KHÔNG phải luật, và chưa có số CTR nào chứng minh:**
+1. Hình tự kể chuyện khi che hết chữ: nếu che chữ mà không hiểu có chuyện gì thì đổi hình trước khi đổi chữ.
+2. Chữ bù cho hình, không nhắc lại hình: hình là chiếc ví thì chữ hỏi "ai lấy?", không ghi "ví".
+3. Kiểu chữ theo chủ đề: đề lịch sử / vương triều dùng đá hoặc kim loại, hồ sơ vụ án dùng chữ báo cắt dán, đề tiền / công nghệ đời thường dùng băng dạ quang và số to; một kiểu cho cả ba kênh là lý do thumbnail của ta giống nhau.
+4. Dấu chỉ mắt (vòng khoanh, mũi tên cong) dẫn mắt tới chi tiết đáng hỏi, thay vì chữ thêm.
+5. Nền sáng cũng được (MIM): tách khỏi feed toàn nền tối; chữ tối trên băng vàng đọc được ở 168 px.
+
+Bài học dựng bản A/B/C cho 14 Long (22/12/2026, cũng là kinh nghiệm, không phải luật): (1) ảnh PHỦ KÍN khung, đẩy sáng/màu, chữ lớn bên trái, kể chuyện bằng hình hơn khung chia đôi cứng "mảng màu | ảnh kho" (mảng màu phẳng tối đa 1 trong 3 bản của một Long); (2) ảnh dựng riêng đã mạnh thì giữ, đừng thay bằng ảnh kho; (3) chừa lề trái ≥ 3% (lề 2% bị kit từ chối và co chữ); (4) `fg` còn nhận `fit`, `border`, `rotate`, `filter` để chèn ảnh nhỏ kiểu ảnh dán (vd lưỡi lam), `bg.fade_left` làm mép ảnh dời sang phải tan vào màu nền (đặt `bg.base` đúng màu giấy, không dùng `bg.filter` làm lệch màu); (5) dấu chồng Ố, Ề trong metal/stone cần hộp nới lên (kit đã xử lý), nhớ nhìn chữ ở cỡ 1280 chứ không chỉ 168 px; (6) dấu chỉ mắt phải chỉ đúng thứ cần nhìn (màn hình, chấm vị trí), kiểm bằng mắt từng bản.
+
+**Quy ước A/B với bộ kiểu mới: mỗi video 2 bản kiểu mới + 1 bản kiểu cũ** (bản cũ là đối chứng, vẫn là mẫu `thumbs/` thường). Ví dụ t1 = kiểu cũ đang chạy, t2 = `marker`/`size_jump`/`news_cut` theo kênh, t3 = kiểu mới thứ hai khác hẳn t2 (đổi kiểu và cả chủ thể hoặc lời hứa, theo luật phương án ở `thumb.py`). Ghi vào `scripts/ab_log.py` như thí nghiệm 4 mục 5. Soi bằng `thumb_sheet.py` ở cỡ 168 px trước khi đưa vào Test & Compare.

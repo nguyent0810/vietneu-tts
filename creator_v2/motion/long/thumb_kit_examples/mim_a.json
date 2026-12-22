@@ -1,0 +1,57 @@
+{
+ "channel": "mim",
+ "palette": "bac-ha",
+ "bg": {
+  "src": "assets/long/chu-de/img/anh.jpg",
+  "pos": "70% 50%",
+  "offset": [
+   0,
+   17
+  ],
+  "base": "#b9f8dd"
+ },
+ "block": {
+  "pos": "left",
+  "box": [
+   3,
+   2,
+   62,
+   43
+  ]
+ },
+ "lines": [
+  {
+   "size": 150,
+   "words": [
+    "SAO",
+    {
+     "t": "VẪN",
+     "fx": "marker"
+    }
+   ]
+  },
+  {
+   "size": 150,
+   "words": [
+    {
+     "t": "NGHE?",
+     "fx": "marker"
+    }
+   ]
+  }
+ ],
+ "marks": [
+  {
+   "type": "arrow",
+   "from": [
+    67,
+    41
+   ],
+   "to": [
+    77.5,
+    68
+   ],
+   "bend": 0.35
+  }
+ ]
+}

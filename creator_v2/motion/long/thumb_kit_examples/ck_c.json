@@ -1,0 +1,65 @@
+{
+ "channel": "ck",
+ "palette": "tim",
+ "bg": {
+  "src": "assets/long/chu-de/img/anh.jpg",
+  "box": [
+   38,
+   0,
+   62,
+   100
+  ],
+  "pos": "50% 50%"
+ },
+ "block": {
+  "pos": "left",
+  "box": [
+   3,
+   10,
+   37,
+   78
+  ],
+  "fx": [
+   "punch"
+  ],
+  "ry": 12,
+  "rx": 0,
+  "rotate": -5
+ },
+ "avoid": [
+  [
+   44,
+   0,
+   28,
+   32
+  ]
+ ],
+ "lines": [
+  {
+   "size": 150,
+   "words": [
+    "AI",
+    "LẤY"
+   ],
+   "color": "#ffffff"
+  },
+  {
+   "size": 150,
+   "words": [
+    "14",
+    "TRIỆU?"
+   ],
+   "color": "#ffd400"
+  }
+ ],
+ "marks": [
+  {
+   "type": "circle",
+   "cx": 76,
+   "cy": 48,
+   "rx": 7.5,
+   "ry": 17,
+   "color": "#ff3b2e"
+  }
+ ]
+}
