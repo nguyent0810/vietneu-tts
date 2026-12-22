@@ -229,7 +229,7 @@ def test_claude_command_is_locked_down(mods, monkeypatch):
     monkeypatch.setattr(tick.subprocess, "run", run)
     assert tick.call_claude("thử", {"alarms": []}) == 0
     c = got["cmd"]
-    assert got["env"]["CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"] == "1"
+    assert "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB" not in got["env"]
     assert "ANTHROPIC_API_KEY" not in got["env"] and c[c.index("--permission-mode") + 1] == "dontAsk"
     assert c[c.index("--setting-sources") + 1] == "" and "Grep" not in c[c.index("--tools") + 1]
 

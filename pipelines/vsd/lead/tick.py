@@ -56,7 +56,8 @@ def call_claude(reason: str, st: dict) -> int:
            "--permission-mode", "dontAsk", "--output-format", "json", "--no-session-persistence",
            "--tools", "Read,Edit,Write,Bash,WebSearch,WebFetch", "--strict-mcp-config", "--setting-sources", ""]
     env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}    # chỉ dùng gói đã có, không trả phí API
-    env["CLAUDE_CODE_SUBPROCESS_ENV_SCRUB"] = "1"          # lệnh Bash của agent không thấy token Claude
+    # Không bật CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: nó ép chạy trong sandbox, `tool.py run` không gọi được systemd.
+    # Token được giữ bằng settings.json: Bash chỉ nhận tool.py, cấm `$` và backtick nên không mở rộng được biến.
     log = tool.WORK.parent / "logs"
     log.mkdir(exist_ok=True)
     out = log / f"{datetime.now(timezone.utc):%Y%m%dT%H%M%S}.json"
