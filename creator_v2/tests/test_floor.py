@@ -37,7 +37,7 @@ def _text_only_video(n_lines=200, words=10):
 def test_auto_kinetic_draft_is_refused():
     bad = floor.problems(_text_only_video())
     assert any("auto" in x for x in bad)
-    assert any("ảnh tư liệu" in x for x in bad)
+    assert any("ảnh khác nhau" in x and "stock, AI" in x for x in bad)   # sàn 40 đếm mọi ảnh tĩnh, không riêng ảnh tư liệu
     assert any("b-roll" in x for x in bad)
     assert any("nền trống" in x for x in bad)
 

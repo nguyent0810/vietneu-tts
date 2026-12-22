@@ -53,6 +53,13 @@ def test_lenh_tung_agent_khong_lo_credential(monkeypatch):
     assert "workspace-write" in at.command("codex", "p", "high", Path("l"))
 
 
+def test_codex_khong_nam_trong_danh_sach_mac_dinh():
+    """22/12/2026: Codex không làm code nữa (mục 6 của sổ quyết định). Muốn giao Codex thì truyền rõ --agents codex."""
+    agents = [a.partition(":")[0] for a in at.DEFAULT_AGENTS.split(",")]
+    assert agents and "codex" not in agents
+    assert "workspace-write" in at.command("codex", "p", "high", Path("l"))   # truyền rõ thì vẫn gọi được
+
+
 def test_pytest_error_line_with_permission_is_not_quota_failure():
     """GH-190: output pytest của agent chứa "ERROR tests/... - PermissionError" bị coi nhầm là hết quota."""
     assert at.FAIL.search("ERROR tests/test_agent_ticket.py::test_x - PermissionError: [WinError 5]") is None

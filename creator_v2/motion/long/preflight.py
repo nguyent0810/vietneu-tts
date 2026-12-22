@@ -830,7 +830,7 @@ def _publish_check(topic, ch, publish_at, pl, rep: Report, db_path) -> None:
     if chs and not posted:
         rep.run("floor (sàn nội dung)", "publish", floor.problems, chs, spec.get("channel", "CL"), topic)
     if not posted and not spec.get("approved"):
-        rep.add(BLOCK, "publish", "duyệt (approved)", 'spec thiếu "approved": chủ kênh chưa duyệt kịch bản + lịch đăng')
+        rep.add(BLOCK, "publish", "duyệt (approved)", 'spec thiếu "approved": Lead chưa ghi ngày và lời duyệt (bước 8 của CLAUDE.md); agent sản xuất không tự điền')
     if not posted:
         for m in factcheck_lint.lint(topic):
             rep.add(BLOCK, "publish", "factcheck", m)
