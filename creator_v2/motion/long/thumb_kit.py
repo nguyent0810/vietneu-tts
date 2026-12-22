@@ -578,10 +578,10 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
                f"background:{underline_uri(accent2)} 0 0/100% 100% no-repeat;transform:rotate(-1deg)}}")
     css.append(f".fx-tag_box{{color:#111!important;text-shadow:none;background:{accent};padding:0 .16em;margin:0 .06em;border-radius:.07em;"
                f"box-shadow:.07em .07em 0 #000;transform:rotate(-2.2deg)}}")
-    css.append(".fx-metal{color:transparent!important;background:linear-gradient(180deg,#ffffff 0%,#dfe4ea 30%,#8a939e 48%,#f4f7fa 52%,#aab2bc 78%,#69727d 100%);"
+    css.append(".fx-metal{padding-top:.24em;margin-top:-.24em;color:transparent!important;background:linear-gradient(180deg,#ffffff 0%,#dfe4ea 30%,#8a939e 48%,#f4f7fa 52%,#aab2bc 78%,#69727d 100%);"
                "-webkit-background-clip:text;background-clip:text;text-shadow:none;filter:drop-shadow(.025em 0 0 #14181e) drop-shadow(-.025em 0 0 #14181e) "
                "drop-shadow(0 .025em 0 #14181e) drop-shadow(0 -.025em 0 #14181e) drop-shadow(.045em 0 0 #07090c) drop-shadow(-.045em 0 0 #07090c) drop-shadow(0 .045em 0 #07090c) drop-shadow(0 -.045em 0 #07090c) drop-shadow(0 0 .05em rgba(255,255,255,.55)) drop-shadow(0 .08em .07em rgba(0,0,0,.8))}")
-    css.append(f".fx-stone{{color:transparent!important;background:{stone_uri()},linear-gradient(180deg,#fff6dc 0%,#d9ccab 45%,#a69a7c 100%);"
+    css.append(f".fx-stone{{padding-top:.24em;margin-top:-.24em;color:transparent!important;background:{stone_uri()},linear-gradient(180deg,#fff6dc 0%,#d9ccab 45%,#a69a7c 100%);"
                "background-blend-mode:multiply,normal;-webkit-background-clip:text;background-clip:text;text-shadow:none;"
                "filter:drop-shadow(-.018em -.018em 0 #fff3d6) drop-shadow(.03em .04em 0 #2a2218) drop-shadow(.05em 0 0 #0d0a06) drop-shadow(-.05em 0 0 #0d0a06) drop-shadow(0 .05em 0 #0d0a06) drop-shadow(0 -.05em 0 #0d0a06) drop-shadow(0 0 .05em rgba(255,240,200,.5)) drop-shadow(0 .09em .07em rgba(0,0,0,.8))}")
     css.append(".fx-news_cut{padding:.12em .15em .03em;margin:.02em .05em;box-shadow:0 .05em .12em rgba(0,0,0,.55);text-shadow:none}")

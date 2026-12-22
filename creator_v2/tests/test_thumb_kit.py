@@ -340,3 +340,9 @@ def test_cli_preset_and_suggest_read_only(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "bảng màu bac-ha" in out and "đã đọc 3" in out        # 3 file mới nhất là troi, vang-nhat, kem-cam
     assert sorted(p.name for p in tmp_path.iterdir()) == before
+
+
+def test_metal_stone_box_covers_stacked_diacritics():
+    """background-clip:text chỉ tô trong hộp phần tử: dấu chồng (Ố, Ề, Ậ) nhô lên trên hộp sẽ mất nếu hộp không được nới lên."""
+    html, _ = K.build(spec(words=[{"t": "TỐNG", "fx": "stone"}, {"t": "NGUYỀN", "fx": "metal"}]))
+    assert html.count("padding-top:.24em;margin-top:-.24em") == 2
