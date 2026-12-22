@@ -848,7 +848,11 @@ def fetch_img(file: str, dst: Path, credits: dict) -> dict:
     m = json.loads(meta.read_text(encoding="utf-8"))
     if not re.search(r"public domain|^pd|cc0|no restrictions", m["license"], re.I):
         credits[file] = m
+    # ảnh AI không phải tư liệu: để trống giấy phép thì engine không hiện dòng "ẢNH: TƯ LIỆU · PHẠM VI CÔNG CỘNG" (22/12)
+    ai = str(file).startswith("EXT:ai") or str(m.get("file", "")).startswith("EXT:ai")
     with Image.open(dst) as im:
+        if ai:
+            return {"w": im.size[0], "h": im.size[1], "lic": "", "by": "", "pd": False}
         return {"w": im.size[0], "h": im.size[1], "lic": m["license"], "by": m.get("artist", ""),
                 "pd": bool(re.search(r"public domain|^pd|cc0|no restrictions", m["license"], re.I))}
 
