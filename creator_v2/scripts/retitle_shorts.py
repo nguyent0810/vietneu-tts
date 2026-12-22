@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 from factory.console import utf8_console  # noqa: E402
 
 utf8_console()
-from factory import channels  # noqa: E402
+from factory import channels, ops_journal  # noqa: E402
 from factory.youtube_api import HttpYouTube  # noqa: E402
 
 LOG = ROOT / "output" / "retitle" / "applied.jsonl"
@@ -97,6 +97,8 @@ def main() -> int:
             f.write(json.dumps({"at": now, "channel": r["channel"], "slug": r["slug"], "video_id": r["video_id"],
                                 "publish_at": st["publishAt"], "old": old, "new": new, "verified": ok},
                                ensure_ascii=False) + "\n")
+        ops_journal.record("retitle", channel=r["channel"], slug=r["slug"], video_id=r["video_id"],
+                           before={"title": old}, after={"title": new, "verified": ok})
         if not ok:
             print("     !! kiểm lại sau khi ghi không khớp")
             return 1

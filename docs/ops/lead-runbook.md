@@ -257,6 +257,7 @@ Nguồn: `quyet-dinh-chu-kenh.md`. Không chắc thì coi như "phải hỏi".
 - Tạo worktree, PR, nhánh; giao subagent Sonnet/Haiku; kích hoạt agy, Grok, Grok Bot, Flow.
 - Dọn file nặng của video đã đăng và đã kiểm (14/12).
 - Ghi nhật ký #930; cập nhật sổ quyết định khi chủ kênh quyết điều mới.
+- Nhật ký thao tác (#978): mỗi lần đổi giờ, ẩn, sửa, gỡ lịch, đặt lại trạng thái hay đổi tiêu đề được ghi thêm một dòng JSON vào `creator_v2/output/ops/journal.jsonl` (ngoài git; đổi chỗ bằng `OPS_JOURNAL_PATH`, người chạy bằng `OPS_ACTOR`, mặc định `lead`). Trả lời "ai đổi giờ video này, lúc nào, trước đó là mấy giờ" bằng cách đọc file này.
 
 ### Phải hỏi chủ kênh
 
@@ -333,7 +334,7 @@ Nguồn: `quyet-dinh-chu-kenh.md`. Không chắc thì coi như "phải hỏi".
 Gom từ memory và các issue. "Cách tránh" là hành động, không phải luật mới.
 
 | # | Bẫy | Cách tránh |
-|---|---|---|
+|---|---|--- |
 | 1 | 18/12: `final` trên node báo thành công dù còn chương cũ | Sau `--pull`, đọc dòng tóm tắt khoá của `--pull`; chạy `build_long.py <t> verify` ở máy đã dựng; không tin dòng "thành công". Có lệnh hỏi trước: `verify` (chạy ở máy đã dựng) và `--pull` (tự cảnh báo chương ở máy cũ hơn node). Sửa công cụ ở #929 phần B |
 | 2 | 18/12: đồng bộ (`sync`) bỏ sót `silent.key` vì cùng kích thước | `--pull` rồi liệt `ch*/silent.key`; thiếu thì kéo lại (`--overwrite`). Có lệnh hỏi trước: `--pull` in file khoá lệch node; `--pull --overwrite` nay so cả khoá, không chỉ kích thước; `verify` chạy ở máy đã dựng. Sửa ở #929 phần B |
 | 3 | 18/12: runner cắt đường dẫn có dấu cách | Không để dấu cách trong đường dẫn/tên job; bọc đối số trong ngoặc kép; chạy bước có ngoặc kép từ bash |
@@ -378,6 +379,8 @@ Gom từ memory và các issue. "Cách tránh" là hành động, không phải 
 | 42 | 22/12: `html` chạy cùng lúc với `takes` làm máy chính cạn RAM, hệ thống giết job nền | Xếp vào runner, chờ bước nặng của job kia (`takes`) xong; ảnh thumbnail thử thì chụp trên node rảnh |
 | 43 | 22/12: Short CL tụt lượt xem từ tuần 10/11 mà tới giữa tháng 12 mới thấy | Mỗi tuần xem trung vị lượt xem và tỉ lệ `engagedViews/views` theo tuần và theo nhóm đề, không chỉ chấm từng Short |
 | 44 | 22/12: luồng 5 clip Flow mỗi ngày dừng từ 18/12 mà bốn ngày không ai báo | Mỗi lượt kiểm xem ngày của clip Flow gần nhất; "unusual activity" thì dừng và báo chủ kênh |
+
+Chốt máy đã có cho các bẫy trên (22/12/2026, #978): bẫy 1, 2 `build_long.py <t> verify` và `sync_topic_to_node.py --pull` (so khoá chương); bẫy 9 `build_long.py <t> check`; bẫy 10 `tools/ops/sync_prod.py`; bẫy 11, 32 `tools/ops/worktree_gc.py`; bẫy 12 `factory/safe_cli.py` (họ `enqueue`, `reset_items.py`) và argparse ở `reschedule.py`, `repair_titles.py`; bẫy 16 `jobs.py stop <tên job>`; bẫy 33 `plan_fields.py`; bẫy 35 `build.py --preflight`; bẫy 41 các công cụ `mint_*.py`, `jobs.py`, `sync_prod.py` đã đóng stdin. Mã hook `.claude/hooks/pretool_guard.py` chặn được bẫy 11, 12, 13, 14, 16, 32 nhưng CHƯA BẬT (chờ chủ kênh duyệt; xem `.claude/hooks/README.md`). Các bẫy còn lại mới chỉ là chữ.
 
 ## 8. Tự đánh giá
 

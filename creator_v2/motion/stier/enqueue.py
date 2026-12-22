@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from factory import store  # noqa: E402
+from factory import safe_cli, store  # noqa: E402
 from factory.bundle import Bundle  # noqa: E402
 from factory.lines import novelty  # noqa: E402
 
@@ -38,6 +38,7 @@ def args():
 
 
 def main():
+    safe_cli.guard(__doc__, ("--start", "--dry", "--limit", "--only", "--spec-time"))
     start, dry, limit, only, spec_time = args()
     ready = []
     for f in sorted(SPECS.glob("*.json")):

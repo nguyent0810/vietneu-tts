@@ -133,3 +133,6 @@ creator_v2/gh516-test-*/
 *.sqlite.bak*
 *.bak-*.sqlite
 *.db.bak*
+
+# Dấu checkout sản xuất cho hook .claude/hooks/pretool_guard.py (#978); file của máy, không vào git
+.prod-checkout

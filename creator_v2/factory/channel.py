@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from factory import channels, store
+from factory import channels, ops_journal, store
 from factory.youtube_api import HttpYouTube, PublishError, SessionDead, UploadInterrupted, YouTubeApi
 
 SHORTS_MARKER = "#Shorts"
@@ -316,7 +316,7 @@ class Channel:
         if publish_at is not None:
             self._check_future(publish_at)
             self._refuse_taken_slot(publish_at, self._slug_for_video(video_id), video_id)
-        self._set_private(video_id, st, publish_at)
+        self._set_private(video_id, st, publish_at, action="reschedule")
         self._note_live(video_id, publish_at)
 
     def hide(self, video_id: str) -> None:
@@ -331,9 +331,9 @@ class Channel:
         st = cur["status"]
         if st.get("privacyStatus") == "private" and not st.get("publishAt"):
             return
-        self._set_private(video_id, st, None)
+        self._set_private(video_id, st, None, action="hide")
 
-    def _set_private(self, video_id: str, st: dict, publish_at: str | None) -> None:
+    def _set_private(self, video_id: str, st: dict, publish_at: str | None, action: str = "reschedule") -> None:
         """Ghi status = private (+ publishAt nếu có), giữ mọi trường ghi được khác,
         và đồng bộ lịch trong sổ."""
         body = _writable(st, _STATUS_WRITABLE)
@@ -345,6 +345,9 @@ class Channel:
         self.api.update_video("status", {"id": video_id, "status": body})
         self.conn.execute("UPDATE upload_log SET publish_at = ? WHERE channel = ? AND video_id = ?",
                           (publish_at, self.code, video_id))
+        ops_journal.record(action, channel=self.code, video_id=video_id,
+                           before={"privacyStatus": st.get("privacyStatus"), "publishAt": st.get("publishAt")},
+                           after={"privacyStatus": "private", "publishAt": publish_at})
 
     def edit(self, video_id: str, **changes) -> None:
         """Sửa snippet (tiêu đề, mô tả, tag, category, ngôn ngữ). KHÔNG BAO GIỜ
@@ -357,6 +360,8 @@ class Channel:
             raise PublishError(f"không thấy video {video_id} trên kênh")
         body = {**_writable(cur["snippet"], _SNIPPET_WRITABLE), **changes}
         self.api.update_video("snippet", {"id": video_id, "snippet": body})
+        ops_journal.record("edit", channel=self.code, video_id=video_id,
+                           before={k: cur["snippet"].get(k) for k in changes}, after=dict(changes))
 
     def adopt(self, slug: str, video_id: str) -> None:
         """Ghi vào sổ một video người upload TAY qua YouTube Studio (kênh upload=manual).

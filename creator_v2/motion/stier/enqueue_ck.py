@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from factory import store  # noqa: E402
+from factory import safe_cli, store  # noqa: E402
 from factory.bundle import Bundle  # noqa: E402
 
 SPECS = ROOT / "data" / "stier" / "specs"
@@ -52,6 +52,7 @@ def bundle_for(slug: str, when_vn: str) -> Bundle:
 
 
 def main() -> None:
+    safe_cli.guard(__doc__)  # -h in docstring, từ chối cờ -- lạ; lời gọi hợp lệ không đổi
     args = sys.argv[1:]
     if not args or len(args) % 2:
         raise SystemExit(__doc__)
