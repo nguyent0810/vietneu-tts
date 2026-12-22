@@ -58,7 +58,7 @@ FAIL 2026-11-30T21:41:10
 - `START <giờ>`: dòng đầu, job đã bắt đầu.
 - `== <bước>  <giờ>`: bắt đầu một bước.
 - `exit <mã>`: mã thoát của bước vừa xong.
-- Dòng cuối là `DONE <giờ>` (mọi bước thoát 0) hoặc `FAIL <giờ>` (dừng ở bước lỗi, các bước sau không chạy). Chưa có hai dòng này thì job còn chạy, hoặc đã bị giết.
+- Dòng cuối là `DONE <giờ>` (mọi bước thoát 0) hoặc `FAIL <giờ>` (dừng ở bước lỗi, các bước sau không chạy). Chưa có hai dòng này thì job còn chạy, hoặc đã bị giết. Job do Lead dừng bằng `jobs.py stop` có thêm dòng `STOPPED <giờ> ...` do `jobs.py` ghi (runner đã bị dừng nên không tự ghi được).
 - Đầu ra đầy đủ của bước thứ i (đếm từ 1) nằm ở `job_<name>.<i>.out` (stdout) và `.<i>.err` (stderr); lần chạy lại thứ k của bước `retry` ghi `job_<name>.<i>.a<k>.out/.err`. Log chính chỉ có 15 dòng cuối mỗi lần chạy. `jobs.py status` in đường dẫn `.out` của bước lỗi. Metadata thêm `FIRST <n>` (chỉ số bước đầu, `resume` dùng để không ghi đè file cũ).
 - Từ 30/11/2026 log ghi thêm metadata cho `jobs.py`: `STEPS <chuỗi bước>`, `PID <pid runner>`, `KIND seq|after|agy`; run_agy ghi `BRIEF`, `MODEL`. Job `run_after` đang chờ có log riêng bắt đầu bằng `WAITING <log chờ>` (không có START, DONE hay FAIL, nên job khác chờ nó vẫn chờ đúng).
 
@@ -70,6 +70,20 @@ FAIL 2026-11-30T21:41:10
 - `python tools/runners/jobs.py install-logon-task`: tạo task Windows chạy `resume` mỗi lần đăng nhập.
 - `python tools/runners/jobs.py watch [--stall-min 45] [--hours 48] [--no-notify]`: quét log 48 giờ gần nhất, báo một lần mỗi sự kiện mới: FAIL, DEAD (runner mất, chưa DONE/FAIL), STALLED (RUNNING mà log và đầu ra của bước hiện tại không đổi quá N phút; bước nào im lặng lâu hợp lệ thì tăng `--stall-min`). Chống báo lặp bằng `<logdir>\watch_state.json`. Kênh: toast Windows (API .NET có sẵn, dự phòng balloon rồi `msg`), thêm dòng vào `<logdir>\ALERTS.txt`, và ntfy.sh nếu biến môi trường `JOBS_NTFY_TOPIC` được đặt (không bao giờ in ra).
 - `python tools/runners/jobs.py install-watch-task [--dry-run] [--every 10] [--stall-min 45]`: tạo task Windows chạy `watch` mỗi N phút, ẩn (`conhost --headless`). Chạy `--dry-run` trước để xem lệnh `schtasks`.
+
+## Báo xong, dừng job, job trên node (#976, 22/12/2026)
+
+- `jobs.py watch` ngoài FAIL, DEAD, STALLED còn ghi sự kiện DONE vào `<logdir>\READY.txt` (mỗi job vừa xong một dòng: giờ xong và job nào đang `-waitlog` chờ nó). DONE chỉ vào file này: không toast, không ntfy, không vào `ALERTS.txt`. Vẫn "mỗi sự kiện báo một lần" (`watch_state.json`). Lần chạy `watch` đầu tiên sẽ ghi DONE của mọi job trong `--hours` (48 giờ) gần nhất.
+- `jobs.py ready [--clear]`: in `READY.txt`; `--clear` bỏ đúng phần đã in. Lượt kiểm đọc lệnh này và `ALERTS.txt` trước `status`. File chỉ báo; Lead vẫn là người phóng bước kế.
+- `jobs.py stop <tên job>`: dừng đúng job có tên đó (khớp chính xác, không mẫu; cả cây tiến trình con) rồi ghi `STOPPED` vào log. `status` hiện STOPPED; `watch` không báo động; `resume` mặc định bỏ qua nó (`resume --name <job>` vẫn chạy lại được). Job đang `-waitlog` chờ một job STOPPED vẫn chờ tiếp, như với job DEAD; `stop` in tên các job đang chờ đó.
+  - Trước khi dừng, lệnh đọc dòng lệnh của tiến trình mang PID ghi trong log: phải có `run_seq.ps1`, `run_after.ps1` hoặc `run_agy.ps1` và `-name <đúng tên job>`. Không đọc được hoặc không khớp (runner đã chết và hệ điều hành cấp lại PID cho tiến trình khác) thì không dừng gì, thoát 1.
+  - Runner bị dừng TRƯỚC, tiến trình con của nó (python, node, Chrome, ffmpeg) sau. Dừng con trước thì runner kịp ghi `exit 1` và `FAIL`, và job đang `-waitlog` chờ nó sẽ chạy bước kế như sau một FAIL thật. Vì vậy đừng dừng job bằng `taskkill /T` lên PID của runner; dùng `jobs.py stop`.
+- `--nodes host1,host2` (hoặc biến `JOBS_NODES`, mặc định tắt) cho `status` và `watch` hỏi thêm job trên node: MỘT lệnh ssh mỗi node (`ssh -n`, BatchMode, giới hạn 15 giây) đọc `~/lead/job_*.log`. Node không trả lời thì in một dòng "không hỏi được node", không phải lỗi. Tên job trên node hiện dạng `<host>:<tên>`. `mint_render.py` ghi `~/lead/job_render-<topic>.log` và `mint_final.py` ghi `~/lead/job_final-<topic>.log` đúng dạng log ở trên (START, STEPS, PID, KIND, `== bước`, `exit`, DONE/FAIL). `stop` chỉ dừng job trên máy này.
+- `jobs.py launch` (và `resume`) ghi mã commit lúc phóng vào `job_<tên>.rev` cạnh log (run_seq.ps1 ghi đè log lúc START nên không ghi vào log được). `status` thêm `  [mã lúc phóng chậm N commit]` Ở CUỐI dòng của job RUNNING/WAITING khi mã đó chậm hơn `origin/main` (ref có sẵn ở máy, không fetch). Đây là mã lúc phóng: mỗi bước là một tiến trình python mới, nên bước bắt đầu sau khi checkout được ff sẽ chạy mã mới; `status --json` thêm khoá `rev`, `behind`. Job phóng trước ngày này không có file `.rev` nên in như cũ.
+- `tools/lead/wait_job.py <tên job>` thoát khi job có kết cục. Mã thoát: 0 DONE, 1 FAIL, 2 DEAD (runner mất mà chưa có DONE/FAIL; chạy `jobs.py resume`), 3 STOPPED. Log chưa tồn tại thì chờ tiếp.
+- `tools/lead/mint_wait_idle.py`: mã 0 node rảnh, 1 hết giờ chờ (node vẫn bận), 2 không hỏi được node. `mint_render.py` dừng và ghi FAIL khi `git pull --ff-only` trên node hỏng (mã 1, in `pullfail`), không chạy chuỗi dựng trên mã cũ.
+- Mọi `ssh`, `scp` chạy từ công cụ nền đều đóng stdin (`stdin=subprocess.DEVNULL`, thêm `-n` với ssh): ssh chờ stdin từng làm job treo khoảng 4 giờ (22/12/2026).
+- `python tools/ops/sync_prod.py [--node host[:dir]] [--fetch] [--apply]` (sau mỗi merge): mặc định chỉ in kế hoạch, xem runbook mục 5 điểm 8. `watch` định kỳ: `install-watch-task` ở trên; cài hay không là việc Lead quyết.
 
 ## Luật dùng
 
