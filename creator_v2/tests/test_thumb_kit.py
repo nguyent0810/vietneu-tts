@@ -1,0 +1,153 @@
+"""thumb_kit: sinh HTML thumbnail từ mô tả JSON; từ chối ghi đè, escape chữ, bắt tràn khung, mẫu cũ lint như trước."""
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "motion" / "long"), str(ROOT / "motion"), str(ROOT)]
+import thumb as T  # noqa: E402
+import thumb_kit as K  # noqa: E402
+
+
+def spec(words=("SAO", "VẪN", "NGHE?"), size=170, fx=None, block=None, **kw):
+    out = {"bg": {"src": "bg.jpg"}, "block": dict(block or {"pos": "left"}),
+           "lines": [{"size": size, "words": [w if isinstance(w, dict) else {"t": w, **({"fx": fx} if fx else {})} for w in words]}]}
+    out.update(kw)
+    return out
+
+
+@pytest.mark.parametrize("fx", ["marker", "brush_box", "underline", "size_jump", "metal", "stone", "tag_box", "news_cut"])
+def test_word_effects_render_and_pass_lint(fx):
+    html, problems = K.build(spec(words=["AI", {"t": "LẤY", "fx": fx}, "14"]))
+    assert problems == []
+    assert f"fx-{fx}" in html and "THUMB" not in html
+    warns, errs = T.lint_html(html)
+    feed_warns, feed_errs = T.lint_feed(html)
+    assert errs == [] and feed_errs == [] and feed_warns == []
+
+
+@pytest.mark.parametrize("fx", ["slant", "punch"])
+def test_block_effects_set_transform(fx):
+    html, problems = K.build(spec(words=["GIÂY", "THỨ"], block={"pos": "left", "fx": [fx], "x": 120}))
+    assert problems == []
+    assert ("skewX(" in html) if fx == "slant" else ("perspective(" in html and "paint-order:stroke fill" in html)
+    assert T.lint_html(html)[1] == [] and T.lint_feed(html)[1] == []
+
+
+def test_font_stack_is_vietnamese_safe():
+    for key, font in K.FONTS.items():
+        assert font["lh"] >= 1.05, key                  # dấu chồng Ẫ Ể Ỗ cần bước dòng đủ
+    html, _ = K.build(spec(words=["LUẬT", {"t": "SƯ", "fx": "news_cut"}]))
+    assert "fonts.googleapis.com" in html
+
+
+def test_marks_svg_in_percent_frame():
+    html, problems = K.build(spec(marks=[{"type": "circle", "cx": 70, "cy": 40}, {"type": "arrow", "from": [10, 20], "to": [30, 60]},
+                                         {"type": "line", "from": [5, 5], "to": [50, 50]}]))
+    assert problems == [] and html.count("<path") >= 4 and 'viewBox="0 0 1920 1080"' in html
+    with pytest.raises(K.KitError):
+        K.build(spec(marks=[{"type": "circle", "cx": 150}]))
+    with pytest.raises(K.KitError):
+        K.build(spec(marks=[{"type": "star"}]))
+
+
+def test_more_than_two_effects_rejected():
+    words = [{"t": "A", "fx": "marker"}, {"t": "B", "fx": "underline"}, {"t": "C", "fx": "stone"}]
+    with pytest.raises(K.KitError, match="hiệu ứng"):
+        K.build(spec(words=words))
+    with pytest.raises(K.KitError):
+        K.build(spec(words=["A"], block={"pos": "left", "fx": ["slant"]}, ) | {"lines": [{"size": 150, "words": [
+            {"t": "A", "fx": "marker"}, {"t": "B", "fx": "stone"}]}]})
+
+
+def test_text_and_src_are_escaped():
+    html, _ = K.build(spec(words=['<script>alert(1)</script>', 'A"B&C']))
+    assert "<script>alert(1)" not in html
+    assert "&lt;script&gt;" in html and "&quot;" in html and "&amp;" in html
+    with pytest.raises(K.KitError):
+        K.build({**spec(), "bg": {"src": 'x.jpg" onerror="alert(1)'}})
+    with pytest.raises(K.KitError):
+        K.build({**spec(), "bg": {"src": "bg.jpg", "base": "red;}</style>"}})
+
+
+def test_overflow_after_transform_is_caught():
+    long_line = ["MỘT", "DÒNG", "CHỮ", "QUÁ", "DÀI"]
+    assert K.build(spec(words=long_line, size=330))[1]                       # tràn phải ngay cả khi thẳng
+    # vừa khít khi thẳng nhưng xoay xéo quanh tâm thì lệch ra mép trái
+    def one(**block):
+        return K.build({"bg": {"src": "a.jpg"}, "block": {"pos": "left", "x": 60, **block},
+                        "lines": [{"size": 260, "font": "anton", "words": ["GIÂY", "THỨ", "SÁU"]}]})[1]
+    assert one() == []
+    p1 = one(fx=["slant"], rotate=-14, skew=-30)
+    assert p1 and "tràn" in p1[0]
+
+
+def test_badge_and_min_size_are_caught():
+    _, p = K.build(spec(words=["GÓC", "PHẢI"], size=200, block={"pos": "right", "valign": "bottom", "x": 60}))
+    assert any("badge" in x for x in p)
+    _, p = K.build(spec(words=["NHỎ"], size=40))
+    assert any("66px" in x for x in p)
+    _, p = K.build(spec(words=["MỘT", {"t": "SỐ", "scale": 0.4}], size=120))
+    assert any("66px" in x for x in p)
+
+
+def test_write_refuses_overwrite_and_writes_utf8(tmp_path):
+    code, msg, dest = K.write_thumb(spec(), "demo-topic", "t1", out_dir=tmp_path)
+    assert code == 0 and dest.exists()
+    assert "VẪN" in dest.read_text(encoding="utf-8")
+    before = dest.read_text(encoding="utf-8")
+    code, msg, _ = K.write_thumb(spec(words=["KHÁC"]), "demo-topic", "t1", out_dir=tmp_path)
+    assert code == 1 and "--overwrite" in msg and dest.read_text(encoding="utf-8") == before
+    code, _, _ = K.write_thumb(spec(words=["KHÁC"]), "demo-topic", "t1", overwrite=True, out_dir=tmp_path)
+    assert code == 0 and "KHÁC" in dest.read_text(encoding="utf-8")
+
+
+def test_write_refuses_bad_names_and_overflow(tmp_path):
+    assert K.write_thumb(spec(), "../x", "t1", out_dir=tmp_path)[0] == 2
+    assert K.write_thumb(spec(), "ok", "tx", out_dir=tmp_path)[0] == 2
+    code, msg, _ = K.write_thumb(spec(words=["TRÀN", "KHUNG", "NGANG"], size=400), "ok", "t1", out_dir=tmp_path)
+    assert code == 1 and "KHÔNG GHI" in msg and not list(tmp_path.iterdir())
+
+
+def test_cli_dry_run_and_lists(tmp_path, capsys):
+    import json
+    p = tmp_path / "s.json"
+    p.write_text(json.dumps(spec(), ensure_ascii=False), encoding="utf-8")
+    assert K.main([str(p), "cli-topic", "t9", "--dry-run"]) == 0
+    assert not (K.THUMBS / "cli-topic_t9.html").exists()
+    assert K.main(["--effects"]) == 0 and "news_cut" in capsys.readouterr().out
+    assert K.main(["--hints"]) == 0 and "mim" in capsys.readouterr().out
+
+
+def test_channel_hints_are_suggestions_only():
+    assert set(K.CHANNEL_HINTS) == {"mim", "ck", "cl"}
+    for ch in K.CHANNEL_HINTS:
+        html, problems = K.build(spec(channel=ch))
+        assert problems == []
+
+
+# ---- mẫu cũ lint như trước (kit không đụng thumb.py) ----
+OLD = {
+    "bulger_t1": ([], [], ["không có <img> chủ thể"], 2),
+    "bao-thanh-thien_t1": ([], [], [], 2),
+    "capone_t2": ([], [], ["không có <img> chủ thể"], 2),
+}
+
+
+@pytest.mark.parametrize("name", sorted(OLD))
+def test_old_templates_lint_unchanged(name):
+    html = (ROOT / "motion" / "long" / "thumbs" / f"{name}.html").read_text(encoding="utf-8")
+    warns, errs, feed_warns, n_feed_errs = OLD[name]
+    assert T.lint_html(html) == (warns, errs)
+    fw, fe = T.lint_feed(html)
+    assert fw == feed_warns and len(fe) == n_feed_errs
+
+
+def test_shipped_examples_build():
+    import json
+    files = sorted((K.HERE / "thumb_kit_examples").glob("*.json"))
+    assert len(files) >= 10
+    for f in files:
+        html, problems = K.build(json.loads(f.read_text(encoding="utf-8")))
+        assert problems == [], f.name

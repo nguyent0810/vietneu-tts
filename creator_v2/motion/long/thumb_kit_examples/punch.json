@@ -1,0 +1,37 @@
+{
+ "channel": "cl",
+ "bg": {
+  "src": "assets/long/chu-de/img/anh.jpg",
+  "tone": "dark",
+  "scrim": "left",
+  "scrim_opacity": 0.55,
+  "pos": "70% 50%"
+ },
+ "block": {
+  "pos": "left",
+  "x": 110,
+  "fx": [
+   "punch"
+  ],
+  "ry": 24,
+  "rx": 0,
+  "perspective": 1100
+ },
+ "lines": [
+  {
+   "size": 240,
+   "words": [
+    "GIÂY",
+    "THỨ"
+   ],
+   "color": "#fff"
+  },
+  {
+   "size": 430,
+   "words": [
+    "61"
+   ],
+   "color": "#ffd400"
+  }
+ ]
+}

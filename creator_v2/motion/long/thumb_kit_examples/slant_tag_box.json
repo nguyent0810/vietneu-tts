@@ -1,0 +1,51 @@
+{
+ "channel": "mim",
+ "bg": {
+  "src": "assets/long/chu-de/img/anh.jpg",
+  "tone": "dark",
+  "scrim": "left",
+  "scrim_opacity": 0.7,
+  "pos": "60% 50%"
+ },
+ "block": {
+  "pos": "left",
+  "x": 120,
+  "fx": [
+   "slant"
+  ],
+  "skew": -10,
+  "rotate": -5
+ },
+ "lines": [
+  {
+   "size": 170,
+   "words": [
+    {
+     "t": "99",
+     "fx": "tag_box"
+    },
+    "ĐIỆN"
+   ]
+  },
+  {
+   "size": 170,
+   "words": [
+    "THOẠI",
+    "="
+   ]
+  },
+  {
+   "size": 200,
+   "words": [
+    {
+     "t": "KẸT",
+     "color": "#ffd400"
+    },
+    {
+     "t": "XE",
+     "color": "#ffd400"
+    }
+   ]
+  }
+ ]
+}

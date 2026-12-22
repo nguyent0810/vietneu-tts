@@ -119,3 +119,31 @@ Phần này là hiểu biết để dùng, không thêm cổng. `motion/long/thu
 - **Tiêu đề và thumbnail là hai nửa của một câu hỏi** (giả thuyết, chưa có đối chứng): thumbnail nêu vật / con số, tiêu đề đặt câu hỏi; không lặp nguyên chữ nhau. Từ khoá chủ đề nằm ở nửa đầu tiêu đề.
 - **Dòng đầu mô tả và mốc chương** mang một hai cụm người Việt thật sự gõ để tìm (giả thuyết). Vẫn quét mô tả tìm ghi chú nội bộ trước khi đăng (`meta_lint.py`, `CẦN KIỂM`, `<>`).
 
+
+---
+
+## 6. Bộ kiểu chữ thumbnail (`motion/long/thumb_kit.py`, creator_v2: MIM / CK / CL)
+
+Công cụ THÊM, không thay: mẫu HTML cũ trong `motion/long/thumbs/` và lệnh `thumb.py <topic>` chạy y nguyên. Kit sinh một mẫu `thumbs/<topic>_tN.html` từ file mô tả JSON nhỏ (ảnh nền + khung cắt, dòng chữ, hiệu ứng gắn từ/dòng, vị trí khối chữ trái/phải/trên, dấu chỉ mắt), rồi `thumb.py` dựng và lint như cũ. Kit tự tính khung chữ sau xoay/phối cảnh và từ chối ghi khi chữ tràn khung an toàn 40 px, đè badge thời lượng hoặc nhỏ hơn 44 px ở khung 1280; từ chối ghi đè file đã có trừ khi `--overwrite`.
+
+```bash
+cd creator_v2
+python motion/long/thumb_kit.py motion/long/thumb_kit_examples/marker.json <topic> t2   # ví dụ 10 mô tả mẫu ở thư mục đó
+python motion/long/thumb_kit.py --effects     # liệt kê hiệu ứng;  --hints = gợi ý theo kênh;  --fonts = font
+python motion/long/thumb.py <topic> t2        # dựng + lint như mọi thumbnail
+```
+
+Hiệu ứng (tối đa 2 loại khác nhau trên một thumbnail để không rối): `marker` (băng dạ quang mép xù), `brush_box` (vệt cọ đỏ), `underline` (nét cọ gạch dưới), `slant` (cả khối nghiêng/xéo), `punch` (chữ đâm ra theo phối cảnh, khối 3D), `size_jump` (một số to gấp 2-3 lần), `metal` / `stone` (khắc kim loại, đá), `tag_box` (số trong hộp màu), `news_cut` (chữ cắt dán báo cũ). Dấu chỉ mắt SVG: `circle` (vòng khoanh tay), `arrow` (mũi tên cong), `line` (đường nối), toạ độ theo % khung.
+
+Gợi ý kiểu theo kênh (gợi ý, không phải luật): **MIM** sáng, sạch, `marker` / `slant` / `underline`; **CK** cắt dán màu tươi, `size_jump` / `tag_box` / `underline`; **CL** hồ sơ, `news_cut` / `brush_box` / `stone` / `metal` (đề lịch sử, bia, vương triều dùng đá/kim loại; hồ sơ vụ án dùng báo cắt dán).
+
+Font: chỉ font OFL đủ dấu tiếng Việt in hoa, đã nhìn chữ thử `Ậ Ệ Ỗ Ữ Ằ Ẵ Ỷ Ơ Ư Đ` sau khi dựng. Dùng: Be Vietnam Pro, Anton, Barlow Condensed (thẳng và nghiêng), Playfair Display, Alfa Slab One, Yeseva One. Đã loại vì thiếu glyph: Archivo Black, Courier Prime, Lilita One; Bebas Neue, Staatliches, Cinzel không có tiếng Việt. Bước dòng của từng font đã đủ cho dấu chồng; đừng ép `line-height` thấp hơn.
+
+**Năm bài học rút từ 18 thumbnail mẫu của chủ kênh. Là kinh nghiệm để thử A/B, KHÔNG phải luật, và chưa có số CTR nào chứng minh:**
+1. Hình tự kể chuyện khi che hết chữ: nếu che chữ mà không hiểu có chuyện gì thì đổi hình trước khi đổi chữ.
+2. Chữ bù cho hình, không nhắc lại hình: hình là chiếc ví thì chữ hỏi "ai lấy?", không ghi "ví".
+3. Kiểu chữ theo chủ đề: đề lịch sử / vương triều dùng đá hoặc kim loại, hồ sơ vụ án dùng chữ báo cắt dán, đề tiền / công nghệ đời thường dùng băng dạ quang và số to; một kiểu cho cả ba kênh là lý do thumbnail của ta giống nhau.
+4. Dấu chỉ mắt (vòng khoanh, mũi tên cong) dẫn mắt tới chi tiết đáng hỏi, thay vì chữ thêm.
+5. Nền sáng cũng được (MIM): tách khỏi feed toàn nền tối; chữ tối trên băng vàng đọc được ở 168 px.
+
+**Quy ước A/B với bộ kiểu mới: mỗi video 2 bản kiểu mới + 1 bản kiểu cũ** (bản cũ là đối chứng, vẫn là mẫu `thumbs/` thường). Ví dụ t1 = kiểu cũ đang chạy, t2 = `marker`/`size_jump`/`news_cut` theo kênh, t3 = kiểu mới thứ hai khác hẳn t2 (đổi kiểu và cả chủ thể hoặc lời hứa, theo luật phương án ở `thumb.py`). Ghi vào `scripts/ab_log.py` như thí nghiệm 4 mục 5. Soi bằng `thumb_sheet.py` ở cỡ 168 px trước khi đưa vào Test & Compare.
