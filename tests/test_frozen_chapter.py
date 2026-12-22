@@ -36,3 +36,9 @@ def test_frozen_chapter_boundaries(tmp_path, monkeypatch):
     called = []
     monkeypatch.setattr(hbr, "probe_duration_s", lambda p: called.append(p) or 100.0)
     assert hbr.frozen_chapter_kbps(tmp_path / "khong_co.mp4") is None and not called   # không gọi ffprobe khi thiếu file
+
+
+def test_zero_byte_is_frozen(tmp_path):
+    f = tmp_path / "ch.mp4"
+    f.write_bytes(b"")
+    assert hbr.frozen_chapter_kbps(f, 30.0) == 0.0   # 0 KB/s vẫn là "đứng hình" (is not None), không bị coi là falsy

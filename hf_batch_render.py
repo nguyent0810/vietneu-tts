@@ -2812,7 +2812,11 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         key = chapter_key(row, a, b, t0, t1, quality, layout_sig=layout_sig, segments=segs,
                           chapter_base=base, seg_total=total, motion_sig=mv2_sig.get("mv2_flash") and {"mv2_flash": mv2_sig["mv2_flash"]},
                           vhist=vhist)
-        if classify_mp4(mp4) == "ok" and meta.exists() and frozen_chapter_kbps(mp4, t1 - t0) is None:
+        if classify_mp4(mp4) == "ok" and (kb := frozen_chapter_kbps(mp4, t1 - t0)) is not None:
+            dest = quarantine_broken_mp4(mp4)   # bản đứng hình không giữ tên thật kể cả khi render lại hỏng
+            print(f"    CẢNH BÁO: chương {name} cache đứng hình ({kb:.1f} KB/s < {FROZEN_KBPS}) -- chuyển vào {dest}, render lại",
+                  flush=True)
+        if classify_mp4(mp4) == "ok" and meta.exists():
             m0 = json.loads(meta.read_text(encoding="utf-8"))
             if m0.get("input_sha1") == key:
                 if overflow_recheck_wanted(m0, env, name):   # không render lại hình, chỉ đo lại tràn chữ + biến thể
