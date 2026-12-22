@@ -163,6 +163,20 @@ def preflight(od: Path, thumb: Path) -> list[str]:
     return [p.name for p in (od / "final.mp4", od / "description.txt", od / "captions.vi.srt", thumb) if not p.exists()]
 
 
+def qa_tech_notice(od: Path) -> list[str]:
+    """#979: in tóm tắt qa_tech.json trước khi upload; trả các dòng cảnh báo (cho `--check`). KHÔNG BAO GIỜ từ chối đăng."""
+    try:
+        import qa_tech
+        lines, warns = qa_tech.publish_notes(od)
+    except Exception as e:      # noqa: BLE001
+        lines, warns = [], [f"không đọc được QA kỹ thuật ({type(e).__name__}: {e})"]
+    for ln in lines:
+        print(f"  {ln}", flush=True)
+    for w in warns:
+        print(f"  CẢNH BÁO {w}", flush=True)
+    return warns
+
+
 def live_guard(video_id: str, existing_publish_at: str | None, requested: str | None, *,
                allow: bool = False, now=None) -> None:
     """Dừng NGAY nếu video đã công khai (giờ hẹn của nó đã qua). Sự cố 05/12: Long đã lên sóng 01/12,
@@ -264,6 +278,7 @@ def main():
         meta_lint.gate(topic, ROOT, skip_meta)      # #663: lỗi metadata (mốc chương, hashtag, phụ đề, ghi chú nội bộ) dừng TRƯỚC mọi lệnh API
     if not res.get("video_id"):
         prediction_gate.gate(topic, ROOT, no_pred)      # #672: phải có dự đoán views_7d + ngày check trước khi upload
+        qa_tech_notice(od)      # #979: in tóm tắt/cảnh báo QA kỹ thuật (mọi kênh, kể cả upload tay); không bao giờ chặn
     if channels.upload_mode(ch) == "manual":
         # Kênh upload TAY (MIM): ghi kho (bundle + video + thumbnail), ghi sổ đa dạng, rồi xuất gói -- KHÔNG gọi API upload.
         b = long_bundle(topic, ch, publish_at, sd, od)

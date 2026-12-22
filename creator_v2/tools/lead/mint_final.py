@@ -5,7 +5,7 @@
 Host: --host, rồi biến RENDER_NODE_HOST, mặc định "mint" (bí danh ssh). Thư mục repo trên node: RENDER_NODE_DIR
 (tương đối thư mục nhà, mặc định "vietneu-main/creator_v2"). Log trên node: ~/final_<topic>.log.
 
-Thành công chỉ khi: bước chạy thoát 0, log tồn tại, dòng cuối có "final.mp4 ... phút" (cuối build_long final), và
+Thành công chỉ khi: bước chạy thoát 0, log tồn tại, cả log có dòng "final.mp4 ... phút" (in khi final xong), và
 log không chứa dấu từ chối ("video chương thiếu", "cũ", "Traceback", ...). Lỗi cũ: script trả 0 dù final từ chối
 hoặc không có log (retro 18/12). Mã thoát: 0 = final ra; 1 = bị từ chối / lỗi; 2 = không gọi được ssh.
 """
@@ -21,6 +21,8 @@ REMOTE_DIR = os.environ.get("RENDER_NODE_DIR", "vietneu-main/creator_v2")
 REFUSE_RE = r"video chương thiếu|chương cũ|từ chối|Traceback|REFUSE|thiếu silent"
 OK_RE = re.compile(r"final\.mp4\s+\d+(?:[.,]\d+)?\s*phút")
 BAD_RE = re.compile(REFUSE_RE, re.I)
+FINAL_GREP = r"final\.mp4[[:space:]]+[0-9]"   # mẫu `grep -E` chạy trên node (chỉ ASCII); OK_RE kiểm lại cả dòng ở máy này
+QA_NOTE_RE = re.compile(r"qa_tech(?: bị lỗi|: (?!đang quét))")   # dòng tóm tắt (hoặc báo lỗi) của lượt QA kỹ thuật sau final
 
 
 def remote_command(topic: str, render: bool, remote_dir: str = REMOTE_DIR) -> str:
@@ -30,7 +32,8 @@ def remote_command(topic: str, render: bool, remote_dir: str = REMOTE_DIR) -> st
     return (f"cd {remote_dir} || {{ echo RC=127; echo '---TAIL---'; echo 'không vào được thư mục repo'; exit 0; }}; "
             f"{chain} > {log} 2>&1; rc=$?; echo RC=$rc; "
             f"echo '---REFUSE---'; grep -n -i -E '{REFUSE_RE}' {log} 2>/dev/null | tail -n 5; "
-            f"echo '---TAIL---'; if [ -f {log} ]; then tail -n 5 {log}; else echo 'KHÔNG CÓ LOG'; fi")
+            f"echo '---TAIL---'; if [ -f {log} ]; then tail -n 5 {log}; else echo 'KHÔNG CÓ LOG'; fi; "
+            f"echo '---FINAL---'; grep -E '{FINAL_GREP}' {log} 2>/dev/null | tail -n 1")
 
 
 def judge(out: str) -> tuple[int, str]:
@@ -40,16 +43,21 @@ def judge(out: str) -> tuple[int, str]:
         return 1, "không đọc được mã thoát từ node"
     rc = int(m.group(1))
     refuse = out.split("---REFUSE---", 1)[-1].split("---TAIL---", 1)[0].strip() if "---REFUSE---" in out else ""
-    tail = out.split("---TAIL---", 1)[-1].strip()
+    tail, _, final = out.split("---TAIL---", 1)[-1].partition("---FINAL---")
+    tail, final = tail.strip(), final.strip()
     if "KHÔNG CÓ LOG" in tail:
         return 1, "node không có log final (bước chưa chạy hoặc chết sớm)"
     if rc != 0:
         return 1, f"bước trên node thoát {rc}: {tail[-300:]}"
     if refuse:
         return 1, f"final bị từ chối: {refuse[-400:]}"
-    if not OK_RE.search(tail):
+    # Dòng "final.mp4 N phút" lấy từ mục FINAL (grep trên cả log). Chỉ đọc 5 dòng cuối là sai từ #979: lượt QA kỹ thuật
+    # in thêm tới 6 dòng SAU dòng ấy, nên một final tốt có từ 3 mục đỏ bị báo hỏng. Mục TAIL vẫn đọc (đầu ra kiểu cũ).
+    ok_line = next((ln.strip() for ln in final.splitlines()[::-1] + tail.splitlines()[::-1] if OK_RE.search(ln)), None)
+    if ok_line is None:
         return 1, f"log không có dòng 'final.mp4 N phút': {tail[-300:]}"
-    return 0, tail.splitlines()[-1] if tail else "ok"
+    qa = next((ln.strip() for ln in tail.splitlines()[::-1] if QA_NOTE_RE.search(ln)), "")
+    return 0, ok_line + (f" | {qa}" if qa else "")
 
 
 def run(topic: str, render: bool, host: str, runner=None) -> tuple[int, str]:

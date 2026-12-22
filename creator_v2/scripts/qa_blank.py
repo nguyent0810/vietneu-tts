@@ -32,7 +32,12 @@ def frames(video: Path, fps: float, tmp: Path, ffmpeg: str = "ffmpeg") -> list[P
 
 
 def content(p: Path) -> float:
-    im = Image.open(p).convert("L")
+    return content_img(Image.open(p))
+
+
+def content_img(im: Image.Image) -> float:
+    """Độ "có nội dung" của một khung đã nạp (dùng chung với motion/long/qa_tech.py, cùng công thức)."""
+    im = im.convert("L")
     w, h = im.size
     mid = im.crop((int(w * 0.04), int(h * 0.12), int(w * 0.96), int(h * 0.80))).filter(ImageFilter.GaussianBlur(2))
     return float(np.asarray(mid, dtype=np.float32).std())
@@ -41,8 +46,13 @@ def content(p: Path) -> float:
 def scan(video: Path, mn: float = 1.0, fps: float = 4.0, ffmpeg: str = "ffmpeg") -> list[tuple[float, float]]:
     with tempfile.TemporaryDirectory() as t:
         vals = [content(p) for p in frames(Path(video), fps, Path(t), ffmpeg)]
+    return runs_of(vals, mn, fps)
+
+
+def runs_of(vals: list[float], mn: float = 1.0, fps: float = 4.0) -> list[tuple[float, float]]:
+    """Đoạn liên tiếp có độ nội dung dưới THRESH kéo dài ≥ mn giây."""
     runs, start = [], None
-    for i, v in enumerate(vals + [THRESH + 1]):
+    for i, v in enumerate(list(vals) + [THRESH + 1]):
         if v < THRESH and start is None:
             start = i
         elif v >= THRESH and start is not None:

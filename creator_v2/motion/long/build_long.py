@@ -2479,10 +2479,22 @@ def do_final(topic, check_variety=False, allow_repeat=False, rest=()):
         spec, chs, od = load(topic)
         run_m = LO.begin_run(od)
         try:
-            return _do_final_locked(topic, spec, chs, od, run_m, check_variety, allow_repeat)
+            result = _do_final_locked(topic, spec, chs, od, run_m, check_variety, allow_repeat)
         except BaseException as e:      # noqa: BLE001  (kể cả Ctrl+C; kill -9 để lại `running`)
             LO.finish_failed(od, run_m, e)
             raise
+        _qa_tech_after_final(topic, od, rest)      # #979: NGOÀI khối try trên (final đã `ok`), vẫn giữ khoá render; chỉ cảnh báo
+        return result
+
+
+def _qa_tech_after_final(topic, od, rest=()):
+    """#979: lượt QA kỹ thuật (đen, trống, đứng hình, lặng) sau final. Mọi lỗi chỉ thành MỘT dòng cảnh báo; không đổi mã thoát/manifest.
+    Ctrl+C KHÔNG bị nuốt: final đã `ok` và giữ nguyên, nhưng lệnh dừng với mã khác 0 để chuỗi lệnh phía sau không chạy tiếp."""
+    try:
+        import qa_tech
+        qa_tech.run_after_final(topic, od, ffmpeg=FFMPEG, ffprobe=FFPROBE, root=ROOT, rest=rest)
+    except (Exception, SystemExit) as _e:      # noqa: BLE001
+        print(f"  ! WARNING qa_tech bị lỗi, bỏ qua: {type(_e).__name__}: {_e}", flush=True)
 
 
 def _load_amb_kinds():
