@@ -35,6 +35,7 @@ const out = cases.map(({ t0, dur, stops }) => {
   DEV.enter(c, h, t0, s);
   const cam = tw.filter(x => x.target === h.cam && x.kind !== "set").map(x => [x.at, x.at + x.dur, x.props]);
   const notes = h.stops.filter(p => p.note).map(p => ({
+    left: parseFloat(p.note.style.left),
     revealed: revealed.has(p.note),
     hidden: tw.some(x => x.target === p.note && x.kind === "set" && x.at === 0 && x.props.includes("autoAlpha")) }));
   return { cam, notes };
@@ -91,3 +92,17 @@ def test_late_first_stop_keeps_entry_and_early_drops_it():
     assert any(abs(a0) < 1e-6 and abs((a1 - a0) - 1.2) < 1e-6 for a0, a1, _ in late)   # mở cảnh đủ 1,2 s
     first_move = min(a0 for a0, _, p in early if "x" in p)
     assert all(a1 <= first_move + 1e-6 for a0, a1, p in early if a0 < first_move)        # mở cảnh (nếu có) hết trước cú máy
+
+
+@pytest.mark.parametrize("text", ["NGƯỜI LÀM THƠ", "ĐẢO ĐÁ NHƯ ĐỒN MÂY", "A" * 28])
+@pytest.mark.parametrize("x", [0.1, 0.5, 0.62, 0.95])
+def test_note_stays_inside_frame(text, x):
+    """Hai bài tràn 22/12 đo ra 27,9 px mỗi ký tự; nhãn dài nhất rules cho phép là 28 ký tự."""
+    note = _run([{"t0": 0, "dur": 8, "stops": [{"x": x, "y": 0.5, "z": 1.4, "note": text}]}])[0]["notes"][0]
+    assert note["left"] >= 16 and note["left"] + 27.9 * len(text) + 48 <= 1080 - 16 + 1
+
+
+def test_too_long_note_keeps_left_margin():
+    """Nhãn dài hơn khung: mất đuôi còn đọc được, không được đẩy đầu chữ ra ngoài mép trái."""
+    note = _run([{"t0": 0, "dur": 8, "stops": [{"x": 0.9, "y": 0.5, "z": 1, "note": "A" * 60}]}])[0]["notes"][0]
+    assert note["left"] == 16

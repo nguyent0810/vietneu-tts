@@ -43,8 +43,11 @@ HFS.device("pan_tour", {
                   `M${P.sx + R * .9},${P.sy - R * .25} A${R * 1.04},${R * .8} 4 0 1 ${P.sx + R * 1.08},${P.sy + R * .12}`;
         ring = c.sv("path", { d, style: "fill:none;stroke:var(--accent)", "stroke-width": 6, "stroke-linecap": "round", opacity: 0 }, svg);
         note = c.el("div", "pt-note", c.esc(p.note), vp);
-        const nw = 23 * p.note.length + 70, right = P.sx + R + 24 + nw < W - 16;     // ước bề rộng nhãn; không đủ chỗ thì sang trái vòng
-        note.style.left = clamp(right ? P.sx + R + 24 : P.sx - R - 24 - nw, 16, W - nw - 16) + "px";
+        // Ước bề rộng nhãn, không đo DOM (lúc build webfont chưa nạp, số đo đổi giữa các lần render). Hai bài tràn 22/12 đo ra
+        // 27,9 px/ký tự IN HOA 44 px đậm 900; lấy dư 31. Trần 28 ký tự (rules.VISUAL_LIMITS) vẫn vừa khung.
+        const nw = Math.ceil((c.L.wide ? 28 : 31) * String(p.note).normalize("NFC").length + 54);
+        const right = P.sx + R + 24 + nw < W - 16;     // không đủ chỗ thì sang trái vòng
+        note.style.left = clamp(right ? P.sx + R + 24 : P.sx - R - 24 - nw, 16, Math.max(16, W - nw - 16)) + "px";
         note.style.top = clamp(P.sy - R - 10, 12, H - 90) + "px"; }
       return { P, ring, note }; });
     return { cam, stops, base: pose({ x: .5, y: .5, z: 1 }) };
