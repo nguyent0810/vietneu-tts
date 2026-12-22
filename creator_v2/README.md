@@ -24,15 +24,16 @@ Nguồn: repo Youtube_Creator_V2, commit HEAD `0a49de88628b01a543114455118753e41
 5. `python scripts/setup_local.py --check` chỉ báo cáo (mã thoát 0 nếu đủ, 1 nếu thiếu). Không in giá trị `YT_CREDS_DIR`.
 6. Chạy thử: `python motion/stier/build.py <slug> --preflight`.
 
-### Ngày chuyển hẳn từ V2
-- [ ] Dừng mọi lượt chạy trên V2.
-- [ ] Chép `bundles/` mới nhất (bị `.gitignore` bỏ qua, không commit) và mọi thay đổi `data/` vào repo này.
-- [ ] Chuyển `output/` đang có (nếu có) sang thư mục sao lưu, rồi chạy `python scripts/setup_local.py --link-output` để nối cả `output/` của V2 (giữ nghiên cứu/render Long đang có). Nếu `output/` vẫn là thư mục thật, script chỉ cảnh báo và không nối.
-- [ ] Dựng thử một Short, không upload.
-- [ ] Từ đó chỉ dùng repo này.
+### Việc chuyển hẳn từ V2 (đã xong từ 04/11/2026)
+Từ 04/11/2026 MIM, CK và CL chạy từ thư mục `creator_v2/` của repo này (issue #100). Repo `Youtube_Creator_V2` cũ chỉ còn để đọc. Các bước đã làm lúc chuyển, giữ lại để biết máy mới cần gì:
+- Dừng mọi lượt chạy trên V2, chép `bundles/` mới nhất và mọi thay đổi `data/` sang repo này.
+- Nối `output/` bằng `python scripts/setup_local.py --link-output` (giữ nghiên cứu và render Long đang có). Nếu `output/` vẫn là thư mục thật, script chỉ cảnh báo và không nối.
+- Dựng thử một Short, không upload.
 
-## Chưa chuyển
-`data/`, `bundles/`, `docs/`, `.tickets/`, `output/`, STATUS/README/CLAUDE gốc. Test phụ thuộc data/ sẽ lỗi/skip.
+## Cái gì nằm trong git, cái gì không
+- Trong git: `data/` (spec, sổ, bảng phong cách), `docs/`, `factory/`, `webauto/`, `scripts/`, `tools/`, `motion/` (code, đã loại wav lớn), `tests/`.
+- Ngoài git (đặt qua `CREATOR_MEDIA_ROOT` và `scripts/setup_local.py`): `bundles/`, `output/`, media lớn. Test cần các thư mục này tự skip có lý do (`tests/_needs.py`).
+- `.tickets/` và công cụ `tk` đã ngừng; việc theo dõi nằm ở GitHub Issues (xem `CLAUDE.md`).
 
 ## Trùng chức năng cần hợp nhất sau
 - YouTube upload/auth: `factory/publish.py` ↔ `youtube_upload.py` / `youtube_auth.py`
@@ -41,7 +42,7 @@ Nguồn: repo Youtube_Creator_V2, commit HEAD `0a49de88628b01a543114455118753e41
 - HyperFrames: `motion/hf` ↔ `hyperframes_short/`
 
 ## Trạng thái test khi nhập (03/11/2026)
-627 qua, 38 hỏng, 26 skip. Phần lớn test hỏng là do thiếu `data/` (chưa chuyển), gói `vnlunar` hoặc font. `tests/test_long_coverage.py` import `motion.long.ai_prompt`, nhưng file này chưa được track ở repo nguồn.
+627 qua, 38 hỏng, 26 skip. Phần lớn test hỏng lúc đó là do thiếu `data/` (khi ấy chưa chuyển), gói `vnlunar` hoặc font. `tests/test_long_coverage.py` import `motion.long.ai_prompt`, nhưng file này chưa được track ở repo nguồn.
 
 **Cập nhật (ticket 108):** job CI riêng `creator-v2-tests`. 31 test đỏ + 1 lỗi thu thập đã được phân loại: 30 test + 1 module skip có lý do (`tests/_needs.py`: thiếu `data/`, `bundles/FS`, `output/music`, font, `docs/`, `ai_prompt.py`), 1 test `xfail` (lỗi thật: 7 CLI chưa gọi `utf8_console()`). Kết quả: 633 passed, 58 skipped, 1 xfailed, 0 failed. CI cần `vnlunar==1.0.4` (1.0.5 làm 2 test `test_claims` đỏ).
 

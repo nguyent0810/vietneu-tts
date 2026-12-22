@@ -1,0 +1,92 @@
+{
+  "_ghi_chu": "Cụm từ nhận diện luật đã bị thay bằng quyết định mới hơn trong docs/ops/quyet-dinh-chu-kenh.md. Chỉ là bảng tra cho scripts/ci/rule_drift.py, không phải luật mới. Mỗi mục dẫn tới một dòng có ngày của sổ quyết định. pham_vi: 'mim_ck_cl' = luật của sổ quyết định MIM/CK/CL, không áp cho skill ghi phạm vi FS/BUD/VSD; 'chung' = áp cho mọi file quét. mau: biểu thức chính quy, khớp trên một dòng, không phân biệt hoa thường. Dòng cố ý giữ làm lịch sử thì thêm chú thích 'rule-drift: ok'.",
+  "muc": [
+    {
+      "id": "cho-duyet-tung-long",
+      "ngay": "22/11/2026",
+      "muc_so": "1",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: Long chỉ làm sau khi chủ kênh duyệt kế hoạch. Nay: Long qua cổng thì Lead tự hẹn lịch, không chờ (22/11); hết đề thì Lead tự nghiên cứu và làm tiếp, không chờ duyệt (28/11).",
+      "mau": [
+        "chỉ sau khi chủ kênh duyệt kế hoạch",
+        "plan_sources\\.py.*Chờ chủ kênh duyệt\\.?\\s*$"
+      ]
+    },
+    {
+      "id": "thieu-50-anh-doi-de",
+      "ngay": "18/12/2026",
+      "muc_so": "4",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: không đủ khoảng 50 ảnh tự do thì đổi đề. Nay: không để thiếu ảnh chặn một đề; tìm cả phim PD và clip stock hợp tâm trạng.",
+      "mau": [
+        "Không đủ khoảng 50 ảnh tự do thì đổi đề"
+      ]
+    },
+    {
+      "id": "render-nhap-draft",
+      "ngay": "09/10/2026",
+      "muc_so": "6",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: render --draft vài chương để soi trước khi render thật. Nay: bỏ vòng render nháp cho Long, QA trên bản final.",
+      "mau": [
+        "render\\s+(chNN\\s+)?--draft"
+      ]
+    },
+    {
+      "id": "bao-chu-kenh-approved",
+      "ngay": "22/11/2026",
+      "muc_so": "1",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: báo chủ kênh đề xuất lịch, họ đồng ý mới ghi approved. Nay: Long qua cổng và QA khung hình thì Lead tự chọn giờ và hẹn lịch, không chờ chủ kênh xem.",
+      "mau": [
+        "Báo chủ kênh\\W{0,4}, đề xuất lịch",
+        "Họ đồng ý thì ghi\\s+`?\"approved\""
+      ]
+    },
+    {
+      "id": "codex-lam-code",
+      "ngay": "05/12/2026",
+      "muc_so": "6",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: code, spec, test và cảnh Long giao Codex, danh sách codex,agy,grok. Nay: Codex tạm dừng cho việc code và PR; việc code giao subagent Sonnet trong worktree riêng.",
+      "mau": [
+        "Với Long, Codex sửa cảnh",
+        "code, spec và test giao Codex",
+        "--agents\\s+codex,agy,grok",
+        "^\\|\\s*Code chung / nhiều file\\s*\\|\\s*Codex"
+      ]
+    },
+    {
+      "id": "uu-tien-agent-ngoai-claude",
+      "ngay": "18/12/2026",
+      "muc_so": "6",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: giao agent ngoài họ Claude trước, Sonnet/Haiku chỉ khi danh sách đó hỏng. Nay (D2): Opus điều phối, Sonnet thay khi cần, chọn model theo việc (02/11 và 30/11), chọn agent theo loại việc và bằng chứng (06/11).",
+      "mau": [
+        "giao agent ngoài họ Claude trước",
+        "giao agent KHÔNG phải Claude trước",
+        "Sonnet/Haiku chỉ khi danh sách (đó|non-Claude) hỏng"
+      ]
+    },
+    {
+      "id": "may-c-khong-dung",
+      "ngay": "12/12/2026",
+      "muc_so": "6",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: máy C không dùng. Nay: máy C là máy dựng thứ hai khi chủ kênh báo rảnh (05/12 và 12/12). Chỉ phần bỏ agy trên máy C (12/11) còn đúng.",
+      "mau": [
+        "Máy C:\\s*\\**không dùng"
+      ]
+    },
+    {
+      "id": "lead-dispatch-chu-kenh-tu-merge",
+      "ngay": "05/11/2026",
+      "muc_so": "6",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: Lead trình, chủ kênh duyệt và tự merge. Nay: Lead tự quyết kỹ thuật, merge khi test xanh và review không chặn (05/11); Lead tự merge PR chỉ sửa skill hoặc runbook khi CI xanh (18/12).",
+      "mau": [
+        "Chủ kênh duyệt và tự merge"
+      ]
+    }
+  ]
+}

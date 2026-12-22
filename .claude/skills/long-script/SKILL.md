@@ -3,6 +3,8 @@ name: long-script
 description: "Viết hoặc sửa kịch bản lời đọc Long BUD (Phật giáo) và FS (Phong Thuỷ / tử vi) cho TTS VieNeu: khuôn v3 (agy chính, agy máy thứ hai, Claude Sonnet dự phòng, rồi GPT), giọng kể cho tai, plan.md, luật dòng TTS, long_script_lint.py, soát sự thật, khuôn nhân vật, Đêm nghe (--kind night). Không dùng cho Short."
 ---
 
+> Phạm vi: kênh FS, BUD (và VSD khi skill ghi rõ).
+
 # Kịch bản video dài BUD / FS
 
 Skill này lo **chữ**: từ ý tưởng đến `script[]` trong `build_X.py`. Phần hình, render, đăng là skill `long-video`

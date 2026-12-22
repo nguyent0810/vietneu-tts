@@ -3,6 +3,8 @@ name: lead-ops
 description: "Nhận vai Lead (Claude điều phối) xưởng video YouTube MIM/CK/CL: checklist đầu phiên, nối việc sau khi nén ngữ cảnh, trỏ tới runbook, sổ quyết định chủ kênh và các skill dựng Long. Dùng khi vừa nhận vai Lead, khi bắt đầu phiên, khi ngữ cảnh vừa bị nén, hoặc khi không chắc việc kế tiếp là gì."
 ---
 
+> Phạm vi: kênh MIM, CK, CL (code ở creator_v2/).
+
 # Lead MIM / CK / CL: cửa vào
 
 Skill này chỉ là cửa vào. Nội dung nằm ở các file dưới đây; đừng chép lại vào đây, đọc bản gốc.

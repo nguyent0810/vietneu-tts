@@ -3,6 +3,8 @@ name: lead-dispatch
 description: Điều phối thợ (Codex, Agy, Grok, GrokBot, subagent Claude) cho repo vietneu-tts theo sổ cái và bảng định tuyến. Gồm cách viết ticket có ưu tiên P0–P3, chọn thợ theo loại việc + hạn mức thật, ghi sổ mọi lượt, cổng review Codex chỉ đọc, luật vòng sửa và đường lên PR. Dùng khi Lead tạo/giao ticket, chọn agent, đọc báo cáo thợ, review hoặc mở PR.
 ---
 
+> Phạm vi: kênh FS, BUD (và VSD khi skill ghi rõ).
+
 # Lead điều phối
 
 Lead (Claude) chia việc, review, mở PR, trình chủ kênh. Chủ kênh duyệt và tự merge. Nguồn chi tiết: `samples/agent_audit_2026-11-02/BAO_CAO_AUDIT_MULTI_AGENT.md` mục 5–7.

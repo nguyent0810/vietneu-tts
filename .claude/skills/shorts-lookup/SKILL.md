@@ -3,6 +3,8 @@ name: shorts-lookup
 description: Playbook đóng gói tri thức Short dọc 9:16 dạng tra cứu cá nhân hóa (câu hỏi tìm kiếm + chìa khoá năm sinh/tuổi/ngày + bảng dừng hình tự dò) và các dạng video thắng mới cho FS & BUD. Dùng khi lên kịch bản, dựng bảng, phối âm thanh, và tiền kiểm trước khi bàn giao.
 ---
 
+> Phạm vi: kênh FS, BUD (và VSD khi skill ghi rõ).
+
 # Shorts Lookup Playbook (Bảng Tra Cứu Tự Dò & Dạng Thắng Mới)
 
 Playbook tổng hợp cơ chế sản xuất Short dọc 9:16 có tỷ lệ giữ chân (AVP) vượt trội (>100% – 200%), biến luồng Shorts feed thành phễu chuyển đổi và xem lại nhiều lần thông qua bảng dữ liệu dừng hình và kịch bản có cú lật.
