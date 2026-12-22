@@ -1,0 +1,106 @@
+{
+ "id": "vsd_ex_motcot",
+ "channel": "vsd",
+ "lane": "vsd_su",
+ "scene": "motcot",
+ "webgl": true,
+ "lines": [
+  "Làm sao cả một ngôi chùa đứng được trên một cây cột?",
+  "Đây là chùa Một Cột ở Hà Nội. Mình tháo ra nhé.",
+  "Nhấc mái ngói lên, bốn góc đao cong vút.",
+  "Dưới mái là khung gỗ vuông, cạnh ba mét.",
+  "Bí quyết là những đòn gỗ tỏa ra từ thân cột, đỡ lấy sàn, như đài hoa đỡ cánh sen.",
+  "Còn cột chỉ là hai khúc đá chồng nhau, cao bốn mét.",
+  "Nhưng đây không phải ngôi chùa thời Lý.",
+  "Bản cũ bị đặt mìn phá năm 1954, năm sau mới dựng lại.",
+  "Sử chép, năm 1105, quanh đài sen có hai lớp hồ, hành lang chạm vẽ, cầu cong và bảo tháp.",
+  "Bạn muốn dựng lại cả đóa sen lớn ấy, hay giữ nguyên như bây giờ?"
+ ],
+ "tail": 1.6,
+ "sfx_open": [
+  [
+   "bowl",
+   0.8
+  ],
+  [
+   "chime",
+   0.4
+  ]
+ ],
+ "audio": {
+  "pool": "vsd",
+  "bgm": "lightless_dawn.mp3",
+  "cues": [
+   {
+    "at": [1, "tháo"],
+    "sfx": "woodblock",
+    "gain": 0.6
+   },
+   {
+    "at": [2, "nhấc"],
+    "sfx": "whoosh",
+    "gain": 0.6
+   },
+   {
+    "at": [3, "khung"],
+    "sfx": "whoosh",
+    "gain": 0.5
+   },
+   {
+    "at": [3, "ba"],
+    "sfx": "tick",
+    "gain": 0.7
+   },
+   {
+    "at": [4, "đòn"],
+    "sfx": "woodblock",
+    "gain": 0.8
+   },
+   {
+    "at": [5, "hai"],
+    "sfx": "woodblock",
+    "gain": 0.7
+   },
+   {
+    "at": [5, "bốn"],
+    "sfx": "tick",
+    "gain": 0.6
+   },
+   {
+    "at": [6, "nhưng"],
+    "sfx": "gong",
+    "gain": 0.6
+   },
+   {
+    "at": [7, "mìn"],
+    "sfx": "drum",
+    "gain": 0.9
+   },
+   {
+    "at": [7, "dựng"],
+    "sfx": "whoosh",
+    "gain": 0.5
+   },
+   {
+    "at": [8, "hai"],
+    "sfx": "chime",
+    "gain": 0.6
+   },
+   {
+    "at": [8, "hành"],
+    "sfx": "brush",
+    "gain": 0.5
+   },
+   {
+    "at": [8, "bảo"],
+    "sfx": "bell",
+    "gain": 0.6
+   },
+   {
+    "at": [9, 0.0],
+    "sfx": "bowl",
+    "gain": 0.6
+   }
+  ]
+ }
+}

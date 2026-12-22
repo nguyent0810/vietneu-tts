@@ -1,0 +1,98 @@
+{
+ "id": "vsd_ex_coloa",
+ "channel": "vsd",
+ "lane": "vsd_su",
+ "scene": "coloa",
+ "webgl": false,
+ "lines": [
+  "Vì sao kinh thành này lại cuộn tròn như con ốc?",
+  "Đây là Cổ Loa, kinh đô của An Dương Vương, hơn hai nghìn năm trước.",
+  "Tương truyền thành có chín vòng, nhưng dấu tích nay còn ba.",
+  "Vòng ngoài chừng tám cây số, vòng giữa sáu cây rưỡi.",
+  "Dưới chân mỗi vòng là hào nước, nối ra tận sông Hoàng.",
+  "Giờ thử cắt ngang bức tường giữa.",
+  "Bên trong không phải một khối đất. Các nhà khảo cổ đếm được năm lần đắp, lớp sau chồng lên lớp trước.",
+  "Mà truyện xưa kể, thành này cứ xây xong lại đổ, tới khi Rùa Vàng giúp mới đứng được.",
+  "Theo bạn, Rùa Vàng chỉ là phép lạ, hay là ký ức về những lần đắp lại ấy?"
+ ],
+ "tail": 1.6,
+ "sfx_open": [
+  [
+   "paper",
+   0.7
+  ],
+  [
+   "bell",
+   0.6
+  ]
+ ],
+ "audio": {
+  "pool": "vsd",
+  "bgm": "ishikari_lore.mp3",
+  "cues": [
+   {"at": [0, "này"], "sfx": "whoosh", "gain": 0.6},
+   {"at": [1, "an"], "sfx": "gong", "gain": 0.4},
+   {"at": [1, "hơn"], "sfx": "whoosh", "gain": 0.4},
+   {
+    "at": [1, "cổ"],
+    "sfx": "brush",
+    "gain": 0.6
+   },
+   {
+    "at": [2, "chín"],
+    "sfx": "brush",
+    "gain": 0.6
+   },
+   {
+    "at": [2, "ba"],
+    "sfx": "woodblock",
+    "gain": 0.8
+   },
+   {
+    "at": [3, "tám"],
+    "sfx": "tick",
+    "gain": 0.6
+   },
+   {
+    "at": [3, "sáu"],
+    "sfx": "tick",
+    "gain": 0.6
+   },
+   {
+    "at": [4, "hào"],
+    "sfx": "whoosh",
+    "gain": 0.4
+   },
+   {
+    "at": [5, "cắt"],
+    "sfx": "whoosh",
+    "gain": 0.8
+   },
+   {
+    "at": [5, "ngang"],
+    "sfx": "drum",
+    "gain": 0.7
+   },
+   {
+    "at": [6, "năm"],
+    "sfx": "woodblock",
+    "gain": 0.8
+   },
+   {
+    "at": [7, "đổ"],
+    "sfx": "drum",
+    "gain": 0.6
+   },
+   {
+    "at": [7, "rùa"],
+    "sfx": "gong",
+    "gain": 0.5
+   },
+   {
+    "at": [8, 0.0],
+    "sfx": "bell",
+    "gain": 0.5
+   }
+  ]
+ }
+}

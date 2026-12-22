@@ -1,0 +1,86 @@
+{
+ "id": "vsd_ex_bachdang",
+ "channel": "vsd",
+ "lane": "vsd_su",
+ "scene": "bachdang",
+ "webgl": true,
+ "lines": [
+  "Dưới mặt nước này có gì, mà cả đoàn thuyền Nguyên không hay biết?",
+  "Năm 1288, sông Bạch Đằng. Trần Hưng Đạo cho đóng cọc xuống lòng sông, rồi phủ cỏ lên trên.",
+  "Triều dâng lên, bãi cọc biến mất.",
+  "Thuyền Trần ra khiêu chiến, rồi giả thua, quay đầu chạy.",
+  "Thuyền Nguyên đuổi theo, vào thẳng khúc sông ấy.",
+  "Nhưng con nước không đứng yên.",
+  "Triều rút, cọc nhô lên, thuyền mắc kẹt giữa dòng.",
+  "Phục binh hai bờ cùng đánh ra.",
+  "Toàn thư chép, quân Trần lấy được hơn bốn trăm chiếc thuyền.",
+  "Theo bạn, thắng trận hôm ấy là nhờ cọc gỗ, hay nhờ người biết xem con nước?"
+ ],
+ "tail": 1.6,
+ "sfx_open": [
+  [
+   "drum",
+   0.7
+  ],
+  [
+   "whoosh",
+   0.4
+  ]
+ ],
+ "audio": {
+  "pool": "vsd",
+  "bgm": "asian_drums.mp3",
+  "cues": [
+   {
+    "at": [1, "đóng"],
+    "sfx": "woodblock",
+    "gain": 0.8
+   },
+   {
+    "at": [1, "xuống"],
+    "sfx": "woodblock",
+    "gain": 0.6
+   },
+   {
+    "at": [2, "triều"],
+    "sfx": "whoosh",
+    "gain": 0.6
+   },
+   {
+    "at": [3, "khiêu"],
+    "sfx": "drum",
+    "gain": 0.6
+   },
+   {
+    "at": [5, "nhưng"],
+    "sfx": "gong",
+    "gain": 0.5
+   },
+   {
+    "at": [6, "triều"],
+    "sfx": "whoosh",
+    "gain": 0.6
+   },
+   {
+    "at": [6, "mắc"],
+    "sfx": "woodblock",
+    "gain": 0.9
+   },
+   {
+    "at": [7, "phục"],
+    "sfx": "drum_roll",
+    "gain": 0.7
+   },
+   {
+    "at": [8, "bốn"],
+    "sfx": "drum",
+    "gain": 0.8
+   },
+   {
+    "at": [9, 0.0],
+    "sfx": "bell",
+    "gain": 0.5
+   }
+  ]
+ }
+}

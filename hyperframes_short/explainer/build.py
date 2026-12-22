@@ -1,0 +1,222 @@
+"""Dựng Short "explainer" (cảnh vẽ bằng code, chụp từng khung): lời -> TTS -> mốc từng từ -> chụp khung -> ghép tiếng.
+
+Chạy từ gốc repo bằng .venv/bin/python:
+  build.py check  [id...]                  soát spec + cảnh, không cần trình duyệt hay TTS
+  build.py tts    <id>                     TTS + mốc từng từ -> hyperframes_short/jobs/<id>/timing.json
+  build.py snap   <id> --at 0,3.5,12       chụp vài khung ra jobs/<id>/snap/ để soát (tts trước)
+  build.py render <id> [--workers N]       chụp đủ khung, trộn nhạc + tiếng động, ra mp4
+  build.py bench  <id> [--seconds 2]       đo nhanh: giây chụp cho mỗi giây video ở 6 đoạn rải đều bài
+  build.py bench  <id> --full              render trọn bài (mp4 thử ở jobs/<id>/bench_full.mp4), in giây thật từng khâu
+Trình duyệt: HYPERFRAMES_BROWSER_PATH -> Chrome của Mac -> pipelines/vsd/browser.py. Máy không GPU tự dùng SwiftShader,
+số tiến trình tự chọn theo số nhân CPU; --cpu ép vẽ không GPU, --workers ép số tiến trình.
+--light: bỏ khử răng cưa, bóng đổ 1024 (cảnh 3D không GPU nhanh hơn, mép hơi gai).
+Giọng, chuẩn âm lượng, kho nhạc lấy nguyên từ studio.py; ở đây chỉ thay phần vẽ hình.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+JOBS = ROOT / "hyperframes_short" / "jobs"
+OUT = ROOT / "output" / "cl_staging" / "vsd" / "explainer"
+SFX = ("bell", "bowl", "chime", "gong", "woodblock", "tick", "whoosh", "brush", "paper", "drum", "drum_roll")   # = studio.SFX_NAMES
+WORDS, SECONDS = (90, 130), (30, 45)
+CHU_TO, CHU_NHO = 24, 56                                   # trần ký tự trên hình: chữ lớn / dòng chú thích nhỏ
+
+
+# ---------------- soát spec, cảnh (không trình duyệt) ----------------
+def norm(w: str) -> str:
+    return re.sub(r"[^\w]|_", "", w.lower())
+
+
+def has_word(line: str, word: str, nth: int = 1) -> bool:
+    return [norm(x) for x in line.split()].count(norm(word)) >= nth
+
+
+def scene_file(spec: dict) -> Path:
+    return HERE / "scenes" / f"{spec.get('scene', '')}.js"
+
+
+def spec_errors(spec: dict) -> list[str]:
+    e = [f"thiếu khoá {k}" for k in ("id", "channel", "lane", "scene", "webgl", "lines", "audio") if k not in spec]
+    if e:
+        return e
+    lines, js_p = spec["lines"], scene_file(spec)
+    if not lines or not all(isinstance(x, str) and x.strip() for x in lines):
+        return ["lines rỗng hoặc có câu trống"]
+    n = sum(len(x.split()) for x in lines)
+    if not WORDS[0] <= n <= WORDS[1]:
+        e.append(f"lời {n} chữ, cần {WORDS[0]}–{WORDS[1]}")
+    if not lines[-1].rstrip().endswith("?"):
+        e.append("câu cuối phải là câu hỏi")
+    if not js_p.is_file():
+        return [*e, f"chưa có cảnh scenes/{spec['scene']}.js"]
+    js = js_p.read_text(encoding="utf-8")
+    if "export async function init" not in js:
+        e.append("cảnh không xuất init()")
+    if spec["webgl"] != ("three3d.js" in js):
+        e.append("webgl trong spec không khớp cảnh (có dùng three3d.js hay không)")
+    marks = [(c.get("at"), c.get("sfx")) for c in spec["audio"].get("cues", [])]
+    e += [f"sfx lạ: {s}" for s in [s for _, s in marks] + [x[0] for x in spec.get("sfx_open", [])] if s not in SFX]
+    for at, _ in marks:
+        if not (isinstance(at, list) and len(at) in (2, 3) and isinstance(at[0], int) and 0 <= at[0] < len(lines)) or (isinstance(at[1], str) and not has_word(lines[at[0]], at[1], *at[2:])) \
+                or (isinstance(at[1], (int, float)) and not 0 <= at[1] <= 1):
+            e.append(f"mốc tiếng động không có trong lời: {at}")
+    for i, w, k in re.findall(r'st\.cue\((\d+), "([^"]+)"(?:, (\d+))?\)', js):
+        if int(i) >= len(lines) or not has_word(lines[int(i)], w, int(k or 1)):
+            e.append(f"cảnh gắn vào từ không có trong lời: câu {i}, '{w}'")
+    e += [f"cảnh gọi câu {i} ngoài lời" for i in called_lines(js) if i >= len(lines)]
+    for s, rest in screen_texts(js):
+        m = re.search(r"size: (\d+)", rest)
+        cap = max(CHU_TO, min(CHU_NHO, int(940 / (.55 * int(m[1]))))) if m else CHU_TO      # 940 px là bề rộng an toàn
+        if len(s) > cap:
+            e.append(f"chữ trên hình quá {cap} ký tự: '{s}'")
+    return e
+
+
+def called_lines(js: str) -> set[int]:
+    """Số câu cảnh gọi tới: st.cue(3), T(3) và [1, 2, 3].map(T)."""
+    one = re.findall(r"(?:st\.cue|\bT)\((\d+)[,)]", js)
+    return {int(i) for i in one + [x for m in re.findall(r"\[([\d, ]+)\]\.map\(T\)", js) for x in m.split(",")]}
+
+
+def screen_texts(js: str) -> list[tuple[str, str]]:
+    """Mọi chuỗi cố định đưa lên hình qua st.type / st.tag / nhan, kèm phần tham số ngay sau (để đọc size)."""
+    return re.findall(r'(?:st\.type|st\.tag|\bnhan)\((?:t < \w+ \? )?"([^"]+)"(.*?)(?=st\.type|st\.tag|\bnhan\(|\n|$)', js)
+
+
+def timing_errors(timing: dict, spec: dict) -> list[str]:
+    """Mốc giây sau TTS: tăng dần, nằm trong độ dài, mọi từ có giờ."""
+    dur, last, e = timing["duration"], 0.0, []
+    if not SECONDS[0] <= dur <= SECONDS[1]:
+        e.append(f"dài {dur} s, cần {SECONDS[0]}–{SECONDS[1]} s")
+    if [x["text"] for x in timing["lines"]] != [x.replace("**", "") for x in spec["lines"]]:
+        e.append("timing.json không khớp lời trong spec: chạy lại tts")
+    for i, ln in enumerate(timing["lines"]):
+        for w in ln["words"]:
+            if not last - 1e-6 <= w["t"] <= dur:
+                e.append(f"câu {i} từ '{w['w']}' ở giây {w['t']} ngoài thứ tự hoặc ngoài {dur} s")
+            last = w["t"]
+    return e
+
+
+def stop_if(errs: list[str], rid: str) -> None:
+    if errs:
+        raise SystemExit(f"[{rid}] " + " | ".join(errs))
+
+
+# ---------------- dựng ----------------
+def load(rid: str) -> tuple[dict, Path]:
+    spec = json.loads((HERE / "specs" / f"{rid}.json").read_text(encoding="utf-8"))
+    stop_if(spec_errors(spec), rid)
+    job = JOBS / rid
+    job.mkdir(parents=True, exist_ok=True)
+    return spec, job
+
+
+def tts(rid: str) -> dict:
+    import hf_batch_render as R
+    import studio as ST
+    spec, job = load(rid)
+    wav, txt, man_p = job / "vo.wav", job / "vo.txt", job / "vo.json"
+    lines = [x.replace("**", "") for x in spec["lines"]]
+    man = json.loads(man_p.read_text(encoding="utf-8")) if man_p.exists() and wav.exists() else {}
+    cfg = ST.short_tts_config(spec)
+    voice = {"mode": cfg["mode"], "voice": cfg["voice"]}
+    if man.get("_text") != lines or man.get("_tts") != voice:              # đổi lời hoặc đổi giọng đều đọc lại
+        txt.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        if not R.render_tts(txt, wav, lines, cfg["voice"], mode=cfg["mode"], device=cfg["device"]):
+            raise SystemExit("TTS hỏng")
+        man = json.loads(man_p.read_text(encoding="utf-8"))
+        man["_text"], man["_tts"] = lines, voice
+        man_p.write_text(json.dumps(man, ensure_ascii=False), encoding="utf-8")
+    words = ST.line_words(wav, man["segments"], lines)
+    dur = round(words[-1]["end"] + spec.get("tail", 1.4), 2)
+    timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": dur, "lines": words}
+    (job / "timing.json").write_text(json.dumps(timing, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{rid}: {dur}s, {sum(len(x.split()) for x in lines)} chữ")
+    stop_if(timing_errors(timing, spec), rid)
+    return timing
+
+
+def capture(rid: str, *args: str) -> None:
+    spec, job = load(rid)
+    p = subprocess.Popen([sys.executable, str(HERE / "capture.py"), "--job", str(job), *args, *(["--webgl"] if spec["webgl"] else [])])
+    try:
+        rc = p.wait()
+    except BaseException:                                  # Ctrl+C / SIGTERM: chờ capture.py tự dọn Chromium rồi mới thoát
+        p.terminate()
+        try:
+            p.wait(15)
+        except subprocess.TimeoutExpired:
+            p.kill()
+        raise
+    if rc:
+        raise SystemExit(f"[{rid}] chụp khung hỏng (mã {rc})")
+
+
+def render(rid: str, flags: list[str], out: Path | None = None) -> dict:
+    """Trả giây thật từng khâu."""
+    import studio as ST
+    t0 = time.perf_counter()
+    timing = tts(rid)
+    t1 = time.perf_counter()
+    spec, job = load(rid)
+    silent = job / "silent.mp4"
+    capture(rid, "render", "--out", str(silent), *flags)
+    t2 = time.perf_counter()
+    out = out or OUT / rid / f"{rid}.mp4"
+    bgm, gain = ST.mix_audio(job, silent, job / "vo.wav", [(0.0, n, g) for n, g in spec.get("sfx_open", [])],
+                             ST.theme(spec.get("audio_theme", "archive")), timing["duration"], out, rid, ST.audio_opts(spec, timing["lines"]))
+    sec = {"tts_s": round(t1 - t0, 1), "chup_s": round(t2 - t1, 1), "tron_tieng_s": round(time.perf_counter() - t2, 1), "tong_s": round(time.perf_counter() - t0, 1)}
+    cap = json.loads((job / "capture.json").read_text(encoding="utf-8"))
+    out.with_suffix(".render.json").write_text(json.dumps(
+        {"ok": True, "duration_s": timing["duration"], "style": "explainer:" + spec["scene"], "bgm": bgm, "bgm_gain": gain, "capture": cap, "seconds": sec},
+        ensure_ascii=False, indent=1), encoding="utf-8")
+    print("->", out.relative_to(ROOT))
+    return {**cap, **sec, "tong_per_video_s": round(sec["tong_s"] / timing["duration"], 1)}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["check", "tts", "snap", "render", "bench"])
+    ap.add_argument("id", nargs="*")
+    ap.add_argument("--at", default="0")
+    ap.add_argument("--workers", type=int, default=0)
+    ap.add_argument("--seconds", type=float, default=2)
+    ap.add_argument("--full", action="store_true")
+    ap.add_argument("--cpu", action="store_true")
+    ap.add_argument("--light", action="store_true")
+    a = ap.parse_args()
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    ids = a.id or (sorted(p.stem for p in (HERE / "specs").glob("*.json")) if a.cmd == "check" else ap.error("thiếu id"))
+    flags = ["--workers", str(a.workers), *(["--cpu"] if a.cpu else []), *(["--light"] if a.light else [])]
+    for rid in ids:
+        if a.cmd == "check":
+            load(rid)
+            print(rid, "OK")
+        elif a.cmd == "tts":
+            for i, w in enumerate(tts(rid)["lines"]):
+                print(f"  {i} {w['start']:6.2f}-{w['end']:6.2f} {w['text']}")
+        elif a.cmd == "render":
+            render(rid, flags)
+        elif a.cmd == "snap":
+            capture(rid, "snap", "--at", a.at, *flags)
+        elif a.full:
+            from capture import note
+            note(JOBS / rid, {"full": True, **render(rid, flags, JOBS / rid / "bench_full.mp4")})
+        else:
+            capture(rid, "bench", "--seconds", str(a.seconds), *flags)
+
+
+if __name__ == "__main__":
+    main()
