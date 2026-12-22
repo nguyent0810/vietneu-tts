@@ -142,6 +142,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
 | A/B: đọc kết quả `ab_log`; cập nhật `docs/pm/title-patterns-<kênh>.md` | Test kết thúc | Kiểu thắng đã ghi | Không |
 | Dọn lịch: kiểm Long hẹn trùng, ô trống 7 ngày tới | Thứ Hai | `schedule_audit.py` sạch | Không |
 | Báo chủ kênh tóm tắt tuần | Thứ Hai | Có trong báo cáo sáng | Không |
+| Hỏi sổ video: `python tools/lead/learn.py by khuon --metric views_7d --channel CK` (chạy từ `creator_v2/`) | Khi cần biết khuôn, dạng mở bài, look nào đi cùng kết quả tốt hơn | Có trung vị, n và khoảng; dòng "chưa đủ mẫu" chỉ là gợi ý, không xếp hạng. Số liệu 7 ngày theo ADR 0015 | Không |
 | Đọc Oracle + Mac phân tích hằng ngày | Mỗi sáng | Dùng làm bằng chứng tham khảo, không phải bảng xếp hạng | Không |
 
 ### 2.5 Mỗi 2 tuần và mỗi tháng
@@ -203,6 +204,10 @@ Chọn agent theo loại việc ở `creator_v2/docs/pm/model-routing.md`. Giao 
 | Nhạc: thư viện, `gen`, `score` | Nền | `python motion/variety.py audit`; `output/long/<t>/chNN/music_level.json` | Soạn bằng `motion/bgm/gen.py` (17/12) |
 | Studio Test & Compare | A/B | `python -m webauto studio abtest studio_<kênh> <id> t2.jpg --go` (bỏ `--go` để chạy thử) | Không tự đặt tay |
 | Browsentic MCP | Trình duyệt Chrome của chủ kênh trên node Mint (Flow, Studio) | `browsentic_status` | Tạm dừng, báo chủ kênh |
+
+#### Sổ video (#975)
+
+Kho `data/analytics/video_ledger.sqlite` (trong `creator_v2/`, ngoài git, số liệu kênh riêng tư) gom chuỗi số theo ngày của từng video (chỉ ghi thêm, kéo lại không mất điểm cũ) và bảng đặc trưng sản xuất theo `video_id`. `scripts/analytics_pull_183.py` tự ghi thêm vào kho sau mỗi kênh (lỗi sổ chỉ cảnh báo). Nạp tay: `tools/lead/learn.py ingest-studio <thư mục> --channel K` cho thư mục `webauto studio collect`, `learn.py features` dựng lại đặc trưng, `learn.py backfill` bù lịch sử một lần, `learn.py show <video_id>` xem chuỗi. Thư viện và các bảng: docstring đầu `tools/lead/video_ledger.py`.
 
 #### Kho ảnh và video dùng chung 6 kênh (từ 22/12/2026)
 

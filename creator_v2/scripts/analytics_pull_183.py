@@ -8,7 +8,8 @@ Chạy từ thư mục creator_v2 có data/ (cwd quyết định nơi ghi):
 Lấy: danh sách video (videos.list), theo video (28 ngày, 7 ngày, 365 ngày,
 trọn đời), video x nguồn traffic (từng video, vì API không cho gộp hai chiều
 video + insightTrafficSourceType), video x ngày quanh giờ đăng, kênh x ngày,
-kênh x creatorContentType x nguồn. Thử các metric impressions / shown in feed
+kênh x creatorContentType x nguồn. Kéo xong mỗi kênh thì ghi thêm vào sổ video (tools/lead/video_ledger.py,
+data/analytics/video_ledger.sqlite, chỉ ghi thêm; lỗi sổ chỉ cảnh báo). Thử các metric impressions / shown in feed
 và ghi lại API từ chối hay không (probe.json). Không suy ngược metric thiếu.
 """
 from __future__ import annotations
@@ -125,6 +126,20 @@ class Puller:
         return vids
 
 
+def _ledger_hook(out_root: Path, ch: str) -> None:
+    """Ghi thêm chuỗi theo ngày vào sổ video (#975). Lỗi chỉ in cảnh báo, không đổi mã thoát hay file đã ghi."""
+    try:
+        lead = str(Path(__file__).resolve().parent.parent / "tools" / "lead")
+        if lead not in sys.path:
+            sys.path.insert(0, lead)
+        import ledger_ingest
+        ledger_ingest.after_pull(out_root, ch)
+    except BaseException as e:  # noqa: BLE001  # sổ không bao giờ được làm hỏng lệnh kéo
+        if isinstance(e, KeyboardInterrupt):
+            raise
+        print(f"  ! sổ video: bỏ qua ({type(e).__name__}: {e})", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--channel", action="append")
@@ -191,6 +206,7 @@ def main():
         P.save("video_x_day.json", day)
         P.save("meta.json", {"fetched_at": datetime.now(timezone.utc).isoformat(), "windows": W, "end": end.isoformat()})
         print("  xong", flush=True)
+        _ledger_hook(Path(args.out), ch)
 
 
 if __name__ == "__main__":
