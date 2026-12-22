@@ -72,7 +72,7 @@ Không tự làm phần sản xuất khi đã có agent làm được. Opus ch�
 - `vietneu-main/creator_v2/CLAUDE.md`: luật Long, các cổng `floor`/`variety`, điều phối agent.
 - `vietneu-main/creator_v2/AGENTS.md`: luật nội dung, mô tả công khai, lắp spec Short (bản mới 04/11).
 - `D:\Tools\Youtube Creator v2\CLAUDE.md`: thư mục nào đọc được, thư mục nào không đụng.
-- Memory: `C:\Users\Tung-QA\.claude\projects\D--Tools-Youtube-Creator-v2\memory\MEMORY.md`. Mỗi dòng trỏ tới một file. Ba file quan trọng nhất hiện nay:
+- Memory: `C:\Users\<user>\.claude\projects\D--Tools-Youtube-Creator-v2\memory\MEMORY.md`. Mỗi dòng trỏ tới một file. Ba file quan trọng nhất hiện nay:
   - `project-build-pause-new-workflow.md`
   - `feedback-pr-review-by-learn-ai.md`
   - `feedback-model-tiering.md`

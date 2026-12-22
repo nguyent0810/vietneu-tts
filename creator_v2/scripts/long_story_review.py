@@ -19,6 +19,8 @@ MODEL = os.environ.get("AGY_MODEL", "gemini-4-argon-high")
 PROMPT_FILE = ROOT / "docs" / "pm" / "prompts" / "long-story-review.md"
 # Máy C bỏ khỏi danh sách agent (chủ kênh 12/11/2026).
 AGENTS = ("local", "grok")
+# Máy C qua ssh: đặt alias (tài khoản, địa chỉ, khoá) trong ~/.ssh/config, repo không ghi cứng. Đổi bằng AGY_C_SSH_HOST.
+SSH_HOST_C = os.environ.get("AGY_C_SSH_HOST", "C")
 
 
 def line_text(line):
@@ -61,7 +63,7 @@ def ask(agent, prompt) -> str:
     agy = ["agy", "--model", MODEL, "--input-format", "stream-json", "--output-format", "stream-json", "--print-timeout", "1800s", "-p="]
     if agent == "c":
         remote = f'agy --model {MODEL} --input-format stream-json --output-format stream-json --print-timeout 1800s "-p="'
-        cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=4", "-l", "du bi", "100.65.218.98", remote]
+        cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=4", SSH_HOST_C, remote]
     elif agent == "local":
         cmd = agy
     else:

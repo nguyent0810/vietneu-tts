@@ -52,7 +52,7 @@
 ## 2. Các Lệnh Đã Chạy
 
 - Kiểm tra git branch và log tìm kiếm nhánh `research/*` và issue #111 (sử dụng `$env:GIT_CONFIG_GLOBAL="nul"` an toàn).
-- Chạy Python 3.12 (`C:\Users\Tung-QA\.local\bin\python3.12.exe`) phân tích dữ liệu JSON trong `data/analytics/CL/183/`:
+- Chạy Python 3.12 (`C:\Users\<user>\.local\bin\python3.12.exe`) phân tích dữ liệu JSON trong `data/analytics/CL/183/`:
   - `videos.json` (686 video);
   - `byvideo_d28.json` (345 video có view 28 ngày);
   - `byvideo_d365.json` (556 video có view 365 ngày);

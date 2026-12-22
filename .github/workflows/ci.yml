@@ -31,7 +31,11 @@ jobs:
           uv pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
 
       - name: Run tests
-        run: uv run pytest -v --tb=short
+        run: uv run pytest -v --tb=short -rs --junitxml=junit.xml
+
+      - name: Bảng tổng skip
+        if: always()
+        run: uv run python scripts/ci/skip_summary.py junit.xml
 
       - name: Kiểm thư viện tri thức (ADR 0018)
         run: uv run python library/tools/lib.py check
@@ -64,4 +68,34 @@ jobs:
           uv pip install --python .venv/bin/python "pytest>=8.0" "httpx>=0.27" "vnlunar==1.0.4" numpy scipy "pillow>=10" requests soundfile
 
       - name: Run creator_v2 tests
-        run: .venv/bin/python -m pytest -q tests -rs --tb=short
+        run: .venv/bin/python -m pytest -q tests -rs --tb=short --junitxml=junit.xml
+
+      - name: Bảng tổng skip
+        if: always()
+        run: .venv/bin/python ../scripts/ci/skip_summary.py junit.xml
+
+  # Job Windows nhỏ, KHÔNG chặn PR (continue-on-error): máy sản xuất chính là Windows nên các đoạn riêng Windows
+  # (runner PowerShell, đường dẫn, khoá render) cần một chỗ được chạy. Chỉ nhóm test nhỏ, không cài gói nặng.
+  creator-v2-windows:
+    runs-on: windows-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: creator_v2
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install "pytest>=8.0" "httpx>=0.27" "vnlunar==1.0.4" numpy scipy "pillow>=10" requests soundfile
+
+      - name: Run creator_v2 Windows subset
+        run: python -m pytest -q -rs --tb=short --junitxml=junit.xml tests/test_runners_ps1.py tests/test_jobs_runner.py tests/test_runner_robustness.py tests/test_run_chain.py tests/test_render_lock.py tests/test_chapter_render_key_21.py tests/test_console.py tests/test_precommit_size.py
+
+      - name: Bảng tổng skip
+        if: always()
+        run: python ../scripts/ci/skip_summary.py junit.xml

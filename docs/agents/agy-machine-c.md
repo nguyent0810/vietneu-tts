@@ -8,10 +8,10 @@ Tài liệu này dành cho mọi Lead đang điều phối repo, gồm cả Lead
 ## Máy và đường kết nối
 | | |
 |---|---|
-| Máy | Windows 11, `DESKTOP-IOHT12L`, user Windows `du bi` |
-| Tailscale | tên máy `may-c`, IP 100.65.218.98. Máy B `desktop-2ja218a` cùng tailnet nhưng **không đụng tới**. |
-| SSH | alias `C-ts` qua Tailscale và `C` qua LAN 192.168.0.221, khai trong `~/.ssh/config` của Mac. Cả hai dùng khoá riêng và kiểm vân tay máy. |
-| Kiểm nhanh | `ssh C-ts hostname` phải ra `DESKTOP-IOHT12L` |
+| Máy | Windows 11, `<tên-máy-C>`, user Windows `<user>` |
+| Tailscale | tên máy `may-c`, IP Tailscale `<ip-máy-C>`. Máy B `<tên-máy-B>` cùng tailnet nhưng **không đụng tới**. |
+| SSH | alias `C-ts` qua Tailscale và `C` qua LAN `<ip-LAN-máy-C>`, khai trong `~/.ssh/config` của Mac. Cả hai dùng khoá riêng và kiểm vân tay máy. |
+| Kiểm nhanh | `ssh C-ts hostname` phải ra `<tên-máy-C>` |
 
 ## Máy C nhận việc gì
 Chỉ nhận **việc chỉ đọc**: Lead gửi chữ sang, máy C trả chữ về. **Không clone repo, không có token GitHub hay khoá nào trên máy C.**
@@ -59,7 +59,7 @@ python scripts/agents/agy_route.py pick TICKET.md --host c
 Mọi lượt đều ghi `agent_ledger.py` với agent `agy_c` hoặc `agy_local`, vai `reviewer`.
 
 ## Đăng nhập agy trên máy C: bẫy và cách làm lại
-Khi chạy qua SSH, Windows không mở được kho mật khẩu hệ thống ("OS credential manager unavailable"). Agy khi đó lưu phiên vào file `C:\Users\Du bi\AppData\Roaming\antigravity\plugin-secrets.json`. Vì vậy:
+Khi chạy qua SSH, Windows không mở được kho mật khẩu hệ thống ("OS credential manager unavailable"). Agy khi đó lưu phiên vào file `C:\Users\<user>\AppData\Roaming\antigravity\plugin-secrets.json`. Vì vậy:
 - **Đăng nhập agy trên màn hình máy C không giúp được phiên SSH.**
 - Phải đăng nhập **bên trong một phiên SSH**. PO tự làm trong Terminal của Mac, không gõ trong khung chat:
   `ssh C-ts` → `agy "-p=hello"` → mở link trên trình duyệt Mac → đăng nhập tài khoản Google thứ hai → dán mã vào Terminal.
@@ -70,7 +70,7 @@ Khi chạy qua SSH, Windows không mở được kho mật khẩu hệ thống (
 - **Hiện tượng:** PO đăng nhập trong `ssh C-ts` lúc khoảng 08:05. Agy chạy tốt khoảng 15 phút, gồm `/quota`, review 18 KB và thử 3 model. Sau khi PO đóng phiên SSH, mọi lượt gọi đều báo "You are not logged into Antigravity".
 - **Kiểm:**
   - Không có thư mục `%APPDATA%\antigravity`, tức file `plugin-secrets.json` không được ghi.
-  - User `du bi` vẫn đăng nhập ở console (`explorer.exe` session 1).
+  - User `<user>` vẫn đăng nhập ở console (`explorer.exe` session 1).
   - Phiên SSH bằng khoá thì không mở được kho mật khẩu Windows.
 - **Giả thuyết:** phiên của PO được xác thực bằng mật khẩu, nên token được lưu vào kho mật khẩu Windows. Phiên đó còn mở thì các phiên SSH bằng khoá còn mượn được token; đóng phiên là mất.
 - **Hướng xử lý, chờ PO chọn:**

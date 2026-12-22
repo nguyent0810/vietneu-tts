@@ -20,6 +20,6 @@ Nếu thông báo đã được ghi sẵn trong phần nguồn hoặc sau đó, 
 - `python -m pytest -q -p no:cacheprovider tests/test_describe_fit.py`: **7 passed in 0.18s**.
 - `python -m pytest -q tests/test_channel.py tests/test_describe_fit.py`: lần đầu có 1 test mô tả thất bại (đã sửa test), 6 passed, 45 errors do PermissionError truy cập thư mục tạm Windows.
 - `python -m pytest -q -p no:cacheprovider --basetemp=.tmp_gh458_related tests/test_channel.py tests/test_describe_fit.py`: 7 test mô tả đạt; 45 test fixture lỗi, pytest tiếp tục lỗi PermissionError khi dọn thư mục tạm, không có dòng tổng kết. Không xóa thư mục này do quy định repo.
-- `python -m pytest -q tests`: dòng cuối **877 passed, 15 skipped, 67 warnings, 457 errors in 118.26s (0:01:58)**. Nhiều lỗi setup do PermissionError tại `C:/Users/Tung-QA/AppData/Local/Temp/pytest-of-Tung-QA`; chưa thể kết luận toàn bộ lỗi đều cùng nguyên nhân.
+- `python -m pytest -q tests`: dòng cuối **877 passed, 15 skipped, 67 warnings, 457 errors in 118.26s (0:01:58)**. Nhiều lỗi setup do PermissionError tại `C:/Users/<user>/AppData/Local/Temp/pytest-of-Tung-QA`; chưa thể kết luận toàn bộ lỗi đều cùng nguyên nhân.
 - Chưa chạy lint. Đây là ticket code, không dựng video; không có clip sheet hoặc thumbnail.
 - Không có khẳng định nội dung cần factcheck. Không gọi mạng, không upload, không sửa lịch, không thao tác Git.

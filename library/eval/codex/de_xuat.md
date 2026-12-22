@@ -2,7 +2,7 @@
 
 ## 1. Nơi áp dụng và kỹ thuật
 
-- **Nơi áp dụng:** ô thử nghiệm `tn_2026-10` trong `output/cl_staging/experiments/tn_2026-10.json`. `lib.py pick --channel bud --usage-root "/Users/nguyenthanhtung/Documents/Local AI/Vietneu-TTS"` liệt kê ô này cùng các khuôn ngang/thua; không chọn dạng thắng hay chuỗi Chú Đại Bi.
+- **Nơi áp dụng:** ô thử nghiệm `tn_2026-10` trong `output/cl_staging/experiments/tn_2026-10.json`. `lib.py pick --channel bud --usage-root "/Users/<user>/Documents/Local AI/Vietneu-TTS"` liệt kê ô này cùng các khuôn ngang/thua; không chọn dạng thắng hay chuỗi Chú Đại Bi.
 - **Kỹ thuật:** `text_reveal` — **Reveal chữ**, kỹ thuật đầu tiên trong gợi ý của `pick` và hạng 1 trong `lib.py rank --channel bud` (điểm 15; độ hợp 3 × 5 nguồn; công thấp; trạng thái `chua_co`).
 - **Thẻ:** [library/cards/canh/text_reveal.md](../../cards/canh/text_reveal.md). Thẻ mô tả reveal bằng mask/wipe/opacity, khuyên đặt mốc reveal tuyệt đối để trạng thái phụ thuộc thời gian và seek-safe. BUD hợp ngách 3; thẻ cũng nêu rủi ro dấu tiếng Việt bị mask cắt. Dùng một cụm ngắn, cỡ chữ lớn và mở từ trái qua phải để giảm rủi ro này.
 
@@ -13,7 +13,7 @@
 Đã chạy từ checkout chính, chỉ đọc:
 
 ```text
-/Users/nguyenthanhtung/Documents/Local AI/Vietneu-TTS/.venv/bin/python /Users/nguyenthanhtung/Documents/Local AI/Vietneu-TTS/hf_novelty.py check bud "Vì sao tiếng chuông vẫn ngân sau cú gõ?"
+/Users/<user>/Documents/Local AI/Vietneu-TTS/.venv/bin/python /Users/<user>/Documents/Local AI/Vietneu-TTS/hf_novelty.py check bud "Vì sao tiếng chuông vẫn ngân sau cú gõ?"
 [không có dòng trùng được in ra]
 ```
 
@@ -35,7 +35,7 @@ Chi tiết bất ngờ là thân chuông tiếp tục rung sau khi dùi rời ra
 Kịch bản ở câu 4 là diễn ý, không đặt lời Việt mới trong ngoặc kép. Đã chạy:
 
 ```text
-/Users/nguyenthanhtung/Documents/Local AI/Vietneu-TTS/.venv/bin/python /Users/nguyenthanhtung/Documents/Local AI/Vietneu-TTS/hf_sutta.py dhp1-20 "laid to rest by love"
+/Users/<user>/Documents/Local AI/Vietneu-TTS/.venv/bin/python /Users/<user>/Documents/Local AI/Vietneu-TTS/hf_sutta.py dhp1-20 "laid to rest by love"
 https://suttacentral.net/dhp1-20/en/sujato
   dhp5:3         it’s laid to rest by love:
 ```

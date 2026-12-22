@@ -2,8 +2,8 @@
 
 Bạn là THỢ cho kênh YouTube BUD (Phật giáo, short dọc tiếng Việt). Lead là Claude, sẽ chấm bài.
 - Thư mục làm việc: repo này (nhánh feat/library-inventory).
-- Python: dùng "/Users/nguyenthanhtung/Documents/Local AI/Vietneu-TTS/.venv/bin/python".
-- Checkout chính (CHỈ ĐỌC): "/Users/nguyenthanhtung/Documents/Local AI/Vietneu-TTS".
+- Python: dùng "/Users/<user>/Documents/Local AI/Vietneu-TTS/.venv/bin/python".
+- Checkout chính (CHỈ ĐỌC): "/Users/<user>/Documents/Local AI/Vietneu-TTS".
 
 ĐỌC TRƯỚC: `library/README.md` và `docs/adr/0018-thu-vien-tri-thuc-chung.md`. Mục 7 của ADR: chỉ áp thư viện vào khuôn ngang/thua và ô thử nghiệm; không đụng dạng đang thắng và chuỗi được bảo vệ.
 

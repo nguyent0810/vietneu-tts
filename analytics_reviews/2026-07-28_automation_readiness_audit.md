@@ -23,7 +23,7 @@ runs = 5
 last exit code = 126
 ```
 ```
-/bin/bash: /Users/nguyenthanhtung/Documents/Local AI/Vietneu-TTS/scripts/daily_short_batch.sh: Operation not permitted
+/bin/bash: /Users/<user>/Documents/Local AI/Vietneu-TTS/scripts/daily_short_batch.sh: Operation not permitted
 ```
 (lặp lại y hệt ở cả 5 lần launchd đã khởi chạy job này, ghi trong `output/shorts/launchd_stderr.log`; `runs=5` là số lần launchd đã kích hoạt job — không có bằng chứng phân biệt trong đó bao nhiêu lần là trigger đúng lịch `StartCalendarInterval` vs. có thể có lần được kickstart thủ công)
 

@@ -5,7 +5,7 @@
 ## Kiểm tra
 
 - Kiểm tra trực tiếp bằng Python các dạng `int`, `float`, `[i]`, `[i, null, 0, off]`, `[i, w]`, `[i, w, n]`, `[i, w, n, off]`: đạt, kể cả từ lặp và độ lệch; đây không thay thế test hồi quy được lưu trong repo.
-- `python -m pytest tests -q -k "cadence or anchor"` (tắt bytecode và pytest cache): 20 đạt, 2 lỗi setup do `PermissionError` khi đọc thư mục tạm `C:\Users\Tung-QA\AppData\Local\Temp\pytest-of-Tung-QA`, 1057 bị loại.
+- `python -m pytest tests -q -k "cadence or anchor"` (tắt bytecode và pytest cache): 20 đạt, 2 lỗi setup do `PermissionError` khi đọc thư mục tạm `C:\Users\<user>\AppData\Local\Temp\pytest-of-Tung-QA`, 1057 bị loại.
 - `python -m pytest tests -q -k '(cadence or anchor) and not scheduled_video and not say_changes_tts_input'` (tắt bytecode và pytest cache): 20 đạt, 1059 bị loại. Bài scheduled_video dùng `state.sqlite` tạm; bài say_changes bị loại ở lần chạy này vì lỗi thư mục tạm nói trên.
 - Không chạy toàn bộ `python -m pytest tests -q`: trong suite có test thực thi mã publish/enqueue và ghi `state.sqlite` tạm, xung đột với lệnh cấm trong AGENTS.md. Vì vậy chưa thể xác nhận toàn bộ suite xanh.
 - `PYTHONIOENCODING=utf-8 python motion/long/cadence.py mata-hari`: thoát 0, có cảnh báo cadence ở nhiều chương; dữ liệu dùng ước tính 150 giây/chương, tổng khoảng dài nhất 12,90 giây, nhóm UNKNOWN 67,8%.
