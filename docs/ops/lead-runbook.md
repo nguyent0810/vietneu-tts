@@ -140,6 +140,8 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
 | Chấm dự đoán 7 ngày: `python tools/ops/score_predictions.py` | Video đủ 7 ngày | Mỗi dòng `predictions.jsonl` đủ 7 ngày có số thật | Không |
 | Đo Long ở 24 giờ, 72 giờ, 7 ngày | Mốc tương ứng sau `publishAt` | Ghi số vào issue theo dõi; chẩn đoán: impressions thấp = đề, CTR thấp = đóng gói, rời sớm = mở đầu | Không |
 | A/B: đọc kết quả `ab_log`; cập nhật `docs/pm/title-patterns-<kênh>.md` | Test kết thúc | Kiểu thắng đã ghi | Không |
+| A/B quá hạn: `python scripts/ab_log.py overdue`; gộp theo thuộc tính: `python scripts/ab_log.py patterns --md` (chạy từ `creator_v2/`) | Thứ Hai | Thử nghiệm quá hạn đã có kết quả hoặc lý do (`record --reason`); bảng thắng/thua luôn kèm n, chỉ để tham khảo | Không |
+| Dự đoán được chấm sau mỗi lần kéo analytics: `analytics_pull_183.py` gọi `score_predictions.py --write` ở cuối, ghi `predictions_scored.jsonl` kèm CTR, AVP và độ lệch (thực tế / điểm giữa khoảng); lỗi chỉ là cảnh báo | Sau mỗi lần kéo | Thẻ điểm tuần in tỉ lệ trúng và độ lệch trung vị theo kênh, theo `khuon` | Không |
 | Dọn lịch: kiểm Long hẹn trùng, ô trống 7 ngày tới | Thứ Hai | `schedule_audit.py` sạch | Không |
 | Liệt kê worktree và nhánh đã merge: `python tools/ops/worktree_gc.py` và `--remote-branches` (chỉ đọc) | Thứ Hai | Biết số worktree đủ điều kiện và GB ước giải phóng; dọn khi chủ kênh cho phép | Chủ kênh (khi dọn) |
 | Báo chủ kênh tóm tắt tuần | Thứ Hai | Có trong báo cáo sáng | Không |
