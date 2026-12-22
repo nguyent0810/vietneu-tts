@@ -26,6 +26,14 @@ Kênh khác muốn dùng thử: xem `CHO_KENH_KHAC.md` và hồ sơ mẫu `chann
 
 Kho ảnh AI chung 6 kênh (#650): `python3 library/tools/assets.py shared-import|shared-pull`, danh mục và sổ đã dùng ở `library/assets/shared/`; cách dùng cho kênh khác trong `CHO_KENH_KHAC.md`, mục "Lấy ảnh AI chung".
 
+Ảnh của bot tạo ảnh trên máy Lead (GrokBot): bot lưu phẳng, tên có tiền tố kênh (`fs_…`, `bud_…`, `vsd_…`). Lead soát tờ ảnh, rồi
+```sh
+.venv/bin/python library/tools/pack_bot_batch.py <thư mục ảnh bot> --batch grok<YYYYmmdd> --out ~/Downloads/lib_ai --prompts <prompts.csv|.md> [--drop 048,099] [--retag 003=tang_si]
+.venv/bin/python library/tools/assets.py shared-import ~/Downloads/lib_ai/grok<YYYYmmdd>   # ghi shared/<lô>.jsonl, chép vào output/asset_library, nạp manifest
+.venv/bin/python library/tools/assets.py push --id <asset_id>                                # từng ảnh lên kho xa, máy khác lấy được
+```
+Nhãn phải là `{"core": [...], "domain": [...]}` (`find` hỏng cả kho nếu nhãn là danh sách); script tự ghi đúng dạng. Commit `library/assets/shared/<lô>.jsonl`.
+
 ## Kho xa: giải phóng đĩa máy chính
 
 Remote rclone đặt ngoài repo (repo public): biến môi trường `ASSET_REMOTE`, `ASSET_REMOTE_ROOT`, hoặc file `~/.config/vietneu/asset_remote.env` (dòng `KEY=VALUE`; biến môi trường thắng).
