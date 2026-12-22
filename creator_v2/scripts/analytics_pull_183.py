@@ -9,7 +9,7 @@ Lấy: danh sách video (videos.list), theo video (28 ngày, 7 ngày, 365 ngày,
 trọn đời), video x nguồn traffic (từng video, vì API không cho gộp hai chiều
 video + insightTrafficSourceType), video x ngày quanh giờ đăng, kênh x ngày,
 kênh x creatorContentType x nguồn. Kéo xong mỗi kênh thì ghi thêm vào sổ video (tools/lead/video_ledger.py,
-data/analytics/video_ledger.sqlite, chỉ ghi thêm; lỗi sổ chỉ cảnh báo). Thử các metric impressions / shown in feed
+data/analytics/video_ledger.sqlite, chỉ ghi thêm; lỗi sổ chỉ cảnh báo). Cuối cùng chạy scripts/score_predictions.py --write (lỗi chỉ cảnh báo). Thử các metric impressions / shown in feed
 và ghi lại API từ chối hay không (probe.json). Không suy ngược metric thiếu.
 """
 from __future__ import annotations
@@ -140,6 +140,25 @@ def _ledger_hook(out_root: Path, ch: str) -> None:
         print(f"  ! sổ video: bỏ qua ({type(e).__name__}: {e})", flush=True)
 
 
+def _score_hook(out_root: Path) -> None:
+    """Chấm dự đoán đến hạn (score_predictions --write) sau khi đã ghi sổ video. Lỗi chỉ in cảnh báo, không đổi mã thoát."""
+    try:
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import score_predictions
+        root = Path(__file__).resolve().parent.parent
+        rc = score_predictions.main(["--analytics-dir", str(out_root),
+                                     "--predictions", str(root / "output" / "ops" / "predictions.jsonl"),
+                                     "--out", str(root / "output" / "ops" / "predictions_scored.jsonl"), "--write"])
+        if rc:
+            print(f"  ! chấm dự đoán: thoát mã {rc}", flush=True)
+    except BaseException as e:  # noqa: BLE001  # bước chấm không bao giờ được làm hỏng lệnh kéo
+        if isinstance(e, KeyboardInterrupt):
+            raise
+        print(f"  ! chấm dự đoán: bỏ qua ({type(e).__name__}: {e})", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--channel", action="append")
@@ -207,6 +226,8 @@ def main():
         P.save("meta.json", {"fetched_at": datetime.now(timezone.utc).isoformat(), "windows": W, "end": end.isoformat()})
         print("  xong", flush=True)
         _ledger_hook(Path(args.out), ch)
+    print("== chấm dự đoán", flush=True)
+    _score_hook(Path(args.out))
 
 
 if __name__ == "__main__":

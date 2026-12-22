@@ -117,6 +117,7 @@ Ghi tiếng Việt bằng Python utf-8, kiểm lại diff sau khi ghi.
 4. `python motion/long/publish_long.py <t> <KÊNH> <publishAt ISO UTC> [--wait] [--playlist ...]`: private + `publishAt`, bước đã xong được bỏ qua khi chạy lại. Chọn giờ theo lịch kênh; xem `schedule_audit.py` và tiêu đề đã lên kênh trước khi dựng.
 5. Thêm `video_id` vào dòng dự đoán; đặt A/B (mục 2) sau khi video xử lý xong.
    A/B/C thử cả tiêu đề lẫn thumbnail (chủ kênh 17/12/2026): mỗi video 3 cặp tiêu đề + thumbnail, mỗi cặp là một kiểu đã học (số, câu hỏi, trước/sau, nghịch lý...), cặp 1 = `titles[0]` + t1 (bản đang chạy). Đóng gói thì viết `titles[1..2]` cùng kiểu với t2/t3.
+   Trước khi viết ba phương án, xem `python scripts/ab_log.py patterns --md --channel <KÊNH>`: đây là tư liệu tham khảo, không phải công thức. Gán kiểu tiêu đề/thumbnail (danh sách trong `data/ab_attrs.json`) lúc `ab_log.py add --attr "t1:title_kind=...,thumb_kind=..."`.
    `python -m webauto studio abtest studio_<kênh> <id> t2.jpg t3.jpg --title2 "<titles[1]>" --title3 "<titles[2]>" --go` (chế độ "Tiêu đề và hình thu nhỏ"), rồi `ab_log.py add ... --mode both`. Kết quả gom vào `docs/pm/title-patterns-<kênh>.md` để lần sau chọn kiểu thắng.
 6. Sau khi kiểm upload thật: dọn file nặng vào Thùng rác (theo quy ước dọn hiện hành).
 

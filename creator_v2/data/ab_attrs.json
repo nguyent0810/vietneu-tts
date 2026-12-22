@@ -1,0 +1,15 @@
+{
+  "_ghi_chu": "Danh sách ĐỀ XUẤT, chờ chủ kênh duyệt. Mỗi nhánh A/B gán tối đa một kiểu tiêu đề và một kiểu thumbnail. Đổi danh sách thì sửa file này; giá trị ngoài danh sách bị ab_log.py từ chối.",
+  "title_kinds": [
+    "tu_khoa",
+    "nghich_ly",
+    "con_so",
+    "ten_nguoi"
+  ],
+  "thumb_kinds": [
+    "mat_lon",
+    "vat_the",
+    "co_so",
+    "it_chu"
+  ]
+}

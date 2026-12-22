@@ -15,6 +15,7 @@ import argparse
 import json
 import re
 import sqlite3
+import statistics
 import subprocess
 import sys
 from collections import Counter
@@ -105,7 +106,55 @@ def prediction_summary(preds: list[dict] | None, scored: list[dict] | None, star
         k = r.get("video_id") or r.get("topic") or r.get("video") or "?"
         if not any(kk[0] == k for kk in keys):
             waiting += 1
-    return {"scored": sc, "waiting": waiting, "total": len(preds or [])}
+    return {"scored": sc, "waiting": waiting, "total": len(preds or []),
+            "has_file": scored is not None, "agg": prediction_agg(scored, preds)}
+
+
+def _ratio(x: dict) -> float | None:
+    """Tỉ số thực tế / điểm giữa khoảng dự đoán; tự tính khi dòng điểm cũ chưa có `ratio`."""
+    r = x.get("ratio")
+    if isinstance(r, (int, float)):
+        return float(r)
+    try:
+        lo, hi = x["range"]
+        mid = (float(lo) + float(hi)) / 2
+        return float(x["actual"]) / mid if mid else None
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def prediction_agg(scored: list[dict] | None, preds: list[dict] | None) -> dict | None:
+    """Gộp mọi dòng đã chấm (không chỉ trong tuần): theo kênh và theo `khuon`. None nếu chưa có dòng nào."""
+    rows = [x for x in (scored or []) if "actual" in x]
+    if not rows:
+        return None
+    khuon_of = {r.get("video_id"): r.get("khuon") for r in preds or [] if r.get("video_id") and r.get("khuon")}
+    by_ch: dict[str, list[dict]] = {}
+    by_kh: dict[str, list[dict]] = {}
+    for x in rows:
+        by_ch.setdefault(x.get("channel") or "?", []).append(x)
+        by_kh.setdefault(x.get("khuon") or khuon_of.get(x.get("video_id") or x.get("key")) or NA, []).append(x)
+
+    def stat(xs):
+        rs = [r for r in map(_ratio, xs) if r is not None]
+        return {"n": len(xs), "hit": sum(x.get("status") == "trúng" for x in xs),
+                "low": sum(x.get("status") == "thấp hơn" for x in xs), "high": sum(x.get("status") == "cao hơn" for x in xs),
+                "median": statistics.median(rs) if rs else None}
+    return {"n": len(rows), "by_channel": {k: stat(v) for k, v in sorted(by_ch.items())},
+            "by_khuon": {k: stat(v) for k, v in sorted(by_kh.items())}}
+
+
+def _num(v) -> str:
+    """Số trong bảng, không bao giờ ra dạng mũ. `:g` in 1000000 thành '1e+06' và làm tròn 1234567 còn '1.23457e+06'."""
+    f = float(v)
+    if f != f or f in (float("inf"), float("-inf")):
+        return str(f)
+    return f"{f:.0f}" if f == int(f) else f"{f:.6f}".rstrip("0").rstrip(".")
+
+
+def _agg_line(name: str, st: dict) -> str:
+    med = f"x{st['median']:.2f}" if st["median"] is not None else NA
+    return (f"| {name} | {st['n']} | {st['hit']} ({st['hit'] / st['n']:.0%}) | {st['low']} | {st['high']} | {med} |")
 
 
 def ab_summary(ab: dict | None, start: datetime, stop: datetime) -> dict | None:
@@ -186,9 +235,19 @@ def render(a_end: date, days: int, now: datetime, pub, sp, pr, ab, an, fails, ro
                      f"thấp hơn {sum(x.get('status') == 'thấp hơn' for x in sc)}, cao hơn {sum(x.get('status') == 'cao hơn' for x in sc)}.")
             for x in sc:
                 lo, hi = x["range"]
-                L.append(f"- {x.get('channel') or '?'} {x.get('topic') or x['key']} {x['horizon']}: dự đoán {lo:.0f}-{hi:.0f}, thực {x['actual']} ({x['status']})")
-        else:
+                L.append(f"- {x.get('channel') or '?'} {x.get('topic') or x['key']} {x['horizon']}: dự đoán {_num(lo)}-{_num(hi)}, thực {x['actual']} ({x['status']})")
+        elif not pr.get("agg"):
             L.append("Chưa có dự đoán nào được chấm trong tuần (cần số thật: scripts/score_predictions.py --write sau khi kéo analytics).")
+        else:
+            L.append("Không có mốc nào được chấm trong tuần; số gộp từ trước tới nay ở dưới.")
+        agg = pr.get("agg")
+        if agg:
+            head = ["| nhóm | n | trúng | thấp hơn | cao hơn | độ lệch trung vị (thực/điểm giữa) |", "|---|---|---|---|---|---|"]
+            L += ["", f"Gộp từ trước tới nay ({agg['n']} mốc đã chấm; độ lệch dưới x1 là đoán cao hơn thực tế). Theo kênh:", ""] + head
+            L += [_agg_line(k, v) for k, v in agg["by_channel"].items()]
+            L += ["", "Theo `khuon` (n nhỏ thì chỉ để tham khảo):", ""] + head
+            L += [_agg_line(k, v) for k, v in agg["by_khuon"].items()]
+            L.append("")
         L.append(f"Dự đoán đã ghi: {pr['total']}; chưa có số thật: {pr['waiting']}.")
     L += ["", "## A/B (data/ab_log.json)", ""]
     if ab is None:
