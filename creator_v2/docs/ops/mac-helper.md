@@ -14,8 +14,15 @@ Mọi script ở `creator_v2/tools/ops/`, chạy từ `creator_v2/` trên máy c
   `t*.jpg`, `description.txt` sang `<MAC_ARCHIVE_ROOT>/long/<topic>/`, kiểm kích thước từng file và sha256 của
   `final.mp4`, ghi `manifest.json` bên máy phụ, rồi in "đã lưu, có thể xoá bản trên máy chính". Script KHÔNG xoá gì;
   xoá là quyết định của Lead.
+  Từ #973 chép thêm nội dung của topic (`data/long/<topic>/` và `motion/long/thumbs/<topic>_t*.html`) vào
+  `<MAC_ARCHIVE_ROOT>/long/<topic>/content/`, kiểm sha256 từng file. Phần này chỉ cảnh báo: hỏng thì in CẢNH BÁO, ghi
+  `content.ok = false` vào `manifest.json`, mã thoát không đổi; chạy lại lệnh để chép bù.
 - `python tools/ops/backup_to_mac.py`: ảnh chụp nhất quán `state.sqlite` (API backup của sqlite), `predictions.jsonl`,
-  danh mục `sfx_lib` -> `backups/<YYYY-MM-DD>/`, giữ 30 ngày (xoá bản cũ chỉ ở máy phụ). Chạy hằng ngày, ví dụ Task
+  danh mục `sfx_lib` -> `backups/<YYYY-MM-DD>/`, giữ 30 ngày (xoá bản cũ chỉ ở máy phụ). Từ #973 kèm gói
+  `extras.tar.gz` + `extras_manifest.json`: `data/long`, `data/stier`, `data/variety`, sổ A/B, `playlists.json`,
+  thumbnail HTML, phần chưa track của `docs/pm`, sổ video, nhật ký thao tác, điểm dự đoán (đo 22/12: khoảng 80 MB
+  trước khi nén); sha256 của gói được kiểm ở máy phụ, lệch thì thoát mã 6 và không xoá bản cũ. `--list` in trước những
+  gì sẽ chép, không gọi ssh. Chạy hằng ngày, ví dụ Task
   Scheduler: `schtasks /Create /SC DAILY /ST 03:30 /TN MacBackup /TR "python <repo>\creator_v2\tools\ops\backup_to_mac.py"`.
 - Windows không có rsync nên dùng `scp`; nếu máy chính có rsync (không phải Windows) script tự dùng rsync.
 

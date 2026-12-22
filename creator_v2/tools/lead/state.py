@@ -16,11 +16,15 @@ mỗi phiên nên không nạp build_long, không đọc file lớn. Cờ `--key
 voice/ảnh/clip) so thêm silent.key với render_key hiện tại: chương CŨ (khoá lệch hoặc thiếu silent.key) không tính là đã dựng,
 chi tiết ghi "render cũ N". Chương không tính được khoá (thiếu file đầu vào) vẫn tính là đã dựng.
 Trường JSON `render_stale` luôn có (rỗng khi không bật).
+Hai dòng cuối (#973, mỗi số đo bọc riêng, không tính được thì in "không đo được"): "Long đã đăng chưa có nội dung trong git"
+(upload_log done mà data/long/<topic>/script.md không nằm trong `git ls-files`) và "file sổ lệch so với git" (đếm dòng
+`git status --porcelain` của data/ab_log.json, data/variety/*.json, data/playlists.json). JSON thêm khoá `content_in_git`.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sqlite3
 import subprocess
@@ -207,6 +211,41 @@ def read_jobs(root: Path, hours: float = 24, timeout: float = 4.0) -> list[dict]
         return None
 
 
+def _git(args: list[str], root: Path, timeout: float = 5.0) -> str:
+    # GIT_OPTIONAL_LOCKS=0: `git status` không ghi lại index, không tranh khoá với lệnh git khác đang chạy ở checkout này
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=timeout, stdin=subprocess.DEVNULL, check=True, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+    return r.stdout
+
+
+def measure_unversioned_longs(root: Path, uploads: dict, run=_git) -> int | None:
+    """Số Long đã đăng (upload_log done) mà data/long/<topic>/script.md không nằm trong git. None = không đo được."""
+    try:
+        tracked = set(run(["ls-files", "data/long"], root).splitlines())
+        return sum(1 for (_ch, t) in uploads if f"data/long/{t}/script.md" not in tracked)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def measure_ledger_drift(root: Path, run=_git) -> int | None:
+    """Số file sổ đang chạy khác bản trong git (git status --porcelain). None = không đo được."""
+    try:
+        paths = ["data/ab_log.json", "data/variety", "data/playlists.json"]
+        out = run(["status", "--porcelain", "--", *paths], root)
+        return len([ln for ln in out.splitlines() if ln.strip()])
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def content_lines(uploads: dict, root: Path, run=_git) -> tuple[list[str], dict]:
+    n = measure_unversioned_longs(root, uploads, run)
+    m = measure_ledger_drift(root, run)
+    lines = ["", "== Nội dung và sổ so với git ==",
+             f"  Long đã đăng chưa có nội dung trong git: {'không đo được' if n is None else n}",
+             f"  file sổ lệch so với git: {'không đo được' if m is None else m}"]
+    return lines, {"unversioned_longs": n, "ledger_drift": m}
+
+
 def render_text(data: dict, jobs: list[dict] | None) -> str:
     out = []
     for ch in CHANNELS:
@@ -261,10 +300,15 @@ def main(argv=None) -> int:
     data = collect(root, Path(a.db) if a.db else root / "state.sqlite", a.channel, a.all, a.days,
                    keyed=keyed_chapters if a.key_check else None)
     jobs = None if a.no_jobs else read_jobs(root)
+    try:
+        c_lines, c_json = content_lines(load_uploads(Path(a.db) if a.db else root / "state.sqlite"), root)
+    except Exception:  # noqa: BLE001
+        c_lines, c_json = ["", "== Nội dung và sổ so với git ==", "  không đo được"], {"unversioned_longs": None, "ledger_drift": None}
     if a.json:
-        print(json.dumps({**data, "jobs": jobs}, ensure_ascii=False, indent=1))
+        print(json.dumps({**data, "jobs": jobs, "content_in_git": c_json}, ensure_ascii=False, indent=1))
     else:
         print(render_text(data, jobs))
+        print("\n".join(c_lines))
     return 0
 
 

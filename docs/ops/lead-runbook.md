@@ -68,6 +68,7 @@ Hai lời nhắc là kết quả của quyết định 18/12 trở về trước
 | Shorts lab: `scripts/shorts_lab.py check`, `report`; 3 Short/kênh/ngày | Sáng và chiều | Short quá 24 giờ đã chấm; thua thì có lý do + biến thể kế; ẩn + làm lại khuôn v5 khi khuôn cũ thua | Không |
 | Flow: 5 clip/ngày (3 CL, 1 MIM, 1 CK) và ảnh NB3 hằng ngày | Mint rảnh Chrome | Hàng đợi trong ngày chạy hết hoặc dừng an toàn (`docs/ops/flow.md`) | Không |
 | Kiểm máy và hàng đợi | Mỗi lượt kiểm | Không máy nào rảnh vô cớ | Không |
+| Sao lưu: `python tools/ops/backup_to_mac.py` (`--list` xem trước những gì sẽ chép, không ssh): ngoài `state.sqlite` còn `data/long`, `data/stier`, `data/variety`, sổ A/B, `playlists.json`, thumbnail, sổ video, nhật ký thao tác. `python tools/ops/ledger_sha.py` in sha các sổ đang chạy, `--compare` so với máy kia. `python tools/ops/content_snapshot.py <t> --dest <thư mục>` chụp nội dung văn bản của Long (mặc định chỉ in kế hoạch, không gọi git); việc đưa kịch bản và hồ sơ nguồn lên repo công khai chờ chủ kênh quyết | Cuối ngày | Bản sao lưu mới ở máy lưu trữ, sha khớp | Không |
 | Giải phóng đĩa: sau upload đã kiểm, xoá file nặng của Long (xem mục 2.3 bước 13) | Upload xong + kiểm | Đĩa còn đủ cho Long kế | Không (14/12) |
 | Báo cáo sáng 07:17 | Lượt 07:17 | Gửi chủ kênh, mục 10 | Không |
 
@@ -134,7 +135,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
     - `python motion/long/publish_long.py <t> <KÊNH> <publishAt ISO UTC> [--wait] [--add-to <playlistId>]`. Kiểm bằng API: private + `publishAt` đúng, thumbnail, phụ đề, xử lý OK. Thêm `video_id` vào dòng dự đoán. Nếu lệnh in một `video_id` với `publish_at` quá khứ thì dừng: đó là video đang sống.
     - A/B: `python -m webauto studio abtest studio_<kênh> <id> t2.jpg t3.jpg --title2 "<...>" --title3 "<...>" --go` (lỗi vì video còn xử lý thì chạy lại sau 30-60 phút), rồi `python scripts/ab_log.py add ... --mode both`.
     - Đổi biến thể cho video còn hẹn giờ: thêm `--replace-pending`. Studio phải ghi "Thử nghiệm chưa bắt đầu"; bài đang chạy thì công cụ từ chối để không mất số liệu. Chạy thử (không `--go`) trước. Ghi vào `data/ab_log.json` biến thể nào dùng kiểu mới, để sau so kiểu mới với kiểu cũ.
-    - Dọn: `python tools/ops/archive_to_mac.py <t>`; xoá hẳn file nặng (`final.mp4`, mp4 trung gian, `tts`); giữ json, `img`, thumbnail.
+    - Dọn: `python tools/ops/archive_to_mac.py <t>` (nay chép cả `data/long/<t>/` và thumbnail HTML của topic vào `content/` ở máy lưu trữ, kiểm sha từng file; phần này chỉ cảnh báo, in CẢNH BÁO thì chạy lại lệnh để chép bù); xoá hẳn file nặng (`final.mp4`, mp4 trung gian, `tts`); giữ json, `img`, thumbnail.
     - Retro ngắn (mục 8). Duyệt: không (đứng quyết 22/11), trừ khi cổng thất bại hay video không đạt QA.
 
 ### 2.4 Mỗi tuần

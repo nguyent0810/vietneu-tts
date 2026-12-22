@@ -5,6 +5,11 @@
 Điều kiện: upload_log (state.sqlite, mở chỉ-đọc) có dòng slug=<topic> state='done' và video_id.
 Chép: final.mp4, broll/, chNN/*.mp4, *.json, t*.jpg, description.txt -> <MAC_ARCHIVE_ROOT>/long/<topic>/
 Kiểm kích thước từng file + sha256 của final.mp4, ghi manifest.json bên máy phụ.
+Từ #973 chép thêm NỘI DUNG của topic: mọi file trong data/long/<topic>/ và motion/long/thumbs/<topic>_t*.html
+-> <MAC_ARCHIVE_ROOT>/long/<topic>/content/<đường dẫn tương đối so với creator_v2>, kiểm sha256 từng file.
+Topic không có data/long/<topic>/ thì bỏ qua phần này và in một dòng.
+Phần nội dung CHỈ CẢNH BÁO: chép hỏng hay lệch sha thì in CẢNH BÁO, ghi `content.ok = false` vào manifest.json và lệnh
+vẫn thoát 0 như trước (file dựng đã kiểm đủ; data/long vẫn nằm ở máy chính và trong bản sao lưu hằng ngày). Chạy lại để chép bù.
 """
 from __future__ import annotations
 
@@ -45,6 +50,56 @@ def collect(src: Path) -> list[Path]:
     return files
 
 
+def collect_content(topic: str, root: Path = CREATOR_ROOT) -> list[Path]:
+    """File nội dung của topic (tuyệt đối): data/long/<topic>/** và motion/long/thumbs/<topic>_t*.html."""
+    files: list[Path] = []
+    d = root / "data" / "long" / topic
+    if d.is_dir():
+        files += sorted(p for p in d.rglob("*") if p.is_file() and not p.is_symlink() and "__pycache__" not in p.parts)
+    t = root / "motion" / "long" / "thumbs"
+    if t.is_dir():
+        files += sorted(p for p in t.glob(f"{topic}_t*.html") if p.is_file())
+    return files
+
+
+def archive_content(topic: str, dest: str, root: Path = CREATOR_ROOT, ssh_fn=ssh, scp_fn=scp_to) -> tuple[int, list[str]]:
+    """Chép nội dung topic lên <dest>/content/ và kiểm sha256 từng file. Trả (số file, danh sách lỗi)."""
+    files = collect_content(topic, root)
+    if not files:
+        say(f"Không có data/long/{topic}/ hay thumbnail HTML: bỏ qua phần nội dung.")
+        return 0, []
+    groups: dict[str, list[str]] = {}
+    for f in files:
+        rel = f.relative_to(root)
+        groups.setdefault(rel.parent.as_posix(), []).append(rel.as_posix())
+    base = f"{dest}/content"
+    for parent, names in groups.items():
+        rdir = f"{base}/{parent}"
+        ssh_fn(f"mkdir -p '{rdir}'")
+        scp_fn(names, rdir, cwd=root)
+    out = ssh_fn(f"cd '{base}' && find . -type f -exec sha256sum {{}} +", timeout=900).stdout
+    remote = {}
+    for line in out.splitlines():
+        parts = line.split(None, 1)
+        if len(parts) == 2:
+            remote[parts[1].strip().removeprefix("./")] = parts[0]
+    bad = [f.relative_to(root).as_posix() for f in files if remote.get(f.relative_to(root).as_posix()) != sha256(f)]
+    return len(files), bad
+
+
+def content_step(topic: str, dest: str, archive=None) -> dict:
+    """Chạy phần nội dung, không bao giờ ném lỗi: {"files": n, "ok": bool}. Hỏng thì in CẢNH BÁO (không đổi mã thoát)."""
+    try:
+        n, bad = (archive or archive_content)(topic, dest)
+    except Exception as e:  # noqa: BLE001
+        n, bad = 0, [f"không chép được ({type(e).__name__}: {str(e)[:120]})"]
+    if bad:
+        say("CẢNH BÁO nội dung (data/long, thumbnail) CHƯA lưu đủ, chạy lại lệnh này để chép bù: " + ", ".join(bad[:10]))
+    elif n:
+        say(f"nội dung topic: {n} file, sha256 khớp")
+    return {"files": n, "ok": not bad}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("topic")
@@ -82,13 +137,15 @@ def main() -> int:
     rsha = ssh(f"sha256sum '{dest}/final.mp4'", timeout=1800).stdout.split()[0]
     if rsha != local_sha:
         say("LỖI sha256 final.mp4 không khớp"); return 6
+    content = content_step(a.topic, dest)
     manifest = {"topic": a.topic, "video_id": vid, "archived_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                "final_sha256": local_sha,
+                "final_sha256": local_sha, "content": content,
                 "files": {f.relative_to(src).as_posix(): f.stat().st_size for f in files}}
     ssh(f"cat > '{dest}/manifest.json'", stdin=json.dumps(manifest, ensure_ascii=False, indent=1))
     gb = sum(f.stat().st_size for f in files) / 1e9
     say(f"{len(files)} file, {gb:.2f} GB, {time.time()-t0:.0f}s, sha256 final.mp4 khớp.")
-    say("đã lưu, có thể xoá bản trên máy chính")
+    say("đã lưu, có thể xoá bản trên máy chính"
+        + ("" if content["ok"] else " (file dựng đã đủ; phần NỘI DUNG chưa đủ, xem CẢNH BÁO ở trên)"))
     return 0
 
 
