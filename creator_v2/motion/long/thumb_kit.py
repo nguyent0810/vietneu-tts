@@ -707,8 +707,10 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
             place = f"right:{W - r['x1']:.0f}px;text-align:right"
         else:
             place = f"left:{W / 2:.0f}px;transform:translateX(-50%)"
+        word_gap = '<span class="sp sm"></span>' if any("news_cut" in w["fx"] for w in ln["words"]) else "<span class=sp></span>"
+        line_inner = word_gap.join(inner)
         line_html.append(f'<div class="kl big" style="{place};top:{r["y"]:.0f}px;font-size:{r["size"]:g}px;line-height:{r["h"]:.0f}px;'
-                         f'font-family:{base_f["css"]},sans-serif">{('<span class="sp sm"></span>' if any("news_cut" in w["fx"] for w in ln["words"]) else "<span class=sp></span>").join(inner)}</div>')
+                         f'font-family:{base_f["css"]},sans-serif">{line_inner}</div>')
     tf = f"transform-origin:{origin[0]:.0f}px {origin[1]:.0f}px;transform:{css_tf};" if css_tf else ""
     halo = blk.get("halo")
     if halo:
