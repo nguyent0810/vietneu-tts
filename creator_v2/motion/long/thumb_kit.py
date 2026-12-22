@@ -35,6 +35,7 @@ import json
 import math
 import re
 import sys
+import unicodedata
 from pathlib import Path
 from urllib.parse import quote
 
@@ -46,6 +47,8 @@ SAFE = 40                       # khung an toàn như FIT của thumb.py
 BADGE = (1590, 930)             # badge thời lượng: x > 1590 và y > 930 trên khung 1920 (BADGE_REF 1060,620 của khung 1280)
 MIN_PX = 66                     # 44 px ở khung 1280 = 66 px ở khung 1920
 MAX_FX = 2
+TALL_HEAD = 0.30                # phần băng/vệt/hộp nhô lên để ôm dấu chồng Ổ Ố Ấ (em), khớp CSS .tall
+DOT_AIR = 0.22                  # chỗ chừa cho dấu nặng trên một dòng có băng/vệt/hộp (em)
 MAX_WORDS = 8                   # thumb.py: > 7 từ cảnh báo, > 10 lỗi
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -81,6 +84,7 @@ PAPER_LINES = ["#f1ead6", "#d9b45a", "#111111", "#e6dcc0"]       # màu giấy t
 DARK_PAPER = {"#111111"}
 NEWS_FONTS = ["playfair", "anton", "bevn", "alfa", "yeseva"]
 BLOCK_FX = {"slant", "punch"}
+TALL_FX = ("marker", "brush_box", "tag_box")     # băng/vệt/hộp cao thêm khi ôm dấu chồng
 BOX_FX = ("marker", "brush_box", "tag_box", "news_cut")
 
 # Preset theo kênh (gợi ý mặc định, ghi đè được trong JSON: channel + palette, bg.base/bg.tone, block.accent/accent2; không phải luật).
@@ -312,6 +316,12 @@ def transformed_box(rect, origin, fn):
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def stacked_mark(text: str) -> bool:
+    """Có chữ mang hai dấu chồng phía trên (Ổ Ố Ấ Ễ Ẳ...): dấu trên cùng nhô khỏi băng/hộp cỡ thường."""
+    up = {"\u0301", "\u0300", "\u0309", "\u0303"}
+    return any(set(d) & up and set(d) & {"\u0302", "\u0306"} for d in (unicodedata.normalize("NFD", c) for c in unicodedata.normalize("NFC", text)))
+
+
 def _as_list(v) -> list:
     if v in (None, ""):
         return []
@@ -427,15 +437,17 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
     margin_x = num(blk.get("x"), 80, SAFE, 900, "block.x")
 
     # ---- bố cục từng dòng ----
+    def word_scale(w):
+        if "size_jump" in w["fx"]:
+            return num(w.get("scale"), 2.2, 1.3, 3.5, "words[].scale")
+        return num(w.get("scale"), 1.0, 0.4, 3.5, "words[].scale")
+
     def measure(li, ln, size):
         total_w, lh_max = 0.0, 0.0
         parts = []
         for wi, w in enumerate(ln["words"]):
             font = word_font(ln["font"], w, fx_union, li * 7 + wi)
-            if "size_jump" in w["fx"]:
-                scale = num(w.get("scale"), 2.2, 1.3, 3.5, "words[].scale")
-            else:
-                scale = num(w.get("scale"), 1.0, 0.4, 3.5, "words[].scale")
+            scale = word_scale(w)
             ws = size * scale
             pad = 0.36 if any(n in BOX_FX for n in w["fx"]) else 0.0
             pad += 0.2 if "news_cut" in w["fx"] else 0.0
@@ -450,6 +462,20 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
         return parts, total_w, size * lh_max
 
     gap = num(blk.get("gap"), 0, -60, 200, "block.gap")
+
+    def dot_air(li):
+        """Dấu nặng (NGỌ, VẬN, LỘC) thò xuống dưới dòng: dòng sau có băng/vệt/hộp thì chừa thêm chỗ, tính theo em của dòng này."""
+        if li + 1 >= len(lines) or not any(n in BOX_FX for w in lines[li + 1]["words"] for n in w["fx"]):
+            return 0.0
+        # Từ kiểu news_cut đã có mảnh giấy riêng ôm dấu, không tính.
+        return DOT_AIR * max((word_scale(w) for w in lines[li]["words"]
+                              if "news_cut" not in w["fx"] and "\u0323" in unicodedata.normalize("NFD", str(w["t"]))), default=0.0)
+
+    def tall_head(li):
+        """Băng/vệt/hộp ôm dấu chồng cao hơn dòng thường: chừa phần nhô phía trên (em của dòng này) để không đè dòng trên, không tràn mép."""
+        tall = [word_scale(w) for w in lines[li]["words"]
+                if stacked_mark(str(w["t"])) and any(n in TALL_FX for n in w["fx"])]
+        return TALL_HEAD * max(tall, default=0.0)
     box = blk.get("box")
     sizes = [ln["size"] for ln in lines]
     if box is not None:
@@ -460,7 +486,7 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
         ratios = []
         for li, ln in enumerate(lines):
             _, w1, h1 = measure(li, ln, 1.0)
-            ratios.append((w1, h1))
+            ratios.append((w1, h1 + dot_air(li) + tall_head(li)))
         # mỗi dòng phóng tới bề ngang của vùng (dòng ngắn to hơn dòng dài), không quá `grow` lần cỡ gốc
         sizes = [min(bw / r[0], lines[i]["size"] * grow) for i, r in enumerate(ratios)]
         total = sum(sizes[i] * ratios[i][1] for i in range(len(sizes))) + gap * (len(sizes) - 1)
@@ -475,9 +501,9 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
         for p_ in parts:
             if p_["size"] < MIN_PX:
                 problems.append(f"chữ {p_['w']['t']!r} chỉ {p_['size']:.0f}px < {MIN_PX}px (44px ở khung 1280)")
-        layout.append({"parts": parts, "size": size, "w": total_w, "h": h, "ln": ln, "font": parts[0]["font"]})
+        layout.append({"parts": parts, "size": size, "w": total_w, "h": h, "ln": ln, "font": parts[0]["font"], "air": size * dot_air(li), "head": size * tall_head(li)})
 
-    total_h = sum(r["h"] for r in layout) + gap * (len(layout) - 1)
+    total_h = sum(r["head"] + r["h"] + r["air"] for r in layout) + gap * (len(layout) - 1)
     valign = blk.get("valign", "middle")
     if blk.get("y") is not None:
         y0 = num(blk.get("y"), 0, 0, H, "block.y")
@@ -498,11 +524,11 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
             r["x0"], r["x1"] = W - margin_x - r["w"], W - margin_x
         else:
             r["x0"], r["x1"] = W / 2 - r["w"] / 2, W / 2 + r["w"] / 2
-        r["y"] = y
-        y += r["h"] + gap
+        r["y"] = y + r["head"]
+        y += r["head"] + r["h"] + r["air"] + gap
 
     # ---- biến đổi cả khối ----
-    rect_all = (min(r["x0"] for r in layout), min(r["y"] for r in layout), max(r["x1"] for r in layout),
+    rect_all = (min(r["x0"] for r in layout), min(r["y"] - r["head"] for r in layout), max(r["x1"] for r in layout),
                 max(r["y"] + r["h"] for r in layout))
     origin = ((rect_all[0] + rect_all[2]) / 2, (rect_all[1] + rect_all[3]) / 2)
     css_tf, fn, extra = "", None, 0.0
@@ -523,7 +549,7 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
     if box is not None and fn is not None:
         # Có vùng chữ: sau xoay/phối cảnh nếu cả khối lệch ra ngoài khung an toàn thì tịnh tiến nó vào (không co cỡ chữ vội).
         for _ in range(3):
-            ub = [transformed_box((r["x0"], r["y"], r["x1"] + extra, r["y"] + r["h"] + extra), origin, fn) for r in layout]
+            ub = [transformed_box((r["x0"], r["y"] - r["head"], r["x1"] + extra, r["y"] + r["h"] + extra), origin, fn) for r in layout]
             ux0, uy0, ux1, uy1 = min(b[0] for b in ub), min(b[1] for b in ub), max(b[2] for b in ub), max(b[3] for b in ub)
             dx = max(0.0, SAFE - ux0) - max(0.0, ux1 - (W - SAFE))
             dy = max(0.0, SAFE - uy0) - max(0.0, uy1 - (H - SAFE))
@@ -537,7 +563,7 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
             rect_all = (rect_all[0] + dx, rect_all[1] + dy, rect_all[2] + dx, rect_all[3] + dy)
 
     for i, r in enumerate(layout):
-        rect = (r["x0"], r["y"], r["x1"] + extra, r["y"] + r["h"] + extra)
+        rect = (r["x0"], r["y"] - r["head"], r["x1"] + extra, r["y"] + r["h"] + extra)
         r["box"] = transformed_box(rect, origin, fn) if fn else rect
         x0, ya, x1, yb = r["box"]
         label = " ".join(str(p["w"]["t"]) for p in r["parts"])
@@ -575,6 +601,7 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
                f"left:-.16em;right:-.16em;top:-.13em;bottom:-.06em;background:{accent};clip-path:{MARKER_CLIP};transform:rotate(-1.4deg)}}")
     css.append(f".fx-brush_box{{color:#fff!important;text-shadow:none;margin:0 .14em;padding:0 .04em}}.fx-brush_box::before{{content:'';position:absolute;z-index:-1;"
                f"left:-.5em;right:-.5em;top:-.12em;bottom:-.16em;background:{brush_box_uri(accent2)} 0 0/100% 100% no-repeat;transform:rotate(-3.5deg)}}")
+    css.append(".fx-marker.tall::before{top:-.32em}.fx-brush_box.tall::before{top:-.3em}.fx-tag_box.tall{padding-top:.2em;margin-top:-.2em}")   # ôm trọn Ổ Ố Ấ
     css.append(f".fx-underline{{line-height:1.1}}.fx-underline::after{{content:'';position:absolute;z-index:-1;left:-.06em;right:-.1em;bottom:-.1em;height:.34em;"
                f"background:{underline_uri(accent2)} 0 0/100% 100% no-repeat;transform:rotate(-1deg)}}")
     css.append(f".fx-tag_box{{color:#111!important;text-shadow:none;background:{accent};padding:0 .16em;margin:0 .06em;border-radius:.07em;"
@@ -688,7 +715,7 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
         inner = []
         for wi, p in enumerate(r["parts"]):
             w, f = p["w"], FONTS[p["font"]]
-            classes = ["w"] + [f"fx-{n}" for n in w["fx"]] + (["punch"] if depth else [])
+            classes = ["w"] + [f"fx-{n}" for n in w["fx"]] + (["punch"] if depth else []) + (["tall"] if stacked_mark(str(w["t"])) and any(n in TALL_FX for n in w["fx"]) else [])
             col = color(w.get("color") or ln["color"], pal["accent3"] if "size_jump" in w["fx"] else ink)
             style = [f"font-family:{f['css']},sans-serif", f"font-weight:{f['weight']}", f"font-style:{f['style']}"]
             if p["scale"] != 1.0:
@@ -714,7 +741,8 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
             place = f"left:{W / 2:.0f}px;transform:translateX(-50%)"
         word_gap = '<span class="sp sm"></span>' if any("news_cut" in w["fx"] for w in ln["words"]) else "<span class=sp></span>"
         line_inner = word_gap.join(inner)
-        line_html.append(f'<div class="kl big" style="{place};top:{r["y"]:.0f}px;font-size:{r["size"]:g}px;line-height:{r["h"]:.0f}px;'
+        lift = f"z-index:{len(layout) - li};" if r["air"] else ""     # chỉ nâng lớp khi dòng dưới có băng; nâng hết thì bóng chữ đá phủ dấu dòng dưới
+        line_html.append(f'<div class="kl big" style="{place};{lift}top:{r["y"]:.0f}px;font-size:{r["size"]:g}px;line-height:{r["h"]:.0f}px;'
                          f'font-family:{base_f["css"]},sans-serif">{line_inner}</div>')
     tf = f"transform-origin:{origin[0]:.0f}px {origin[1]:.0f}px;transform:{css_tf};" if css_tf else ""
     halo = blk.get("halo")
@@ -727,7 +755,7 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
         hw, hh = (rect_all[2] - rect_all[0]) * 0.75 + 120, (rect_all[3] - rect_all[1]) * 0.75 + 120
         body.append(f'<div class="abs" style="left:{origin[0] - hw:.0f}px;top:{origin[1] - hh:.0f}px;width:{2 * hw:.0f}px;height:{2 * hh:.0f}px;'
                     f'background:radial-gradient(ellipse closest-side,rgba({rgb},{ho:g}) 0%,rgba({rgb},{ho * .65:g}) 55%,rgba({rgb},0) 100%)"></div>')
-    body.append(f'<div class="abs" style="left:0;top:0;width:{W}px;height:{H}px;{tf}">{"".join(line_html)}</div>')
+    body.append(f'<div class="abs" style="left:0;top:0;width:{W}px;height:{H}px;isolation:isolate;{tf}">{"".join(line_html)}</div>')
 
     fg = spec.get("fg")
     if fg:                                                  # chủ thể PNG trong suốt đè lên một phần chữ

@@ -363,3 +363,69 @@ def test_bg_fade_left_blends_shifted_image_into_base():
     assert problems == [] and "mask-image:linear-gradient(90deg,transparent 0,#000 12%)" in html
     with pytest.raises(K.KitError):
         K.build({"bg": {"src": "a.jpg", "fade_left": 90}, "lines": ["AB"]})
+
+
+def _tops(html):
+    import re
+    return [(int(z or 0), float(t), float(h)) for z, t, h in
+            re.findall(r'class="kl big" style="[^">]*?(?:z-index:(\d+);)?top:([\d.]+)px[^>]*line-height:([\d.]+)px', html)]
+
+
+@pytest.mark.parametrize("fx", ["brush_box", "marker", "tag_box"])
+def test_dot_below_is_not_covered_by_next_line_box(fx):
+    """"TUỔI NGỌ" trên vệt cọ từng thành "TUỔI NGO": dòng trên nằm lớp trên và được chừa chỗ cho dấu nặng."""
+    def build(top):
+        html, problems = K.build({"bg": {"src": "a.jpg"}, "block": {"pos": "left", "box": [3, 12, 50, 74]},
+                                  "lines": [{"size": 150, "words": [top]}, {"size": 150, "words": [{"t": "HƯƠNG", "fx": fx}]}]})
+        assert problems == []
+        return _tops(html)
+    dot, plain = build("TUOI NGỌ"), build("TUOI NGO")
+    assert dot[0][0] > dot[1][0]
+    gap = lambda r: r[1][1] - r[0][1] - r[0][2]  # noqa: E731
+    assert abs(gap(plain)) < 2 and gap(dot) > 20
+    stone, _ = K.build({"bg": {"src": "a.jpg"}, "block": {"pos": "left"}, "lines": [{"words": [{"t": "HẸN", "fx": "stone"}]}, {"words": [{"t": "CUỐI", "fx": "stone"}]}]})
+    assert "z-index:2;top" not in stone          # không băng thì giữ thứ tự lớp: bóng dòng trên không phủ dấu dòng dưới
+
+
+def test_stacked_marks_get_a_taller_box():
+    assert K.stacked_mark("CUỐI") and K.stacked_mark("ẤN") and K.stacked_mark("DẪN")
+    assert not K.stacked_mark("NGỌ") and not K.stacked_mark("LỘC") and not K.stacked_mark("MÃO") and not K.stacked_mark("CÂN")
+    html, _ = K.build({"bg": {"src": "a.jpg"}, "block": {"pos": "left"}, "lines": [{"words": [{"t": "CUỐI", "fx": "tag_box"}, "NAM"]}]})
+    assert 'class="w fx-tag_box tall"' in html and ".fx-tag_box.tall{padding-top:.2em;margin-top:-.2em}" in html
+    import unicodedata
+    assert K.stacked_mark(unicodedata.normalize("NFD", "CUỐI")) and not K.stacked_mark(unicodedata.normalize("NFD", "NGỌ"))
+
+
+def test_raised_line_stays_behind_foreground():
+    """Nâng lớp dòng có dấu nặng chỉ trong khối chữ: chủ thể `fg` vẫn đè lên chữ."""
+    html, _ = K.build({"bg": {"src": "a.jpg"}, "fg": {"src": "cut.png", "box": [50, 10, 40, 80]}, "block": {"pos": "left"},
+                       "lines": [{"words": ["TUOI NGỌ"]}, {"words": [{"t": "HAY", "fx": "marker"}]}]})
+    block = html.index("isolation:isolate;\">")
+    assert block < html.index("z-index:2;top") < html.index('src="cut.png"')
+
+
+@pytest.mark.parametrize("fx", ["brush_box", "marker", "tag_box"])
+def test_tall_box_has_room_above_it(fx):
+    """Băng ôm "CUỐI" cao hơn băng ôm "CUOI": bố cục phải chừa phần nhô, không đè dòng trên, không tràn mép trên."""
+    def rows(word, **block):
+        html, problems = K.build({"bg": {"src": "a.jpg"}, "block": {"pos": "left", **block},
+                                  "lines": [{"size": 120, "words": ["CON NGAY"]}, {"size": 120, "words": [{"t": word, "fx": fx}]}]})
+        return _tops(html), problems
+    gap = lambda r: r[1][1] - r[0][1] - r[0][2]  # noqa: E731
+    tall, plain = rows("CUỐI")[0], rows("CUOI")[0]
+    assert abs(gap(plain)) < 2 and gap(tall) >= K.TALL_HEAD * 120 - 2
+    one = {"bg": {"src": "a.jpg"}, "block": {"pos": "left", "y": 45}, "lines": [{"size": 150, "words": [{"t": "CUỐI", "fx": fx}]}]}
+    html, problems = K.build(one)
+    assert problems == [] and _tops(html)[0][1] >= 45 + K.TALL_HEAD * 150 - 1
+
+
+def test_reserved_room_follows_word_scale():
+    """`size_jump` phóng chữ 2,2 lần thì chỗ chừa cho dấu cũng phải 2,2 lần."""
+    def gap(top, bottom):
+        html, _ = K.build({"bg": {"src": "a.jpg"}, "block": {"pos": "left", "y": 45},
+                           "lines": [{"size": 80, "words": [top]}, {"size": 80, "words": [bottom]}]})
+        rows = _tops(html)
+        return rows[1][1] - rows[0][1] - rows[0][2]
+    big_box = {"t": "CUỐI", "fx": ["size_jump", "tag_box"]}
+    assert gap("NGAY", big_box) >= K.TALL_HEAD * 2.2 * 80 - 2
+    assert gap({"t": "TRIỆU", "fx": "size_jump"}, {"t": "NAM", "fx": "tag_box"}) >= K.DOT_AIR * 2.2 * 80 - 2
