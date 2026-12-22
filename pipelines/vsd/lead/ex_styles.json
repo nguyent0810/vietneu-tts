@@ -1,0 +1,1199 @@
+{
+ "ghi_chu": "132 kiểu của doorlessai/explainer-video (MIT, © 2026 Crazy Mei) đối chiếu đề VSD. hop: cao | vua | doi_nhieu. ve: cách demo gốc vẽ; kiểu 3d vẫn có thể dựng lại bằng 2d. mau_goc: câu tả demo gốc (tiếng Anh), chỉ để hình dung. Đề là gợi ý, chưa tra nguồn.",
+ "da_dung": [
+  {"style": "battle-map-tactics", "id": "vsd_ex_bachdang", "title": "Trận Bạch Đằng 1288 trên sa bàn cắt mặt nước", "tu_khoa": [["Bạch Đằng", "1288"], ["Trần Hưng Đạo", "cọc"]]},
+  {"style": "siege-fortress-diagram", "id": "vsd_ex_coloa", "title": "Thành Cổ Loa nhìn từ trên rồi cắt lớp", "tu_khoa": [["thành Cổ Loa"], ["Cổ Loa", "vòng"], ["Cổ Loa", "ốc"]]},
+  {"style": "exploded-3d", "id": "vsd_ex_motcot", "title": "Tháo lớp chùa Một Cột", "tu_khoa": [["chùa Một Cột"]]}
+ ],
+ "loai": ["dia_ly", "giai_thoai", "hanh_trinh", "khao_co", "kien_truc", "kinh_te", "nghe", "nhan_vat", "so_sanh", "thanh_luy", "thien_van", "tran_danh", "trieu_dai", "van_hoc", "vu_an", "vu_khi_thuyen", "y_hoc"],
+ "styles": [
+  {
+   "id": "3d-globe-network",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["hanh_trinh", "dia_ly"],
+   "de": "Đường biển Vân Đồn, Hội An, Phố Hiến nối châu Á",
+   "viet_hoa": "Quả cầu giấy dó, tuyến thuyền buồm vẽ mực son, cảng là con dấu",
+   "mau_goc": "Trace a signal across the Atlantic, inside an armored fiber cable and through low Earth orbit."
+  },
+  {
+   "id": "agent-swarm-orch",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["nhan_vat", "trieu_dai"],
+   "de": "Bộ máy sáu bộ, vua ban lệnh đi các lộ",
+   "viet_hoa": "Chiếu chỉ toả từ long án ra sáu ô công đường, dấu ấn báo xong việc",
+   "mau_goc": "Central orchestrator fanning tasks across six live sandbox panes with self-healing QA feedback."
+  },
+  {
+   "id": "ai-automation-pipeline",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["kinh_te", "nghe"],
+   "de": "Quy trình làm giấy dó, đúc tiền, nung gốm Bát Tràng",
+   "viet_hoa": "Viên bi thành thỏi đồng hoặc cục đất đi qua khuôn, lò, tay thợ",
+   "mau_goc": "Slate marbles pass through three brass gates and a glass prism. A stream of gold takes over the flywheel."
+  },
+  {
+   "id": "ai-risk-creature-fable",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["giai_thoai"],
+   "de": "Ngụ ngôn, truyện Trạng, truyện cười dân gian",
+   "viet_hoa": "Con vật tranh Đông Hồ đóng vai, kết một câu lật",
+   "mau_goc": "A one-eyed guard earns a medal for locking up the rabbits it was meant to protect."
+  },
+  {
+   "id": "algorithm-manim-canvas",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["tran_danh", "hanh_trinh"],
+   "de": "Đường tiến quân thần tốc, đường trạm ngựa",
+   "viet_hoa": "Hai mũi tìm đường loang trên bản đồ như mực thấm giấy",
+   "mau_goc": "Watch two search fronts cross a river of violet ink and trace the same shortest path."
+  },
+  {
+   "id": "amerra-medical-3d",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["nhan_vat", "y_hoc"],
+   "de": "Danh y Tuệ Tĩnh, Hải Thượng Lãn Ông",
+   "viet_hoa": "Cơ thể kiểu đồ hình y thư cổ, huyệt là chấm son",
+   "mau_goc": "Follow a fine mist through a translucent nasal passage to the surface of the lining."
+  },
+  {
+   "id": "anatomy-orbit-tutorial",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["kinh_te", "vu_khi_thuyen", "khao_co"],
+   "de": "Cách mặc giáp trụ, cấu tạo nỏ, trống đồng",
+   "viet_hoa": "Xoay quanh người mặc giáp Trần, bóc từng lớp có tên",
+   "mau_goc": "Orbit a dissected shoulder and follow each golden muscle from the shoulder blade to the upper arm."
+  },
+  {
+   "id": "ancient-athens-3d",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["thanh_luy", "kien_truc"],
+   "de": "Đình làng, chùa Keo, tháp Chăm, Hoàng thành",
+   "viet_hoa": "Bay qua mái đao, ngước nhìn vì kèo, đi giữa hàng cột lim",
+   "mau_goc": "Fly over a marble roof, look up into a painted pediment and cross the shaded hall toward daylight."
+  },
+  {
+   "id": "ancient-civ-mapboard",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["khao_co"],
+   "de": "Văn Lang, Phù Nam, Champa, Đại Việt",
+   "viet_hoa": "Atlas giấy điệp, chân dung khắc mực, thuyền buồm nối cảng",
+   "mau_goc": "Ink portraits give way to a parchment atlas of sea crossings, coastal cities and painted pottery."
+  },
+  {
+   "id": "api-cost-showdown",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["kinh_te"],
+   "de": "Thuế khoá, tô, tức một nhà nông xưa",
+   "viet_hoa": "Bảng kê chữ son trên giấy bản, từng khoản tách ra bằng đấu thóc",
+   "mau_goc": "Break a monthly software bill into four replaceable line items."
+  },
+  {
+   "id": "astrum-space-odyssey",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["thien_van"],
+   "de": "Lịch pháp, nhật thực trong sử, sao chổi",
+   "viet_hoa": "Bầu trời theo bản đồ nhị thập bát tú",
+   "mau_goc": "Follow Voyager 1 past the cloud belts of Jupiter and the rings of Saturn into interstellar space."
+  },
+  {
+   "id": "aviation-blackbox-radar",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["tran_danh"],
+   "de": "Trận thuỷ chiến kể theo canh giờ",
+   "viet_hoa": "Mặt đồng hồ canh Tý đến canh Hợi thay màn ra-đa",
+   "mau_goc": "Radar loses Flight 721. The recorders capture another 36 seconds."
+  },
+  {
+   "id": "aviation-design-chronicle",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["vu_khi_thuyen", "thien_van"],
+   "de": "Lịch sử thuyền mành, thuyền Cổ Lâu, súng thần cơ",
+   "viet_hoa": "Xoay thuyền, bóc ván vỏ thấy khoang và sườn",
+   "mau_goc": "Orbit a polar airliner, peel back its silver skin and trace the route that shaped its wings."
+  },
+  {
+   "id": "battle-map-tactics",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["tran_danh"],
+   "de": "Chi Lăng, Rạch Gầm, Ngọc Hồi, Như Nguyệt",
+   "viet_hoa": "Sa bàn sơn mài, khối quân có cờ đuôi nheo; đã thử ở Bạch Đằng",
+   "mau_goc": "Rank by rank, an army disappears inside a closing crescent on a sculpted parchment map."
+  },
+  {
+   "id": "bazbattles-war-parchment",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["tran_danh", "nhan_vat", "giai_thoai", "so_sanh"],
+   "de": "Hai tướng đối trận: Lý Thường Kiệt – Quách Quỳ",
+   "viet_hoa": "Chân dung khắc gỗ hai bên, bản đồ nền điệp đỏ",
+   "mau_goc": "Ivory portraits and gilded standards track two armies across a crimson relief map."
+  },
+  {
+   "id": "before-after-ux-slider",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["kien_truc", "so_sanh"],
+   "de": "Xưa và nay cùng một chỗ: Văn Miếu, Hồ Gươm",
+   "viet_hoa": "Thanh kéo là cuộn tranh mở ra, giữ đúng mốc hình",
+   "mau_goc": "One checkout stays in register as a laser handle strips away competing controls."
+  },
+  {
+   "id": "bento-keynote",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["trieu_dai"],
+   "de": "Một triều đại trong sáu ô",
+   "viet_hoa": "Khay sơn khảm sáu ngăn, mỗi ngăn một hiện vật",
+   "mau_goc": "Daylight architectural Bento layout with macro camera dives into custom silicon and performance tiles."
+  },
+  {
+   "id": "billion-dark-cinema",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["nhan_vat"],
+   "de": "Thăng trầm một nhân vật, ván cờ quyền lực",
+   "viet_hoa": "Quân cờ tướng, bậc đá rồng Kính Thiên trên nền then",
+   "mau_goc": "A gold pawn advances, sand falls and a staircase climbs out of black marble."
+  },
+  {
+   "id": "bio-cellular-micro",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["nghe", "y_hoc"],
+   "de": "Dịch bệnh trong sử, nghề tằm tơ",
+   "viet_hoa": "Đi vào con tằm, sợi tơ, khung cửi",
+   "mau_goc": "Travel from a glistening organ surface to the cells and ducts beneath it."
+  },
+  {
+   "id": "blackhole-glsl",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["giai_thoai", "thien_van"],
+   "de": "Vũ trụ trong Sấm, thần thoại Thần Trụ Trời",
+   "viet_hoa": "Xoáy mây khói sơn mài quanh cột trời",
+   "mau_goc": "Fall feet first toward a black hole and follow the light from the far side of its disk."
+  },
+  {
+   "id": "border-microcartography",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["dia_ly"],
+   "de": "Gốc địa danh, sông Gianh, cương vực cổ (tránh tranh chấp)",
+   "viet_hoa": "Đinh ghim là cột mốc đá, bản đồ nét mực",
+   "mau_goc": "Follow a pin from a shaded world map into the twists of a single border."
+  },
+  {
+   "id": "branch-hardware-3d",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["vu_khi_thuyen"],
+   "de": "Cấu tạo nỏ liên châu, khoá gỗ, guồng nước",
+   "viet_hoa": "Từ toàn bộ xuống một chốt đồng, nền bản vẽ mộc",
+   "mau_goc": "Follow a processor from its voltage regulators down to a single conducting channel."
+  },
+  {
+   "id": "canon-ship-turntable",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["tran_danh", "vu_khi_thuyen"],
+   "de": "Thuyền chiến Trần, thuyền Cổ Lâu, ghe bầu",
+   "viet_hoa": "Bàn xoay sơn mài, lặn xuống dưới đáy thuyền",
+   "mau_goc": "Orbit a weathered cargo tug, duck beneath its hull and measure the gap that makes the whole design work."
+  },
+  {
+   "id": "casually-minimal-doodle",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["giai_thoai"],
+   "de": "Truyện Trạng Quỳnh, Trạng Lợn",
+   "viet_hoa": "Nét bút lông nguệch ngoạc trên giấy bản, để khoảng lặng",
+   "mau_goc": "A crooked marker line, an uncomfortably long stare and a chart that gives away the joke."
+  },
+  {
+   "id": "cellular-bio-3d",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["nghe"],
+   "de": "Men gốm, tơ, mực tàu ở cỡ hạt",
+   "viet_hoa": "Lao vào vết men rạn Chu Đậu",
+   "mau_goc": "Travel from a capillary bed through a translucent cell to the rotating machinery of a mitochondrial membrane."
+  },
+  {
+   "id": "cgpgrey-stick-logic",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["giai_thoai"],
+   "de": "Đố mẹo dân gian: đong nước, cân voi Lương Thế Vinh",
+   "viet_hoa": "Người que đội nón, voi trên thuyền",
+   "mau_goc": "Nine pirates, three candidates and a single very important hat."
+  },
+  {
+   "id": "cinema-code-diff",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["van_hoc", "so_sanh"],
+   "de": "So hai dị bản Kiều, bản dịch thơ",
+   "viet_hoa": "Hai cột chữ Nôm và quốc ngữ, chỗ khác gạch son",
+   "mau_goc": "Clean dark-mode editor showing a live algorithmic refactor alongside a collapsing latency flamegraph."
+  },
+  {
+   "id": "civic-infra-exploded",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["thanh_luy", "kien_truc"],
+   "de": "Hoàng thành Thăng Long: lớp Đại La, Lý, Trần, Lê",
+   "viet_hoa": "Nhấc từng tầng đất, mỗi tầng một hoa văn gạch",
+   "mau_goc": "Lift a city street, peel back a submarine cable and follow a flash of light across the Atlantic."
+  },
+  {
+   "id": "clean-vector-explainer",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["van_hoc", "nghe", "thien_van"],
+   "de": "Chữ quốc ngữ, nghề giấy, phép tính lịch",
+   "viet_hoa": "Nhân vật cắt giấy điệp đẩy guồng, khoá",
+   "mau_goc": "A tiny runner pushes a giant switch. Each morning, a colored signal traces the habit taking shape."
+  },
+  {
+   "id": "cli-terminal-launch",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["hanh_trinh", "van_hoc"],
+   "de": "Chiếu dời đô hiện từng chữ",
+   "viet_hoa": "Bút lông viết thay dòng lệnh trên lụa vàng",
+   "mau_goc": "Translucent terminal over an aurora desktop running a one-line build alongside a live preview window."
+  },
+  {
+   "id": "clinical-procedure-3d",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["dia_ly", "nghe", "khao_co"],
+   "de": "Quy trình đúc trống đồng bằng khuôn",
+   "viet_hoa": "Từng bước đắp khuôn, rót đồng, dỡ khuôn",
+   "mau_goc": "Follow a birth from the first incision to the last stitch with close surgical views and a four-stage timeline."
+  },
+  {
+   "id": "coldfusion-empire",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["nghe"],
+   "de": "Nghề và làng nghề lớn lên: Bát Tràng, Hội An",
+   "viet_hoa": "Từ một lò nung ra cả bến thuyền",
+   "mau_goc": "Follow a graphics chip from a flight simulator to the racks of an AI data center."
+  },
+  {
+   "id": "cosmos-ambient-odyssey",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["tran_danh", "giai_thoai"],
+   "de": "Thần thoại lập địa, Lạc Long Quân",
+   "viet_hoa": "Mây sóng thuỷ ba trôi chậm, hạt vàng quỳ",
+   "mau_goc": "Drift through a spiral galaxy, follow filaments around a void and pull back to the horizon of visible space."
+  },
+  {
+   "id": "crash-physics-3d",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["tran_danh", "kien_truc", "vu_khi_thuyen"],
+   "de": "Voi trận, súng thần công, cầu phao sập",
+   "viet_hoa": "Dừng hình đúng lúc va, xoay quanh rồi chạy tiếp",
+   "mau_goc": "Follow a yellow coupe into a tunnel and replay the instant a glancing blow turns its nose."
+  },
+  {
+   "id": "cyberpunk-glitch",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": [],
+   "de": "Hầu như không hợp",
+   "viet_hoa": "Chỉ dùng cho nhịp cắt mở bài, đổi sang vân in lệch",
+   "mau_goc": "High-contrast yellow and carbon frames with chamfered type, telemetry matrices, and RGB cuts."
+  },
+  {
+   "id": "day30-challenge-tracker",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["tran_danh", "nhan_vat"],
+   "de": "Hành quân Quang Trung từng ngày Tết Kỷ Dậu",
+   "viet_hoa": "Sổ quân đóng dấu triện mỗi ngày một chặng",
+   "mau_goc": "A printmaker's order log stamps every sale and every quiet day."
+  },
+  {
+   "id": "dayone-docu-essay",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["nhan_vat", "vu_an", "dia_ly"],
+   "de": "Nội tâm: Nguyễn Trãi đêm Lệ Chi Viên",
+   "viet_hoa": "Bóng đèn dầu, song cửa, kinh sách",
+   "mau_goc": "A shadow offers one more minute. A bedside clock keeps the receipt."
+  },
+  {
+   "id": "desktop-stickman-studio",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["nhan_vat"],
+   "de": "Nhân vật tranh bước ra khỏi khung",
+   "viet_hoa": "Đứa trẻ tranh Đông Hồ kéo dấu triện chạy",
+   "mau_goc": "A stick figure steals the marquee tool and turns the tables on a very pushy cursor."
+  },
+  {
+   "id": "domain-knowledge-poster",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["trieu_dai", "van_hoc"],
+   "de": "Toàn cảnh nhà Trần, chữ Nôm trên một áp phích",
+   "viet_hoa": "Bản đồ tri thức vẽ như tranh tứ bình",
+   "mau_goc": "Follow a falling apple, a curved grid and a photon across one hand-lettered map of physics."
+  },
+  {
+   "id": "domino-chain-3d",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["tran_danh"],
+   "de": "Chuỗi nhân quả: từ một cuộc hôn nhân tới chiến tranh",
+   "viet_hoa": "Quân domino là bia đá, quân tổ tôm",
+   "mau_goc": "A steel ball tips a five-centimetre domino. The thirtieth towers over the park at 101 metres."
+  },
+  {
+   "id": "dopamine-brain-spike",
+   "hop": "doi_nhieu",
+   "ve": "2d",
+   "loai": [],
+   "de": "Hầu như không hợp",
+   "viet_hoa": "Đổi thành đồ thị lũ sông Hồng",
+   "mau_goc": "Follow dopamine across a synapse, then compare a sharp spike with a gradual rise."
+  },
+  {
+   "id": "eastory-frontline-map",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["nhan_vat"],
+   "de": "Trịnh – Nguyễn, Lam Sơn theo từng năm",
+   "viet_hoa": "Ranh giới loang mực, đồng hồ năm can chi",
+   "mau_goc": "Follow a changing front day by day, from a continental atlas to individual counters on a relief map."
+  },
+  {
+   "id": "empire-rank-timeline",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["trieu_dai", "so_sanh"],
+   "de": "Các triều đại dài ngắn ra sao",
+   "viet_hoa": "Cột cờ dài theo số năm trị vì",
+   "mau_goc": "Follow five empires across the map and watch each take its place by peak land area."
+  },
+  {
+   "id": "empire-territory-timelapse",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["dia_ly"],
+   "de": "Mở cõi phương Nam theo thế kỷ",
+   "viet_hoa": "Bản đồ lụa nhuộm dần, có mốc nguồn sử",
+   "mau_goc": "Follow a fictional parcel carrier from one Portland depot to six rail hubs and 74% of U.S. parcel volume."
+  },
+  {
+   "id": "engineering-force-diagram",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["kien_truc", "dia_ly", "vu_khi_thuyen"],
+   "de": "Vì sao cọc giữ được thuyền, đê chịu nước, cầu Thê Húc",
+   "viet_hoa": "Mũi tên lực vẽ bút son trên bản vẽ mộc",
+   "mau_goc": "Follow a streamline through a narrowing pipe as section cuts, pressure forces and equations explain the flow."
+  },
+  {
+   "id": "epichistory-3d-campaign",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["tran_danh"],
+   "de": "Lam Sơn, Tây Sơn ra Bắc, ba lần chống Nguyên",
+   "viet_hoa": "Tượng tướng tranh khắc trên hải đồ, bão, thuyền",
+   "mau_goc": "A commander signals through a break in the storm. A painted chart follows his fleet through the narrows."
+  },
+  {
+   "id": "evolution-agent-blobs",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["hanh_trinh"],
+   "de": "Dân số, di cư, thử mô phỏng mùa đói",
+   "viet_hoa": "Hạt thóc có mặt mũi đi tìm ruộng",
+   "mau_goc": "Watch two blobs fight over lunch, then follow the cost of that fight across fifty generations."
+  },
+  {
+   "id": "exploded-3d",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["kien_truc", "vu_khi_thuyen", "khao_co"],
+   "de": "Chùa Một Cột, trống đồng, nỏ, lầu Khuê Văn",
+   "viet_hoa": "Nhấc lớp theo lời kể trên nền sơn mài; đã thử",
+   "mau_goc": "Follow coolant through copper fins, then lift the cooler to trace data from stacked memory to silicon."
+  },
+  {
+   "id": "fern-3d-crime-room",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["vu_an"],
+   "de": "Vụ án Lệ Chi Viên, ám sát trong cung",
+   "viet_hoa": "Phòng dựng lại có đèn lồng, đường đi vẽ son",
+   "mau_goc": "A steel door swings open. Follow a seven-second walk through the vault, then read the route on the floor plan."
+  },
+  {
+   "id": "finance-diorama-3d",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["nhan_vat", "kinh_te"],
+   "de": "Tiền đồng, tiền giấy Hồ Quý Ly",
+   "viet_hoa": "Hộp cảnh: xưởng in tiền, chợ, người đổi tiền",
+   "mau_goc": "Follow a bank receipt from a moonlit deal to a boardroom reckoning in Bombay."
+  },
+  {
+   "id": "flotilla-track-diagram",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["hanh_trinh", "dia_ly"],
+   "de": "Vân Đồn 1288, Thị Nại, hành trình đi sứ biển",
+   "viet_hoa": "Hai vệt thuyền trắng trên biển lam in gỗ",
+   "mau_goc": "Follow two white tracks across a midnight sea and watch the order of events reverse."
+  },
+  {
+   "id": "founder-mrr-milestone",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["kinh_te"],
+   "de": "Kho thóc, sổ đinh điền qua các đời",
+   "viet_hoa": "Sổ giấy bản có số nhảy",
+   "mau_goc": "Follow the first subscription through a sapphire ledger to a five-figure monthly run rate."
+  },
+  {
+   "id": "geo-puzzle-diagram",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["thanh_luy", "dia_ly"],
+   "de": "Vì sao Thăng Long lập ở đó, đồng bằng hình thành",
+   "viet_hoa": "Hai bản đồ tìm điểm khác, thuyền chở câu trả lời",
+   "mau_goc": "Spot the difference between two maps, then follow a boat and a grain of silt to the answer."
+  },
+  {
+   "id": "geohistory-map-chronicle",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["dia_ly", "trieu_dai"],
+   "de": "Ranh giới Đàng Trong, Đàng Ngoài mờ đi",
+   "viet_hoa": "Màu phẳng giấy điệp, cờ tròn thay bằng triện chữ",
+   "mau_goc": "Follow the line between two German states until it disappears from the map."
+  },
+  {
+   "id": "geopolitics-chokepoint",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["tran_danh", "thanh_luy", "dia_ly"],
+   "de": "Cửa Chi Lăng, luỹ Thầy, đèo Hải Vân, sông Gianh",
+   "viet_hoa": "Quả cầu giấy sà xuống đúng cửa ải, đo bề hẹp",
+   "mau_goc": "Dive from a paper globe to tanker level, measure a strait and follow the oil east."
+  },
+  {
+   "id": "github-3d-skyline",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["kien_truc", "so_sanh"],
+   "de": "Số người đỗ từng khoa, số bia Văn Miếu",
+   "viet_hoa": "Cột là bia đá trên lưng rùa",
+   "mau_goc": "Isometric 3D city of emerald contribution towers with low-altitude camera fly-through and release milestones."
+  },
+  {
+   "id": "globaldata-3d-scale",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["kien_truc", "so_sanh"],
+   "de": "So cỡ: tháp Phổ Minh, tượng Quỳnh Lâm, chuông Quy Điền",
+   "viet_hoa": "Hàng hiện vật cùng tỉ lệ, có người đứng cạnh",
+   "mau_goc": "Track a row of sculpted worlds from Hyperion to Ganymede, with their diameters suspended above the floor."
+  },
+  {
+   "id": "heritage-architecture-walk",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["thanh_luy", "kien_truc"],
+   "de": "Hoàng thành, Tử Cấm Thành Huế, tháp Mỹ Sơn",
+   "viet_hoa": "Lượn trên mái ngói, xuống hiên, đo nhịp cột",
+   "mau_goc": "Descend from tiled rooftops to a Roman forum, walk beneath its marble arches and watch the roof rise one truss at a time."
+  },
+  {
+   "id": "hoog-3d-monolith",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["thanh_luy", "kinh_te"],
+   "de": "Cửa Ngọ Môn, cổng thành, cống nước cổ",
+   "viet_hoa": "Khối gỗ sơn trên bệ, bộ phận chuyển động chậm",
+   "mau_goc": "A cargo ship approaches a low bridge. Four counterweights sink as the road rises above the mast."
+  },
+  {
+   "id": "illustrated-civilization-story",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["khao_co"],
+   "de": "Đông Sơn, Sa Huỳnh, Óc Eo và điều chưa giải được",
+   "viet_hoa": "Nhân vật khắc gỗ nghiêng nhìn người xem",
+   "mau_goc": "A raised eyebrow, a clay impression and a question the Indus Valley left us."
+  },
+  {
+   "id": "industrial-flow-cutaway",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["hanh_trinh", "kinh_te", "nghe"],
+   "de": "Lò nung Bát Tràng, làm muối, nấu đường, đúc đồng",
+   "viet_hoa": "Cắt lò thấy lửa chạy qua các bầu",
+   "mau_goc": "Follow a stream through a cutaway plant, from the feed pipe to a glass of separated product."
+  },
+  {
+   "id": "inflation-basket-shrink",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["kinh_te"],
+   "de": "Một quan tiền mua được gì qua các đời",
+   "viet_hoa": "Gánh hàng chợ quê vơi dần",
+   "mau_goc": "Follow $100 through a grocery aisle, weigh a lighter pack and compare cash with a hypothetical CPI hedge."
+  },
+  {
+   "id": "infographics-flat-motion",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["hanh_trinh", "kinh_te"],
+   "de": "Đường đi hạt gạo cống nạp, tuyến chợ",
+   "viet_hoa": "Người giấy cắt chuyền tay thúng thóc",
+   "mau_goc": "A broker takes a four-dollar coupon from the bank steps to a crowded market and a classroom."
+  },
+  {
+   "id": "intuitive-3d-physics",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["khao_co"],
+   "de": "Trống đồng vang thế nào, la bàn, thuỷ lôi cổ",
+   "viet_hoa": "Mặt trống rung, sóng thành vòng hoa văn",
+   "mau_goc": "Follow the red arrows around a gold circuit, then look inside the transistor to see what sets the electrons in motion."
+  },
+  {
+   "id": "iphone-spatial-reel",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": [],
+   "de": "Không hợp thời cổ",
+   "viet_hoa": "Chỉ giữ cách xoay hiện vật trên nền trơn",
+   "mau_goc": "Warm cyclorama 3D smartphone showcase with live Dynamic Island waveforms and swipeable cards."
+  },
+  {
+   "id": "kento-bento-blueprint",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["thanh_luy", "vu_an"],
+   "de": "Bí ẩn: ai xây thành Nhà Hồ ba tháng, mộ cổ",
+   "viet_hoa": "Bản khắc mộc chia ô, dây son nối manh mối",
+   "mau_goc": "A broken cord, three suspects and two photographs trace a missing theatre mask."
+  },
+  {
+   "id": "kinetic-data-poster",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["tran_danh", "giai_thoai", "so_sanh"],
+   "de": "Con số trận Đống Đa, số quân, số cọc",
+   "viet_hoa": "Áp phích in gỗ, một con số một cảnh",
+   "mau_goc": "A red electric sedan races from a factory floor to a global delivery tally, one illustrated chart at a time."
+  },
+  {
+   "id": "kinetic-stomp-drums",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["nhan_vat", "van_hoc"],
+   "de": "Hịch tướng sĩ, Nam quốc sơn hà",
+   "viet_hoa": "Chữ đập theo trống trận, đảo son và than",
+   "mau_goc": "Full-bleed color inversions and beat-synced typographic slams built for fast-paced teasers."
+  },
+  {
+   "id": "kurzgesagt-cosmos",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["tran_danh", "giai_thoai", "dia_ly", "trieu_dai", "thien_van"],
+   "de": "Thần thoại, thuỷ triều Bạch Đằng, mùa gió",
+   "viet_hoa": "Hình phẳng tròn nhưng bảng màu Hàng Trống",
+   "mau_goc": "A seaside expedition follows a beam of white light through a crystal and into a sky full of color."
+  },
+  {
+   "id": "lemmino-noir-dossier",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["vu_an"],
+   "de": "Nghi án cái chết Lê Thái Tông, Đinh Tiên Hoàng",
+   "viet_hoa": "Hồ sơ mực, cầu thang, nhân chứng theo canh giờ",
+   "mau_goc": "An ink portrait leads to a single red landing and two witnesses, seventy-five minutes apart."
+  },
+  {
+   "id": "lesics-engineering-3d",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["vu_khi_thuyen"],
+   "de": "Guồng nước, cối xay, nỏ thần, súng thần cơ",
+   "viet_hoa": "Rút từng bộ phận, lực chạy theo màu",
+   "mau_goc": "Slide a motor apart and follow the current from copper windings to a spinning fan."
+  },
+  {
+   "id": "liquid-glass-manifesto",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": [],
+   "de": "Không hợp",
+   "viet_hoa": "Thử giọt men ngọc thời Lý",
+   "mau_goc": "Three turning optics bring a suspended pair of crimson and cobalt spheres into and out of focus."
+  },
+  {
+   "id": "llm-transformer-3d",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["van_hoc"],
+   "de": "Cấu tạo chữ Nôm, luật thơ lục bát",
+   "viet_hoa": "Chữ xếp tầng, sáng theo vần bằng trắc",
+   "mau_goc": "Follow four tokens through a stack of matrices to see how context shapes the next word."
+  },
+  {
+   "id": "local-vs-cloud-stack",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["trieu_dai"],
+   "de": "Triều đình trung ương và lệ làng",
+   "viet_hoa": "Hai cột: cổng thành và cổng làng",
+   "mau_goc": "Follow a single prompt from a throttled cloud gate into a shielded GPU."
+  },
+  {
+   "id": "macbook-3d-showcase",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["van_hoc"],
+   "de": "Sách đồng, ấn vàng, mộc bản",
+   "viet_hoa": "Mở hòm sơn son thấy sách lật",
+   "mau_goc": "A hinged notebook opens on a porcelain turntable. Its live blue display carries the camera into a personalized repository launch."
+  },
+  {
+   "id": "machine-cutaway-3d",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["nghe"],
+   "de": "Khung cửi, cối giã, đồng hồ nước",
+   "viet_hoa": "Cắt bổ thấy bánh răng gỗ",
+   "mau_goc": "Follow a moving part from the whole machine into a working cross section and back."
+  },
+  {
+   "id": "macmave-3d-mystery",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["vu_an"],
+   "de": "Bí ẩn hồ Gươm, kho báu, tàu đắm Cù Lao Chàm",
+   "viet_hoa": "Sương hồ, đèn thuyền, lặn xuống xác tàu",
+   "mau_goc": "A search helicopter banks over a mountain lake. A second light holds still above the water."
+  },
+  {
+   "id": "macro-cycle-clock",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["trieu_dai", "thien_van"],
+   "de": "Vòng can chi, thịnh suy triều đại",
+   "viet_hoa": "Đĩa la bàn đồng quay, tránh bói toán",
+   "mau_goc": "A brass gear train shows how a rate change travels through credit, spending, inflation and asset prices."
+  },
+  {
+   "id": "magnates-corkboard",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["vu_an", "trieu_dai"],
+   "de": "Phe phái cuối Lê, án Lệ Chi Viên",
+   "viet_hoa": "Tranh ghim trên vách liếp, chỉ son dưới đèn dầu",
+   "mau_goc": "Follow a crimson thread from a shared mailbox to a midnight wire under a moving tungsten lamp."
+  },
+  {
+   "id": "metro-line-growth",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["hanh_trinh"],
+   "de": "Đường Thiên Lý, trạm dịch, cửa ô Thăng Long",
+   "viet_hoa": "Mỗi trạm một ga vẽ triện, tuyến mọc dần",
+   "mau_goc": "Follow a waterfront railway across the river and out to the suburbs, one station at a time."
+  },
+  {
+   "id": "military-toe-cards",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["tran_danh", "vu_khi_thuyen"],
+   "de": "Cấm quân Lý, tổ chức quân Trần, tượng binh",
+   "viet_hoa": "Thẻ bài gỗ xếp thành đội, đô, quân",
+   "mau_goc": "Follow one field ambulance from an empty slot on a team card to the platoon inventory."
+  },
+  {
+   "id": "mindset-minimal-ink",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["nhan_vat", "giai_thoai"],
+   "de": "Tích học trò Chu Văn An, thiền sư Trần Nhân Tông",
+   "viet_hoa": "Nét thuỷ mặc, một chấm son",
+   "mau_goc": "A reader loses their place. A little red bell shows how to get it back."
+  },
+  {
+   "id": "motorsport-crash-replay",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["tran_danh", "vu_khi_thuyen", "so_sanh"],
+   "de": "Voi trận Hai Bà, đua thuyền, kỵ binh va",
+   "viet_hoa": "Dừng hình một nhịp, vẽ đường đi",
+   "mau_goc": "Follow the draft into a banked chicane and freeze the instant two wheels touch."
+  },
+  {
+   "id": "nasa-cosmos-sim",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["thien_van"],
+   "de": "Nhật thực chép trong Toàn thư",
+   "viet_hoa": "Mô phỏng bóng trăng đi qua kinh đô",
+   "mau_goc": "Follow light from an orbiting observatory to the warped image of a black hole’s disk."
+  },
+  {
+   "id": "nation-animated-chronicle",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["trieu_dai"],
+   "de": "Chia cắt đất nước, hiệp ước, nhường ngôi nhà Lý – Trần",
+   "viet_hoa": "Bàn nghị sự, tay áo thụng che bản đồ",
+   "mau_goc": "The courtiers reach across the table. On the map beneath their hands, a country disappears."
+  },
+  {
+   "id": "nautical-diagram-cutaway",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["vu_khi_thuyen"],
+   "de": "Thuyền Trần, ghe bầu, thuyền thúng vì sao không lật",
+   "viet_hoa": "Từ trên xuống tới mớn nước, lực nổi vẽ mực",
+   "mau_goc": "Follow a trimaran from overhead to the waterline and see how a small float can right a leaning ship."
+  },
+  {
+   "id": "naval-convoy-chart",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["tran_danh", "hanh_trinh", "kinh_te", "vu_khi_thuyen"],
+   "de": "Vân Đồn, Bạch Đằng, thuyền sứ, thuyền buôn Phố Hiến",
+   "viet_hoa": "Hải đồ chì mực, khoảng trống giữa vệt nước kể mất mát",
+   "mau_goc": "Follow a convoy from a banked aerial view to the pencil line on a wartime chart."
+  },
+  {
+   "id": "old-vs-new-workflow",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["nghe"],
+   "de": "Lối cũ và lối mới: khắc ván và viết tay",
+   "viet_hoa": "Hai làn thợ chạy song song",
+   "mau_goc": "Run one edit through a tangled timeline and a single command."
+  },
+  {
+   "id": "ops-room-track",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["tran_danh", "trieu_dai"],
+   "de": "Hội nghị Bình Than, bàn thế trận",
+   "viet_hoa": "Bàn sa bàn đèn nến, quân cờ gỗ đẩy bằng que",
+   "mau_goc": "Follow a fleet and an air wing past a moonlit coastline, one GMT fix at a time."
+  },
+  {
+   "id": "organ-physiology-anim",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["y_hoc"],
+   "de": "Thuốc nam, y thư cổ",
+   "viet_hoa": "Đồ hình kinh lạc vẽ mực",
+   "mau_goc": "Follow a red cell through a vessel, examine separated blood and watch a valve close in a leg vein."
+  },
+  {
+   "id": "oversimplified-history-stage",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["nhan_vat", "giai_thoai", "hanh_trinh"],
+   "de": "Truyện hài sử: Trạng, Mạc Đĩnh Chi đi sứ",
+   "viet_hoa": "Sân khấu chèo, phường rối nước",
+   "mau_goc": "Two armies cross Europe for one carrot. A horse settles the dispute."
+  },
+  {
+   "id": "pareto-80-20-lever",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["tran_danh"],
+   "de": "Cân voi, đòn bẩy, bẫy đá Chi Lăng",
+   "viet_hoa": "Đòn gánh thay đòn bẩy",
+   "mau_goc": "Four iron weights, one gold ball. See how a small share of the work can drive most of the results."
+  },
+  {
+   "id": "pharma-moa-whiteboard",
+   "hop": "doi_nhieu",
+   "ve": "2d",
+   "loai": ["y_hoc"],
+   "de": "Bài thuốc Tuệ Tĩnh",
+   "viet_hoa": "Bút lông vẽ cây thuốc rồi đường đi",
+   "mau_goc": "Follow the marker from a stomach cutaway to the receptor where famotidine acts."
+  },
+  {
+   "id": "polity-year-morph",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["dia_ly"],
+   "de": "Cương vực Đại Việt từng năm",
+   "viet_hoa": "Ranh giới mực loang, năm can chi; ghi rõ ước lệ",
+   "mau_goc": "Follow a moving frontier one year at a time, from the whole continent down to a single strait."
+  },
+  {
+   "id": "polymatter-vector-econ",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["hanh_trinh", "kinh_te"],
+   "de": "Đường một hạt muối, bát phở, tấm lụa",
+   "viet_hoa": "Mặt hàng cắt giấy điệp qua các chặng",
+   "mau_goc": "Follow one bag of tortilla chips from a store roof to a doorstep and isolate the online markup."
+  },
+  {
+   "id": "ponzi-pyramid-collapse",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["kinh_te"],
+   "de": "Nạn quan lại bán tước, tiền giấy mất giá",
+   "viet_hoa": "Tháp tiền đồng rạn đáy",
+   "mau_goc": "Trace a $100 deposit up a glass pyramid and watch the base split when the money stops."
+  },
+  {
+   "id": "pricing-tier-magnet",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["kinh_te", "trieu_dai"],
+   "de": "Bậc quan phẩm, bổng lộc",
+   "viet_hoa": "Ba bậc võng lọng",
+   "mau_goc": "Three glass plans orbit a billing switch before the Pro cohort resolves into monthly revenue."
+  },
+  {
+   "id": "product-hunt-teaser",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["khao_co"],
+   "de": "Giới thiệu một hiện vật bảo tàng",
+   "viet_hoa": "Thẻ bài lật mặt",
+   "mau_goc": "Before-and-after workflow contrast, 3D product card flip, maker quotes, and launch-day milestone lockup."
+  },
+  {
+   "id": "prompt-to-profit-loop",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["thanh_luy", "giai_thoai", "van_hoc"],
+   "de": "Một tích Thạch Sanh thành thơ, tuồng, tranh",
+   "viet_hoa": "Vòng tròn đèn kéo quân",
+   "mau_goc": "Watch one research idea take five shapes and feed the next edition."
+  },
+  {
+   "id": "quantum-fluid-shader",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["giai_thoai"],
+   "de": "Nền chuyển cảnh thần thoại nước",
+   "viet_hoa": "Vân giấy vân rồng loang",
+   "mau_goc": "Domain-warped liquid shader resolving from organic turbulence into coherent wave interference."
+  },
+  {
+   "id": "quiz-countdown-hook",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["giai_thoai"],
+   "de": "Đố chữ, đố sử năm giây",
+   "viet_hoa": "Tờ giấy bản gấp ba, đồng hồ nén hương",
+   "mau_goc": "Three folds, one hole, and five seconds to call the result."
+  },
+  {
+   "id": "quote-highlighter-reel",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["van_hoc"],
+   "de": "Câu trong Hịch, Cáo, Kiều",
+   "viet_hoa": "Sách đóng gáy chỉ, vệt son chạy theo lời",
+   "mau_goc": "An open clothbound book becomes a two-color pull quote you can pass on."
+  },
+  {
+   "id": "realdata-3d-columns",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["kien_truc", "so_sanh"],
+   "de": "Chiều cao tháp cổ, tượng, cột cờ",
+   "viet_hoa": "Dãy tháp gạch đứng cạnh nhau có thước trượng",
+   "mau_goc": "Travel along a waterfront line of statues, then read their heights on flag-topped towers above the clouds."
+  },
+  {
+   "id": "receipt-expose-scroll",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["hanh_trinh", "kinh_te"],
+   "de": "Lễ cống sứ thần, chi phí một khoa thi",
+   "viet_hoa": "Cuộn sớ dài kéo xuống",
+   "mau_goc": "An adding machine follows a cabin quote all the way to checkout."
+  },
+  {
+   "id": "rich-vs-broke-cashflow",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["kinh_te", "so_sanh"],
+   "de": "Địa chủ và tá điền một mùa lúa",
+   "viet_hoa": "Hai dòng thóc chảy vào hai bồ",
+   "mau_goc": "One paycheck splits between car payments and shares that can pay dividends."
+  },
+  {
+   "id": "rise-fall-map-essay",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["nhan_vat"],
+   "de": "Nhà Mạc, Tây Sơn lên và tàn",
+   "viet_hoa": "Hai sứ giả mặc cả, cờ hạ, màu đổi",
+   "mau_goc": "Two envoys agree on a price. A flag comes down and Alaska changes color."
+  },
+  {
+   "id": "saas-spatial-tour",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": [],
+   "de": "Không hợp thời cổ",
+   "viet_hoa": "Bàn văn phòng tứ bảo nghiêng, lật sách",
+   "mau_goc": "Perspective-tilted frosted workspace with animated cursor choreography, Command-K modal, and live metrics."
+  },
+  {
+   "id": "satire-punch-explainer",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["giai_thoai"],
+   "de": "Trạng Quỳnh chơi chúa Trịnh, thói thi cử",
+   "viet_hoa": "Người que áo dài, dãy lều chõng đổ",
+   "mau_goc": "A smug stick figure makes one tiny change. Hand-lettered punchlines and a row of toppling dominoes do the rest."
+  },
+  {
+   "id": "schooloflife-vintage-collage",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["nhan_vat"],
+   "de": "Hồ Xuân Hương, Đoàn Thị Điểm, Nguyễn Du",
+   "viet_hoa": "Cắt dán giấy dó, hoa khô, trang thơ",
+   "mau_goc": "Six paper portraits, two quiet people and a record that keeps skipping."
+  },
+  {
+   "id": "science-scale-journeys",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["thanh_luy", "vu_khi_thuyen", "khao_co"],
+   "de": "Từ mũi tên đồng tới cả thành Cổ Loa",
+   "viet_hoa": "Lùi máy từng bậc mười lần",
+   "mau_goc": "Follow a silver research aircraft above the clouds, then pull back from a solar loop to the observable universe."
+  },
+  {
+   "id": "side-hustle-scoreboard",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["nghe", "so_sanh"],
+   "de": "So năm làng nghề, năm khoa thi",
+   "viet_hoa": "Bảng gỗ treo thẻ như sân đình",
+   "mau_goc": "Put five creator businesses on the same ninety-day score sheet."
+  },
+  {
+   "id": "siege-fortress-diagram",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["thanh_luy", "kien_truc", "khao_co"],
+   "de": "Cổ Loa, thành Nhà Hồ, Hoàng thành, thành Gia Định",
+   "viet_hoa": "Khắc gỗ Đông Hồ, cắt luỹ thấy lớp; đã thử",
+   "mau_goc": "An engraved map of Candia tilts into relief as twenty-one years pass along the coast of Crete."
+  },
+  {
+   "id": "social-thread-viral",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": [],
+   "de": "Không hợp thời cổ",
+   "viet_hoa": "Sớ dâng qua lại giữa hai quan",
+   "mau_goc": "3D-angled social post thread paired with team chat excerpts and optical highlight zoom."
+  },
+  {
+   "id": "spatial-command-k",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": [],
+   "de": "Không hợp",
+   "viet_hoa": "Đổi thành tra chữ trong sách",
+   "mau_goc": "Aurora mesh-gradient shader behind a frosted spotlight bar, keystroke search, and edge deployment pulse."
+  },
+  {
+   "id": "speculative-ship-systems",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["vu_khi_thuyen"],
+   "de": "Thuyền Cổ Lâu, thuyền rồng ngự",
+   "viet_hoa": "Bóc vỏ thuyền gỗ, đi theo mái chèo",
+   "mau_goc": "Orbit a starship, peel back its armor and follow a pulse from the core to the exhaust."
+  },
+  {
+   "id": "split-timeline-heist",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["thanh_luy", "nhan_vat", "vu_an"],
+   "de": "Trần Quốc Toản, vượt thành, vụ trộm ấn",
+   "viet_hoa": "Hai khung cùng nén hương cháy",
+   "mau_goc": "One clock follows a figure at a window and a car on the street until their paths meet."
+  },
+  {
+   "id": "sports-telestrator",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["tran_danh", "giai_thoai"],
+   "de": "Dừng trận Đống Đa, vẽ mũi vây",
+   "viet_hoa": "Bút son khoanh ngay trên cảnh đứng",
+   "mau_goc": "A winger pulls a defender wide. Freeze the play, draw the passing lane and watch the move unfold."
+  },
+  {
+   "id": "spotlight-map-flyover",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["nhan_vat", "hanh_trinh", "kinh_te"],
+   "de": "Đường sứ Mạc Đĩnh Chi, đường tơ lụa tới Hội An",
+   "viet_hoa": "Đèn lồng rọi theo một món hàng",
+   "mau_goc": "A spotlight follows one gold container from a ship in Honolulu to a barge bound for Hilo."
+  },
+  {
+   "id": "stat-chart-race",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["trieu_dai", "so_sanh"],
+   "de": "Dân số, số tiến sĩ theo tỉnh, năm trị vì",
+   "viet_hoa": "Thanh màu là dải lụa, cần số có nguồn",
+   "mau_goc": "Follow ten colorful bars through a thousand years of changing ranks."
+  },
+  {
+   "id": "stick-qa-history",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["giai_thoai"],
+   "de": "Hỏi nhanh đáp gọn chuyện sử",
+   "viet_hoa": "Người que đội nón, cờ đuôi nheo",
+   "mau_goc": "The Americans came for a port. France offered an entire territory."
+  },
+  {
+   "id": "structural-load-sketch",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["thanh_luy", "kien_truc"],
+   "de": "Chùa Một Cột chịu lực, vì kèo đình, vòm cửa thành Hồ",
+   "viet_hoa": "Phác bút chì mộc, mũi tên son",
+   "mau_goc": "Trace a load through a concrete section with force arrows, bending diagrams and a rotating cutaway."
+  },
+  {
+   "id": "sunnyv2-rise-fall",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["nhan_vat"],
+   "de": "Mạc Đăng Dung, Hồ Quý Ly, Nguyễn Hữu Chỉnh",
+   "viet_hoa": "Đường danh vọng là bậc thềm rồng",
+   "mau_goc": "A skater spends four years building an audience. In three minutes, 4.2 million subscribers leave."
+  },
+  {
+   "id": "swiss-kinetic",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["dia_ly"],
+   "de": "Tên đất, tên hiệu, mốc năm",
+   "viet_hoa": "Lưới chữ quốc ngữ với triện son",
+   "mau_goc": "Exposed modular grid rules, International Orange slabs, and counter-sliding grotesk bands."
+  },
+  {
+   "id": "system-arch-iso",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["hanh_trinh", "dia_ly", "trieu_dai"],
+   "de": "Bộ máy nhà Lê, hệ thống đê, trạm dịch",
+   "viet_hoa": "Khối đồng mức là dinh, kho, đê",
+   "mau_goc": "Follow a profile request through an isometric server pool, Redis and PostgreSQL on a white diagram board."
+  },
+  {
+   "id": "teded-editorial-cutout",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["giai_thoai", "van_hoc"],
+   "de": "Sự tích trầu cau, dưa hấu, nguồn gốc lục bát",
+   "viet_hoa": "Giấy cắt có bóng, gió đưa từ cảnh này sang cảnh kia",
+   "mau_goc": "A breeze turns a dandelion's white filaments into a tiny traveler's parachute."
+  },
+  {
+   "id": "token-senate-diagram",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["trieu_dai"],
+   "de": "Hội nghị Diên Hồng, đình nghị",
+   "viet_hoa": "Hàng bô lão là chấm, đồng thanh sáng lên",
+   "mau_goc": "Follow a single square across the senate floor and watch a tied vote release three ships."
+  },
+  {
+   "id": "tool-stack-blueprint",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["nghe"],
+   "de": "Bộ đồ nghề khắc ván, làm gốm",
+   "viet_hoa": "Bốn tầng khay nghề tách ra",
+   "mau_goc": "Explode a one-person production line into four glass plates and follow one idea through it."
+  },
+  {
+   "id": "viral-retention-hook",
+   "hop": "vua",
+   "ve": "3d",
+   "loai": ["vu_khi_thuyen"],
+   "de": "Mở bài: mũi tên bay ngược về nỏ",
+   "viet_hoa": "Giọt mực quay ngược vào bút",
+   "mau_goc": "A drop jumps back into the pipette, posing a question that holds the cut together."
+  },
+  {
+   "id": "vox-halftone",
+   "hop": "cao",
+   "ve": "2d",
+   "loai": ["kien_truc", "dia_ly"],
+   "de": "Vì sao phố cổ nhà ống, vì sao đê cong",
+   "viet_hoa": "Hạt in thay bằng vân ván khắc, ảnh tư liệu cắt",
+   "mau_goc": "Trace Vancouver’s shoreline from orbit, then see how a slender tower meets the street."
+  },
+  {
+   "id": "wealth-compounding",
+   "hop": "doi_nhieu",
+   "ve": "3d",
+   "loai": ["kinh_te"],
+   "de": "Kho thóc nghĩa thương, ruộng công",
+   "viet_hoa": "Đấu thóc dồn vào bồ",
+   "mau_goc": "A torn banknote opens onto a working brass vault. Follow one deposit from a split paycheck to four decades of growth."
+  },
+  {
+   "id": "wealth-scale-skyscraper",
+   "hop": "cao",
+   "ve": "3d",
+   "loai": ["vu_khi_thuyen", "so_sanh"],
+   "de": "400 thuyền, 2,2 triệu khối đất là bao nhiêu",
+   "viet_hoa": "Đứng cạnh một khối rồi lùi ra thấy cả đống",
+   "mau_goc": "Stand beside a million-dollar cube, then watch a thousand of them rise above the city."
+  },
+  {
+   "id": "year-wrapped-recap",
+   "hop": "vua",
+   "ve": "2d",
+   "loai": ["nhan_vat", "trieu_dai"],
+   "de": "Tổng kết một năm sử, một triều vua",
+   "viet_hoa": "Dải lụa cuộn, số nhảy, tứ quý",
+   "mau_goc": "Kinetic geometric ribbons, rolling milestone odometers, ranked highlights, and summary persona card."
+  }
+ ]
+}

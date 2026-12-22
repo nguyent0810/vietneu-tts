@@ -5,4 +5,4 @@ Description=VSD: agent điều phối (đo trạng thái, gọi Claude khi có v
 Type=oneshot
 EnvironmentFile=%h/.config/vsd/claude.env
 ExecStart=/usr/bin/python3 %h/vsd-lead/tick.py
-TimeoutStartSec=2h
+TimeoutStartSec=3h

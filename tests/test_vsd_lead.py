@@ -1,3 +1,4 @@
+import fcntl
 import importlib
 import json
 import os
@@ -290,3 +291,151 @@ def test_run_step_uses_named_units(mods, monkeypatch):
     monkeypatch.setattr(tool.subprocess, "run", lambda cmd, **k: got.append(cmd) or type("R", (), {"returncode": 0})())
     assert tool.main(["run", "upload"]) == 0 and tool.main(["run", "compose"]) == 0 and tool.main(["run", "xoa"]) == 2
     assert "--unit=vsd-lead-upload" in got[0] and got[0][-1] == "next-upload" and got[1][-1] == "vsd-autoloop.service"
+
+
+# ---------------- bài explainer ----------------
+def _ex_state(tool, rid, state, at="2026-12-22T06:00:00+00:00"):
+    p = tool.REPO / "hyperframes_short" / "jobs" / rid / "ex_state.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"id": rid, "state": state, "at": at, "nop_luc": at}))
+    return p.with_name(".render.lock")
+
+
+def test_ex_commands_only_accept_clean_arguments(mods, monkeypatch):
+    tool, _ = mods
+    got = []
+    monkeypatch.setattr(tool.subprocess, "run", lambda cmd, **k: got.append((cmd, k)) or type("R", (), {"returncode": 0})())
+    for bad in (["ex-check"], ["ex-check", "../x"], ["ex-check", "su_a"], ["ex-snap", "ex_abc"], ["ex-snap", "ex_abc", "0,--at"], ["ex-snap", "ex_abc", "1e9"],
+                ["ex-render", "ex_abc", "--cpu"], ["ex-styles", "--home"], ["ex-status", "x"], ["ex-submit", "ex_abc", "y"], ["ex-snap", "ex_abc", ",".join("1" * 13)]):
+        assert tool.main(bad) == 2 and not got, bad
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "bí mật")
+    assert tool.main(["ex-snap", "ex_abc", "0,1.5,3"]) == 0 and tool.main(["ex-styles", "tran_danh"]) == 0 and tool.main(["ex-submit", "ex_abc"]) == 0
+    assert [c[3:] for c, _ in got] == [["snap", "ex_abc", "0,1.5,3"], ["styles", "tran_danh"], ["submit", "ex_abc"]]
+    assert all("bí mật" not in str(k["env"]) and "VSD_CREDS" not in k["env"] and k["env"]["VSD_LEAD_WORK"] == str(tool.WORK) for _, k in got)
+
+
+def test_ex_render_checks_then_runs_in_named_unit(mods, monkeypatch):
+    tool, _ = mods
+    got, rc = [], [0]
+    monkeypatch.setattr(tool.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(tool.subprocess, "run", lambda cmd, **k: got.append(cmd) or type("R", (), {"returncode": rc[0]})())
+    assert tool.main(["ex-render", "ex_abc"]) == 0
+    assert got[0][-2:] == ["check", "ex_abc"] and "--unit=vsd-lead-ex-render" in got[1] and got[1][-2:] == ["render", "ex_abc"]
+    assert any(x.startswith("--property=MemoryMax") for x in got[1]) and not any("VSD_CREDS" in x or "TOKEN" in x for x in got[1])
+    got.clear()
+    rc[0] = 1
+    assert tool.main(["ex-render", "ex_abc"]) == 1 and len(got) == 1       # chưa đạt ex-check thì không render
+
+
+def test_ex_check_ok_starts_voice_in_background(mods, monkeypatch):
+    tool, _ = mods
+    got = []
+    monkeypatch.setattr(tool.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(tool.subprocess, "run", lambda cmd, **k: got.append(cmd) or type("R", (), {"returncode": int(cmd[0] == "systemd-run")})())
+    assert tool.main(["ex-check", "ex_abc"]) == 0           # unit đọc lời đang bận (mã 1) vẫn là ĐẠT
+    assert got[0][-2:] == ["check", "ex_abc"] and "--unit=vsd-lead-ex-tts" in got[1] and got[1][-2:] == ["tts", "ex_abc"]
+
+
+def test_render_finishing_while_we_look_is_not_reported_dead(mods, monkeypatch):
+    tool, _ = mods
+    _ex_state(tool, "ex_a", "dang_render")
+    real = tool.fcntl.flock
+
+    def flock(f, op):                                        # đúng lúc lấy khoá thì render vừa ghi xong và thoát
+        _ex_state(tool, "ex_a", "xong")
+        return real(f, op)
+    monkeypatch.setattr(tool.fcntl, "flock", flock)
+    ex = tool.explainer(NOW)
+    assert ex["cho_nop"] == ["ex_a"] and ex["hong"] == [] and ex["moc"][0].startswith("xong:ex_a:")
+
+
+def test_explainer_wakes_the_agent_once_per_result(mods):
+    tool, tick = mods
+    assert tool.explainer(NOW) == {"cho_nop": [], "hong": [], "dang_render": [], "moc": [], "nop_24h": 0}
+    _ex_state(tool, "ex_a", "xong")
+    ago = lambda h: (NOW - timedelta(hours=h)).isoformat()  # noqa: E731
+    st = {"alarms": [], "explainer": tool.explainer(NOW)}
+    assert "chờ soát và nộp" in tick.decide(st, [], {"runs": [ago(3)]}, NOW)
+    assert tick.decide(st, [], {"runs": [ago(1)]}, NOW) is None                                   # vẫn giữ giãn cách 2 giờ
+    seen = {"ex_seen": st["explainer"]["moc"]}
+    assert tick.decide(st, [], {"runs": [ago(3)], **seen}, NOW) is None
+    _ex_state(tool, "ex_a", "hong", "2026-12-22T06:30:00+00:00")
+    st = {"alarms": [], "explainer": tool.explainer(NOW)}
+    assert "QA trượt" in tick.decide(st, [], {"runs": [ago(3)], **seen}, NOW)
+    lock = _ex_state(tool, "ex_a", "dang_render")
+    with lock.open("a+") as f:                              # render còn sống: đang giữ khoá
+        fcntl.flock(f, fcntl.LOCK_EX)
+        assert tool.explainer(NOW)["dang_render"] == ["ex_a"]
+        assert tick.decide({"alarms": [], "explainer": tool.explainer(NOW)}, [], {"runs": [ago(6)]}, NOW) is None
+    _ex_state(tool, "ex_a", "da_nop")
+    st = {"alarms": [], "explainer": tool.explainer(NOW)}
+    assert "chưa đủ 2 bài" in tick.decide(st, [], {"runs": [ago(6)]}, NOW) and tick.decide(st, [], {"runs": [ago(4)]}, NOW) is None
+    _ex_state(tool, "ex_b", "da_nop")
+    assert tick.decide({"alarms": [], "explainer": tool.explainer(NOW)}, [], {"runs": [ago(6)]}, NOW) is None
+    assert tick.decide({"alarms": [], "explainer": tool.explainer(NOW)}, [], {"runs": [ago(2.9 * i + 2.5) for i in range(8)]}, NOW) is None
+
+
+def test_killed_render_is_reported_and_does_not_block_new_work(mods):
+    tool, tick = mods
+    _ex_state(tool, "ex_a", "dang_render")                  # bị giết cứng: sổ còn ghi đang render, không ai giữ khoá
+    ex = tool.explainer(NOW)
+    assert ex["dang_render"] == [] and ex["hong"] == ["ex_a"] and ex["moc"][0].startswith("hong:ex_a:")
+    st, ago = {"alarms": [], "explainer": ex}, lambda h: (NOW - timedelta(hours=h)).isoformat()
+    assert "render hỏng" in tick.decide(st, [], {"runs": [ago(3)]}, NOW)
+    assert "chưa đủ 2 bài" in tick.decide(st, [], {"runs": [ago(6)], "ex_seen": ex["moc"]}, NOW)
+
+
+def test_gap_counts_from_the_end_of_a_long_run(mods, monkeypatch):
+    tool, tick = mods
+    ago = lambda h: (NOW - timedelta(hours=h)).isoformat()  # noqa: E731
+    tok = {"alarms": ["TOKEN: x"]}
+    assert tick.decide(tok, [], {"runs": [ago(2.6)], "last_end": ago(.1)}, NOW) is None
+    assert tick.decide(tok, [], {"runs": [ago(4.5)], "last_end": ago(2)}, NOW)
+    _seed(tool, todo=0)
+    monkeypatch.setattr(tick, "call_claude", lambda *a: 124)
+    assert tick.main() == 1
+    st = json.loads((tool.WORK.parent / "state.json").read_text())
+    assert tool._dt(st["last_end"]) >= tool._dt(st["runs"][-1])
+
+
+def test_explainer_result_during_run_is_told_next_time(mods, monkeypatch):
+    tool, tick = mods
+    _seed(tool)
+    _ex_state(tool, "ex_a", "xong")
+    monkeypatch.setattr(tick, "call_claude", lambda *a: _ex_state(tool, "ex_b", "xong") and 0)
+    assert tick.main() == 0
+    st = json.loads((tool.WORK.parent / "state.json").read_text())
+    assert [m.split(":")[1] for m in st["ex_seen"]] == ["ex_a"]
+
+
+def test_retry_upload_puts_explainer_back_in_line(mods, monkeypatch):
+    tool, _ = mods
+    f = tool.VSD / "queue" / "failed"
+    f.mkdir(parents=True)
+    (f / "ex_a.json").write_text(json.dumps({"id": "ex_a", "packaging": {"title": "x"}, "lease": {"pid": 1}, "upload_attempt": 1, "attempts": 2, "attempt": 2, "started_at": "x"}))
+    (f / "ex_a.log.json").write_text(json.dumps({"step": "upload"}))
+    monkeypatch.setattr(tool, "_in_repo", lambda *a: 3)
+    with pytest.raises(SystemExit):
+        tool.retry_upload("ex_a")
+    monkeypatch.setattr(tool, "_in_repo", lambda *a: 0)
+    assert tool.retry_upload("ex_a") == 0
+    assert json.loads((tool.VSD / "queue" / "rendered" / "ex_a.json").read_text()) == {"id": "ex_a", "packaging": {"title": "x"}}
+    assert not list(f.iterdir())                            # cả .log.json cũng đi
+    assert len(list((tool.VSD / "queue" / "failed_retried").glob("ex_a.*"))) == 2
+    (f / "ex_a.json").write_text(json.dumps({"id": "ex_a"}))
+    (f / "ex_a.log.json").write_text(json.dumps({"step": "upload"}))
+    with pytest.raises(SystemExit):                         # đã nằm ở rendered: không chép thêm bản nữa
+        tool.retry_upload("ex_a")
+
+
+def test_settings_and_docs_know_every_ex_command(mods):
+    tool, _ = mods
+    allow = json.loads((LEAD / "settings.json").read_text())["permissions"]["allow"]
+    brief = (LEAD / "BRIEF.md").read_text()
+    for c in ("ex-styles", "ex-check", "ex-snap", "ex-render", "ex-status", "ex-submit"):
+        assert any(f"tool.py {c}" in a for a in allow) and f"`{c}" in brief and c in tool.__doc__
+
+
+def test_one_run_fits_inside_the_service(mods):
+    _, tick = mods
+    assert tick.RUN_MAX < int((LEAD / "vsd-lead.service").read_text().split("TimeoutStartSec=")[1].split("h")[0]) * 3600

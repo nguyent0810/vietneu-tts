@@ -102,6 +102,37 @@ def test_moc_giay_nam_trong_do_dai(rid):
     assert any("dài 60" in e for e in B.timing_errors(_timing(s, 60.0), s))
 
 
+L2 = ["Vì sao kinh thành này lại cuộn tròn?", "Đây là thành, là kinh đô."]
+
+
+@pytest.mark.parametrize("at", [[0, "sao"], [1, "là", 2], [0, 0], [0, 1], [1, .5], [0, 0.0]])
+def test_moc_dung(at):
+    assert B.valid_at(at, L2)
+
+
+@pytest.mark.parametrize("at", [None, 3, "0", [], [0], [0, None], [0, {}], [0, []], [0, "là"], [0, "sao", 0], [0, "sao", -1], [0, "sao", "2"], [0, "sao", 1.0],
+                                [0, "sao", True], [1, "là", 3], [0, .5, 2], [0, True], [True, "sao"], [0.0, "sao"], [2, "sao"], [-1, "là"], [0, 1.01], [0, -.1], [0, ""], [0, "?"],
+                                [0, "sao", 1, 1]])
+def test_moc_sai_khong_lot_khong_crash(at):
+    assert not B.valid_at(at, L2)
+    s = copy.deepcopy(SPEC)
+    s["audio"]["cues"] = [{"at": at, "sfx": "bell"}]
+    s["audio"]["hush"] = [[at, [0, 1]]]
+    assert sum("mốc tiếng động" in e for e in B.spec_errors(s)) >= 1
+
+
+def test_giong_khac_cau_hinh_thi_chua_tinh_la_da_doc(tmp_path, monkeypatch):
+    import types
+    monkeypatch.setattr(B, "JOBS", tmp_path)
+    monkeypatch.setitem(sys.modules, "studio", types.SimpleNamespace(short_tts_config=lambda s: {"mode": "a", "voice": "Đoan", "device": "cpu"}))
+    rid = SPEC["id"]
+    (tmp_path / rid).mkdir()
+    (tmp_path / rid / "vo.wav").write_bytes(b"x")
+    for v, ok in (("Đoan", True), ("Binh", False)):
+        (tmp_path / rid / "vo.json").write_text(json.dumps({"_text": SPEC["lines"], "_tts": {"mode": "a", "voice": v}}))
+        assert B.voiced(rid) is ok
+
+
 def test_sfx_khop_studio():
     m = re.search(r"^SFX_NAMES = \((.*?)\)", (ROOT / "studio.py").read_text(encoding="utf-8"), re.M)
     assert tuple(re.findall(r'"(\w+)"', m[1])) == B.SFX
@@ -174,7 +205,7 @@ def job(tmp_path):
 
 
 BAD = ["/job/../mat.txt", "/job/%2e%2e/mat.txt", "/job//etc/passwd", "/job/../../../../etc/passwd", "/../../../etc/passwd", "/etc/passwd",
-       "/fonts/../../../studio.py", "/../../studio.py", "/job/lien_ket", "/", "/job/", "/job", "/job/snap", "/scenes", "/lib/", "/khong_co.js", "/job/\0"]
+       "/fonts/../../../studio.py", "/../../studio.py", "/job/lien_ket", "/lib/../build.py", "/lib/../specs/vsd_ex_coloa.json", "/lib/%2e%2e/ngoai.py", "/scenes/../../../studio.py", "/index.html/..", "/", "/job/", "/job", "/job/snap", "/scenes", "/lib/", "/khong_co.js", "/job/\0"]
 
 
 def test_may_chu_chi_doc_file_trong_ba_goc(job):
@@ -268,6 +299,7 @@ def _exe(tmp_path, body):
 
 @pytest.mark.parametrize("body", ["exit 3\n", None])
 def test_trinh_duyet_chet_som_bao_ngay_va_khong_ro(tmp_path, monkeypatch, body):
+    monkeypatch.setenv("VSX_NO_SANDBOX", "1")               # Linux: khỏi thử sandbox bằng trình duyệt giả, và tự dọn sau test
     monkeypatch.setattr(CDP.tempfile, "tempdir", str(tmp_path))
     exe, before, t0 = _exe(tmp_path, body) if body else str(tmp_path / "khong_co"), _fds(), CDP.time.monotonic()
     with pytest.raises(RuntimeError, match="không mở được trình duyệt"):
@@ -301,3 +333,37 @@ def test_doi_trang_thi_hoi_lai():
 def test_trinh_duyet_tat_khi_mo_trang_thi_khong_hoi_lai():
     with pytest.raises(RuntimeError, match="đã tắt"):
         _page([RuntimeError("trình duyệt đã tắt"), True]).open("http://127.0.0.1:1/", "x")
+
+
+# ---------------- mã cảnh không tin cậy: các lớp chắn ----------------
+def test_csp_va_bang_ma_bam_cua_trang():
+    import base64
+    import hashlib
+    c = CAP.csp()
+    src = re.search(r"script-src ([^;]+)", c)[1].split()
+    assert "'unsafe-inline'" not in src and "'unsafe-eval'" not in c and "wasm" not in c
+    assert "default-src 'none'" in c and "worker-src 'none'" in c and "connect-src 'self'" in c
+    for s in re.findall(r"<script[^>]*>(.*?)</script>", (EX / "index.html").read_text(encoding="utf-8"), re.S):
+        assert "'sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() + "'" in src
+
+
+def test_job_chi_dua_ra_hai_file(job):
+    (job / "scene.js").write_text("x")
+    for f in ("vo.wav", "ex_state.json", "spec.json"):
+        (job / f).write_text("x")
+        assert CAP.local_file(f"/job/{f}", job) is None
+    assert CAP.local_file("/job/scene.js", job) and CAP.local_file("/build.py", job) is None and CAP.local_file("/specs/vsd_ex_coloa.json", job) is None
+
+
+def test_moi_truong_trinh_duyet_khong_co_token():
+    env = {"PATH": "/bin", "HOME": "/h", "CLAUDE_CODE_OAUTH_TOKEN": "x", "VSD_CREDS": "y", "GEMINI_API_KEY": "z"}
+    assert CDP.clean_env(env) == {"PATH": "/bin", "HOME": "/h"}
+
+
+def test_sandbox_bat_khi_may_cho(monkeypatch):
+    R = lambda rc, out: lambda *a, **k: type("R", (), {"returncode": rc, "stdout": out})()  # noqa: E731
+    for run, off in ((R(0, "<p>vsx-ok</p>"), False), (R(-6, ""), True)):
+        monkeypatch.setenv("VSX_NO_SANDBOX", "")
+        assert CDP.sandbox_off("/x", "linux", run) is off
+        assert CDP.sandbox_off("/x", "linux", R(0, "không gọi lại")) is off      # nhớ kết quả cho tiến trình con
+    assert CDP.sandbox_off("/x", "darwin") is False

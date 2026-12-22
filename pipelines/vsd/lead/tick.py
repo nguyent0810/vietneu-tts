@@ -20,12 +20,15 @@ import tool  # noqa: E402
 HOME = Path(__file__).resolve().parent
 MODEL = os.environ.get("VSD_LEAD_MODEL", "claude-opus-5-6")
 MIN_GAP, MAX_DAY, HEARTBEAT = timedelta(hours=2), 8, timedelta(hours=8)
+EX_DAY, EX_GAP = 2, timedelta(hours=5)       # mục tiêu 2 bài explainer mỗi ngày; giãn cách khi gọi chỉ để bắt đầu bài mới
+RUN_MAX = 9000                               # giây một lượt: viết + soát một cảnh 60–90 phút, cộng phần việc thường
 
 
 def decide(st: dict, failed_ids: list[str], state: dict, now: datetime) -> str | None:
     """Lý do gọi Claude, hoặc None."""
     runs = [d for d in (tool._dt(r) for r in state.get("runs", [])) if d and now - d < timedelta(hours=24)]
-    if len(runs) >= MAX_DAY or (runs and now - max(runs) < MIN_GAP):
+    end = tool._dt(state.get("last_end"))                    # một lượt dài tới 150 phút: nghỉ 2 giờ tính từ lúc nó KẾT THÚC
+    if len(runs) >= MAX_DAY or any(now - d < MIN_GAP for d in [*runs, *([end] if end else [])]):
         return None
     if any(a.startswith("SẮP HẾT ĐỀ") for a in st["alarms"]):
         return "sắp hết đề"
@@ -34,6 +37,15 @@ def decide(st: dict, failed_ids: list[str], state: dict, now: datetime) -> str |
         return "báo động mới: " + ", ".join(kinds)
     if set(failed_ids) - set(state.get("failed", [])):
         return "có đề mới trượt"
+    ex = st.get("explainer") or {}
+    news = set(ex.get("moc", [])) - set(state.get("ex_seen", []))
+    if any(m.startswith("xong:") for m in news):
+        return "bài explainer đã render xong, chờ soát và nộp"
+    if news:
+        return "bài explainer render hỏng hoặc QA trượt"
+    if ex and not ex.get("dang_render") and ex.get("nop_24h", 0) < EX_DAY \
+            and (not runs or now - max(runs) >= EX_GAP):
+        return "chưa đủ 2 bài explainer trong 24 giờ"
     return "lượt định kỳ 8 giờ" if not runs or now - max(runs) >= HEARTBEAT else None
 
 
@@ -57,6 +69,7 @@ def call_claude(reason: str, st: dict) -> int:
            "--tools", "Read,Edit,Write,Bash,WebSearch,WebFetch", "--strict-mcp-config", "--setting-sources", ""]
     env = {k: v for k, v in os.environ.items() if k not in (
         "ANTHROPIC_API_KEY", "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB")}    # chỉ dùng gói đã có, không trả phí API
+    env.setdefault("BASH_DEFAULT_TIMEOUT_MS", "600000")     # ex-snap trên 2 nhân ARM có thể mất vài phút
     # Không bật CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: nó ép chạy trong sandbox, `tool.py run` không gọi được systemd.
     # Token được giữ bằng settings.json: Bash chỉ nhận tool.py, cấm `$` và backtick nên không mở rộng được biến.
     log = tool.WORK.parent / "logs"
@@ -65,7 +78,7 @@ def call_claude(reason: str, st: dict) -> int:
     with out.open("w", encoding="utf-8") as f, out.with_suffix(".err").open("w", encoding="utf-8") as err:
         try:
             rc = subprocess.run(cmd, cwd=tool.WORK, env=env, stdin=subprocess.DEVNULL, stdout=f, stderr=err,
-                                timeout=5400).returncode
+                                timeout=RUN_MAX).returncode
         except (subprocess.TimeoutExpired, OSError):
             return 124
     return rc or int(is_error(out.read_text(encoding="utf-8")))
@@ -100,6 +113,7 @@ def main() -> int:
         st, failed = tool.status(now), [f["id"] for f in tool.failed()]
         write_alarm(st)
         reason, rc = decide(st, failed, state, now), 0
+        ex_before = set(st.get("explainer", {}).get("moc", []))
         if reason:
             # Ghi lượt TRƯỚC khi gọi: máy tắt giữa chừng cũng không gọi dồn.
             state["runs"] = [*state.get("runs", []), now.isoformat()][-20:]
@@ -107,11 +121,15 @@ def main() -> int:
             told = {a.split(":")[0] for a in st["alarms"]} | set(state.get("alarm_kinds", []))
             told_failed = set(failed) | set(state.get("failed", []))
             rc = call_claude(reason, st)
+            state["last_end"] = datetime.now(timezone.utc).isoformat()
             st, failed = tool.status(), [f["id"] for f in tool.failed()]
             write_alarm(st)
         kinds = {a.split(":")[0] for a in st["alarms"]}
         if not reason or rc:        # Claude chưa xem gì thêm
             told, told_failed = set(state.get("alarm_kinds", [])), set(state.get("failed", []))
+        # Bài explainer: mỗi lần render xong/hỏng chỉ gọi một lượt; việc mới sinh trong lúc Claude chạy thì lượt sau gọi.
+        ex_told = set(state.get("ex_seen", [])) | (ex_before if reason and not rc else set())
+        state["ex_seen"] = sorted(ex_told & set(st.get("explainer", {}).get("moc", [])))
         # Thứ đã hết thì quên để tái phát lại được gọi; thứ mới sinh TRONG lúc Claude chạy thì chưa tính là đã xem.
         state["alarm_kinds"], state["failed"] = sorted(kinds & told), sorted(set(failed) & told_failed)
         save(path, json.dumps(state, ensure_ascii=False))

@@ -56,8 +56,15 @@ def _pid_alive(pid: int) -> bool:
         return True
 
 
+def is_explainer(item: dict) -> bool:
+    """Bài dựng sẵn mp4 bằng explainer (ex.py ghi `engine`; ba bài mẫu đầu ghi `renderer`): studio không dựng lại được."""
+    return "explainer" in (item.get("engine"), item.get("renderer"))
+
+
 def recover_stale_leases(render_timeout: int = 7200) -> None:
-    """Return dead/expired work to ready, or fail after two claims."""
+    """Return dead/expired work to ready, or fail after two claims.
+
+    Bài explainer chỉ vào rendering từ next-upload, nên về lại rendered; quá lượt thì failed ở bước upload."""
     with queue_lock():
         now = now_utc()
         for state in ("rendering",):
@@ -78,8 +85,12 @@ def recover_stale_leases(render_timeout: int = 7200) -> None:
                 item["attempts"] = attempts
                 item.pop("lease", None)
                 _atomic_json(path, item)
-                target = "failed" if attempts >= MAX_ATTEMPTS else "ready"
+                made = is_explainer(item)
+                target = "failed" if attempts >= MAX_ATTEMPTS else "rendered" if made else "ready"
                 transition(path, target)
+                if made and target == "failed":
+                    _atomic_json(QUEUED / "failed" / f"{path.stem}.log.json", {"id": path.stem, "step": "upload", "ts": now.isoformat(),
+                                                                                "reason": f"tiến trình đăng chết {attempts} lần trước khi gửi video"})
                 log_event(state, path.stem, target, f"stale lease recovered after {attempts} attempt(s)")
 
 

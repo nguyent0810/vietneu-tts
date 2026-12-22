@@ -23,6 +23,13 @@
       "Bash(/home/ubuntu/vsd-lead/tool.py hold:*)",
       "Bash(/home/ubuntu/vsd-lead/tool.py release:*)",
       "Bash(/home/ubuntu/vsd-lead/tool.py retry-upload:*)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py ex-styles)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py ex-styles:*)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py ex-status)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py ex-check:*)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py ex-snap:*)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py ex-render:*)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py ex-submit:*)",
       "WebSearch",
       "WebFetch"
     ],
