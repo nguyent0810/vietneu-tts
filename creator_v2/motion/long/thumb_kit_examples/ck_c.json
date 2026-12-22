@@ -1,49 +1,65 @@
 {
  "channel": "ck",
+ "palette": "tim",
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
-  "tone": "dark",
-  "pos": "65% 50%"
+  "box": [
+   38,
+   0,
+   62,
+   100
+  ],
+  "pos": "50% 50%"
  },
  "block": {
   "pos": "left",
   "box": [
    3,
-   12,
-   50,
-   70
+   10,
+   37,
+   78
   ],
-  "fx": [],
-  "halo": {
-   "opacity": 0.5
-  }
+  "fx": [
+   "punch"
+  ],
+  "ry": 12,
+  "rx": 0,
+  "rotate": -5
  },
+ "avoid": [
+  [
+   44,
+   0,
+   28,
+   32
+  ]
+ ],
  "lines": [
   {
    "size": 150,
    "words": [
-    {
-     "t": "AI LẤY",
-     "fx": "brush_box"
-    }
-   ]
+    "AI",
+    "LẤY"
+   ],
+   "color": "#ffffff"
   },
   {
    "size": 150,
    "words": [
     "14",
     "TRIỆU?"
-   ]
+   ],
+   "color": "#ffd400"
   }
  ],
  "marks": [
   {
    "type": "circle",
-   "cx": 58,
+   "cx": 76,
    "cy": 48,
    "rx": 7.5,
    "ry": 17,
-   "color": "#ff2a2a"
+   "color": "#ff3b2e"
   }
  ]
 }

@@ -128,7 +128,7 @@ Công cụ THÊM, không thay: mẫu HTML cũ trong `motion/long/thumbs/` và l�
 
 ```bash
 cd creator_v2
-python motion/long/thumb_kit.py motion/long/thumb_kit_examples/marker_arrow.json <topic> t2   # 11 mô tả mẫu ở thư mục đó
+python motion/long/thumb_kit.py motion/long/thumb_kit_examples/mim_a.json <topic> t2   # 11 mô tả mẫu ở thư mục đó
 python motion/long/thumb_kit.py --effects     # liệt kê hiệu ứng;  --hints = gợi ý theo kênh;  --fonts = font
 python motion/long/thumb.py <topic> t2        # dựng + lint như mọi thumbnail
 ```
@@ -137,7 +137,12 @@ Hiệu ứng (tối đa 2 loại khác nhau trên một thumbnail để không r
 
 Cỡ chữ và chiều sâu (vòng 2): `block.box` `[x%, y%, w%, h%]` cho kit tự phóng khối chữ vào vùng đó, mỗi dòng tới hết bề ngang vùng (dòng ngắn to hơn dòng dài, tối đa `block.grow` = 2,2 lần cỡ gốc; ảnh mẫu của chủ kênh cho chữ chiếm 45-60% bề ngang, 40-75% chiều cao). Slant/punch bị lệch ra khung thì kit tịnh tiến khối vào, không co chữ; vẫn tràn thì mới co từng bước. `block.halo` đặt quầng tối/sáng cục bộ dưới khối chữ để tách nền thay vì phủ tối cả ảnh; `fg` đặt chủ thể PNG cắt nền ĐÈ lên một phần chữ. Nét cọ của `underline`, `brush_box`, `circle`, `arrow`, `line` vẽ bằng path độ dày thay đổi (đầu đậm, đuôi thuôn, mép xơ, lớp lệch, vệt khô, tất định theo `seed`), mũi tên có đầu tô đặc, nét tối thiểu 24 px khung 1920. `metal` và `stone` vẫn mờ hơn các kiểu khác ở 168 px: chỉ dùng khi nền rất đơn giản (tường, bầu trời, mặt nước).
 
-Gợi ý kiểu theo kênh (gợi ý, không phải luật): **MIM** sáng, sạch, `marker` / `slant` / `underline`; **CK** cắt dán màu tươi, `size_jump` / `tag_box` / `underline`; **CL** hồ sơ, `news_cut` / `brush_box` / `stone` / `metal` (đề lịch sử, bia, vương triều dùng đá/kim loại; hồ sơ vụ án dùng báo cắt dán).
+Preset theo kênh (gợi ý mặc định, ghi đè được trong JSON, không phải luật): `"channel": "mim|ck|cl"` + `"palette": "<tên|số>"`; ghi đè bằng `bg.base`, `bg.tone`, `block.accent`, `block.accent2`. Mỗi kênh có 4 bảng màu xoay vòng để video liền nhau không giống nhau.
+- **MIM** (công nghệ quanh ta): nền sáng (xanh bạc hà, xanh trời, vàng nhạt, kem cam), chữ đen than, băng vàng chanh, nhấn cam và xanh dương, mũi tên cong đỏ; `marker` / `slant` / `punch` / `underline`.
+- **CK** (tiền, số): nền đậm màu tươi (ngọc, cam, tím, đỏ đen) hoặc cắt dán (ảnh đặt vào một ô `bg.box`, phần còn lại là màu nền), chữ trắng viền đậm (mặc định `outline`), số vàng to vượt trội, hộp đỏ/vàng; `size_jump` / `tag_box` / `punch` / `underline`. Không dùng màu hay hình gợi logo ngân hàng.
+- **CL** (hồ sơ, tội phạm, lịch sử): giấy cũ, kem, đỏ thẫm, đen; `news_cut` / `brush_box`, vòng khoanh và dây đỏ kiểu bảng điều tra (`circle`, `line`); `stone` / `metal` chỉ cho đề cổ sử trên nền đơn giản. Không máu me, không hài.
+- `python motion/long/thumb_kit.py --preset <kênh>` in bảng màu và hiệu ứng; `--suggest <kênh> --history-dir <thư mục JSON đã dùng>` (hoặc `--history a.json b.json ...`) đọc 3 mô tả mới nhất và chỉ IN bảng màu + hiệu ứng khác chúng, không ghi gì.
+- `news_cut` tô màu giấy theo DÒNG (cùng dòng cùng màu) và khoảng từ trong dòng hẹp hơn khoảng dòng, để mắt đọc theo dòng chứ không theo cột. `bg.offset [dx%, dy%]` và `bg.scale` dời/phóng ảnh nền (để chữ nằm trên, phần hình kể chuyện như làn sóng vẫn thấy); `avoid` `[[x%,y%,w%,h%],...]` là các ô cần chừa (mặt, chủ thể): chữ chạm vào thì kit cảnh báo, không chặn.
 
 Font: chỉ font OFL đủ dấu tiếng Việt in hoa, đã nhìn chữ thử `Ậ Ệ Ỗ Ữ Ằ Ẵ Ỷ Ơ Ư Đ` sau khi dựng. Dùng: Be Vietnam Pro, Anton, Barlow Condensed (thẳng và nghiêng), Playfair Display, Alfa Slab One, Yeseva One. Đã loại vì thiếu glyph: Archivo Black, Courier Prime, Lilita One; Bebas Neue, Staatliches, Cinzel không có tiếng Việt. Bước dòng của từng font đã đủ cho dấu chồng; đừng ép `line-height` thấp hơn.
 

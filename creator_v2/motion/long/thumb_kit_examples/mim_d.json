@@ -1,17 +1,24 @@
 {
- "channel": "ck",
+ "channel": "mim",
+ "palette": "kem-cam",
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
-  "tone": "dark"
+  "tone": "dark",
+  "pos": "60% 50%"
  },
  "block": {
   "pos": "left",
   "box": [
    3,
-   10,
-   48,
-   80
+   12,
+   56,
+   76
   ],
+  "fx": [
+   "slant"
+  ],
+  "skew": -10,
+  "rotate": -5,
   "halo": {
    "opacity": 0.55
   }
@@ -21,27 +28,29 @@
    "size": 150,
    "words": [
     {
-     "t": "1",
+     "t": "99",
      "fx": "tag_box"
     },
-    "TỜ",
-    "Ế"
+    "ĐIỆN"
    ]
   },
   {
    "size": 150,
    "words": [
-    "XOÁ",
-    "LỜI"
+    "THOẠI",
+    "="
    ]
   },
   {
    "size": 150,
    "words": [
     {
-     "t": "8 TỜ",
-     "fx": "tag_box",
-     "color": "#ff4d2e"
+     "t": "KẸT",
+     "color": "#ffe600"
+    },
+    {
+     "t": "XE",
+     "color": "#ffe600"
     }
    ]
   }

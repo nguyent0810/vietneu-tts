@@ -1,8 +1,14 @@
 {
  "channel": "ck",
+ "palette": "cam",
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
-  "tone": "dark",
+  "box": [
+   40,
+   0,
+   60,
+   100
+  ],
   "pos": "50% 50%"
  },
  "block": {
@@ -10,12 +16,9 @@
   "box": [
    3,
    10,
-   58,
-   78
-  ],
-  "halo": {
-   "opacity": 0.6
-  }
+   40,
+   80
+  ]
  },
  "lines": [
   {
@@ -31,9 +34,13 @@
     {
      "t": "14",
      "fx": "size_jump",
-     "scale": 2.0,
-     "color": "#ffe600"
-    },
+     "scale": 2.0
+    }
+   ]
+  },
+  {
+   "size": 150,
+   "words": [
     {
      "t": "TRIỆU?",
      "fx": "underline"

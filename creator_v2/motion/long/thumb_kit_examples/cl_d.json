@@ -1,20 +1,21 @@
 {
  "channel": "cl",
+ "palette": "xam-ho-so",
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
   "tone": "dark",
-  "pos": "60% 50%"
+  "pos": "50% 50%"
  },
  "block": {
   "pos": "left",
   "box": [
    3,
    10,
-   54,
+   50,
    80
   ],
   "halo": {
-   "opacity": 0.5
+   "opacity": 0.45
   }
  },
  "lines": [
@@ -22,12 +23,8 @@
    "size": 150,
    "words": [
     {
-     "t": "LUẬT",
-     "fx": "news_cut"
-    },
-    {
-     "t": "SƯ",
-     "fx": "news_cut"
+     "t": "VUA",
+     "fx": "stone"
     }
    ]
   },
@@ -35,12 +32,12 @@
    "size": 150,
    "words": [
     {
-     "t": "HAI",
-     "fx": "news_cut"
+     "t": "NỢ",
+     "fx": "stone"
     },
     {
-     "t": "VAI",
-     "fx": "news_cut"
+     "t": "TIỀN",
+     "fx": "stone"
     }
    ]
   }

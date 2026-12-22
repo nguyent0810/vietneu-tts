@@ -1,17 +1,22 @@
 {
  "channel": "mim",
+ "palette": "bac-ha",
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
-  "tone": "light",
-  "pos": "70% 50%"
+  "pos": "70% 50%",
+  "offset": [
+   0,
+   17
+  ],
+  "base": "#b9f8dd"
  },
  "block": {
   "pos": "left",
   "box": [
    3,
-   14,
-   50,
-   70
+   2,
+   62,
+   43
   ]
  },
  "lines": [
@@ -39,15 +44,14 @@
   {
    "type": "arrow",
    "from": [
-    58,
-    93
+    67,
+    41
    ],
    "to": [
-    78.5,
-    59
+    77.5,
+    68
    ],
-   "bend": -0.3,
-   "color": "#ff2a2a"
+   "bend": 0.35
   }
  ]
 }

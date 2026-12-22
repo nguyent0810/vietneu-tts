@@ -1,17 +1,18 @@
 {
  "channel": "cl",
+ "palette": "kem-do",
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
   "tone": "dark",
-  "pos": "50% 50%"
+  "pos": "70% 50%"
  },
  "block": {
   "pos": "left",
   "box": [
    3,
-   10,
+   12,
    50,
-   80
+   74
   ],
   "halo": {
    "opacity": 0.45
@@ -22,8 +23,12 @@
    "size": 150,
    "words": [
     {
-     "t": "VUA",
-     "fx": "stone"
+     "t": "GIÂY",
+     "fx": "metal"
+    },
+    {
+     "t": "THỨ",
+     "fx": "metal"
     }
    ]
   },
@@ -31,12 +36,8 @@
    "size": 150,
    "words": [
     {
-     "t": "NỢ",
-     "fx": "stone"
-    },
-    {
-     "t": "TIỀN",
-     "fx": "stone"
+     "t": "61",
+     "fx": "metal"
     }
    ]
   }

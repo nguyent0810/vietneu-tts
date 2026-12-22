@@ -1,20 +1,21 @@
 {
  "channel": "cl",
+ "palette": "den-vang-cu",
  "bg": {
   "src": "assets/long/chu-de/img/anh.jpg",
   "tone": "dark",
-  "pos": "70% 50%"
+  "pos": "60% 50%"
  },
  "block": {
   "pos": "left",
   "box": [
    3,
-   12,
-   50,
-   74
+   10,
+   54,
+   80
   ],
   "halo": {
-   "opacity": 0.45
+   "opacity": 0.5
   }
  },
  "lines": [
@@ -22,12 +23,12 @@
    "size": 150,
    "words": [
     {
-     "t": "GIÂY",
-     "fx": "metal"
+     "t": "LUẬT",
+     "fx": "news_cut"
     },
     {
-     "t": "THỨ",
-     "fx": "metal"
+     "t": "SƯ",
+     "fx": "news_cut"
     }
    ]
   },
@@ -35,8 +36,12 @@
    "size": 150,
    "words": [
     {
-     "t": "61",
-     "fx": "metal"
+     "t": "HAI",
+     "fx": "news_cut"
+    },
+    {
+     "t": "VAI",
+     "fx": "news_cut"
     }
    ]
   }

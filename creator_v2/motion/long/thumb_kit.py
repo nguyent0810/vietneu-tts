@@ -77,19 +77,80 @@ EFFECTS = {
     "tag_box":   {"font": "bevn", "doc": "con số/từ trong hộp màu có bóng cứng, hơi nghiêng"},
     "news_cut":  {"font": "playfair", "doc": "chữ cắt dán báo cũ cho hồ sơ vụ án: mỗi từ một mảnh giấy, nhiều font"},
 }
+PAPER_LINES = ["#f1ead6", "#d9b45a", "#111111", "#e6dcc0"]       # màu giấy theo DÒNG (news_cut)
+DARK_PAPER = {"#111111"}
 NEWS_FONTS = ["playfair", "anton", "bevn", "alfa", "yeseva"]
 BLOCK_FX = {"slant", "punch"}
 BOX_FX = ("marker", "brush_box", "tag_box", "news_cut")
 
-# Gợi ý theo kênh (gợi ý, không phải luật). `palette`: nền mặc định, mực chữ, nhấn, nhấn 2.
+# Preset theo kênh (gợi ý mặc định, ghi đè được trong JSON: channel + palette, bg.base/bg.tone, block.accent/accent2; không phải luật).
+# Mỗi kênh có vài bảng màu xoay vòng để các video liền nhau không giống nhau. `tone`: nền sáng (light) hay đậm (dark).
 CHANNEL_HINTS = {
-    "mim": {"mood": "sáng, sạch, kể bằng hình rõ", "fx": ["marker", "slant", "underline"], "tone": "light",
-            "palette": {"base": "#f3f1ea", "ink": "#101114", "accent": "#fff200", "accent2": "#ff3b30"}},
-    "ck": {"mood": "cắt dán màu tươi, con số to", "fx": ["size_jump", "tag_box", "underline"], "tone": "dark",
-           "palette": {"base": "#12161f", "ink": "#ffffff", "accent": "#ffd400", "accent2": "#ff4d2e"}},
-    "cl": {"mood": "hồ sơ vụ án, đá, báo cũ", "fx": ["news_cut", "brush_box", "stone", "metal"], "tone": "dark",
-           "palette": {"base": "#0c0b0a", "ink": "#efe6d2", "accent": "#d4a64a", "accent2": "#c8201f"}},
+    "mim": {"mood": "công nghệ quanh ta: nền sáng, sạch; chữ đen than, băng vàng chanh, nhấn cam và xanh dương, mũi tên cong đỏ",
+            "fx": ["marker", "slant", "punch", "underline"], "marks": ["arrow", "circle"],
+            "palettes": [
+                {"name": "bac-ha", "tone": "light", "base": "#bff5e1", "ink": "#1b1d22", "accent": "#e8ff3a", "accent2": "#ff3b30", "accent3": "#1f6bff"},
+                {"name": "troi", "tone": "light", "base": "#cfe9ff", "ink": "#14171c", "accent": "#fff04a", "accent2": "#ff5a1f", "accent3": "#1f6bff"},
+                {"name": "vang-nhat", "tone": "light", "base": "#fff3b8", "ink": "#16181d", "accent": "#d7ff3a", "accent2": "#ff3b30", "accent3": "#1f6bff"},
+                {"name": "kem-cam", "tone": "light", "base": "#ffe9d6", "ink": "#16181d", "accent": "#fff200", "accent2": "#ff7a00", "accent3": "#1f6bff"}]},
+    "ck": {"mood": "tiền, số: nền đậm màu tươi hoặc cắt dán; chữ trắng viền đậm, số vàng to vượt trội, hộp đỏ/vàng; không màu/hình gợi logo ngân hàng",
+           "fx": ["size_jump", "tag_box", "punch", "underline"], "marks": ["circle", "arrow"],
+           "palettes": [
+                {"name": "ngoc", "tone": "dark", "base": "#06675f", "ink": "#ffffff", "accent": "#ffd400", "accent2": "#ff3b2e", "accent3": "#ffd400"},
+                {"name": "cam", "tone": "dark", "base": "#e8590c", "ink": "#ffffff", "accent": "#ffe600", "accent2": "#8f1010", "accent3": "#ffe600"},
+                {"name": "tim", "tone": "dark", "base": "#3b1a7a", "ink": "#ffffff", "accent": "#ffd400", "accent2": "#ff4d6d", "accent3": "#ffd400"},
+                {"name": "do-den", "tone": "dark", "base": "#0e0e12", "ink": "#ffffff", "accent": "#ffd400", "accent2": "#ff2d2d", "accent3": "#ffd400"}]},
+    "cl": {"mood": "hồ sơ, tội phạm, lịch sử: giấy cũ, kem, đỏ thẫm, đen; vòng khoanh và dây đỏ kiểu bảng điều tra; không máu me, không hài; stone/metal chỉ cho đề cổ sử trên nền đơn giản",
+           "fx": ["news_cut", "brush_box", "stone", "metal"], "marks": ["circle", "line"],
+           "palettes": [
+                {"name": "kem-do", "tone": "light", "base": "#e8dcc0", "ink": "#1b1511", "accent": "#b3141a", "accent2": "#8f1d1d", "accent3": "#b3141a"},
+                {"name": "den-vang-cu", "tone": "dark", "base": "#0c0b0a", "ink": "#efe6d2", "accent": "#d4a64a", "accent2": "#c8201f", "accent3": "#d4a64a"},
+                {"name": "do-tham", "tone": "dark", "base": "#3a0d12", "ink": "#f3e7d3", "accent": "#e9d8a6", "accent2": "#b3141a", "accent3": "#e9d8a6"},
+                {"name": "xam-ho-so", "tone": "light", "base": "#bdb7a8", "ink": "#15130f", "accent": "#c8201f", "accent2": "#1c1c1c", "accent3": "#c8201f"}]},
 }
+DEFAULT_PALETTE = {"name": "mac-dinh", "tone": "dark", "base": "#101114", "ink": "#ffffff", "accent": "#ffd400", "accent2": "#ff3b30", "accent3": "#ffd400"}
+
+
+def resolve_palette(channel, which=None) -> dict:
+    """Bảng màu theo kênh: `which` là tên hoặc số thứ tự (mặc định 0). Không có kênh thì bảng mặc định."""
+    if channel is None:
+        return dict(DEFAULT_PALETTE)
+    pals = CHANNEL_HINTS[channel]["palettes"]
+    if which is None:
+        return dict(pals[0])
+    if isinstance(which, bool) or not isinstance(which, (int, str)):
+        raise KitError("palette là tên hoặc số thứ tự")
+    for i, p_ in enumerate(pals):
+        if which == i or which == p_["name"]:
+            return dict(p_)
+    raise KitError(f"bảng màu {which!r} không có ở kênh {channel}: {', '.join(x['name'] for x in pals)}")
+
+
+def suggest(channel: str, history: list[dict]) -> dict:
+    """Gợi ý bảng màu + hiệu ứng KHÁC 3 thumbnail gần nhất (`history`: mô tả JSON, mới nhất trước). Chỉ gợi ý, không ghi gì."""
+    if channel not in CHANNEL_HINTS:
+        raise KitError(f"kênh lạ {channel!r}: mim | ck | cl")
+    recent = [h for h in history[:3] if isinstance(h, dict)]
+    pals = CHANNEL_HINTS[channel]["palettes"]
+    used_pal, used_fx = [], set()
+    for h in recent:
+        try:
+            used_pal.append(resolve_palette(h.get("channel", channel), h.get("palette"))["name"])
+        except KitError:
+            pass
+        fxs = set(_as_list((h.get("block") or {}).get("fx")))
+        for ln in h.get("lines") or []:
+            if isinstance(ln, dict):
+                fxs |= set(_as_list(ln.get("fx")))
+                for w in ln.get("words") or []:
+                    if isinstance(w, dict):
+                        fxs |= set(_as_list(w.get("fx")))
+        used_fx |= fxs
+    free = [p_["name"] for p_ in pals if p_["name"] not in used_pal] or [p_["name"] for p_ in pals if p_["name"] != (used_pal[0] if used_pal else None)]
+    fresh_fx = [f for f in CHANNEL_HINTS[channel]["fx"] if f not in used_fx] or [f for f in CHANNEL_HINTS[channel]["fx"] if f != next(iter(used_fx), None)]
+    return {"channel": channel, "palette": free[0], "palette_options": free, "fx": fresh_fx[:2], "avoid_palettes": used_pal, "avoid_fx": sorted(used_fx)}
+
+
 HEX = re.compile(r"^#[0-9a-fA-F]{3,8}$")
 SRC_BAD = re.compile(r"[\"'<>()\\\s]")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -301,25 +362,31 @@ def word_font(line_font, w, fx_all, idx) -> str:
     return f
 
 
-def build(spec: dict) -> tuple[str, list[str]]:
-    """Trả (html, vấn đề). Có vấn đề tức là kit từ chối ghi (chữ tràn, nhỏ, đè badge, ...). Lỗi mô tả ném KitError.
+def build_full(spec: dict) -> tuple[str, list[str], list[str]]:
+    """Trả (html, vấn đề từ chối, cảnh báo). Có vấn đề tức là kit từ chối ghi (chữ tràn, nhỏ, đè badge, ...). Lỗi mô tả ném KitError.
     Có block.box thì kit tự phóng cỡ chữ vào vùng đó và tự thu nhỏ từng bước nếu sau xoay/phối cảnh còn tràn."""
     shrink = 1.0
     while True:
-        page, problems = _build(spec, shrink)
+        page, problems, warns = _build(spec, shrink)
         geometry = [x for x in problems if "tràn" in x or "badge" in x]
         if not geometry or not (spec.get("block") or {}).get("box") or shrink < 0.45:
-            return page, problems
+            return page, problems, warns
         shrink *= 0.95
 
 
-def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
+def build(spec: dict) -> tuple[str, list[str]]:
+    """Như build_full nhưng chỉ trả (html, vấn đề từ chối)."""
+    page, problems, _ = build_full(spec)
+    return page, problems
+
+
+def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
     problems: list[str] = []
+    warns: list[str] = []
     channel = spec.get("channel")
     if channel is not None and channel not in CHANNEL_HINTS:
         raise KitError(f"kênh lạ {channel!r}: mim | ck | cl")
-    hint = CHANNEL_HINTS.get(channel)
-    pal = (hint or CHANNEL_HINTS["ck"])["palette"]
+    pal = resolve_palette(channel, spec.get("palette"))
     bg = spec.get("bg") or {}
     blk = spec.get("block") or {}
     block_fx = _as_list(blk.get("fx"))
@@ -346,11 +413,13 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
     if word_count > MAX_WORDS:
         raise KitError(f"{word_count} từ > {MAX_WORDS}: rút còn 3-5 từ")
 
-    tone = bg.get("tone") or (hint or {}).get("tone") or "dark"
+    tone = bg.get("tone") or pal["tone"]
     if tone not in ("dark", "light"):
         raise KitError("bg.tone: dark | light")
-    ink = pal["ink"] if (hint or {}).get("tone", tone) == tone and channel else ("#f4f1e8" if tone == "dark" else "#101114")
+    ink = pal["ink"] if pal["tone"] == tone else ("#f4f1e8" if tone == "dark" else "#101114")
     accent, accent2 = color(blk.get("accent"), pal["accent"]), color(blk.get("accent2"), pal["accent2"])
+    outline = blk.get("outline", channel == "ck" and tone == "dark")       # chữ trắng viền đậm (mặc định cho CK nền đậm)
+    outline = color(None, "#111111") if outline is True else (color(outline, "#111111") if outline else None)
     pos = blk.get("pos", "left")
     if pos not in ("left", "right", "top"):
         raise KitError("block.pos phải là left, right hoặc top")
@@ -373,9 +442,10 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
                 pad += 0.5                                   # vệt cọ tràn ra ngoài chữ
             total_w += est_width(str(w["t"]), ws, font) + pad * ws
             parts.append({"w": w, "font": font, "scale": scale, "size": ws})
-            lh = FONTS[font]["lh"] * scale + (0.12 if any(n in BOX_FX for n in w["fx"]) else 0.0)
+            lh = FONTS[font]["lh"] * scale + (0.2 if "news_cut" in w["fx"] else 0.12 if any(n in BOX_FX for n in w["fx"]) else 0.0)
             lh_max = max(lh_max, lh)
-        total_w += (len(parts) - 1) * 0.26 * size
+        news = any("news_cut" in w["fx"] for w in ln["words"])
+        total_w += (len(parts) - 1) * (0.07 if news else 0.26) * size
         return parts, total_w, size * lh_max
 
     gap = num(blk.get("gap"), 0, -60, 200, "block.gap")
@@ -475,6 +545,12 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
                             f"(x {x0:.0f}-{x1:.0f}, y {ya:.0f}-{yb:.0f}): giảm cỡ, bớt chữ hoặc dời khối")
         if x1 > BADGE[0] and yb > BADGE[1]:
             problems.append(f"dòng {i + 1} {label!r} đè vùng badge thời lượng góc dưới-phải")
+        for ai, av in enumerate(spec.get("avoid") or []):
+            if not (isinstance(av, list) and len(av) == 4):
+                raise KitError("avoid dạng [[x%, y%, w%, h%], ...]")
+            ax, ay, aw, ah = (num(v, 0, 0, 100, "avoid") * (W if k % 2 == 0 else H) / 100 for k, v in enumerate(av))
+            if x0 < ax + aw and x1 > ax and ya < ay + ah and yb > ay:
+                warns.append(f"CẢNH BÁO dòng {i + 1} {label!r} đè vùng cần chừa #{ai + 1} (mặt/chủ thể)")
 
     # ---- HTML ----
     gf = []
@@ -485,12 +561,12 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
 
     css = [
         "*{margin:0;padding:0;box-sizing:border-box}",
-        f"html,body{{width:{W}px;height:{H}px;overflow:hidden;background:{color(bg.get('base'), pal['base'] if tone == 'dark' else '#f3f1ea')}}}",
+        f"html,body{{width:{W}px;height:{H}px;overflow:hidden;background:{color(bg.get('base'), pal['base'] if pal['tone'] == tone else ('#101114' if tone == 'dark' else '#f3f1ea'))}}}",
         f"#root{{position:relative;width:{W}px;height:{H}px;overflow:hidden;font-family:'Be Vietnam Pro',sans-serif;color:{ink}}}",
         ".abs{position:absolute}",
         ".kl{position:absolute;white-space:nowrap;isolation:isolate}",
         ".w{display:inline-block;position:relative;vertical-align:baseline}",
-        ".sp{display:inline-block;width:.26em}",
+        ".sp{display:inline-block;width:.26em}.sp.sm{width:.07em}",
     ]
     if tone == "dark":
         css.append(".kl{text-shadow:0 .05em .22em rgba(0,0,0,.55)}")
@@ -523,7 +599,11 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
         if SRC_BAD.search(str(bg_src)):
             raise KitError("bg.src có ký tự không an toàn (khoảng trắng, nháy, ngoặc, <, >, \\)")
         bx, by, bw, bh = (num(v, 0, 0, 100, "bg.box") for v in (bg.get("box") or [0, 0, 100, 100]))
-        zoom = num(bg.get("zoom"), 1.0, 1.0, 3.0, "bg.zoom")
+        zoom = num(bg.get("scale", bg.get("zoom")), 1.0, 0.5, 3.0, "bg.scale")
+        off = bg.get("offset") or [0, 0]
+        if not (isinstance(off, list) and len(off) == 2):
+            raise KitError("bg.offset dạng [dx%, dy%]")
+        ox, oy = (num(v, 0, -80, 80, "bg.offset") for v in off)
         ppos = str(bg.get("pos", "50% 50%"))
         if not re.match(r"^\d{1,3}%\s+\d{1,3}%$", ppos):
             raise KitError("bg.pos dạng '50% 40%'")
@@ -532,7 +612,7 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
             raise KitError("bg.filter chỉ nhận dạng 'brightness(.9) contrast(1.1)'")
         body.append(f'<div class="abs" style="left:{bx:g}%;top:{by:g}%;width:{bw:g}%;height:{bh:g}%;overflow:hidden">'
                     f'<img class="abs" src="{esc(bg_src)}" style="left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:{ppos};'
-                    f'transform:scale({zoom:g});transform-origin:{ppos};filter:{flt}"/></div>')
+                    f'transform:translate({ox:g}%,{oy:g}%) scale({zoom:g});transform-origin:{ppos};filter:{flt}"/></div>')
     scrim = bg.get("scrim", "none")
     s_op = num(bg.get("scrim_opacity"), 0.6, 0, 1, "bg.scrim_opacity")
     if scrim not in ("left", "right", "bottom", "top", "none"):
@@ -598,25 +678,27 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
 
     # ---- khối chữ ----
     line_html = []
-    for r in layout:
+    for li, r in enumerate(layout):
         ln = r["ln"]
         inner = []
         for wi, p in enumerate(r["parts"]):
             w, f = p["w"], FONTS[p["font"]]
             classes = ["w"] + [f"fx-{n}" for n in w["fx"]] + (["punch"] if depth else [])
-            col = color(w.get("color") or ln["color"], ink)
+            col = color(w.get("color") or ln["color"], pal["accent3"] if "size_jump" in w["fx"] else ink)
             style = [f"font-family:{f['css']},sans-serif", f"font-weight:{f['weight']}", f"font-style:{f['style']}"]
             if p["scale"] != 1.0:
                 style.append(f"font-size:{p['scale']:g}em")
             plain = not any(n in w["fx"] for n in ("metal", "stone", "marker", "brush_box", "tag_box", "news_cut"))
             if plain:
                 style.append(f"color:{col}")
+                if outline:
+                    style.append(f"-webkit-text-stroke:.06em {outline};paint-order:stroke fill")
             elif "tag_box" in w["fx"] and (w.get("color") or ln["color"]):
                 style.append(f"background:{col}")
             if "news_cut" in w["fx"]:
-                paper = ["#f1ead6", "#111111", accent, "#e6dcc0", "#ffffff"][(wi + len(r["parts"])) % 5]
-                style += [f"background:{paper}", f"color:{'#f1ead6' if paper == '#111111' else '#111'}",
-                          f"clip-path:{PAPER_CLIPS[wi % 3]}", f"transform:rotate({[-3, 2.2, -1.4, 3][wi % 4]}deg)"]
+                paper = PAPER_LINES[li % len(PAPER_LINES)]          # cùng một dòng cùng một màu giấy: mắt đọc theo dòng
+                style += [f"background:{paper}", f"color:{'#f1ead6' if paper in DARK_PAPER else '#111'}",
+                          f"clip-path:{PAPER_CLIPS[(wi + li) % 3]}", f"transform:rotate({[-3, 2.2, -1.4, 3][(wi + li) % 4]}deg)"]
             inner.append(f'<span class="{" ".join(classes)}" style="{";".join(style)}">{esc(w["t"])}</span>')
         base_f = FONTS[r["font"]]
         if pos == "left":
@@ -626,7 +708,7 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
         else:
             place = f"left:{W / 2:.0f}px;transform:translateX(-50%)"
         line_html.append(f'<div class="kl big" style="{place};top:{r["y"]:.0f}px;font-size:{r["size"]:g}px;line-height:{r["h"]:.0f}px;'
-                         f'font-family:{base_f["css"]},sans-serif">{"<span class=sp></span>".join(inner)}</div>')
+                         f'font-family:{base_f["css"]},sans-serif">{('<span class="sp sm"></span>' if any("news_cut" in w["fx"] for w in ln["words"]) else "<span class=sp></span>").join(inner)}</div>')
     tf = f"transform-origin:{origin[0]:.0f}px {origin[1]:.0f}px;transform:{css_tf};" if css_tf else ""
     halo = blk.get("halo")
     if halo:
@@ -651,12 +733,12 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str]]:
         body.append(f'<img class="abs" src="{esc(fg["src"])}" style="left:{fx_:g}%;top:{fy_:g}%;width:{fw_:g}%;height:{fh_:g}%;'
                     f'object-fit:contain;object-position:{fpos}"/>')
 
-    note = f"<!-- thumb_kit: fx={','.join(fx_union) or '-'}; kênh={channel or '-'}; sinh bằng motion/long/thumb_kit.py, sửa mô tả JSON rồi sinh lại -->"
+    note = f"<!-- thumb_kit: fx={','.join(fx_union) or '-'}; kênh={channel or '-'}; bảng màu={pal['name']}; sinh bằng motion/long/thumb_kit.py, sửa mô tả JSON rồi sinh lại -->"
     page = (f'<!doctype html><html lang="vi"><head><meta charset="UTF-8" />\n<link href="{link}" rel="stylesheet" />\n'
             f'<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>\n<style>\n' + "\n".join(css) + "\n</style></head><body>\n"
             f'{note}\n<div id="root" data-composition-id="main" data-start="0" data-duration="0.2" data-width="{W}" data-height="{H}" data-fps="30">\n'
             + "\n".join(body) + '\n</div><script>window.__timelines={main:gsap.timeline({paused:true})};</script></body></html>\n')
-    return page, problems
+    return page, problems, warns
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -678,7 +760,7 @@ def write_thumb(spec: dict, topic: str, tname: str, overwrite: bool = False, dry
     if not TNAME.match(tname):
         return 2, f"tên phương án {tname!r} không hợp lệ (dạng t1, t2...)", None
     try:
-        page, problems = build(spec)
+        page, problems, warns = build_full(spec)
     except KitError as e:
         return 2, f"LỖI mô tả: {e}", None
     if problems:
@@ -686,10 +768,10 @@ def write_thumb(spec: dict, topic: str, tname: str, overwrite: bool = False, dry
     dest = (out_dir or THUMBS) / f"{topic}_{tname}.html"
     if dest.exists() and not overwrite:
         return 1, f"{dest.name} đã có: thêm --overwrite nếu muốn ghi đè", dest
-    msg, errs = "", []
+    msg, errs = "\n".join(warns), []
     if lint:
         msgs, errs = _lint(page)
-        msg = "\n".join(f"THUMB LINT: {m}" for m in msgs)
+        msg = "\n".join(([msg] if msg else []) + [f"THUMB LINT: {m}" for m in msgs])
     if errs and not allow_lint:
         return 1, msg + "\nKHÔNG GHI: lint thumb.py báo lỗi (dùng --allow-thumb nếu cố ý)", dest
     if not dry_run:
@@ -709,6 +791,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--effects", action="store_true", help="liệt kê hiệu ứng")
     ap.add_argument("--hints", action="store_true", help="gợi ý theo kênh")
     ap.add_argument("--fonts", action="store_true", help="liệt kê font")
+    ap.add_argument("--preset", choices=sorted(CHANNEL_HINTS), help="in preset của kênh: bảng màu xoay vòng + hiệu ứng gợi ý")
+    ap.add_argument("--suggest", choices=sorted(CHANNEL_HINTS), help="gợi ý bảng màu + hiệu ứng khác 3 thumbnail gần nhất (chỉ in)")
+    ap.add_argument("--history", nargs="*", default=[], help="các mô tả JSON đã dùng gần đây (cho --suggest)")
+    ap.add_argument("--history-dir", help="thư mục chứa mô tả JSON đã dùng; lấy 3 file mới nhất theo giờ sửa")
     a = ap.parse_args(argv)
     if a.effects:
         for k, v in EFFECTS.items():
@@ -716,7 +802,29 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.hints:
         for k, v in CHANNEL_HINTS.items():
-            print(f"{k}: {v['mood']}; hiệu ứng gợi ý {', '.join(v['fx'])}; bảng màu {v['palette']}")
+            print(f"{k}: {v['mood']}; hiệu ứng gợi ý {', '.join(v['fx'])}; bảng màu {', '.join(p_['name'] for p_ in v['palettes'])}")
+        return 0
+    if a.preset:
+        h = CHANNEL_HINTS[a.preset]
+        print(f"{a.preset}: {h['mood']}\n  hiệu ứng gợi ý: {', '.join(h['fx'])}; dấu chỉ mắt: {', '.join(h['marks'])}")
+        for i, p_ in enumerate(h["palettes"]):
+            print(f"  [{i}] {p_['name']:12s} nền {p_['base']} ({p_['tone']}) chữ {p_['ink']} nhấn {p_['accent']} / {p_['accent2']} / {p_['accent3']}")
+        print('  dùng trong JSON: "channel": "%s", "palette": "<tên|số>"; ghi đè bằng bg.base, bg.tone, block.accent, block.accent2' % a.preset)
+        return 0
+    if a.suggest:
+        files = [Path(x) for x in a.history]
+        if a.history_dir:
+            files += sorted(Path(a.history_dir).glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True)
+        files = sorted({f for f in files if f.is_file()}, key=lambda f: f.stat().st_mtime, reverse=True)[:3]
+        hist = []
+        for f in files:
+            try:
+                hist.append(json.loads(f.read_text(encoding="utf-8")))
+            except (OSError, json.JSONDecodeError):
+                continue
+        g = suggest(a.suggest, hist)
+        print(f"gợi ý cho {a.suggest} (đã đọc {len(hist)} mô tả gần nhất): bảng màu {g['palette']} (còn: {', '.join(g['palette_options'])}); "
+              f"hiệu ứng {', '.join(g['fx']) or '-'}; tránh bảng {', '.join(g['avoid_palettes']) or '-'}, tránh hiệu ứng {', '.join(g['avoid_fx']) or '-'}")
         return 0
     if a.fonts:
         for k, v in FONTS.items():

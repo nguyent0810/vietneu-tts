@@ -238,3 +238,105 @@ def test_examples_pass_lint():
         html, problems = K.build(json.loads(f.read_text(encoding="utf-8")))
         assert problems == [], f.name
         assert T.lint_html(html)[1] == [] and T.lint_feed(html)[1] == [], f.name
+
+
+# ---- vòng 3: preset kênh, news_cut theo dòng, avoid, offset/scale nền ----
+def _news_papers(html):
+    import re
+    out = []
+    for line in re.findall(r'<div class="kl big".*?</div>', html, flags=re.S):
+        out.append(re.findall(r'class="w fx-news_cut" style="[^"]*?background:(#[0-9a-f]{6})', line))
+    return out
+
+
+def test_news_cut_color_by_line_and_tighter_word_gap():
+    sp = {"bg": {"src": "a.jpg"}, "block": {"pos": "left", "box": [3, 10, 54, 80]},
+          "lines": [{"size": 150, "words": [{"t": "LUẬT", "fx": "news_cut"}, {"t": "SƯ", "fx": "news_cut"}]},
+                    {"size": 150, "words": [{"t": "HAI", "fx": "news_cut"}, {"t": "VAI", "fx": "news_cut"}]}]}
+    html, problems = K.build(sp)
+    assert problems == []
+    papers = _news_papers(html)
+    assert len(papers) == 2 and len(set(papers[0])) == 1 and len(set(papers[1])) == 1   # một dòng một màu
+    assert papers[0][0] != papers[1][0]                                                  # hai dòng khác màu: không đọc theo cột
+    assert ".sp.sm{width:.07em}" in html and html.count('class="sp sm"') == 2           # khoảng từ trong dòng hẹp hơn mặc định .26em
+    import re
+    tops = [float(x) for x in re.findall(r'class="kl big"[^>]*top:([\d.]+)px', html)]
+    heights = [float(x) for x in re.findall(r'class="kl big"[^>]*line-height:([\d.]+)px', html)]
+    assert tops[1] - tops[0] == pytest.approx(heights[0], abs=1.5) and heights[0] > 150 * 1.18   # khoảng dòng rộng hơn khoảng từ
+
+
+def test_avoid_zone_warns_when_text_touches_it():
+    sp = {"bg": {"src": "a.jpg"}, "block": {"pos": "left", "box": [3, 10, 50, 70]}, "lines": ["SAO VẪN", "NGHE?"],
+          "avoid": [[10, 10, 20, 30]]}
+    html, problems, warns = K.build_full(sp)
+    assert problems == [] and warns and "đè vùng cần chừa" in warns[0]
+    sp["avoid"] = [[80, 10, 15, 30]]
+    assert K.build_full(sp)[2] == []
+    code, msg, _ = K.write_thumb({**sp, "avoid": [[10, 10, 20, 30]]}, "ok", "t1", dry_run=True, out_dir=Path("."))
+    assert code == 0 and "đè vùng cần chừa" in msg
+    with pytest.raises(K.KitError):
+        K.build_full({**sp, "avoid": [[1, 2, 3]]})
+
+
+def test_bg_offset_and_scale():
+    html, _ = K.build({"bg": {"src": "a.jpg", "offset": [0, 17], "scale": 0.9}, "lines": ["AB"]})
+    assert "translate(0%,17%) scale(0.9)" in html
+    with pytest.raises(K.KitError):
+        K.build({"bg": {"src": "a.jpg", "offset": [0]}, "lines": ["AB"]})
+
+
+def test_channel_palettes_rotate_and_override():
+    for ch, hint in K.CHANNEL_HINTS.items():
+        assert 3 <= len(hint["palettes"]) <= 4
+        names = [p["name"] for p in hint["palettes"]]
+        assert len(set(names)) == len(names)
+        bases = {K.resolve_palette(ch, n)["base"] for n in names}
+        assert len(bases) == len(names)                 # bảng màu khác nhau thật
+        for n in names:
+            html, problems = K.build(spec(channel=ch, palette=n))
+            assert problems == [] and f"bảng màu={n}" in html
+    assert K.resolve_palette("ck", 1)["name"] == K.CHANNEL_HINTS["ck"]["palettes"][1]["name"]
+    with pytest.raises(K.KitError):
+        K.resolve_palette("ck", "khong-co")
+    html, _ = K.build({**spec(channel="mim", palette="troi"), "bg": {"src": "a.jpg", "base": "#123456"}})   # JSON ghi đè
+    assert "#123456" in html
+
+
+def test_channel_presets_character():
+    assert "marker" in K.CHANNEL_HINTS["mim"]["fx"] and all(p["tone"] == "light" for p in K.CHANNEL_HINTS["mim"]["palettes"])
+    assert {"size_jump", "tag_box", "punch"} <= set(K.CHANNEL_HINTS["ck"]["fx"])
+    assert {"news_cut", "brush_box"} <= set(K.CHANNEL_HINTS["cl"]["fx"])
+    ck, _ = K.build(spec(channel="ck", words=["AI", {"t": "14", "fx": "size_jump"}]))
+    assert "-webkit-text-stroke:.06em" in ck                       # CK: chữ viền đậm
+    assert "#ffd400" in ck                                          # số vàng vượt trội (accent3)
+    mim, _ = K.build(spec(channel="mim"))
+    assert "-webkit-text-stroke:.06em" not in mim
+
+
+def test_suggest_avoids_recent_palettes_and_effects():
+    hist = [{"channel": "ck", "palette": "ngoc", "lines": [{"words": [{"t": "A", "fx": "size_jump"}]}]},
+            {"channel": "ck", "palette": "cam", "block": {"fx": ["punch"]}, "lines": ["B"]},
+            {"channel": "ck", "palette": "tim", "lines": [{"fx": "tag_box", "words": ["C"]}]},
+            {"channel": "ck", "palette": "do-den", "lines": ["D"]}]                  # cũ hơn 3 bản gần nhất: bỏ qua
+    g = K.suggest("ck", hist)
+    assert g["palette"] == "do-den" and set(g["avoid_palettes"]) == {"ngoc", "cam", "tim"}
+    assert g["fx"] == ["underline"] and "size_jump" in g["avoid_fx"] and "punch" in g["avoid_fx"]
+    assert K.suggest("mim", [])["palette"] == "bac-ha"
+    with pytest.raises(K.KitError):
+        K.suggest("xx", [])
+
+
+def test_cli_preset_and_suggest_read_only(tmp_path, capsys):
+    import json
+    import os
+    import time
+    for i, pal in enumerate(["bac-ha", "troi", "vang-nhat", "kem-cam"]):
+        f = tmp_path / f"s{i}.json"
+        f.write_text(json.dumps({**spec(), "channel": "mim", "palette": pal}), encoding="utf-8")
+        os.utime(f, (time.time() + i, time.time() + i))
+    before = sorted(p.name for p in tmp_path.iterdir())
+    assert K.main(["--preset", "cl"]) == 0 and "den-vang-cu" in capsys.readouterr().out
+    assert K.main(["--suggest", "mim", "--history-dir", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "bảng màu bac-ha" in out and "đã đọc 3" in out        # 3 file mới nhất là troi, vang-nhat, kem-cam
+    assert sorted(p.name for p in tmp_path.iterdir()) == before
