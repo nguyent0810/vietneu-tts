@@ -19,6 +19,8 @@ EX = ROOT / "hyperframes_short" / "explainer"
 
 
 def _load(name):
+    if f"explainer_{name}" in sys.modules:                  # test_vsd_ex.py có thể đã nạp: dùng chung một bản
+        return sys.modules[f"explainer_{name}"]
     spec = importlib.util.spec_from_file_location(f"explainer_{name}", EX / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
@@ -27,7 +29,6 @@ def _load(name):
 
 
 B, CDP = _load("build"), _load("cdp")
-sys.modules.setdefault("cdp", CDP)                          # capture.py gọi "from cdp import ..." như khi chạy trực tiếp
 CAP = _load("capture")
 SPECS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((EX / "specs").glob("*.json"))}
 SPEC = next(iter(SPECS.values()))

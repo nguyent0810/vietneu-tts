@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import importlib.util
 import re
 import signal
 import subprocess
@@ -26,7 +27,26 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path[:0] = [str(ROOT), str(HERE)]
+sys.path.insert(0, str(ROOT))
+
+
+def near(name: str):
+    """Nạp file cùng thư mục dưới tên riêng. Không đặt HERE vào sys.path: `build` ở đây trùng tên với creator_v2/motion/stier/build.py."""
+    key = f"explainer_{name}"
+    if key not in sys.modules:
+        spec = importlib.util.spec_from_file_location(key, HERE / f"{name}.py")
+        sys.modules[key] = importlib.util.module_from_spec(spec)
+        try:
+            spec.loader.exec_module(sys.modules[key])
+        except BaseException:
+            del sys.modules[key]
+            raise
+    return sys.modules[key]
+
+
+sys.modules.setdefault("explainer_build", sys.modules[__name__])       # chạy trực tiếp: near("build") trả về chính bản này
+
+
 JOBS = ROOT / "hyperframes_short" / "jobs"
 OUT = ROOT / "output" / "cl_staging" / "vsd" / "explainer"
 SFX = ("bell", "bowl", "chime", "gong", "woodblock", "tick", "whoosh", "brush", "paper", "drum", "drum_roll")   # = studio.SFX_NAMES
@@ -133,7 +153,7 @@ def stop_if(errs: list[str], rid: str) -> None:
 # ---------------- dựng ----------------
 def load(rid: str) -> tuple[dict, Path]:
     if HOME:
-        import ngoai
+        ngoai = near("ngoai")
         try:
             spec, js = ngoai.load(HOME, rid)
         except ValueError as exc:
@@ -279,7 +299,7 @@ def main() -> None:
         elif a.cmd == "snap":
             capture(rid, "snap", "--at", a.at, *flags)
         elif a.full:
-            from capture import note
+            note = near("capture").note
             note(JOBS / rid, {"full": True, **render(rid, flags, JOBS / rid / "bench_full.mp4")})
         else:
             capture(rid, "bench", "--seconds", str(a.seconds), *flags)
