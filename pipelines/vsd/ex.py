@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -35,9 +36,16 @@ from . import pipeline as P
 from .auto import rules
 
 EXPLAINER = P.ROOT / "hyperframes_short" / "explainer"
-sys.path[:0] = [str(P.ROOT), str(EXPLAINER)]
-import build as B  # noqa: E402  hyperframes_short/explainer/build.py
-import ngoai  # noqa: E402
+if "explainer_build" not in sys.modules:                      # tên riêng, một bản duy nhất: xem build.near
+    _spec = importlib.util.spec_from_file_location("explainer_build", EXPLAINER / "build.py")
+    sys.modules["explainer_build"] = importlib.util.module_from_spec(_spec)
+    try:
+        _spec.loader.exec_module(sys.modules["explainer_build"])
+    except BaseException:
+        del sys.modules["explainer_build"]
+        raise
+B = sys.modules["explainer_build"]
+ngoai = B.near("ngoai")
 
 WORK = Path(os.environ.get("VSD_LEAD_WORK", Path.home() / "vsd-lead" / "work"))
 STYLES = Path(__file__).resolve().parent / "lead" / "ex_styles.json"
@@ -388,7 +396,7 @@ def bench(rid: str, name: str | None = None, src: Path | None = None) -> dict:
 
 
 def flags(spec: dict) -> list[str]:
-    from cdp import no_gpu
+    no_gpu = B.near("cdp").no_gpu
     return ["--workers", "0", *(["--light"] if spec["webgl"] and no_gpu() else [])]
 
 

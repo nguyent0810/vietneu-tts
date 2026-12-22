@@ -10,6 +10,7 @@ import base64
 import functools
 import hashlib
 import http.server
+import importlib.util
 import json
 import multiprocessing
 import os
@@ -25,9 +26,18 @@ import time
 from pathlib import Path
 from urllib.parse import unquote
 
-from cdp import Page, browser_path, cpus, no_gpu, pick_workers, sandbox_off, wipe
-
 HERE = Path(__file__).resolve().parent
+if "explainer_cdp" not in sys.modules:                       # tên riêng, một bản duy nhất: xem build.near
+    _spec = importlib.util.spec_from_file_location("explainer_cdp", HERE / "cdp.py")
+    sys.modules["explainer_cdp"] = importlib.util.module_from_spec(_spec)
+    try:
+        _spec.loader.exec_module(sys.modules["explainer_cdp"])
+    except BaseException:
+        del sys.modules["explainer_cdp"]
+        raise
+_cdp = sys.modules["explainer_cdp"]
+Page, browser_path, cpus, no_gpu, pick_workers, sandbox_off, wipe = (
+    _cdp.Page, _cdp.browser_path, _cdp.cpus, _cdp.no_gpu, _cdp.pick_workers, _cdp.sandbox_off, _cdp.wipe)
 FONTS = HERE.parent / "studio" / "fonts"
 mp = multiprocessing.get_context("spawn")
 

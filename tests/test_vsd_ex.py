@@ -3,6 +3,8 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -464,3 +466,26 @@ def test_vong_tu_dong_doc_duoc_muc_explainer(done):
         import unittest.mock as m
         with m.patch.object(loop, "_ledger", lambda c: []):
             assert loop.capacity(cfg)["pending_queue"] == 1
+
+
+def _child(code):
+    done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr[-800:]
+
+
+def test_import_khong_che_module_trung_ten():
+    """creator_v2 cũng có `build.py`: nạp ex.py, kể cả nhánh nạp muộn, không được lộ tên trần hay đổi sys.path (CI PR #999 đỏ vì vậy)."""
+    _child("import sys; from pipelines.vsd import ex; ex.B.near('cdp'); ex.B.near('capture'); ex.B.near('ngoai')\n"
+           "assert not [p for p in sys.path if p.rstrip('/').endswith('hyperframes_short/explainer')], sys.path\n"
+           "assert not {'build', 'cdp', 'capture', 'ngoai'} & set(sys.modules)\n"
+           "sys.path.insert(0, 'creator_v2/motion/stier')\n"
+           "import importlib.util as u; assert u.find_spec('build').origin.endswith('creator_v2/motion/stier/build.py')")
+
+
+def test_khong_nap_hai_ban_explainer():
+    """Hai bản thì JOBS/OUT/HOME lệch nhau. Có sẵn module `build` của nơi khác thì ex vẫn lấy đúng file của mình."""
+    _child("import sys, types, importlib.util as u; sys.modules['build'] = types.ModuleType('build')\n"
+           "s = u.spec_from_file_location('explainer_build', 'hyperframes_short/explainer/build.py')\n"
+           "m = sys.modules['explainer_build'] = u.module_from_spec(s); s.loader.exec_module(m)\n"
+           "from pipelines.vsd import ex; assert ex.B is m and m.near('build') is m\n"
+           "assert m.near('capture')._cdp is m.near('cdp')")
