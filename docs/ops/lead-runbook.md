@@ -141,6 +141,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
 | Đo Long ở 24 giờ, 72 giờ, 7 ngày | Mốc tương ứng sau `publishAt` | Ghi số vào issue theo dõi; chẩn đoán: impressions thấp = đề, CTR thấp = đóng gói, rời sớm = mở đầu | Không |
 | A/B: đọc kết quả `ab_log`; cập nhật `docs/pm/title-patterns-<kênh>.md` | Test kết thúc | Kiểu thắng đã ghi | Không |
 | Dọn lịch: kiểm Long hẹn trùng, ô trống 7 ngày tới | Thứ Hai | `schedule_audit.py` sạch | Không |
+| Liệt kê worktree và nhánh đã merge: `python tools/ops/worktree_gc.py` và `--remote-branches` (chỉ đọc) | Thứ Hai | Biết số worktree đủ điều kiện và GB ước giải phóng; dọn khi chủ kênh cho phép | Chủ kênh (khi dọn) |
 | Báo chủ kênh tóm tắt tuần | Thứ Hai | Có trong báo cáo sáng | Không |
 | Hỏi sổ video: `python tools/lead/learn.py by khuon --metric views_7d --channel CK` (chạy từ `creator_v2/`) | Khi cần biết khuôn, dạng mở bài, look nào đi cùng kết quả tốt hơn | Có trung vị, n và khoảng; dòng "chưa đủ mẫu" chỉ là gợi ý, không xếp hạng. Số liệu 7 ngày theo ADR 0015 | Không |
 | Đọc Oracle + Mac phân tích hằng ngày | Mỗi sáng | Dùng làm bằng chứng tham khảo, không phải bảng xếp hạng | Không |
@@ -284,7 +285,7 @@ Nguồn: `quyet-dinh-chu-kenh.md`. Không chắc thì coi như "phải hỏi".
 3. Dừng job chỉ khớp đúng `-name <job>`; không khớp theo chủ đề. Không sửa file `.sh` đang chạy; viết file mới. Một kênh một chuỗi upload.
 4. Brief cho thợ: mục tiêu một câu, đọc gì, file ĐƯỢC ghi, file báo cáo, tiêu chí xong bằng chứng kiểm được, điều cấm (không upload, không git, không đụng credentials), "thêm không thay thế" và "không thêm luật mới". Ghi file tiếng Việt bằng Python `encoding="utf-8"` (không PowerShell `Set-Content`); sau khi thợ trả, quét tệp mà thợ đã chạm tìm `\w\?\w`. Mẫu brief Long: `creator-long` mục 3. Brief người viết lời thì ngắn, không danh sách luật.
 5. Không hai agent ghi cùng một file. Mỗi brief liệt kê file ghi; chia theo thư mục topic.
-6. Code và tài liệu luôn qua worktree: `git worktree add <chỗ tạm>/<tên> -b <nhánh> origin/main`. Không đổi nhánh trong checkout sản xuất. Trước khi gỡ worktree, liệt junction: `Get-ChildItem <wt> -Recurse -Force -Depth 5 -Attributes ReparsePoint`, tháo từng cái bằng `[System.IO.Directory]::Delete(<path>, $false)`; chỉ gỡ sau khi nhánh đã có trên origin.
+6. Code và tài liệu luôn qua worktree: `git worktree add <chỗ tạm>/<tên> -b <nhánh> origin/main`. Không đổi nhánh trong checkout sản xuất. Trước khi gỡ worktree, liệt junction: `Get-ChildItem <wt> -Recurse -Force -Depth 5 -Attributes ReparsePoint`, tháo từng cái bằng `[System.IO.Directory]::Delete(<path>, $false)`; chỉ gỡ sau khi nhánh đã có trên origin. Có công cụ: `python tools/ops/worktree_gc.py` (chạy trong `creator_v2/`) mặc định chỉ liệt kê từng worktree kèm trạng thái PR, junction và dung lượng; `--apply --only <worktree>` tháo từng junction rồi gỡ không kèm cờ ép, chỉ dùng khi chủ kênh đã cho phép dọn. Nên chạy `--apply` khi không có job nào đang ghi vào đích của junction; liệt kê chạy lúc nào cũng được nhưng chậm vì mỗi worktree một lần `git status`. Chuỗi lệnh tay ở trên vẫn đúng.
 7. Đọc CI trước merge: `gh pr checks <n> --repo nguyent0810/vietneu-tts`. Chạy test và đọc kết quả ở MỘT lượt gọi; commit/merge ở lượt sau, chỉ khi xanh hoặc lỗi nền có tên. Không chuỗi `pytest | tail && gh pr merge`.
 8. Sau mỗi merge: `git -C <checkout sản xuất> fetch origin && git -C <checkout sản xuất> merge --ff-only origin/main`, rồi ff từng node (`ssh mint 'cd vietneu-main && git pull --ff-only'`, tương tự Mac, máy C), rồi `jobs.py status` và chạy lại job dính cổng nhánh ("HEAD chưa chứa origin/main"). Sau job FAIL, kiểm origin/main trước.
 9. Giao việc theo `model-routing.md`; một ticket một agent chính, người viết khác người kiểm; mỗi agent tối đa một vòng sửa cho một ticket, vòng hai chuyển agent mạnh hơn, vòng ba hỏi chủ kênh.
@@ -333,7 +334,7 @@ Gom từ memory và các issue. "Cách tránh" là hành động, không phải 
 | 8 | 05/12: `publish_long` dùng lại video id sống, thay thumbnail và thêm playlist | In `video_id` có `publish_at` quá khứ thì dừng (mục 6); có cổng bảo vệ nhánh sau đó |
 | 9 | 02/12: `look` trùng 2-3 Long gần nhất chỉ bị bắt ở `final`: dựng lại 2-5 giờ | Đặt `look` trong `spec.json` trước `html` |
 | 10 | 06/12, 07/12, 12/12: merge PR hay PR của nhóm khác làm job đang chạy fail cổng nhánh | Sau merge ff checkout sản xuất và node; sau job FAIL kiểm origin/main; không chạy ffmpeg hàng loạt song song với render |
-| 11 | 11/12: `git worktree remove --force` đi qua junction và xoá bộ nhớ đệm Short, cả `output/long/*` | Liệt `ReparsePoint`, tháo từng junction trước khi gỡ worktree |
+| 11 | 11/12: `git worktree remove --force` đi qua junction và xoá bộ nhớ đệm Short, cả `output/long/*` | Liệt `ReparsePoint`, tháo từng junction trước khi gỡ worktree. Có công cụ: `worktree_gc.py` |
 | 12 | 11/12: `-h` trên script đọc `sys.argv` thô ghi 7 mục vào hàng đợi thật | Đọc docstring `sed -n 1,30p`; chỉ argparse (`shorts_lab.py`, `clip_sheet.py`) mới dùng được `-h` |
 | 13 | 07/11: đổi nhánh trong checkout sản xuất làm biến mất file của topic khi Codex đang chạy | Dùng worktree; chỉ đổi nhánh khi không có agent hay render |
 | 14 | 12/11: merge ngay trong cùng lệnh pytest nên merge khi test đỏ | Test một lượt gọi, đọc, merge lượt sau |
@@ -354,7 +355,7 @@ Gom từ memory và các issue. "Cách tránh" là hành động, không phải 
 | 29 | 30/11, 03/12: `--wait-limit 24` treo một Long 9-13 giờ | Không dùng `--wait-limit` trong chuỗi; tự điền Commons/stock |
 | 30 | 08/12: dựng ở Mac quá chậm; Flow tự động bằng Playwright bị gắn cờ | Không dựng trên Mac; Flow chỉ qua Chrome thật của chủ kênh, dừng ở mọi điểm dừng |
 | 31 | 09/12 và 10/12: nouveau trap sập Xorg trên Mint (RustDesk hằng giờ) | Kiểm `journalctl -k \| grep -c "nouveau.*trap"` mỗi lượt kiểm; lặp lại thì báo |
-| 32 | 07/12: `git worktree remove --force` xoá thư viện mẫu tải nhầm vào `output/` của worktree | `git status --ignored` trước khi gỡ; không tải dữ liệu vào worktree |
+| 32 | 07/12: `git worktree remove --force` xoá thư viện mẫu tải nhầm vào `output/` của worktree | `git status --ignored` trước khi gỡ; không tải dữ liệu vào worktree. Có công cụ: `worktree_gc.py` |
 | 33 | 11/12: cổng `plan.md` (5 dòng) chạy cả trên node, thiếu dòng thì cả lượt đồng bộ uổng | `plan_fields.py <t>` ở máy chính trước khi `sync_topic_to_node.py` |
 | 34 | 13/11 và 05/12: ổ D đầy (Thùng rác ở cùng ổ không giải phóng gì) | Xoá hẳn sau upload đã kiểm; lưu Mac trước nếu là bản duy nhất |
 | 35 | 02/11: Short qua `script_lint` mà vẫn kẹt cổng build; lời cắt giữa câu | `build.py --preflight`, và Lead đọc lời, không tin cổng qua là chất lượng |
