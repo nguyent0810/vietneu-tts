@@ -1,0 +1,9 @@
+[Unit]
+Description=VSD: agent điều phối, 30 phút/lần
+
+[Timer]
+OnCalendar=*:20,50
+Persistent=true
+
+[Install]
+WantedBy=timers.target

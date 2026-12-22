@@ -40,6 +40,7 @@ from .. import browser as browser_mod
 from .topics import Store, load_file
 
 QUEUE_LIVE = ("ready", "rendering", "rendered", "uploading")
+QUEUE_HOLD = ("hold_lead/ready", "hold_lead/rendered")       # agent điều phối giữ lại (lead/tool.py hold): vẫn là mục sống
 REVIEW_SOURCES = {"ai": "ai", "commons_search": "found"}     # nguồn ảnh phải qua lượt soát ảnh -> kiểu soát
 
 
@@ -155,7 +156,7 @@ def capacity(cfg: Config) -> dict:
 
 
 def _live(cfg: Config, qid: str) -> bool:
-    return any((cfg.queue / s / f"{qid}.json").exists() for s in QUEUE_LIVE)
+    return any((cfg.queue / s / f"{qid}.json").exists() for s in (*QUEUE_LIVE, *QUEUE_HOLD))
 
 
 _KEY_MARKS = ("LỖI", "!!", "Traceback", "Error:")
@@ -421,7 +422,7 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
     work.mkdir(parents=True, exist_ok=True)
     # Chặn trùng với mục còn sống / đã đăng. queue/failed/ không chặn: autoloop-retry đã chuyển mục cũ đi.
     if qid in {e.get("id") for e in _ledger(cfg)} or any(
-            (cfg.queue / s / f"{qid}.json").exists() for s in (*QUEUE_LIVE, "uploaded")):
+            (cfg.queue / s / f"{qid}.json").exists() for s in (*QUEUE_LIVE, *QUEUE_HOLD, "uploaded")):
         raise Fail(f"mã hàng đợi {qid} đã tồn tại (trùng đề đã chạy)")
     insp = deps.insp()
     resolver = deps.resolver(cfg, tid)
