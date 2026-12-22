@@ -150,7 +150,7 @@ def fetch(file: str, allow_by: bool = False, page: int | None = None):
 
     ii = info()
     w = next((x for x in (1920, 1280, 960, 500) if x < ii["width"]), None) or (ii["width"] if page else None)
-    if w == 500 and not page and min(ii["width"], ii.get("height") or 0) >= 640:
+    if w == 500 and not page and file.lower().endswith((".jpg", ".jpeg", ".png")) and min(ii["width"], ii.get("height") or 0) >= 640:
         w = None        # ảnh gốc 641–960 px: bản 500 px sẽ trượt cổng cạnh ngắn, dùng bản gốc
     if w:
         ii = info(w)
