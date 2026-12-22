@@ -88,6 +88,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
    - `python scripts/prose_to_script.py prose.md script.md`. Lead đọc to, như người nghe.
    - Xong khi: Lead thấy bài cuốn, số nói tròn, không "trả lời ba câu hỏi". Không duyệt.
 4. Soát sự thật (subagent KHÁC người viết, chỉ sửa chỗ dữ kiện).
+   - Đề có người còn sống: mọi câu về hành vi, tội, án, tiền phải dựa trên trang đã mở của toà, cơ quan nhà nước hoặc báo lớn; chỉ có Wikipedia thì bỏ. Kiểm trước khi đọc giọng (22/12: lời Lawyer X ghi sai án và mốc thời gian, phát hiện sau khi đã đọc giọng).
    - Điền `factcheck.md`; mọi tên người, biệt danh, vai phim có dòng riêng; câu trích có nhãn TRÍCH DỊCH kèm nguyên văn và URL.
    - `python motion/long/factcheck_lint.py <t>`.
    - Xong khi: 0 lỗi. Không duyệt.
@@ -96,6 +97,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
    - Chọn `look` khác 2-3 Long gần nhất của kênh, ghi vào `spec.json`. `python motion/variety.py audit` (tránh lỗi muộn ở `final`).
    - Xong khi: có `director.md` và `look` đã đặt. Không duyệt.
 6. Giọng.
+   - Kiểm TRƯỚC khi đọc giọng (22/12, ba Long phải quay lại vì thiếu): lời ≥ 5.000 âm tiết, có dấu nghỉ `‖`, câu nói về thời lượng video còn đúng, `gen_scenes.py` đã ghi `spec.json`, spec có khối `youtube` (tiêu đề, mô tả, nguồn, tag).
    - `python motion/long/build_long.py <t> takes 3`, `python motion/long/stt_takes.py <t>` (hoặc `python tools/lead/stt_wrap.py <t>`), `build_long.py <t> pick`, `build_long.py <t> tts`.
    - Xong khi: `voice.wav`, `timing.json` từng chương; kiểm tên nước ngoài (`say`). Dòng rỗng trong lời làm TTS lỗi "âm thanh rỗng": gộp vào dòng trước.
 7. Hình bổ sung.
@@ -117,6 +119,8 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
     - `python motion/long/build_long.py <t> final`; `python tools/ops/qa_on_mac.py <t>`; xem khung hình thật (contact sheet từng chương), `blackdetect`, LUFS. Dựng trên node thì `--pull` rồi kiểm chương nào cũ.
     - Xong khi: factcheck 0 lỗi, `opening_gate` qua, không hình lệch văn hoá, 40 giây đầu chuẩn SS. Lỗi chặn một chương thì render lại chương đó rồi `final` (không vá lẻ).
 12. Đóng gói.
+    - Thumbnail (từ 22/12): t1 là kiểu đang chạy (đối chứng), t2 và t3 dựng bằng bộ kiểu chữ `python motion/long/thumb_kit.py <mô tả.json> <t> t2` rồi `thumb.py <t> t2`. `--preset <kênh>` in màu và hiệu ứng của kênh, `--suggest <kênh>` gợi ý kiểu khác 3 video gần nhất. Chi tiết: skill `long-packaging` mục 6.
+    - Xem tờ soát ở 168 px, đặt bản mới cạnh bản cũ; bản mới không hơn thì giữ bản cũ. Che chữ đi hình vẫn phải kể được chuyện; tránh chia đôi khung với ảnh kho chung chung.
     - `python motion/long/describe.py <t>` (≤ 5.000 byte); `python motion/long/thumb.py <t> t1`, `t2`, `t3`, soi `tN_small.jpg`; 3 cặp tiêu đề + thumbnail cùng kiểu (cặp 1 là bản chạy). Quét mô tả tìm `<`, `>`, "CẦN", "factcheck", "data/long", "agent". CK: dòng miễn trừ.
     - Ghi dòng dự đoán vào `output/ops/predictions.jsonl` (khoá `topic`, `channel`, `made`, `check`, `pred.views_7d`).
     - Xong khi: mô tả sạch, thumbnail đọc được ở cỡ nhỏ, dự đoán đã ghi.
@@ -124,6 +128,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
     - Ghi `"approved": "<ngày> - <lời duyệt>"` vào `spec.json` (lời duyệt: quyết định đứng của chủ kênh 22/11). Nhánh phải chứa `origin/main`.
     - `python motion/long/publish_long.py <t> <KÊNH> <publishAt ISO UTC> [--wait] [--add-to <playlistId>]`. Kiểm bằng API: private + `publishAt` đúng, thumbnail, phụ đề, xử lý OK. Thêm `video_id` vào dòng dự đoán. Nếu lệnh in một `video_id` với `publish_at` quá khứ thì dừng: đó là video đang sống.
     - A/B: `python -m webauto studio abtest studio_<kênh> <id> t2.jpg t3.jpg --title2 "<...>" --title3 "<...>" --go` (lỗi vì video còn xử lý thì chạy lại sau 30-60 phút), rồi `python scripts/ab_log.py add ... --mode both`.
+    - Đổi biến thể cho video còn hẹn giờ: thêm `--replace-pending`. Studio phải ghi "Thử nghiệm chưa bắt đầu"; bài đang chạy thì công cụ từ chối để không mất số liệu. Chạy thử (không `--go`) trước. Ghi vào `data/ab_log.json` biến thể nào dùng kiểu mới, để sau so kiểu mới với kiểu cũ.
     - Dọn: `python tools/ops/archive_to_mac.py <t>`; xoá hẳn file nặng (`final.mp4`, mp4 trung gian, `tts`); giữ json, `img`, thumbnail.
     - Retro ngắn (mục 8). Duyệt: không (đứng quyết 22/11), trừ khi cổng thất bại hay video không đạt QA.
 
@@ -353,6 +358,10 @@ Gom từ memory và các issue. "Cách tránh" là hành động, không phải 
 | 38 | 18/12: nhớ sai quyết định cũ của chủ kênh (Năm Cam, Tam Hoàng) nên đề xuất sai | Tra sổ quyết định và `upload_log` trước khi đề xuất |
 | 39 | 12/12: mặc định dựng lại Long chỉ vì đạo cụ lệch (vài tờ USD) | Giữ nếu phục vụ truyện; chỉ gỡ ở bước tờ soát khi chiếm khung |
 | 40 | 16/12 và 17/12: lỗi cổng nhạc ở `final` khi thư viện cạn; chọn tay ngoại lệ | Soạn nhạc bằng `bgm/gen.py` (pick `gen:<mood>:<chủ đề>:<ô>`) |
+| 41 | 22/12: job nền gọi `ssh` treo nhiều giờ, không báo lỗi | Đóng stdin (`ssh -n`, `stdin=DEVNULL`); sau 2 phút phải thấy dữ liệu tăng ở đầu nhận, không chỉ thấy job RUNNING |
+| 42 | 22/12: `html` chạy cùng lúc với `takes` làm máy chính cạn RAM, hệ thống giết job nền | Xếp vào runner, chờ bước nặng của job kia (`takes`) xong; ảnh thumbnail thử thì chụp trên node rảnh |
+| 43 | 22/12: Short CL tụt lượt xem từ tuần 10/11 mà tới giữa tháng 12 mới thấy | Mỗi tuần xem trung vị lượt xem và tỉ lệ `engagedViews/views` theo tuần và theo nhóm đề, không chỉ chấm từng Short |
+| 44 | 22/12: luồng 5 clip Flow mỗi ngày dừng từ 18/12 mà bốn ngày không ai báo | Mỗi lượt kiểm xem ngày của clip Flow gần nhất; "unusual activity" thì dừng và báo chủ kênh |
 
 ## 8. Tự đánh giá
 

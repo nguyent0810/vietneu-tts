@@ -1,6 +1,6 @@
 # Sổ quyết định của chủ kênh (MIM, CK, CL)
 
-Cập nhật 18/12/2026. Tổng hợp từ memory của Lead, `creator_v2/CLAUDE.md`, `creator_v2/AGENTS.md` và các issue. Đây là bản đã lọc cho repo public: không tài khoản, đường dẫn máy, IP, khoá, số doanh thu.
+Cập nhật 22/12/2026. Tổng hợp từ memory của Lead, `creator_v2/CLAUDE.md`, `creator_v2/AGENTS.md` và các issue. Đây là bản đã lọc cho repo public: không tài khoản, đường dẫn máy, IP, khoá, số doanh thu.
 
 Cách đọc:
 - Mỗi dòng: ngày, quyết định, lý do ngắn. Ngày là ngày chủ kênh quyết định (dd/mm/2026).
@@ -11,6 +11,7 @@ Cách đọc:
 
 ## 1. Nhịp đăng: Long, Short, lịch
 
+- 22/12: hướng Short từ lô 03/01/2027, dựa trên số của 766 Short. CL mỗi ngày: một bài luật Việt Nam hỏi người xem, một bài lừa đảo hoặc vượt ngục, một chuyện ma; không làm mafia/băng đảng ở Short. MIM: hai bài "Vì sao [đồ quen]" và một mẹo đối chứng. CK: chỉ tiền của chính người xem. Tránh khung 13:30 (sáu Short CK đã dời sang 21:00). Đo lại khoảng 10/01/2027.
 - 18/12 (D1-D4 của #929): repo giữ public; Lead tự merge PR chỉ sửa skill/runbook khi CI xanh; thay đổi có tính luật hỏi chủ kênh. Lý do: bất kỳ agent nào cũng phải nối việc được chỉ từ repo.
 - 22/11, giữ nguyên tới nay: Long render xong, qua đủ cổng và QA khung hình thì Lead tự chọn giờ và hẹn lịch ngay, không chờ chủ kênh xem. Luôn upload private kèm `publishAt`, không bao giờ public ngay. Lý do: chủ kênh muốn tốc độ (13/11 và 22/11).
 - 13/11: khung giờ đăng quanh 20:00-21:00 giờ VN. MIM và CK 20:00 VN (13:00Z), CL 21:00 VN (14:00Z). Lý do: giờ cao điểm khán giả.
@@ -104,6 +105,7 @@ Cách đọc:
 
 ## 5. Đóng gói và A/B
 
+- 22/12: bộ kiểu chữ thumbnail mới (highlight, gạch chân, chữ nghiêng, chữ đâm ra...). Lead tự chọn màu và kiểu hợp từng kênh, và đưa vào A/B/C ngay: A kiểu đang chạy, B và C kiểu mới; áp cả cho Long đã hẹn lịch mà bài thử chưa chạy. Chưa có số chứng minh kiểu mới hơn.
 - 15/11: tiêu đề ≤ 60 ký tự; mọi khẳng định có nguồn; nói "sử không ghi", không nói "không hề".
 - 10/11 (CL): thumbnail Long có mặt lớn chiếm khoảng 2/3 khung, tối đa 4 chữ, kèm nhãn tên. Chữ thumbnail chỉ dựng bằng `motion/long/thumb.py` (HTML), không vẽ chữ bằng AI; soi `tN_small.jpg`.
 - 13/11 và 06/12 (D4): thử nghiệm Test & Compare trên Long đã đăng tối đa 3 tiêu đề mỗi kênh mỗi tuần. 15/12: sau thí nghiệm 4, được thử thumbnail trên video cũ; Lead được đọc CTR theo nguồn trong Studio qua trình duyệt.
