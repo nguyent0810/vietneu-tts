@@ -23,12 +23,13 @@ Mọi lệnh chạy từ `creator_v2/`. `<t>` là tên topic (`data/long/<t>/`, 
 5. Ảnh stock: `python scripts/fetch_stock_imgs.py <t>` tải mọi `EXT:pexels:<id>` / `EXT:pixabay:<id>` trong `spec.imgs` còn thiếu về `output/long/<t>/img/<key>.jpg` + `.json`. Phải xong trước `html`, không thì lỗi "chưa có <key>.jpg". Khoá lấy từ biến môi trường, không in ra.
 6. Thay clip xấu: ghi id vào `data/long/<t>/ban.txt`, chạy lại cả chuỗi 1-4 (không chạy lẻ).
 7. Tờ soát: `python motion/long/clip_sheet.py <t>` và `python motion/long/img_sheet.py <t>`, xem ảnh tờ, rồi thêm `--ok`. Đổi cảnh là dấu `--ok` cũ hết hiệu lực: chạy lại cả hai trước khi render.
+7b. Hỏi trước (chỉ đọc, chạy được trước `takes`): `python motion/long/build_long.py <t> check [--json]` gom mọi lỗi cổng vào một bảng (CHẶN/CẢNH BÁO, bước, nguồn, lời). `render` cũng in bản rút gọn của bảng này (chỉ các dòng CHẶN; `check --for-render`, chạy ở tiến trình con, tối đa 120 giây, tắt bằng `LONG_PRECHECK=0`) trước khi dựng, không chặn thêm gì.
 8. `python motion/long/build_long.py <t> html` cho CẢ topic (không `html chNN`: cổng `spec.imgs` chỉ thấy chương đã xử lý nên báo sai "ảnh không cảnh nào dùng").
    - Soi đồ hoạ trước khi xếp render: `python tools/lead/snap_scenes.py <t>` (~3 phút) rồi nhìn `output/long/<t>/snap/sheet_N.jpg`. 19–20/12 cách này bắt được chữ tối trên thẻ tối, 29/37 cột không có số, thẻ redact che đen suốt cảnh, nhãn chồng nhau: cổng tự động và lưới khung sau render đều bỏ sót.
 9. Kiểm mức nhạc: xem `output/long/<t>/chNN/music_level.json` sau `html`. Nhạc thấp hơn giọng khoảng 21 dB trở lên thì `final` báo lỗi; nâng gain cue của chương đó trong bảng BGM ở `gen_scenes.py`, chạy lại từ bước 2 và `html`.
-10. `build_long.py <t> render` rồi `build_long.py <t> final`. Sửa audio hay cảnh của một chương sau khi render thì chương đó mất hiệu lực: `render chNN` lại rồi `final`.
+10. `build_long.py <t> render` rồi `build_long.py <t> verify [--json]` (chỉ đọc; chương KHỚP/CŨ/THIẾU/KHÔNG KIỂM ĐƯỢC; mã thoát 3 khi chỉ có chương không kiểm được; CHẠY Ở MÁY ĐÃ DỰNG: khoá băm cả byte file engine nên chương dựng ở node Linux lệch khoá ở máy Windows; `sync_topic_to_node.py <t> --pull --verify` chạy cùng phép này, `tools/lead/state.py --key-check` dùng cho bảng tiến độ) rồi `build_long.py <t> final`. Sửa audio hay cảnh của một chương sau khi render thì chương đó mất hiệu lực: `render chNN` lại rồi `final`.
 11. QA: xem khung hình thật; QA kỹ thuật trên Mac: `python tools/ops/qa_on_mac.py <t>`. Khoảng 9 s đen ở cuối cùng là chỗ màn hình kết, không phải lỗi.
-12. Đóng gói và hẹn giờ: mục 4.
+12. Đóng gói và hẹn giờ: mục 4. Trước khi đăng thật: `python motion/long/publish_long.py <t> <KÊNH> <giờ> --check` (không API, không ghi) in "SẴN SÀNG ĐĂNG" hoặc danh sách còn thiếu.
 
 ## 2. Bẫy đã gặp (12/12/2026)
 

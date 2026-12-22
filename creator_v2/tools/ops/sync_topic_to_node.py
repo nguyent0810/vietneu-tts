@@ -1,7 +1,7 @@
 """Đồng bộ đúng tập file một topic Long sang máy dựng phụ (render node) và kéo final về.
 
     python tools/ops/sync_topic_to_node.py <topic> [--host mint] [--stage full|render] [--all-broll] [--derived] [--dry-run]
-    python tools/ops/sync_topic_to_node.py <topic> --pull [--overwrite] [--host mint]
+    python tools/ops/sync_topic_to_node.py <topic> --pull [--overwrite] [--verify] [--host mint]
 
 Chạy trên máy chính. Host lấy từ --host, rồi biến RENDER_NODE_HOST, mặc định "mint" (bí danh ssh). Thư mục repo trên máy
 phụ lấy từ RENDER_NODE_DIR (đường dẫn tương đối so với thư mục nhà, mặc định "vietneu-main/creator_v2").
@@ -239,10 +239,37 @@ def link_layout(host: str) -> None:
               "{ [ -e output/long ] || ln -s ../motion/hf/assets/long output/long; }")
 
 
+# File lớn kéo về và file khoá nhỏ đi cùng nó: so khoá (không chỉ kích thước) để biết bản ở máy có cũ hơn node không (#983).
+COMPANION = {"silent.mp4": "silent.key", "draft.mp4": "draft.key", "final.mp4": "final.run.json"}
 PULL_PATTERNS = ("final.mp4", "final.run.json", "final.commit", "captions.vi.srt", "ch*/silent.mp4", "ch*/silent.key", "ch*/silent.frozen_ok", "ch*/draft*.mp4")
 
 
-def pull(host: str, topic: str, overwrite: bool) -> None:
+def _companion(rel: str) -> str | None:
+    head, _, name = rel.rpartition("/")
+    comp = COMPANION.get(name)
+    return (f"{head}/{comp}" if head else comp) if comp else None
+
+
+def key_compare(host: str, topic: str, entries: list[tuple[str, int]], od: Path) -> tuple[int, dict[str, str], int]:
+    """So file khoá ở máy với file khoá ở node (không phụ thuộc hệ điều hành, khác `verify`). Chỉ đọc; một lần ssh.
+    Trả (số cặp khoá trùng node, {file lớn: file khoá} lệch node, số cặp không so được vì node không trả hash).
+    Cùng kích thước không có nghĩa là cùng nội dung: chương render lại ở node có thể ra file cùng cỡ."""
+    remote = {rel for rel, _ in entries}
+    pairs = {rel: c for rel, _ in entries if (c := _companion(rel)) and c in remote and (od / c).is_file()}
+    if not pairs:
+        return 0, {}, 0
+    rh = remote_hashes(host, [f"output/long/{topic}/{c}" for c in sorted(set(pairs.values()))])
+    got = {rel: c for rel, c in pairs.items() if rh.get(f"output/long/{topic}/{c}") is not None}
+    drift = {rel: c for rel, c in got.items() if rh[f"output/long/{topic}/{c}"] != _sha(od / c)}
+    return len(got) - len(drift), drift, len(pairs) - len(got)
+
+
+def key_drift(host: str, topic: str, entries: list[tuple[str, int]], od: Path) -> dict[str, str]:
+    return key_compare(host, topic, entries, od)[1]
+
+
+def pull(host: str, topic: str, overwrite: bool) -> list[str]:
+    """Kéo kết quả dựng từ node. Trả danh sách file lớn có khoá lệch với node (đã cảnh báo hoặc đã kéo lại nếu --overwrite)."""
     od = ROOT / "output/long" / topic
     r = ssh(host, f"cd {REMOTE_DIR}/output/long/{topic} && find . -type f \\( -name 'final.*' -o -name 'captions.vi.srt' -o -path './ch*/silent.*' -o -path './ch*/draft*.mp4' \\) "
                   "-printf '%P\\t%s\\n'")
@@ -255,13 +282,22 @@ def pull(host: str, topic: str, overwrite: bool) -> None:
     cand = [rel for rel, size in entries if overwrite and _small_by_content(rel, size) and (od / rel).is_file()
             and (od / rel).stat().st_size == size]
     rh = remote_hashes(host, [f"output/long/{topic}/{rel}" for rel in cand])
+    same = unknown = 0
+    try:      # tính TRƯỚC vòng kéo: file khoá nhỏ cũng nằm trong danh sách và sẽ bị thay giữa chừng
+        same, drift, unknown = key_compare(host, topic, entries, od)
+    except (Exception, SystemExit) as e:      # noqa: BLE001  (không đọc được khoá ở node: giữ hành vi cũ)
+        print(f"  cảnh báo: không so được khoá chương với node ({type(e).__name__}: {e})", file=sys.stderr)
+        drift = {}
     for rel, size in entries:
         dst = od / rel
         if dst.exists():
             if not overwrite:
+                if rel in drift:
+                    print(f"  ! CẢNH BÁO {rel}: khoá {drift[rel]} ở máy khác khoá ở node (chương ở máy cũ hơn node, hoặc đã render lại ở máy); "
+                          "thêm --overwrite để lấy bản của node")
                 print(f"  bỏ qua {rel} (đã có, thêm --overwrite để thay)")
                 continue
-            if dst.stat().st_size == size:
+            if dst.stat().st_size == size and rel not in drift:
                 remote = rh.get(f"output/long/{topic}/{rel}")
                 if rel in cand and remote is not None and remote == _sha(dst):
                     print(f"  bỏ qua {rel} (cùng nội dung)")
@@ -280,6 +316,35 @@ def pull(host: str, topic: str, overwrite: bool) -> None:
             raise SystemExit(f"kéo {rel} lỗi")
         os.replace(tmp, dst)
         print(f"  đã kéo {rel} ({int(size) / 1e6:.0f} MB, {time.time() - t0:.0f}s)", flush=True)
+    if same or drift or unknown:
+        tail = ""
+        if drift:
+            tail = (f"; {len(drift)} lệch (đã kéo lại vì có --overwrite)" if overwrite
+                    else f"; {len(drift)} lệch (cần --overwrite để lấy bản của node)")
+        print(f"khoá chương so với node: {same} trùng{tail}" + (f"; {unknown} không so được" if unknown else ""))
+    return sorted(drift)
+
+
+def _verify_after_pull(topic: str) -> None:
+    """Chỉ khi có `--pull --verify`: chạy `verify` (chỉ đọc) và in chương không KHỚP. Lỗi ở đây chỉ in cảnh báo.
+    Mặc định TẮT: ở máy Windows, chương dựng ở node Linux luôn lệch khoá (engine CRLF/LF) nên sẽ báo động giả."""
+    if ROOT != CODE_ROOT:
+        print("  verify: bỏ qua (--root khác thư mục mã nguồn, render_key chỉ tính được trên repo này)")
+        return
+    try:
+        sys.path[:0] = [str(CODE_ROOT / "motion/long"), str(CODE_ROOT)]
+        import build_long
+        import preflight
+        rows = preflight.verify_rows(build_long, topic)
+    except (Exception, SystemExit) as e:      # noqa: BLE001  (SystemExit từ import cũng không được làm hỏng lần kéo)
+        print(f"  cảnh báo: không chạy được verify ({type(e).__name__}: {e}); chạy tay: python motion/long/build_long.py {topic} verify")
+        return
+    bad = [r for r in rows if r["status"] != "KHỚP"]
+    print(f"verify: {len(rows) - len(bad)}/{len(rows)} chương KHỚP khoá hiện tại")
+    for r in bad:
+        print(f"  ! {r['chapter']} {r['status']}: {r['reason']}")
+    if any(r["status"] == "CŨ" and r["reason"].startswith("khoá lệch") for r in rows):
+        print(f"  ghi chú: {preflight.ENGINE_NOTE}.")
 
 
 def _small_by_content(rel: str, size: int) -> bool:
@@ -310,6 +375,7 @@ def main() -> None:
     ap.add_argument("--derived", action="store_true", help="chép cả mix/sfx/music_level wav của chương (máy phụ tự dựng lại được)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--pull", action="store_true", help="kéo final.mp4, captions.vi.srt và mp4 chương từ máy phụ về output/long/<topic>/")
+    ap.add_argument("--verify", action="store_true", help="với --pull: sau khi kéo chạy verify (chỉ đọc) ở máy này; chỉ đúng nếu máy này là máy đã dựng")
     ap.add_argument("--overwrite", action="store_true", help="với --pull: thay file cục bộ khác kích thước")
     ap.add_argument("--skip-plan-fields", metavar="LÝ DO", help="bỏ qua cổng 5 trường plan.md (#672), như build_long.py render")
     ap.add_argument("--root", help="thư mục creator_v2 chứa data/ và output/ (mặc định: thư mục chứa script)")
@@ -319,6 +385,8 @@ def main() -> None:
         ROOT = Path(a.root).resolve()
     if a.pull:
         pull(a.host, a.topic, a.overwrite)
+        if a.verify:
+            _verify_after_pull(a.topic)
         return
     if not a.dry_run:
         check_plan_fields(a.topic, a.skip_plan_fields)     # thất bại sớm ở máy chính, trước mọi lần chép

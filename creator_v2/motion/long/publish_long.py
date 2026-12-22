@@ -2,6 +2,9 @@
 
     python motion/long/publish_long.py <topic> <CH> <publishAt ISO UTC> [--wait] [--playlist "Tên" "mô tả" id1 id2 ...] [--add-to <playlistId>] [--allow-edit-published]
 
+--check (#983): chạy mọi phép kiểm của lệnh đăng (nhánh, floor, duyệt, final, thumbnail, mô tả, dự đoán, đóng gói, trùng giờ,
+trùng tiêu đề, đã đăng chưa) mà KHÔNG gọi API và KHÔNG ghi sổ/file; in "sẵn sàng đăng" hoặc danh sách việc còn thiếu (mã thoát 0/1).
+
 --wait (retro 2 mục 15): chưa tới lượt giãn nhịp thì NGỦ tới Channel.next_upload_at() (in mốc đích) rồi upload, thay vì
 ném PacingHold. Chuỗi tự động dùng cờ này, không viết vòng "thử lại N lần".
 
@@ -185,7 +188,7 @@ def logged_publish_at(conn, ch: str, video_id: str) -> str | None:
     return row["publish_at"] if row else None
 
 
-KNOWN_FLAGS = {"--wait", "--playlist", "--add-to", "--allow-edit-published", "--no-prediction", "--skip-meta-lint"}
+KNOWN_FLAGS = {"--wait", "--playlist", "--add-to", "--allow-edit-published", "--no-prediction", "--skip-meta-lint", "--check"}
 
 
 def argv_problem(argv: list[str]) -> str | None:
@@ -207,6 +210,9 @@ def main():
         print((f"! {bad}\n" if bad else "") + "\n".join((__doc__ or "").split("\n")[:3]), flush=True)
         raise SystemExit(0 if not bad else 2)
     topic, ch, publish_at, *rest = sys.argv[1:]
+    if "--check" in rest:      # #983: chỉ đọc, không API, không ghi sổ/file; logic ở motion/long/preflight.py
+        import preflight as _pf
+        raise SystemExit(_pf.publish_check_cli([topic, ch, publish_at], sys.modules[__name__]))
     branch_gate.refuse(ROOT)
     wait = "--wait" in rest
     allow_pub = "--allow-edit-published" in rest
