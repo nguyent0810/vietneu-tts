@@ -200,7 +200,8 @@ def line_visuals() -> str:
     return (
         'CẢNH CHO TỪNG CÂU (trường "visual" của mỗi câu, trừ câu cuối là cảnh kết tự động). Trần ký tự là trần CỨNG: '
         "vượt một ký tự là bài bị loại.\n"
-        f'- {{"kind":"image","key":"<key trong HÌNH CÓ SẴN>","note":"chú thích ≤ {L["note"]} ký tự, IN HOA"}}  '
+        f'- {{"kind":"image","key":"<key trong HÌNH CÓ SẴN>","note":"chú thích ≤ {L["note"]} ký tự, IN HOA, '
+        'chỉ dùng tên/chữ có trong DỮ KIỆN, KHÔNG tả thứ nhìn thấy trong hình; không có chữ hợp thì để trống"}  '
         "-> ảnh/bản đồ có máy quay lướt\n"
         f'- {{"kind":"stamp","big":"1–2 từ IN HOA ≤ {L["big"]} ký tự","text":"≤ {L["text"]} ký tự IN HOA"}}  '
         "-> dấu triện nhấn một chữ lật\n"
@@ -213,7 +214,7 @@ def line_visuals() -> str:
         f'- {{"kind":"split","a_lab":"≤ {L["a_lab"]}","a_val":"≤ {L["a_val"]}","b_lab":"≤ {L["b_lab"]}",'
         f'"b_val":"≤ {L["b_val"]}"}}  -> hai vế đặt cạnh nhau\n'
         f'- {{"kind":"source","source":"TÊN SÁCH IN HOA ≤ {L["source"]} ký tự (đúng tên một nguồn của đề, tên dài thì '
-        f'lấy phần đầu)","snippet":"≤ {L["snippet"]} ký tự, có thể bọc [[cụm nhấn]]"}}  -> thẻ nguồn\n'
+        f'lấy phần đầu)","snippet":"≤ {L["snippet"]} ký tự, CHÉP NGUYÊN VĂN một đoạn liền của dữ kiện, có thể bọc [[cụm nhấn]]"}}  -> thẻ nguồn\n'
         f'Bắt buộc: ít nhất {rules.MIN_IMAGE_LINES} câu dùng "image" (đếm cả bài, không tính câu 1 và câu cuối); không hai '
         'câu liền nhau cùng một kind (kể cả hai "image" liền nhau: hai ảnh lướt liền là trùng chuyển động máy quay, '
         "xen một thẻ chữ ở giữa); không dùng một key hai lần liền.")
@@ -343,15 +344,17 @@ def image_prompt(files: list[str], mode: str = "ai", what: dict | None = None) -
     """mode ai: ảnh vẽ (không được có chữ). mode found: ảnh tìm tự động trên Commons (tư liệu cổ được có chữ gốc)."""
     head = ("Bạn soát ảnh minh hoạ cho video lịch sử Việt Nam trước 1858. Mở và nhìn từng file trong thư mục hiện tại: "
             + ", ".join(files) + ". ")
+    want = "; ".join(f"{k}: {v}" for k, v in (what or {}).items())
     if mode == "found":
-        want = "; ".join(f"{k}: {v}" for k, v in (what or {}).items())
         return head + ("Đây là ảnh tìm tự động trên Wikimedia Commons. Ảnh ĐẠT khi: đúng thứ cần minh hoạ (" + want + "); là "
                        "tư liệu cổ, bản đồ, tranh, di tích hoặc cảnh vật phù hợp Việt Nam/Đông Á; KHÔNG có biểu tượng tôn giáo "
                        "ngoài truyền thống Việt (thánh giá, tượng thần Ấn Độ giáo...) trừ khi đúng thứ cần minh hoạ; không ảnh "
                        "chụp hiện đại có người/xe/biển hiệu; không có chữ hiện đại chèn thêm hay hình mờ (chữ gốc của tư liệu cổ "
                        "được); không dải đen. Mỗi file một mục: ok true/false, problem ghi lỗi (rỗng nếu đạt). Không sửa, không "
                        "tạo file.")
-    return head + ("Ảnh ĐẠT khi: không có chữ, chữ cái, ký hiệu giống chữ, logo hay hình mờ; không có đồ hiện "
+    right = (f"Ảnh phải đúng thứ cần vẽ ({want}); thứ ấy là di tích, công trình hay hiện vật có thật, có tên riêng mà hình vẽ "
+             "sai dáng thì KHÔNG đạt. ") if want else ""
+    return head + right + ("Ảnh ĐẠT khi: không có chữ, chữ cái, ký hiệu giống chữ, logo hay hình mờ; không có đồ hiện "
                    "đại (điện, nhà kính, xe, quần áo hiện đại, khung tranh); người trong ảnh (nếu có) là người Việt/Đông Á thời "
                    "cổ; không có biểu tượng tôn giáo khác (thánh giá, thần Ấn Độ giáo...); không ghép nhiều khung; không biến "
                    "dạng tay mặt rõ. Mỗi file một mục: ok true/false, problem ghi lỗi thấy được (rỗng nếu đạt). Không sửa, "

@@ -305,12 +305,19 @@ def _text_cands(i: int, line: dict, topic: dict) -> list[dict]:
     first = (srcs.get(facts[ref]["source"]) if ref else None) or topic["sources"][0]["name"]
     src_name = next((x for x in (_fit(nm.upper(), LIMITS["source"]) for nm in [first, *srcs.values()]) if x), "")
     text = line["text"].replace("**", "")
-    if len(text) <= LIMITS["snippet"]:
+    # Thẻ nguồn trông như lời trích của sách: câu của bên viết chỉ được lên thẻ khi có nguyên văn trong dữ kiện.
+    folds = [rules.fold(f["text"]) for f in topic["facts"]]
+
+    def in_facts(t: str) -> bool:
+        return bool(rules.fold(t)) and any(rules.fold(t) in ff for ff in folds)
+    verbatim = in_facts(text)
+    quoted = next((b for b in bolds if len(b) <= LIMITS["snippet"] and in_facts(b)), "")
+    if verbatim and len(text) <= LIMITS["snippet"]:
         snip = re.sub(r"\*\*(.+?)\*\*", r"[[\1]]", line["text"])
-    elif bolds and len(bolds[0]) <= LIMITS["snippet"]:
-        snip = f"[[{bolds[0]}]]"
+    elif quoted:
+        snip = f"[[{quoted}]]"
     else:
-        part = _fit(text, LIMITS["snippet"])
+        part = _fit(text, LIMITS["snippet"]) if verbatim else ""
         snip = f"[[{part}]]" if part else ""
     cands = []
     if bolds and len(bolds[0]) <= LIMITS["big"]:

@@ -50,9 +50,16 @@ def _get(url: str, tries: int = 6) -> bytes:
 
 
 def _api(**params) -> dict:
+    """Commons báo bận bằng HTTP 200 kèm {"error": ...}: thử lại, hết lượt thì ném lỗi (đừng để đọc nhầm là "không có ảnh")."""
     params |= {"format": "json", "formatversion": "2"}
-    time.sleep(0.3)
-    return json.loads(_get("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)))
+    url, code = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params), ""
+    for wait in (0.3, 4, 8, 12):
+        time.sleep(wait)
+        d = json.loads(_get(url))
+        code = str((d.get("error") or {}).get("code") or "") if isinstance(d, dict) else ""
+        if not re.search(r"too-busy|maxlag|ratelimited", code):
+            return d
+    raise RuntimeError(f"Commons đang bận: {code}")
 
 
 def license_of(ii: dict) -> str:
@@ -143,6 +150,8 @@ def fetch(file: str, allow_by: bool = False, page: int | None = None):
 
     ii = info()
     w = next((x for x in (1920, 1280, 960, 500) if x < ii["width"]), None) or (ii["width"] if page else None)
+    if w == 500 and not page and min(ii["width"], ii.get("height") or 0) >= 640:
+        w = None        # ảnh gốc 641–960 px: bản 500 px sẽ trượt cổng cạnh ngắn, dùng bản gốc
     if w:
         ii = info(w)
     if page and not ii.get("thumburl"):

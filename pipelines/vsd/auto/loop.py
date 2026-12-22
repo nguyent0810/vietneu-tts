@@ -426,6 +426,7 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
         raise Fail(f"mã hàng đợi {qid} đã tồn tại (trùng đề đã chạy)")
     insp = deps.insp()
     resolver = deps.resolver(cfg, tid)
+    resolver.log = lambda step, topic, res, why=None, **k: log(cfg, step, topic or tid, res, why, **k)
     hook_card = spec.hook_card_for(tid, cfg.hook_card)
     got: dict = {}
     draft, issues, writer, reviewer = None, [], None, None
