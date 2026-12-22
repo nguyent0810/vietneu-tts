@@ -155,6 +155,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
 | Việc | Bắt đầu khi | Xong khi | Duyệt |
 |---|---|---|---|
 | Vòng học 2 tuần (#669, #671): nghiên cứu, đề xuất, áp dụng, đo, nghiên cứu lại | Mỗi 2 tuần | Cập nhật tài liệu học và sổ quyết định (đề xuất đổi luật thì hỏi chủ kênh) | Có, cho mọi đề xuất có tính luật |
+| Tờ điểm rơi Long MIM/CK/CL (#981): `python tools/lead/retention_scenes.py one <topic> --curve <file> --ghi` cho từng Long đã đủ 7 ngày, rồi `agg [--channel K]` và `sheet --top 10 --out output/ops/diem-roi.md` (chạy từ `creator_v2/`) | Mỗi 2 tuần và đầu tháng | Có bảng gộp (in n, nhóm nhỏ ghi "chưa đủ mẫu") và tờ 10 điểm rơi. Tư liệu cho đạo diễn hình ảnh và người viết lời, không phải hạn ngạch loại cảnh. Đường cong kéo riêng, lệnh không gọi API; ngưỡng mặc định 100 lượt xem | Không |
 | Radar đầu tháng + thử mù + chạy lại tracker | Đầu tháng | Báo cáo ngắn | Không |
 | Báo cáo nguồn truy cập 90 ngày và cụm kênh lân cận | Khoảng 25/12 (hai tuần sau 11/12) rồi mỗi tháng | Biết ngách kênh có sạch hơn không | Không |
 | Retro 05/01/2027; chốt đường đi 15/01/2027 | Hai mốc ngày | Quyết định ghi vào sổ | Có |
