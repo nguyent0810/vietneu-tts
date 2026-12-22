@@ -43,6 +43,7 @@ Lead là **quản lý và đạo diễn**: chọn đề trong khung chủ kênh 
 |---|---|---|
 | Ngày | Soát lịch đã hẹn, đĩa, Short đến hạn | `.venv/bin/python tools/publish/slot_guard.py audit fs bud vsd`; `hf_coverage.py` (cần `--credentials`) |
 | Thứ Hai | Kéo số 3 kênh + ticket phân tích tuần + đề xuất đề tuần | mục 3.1 |
+| Ngày | Vòng Short VSD trên Oracle: `python -m pipelines.vsd status` và `autoloop-status`. Báo động khi `uploads_last_24h` = 0, `uploading` > 0 qua một lượt, hoặc `todo` = 0 | `pipelines/vsd/AUTOLOOP.md`; log `pipelines/vsd/logs/vsd_pipeline.jsonl` |
 | Thứ Hai | Đọc thử nghiệm A/B/C đã đủ hạn trong Studio, đóng sổ | `tools/long_packaging/ab_ledger.py close` |
 | Sau mỗi đợt đăng | Retro, dọn file, `slot_guard audit` | `output/cl_staging/retro/<ngày>.md`, `hf_cleanup.py`, Thùng rác |
 | Mùng 1 | Review tháng: dự đoán đến hạn, khuôn thắng/thua | `output/cl_staging/ops/predictions.jsonl`, issue định kỳ |
@@ -119,6 +120,10 @@ Báo cáo: `docs/research/2026-12-21-audit-dieu-phoi.md`. Sửa xong mục nào 
 - Studio: dùng `python -m webauto studio collect --profile` (mục 3.1); adapter ngoài repo sẽ bỏ.
 - Test đỏ trên checkout main: 5 (hf_qa_scenes lỗi thời; rebalance `[khong_cong_cong]` hồi quy thật từ 53889ff8; 3 test phụ thuộc dữ liệu `output/`). `test_motion_picker` chỉ đỏ trong worktree thiếu `.venv`.
 - 412 script ngoài git (builder từng tập, script agy nhiều lượt, tờ soát từng câu). Cái dùng lại → đưa vào repo.
+
+**Vòng VSD trên Oracle (phát hiện 22/12)**
+- Token YouTube của kênh VSD hỏng (`invalid_grant`) từ 18/12; mọi lượt đăng bị `deferred` 4 ngày mà không có báo động: `status` vẫn trả `ok`, systemd vẫn `success`. Token cấp 11/12 chết 18/12, đúng 7 ngày: nhiều khả năng ứng dụng OAuth còn ở chế độ Testing. Cần chủ kênh chuyển sang In production; cần code mở issue khi `reconcile` lỗi token.
+- Hết đề (`no_work`) từ 18/12 mà không thấy issue `vsd-topics-low`. Đề trượt vì lỗi máy đã sửa thì `autoloop-retry <id>…`, không phải soạn mới.
 
 **Gặp khi làm 3 Long FS (21–22/12)**
 - Chương render **đứng hình** (Tam Tai ch02: 197 s chỉ một nền, 22 KB/s) mà `render.json` vẫn `ok`, `qa_final` ĐẠT vì khung không đen. Nguyên nhân: mục `years` có `yr` là số, thiếu `word`, làm JS của chương dừng. ~~Cần cổng~~ Đã sửa ở #968: `when()` ép chuỗi, chương < 60 KB/s bị cách ly và báo lỗi.
