@@ -5,6 +5,7 @@
     python scripts/shorts_grid.py ... --free           # chỉ in "ngày giờ" còn trống, mỗi dòng một slot
 
 Chỉ đọc store (state.sqlite) + data/shorts_slots.json. Short đã có được xếp vào slot GẦN NHẤT còn trống.
+Giờ lấy từ `upload_log` khi có (đổi giờ chỉ cập nhật sổ), `item.publish_at` khi chưa vào sổ; video đã ẩn hoặc gỡ lịch không chiếm slot (#985).
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from factory import store  # noqa: E402
+from factory import slots, store  # noqa: E402
 from factory.console import utf8_console  # noqa: E402
 
 VN = timedelta(hours=7)
@@ -27,24 +28,15 @@ def mins(hhmm: str) -> int:
     return int(hhmm[:2]) * 60 + int(hhmm[3:])
 
 
+def short_rows(ch: str) -> list[dict]:
+    """Hàng Short của kênh, giờ một nguồn (#985): `upload_log` trước, `item` sau; đã ẩn hoặc gỡ lịch thì không có giờ."""
+    with store.connect() as conn:
+        return slots.schedule_rows(conn, ch, kind="short")
+
+
 def grid(ch: str, d0: date, d1: date) -> dict[date, dict[str, str | None]]:
     """{ngày: {slot: slug | None}}; Short thừa ngoài 5 slot nằm ở khoá '+HH:MM'."""
-    slots = CFG[ch]
-    out = {d0 + timedelta(days=i): {s: None for s in slots} for i in range((d1 - d0).days + 1)}
-    with store.connect() as conn:
-        rows = conn.execute("select slug, publish_at from item where channel=? and kind='short' order by publish_at",
-                            (ch,)).fetchall()
-    for slug, at in rows:
-        t = datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ") + VN
-        day = out.get(t.date())
-        if day is None:
-            continue
-        free = [s for s in slots if day[s] is None]
-        if free:
-            day[min(free, key=lambda s: abs(mins(s) - t.hour * 60 - t.minute))] = slug
-        else:
-            day[f"+{t:%H:%M}"] = slug
-    return out
+    return slots.build_grid(short_rows(ch), CFG[ch], d0, d1)
 
 
 def main() -> None:
@@ -56,9 +48,8 @@ def main() -> None:
         if len(pos) > 1:
             d1 = date.fromisoformat(pos[1])
         else:
-            with store.connect() as conn:
-                last = conn.execute("select max(publish_at) from item where channel=? and kind='short'", (ch,)).fetchone()[0]
-            d1 = max(d0, (datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ") + VN).date())
+            times = [r["publish_at"] for r in short_rows(ch) if r["publish_at"]]
+            d1 = max(d0, (datetime.strptime(max(times), "%Y-%m-%dT%H:%M:%SZ") + VN).date()) if times else d0
         g = grid(ch, d0, d1)
         if "--free" in sys.argv:
             for d, day in g.items():

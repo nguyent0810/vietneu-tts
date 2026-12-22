@@ -1,5 +1,9 @@
 """Xác minh trạng thái thật trên YouTube — không tin store.
 
+CÔNG CỤ CỦA NHỊP CŨ (mỗi dòng nội dung một bài mỗi ngày; so tiêu đề với bundle gốc nên báo lệch với mọi Short đã
+đổi tiêu đề). Lượt quét hiện nay sau giờ hẹn là `scripts/post_publish_check.py` (theo ID, chỉ đọc, có nhật ký đổi
+tiêu đề). Công cụ này giữ nguyên hành vi.
+
     python scripts/verify_published.py            # mọi dòng
     python scripts/verify_published.py giap-      # một dòng
 
@@ -125,6 +129,7 @@ def verify(prefix: str, tok: str) -> list[str]:
     return errs
 
 
+print("(Công cụ của nhịp cũ. Lượt quét sau giờ hẹn hiện nay: python scripts/post_publish_check.py)")
 tok = publish.access_token(json.loads(CREDS.read_text(encoding="utf-8")))
 fails = []
 for pf in PREFIXES:

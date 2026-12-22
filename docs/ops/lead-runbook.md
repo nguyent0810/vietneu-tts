@@ -70,6 +70,7 @@ Hai lời nhắc là kết quả của quyết định 18/12 trở về trước
 | Kiểm máy và hàng đợi | Mỗi lượt kiểm | Không máy nào rảnh vô cớ | Không |
 | Sao lưu: `python tools/ops/backup_to_mac.py` (`--list` xem trước những gì sẽ chép, không ssh): ngoài `state.sqlite` còn `data/long`, `data/stier`, `data/variety`, sổ A/B, `playlists.json`, thumbnail, sổ video, nhật ký thao tác. `python tools/ops/ledger_sha.py` in sha các sổ đang chạy, `--compare` so với máy kia. `python tools/ops/content_snapshot.py <t> --dest <thư mục>` chụp nội dung văn bản của Long (mặc định chỉ in kế hoạch, không gọi git); việc đưa kịch bản và hồ sơ nguồn lên repo công khai chờ chủ kênh quyết | Cuối ngày | Bản sao lưu mới ở máy lưu trữ, sha khớp | Không |
 | Giải phóng đĩa: sau upload đã kiểm, xoá file nặng của Long (xem mục 2.3 bước 13) | Upload xong + kiểm | Đĩa còn đủ cho Long kế | Không (14/12) |
+| Đối chiếu sau giờ hẹn: `python scripts/post_publish_check.py` (chỉ đọc; `--flag` ghi lệch vào `ALERTS.txt`) | Mỗi sáng (đề xuất của #985, Lead quyết nhịp), và khi nghi một kênh im | Không dòng lệch nào (quá giờ mà chưa công khai, bị từ chối, lệch giờ, trùng giờ, ID không thấy, kênh có lịch mà không video nào lên); lệch thì xử lý hoặc báo | Không |
 | Báo cáo sáng 07:17 | Lượt 07:17 | Gửi chủ kênh, mục 10 | Không |
 
 ### 2.3 Mỗi video: 13 bước một Long
@@ -133,6 +134,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
     - Ghi `"approved": "<ngày> - <lời duyệt>"` vào `spec.json` (lời duyệt: quyết định đứng của chủ kênh 22/11). Nhánh phải chứa `origin/main`.
     - Hỏi trước: `python motion/long/publish_long.py <t> <KÊNH> <publishAt ISO UTC> --check` (không gọi API, không ghi sổ) in "SẴN SÀNG ĐĂNG" hoặc danh sách còn thiếu.
     - `python motion/long/publish_long.py <t> <KÊNH> <publishAt ISO UTC> [--wait] [--add-to <playlistId>]`. Kiểm bằng API: private + `publishAt` đúng, thumbnail, phụ đề, xử lý OK. Thêm `video_id` vào dòng dự đoán. Nếu lệnh in một `video_id` với `publish_at` quá khứ thì dừng: đó là video đang sống.
+    - Giờ hẹn ghi kèm múi giờ: `2026-12-25T12:00:00Z` hoặc `2026-12-25T19:00:00+07:00` (giờ Việt Nam); lệnh in lại cả hai dạng rồi mới upload, và dừng nếu chuỗi thiếu múi giờ. Xem lịch thật của kênh (Long và Short, giờ VN và UTC, ô Short trống kế tiếp): `python scripts/channel_calendar.py <KÊNH>`.
     - A/B: `python -m webauto studio abtest studio_<kênh> <id> t2.jpg t3.jpg --title2 "<...>" --title3 "<...>" --go` (lỗi vì video còn xử lý thì chạy lại sau 30-60 phút), rồi `python scripts/ab_log.py add ... --mode both`.
     - Đổi biến thể cho video còn hẹn giờ: thêm `--replace-pending`. Studio phải ghi "Thử nghiệm chưa bắt đầu"; bài đang chạy thì công cụ từ chối để không mất số liệu. Chạy thử (không `--go`) trước. Ghi vào `data/ab_log.json` biến thể nào dùng kiểu mới, để sau so kiểu mới với kiểu cũ.
     - Dọn: `python tools/ops/archive_to_mac.py <t>` (nay chép cả `data/long/<t>/` và thumbnail HTML của topic vào `content/` ở máy lưu trữ, kiểm sha từng file; phần này chỉ cảnh báo, in CẢNH BÁO thì chạy lại lệnh để chép bù); xoá hẳn file nặng (`final.mp4`, mp4 trung gian, `tts`); giữ json, `img`, thumbnail.
@@ -242,6 +244,7 @@ Tra kho này trước khi tạo ảnh/clip mới. Danh mục ở git, file thậ
 |---|---|---|
 | Upload mỗi kênh mỗi 24 giờ | Khoảng 10 (CK từng bị chặn); Long trước Short; không tự đặt trần | `python scripts/schedule_audit.py` |
 | Lịch hẹn | Mỗi kênh một Long mỗi ngày hoặc theo nhịp hiện hành | `python scripts/schedule_audit.py` |
+| Quota đối chiếu sau giờ hẹn | `videos.list` theo ID: 50 ID một lần gọi, 1 đơn vị mỗi lần; ba kênh MIM/CK/CL thường dưới 10 đơn vị | `python scripts/post_publish_check.py` (in số đơn vị đã dùng) |
 
 ## 4. Ma trận quyền
 
