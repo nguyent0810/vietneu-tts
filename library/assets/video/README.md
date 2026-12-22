@@ -1,0 +1,20 @@
+# Kho video dùng chung (cold open, chuyển chương)
+
+- `<lô>.jsonl`: danh mục một lô video (metadata: asset_id, sha256, id, pham_vi, `file` = `<nguồn>/<id>.mp4`, w/h, dur, title, prompt, use, tags, source, license). Không có file video, không đường dẫn máy.
+- File thật nằm ở kho xa, cùng gốc với kho ảnh chung: `<gốc kho>/video/<nguồn>/<id>.mp4`, kèm `<id>.json` (bản sao dòng danh mục). Ảnh ở `<gốc kho>/img/<lô>/<kênh>/<file>`.
+- Lấy file: `scp <máy kho>:<gốc kho>/video/flow/cl_v01.mp4 .` rồi kiểm `sha256sum` với dòng danh mục.
+
+## Lô `coldopen20261222` (19 video, 15 giây trừ bud_v03 6 giây, 1280x720)
+
+Cảnh "hook" 15 giây viết chung chung để dùng lại: không gắn nhân vật, năm hay sự kiện; không chữ, không mặt người nhận ra được; chỉ tiếng nền. Nhịp 3 đoạn: 0–5 s mở, 5–10 s chuyển động chính, 10–15 s chạm đỉnh rồi dừng ở khung đẹp. Chừa 1/3 khung tối để đặt chữ tiêu đề.
+
+| kênh | id | cảnh |
+|---|---|---|
+| CL | cl_v01–cl_v04 | hồ sơ dưới đèn bàn, hành lang toà án, xe đen dưới mưa, bàn mạt chược + vali tiền |
+| MIM | mim_v01–mim_v03 | mạch điện thoại lùi ra thành phố đêm, điện thoại úp sáng lên, phòng máy chủ |
+| CK | ck_v01, ck_v01_1, ck_v02, ck_v03 | chợ đầu mối 3 giờ sáng (2 bản), đồng xu rơi chậm, một ngày ở ngã tư thành phố |
+| BUD | bud_v01–bud_v03 | đèn dầu trong chánh điện, giọt sương lá bồ đề, bão tan và tượng Phật toả sáng (6 s) |
+| FS | fs_v01, fs_v02 | la bàn phong thuỷ trong sương, nhà cổ có sân ao |
+| VSD | vsd_v01–vsd_v03 | bản đồ cổ bừng sáng, đoàn người trên đèo, sách cổ lật trong gió |
+
+Gợi ý dùng (kinh nghiệm, không phải luật): mở đầu Long trước câu móc, thẻ chuyển chương, nền khung đầu Short. Một video không mở đầu hai Long liền nhau cùng kênh; xoay bản phụ (`_1`, `_b`). Bản gốc tải từ Flow, hậu kỳ theo quy trình sẵn có của từng kênh.
