@@ -18,6 +18,7 @@ Mọi lệnh chạy từ `creator_v2/`. `<t>` là tên topic (`data/long/<t>/`, 
 
 Đầu vào: `script.md`, `voice.wav` + `timing.json` đã có, `director.md` nếu đã có lượt đạo diễn (`docs/pm/dao-dien-hinh-anh.md`).
 
+0. Hình từ kho chung (tuỳ chọn, trước khi gọi ảnh AI hay stock): `python scripts/asset_pick.py <t>` in ứng viên theo từng cảnh (chỉ đề xuất, không gắn); chọn xong dùng `assets.py shared-pull` rồi `assets.py place`.
 1. B-roll: `python motion/long/broll_search.py <t> --pools` (gom query từ `_Q` trong `gen_scenes.py`).
 2. Cảnh: `python data/long/<t>/gen_scenes.py` (ghi `chNN.json` + `spec.json`).
 3. Tải clip: `python scripts/fetch_broll.py <t>`. Script này ghi lại `broll/index.json` chỉ còn id đã chọn, nên chạy trước bước 2 sẽ làm hồ rỗng.

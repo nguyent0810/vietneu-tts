@@ -25,6 +25,12 @@ OFFSET = 800_000_000
 API = "https://api.coverr.co/videos"
 
 
+try:      # #984: danh sách cấm có phạm vi kênh
+    import stock_blocklist as SB
+except ImportError:      # pragma: no cover
+    SB = None
+
+
 def key(files=KEY_FILES) -> str:
     if os.environ.get("COVERR_API_KEY", "").strip():
         return os.environ["COVERR_API_KEY"].strip()
@@ -84,13 +90,20 @@ def _load(p):
 def search(topic, queries):
     idx_p = out(topic) / "index.json"
     idx = _load(idx_p)
+    bl = SB.for_topic(topic) if SB else []
     for q in queries:
+        why = SB.query_blocked(bl, q) if SB else None
+        if why:
+            print(f"\n== {q}: bỏ truy vấn (danh sách cấm: {why})")
+            continue
         d = api(params={"query": q, "page_size": 30, "urls": "true"})
         print(f"\n== {q} ({d.get('total')})")
         for hit in d.get("hits", []):
             if not usable(hit):
                 continue
             i = cat_id(hit)
+            if SB and SB.hit_blocked(bl, (f"coverr:{hit['id']}", f"coverr:{i}"), f"{hit.get('slug') or ''} {hit.get('base_filename') or ''}"):
+                continue
             idx[i] = entry(hit, q)
             print(f"{i:>10} {idx[i]['dur']:>3}s  {idx[i]['slug'][:70]}")
     idx_p.write_text(json.dumps(idx, ensure_ascii=False, indent=0), encoding="utf-8")

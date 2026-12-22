@@ -25,6 +25,12 @@ OFFSET = 900_000_000
 API = "https://pixabay.com/api/videos/"
 
 
+try:      # #984: danh sách cấm có phạm vi kênh
+    import stock_blocklist as SB
+except ImportError:      # pragma: no cover
+    SB = None
+
+
 def key(files=KEY_FILES) -> str:
     if os.environ.get("PIXABAY_API_KEY", "").strip():
         return os.environ["PIXABAY_API_KEY"].strip()
@@ -86,7 +92,12 @@ def _load(idx_p):
 def search(topic, queries):
     idx_p = out(topic) / "index.json"
     idx = _load(idx_p)
+    bl = SB.for_topic(topic) if SB else []
     for q in queries:
+        why = SB.query_blocked(bl, q) if SB else None
+        if why:
+            print(f"\n== {q}: bỏ truy vấn (danh sách cấm: {why})")
+            continue
         d = api({"q": q, "video_type": "film", "per_page": 30})
         print(f"\n== {q} ({d.get('totalHits')})")
         for hit in d.get("hits", []):
@@ -94,6 +105,8 @@ def search(topic, queries):
             if not any(f["h"] <= f["w"] for f in e["files"]):   # bỏ clip dọc
                 continue
             i = cat_id(hit["id"])
+            if SB and SB.hit_blocked(bl, (f"pixabay:{hit['id']}", f"pixabay:{i}"), f"{e['slug']} {hit.get('tags') or ''}"):
+                continue
             idx[i] = e
             print(f"{i:>10} {e['dur']:>3}s  {e['slug'][:70]}")
     idx_p.write_text(json.dumps(idx, ensure_ascii=False, indent=0), encoding="utf-8")

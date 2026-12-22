@@ -51,6 +51,73 @@ def trim_bands(im):
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def dhash(im) -> str:
+    """dHash 64 bit (16 chữ số hex) bằng Pillow thuần: dự phòng khi không nạp được `image_phash` của kho."""
+    g = im.convert("L").resize((9, 8), Image.LANCZOS)
+    px = list(g.tobytes())
+    v = 0
+    for r in range(8):
+        for c in range(8):
+            v = (v << 1) | int(px[r * 9 + c] > px[r * 9 + c + 1])
+    return f"{v:016x}"
+
+
+_ASSETS: dict = {}   # đường dẫn assets.py -> module (None khi không nạp được): nạp một lần cho cả lô ảnh
+
+
+def image_hash(im) -> tuple[str, str]:
+    """(tên trường, băm 16 chữ số hex). Bình thường là ("phash", pHash của kho: `library/tools/assets.py:image_phash`, cùng loại
+    với chống trùng của kho). Không nạp được kho (thiếu numpy, không có thư mục library) thì ("dhash", dHash): hai loại băm
+    KHÔNG so được với nhau nên ghi vào trường khác tên, không giả làm `phash`. Không bao giờ ném lỗi."""
+    path = ROOT.parent / "library" / "tools" / "assets.py"
+    key = str(path)
+    if key not in _ASSETS:
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("library_assets_imp", path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _ASSETS[key] = mod
+        except Exception:   # noqa: BLE001
+            _ASSETS[key] = None
+    mod = _ASSETS[key]
+    if mod is not None:
+        try:
+            return "phash", mod.image_phash(im)
+        except Exception:   # noqa: BLE001  thiếu numpy: không được làm hỏng việc chép ảnh
+            pass
+    return "dhash", dhash(im)
+
+
+def extra_meta(src: Path, topic: str, key: str) -> dict:
+    """Thông tin kho/prompt/nguồn cho file phụ (#984). Nguồn: `<tên ảnh gốc>.json` cạnh ảnh gốc (asset_id, prompt, source,
+    ai_generated; do `assets.py place` hoặc người dựng ghi), prompt còn thiếu thì lấy từ `ai_prompts.md` của topic.
+    Chỉ trường có giá trị mới được thêm; mọi lỗi đọc bị bỏ qua."""
+    out: dict = {}
+    try:
+        meta = json.loads(src.with_suffix(".json").read_text(encoding="utf-8"))
+        if isinstance(meta, dict):
+            for k in ("asset_id", "prompt", "source", "ai_generated"):
+                if meta.get(k) not in (None, ""):
+                    out[k] = meta[k]
+            if isinstance(out.get("source"), dict):   # kho ghi {"type", "ref"}; file phụ của Long quen `source` là chuỗi
+                src = out["source"]
+                out["source"] = ":".join(str(src[x]) for x in ("type", "ref") if src.get(x)) or "kho"
+    except (OSError, ValueError):
+        pass
+    if "prompt" not in out:
+        try:
+            if str(ROOT / "motion" / "long") not in sys.path:
+                sys.path.insert(0, str(ROOT / "motion" / "long"))
+            import ai_fallback
+            p = (ai_fallback.load_slots(topic).get(key) or {}).get("prompt")
+            if p:
+                out["prompt"] = p
+        except Exception:   # noqa: BLE001
+            pass
+    return out
+
+
 def main() -> int:
     sys.path.insert(0, str(ROOT))
     from factory.console import utf8_console
@@ -79,8 +146,11 @@ def main() -> int:
                 im = ImageOps.fit(trim_bands(src.convert("RGB")), (1920, 1080), Image.LANCZOS)
             im.save(part, format="JPEG", quality=92)
             os.replace(part, dst_dir / f"{key}.jpg")
-            (dst_dir / f"{key}.json").write_text(json.dumps(
-                {"file": f"EXT:ai:{p.stem}", "license": "no restrictions", "artist": ""}, ensure_ascii=False), encoding="utf-8")
+            side = {"file": f"EXT:ai:{p.stem}", "license": "no restrictions", "artist": ""}
+            side.update(extra_meta(p, topic, key))
+            hash_key, hash_val = image_hash(im)
+            side[hash_key] = hash_val
+            (dst_dir / f"{key}.json").write_text(json.dumps(side, ensure_ascii=False), encoding="utf-8")
         except Exception as e:   # ảnh cụt/hỏng: báo, làm tiếp ảnh sau (trước đây dừng cả lô)
             print(f"!! {p.name} hỏng: {type(e).__name__}: {e}", flush=True)
             failed.append(p.name)
