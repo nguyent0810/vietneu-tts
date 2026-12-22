@@ -1,6 +1,6 @@
 # Sổ quyết định của chủ kênh (MIM, CK, CL)
 
-Cập nhật 22/12/2026. Tổng hợp từ memory của Lead, `creator_v2/CLAUDE.md`, `creator_v2/AGENTS.md` và các issue. Đây là bản đã lọc cho repo public: không tài khoản, đường dẫn máy, IP, khoá, số doanh thu.
+Cập nhật 23/12/2026. Tổng hợp từ memory của Lead, `creator_v2/CLAUDE.md`, `creator_v2/AGENTS.md` và các issue. Đây là bản đã lọc cho repo public: không tài khoản, đường dẫn máy, IP, khoá, số doanh thu.
 
 Cách đọc:
 - Mỗi dòng: ngày, quyết định, lý do ngắn. Ngày là ngày chủ kênh quyết định (dd/mm/2026).
@@ -49,7 +49,7 @@ Cách đọc:
 - 15/11: 10 giây đầu của Long mở bằng hình chuyển động, không thẻ chữ, câu gây sốc trong 3 câu đầu.
 - 28/11: hết hàng đợi đề thì Lead tự nghiên cứu đề nóng kế tiếp, viết plan và làm tiếp, không chờ duyệt; vẫn giữ cổng chất lượng.
 - 15/12: báo cáo Oracle chỉ để tham khảo; quyết định đề luôn do Lead. 14/12: không kéo video đối thủ bằng yt-dlp (YouTube chặn); đọc phân tích hằng ngày Oracle + máy Mac.
-- 11/12: không thêm cổng "bằng chứng cầu"; dòng `bằng chứng cầu:` trong plan là chữ tự do, không ép. Học cách YouTube khám phá kênh thay vì thêm ràng buộc.
+- 11/12: không thêm cổng kiểm nội dung dòng `bằng chứng cầu`. Dòng này vẫn phải có trong plan của Long mới (cổng 5 dòng ở #672 chỉ kiểm có chữ), viết gì cũng được; chưa có bằng chứng thì ghi "không có, coi là cược" (câu chữ làm rõ 23/12). Học cách YouTube khám phá kênh thay vì thêm ràng buộc.
 - 18/12: trước khi đề một đề, kiểm `upload_log` và các kết luận cũ của chủ kênh. Đổi đề đã duyệt (như Bugsy sang Bonnie) thì hỏi chủ kênh.
 - 21/12: Short không còn mốc thời lượng hay số từ cứng (bỏ 25–40 giây và 55–135 từ); Lead điều phối độ dài theo nội dung, chỉ giữ giới hạn 3 phút của YouTube Shorts. Long không rút ngắn: tăng tỷ lệ xem bằng chất lượng truyền tải và nội dung. CK dừng Long chứng khoán lý thuyết, dồn vào "cách một nghề kiếm tiền". CL thử Short "Điều X + vụ án có tên". Thử cả 5 cách tăng xem lại Short (`creator_v2/docs/pm/shorts-rewatch-research.md`), mỗi kênh một biến mỗi ngày. Số Studio lấy bằng `webauto studio collect`.
 - 18/11: độ dài Long theo câu chuyện, không cố định phút hay số chương (Vidocq 43 phút được duyệt); chỉ giữ sàn tối thiểu `floor.py`.
@@ -83,6 +83,7 @@ Cách đọc:
 - 30/11: ảnh AI luôn dùng Nano Banana Pro, không hạ xuống model thấp, không `--fallback-model`.
 - 03/12 và 04/12: khi Flow hoặc Pro hết hạn thì KHÔNG chờ (không `--wait-limit`). Điền chỗ thiếu theo thứ tự Commons, Pexels/Pixabay/Coverr, dùng lại ảnh có sẵn, rồi chạy tiếp.
 - 18/12: không để thiếu ảnh chặn một đề. Tìm cả phim PD (Internet Archive Prelinger, LoC, NARA, Europeana PD/CC) và clip stock hợp tâm trạng (biển, vũ trụ, rừng, đường cũ); đếm ảnh lịch sử + phim PD + stock hợp tâm trạng cùng nhau. Kiểm giấy phép từng mục; video cộng đồng YouTube chỉ khi gắn CC BY.
+- 23/12: sàn 40 ảnh của `floor.py` giữ nguyên ngưỡng và cách đếm: mọi ảnh tĩnh khác nhau đều tính, không phân biệt nguồn (tư liệu, stock, AI); clip (phim PD, stock, Flow) tính ở sàn 30 cảnh b-roll, không cộng vào 40 ảnh. Sàn này chỉ áp cho CL; MIM và CK đo chữ nền trống theo giây.
 - 03/12: dùng mọi khoá nguồn đã có (Pexels, Pixabay, Coverr, Europeana, data.gov, DPLA). Nguồn công khai hợp thì giảm ảnh AI; 40 giây đầu vẫn chuẩn SS (clip Flow, ảnh Pro). Không in, không commit khoá.
 - 09/12: mỗi việc ảnh giao một nguồn (Grok trên Mac, Flow trên Mint, SDXL cho lô chung), dùng kết quả; không chạy hai nguồn để so rồi bỏ.
 - 10/12: Grok trên máy Mac được tạo ảnh khi cần, không hỏi lại. Xem lại từng ảnh trước khi đưa vào video.
@@ -132,6 +133,7 @@ Cách đọc:
 - 06/11: mỗi khi agent trả kết quả, review và giao việc kế ngay trong lượt đó; không để máy hay agent rảnh.
 - 15/12: không làm công cụ "autopilot" cho Long. Lead tự chuyển các bước và áp các sửa đã biết (fallback ảnh Commons/Pexels/Pixabay, `merge_short`, tự cấm clip tối rồi chạy lại `gen_scenes`); một Long bị chặn thì chuyển máy sang Long khác.
 - 28/11: render không dừng, phủ kín mọi ô Long mỗi ngày.
+- 23/12: không rào luật về số Long làm mỗi ngày; nhiều hay ít tùy tình hình (chủ kênh: "ko rào luật, làm nhiều long hay ít mỗi ngày tùy tình hình").
 - 08/11 và 30/11: việc nặng chạy tách khỏi phiên (qua `tools/runners/jobs.py`), mỗi máy một việc nặng một lúc; cửa sổ chạy ẩn; dừng job chỉ theo đúng `-name`.
 - 07/11, 11/12: commit bằng worktree từ `origin/main`, không đổi nhánh trong checkout sản xuất khi có agent hay render đang chạy. Trước khi gỡ worktree, tháo mọi junction.
 - 12/11 và 06/12: chạy test trong MỘT lượt gọi, đọc kết quả, rồi merge ở lượt sau, chỉ khi xanh hoặc lỗi nền đã nêu tên. Sau mỗi merge: ff checkout sản xuất và node, chạy lại job dính cổng nhánh.
@@ -219,6 +221,8 @@ Hình, nguồn, dọn dẹp
 Điều phối và máy
 - 28/10 đến 06/11: danh sách `codex,agy,grok` đặt Codex làm việc code đầu tiên. Thay bằng 05/12 (Codex tạm dừng, Sonnet làm PR), rồi 22/12 (Codex không làm code nữa).
 - 05/12: tạm dừng Codex cho việc code và PR "cho tới khi chủ kênh báo lại". Thay bằng 22/12 (Codex không làm code nữa; chuyển sang review kịch bản lời đọc và làm ảnh AI minh hoạ).
+- Sau sự cố 11/10: "Mỗi lần chỉ làm một Long, không dựng hàng loạt" (`creator_v2/CLAUDE.md`). Thay bằng 23/12 (không rào luật về số Long làm mỗi ngày; nhiều hay ít tùy tình hình).
+- Câu "Không đăng, không đặt lịch, không gỡ lịch, không xóa video khi chủ kênh chưa nói rõ" (`creator_v2/CLAUDE.md`). Thay bằng câu trỏ về lệnh đứng ở mục 1 và 5 (duyệt 23/12); các việc phải hỏi trước vẫn như mục 7.
 - 11/11: agy trên máy C để viết lời (Argon). Bỏ 12/11.
 - 27/11 đến 29/11: tạm dừng giao việc cho máy C. Hết hiệu lực từ 05/12 (C dựng theo cửa sổ) và 12/12.
 - 24/11 (ban đầu): "tận dụng máy C hết công suất". Thay bằng các cửa sổ 05/12 và 12/12 (khi chủ kênh báo rảnh).

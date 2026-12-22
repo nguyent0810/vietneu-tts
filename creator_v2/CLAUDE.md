@@ -9,8 +9,8 @@ Code này chuyển từ repo `Youtube_Creator_V2` sang ngày 03/11/2026 (issue #
 ## Luật không được phá
 
 - **Cải thiện là thêm vào hệ thống đang chạy tốt, không thay nó.** Sáu Long đã đăng (yakuza, mafia, shanghai, ripper, kowloon, golden) là chuẩn. Trước khi đổi cách làm, dựng thử một chương và so với chương tương ứng của `golden`.
-- **Không đăng, không đặt lịch, không gỡ lịch, không xóa video khi chủ kênh chưa nói rõ.** Luôn upload private kèm `publishAt`. Video đã đăng thì để yên. Chỉ Lead (Claude điều phối) được upload, và chỉ khi chủ kênh ra lệnh; agent sản xuất không bao giờ upload (`AGENTS.md`).
-- **Mỗi lần chỉ làm một Long**, không dựng hàng loạt: YouTube coi nội dung sản xuất hàng loạt theo khuôn là spam (`motion/long/RESEARCH-million-views.md`). Long dựng xong, qua cổng và QA khung hình thì Lead tự chọn giờ và hẹn lịch, không chờ chủ kênh duyệt (22/11/2026). Hết đề thì Lead tự nghiên cứu đề kế tiếp và làm tiếp, không chờ duyệt (28/11/2026). Chi tiết ở mục 1 của sổ quyết định. Kịch bản do Lead duyệt (chủ kênh 11/11/2026: "OK đổi để nhanh hơn").
+- **Đăng và hẹn lịch chỉ theo lệnh đứng của chủ kênh** (sổ quyết định mục 1 và 5; bảng quyền ở `docs/ops/lead-runbook.md` mục 4). Ngoài các lệnh đó thì hỏi trước: đăng công khai ngay, xoá video, sửa hay thay video đã đăng, gỡ lịch. Luôn upload private kèm `publishAt`. Chỉ Lead (Claude điều phối) được upload; agent sản xuất không bao giờ upload (`AGENTS.md`).
+- **Số Long làm mỗi ngày không rào bằng luật:** nhiều hay ít tùy tình hình (chủ kênh 23/12/2026: "ko rào luật, làm nhiều long hay ít mỗi ngày tùy tình hình"). Tri thức để cân nhắc, không phải hạn mức: YouTube coi nội dung sản xuất hàng loạt theo khuôn là spam (`motion/long/RESEARCH-million-views.md`). Long dựng xong, qua cổng và QA khung hình thì Lead tự chọn giờ và hẹn lịch, không chờ chủ kênh duyệt (22/11/2026). Hết đề thì Lead tự nghiên cứu đề kế tiếp và làm tiếp, không chờ duyệt (28/11/2026). Chi tiết ở mục 1 của sổ quyết định. Kịch bản do Lead duyệt (chủ kênh 11/11/2026: "OK đổi để nhanh hơn").
 - Chỉ dùng tư liệu tự do (`motion/long/SOURCES.md`). Không clip phim, không bịa lời trích THẬT (thoại phỏng dựng có nhãn cho nhân vật lịch sử đã mất được phép từ 16/11, storytelling-guide §14 mục 7).
 - **Ảnh AI phỏng tác nhân vật rõ mặt được phép từ 17/11/2026** (chủ kênh: "cho phép phỏng tác hình ảnh nhân vật rõ mặt dựa theo tư liệu để làm cho video sinh động, nghệ thuật hơn, bỏ rule không rõ mặt người"). Làm theo storytelling-guide **§15**: mặt và cảnh dựa trên tư liệu có nguồn, phong cách tranh rõ ràng, nhãn PHỎNG DỰNG trên hình, khai nội dung tổng hợp khi đăng. Người còn sống vẫn không có ảnh AI rõ mặt. Ảnh/clip AI minh họa chung (tag `minh_hoa_chung`, kho `library/tools/assets.py`, #198) dùng như cũ.
 - Không in bí mật (token, khóa API) ra màn hình hay vào file.
@@ -33,7 +33,7 @@ Lệnh chính xác từ cảnh đến hẹn giờ, bẫy đã gặp và mẫu br
 
 ## Các cổng tự động (đừng tắt, đừng lách)
 
-- `motion/long/floor.py`: sàn sản xuất. Từ chối `render`, `final`, `publish` khi kịch bản dưới 5.000 âm tiết, dưới 40 ảnh, dưới 30 cảnh b-roll, dưới 14 loại cảnh, kinetic trên 38% / chữ nền trống trên 12% cho Long legacy, hoặc còn cảnh `auto`. Ngưỡng lấy từ sáu Long đã đăng. **Bị chặn nghĩa là video chưa đạt, không phải cổng sai**: bổ sung tư liệu và kịch bản, đừng hạ ngưỡng.
+- `motion/long/floor.py`: sàn sản xuất. Từ chối `render`, `final`, `publish` khi kịch bản dưới 5.000 âm tiết, dưới 40 ảnh (đếm mọi ảnh tĩnh khác nhau, không phân biệt nguồn: tư liệu, stock, AI), dưới 30 cảnh b-roll (clip phim PD, stock, Flow; không cộng vào 40 ảnh), dưới 14 loại cảnh, kinetic trên 38% / chữ nền trống trên 12% cho Long legacy, hoặc còn cảnh `auto`. Sàn âm tiết, ảnh, b-roll và loại cảnh chỉ áp cho CL; MIM và CK đo chữ nền trống theo giây. Ngưỡng lấy từ sáu Long đã đăng. **Bị chặn nghĩa là video chưa đạt, không phải cổng sai**: bổ sung tư liệu và kịch bản, đừng hạ ngưỡng.
 - **Ngân sách chữ & lặp ảnh (076):** Long mới theo `_legacy_topics.json` (#275) dùng `tools/visual_mix.py`: chữ >12% giây cảnh báo, >15% lỗi; `spec.text_budget_reason` hạ lỗi chữ thành cảnh báo. Kinetic/slam/quote/question/glass là thẻ chữ toàn màn hình kể cả có ảnh/clip nền; date/counter chỉ tính khi nền trống. Chữ khoá overlay trên cảnh ảnh/clip, thẻ chương, bảng tra và đồ hoạ dữ liệu không tính. Ảnh tĩnh >4 lượt cảnh báo, >6 lỗi, crop/camera/layout không đổi danh tính; style #258 tách danh tính. <4 file ảnh khác nhau/phút chỉ cảnh báo. Long cũ/Short chỉ in số của cổng mới; bước `html` in bảng phân bố, ghi rõ khi ước thời lượng. Không đổi cổng 120s đầu.
 - Thiếu hình: tham khảo 8 bậc **clip có phép/PD → AI phỏng tác (§15) → ảnh pano/camera/parallax → đồ hoạ dữ liệu → map/timeline/org → vật thể tư liệu → style #258 → minh hoạ chung**; kiểm kê tư liệu trước khi viết cảnh. Xem `docs/pm/storytelling-guide.md`, mục Ngân sách chữ & lặp ảnh.
 - `motion/variety.py audit`: nhạc nền và look phải khác ba video gần nhất.
@@ -41,7 +41,7 @@ Lệnh chính xác từ cảnh đến hẹn giờ, bẫy đã gặp và mẫu br
 
 ## Sự cố 11/10/2026 (lý do có file này)
 
-Một phiên được nhờ "cải thiện" đã dựng bốn Long (escobar, capone, bulger, namcam) trong 100 phút: bỏ bước tư liệu, kịch bản 1.300–2.100 âm tiết (7–11 phút), 94% cảnh là bốn từ đầu câu trên nền đen, rồi đặt lịch public cả bốn. Chủ kênh phải gỡ lịch và làm lại. Tự động hóa việc viết cảnh là mục tiêu đúng, nhưng đầu ra phải qua được `floor.py` và mắt chủ kênh trước khi thành video.
+Một phiên được nhờ "cải thiện" đã dựng bốn Long (escobar, capone, bulger, namcam) trong 100 phút: bỏ bước tư liệu, kịch bản 1.300–2.100 âm tiết (7–11 phút), 94% cảnh là bốn từ đầu câu trên nền đen, rồi đặt lịch public cả bốn. Chủ kênh phải gỡ lịch và làm lại. Tự động hóa việc viết cảnh là mục tiêu đúng, nhưng đầu ra phải qua được `floor.py` và QA khung hình của Lead trước khi thành video.
 
 ## Quản lý việc: GitHub Issues (từ 29/10/2026)
 
@@ -67,7 +67,7 @@ Claude điều phối, review và duyệt. Các agent CLI trên máy làm việc
 - **Chọn agent:** code, spec và test giao subagent Sonnet trong worktree riêng ở `_merge/`, Lead đọc test rồi mới merge (05/12/2026). Codex không làm code nữa; Codex tham gia review kịch bản lời đọc và làm ảnh AI minh hoạ (chủ kênh 22/12/2026, mục 6 của sổ quyết định). Codex **không render** (chủ kênh chọn 28/10): sandbox Windows của Codex chặn npm cache và `spawn` (Node 22, Chrome, ffmpeg), nên render và các lệnh `npx hyperframes` giao agy hoặc Grok. Phân tích giao agy hoặc Grok. agy chạy không người trông bằng `--sandbox --dangerously-skip-permissions` (chủ kênh cho phép 28/10, AI Learning cũng dùng vậy), nên brief phải ghi rõ file nào được ghi.
 - **Tự sinh issue:** đọc báo cáo của agent, thấy việc cần làm thì Claude tạo issue mới, gắn label `auto` và ghi issue nguồn trong mô tả.
   - Được tự giao: phân tích, sửa code hoặc công cụ, viết spec, dựng nháp.
-  - Phải chờ chủ kênh duyệt: đăng, đặt lịch, gỡ hay thay video đã đăng, đổi kế hoạch nội dung, mọi thứ ra ngoài.
+  - Phải chờ chủ kênh duyệt: đăng công khai ngay, gỡ hay thay video đã đăng, đổi kế hoạch nội dung, mọi thứ ra ngoài.
 - **Agent không bao giờ:** đăng, enqueue, commit, đổi lịch, hoặc thấy `YT_CREDS_DIR`.
 - **Quyền tự duyệt:** agy chạy với `--sandbox --dangerously-skip-permissions`, Grok chạy với `--always-approve`. Chủ kênh cho phép cả hai từ 28/10.
 - **Chốt chặn** (theo review ChatGPT 28/10, `docs/pm/2026-10-28-huong-lam-mim-ck.chatgpt-review.md`):
