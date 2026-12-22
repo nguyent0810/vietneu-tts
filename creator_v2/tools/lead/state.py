@@ -9,8 +9,13 @@ coi là đã đăng và không hiện. Mặc định chỉ hiện topic có file
 Bước (cao nhất mà file chứng minh được), theo thứ tự:
   plan (plan.md) > factcheck (factcheck.md / prose.md) > script (script.md) > director (director.md) > scenes (chNN.json có cảnh)
   > voice (mọi chương có voice.wav + timing.json, đúng dấu build_long đã TTS) > html (motion/hf/compositions/long/<topic>_*.html)
-  > render (mọi chương có silent.mp4) > final (final.mp4) > approved (spec.approved) > scheduled (publish_at tương lai).
-Cột "chi tiết" cho tiến độ dở dang của bước kế (vd. voice 3/7).
+  > render (mọi chương có silent.mp4)
+  > final (final.mp4) > approved (spec.approved) > scheduled (publish_at tương lai).
+Cột "chi tiết" cho tiến độ dở dang của bước kế (vd. voice 3/7). Mặc định CHỈ xem silent.mp4 có tồn tại: lệnh này chạy đầu
+mỗi phiên nên không nạp build_long, không đọc file lớn. Cờ `--key-check` (tuỳ chọn, chậm hơn: nạp build_long, render_key đọc
+voice/ảnh/clip) so thêm silent.key với render_key hiện tại: chương CŨ (khoá lệch hoặc thiếu silent.key) không tính là đã dựng,
+chi tiết ghi "render cũ N". Chương không tính được khoá (thiếu file đầu vào) vẫn tính là đã dựng.
+Trường JSON `render_stale` luôn có (rỗng khi không bật).
 """
 from __future__ import annotations
 
@@ -71,8 +76,31 @@ def load_uploads(db: Path) -> dict[tuple[str, str], str | None]:
     return out
 
 
-def topic_state(topic: str, root: Path, uploads: dict | None = None, now: datetime | None = None) -> dict:
-    """Bước hiện tại của một topic suy từ file. uploads = load_uploads()."""
+_VERIFY = {}
+
+
+def keyed_chapters(topic: str, root: Path, names: list[str]) -> set[str] | None:
+    """Tập chương KHÔNG bị `verify` xếp CŨ (khớp, hoặc không kiểm được vì thiếu file đầu vào: không biết thì không hạ bậc).
+    Cùng hàm `verify_rows` của build_long, không kiểm độ dài video cho nhanh. Chỉ dùng khi có `--key-check`.
+    None = không tính được -> người gọi rơi về cách cũ. Chỉ tính trên repo chứa script này, và nạp build_long một lần."""
+    try:
+        if root.resolve() != ROOT.resolve():
+            return None
+        if "m" not in _VERIFY:
+            sys.path[:0] = [str(ROOT / "motion/long"), str(ROOT)]
+            import build_long
+            import preflight
+            _VERIFY["m"] = (build_long, preflight)
+        build_long, preflight = _VERIFY["m"]
+        rows = preflight.verify_rows(build_long, topic, names, check_duration=False)
+        return {r["chapter"] for r in rows if r["status"] != "CŨ"}
+    except (Exception, SystemExit):      # noqa: BLE001  (không để lệnh nhanh này văng lỗi)
+        _VERIFY.setdefault("m", None)
+        return None
+
+
+def topic_state(topic: str, root: Path, uploads: dict | None = None, now: datetime | None = None, keyed=None) -> dict:
+    """Bước hiện tại của một topic suy từ file. uploads = load_uploads(). keyed(topic, root, names) -> tập chương khớp khoá, hoặc None."""
     now = now or datetime.now(timezone.utc)
     d, o = root / "data/long" / topic, root / "output/long" / topic
     chs = sorted(d.glob("ch[0-9][0-9].json")) if d.is_dir() else []
@@ -80,6 +108,12 @@ def topic_state(topic: str, root: Path, uploads: dict | None = None, now: dateti
     scened = [n for n, c in zip(names, chs) if (_json(c) or {}).get("scenes")]
     voiced = [n for n in names if (o / n / "voice.wav").is_file() and (o / n / "timing.json").is_file()]
     rendered = [n for n in names if (o / n / "silent.mp4").is_file()]
+    stale = []
+    if keyed and rendered:
+        ok = keyed(topic, root, rendered)
+        if ok is not None:      # khoá lệch/thiếu: chương có video nhưng là bản cũ, không tính là đã dựng
+            stale = [n for n in rendered if n not in ok]
+            rendered = [n for n in rendered if n in ok]
     spec = _json(d / "spec.json") or {}
     pub = _json(o / "pub" / "result.json") or {}
     ch = channel_of(topic) or "?"
@@ -112,10 +146,12 @@ def topic_state(topic: str, root: Path, uploads: dict | None = None, now: dateti
                and not any(p.startswith(x) for p in parts)]
         if gap:
             parts.append("thiếu " + "/".join(gap))
+    if stale:
+        parts.append(f"render cũ {len(stale)} ({', '.join(stale[:4])}{'...' if len(stale) > 4 else ''})")
     detail = ", ".join(parts)
     published = bool(uploaded and pdt and pdt <= now)
     return {"topic": topic, "channel": ch, "stage": stage, "next": nxt, "detail": detail, "publish_at": publish_at,
-            "uploaded": uploaded, "published": published, "chapters": len(names)}
+            "uploaded": uploaded, "published": published, "chapters": len(names), "render_stale": stale}
 
 
 def newest_mtime(topic: str, root: Path) -> float:
@@ -134,7 +170,7 @@ def newest_mtime(topic: str, root: Path) -> float:
 
 
 def collect(root: Path, db: Path, channel: str | None = None, show_all: bool = False, days: float = 21,
-            now: datetime | None = None) -> dict:
+            now: datetime | None = None, keyed=None) -> dict:
     uploads = load_uploads(db)
     base = root / "data/long"
     tops = sorted(p.name for p in base.iterdir() if p.is_dir() and not p.name.startswith("_")) if base.is_dir() else []
@@ -151,6 +187,8 @@ def collect(root: Path, db: Path, channel: str | None = None, show_all: bool = F
         if r["published"]:
             hidden_pub += 1
             continue
+        if keyed:      # chỉ topic chưa đăng mới tốn công tính khoá chương
+            r = topic_state(t, root, uploads, now, keyed)
         rows.append(r)
     sched = sorted((r for r in rows if r["stage"] == "scheduled"), key=lambda r: r["publish_at"] or "")
     return {"rows": rows, "scheduled": sched, "hidden_old": hidden_old, "hidden_published": hidden_pub}
@@ -217,9 +255,11 @@ def main(argv=None) -> int:
     ap.add_argument("--root", default=str(ROOT), help="thư mục creator_v2 (mặc định: nơi chứa script)")
     ap.add_argument("--db", help="state.sqlite (mặc định <root>/state.sqlite)")
     ap.add_argument("--no-jobs", action="store_true")
+    ap.add_argument("--key-check", action="store_true", help="so silent.key với render_key (chậm: nạp build_long; chỉ đúng ở máy đã dựng chương)")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
-    data = collect(root, Path(a.db) if a.db else root / "state.sqlite", a.channel, a.all, a.days)
+    data = collect(root, Path(a.db) if a.db else root / "state.sqlite", a.channel, a.all, a.days,
+                   keyed=keyed_chapters if a.key_check else None)
     jobs = None if a.no_jobs else read_jobs(root)
     if a.json:
         print(json.dumps({**data, "jobs": jobs}, ensure_ascii=False, indent=1))

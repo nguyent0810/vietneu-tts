@@ -98,6 +98,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
    - Xong khi: có `director.md` và `look` đã đặt. Không duyệt.
 6. Giọng.
    - Kiểm TRƯỚC khi đọc giọng (22/12, ba Long phải quay lại vì thiếu): lời ≥ 5.000 âm tiết, có dấu nghỉ `‖`, câu nói về thời lượng video còn đúng, `gen_scenes.py` đã ghi `spec.json`, spec có khối `youtube` (tiêu đề, mô tả, nguồn, tag).
+   - Hỏi trước: `python motion/long/build_long.py <t> check` (chỉ đọc, chạy được khi chưa có giọng). Một bảng mọi lỗi chặn/cảnh báo của cổng floor, craft, variety, loại cảnh, đóng gói; sửa hết CHẶN rồi mới `takes`.
    - `python motion/long/build_long.py <t> takes 3`, `python motion/long/stt_takes.py <t>` (hoặc `python tools/lead/stt_wrap.py <t>`), `build_long.py <t> pick`, `build_long.py <t> tts`.
    - Xong khi: `voice.wav`, `timing.json` từng chương; kiểm tên nước ngoài (`say`). Dòng rỗng trong lời làm TTS lỗi "âm thanh rỗng": gộp vào dòng trước.
 7. Hình bổ sung.
@@ -116,7 +117,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
     - `python motion/long/build_long.py <t> render` (một job nặng; hoặc dựng trọn trên node Mint cho CK: `python tools/ops/sync_topic_to_node.py <t>`).
     - Xong khi: mọi chương render; cổng `floor.py`, `variety`, `lint_html` qua. Bị chặn thì làm thêm nội dung, không hạ ngưỡng.
 11. `final` và QA.
-    - `python motion/long/build_long.py <t> final`; `python tools/ops/qa_on_mac.py <t>`; xem khung hình thật (contact sheet từng chương), `blackdetect`, LUFS. Dựng trên node thì `--pull` rồi kiểm chương nào cũ.
+    - `python motion/long/build_long.py <t> final`; `python tools/ops/qa_on_mac.py <t>`; xem khung hình thật (contact sheet từng chương), `blackdetect`, LUFS. Dựng trên node thì `--pull`: lệnh tự so file khoá ở máy với file khoá ở node và in dòng tóm tắt (có lệch thì thêm `--overwrite` để lấy bản của node). Muốn biết chương nào cũ so với nội dung hiện tại thì chạy `python motion/long/build_long.py <t> verify` (chỉ đọc; KHỚP, CŨ, THIẾU hoặc KHÔNG KIỂM ĐƯỢC) ở CHÍNH MÁY ĐÃ DỰNG chương: khoá chương băm cả byte file engine, nên chương dựng ở node Linux luôn lệch khoá khi so ở máy Windows (khác kiểu xuống dòng của file engine). Render lại chỉ các chương CŨ rồi mới `final`.
     - Xong khi: factcheck 0 lỗi, `opening_gate` qua, không hình lệch văn hoá, 40 giây đầu chuẩn SS. Lỗi chặn một chương thì render lại chương đó rồi `final` (không vá lẻ).
 12. Đóng gói.
     - Thumbnail (từ 22/12): t1 là kiểu đang chạy (đối chứng), t2 và t3 dựng bằng bộ kiểu chữ `python motion/long/thumb_kit.py <mô tả.json> <t> t2` rồi `thumb.py <t> t2`. `--preset <kênh>` in màu và hiệu ứng của kênh, `--suggest <kênh>` gợi ý kiểu khác 3 video gần nhất. Chi tiết: skill `long-packaging` mục 6.
@@ -126,6 +127,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
     - Xong khi: mô tả sạch, thumbnail đọc được ở cỡ nhỏ, dự đoán đã ghi.
 13. Hẹn giờ, A/B, sau đăng.
     - Ghi `"approved": "<ngày> - <lời duyệt>"` vào `spec.json` (lời duyệt: quyết định đứng của chủ kênh 22/11). Nhánh phải chứa `origin/main`.
+    - Hỏi trước: `python motion/long/publish_long.py <t> <KÊNH> <publishAt ISO UTC> --check` (không gọi API, không ghi sổ) in "SẴN SÀNG ĐĂNG" hoặc danh sách còn thiếu.
     - `python motion/long/publish_long.py <t> <KÊNH> <publishAt ISO UTC> [--wait] [--add-to <playlistId>]`. Kiểm bằng API: private + `publishAt` đúng, thumbnail, phụ đề, xử lý OK. Thêm `video_id` vào dòng dự đoán. Nếu lệnh in một `video_id` với `publish_at` quá khứ thì dừng: đó là video đang sống.
     - A/B: `python -m webauto studio abtest studio_<kênh> <id> t2.jpg t3.jpg --title2 "<...>" --title3 "<...>" --go` (lỗi vì video còn xử lý thì chạy lại sau 30-60 phút), rồi `python scripts/ab_log.py add ... --mode both`.
     - Đổi biến thể cho video còn hẹn giờ: thêm `--replace-pending`. Studio phải ghi "Thử nghiệm chưa bắt đầu"; bài đang chạy thì công cụ từ chối để không mất số liệu. Chạy thử (không `--go`) trước. Ghi vào `data/ab_log.json` biến thể nào dùng kiểu mới, để sau so kiểu mới với kiểu cũ.
@@ -326,15 +328,15 @@ Gom từ memory và các issue. "Cách tránh" là hành động, không phải 
 
 | # | Bẫy | Cách tránh |
 |---|---|---|
-| 1 | 18/12: `final` trên node báo thành công dù còn chương cũ | Sau `--pull`, kiểm `chapter_problems` mọi chương và so thời gian; không tin dòng "thành công". Sửa công cụ ở #929 phần B |
-| 2 | 18/12: đồng bộ (`sync`) bỏ sót `silent.key` vì cùng kích thước | `--pull` rồi liệt `ch*/silent.key`; thiếu thì kéo lại (`--overwrite`). Sửa ở #929 phần B |
+| 1 | 18/12: `final` trên node báo thành công dù còn chương cũ | Sau `--pull`, đọc dòng tóm tắt khoá của `--pull`; chạy `build_long.py <t> verify` ở máy đã dựng; không tin dòng "thành công". Có lệnh hỏi trước: `verify` (chạy ở máy đã dựng) và `--pull` (tự cảnh báo chương ở máy cũ hơn node). Sửa công cụ ở #929 phần B |
+| 2 | 18/12: đồng bộ (`sync`) bỏ sót `silent.key` vì cùng kích thước | `--pull` rồi liệt `ch*/silent.key`; thiếu thì kéo lại (`--overwrite`). Có lệnh hỏi trước: `--pull` in file khoá lệch node; `--pull --overwrite` nay so cả khoá, không chỉ kích thước; `verify` chạy ở máy đã dựng. Sửa ở #929 phần B |
 | 3 | 18/12: runner cắt đường dẫn có dấu cách | Không để dấu cách trong đường dẫn/tên job; bọc đối số trong ngoặc kép; chạy bước có ngoặc kép từ bash |
 | 4 | 18/12: chọn lại đề đã đăng | Trước khi chọn hay xếp hàng: `schedule_audit.py`, `upload_log` (`long-<t>`, state done), đối chiếu tiêu đề và từ khoá; so sổ quyết định (Năm Cam đã thất bại) |
 | 5 | 18/12: file tên `types.py` trong thư mục script che thư viện Python `types` | Không đặt file trùng tên thư viện chuẩn trong thư mục script (`types.py`, `json.py`, `random.py`...); đổi tên và xoá `__pycache__` |
 | 6 | 18/12: `faster-whisper` lỗi với bản `av` hiện tại | Đưa mảng numpy (đã giải mã trước) thay vì đường dẫn file khi gọi STT; kiểm bằng một câu ngắn trước khi chạy cả bài |
 | 7 | 05/12: queue Long dựa vào "không có `result.json`" nên dựng lại bảy Long đã đăng | Kiểm `upload_log` + tiêu đề trên kênh; tiêu đề lệch (Kawashima) vẫn là video đang sống |
 | 8 | 05/12: `publish_long` dùng lại video id sống, thay thumbnail và thêm playlist | In `video_id` có `publish_at` quá khứ thì dừng (mục 6); có cổng bảo vệ nhánh sau đó |
-| 9 | 02/12: `look` trùng 2-3 Long gần nhất chỉ bị bắt ở `final`: dựng lại 2-5 giờ | Đặt `look` trong `spec.json` trước `html` |
+| 9 | 02/12: `look` trùng 2-3 Long gần nhất chỉ bị bắt ở `final`: dựng lại 2-5 giờ | Đặt `look` trong `spec.json` trước `html`. Có lệnh hỏi trước: `build_long.py <t> check` (so với sổ và với topic cùng kênh chưa đăng) |
 | 10 | 06/12, 07/12, 12/12: merge PR hay PR của nhóm khác làm job đang chạy fail cổng nhánh | Sau merge ff checkout sản xuất và node; sau job FAIL kiểm origin/main; không chạy ffmpeg hàng loạt song song với render |
 | 11 | 11/12: `git worktree remove --force` đi qua junction và xoá bộ nhớ đệm Short, cả `output/long/*` | Liệt `ReparsePoint`, tháo từng junction trước khi gỡ worktree. Có công cụ: `worktree_gc.py` |
 | 12 | 11/12: `-h` trên script đọc `sys.argv` thô ghi 7 mục vào hàng đợi thật | Đọc docstring `sed -n 1,30p`; chỉ argparse (`shorts_lab.py`, `clip_sheet.py`) mới dùng được `-h` |

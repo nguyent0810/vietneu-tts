@@ -4,6 +4,8 @@
     python motion/long/build_long.py <topic> html [chNN ...]    # dựng data.js + composition (không render)
     python motion/long/build_long.py <topic> render [chNN ...] [--draft]
     python motion/long/build_long.py <topic> final              # nối các chương + nhạc nền + loudnorm -> final.mp4
+    python motion/long/build_long.py <topic> check [--json]     # CHỈ ĐỌC: gom lỗi của mọi cổng sẵn có, chạy được trước `takes` (#983)
+    python motion/long/build_long.py <topic> verify [--json]    # CHỈ ĐỌC: từng chương KHỚP / CŨ / THIẾU so với silent.key (#983)
 
 Spec: data/long/<topic>/spec.json (chung: title, accent, acc, imgs{key: "File:..."}, geo{name: {...}}, chapters[])
       data/long/<topic>/chNN.json (mỗi chương: hud{k,t}, bgm{file, at, gain}, lines[], scenes[]).
@@ -2612,12 +2614,36 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
     print(od / "final.mp4", f"{probe_dur(od / 'final.mp4') / 60:.2f} phút")
 
 
+def _render_precheck(topic, run=None):
+    """#983: in bảng `check --for-render` trước `render`, chạy ở TIẾN TRÌNH CON (không nạp topic, không đổi biến toàn cục,
+    không chuyển hướng stdout của tiến trình dựng). Mọi lỗi (hết giờ, mã thoát khác 0, OSError, SystemExit) chỉ thành MỘT
+    dòng cảnh báo; không đổi luồng hay mã thoát của render. LONG_PRECHECK=0 tắt hẳn (không tạo tiến trình con)."""
+    try:
+        if os.environ.get("LONG_PRECHECK") == "0":
+            return
+        import subprocess
+        run = run or subprocess.run
+        r = run([sys.executable, str(Path(__file__).resolve()), topic, "check", "--for-render"], stdin=subprocess.DEVNULL,
+                capture_output=True, timeout=120, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        if r.returncode != 0:
+            print(f"  ! WARNING check trước render: tiến trình con thoát mã {r.returncode}, bỏ qua", flush=True)
+            return
+        text = (r.stdout or b"").decode("utf-8", errors="replace")
+        if text.strip():
+            print(text.rstrip(), flush=True)
+    except (Exception, SystemExit) as _e:      # noqa: BLE001
+        print(f"  ! WARNING check trước render bị lỗi, bỏ qua: {type(_e).__name__}: {_e}", flush=True)
+
+
 if __name__ == "__main__":
     from factory.console import utf8_console  # noqa: E402
     utf8_console()  # console Windows cp1252 không in được tiếng Việt (retro 2 mục 7)
     from factory.proc_tune import tune_process  # noqa: E402
     tune_process()  # job nền: tắt EcoQoS, ưu tiên trên thường (03/12: takes 1,6 -> 4,4 nhân)
     topic, cmd, *rest = sys.argv[1:]
+    if cmd in ("check", "verify"):      # #983: hai lệnh CHỈ ĐỌC; logic ở motion/long/preflight.py
+        import preflight
+        raise SystemExit((preflight.cli_check if cmd == "check" else preflight.cli_verify)(topic, rest, sys.modules[__name__]))
     import plan_fields
     _skip = None
     if cmd in ("render", "html"):      # `--skip-plan-fields "<lý do>"` mang một đối số: tách trước only_arg
@@ -2648,6 +2674,7 @@ if __name__ == "__main__":
         for x in floor.style_warnings(_chs):
             print("  ! style (cảnh báo):", x)
     elif cmd == "render":
+        _render_precheck(topic)      # #983: chỉ in bảng `check --for-render` từ tiến trình con; không bao giờ chặn render
         _pf_conn = None      # #672: Long mới phải có đủ 5 trường plan trước khi tốn render
         try:
             from factory import store as _store
