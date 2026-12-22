@@ -51,6 +51,7 @@ description: "Thêm hoặc sửa cảnh / hiệu ứng trong kho video dài (lon
 3. `hf_qa` phải ĐẠT (WCAG AA ≥ 4.5:1, không lỗi bố cục/runtime); phát hiện cố ý thêm vào
    `hf_qa.ALLOW`.
 4. Rút khung ở đầu, giữa, cuối mỗi cảnh; NHÌN trước khi dùng cho video thật.
+5. Tuỳ chọn (#986, lệnh chạy tay, không vào CI; chưa có khung vàng cho tới khi Lead sinh lần đầu bằng `accept` trên máy chuẩn): với PR chạm file engine (`longform.js`, `casewide.js`, `engine.js`, CSS engine) có thể chạy `python tools/scene_regress.py check --machine <nhãn>`; nó chụp mỗi loại cảnh ở ba mốc, so băm cảm nhận với khung vàng trong `tests/golden/scenes/` và in loại cảnh nào lệch. Đổi hình có chủ ý thì `accept` rồi dán danh sách cảnh đổi vào mô tả PR. `determinism` và `seekorder` của cùng lệnh kiểm chụp hai lần và chụp ngược thứ tự mốc.
 
 ## Cảnh `myth`: biến thể hiển thị (`variant`)
 `B.myth` (casewide.js) có 5 kiểu, cùng dữ liệu `{mythLab, myth, truthLab, truth, strikeAt, truthAt}`:
