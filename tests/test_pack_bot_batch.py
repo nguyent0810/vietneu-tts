@@ -134,3 +134,38 @@ def test_number_year_bom_unmatched_and_find(tmp_path):
     assert pb.main([str(src), "--batch", "b9", "--out", str(tmp_path / "lots"), "--retag", "001=quan_am"]) == 0
     found = assets.find_assets(pham_vi="bud", tag="quan_am", manifest_path=man)
     assert [f["asset_id"] if isinstance(f, dict) else f.asset_id for f in found] == [row["asset_id"]]
+
+
+def test_new_channels_and_tool_codex(tmp_path):
+    import assets
+    src = tmp_path / "bot"
+    src.mkdir()
+    exp = {"mim": "cong_nghe", "ck": "tien_bac", "cl": "toi_pham", "chung": "minh_hoa_chung"}
+    for i, ch in enumerate(exp):
+        _img(src / f"{ch}_a_{i + 1:04d}.png", (i, 5, 9))
+    res = pb.pack(src, "n1", tmp_path / "out", {}, set(), {})
+    assert res["packed"] == 4
+    rows = {json.loads(l)["pham_vi"]: json.loads(l) for l in (tmp_path / "out" / "n1" / "manifest.jsonl").read_text().splitlines()}
+    for ch, core in exp.items():
+        r = rows[ch]
+        assert r["tags"]["core"] == [core, "ai"] and isinstance(r["tags"], dict)
+        assert r["source"]["type"] == "grokbot" and r["license"]["name"].startswith("AI Generated (GrokBot")
+    pb.pack(src, "n2", tmp_path / "out", {}, set(), {}, tool="codex")
+    for l in (tmp_path / "out" / "n2" / "manifest.jsonl").read_text().splitlines():
+        r = json.loads(l)
+        assert r["source"]["type"] == "codex_image" and r["source"]["tool"] == "codex"
+        assert r["license"]["name"] == "AI Generated (Codex image tool)" and r["license"]["basis"] == "tool_tos"
+        assert "Codex/OpenAI" in r["license"]["basis_ref"] and r["license"]["commercial_allowed"] is True
+    assert pb.main([str(src), "--batch", "n3", "--out", str(tmp_path / "out"), "--tool", "codex"]) == 0
+    root = tmp_path / "repo"
+    man = root / "library" / "assets" / "manifest.jsonl"
+    man.parent.mkdir(parents=True)
+    man.write_text("", encoding="utf-8")
+    res = assets.shared_import(tmp_path / "out" / "n2", root=root, manifest_path=man)
+    assert res["imported"] == 4 and not res["errors"]
+    try:
+        pb.pack(src, "n4", tmp_path / "out", {}, set(), {}, tool="x")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("tool lạ phải lỗi")

@@ -22,9 +22,10 @@ import shutil
 import sys
 from pathlib import Path
 
-CHANNELS = {"fs", "bud", "vsd"}
-CORE = {"fs": "phong_thuy", "bud": "phat_giao", "vsd": "van_su_dia"}
-LICENSE = {
+CHANNELS = {"fs", "bud", "vsd", "mim", "ck", "cl", "chung"}
+CORE = {"fs": "phong_thuy", "bud": "phat_giao", "vsd": "van_su_dia", "mim": "cong_nghe", "ck": "tien_bac",
+        "cl": "toi_pham", "chung": "minh_hoa_chung"}
+_LICENSE_BASE = {
     "name": "AI Generated (GrokBot: ChatGPT/Grok)",
     "type": "AI Generated (Internal License)",
     "commercial_allowed": True,
@@ -34,6 +35,15 @@ LICENSE = {
     "basis": "tool_tos",
     "basis_ref": "chủ kênh tạo bằng bot của mình; điều khoản công cụ cho người dùng quyền dùng ảnh đầu ra",
     "url": None,
+}
+LICENSE = _LICENSE_BASE
+TOOLS = {
+    "grokbot": {"license": LICENSE, "source_type": "grokbot"},
+    "codex": {
+        "license": {**_LICENSE_BASE, "name": "AI Generated (Codex image tool)",
+                    "basis_ref": "chủ kênh tạo bằng công cụ ảnh của Codex/OpenAI; điều khoản cho người dùng quyền dùng ảnh đầu ra"},
+        "source_type": "codex_image",
+    },
 }
 
 
@@ -58,7 +68,7 @@ def load_prompts(path: Path | None) -> dict[str, dict]:
 def channel_of(stem: str) -> str:
     ch, sep, rest = stem.partition("_")
     if ch not in CHANNELS or not sep or not rest:
-        raise ValueError(f"không đọc được kênh từ tên file {stem!r} (cần tiền tố fs_/bud_/vsd_)")
+        raise ValueError(f"không đọc được kênh từ tên file {stem!r} (cần tiền tố {'/'.join(sorted(CHANNELS))} + _)")
     return ch
 
 
@@ -90,9 +100,12 @@ def tags_for(stem: str, ch: str, row: dict | None, retag: list[str] | None) -> d
 
 
 def pack(src: Path, batch: str, out: Path, prompts: dict[str, dict], drop: set[str],
-         retag: dict[str, list[str]]) -> dict:
+         retag: dict[str, list[str]], tool: str = "grokbot") -> dict:
     from PIL import Image
 
+    if tool not in TOOLS:
+        raise ValueError(f"--tool không hợp lệ {tool!r}: chọn {sorted(TOOLS)}")
+    cfg = TOOLS[tool]
     dest = out / batch
     rows, dropped, missing_prompt, duplicates, seen, used = [], [], [], [], set(), set()
     for f in sorted(src.iterdir()):
@@ -125,8 +138,8 @@ def pack(src: Path, batch: str, out: Path, prompts: dict[str, dict], drop: set[s
         rows.append({
             "asset_id": sha[:16], "sha256": sha, "kind": "img", "byte": len(data), "w": w, "h": h,
             "pham_vi": ch, "tags": tags_for(stem, ch, row, retag.get(stem) or retag.get(num)),
-            "source": {"type": "grokbot", "ref": f"{batch}/{ch}/{f.name}", "tool": "grokbot", "batch": batch},
-            "license": LICENSE, "ai_generated": True, "prompt": (row or {}).get("prompt", ""),
+            "source": {"type": cfg["source_type"], "ref": f"{batch}/{ch}/{f.name}", "tool": tool, "batch": batch},
+            "license": dict(cfg["license"]), "ai_generated": True, "prompt": (row or {}).get("prompt", ""),
             "file": f"{ch}/{f.name}",
         })
     unmatched = sorted((set(drop) | set(retag)) - used)
@@ -158,10 +171,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, required=True, help="thư mục chứa các lô (vd ~/Downloads/lib_ai)")
     ap.add_argument("--prompts", type=Path, help="CSV prompt (file,channel,group,tags,prompt) hoặc file .md")
     ap.add_argument("--drop", default="", help="số thứ tự hoặc tên ảnh hỏng, phân cách dấu phẩy")
+    ap.add_argument("--tool", choices=sorted(TOOLS), default="grokbot", help="công cụ tạo ảnh (quyết định license/source)")
     ap.add_argument("--retag", action="append", default=[], help="số=nhãn1,nhãn2 (thay nhãn domain)")
     a = ap.parse_args(argv)
     res = pack(a.src.expanduser(), a.batch, a.out.expanduser(), load_prompts(a.prompts.expanduser() if a.prompts else None),
-               {d.strip() for d in a.drop.split(",") if d.strip()}, parse_retag(a.retag))
+               {d.strip() for d in a.drop.split(",") if d.strip()}, parse_retag(a.retag), a.tool)
     print(json.dumps(res, ensure_ascii=False, indent=1))
     if res["missing_prompt"]:
         print(f"CẢNH BÁO: {len(res['missing_prompt'])} ảnh không có prompt trong file prompt", file=sys.stderr)
