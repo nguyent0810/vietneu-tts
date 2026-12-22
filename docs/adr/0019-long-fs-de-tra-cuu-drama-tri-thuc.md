@@ -1,6 +1,6 @@
 # Long FS: đề tra cứu theo tuổi/hạn, drama từ tri thức, không nhân vật minh hoạ
 
-Trạng thái: chấp nhận (21/12/2026). **Thu hẹp ADR-0001**: khuôn nhân vật chỉ còn cho Long BUD; Long FS đổi sang đề tra cứu tuổi/hạn. Nguồn: góp ý chủ kênh 21/12; Lead quyết theo ADR-0021.
+Trạng thái: chấp nhận (21/12/2026). **Thu hẹp ADR-0001**: khuôn nhân vật chỉ còn cho Long BUD; Long FS đổi sang đề tra cứu tuổi/hạn. **Thu hẹp ADR-0005** (22/12/2026, mục 6): thumbnail Long FS không có người; BUD giữ nguyên. Nguồn: góp ý chủ kênh 21/12; Lead quyết theo ADR-0021.
 
 Cần đồng bộ theo: `docs/prompts/long-v3/kenh_luat.md` (mục FS: bỏ "người thật có nguồn" cho Long FS, đề Ngũ Hành chỉ là chất liệu), skill `long-script` (ví dụ cold open FS có người).
 

@@ -43,7 +43,7 @@ Lead là **quản lý và đạo diễn**: chọn đề trong khung chủ kênh 
 |---|---|---|
 | Ngày | Soát lịch đã hẹn, đĩa, Short đến hạn | `.venv/bin/python tools/publish/slot_guard.py audit fs bud vsd`; `hf_coverage.py` (cần `--credentials`) |
 | Thứ Hai | Kéo số 3 kênh + ticket phân tích tuần + đề xuất đề tuần | mục 3.1 |
-| Ngày | Vòng Short VSD trên Oracle: `python -m pipelines.vsd status` và `autoloop-status`. Báo động khi `uploads_last_24h` = 0, `uploading` > 0 qua một lượt, hoặc `todo` = 0 | `pipelines/vsd/AUTOLOOP.md`; log `pipelines/vsd/logs/vsd_pipeline.jsonl` |
+| Ngày | Vòng Short VSD, chạy **trên máy Oracle** qua SSH: `.venv/bin/python -m pipelines.vsd status` và `.venv/bin/python -m pipelines.vsd autoloop-status`. Báo động khi `uploads_last_24h` = 0, `uploading` > 0 qua một lượt, hoặc `todo` = 0 | `pipelines/vsd/AUTOLOOP.md`; log `pipelines/vsd/logs/vsd_pipeline.jsonl` (render, đăng) và `vsd_autoloop.jsonl` (soạn) |
 | Thứ Hai | Đọc thử nghiệm A/B/C đã đủ hạn trong Studio, đóng sổ | `tools/long_packaging/ab_ledger.py close` |
 | Sau mỗi đợt đăng | Retro, dọn file, `slot_guard audit` | `output/cl_staging/retro/<ngày>.md`, `hf_cleanup.py`, Thùng rác |
 | Mùng 1 | Review tháng: dự đoán đến hạn, khuôn thắng/thua | `output/cl_staging/ops/predictions.jsonl`, issue định kỳ |
@@ -122,7 +122,7 @@ Báo cáo: `docs/research/2026-12-21-audit-dieu-phoi.md`. Sửa xong mục nào 
 - 412 script ngoài git (builder từng tập, script agy nhiều lượt, tờ soát từng câu). Cái dùng lại → đưa vào repo.
 
 **Vòng VSD trên Oracle (phát hiện 22/12)**
-- Token YouTube của kênh VSD hỏng (`invalid_grant`) từ 18/12; mọi lượt đăng bị `deferred` 4 ngày mà không có báo động: `status` vẫn trả `ok`, systemd vẫn `success`. Token cấp 11/12 chết 18/12, đúng 7 ngày: nhiều khả năng ứng dụng OAuth còn ở chế độ Testing. Cần chủ kênh chuyển sang In production; cần code mở issue khi `reconcile` lỗi token.
+- Token YouTube của kênh VSD hỏng (`invalid_grant`) từ 18/12; mọi lượt đăng bị `deferred` 4 ngày mà không có báo động: `deferred` không tính là lỗi nên `status` vẫn trả `code: 0`, `latest_error` không nhắc tới token, `next-upload` thoát 0 nên n8n coi là thành công. Token cấp 11/12 chết 18/12, đúng 7 ngày: nhiều khả năng ứng dụng OAuth còn ở chế độ Testing. Cần chủ kênh chuyển sang In production; cần code mở issue khi `reconcile` lỗi token.
 - Hết đề (`no_work`) từ 18/12 mà không thấy issue `vsd-topics-low`. Đề trượt vì lỗi máy đã sửa thì `autoloop-retry <id>…`, không phải soạn mới.
 
 **Gặp khi làm 3 Long FS (21–22/12)**
@@ -141,7 +141,7 @@ Báo cáo: `docs/research/2026-12-21-audit-dieu-phoi.md`. Sửa xong mục nào 
 
 | ADR | Góp ý (ngày) | Quyết định của Lead |
 |---|---|---|
-| [0019](../adr/0019-long-fs-de-tra-cuu-drama-tri-thuc.md) | 21/12: FS bỏ nhân vật minh hoạ, đề theo tuổi/hạn, drama, giảng như thầy, kết vỗ về | Thu hẹp ADR-0001 về FS; áp cho Long FS mới; ba lời viết trước giữ, thay hình có người |
+| [0019](../adr/0019-long-fs-de-tra-cuu-drama-tri-thuc.md) | 21/12: FS bỏ nhân vật minh hoạ, đề theo tuổi/hạn, drama, giảng như thầy, kết vỗ về | Thu hẹp ADR-0001 về FS; áp cho Long FS mới; ba lời viết trước giữ, thay hình có người. 22/12: thu hẹp ADR-0005, thumbnail Long FS không có người, BUD giữ nguyên |
 | [0020](../adr/0020-dao-dien-hinh-quyet-theo-cau.md) | 21/12: AI cho cảnh phong thuỷ, Commons cho thiên văn, bảng bằng HyperFrames; "em toàn quyền, anh tư vấn" | Thứ bậc nguồn là gợi ý mặc định (cùng chiều `archival_first`), Lead quyết từng câu theo sổ tay đạo diễn |
 | [0021](../adr/0021-gop-y-chu-kenh-la-adr.md) | 21/12: góp ý là ADR để Lead quyết, không phá hệ thống | Quy trình ADR; Lead duyệt `plan.md` |
 
