@@ -35,7 +35,7 @@ def main(argv=None) -> int:
         if a.dry_run:
             print("sẽ chép", rel)
             continue
-        r = subprocess.run(["scp", "-q", str(p), f"{a.host}:{REMOTE_DIR}/{rel}"])
+        r = subprocess.run(["scp", "-q", str(p), f"{a.host}:{REMOTE_DIR}/{rel}"], stdin=subprocess.DEVNULL)
         if r.returncode:
             print(f"scp lỗi: {rel}", file=sys.stderr)
             return 1

@@ -8,6 +8,10 @@ Host: --host, rồi biến RENDER_NODE_HOST, mặc định "mint" (bí danh ssh)
 Thành công chỉ khi: bước chạy thoát 0, log tồn tại, cả log có dòng "final.mp4 ... phút" (in khi final xong), và
 log không chứa dấu từ chối ("video chương thiếu", "cũ", "Traceback", ...). Lỗi cũ: script trả 0 dù final từ chối
 hoặc không có log (retro 18/12). Mã thoát: 0 = final ra; 1 = bị từ chối / lỗi; 2 = không gọi được ssh.
+
+Trên node có thêm log trạng thái cùng dạng log của run_seq.ps1: ~/lead/job_final-<topic>.log (START, STEPS, PID, KIND,
+"== bước", "exit N", rồi DONE hoặc FAIL). `jobs.py status --nodes <host>` đọc được nó. Chuỗi lệnh và đầu ra mà
+judge() đọc không đổi.
 """
 from __future__ import annotations
 
@@ -27,10 +31,21 @@ QA_NOTE_RE = re.compile(r"qa_tech(?: bị lỗi|: (?!đang quét))")   # dòng t
 
 def remote_command(topic: str, render: bool, remote_dir: str = REMOTE_DIR) -> str:
     steps = (["render"] if render else []) + ["final --check-variety"]
-    chain = " && ".join(f"nice -n 10 .venv/bin/python motion/long/build_long.py {topic} {s}" for s in steps)
+    cmds = [f"nice -n 10 .venv/bin/python motion/long/build_long.py {topic} {s}" for s in steps]
     log = f"$HOME/final_{topic}.log"
+    stamp = "$(date +%Y-%m-%dT%H:%M:%S)"
+    # Log trạng thái trên node (dạng run_seq.ps1). Bước render giữ nguyên chỗ ghi cũ (stdout), bước final vào `log`.
+    jl = f"$HOME/lead/job_final-{topic}.log"
+    start = (f'mkdir -p $HOME/lead; {{ echo "START {stamp}"; echo "STEPS {";".join(cmds)}"; echo "PID $$"; '
+             f'echo "KIND seq"; }} > {jl}')
+    run_fn = (f'run() {{ echo "== $1  {stamp}" >> {jl}; if [ -n "$2" ]; then sh -c "$1" > "$2" 2>&1; else sh -c "$1"; fi; '
+              f'rc=$?; if [ -n "$2" ] && [ -f "$2" ]; then tail -n 15 "$2" >> {jl}; fi; echo "exit $rc" >> {jl}; return $rc; }}')
+    chain = " && ".join(f'run "{c}" ""' if i < len(cmds) - 1 else f'run "{c}" "{log}"' for i, c in enumerate(cmds))
+    verdict = (f'if [ $rc -eq 0 ] && ! grep -q -i -E \'{REFUSE_RE}\' {log} 2>/dev/null; then echo "DONE {stamp}" >> {jl}; '
+               f'else echo "FAIL {stamp}" >> {jl}; fi')
     return (f"cd {remote_dir} || {{ echo RC=127; echo '---TAIL---'; echo 'không vào được thư mục repo'; exit 0; }}; "
-            f"{chain} > {log} 2>&1; rc=$?; echo RC=$rc; "
+            f"{start}; {run_fn}; "
+            f"{chain}; rc=$?; {verdict}; echo RC=$rc; "
             f"echo '---REFUSE---'; grep -n -i -E '{REFUSE_RE}' {log} 2>/dev/null | tail -n 5; "
             f"echo '---TAIL---'; if [ -f {log} ]; then tail -n 5 {log}; else echo 'KHÔNG CÓ LOG'; fi; "
             f"echo '---FINAL---'; grep -E '{FINAL_GREP}' {log} 2>/dev/null | tail -n 1")
@@ -64,7 +79,7 @@ def run(topic: str, render: bool, host: str, runner=None) -> tuple[int, str]:
     runner = runner or subprocess.run   # tra lúc gọi để test patch được subprocess.run
     try:
         r = runner(["ssh", host, remote_command(topic, render)], capture_output=True, text=True, encoding="utf-8",
-                   errors="replace")
+                   errors="replace", stdin=subprocess.DEVNULL)   # ssh không chờ stdin (treo 4 giờ ngày 22/12)
     except OSError as e:
         return 2, f"không gọi được ssh: {e}"
     if r.returncode == 255:
