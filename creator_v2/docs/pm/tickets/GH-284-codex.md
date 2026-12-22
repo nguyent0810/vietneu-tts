@@ -15,7 +15,7 @@
   - HTML phải được mở từ gốc `motion/hf/` để đường dẫn tương đối tới asset đúng. Chép composition ra `motion/hf/_pagecheck_<tên>.html`, kiểm, rồi xóa file tạm trong `finally`.
   - Đọc `window.__timelines` để trả về thời lượng timeline.
   - Không tìm thấy puppeteer hoặc Chrome: in cảnh báo và **không chặn**. Chỉ chặn khi có pageerror thật.
-  - Mẫu chạy đúng có sẵn ở `C:\Users\Tung-QA\AppData\Local\Temp\claude\57b85a600e693a86\2143065b-91f2-4413-8e5d-3c2247ea565d\scratchpad\pagecheck.cjs` (đọc để tham khảo).
+  - Mẫu chạy đúng có sẵn ở `C:\Users\<user>\AppData\Local\Temp\claude\57b85a600e693a86\2143065b-91f2-4413-8e5d-3c2247ea565d\scratchpad\pagecheck.cjs` (đọc để tham khảo).
 - File mới `motion/long/frozen_check.py`: sau render, trích 3 khung ở 10%, 50%, 90% bằng ffmpeg, so độ khác nhau (ví dụ trung bình sai khác điểm ảnh trên ảnh thu nhỏ). Ba khung gần như giống nhau thì báo lỗi "video đứng hình" và trả mã khác 0.
 - `motion/long/README.md`: mục font và giấy phép OFL, mục hai bước kiểm mới.
 - `.gitignore` (nếu cần) để thư mục `motion/long/fonts/` vào git. Kiểm `git check-ignore`. Không tự commit, Lead commit.

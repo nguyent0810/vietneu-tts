@@ -8,7 +8,7 @@ Phiên trước rất dài, đã tóm tắt một lần. File này đủ để p
 - Chỉ merge khi `gh pr checks` không còn fail hoặc pending. Mẫu lệnh đã dùng: `gh pr checks <br> --watch …; if … grep -q -E "fail|pending" … else gh pr merge …`.
 - Codex trên máy này ghi tiếng Việt qua PowerShell nên hay mất dấu ("Kh?ng"). Brief phải bắt Codex ghi file bằng Python UTF-8 và tự chạy lệnh kiểm mất dấu. Lead vẫn grep diff tìm `???` trước khi merge. Codex hay đặt test trong `scripts/`, Lead chuyển sang `tests/`.
 - AGENTS.md đã có **ngoại lệ cho ticket code** (PR #211): brief ghi rõ file được sửa, chạy trong worktree riêng, thì Codex được sửa `factory/`, `tests/`, engine. Từ PR #222, CL cũng sản xuất trong repo này và agent làm CL theo ticket.
-- Grok Bot không đọc hay ghi được ổ D. File gửi bot phải nằm trong `C:\Users\Tung-QA\Downloads\…`. `scripts/ai_img_request.py <topic>` đã tự lo việc này (PR #205, #218).
+- Grok Bot không đọc hay ghi được ổ D. File gửi bot phải nằm trong `C:\Users\<user>\Downloads\…`. `scripts/ai_img_request.py <topic>` đã tự lo việc này (PR #205, #218).
 
 ## Đã xong hôm nay (đã merge)
 - **CL Long 1, Bao Thanh Thiên** (`IVOqSZWHIYY`): private, hẹn đăng 08/11 21:00 VN. Tiêu đề đã sửa tay về bản 84 ký tự, vì `publish_long.py` từng lấy nhầm `spec.title`; PR #212 đã sửa lỗi này.

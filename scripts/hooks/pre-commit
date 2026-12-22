@@ -1,17 +1,36 @@
 #!/bin/sh
-# Chặn commit nếu phát hiện secret trong tập file đang staged.
-# Cài: ./scripts/install_hooks.sh   (đặt core.hooksPath = scripts/hooks)
+# Hook pre-commit duy nhất của repo (core.hooksPath chỉ nhận một thư mục):
+#   1. quét bí mật và dữ liệu máy trong file staged (scripts/secret_scan.py --staged)
+#   2. chặn blob staged lớn hơn 50 MB (creator_v2/scripts/precommit_size.py)
+# Cài sau khi clone hoặc tạo worktree: git config core.hooksPath scripts/hooks
+# (hoặc ./scripts/install_hooks.sh).
 #
-# Hook CHỈ là lưới an toàn thêm — phase gate vẫn chạy scan toàn repo bằng
-# `python3 scripts/secret_scan.py`. Hook có thể bị bỏ qua bằng --no-verify,
-# nên không được coi đây là biện pháp kiểm soát duy nhất.
+# Hook CHỈ là lưới an toàn thêm: workflow guard.yml quét lại toàn repo ở mọi PR,
+# và hook bỏ qua được bằng --no-verify, nên không phải biện pháp kiểm soát duy nhất.
 set -e
 
 REPO_ROOT=$(git rev-parse --show-toplevel)
 
-if ! python3 "$REPO_ROOT/scripts/secret_scan.py" --staged; then
-    echo ""
-    echo "COMMIT BỊ CHẶN: phát hiện secret trong file staged (xem file:dòng ở trên)."
-    echo "Đưa giá trị thật ra file .env đã gitignore rồi commit lại."
+# "python3" trên Windows có thể là alias Microsoft Store (chạy không ra gì): thử từng tên.
+PY=""
+for cand in python3 python; do
+    if command -v "$cand" >/dev/null 2>&1 && "$cand" -c "import sys" >/dev/null 2>&1; then
+        PY="$cand"
+        break
+    fi
+done
+if [ -z "$PY" ]; then
+    echo "pre-commit: không tìm thấy python3 hay python để chạy bộ quét." >&2
     exit 1
+fi
+
+if ! "$PY" "$REPO_ROOT/scripts/secret_scan.py" --staged; then
+    echo ""
+    echo "COMMIT BỊ CHẶN: phát hiện bí mật hoặc dữ liệu máy trong file staged (xem file:dòng ở trên)."
+    echo "Đưa giá trị thật ra file .env đã gitignore, hoặc thay bằng placeholder (<user>, <ip-máy>), rồi commit lại."
+    exit 1
+fi
+
+if [ -f "$REPO_ROOT/creator_v2/scripts/precommit_size.py" ]; then
+    "$PY" "$REPO_ROOT/creator_v2/scripts/precommit_size.py"
 fi

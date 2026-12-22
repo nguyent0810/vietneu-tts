@@ -77,7 +77,7 @@
 > ## Ghim runtime
 >
 > ```
-> CURSOR_AGENT_PATH=/Users/nguyenthanhtung/.local/share/cursor-agent/versions/2026.08.04-aaa8809/cursor-agent
+> CURSOR_AGENT_PATH=/Users/<user>/.local/share/cursor-agent/versions/2026.08.04-aaa8809/cursor-agent
 > ```
 >
 > Launcher 1074 byte có băm GIỐNG HỆT ở cả hai bản đã cài
@@ -435,7 +435,7 @@ nào cho ca mà nó vừa cấp phép.
 > Bảo đảm **không tiến trình nào khác** chạm database TEST trước khi chạy.
 
 ```bash
-cd "/Users/nguyenthanhtung/Documents/Local AI/Vietneu-TTS"
+cd "/Users/<user>/Documents/Local AI/Vietneu-TTS"
 git rev-parse HEAD                                    # kỳ vọng 0ae2bb8...
 git diff HEAD -- apps/hub | shasum -a 256             # kỳ vọng 8a4d9d6c...
 cd apps/hub

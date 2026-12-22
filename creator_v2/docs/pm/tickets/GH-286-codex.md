@@ -20,7 +20,7 @@
    - Với mỗi chương: ghép prompt theo `docs/pm/prompts/long-story-review.md`. Lấy nguyên văn khối `text` từ file đó, không chép cứng prompt trong code. Thêm tên chương, câu cuối chương trước, câu đầu chương sau, các câu đánh số, `factcheck.md` (cắt tối đa 12.000 ký tự) và yêu cầu 3 mục đầu ra.
    - Ghi kết quả `data/long/<topic>/story_review/chNN.md`, đầu file ghi agent, model, ngày.
    - Thứ tự agent, chuyển khi lỗi hoặc đầu ra rỗng:
-     - **`c`**: máy C qua SSH. `ssh -o BatchMode=yes -o ConnectTimeout=15 -l "du bi" 100.65.218.98 "agy --model gemini-4-argon-high --input-format stream-json --output-format stream-json --print-timeout 1800s \"-p=\""`. Prompt đi qua **stdin** dạng một dòng JSON `{"event":"user","message":{"role":"user","content":<prompt>}}`. Lấy dòng `"event":"result"` cuối, `result.status == "SUCCESS"` thì dùng `result.response`. Cách làm đúng y như `../scripts/agents/agy_c.sh` (bản zsh): đọc file đó để chép logic sang Python.
+     - **`c`**: máy C qua SSH. `ssh -o BatchMode=yes -o ConnectTimeout=15 C "agy --model gemini-4-argon-high --input-format stream-json --output-format stream-json --print-timeout 1800s \"-p=\""`. Prompt đi qua **stdin** dạng một dòng JSON `{"event":"user","message":{"role":"user","content":<prompt>}}`. Lấy dòng `"event":"result"` cuối, `result.status == "SUCCESS"` thì dùng `result.response`. Cách làm đúng y như `../scripts/agents/agy_c.sh` (bản zsh): đọc file đó để chép logic sang Python.
      - **`local`**: `agy -p` trên máy này, model `gemini-4-argon-high`, prompt cũng qua stream-json stdin.
      - **`grok`**: `grok -p` (chỉ khi hai agent trên hỏng).
    - `--dry-run`: chỉ ghi prompt ra `story_review/chNN.prompt.md`, không gọi agent. Dùng cho test.

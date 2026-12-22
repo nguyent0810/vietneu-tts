@@ -66,6 +66,121 @@ CONTEXT_RULES: list[tuple[str, re.Pattern[str]]] = [
 
 TEXT_RULES = TOKEN_SHAPE_RULES + CONTEXT_RULES
 
+# Nhóm "dữ liệu máy" (#977): quy ước của repo public là không ghi tên người dùng
+# của máy, IP mạng riêng, tài khoản ssh. Chỉ chạy trên file text. Giống các rule
+# trên: báo `file:dòng` + tên rule, KHÔNG in giá trị khớp.
+_SEP = r"(?:\\\\|\\|/)"  # hai dấu "\" (JSON), một dấu "\" hoặc "/"
+_USERNAME = r"[^\\/\s\"'`<>:*?|$%{}()\[\],;]+"
+MACHINE_RULES: list[tuple[str, re.Pattern[str]]] = [
+    (
+        "machine_windows_user_path",
+        re.compile(rf"(?:\b[A-Za-z]:|(?<![\w/])/mnt/[a-z]){_SEP}Users{_SEP}(?P<user>{_USERNAME})"),
+    ),
+    (
+        "machine_mac_user_path",
+        re.compile(rf"(?<![\w:.~/\\-])/Users/(?P<user>{_USERNAME})/"),
+    ),
+    (
+        "machine_linux_home_path",
+        re.compile(rf"(?<![\w:.~/\\-])/home/(?P<user>{_USERNAME})/"),
+    ),
+    (
+        "machine_private_ip",
+        re.compile(
+            r"(?<![\d.])(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|"
+            r"172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|"
+            r"192\.168\.\d{1,3}\.\d{1,3}|"
+            r"100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})(?!\d|\.\d)"
+        ),
+    ),
+    (
+        "machine_ssh_login_flag",
+        re.compile(r"\b(?:ssh|sftp)\b[^\n]{0,120}?[\s\"']-l[\"']?[,\s]+[\"']?(?P<user>[A-Za-z_][\w.-]*)"),
+    ),
+    (
+        "machine_ssh_user_at_host",
+        re.compile(
+            r"\b(?:ssh|scp|sftp|rsync)\b[^\n]{0,120}?[\s\"'=:/](?P<user>[A-Za-z_][\w.-]*)@(?P<host>[A-Za-z0-9][\w.-]*)"
+        ),
+    ),
+]
+
+# Tên người dùng/tài khoản giữ chỗ trong tài liệu: không tính là dữ liệu máy.
+_PLACEHOLDER_USERS = {
+    "user", "users", "you", "username", "name", "yourname", "your-name", "me",
+    "tên", "tên-bạn", "bạn", "public", "default", "all", "runner", "git",
+    "someone", "account", "login", "xxx", "xxxx", "foo", "bar", "myuser",
+}
+# Máy chủ giữ chỗ / dùng chung cho tài liệu.
+_PLACEHOLDER_HOSTS = {"host", "hostname", "server", "machine", "example", "example.com", "example.org", "github.com"}
+# Lệnh có cờ `-l` của riêng nó: `ssh mint 'ls -l output'`, `... wc -l file` không phải `ssh -l <tài khoản>`.
+_L_FLAG_OWNERS = {
+    "ls", "wc", "grep", "egrep", "fgrep", "zgrep", "rg", "pip", "pip3", "list", "diff", "file", "crontab",
+    "pgrep", "ps", "free", "fdisk", "lsblk", "iptables", "docker", "tmux", "screen", "ln", "sort", "du", "df", "less",
+}
+_TOKEN = re.compile(r"[^\s\"',\[\]()]+")
+# Số 4 thành phần đứng sau các chữ này là số mục của tài liệu, không phải IP.
+_SECTION_HEAD = re.compile(r"(?:mục|§|section|sec\.|bước|phần|chương|điều|khoản|hình|bảng|figure|fig\.|table)\s*$")
+_MONEY_TAIL = re.compile(r"(?:đồng|vnd|usd|triệu|tỷ|view|lượt|₫|đ\b)")
+
+
+def machine_exempt(rule: str, match: re.Match[str]) -> bool:
+    """True nếu đoạn khớp của rule "dữ liệu máy" là placeholder/địa chỉ tài liệu."""
+    matched = match.group(0)
+    if PLACEHOLDER.search(matched):
+        return True
+    if rule == "machine_private_ip":
+        octets = matched.split(".")
+        # Octet > 255 hoặc có số 0 đứng đầu ("10.000.000.000 đồng") thì là số, không phải IP.
+        if any(int(o) > 255 or (len(o) > 1 and o.startswith("0")) for o in octets):
+            return True
+        head = match.string[max(0, match.start() - 20):match.start()].lower()
+        if re.search(r"(?:(?:version|phiên bản)\s*=?\s*[\"']?|==|\bv)$", head):
+            return True  # số phiên bản 4 thành phần (uv.lock, patch), không phải IP
+        if _SECTION_HEAD.search(head):
+            return True  # "mục 10.1.2.3" của tài liệu
+        tail = match.string[match.end():match.end() + 12].lower().lstrip()
+        if re.search(r"[a-z0-9]-$", head) and tail.startswith(("-", ".tar", ".whl", ".zip")):
+            return True  # tên file gói "ten-10.3.9.90-py3-none-..."
+        return bool(_MONEY_TAIL.match(tail))
+    if rule == "machine_ssh_login_flag":
+        # Chữ đứng ngay trước `-l` (bỏ qua các cờ khác) là một lệnh có `-l` riêng thì đây không phải cờ đăng nhập của ssh.
+        before = match.string[match.start():match.start("user")]
+        words = [w for w in _TOKEN.findall(before[:before.rfind("-l")]) if not w.startswith("-")]
+        if words and words[-1].rsplit("/", 1)[-1].lower() in _L_FLAG_OWNERS:
+            return True
+    user = (match.groupdict().get("user") or "").lower()
+    if user in _PLACEHOLDER_USERS or user.startswith("your") or set(user) <= {"x", "_", "-"}:
+        return True
+    host = (match.groupdict().get("host") or "").lower()
+    if host and (host in _PLACEHOLDER_HOSTS or host.endswith((".example", ".invalid", ".test", ".localhost"))):
+        return True
+    return False
+
+
+# Danh sách chừa theo đường dẫn cho nhóm "dữ liệu máy" (khớp tiền tố; thư mục
+# kết thúc bằng "/"). Mỗi dòng PHẢI có lý do. Chỉ chừa khi không sửa được nội dung.
+MACHINE_PATH_ALLOW: dict[str, str] = {
+    # intel/report/pr.py gọi scan_blob làm cổng TRƯỚC push và cổng tự merge của bản tin: có phát hiện là dừng đẩy
+    # hoặc giữ PR. Chừa docs/intel/ để nhóm luật này không thành một cổng mới trên đường đó (hành vi như trước #977).
+    # Muốn bật cho bản tin thì xoá dòng dưới và ghi thêm vào docs/ops/intel.md.
+    "docs/intel/": "bản tin intel máy Oracle đẩy mỗi sáng: chữ lấy từ nguồn ngoài (tiêu đề, mô tả video), đã có cổng riêng ở intel/report/pr.py và intel/redact.py",
+    "pipelines/vsd/": "nhóm VSD: đường dẫn của tài khoản dịch vụ trên máy chủ, Lead VSD sở hữu",
+    "deploy/oracle/": "mẫu systemd/env cho máy chủ Oracle: tài khoản dịch vụ chung, không phải tên người",
+    ".claude/skills/lead-dispatch/SKILL.md": "skill của nhóm FS/BUD/VSD: chỉ nêu tài khoản dịch vụ trên máy chủ",
+    ".claude/skills/shorts-studio/references/research/G_visual_composition.md": "skill của nhóm FS/BUD: Lead FS/BUD cần che dòng đường dẫn máy (báo riêng)",
+    "scripts/agents/com.vieneu.loophealth.plist": "launchd chạy thật trên máy Mac, cần đường dẫn tuyệt đối; Lead Mac đổi thành mẫu khi cài",
+    "intel/redact.py": "bộ che dữ liệu nhạy cảm của intel: chú thích dẫn IP ví dụ",
+    "tests/test_intel_pr_merge.py": "fixture của bộ che intel: IP mạng riêng là đầu vào test",
+    "tests/test_intel_tiers.py": "fixture của intel: đường dẫn tài khoản dịch vụ",
+    "tests/test_hot_analyze_fetch.py": "fixture của intel: đường dẫn tài khoản dịch vụ",
+    "tests/test_hot_analyze_text.py": "fixture của intel: IP mạng riêng là đầu vào test",
+}
+
+
+def machine_path_allowed(rel: str) -> bool:
+    return rel.startswith(tuple(MACHINE_PATH_ALLOW))
+
 # Áp lên ĐOẠN KHỚP (không phải cả dòng). Đoạn khớp mà chứa dấu hiệu này thì là
 # placeholder/đọc-từ-env, không phải secret thật.
 PLACEHOLDER = re.compile(
@@ -159,6 +274,7 @@ def scan_blob(rel: str, blob: bytes) -> tuple[list[str], bool]:
         return findings, True
 
     text = blob.decode("utf-8", errors="replace")
+    machine = not machine_path_allowed(rel)
     for lineno, line in enumerate(text.splitlines(), start=1):
         # Ảnh/phông nhúng base64 (`data:image/webp;base64,...`) là dữ liệu nhị phân, chuỗi ngẫu nhiên dài
         # trong đó khớp nhầm hình dạng token (28/11: _game_bud_loiday*.html). Chỉ bỏ media ảnh/phông.
@@ -170,6 +286,12 @@ def scan_blob(rel: str, blob: bytes) -> tuple[list[str], bool]:
                 if PLACEHOLDER.search(match.group(0)) or is_exempt(name, match.group(0)):
                     continue
                 findings.append(f"SECRET[{name}] {rel}:{lineno}")
+        if machine:
+            for name, pattern in MACHINE_RULES:
+                for match in pattern.finditer(line):
+                    if machine_exempt(name, match):
+                        continue
+                    findings.append(f"MACHINE[{name}] {rel}:{lineno}")
     return findings, False
 
 
@@ -234,4 +356,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    for _s in (sys.stdout, sys.stderr):  # Windows cp1252 không in được tiếng Việt
+        try:
+            _s.reconfigure(encoding="utf-8")
+        except (AttributeError, OSError):
+            pass
     sys.exit(main())

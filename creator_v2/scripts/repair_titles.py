@@ -18,6 +18,7 @@ from factory.console import utf8_console  # noqa: E402
 utf8_console()  # console Windows cp1252 không in được tiếng Việt (retro 2 mục 7)
 import collections
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -27,7 +28,7 @@ sys.path.insert(0, str(ROOT))
 
 from factory import publish, store  # noqa: E402
 
-CREDS = Path(r"C:\Tools\Youtuber\vietneu-tts\.youtube_channels\phong_thuy.json")
+CREDS = Path(os.environ.get("YT_CREDS_DIR") or sys.exit("đặt biến môi trường YT_CREDS_DIR")) / "phong_thuy.json"
 tok = publish.access_token(json.loads(CREDS.read_text(encoding="utf-8")))
 
 with store.connect() as conn:

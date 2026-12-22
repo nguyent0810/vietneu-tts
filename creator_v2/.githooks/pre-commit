@@ -1,3 +1,4 @@
 #!/bin/sh
-# chặn blob staged > 50 MB (GH-26). "python3" trên Windows có thể là alias Microsoft Store -> gọi python
-exec python scripts/precommit_size.py
+# Hook gộp nằm ở scripts/hooks/pre-commit (quét bí mật + chặn blob > 50 MB, GH-26).
+# File này chỉ gọi sang, để máy nào đã đặt core.hooksPath=creator_v2/.githooks vẫn chạy đủ hai kiểm.
+exec sh "$(git rev-parse --show-toplevel)/scripts/hooks/pre-commit"

@@ -1,0 +1,43 @@
+name: Guard
+
+# Check nhẹ, LUÔN chạy ở mọi PR vào main và mọi push lên main (cố ý không có paths-ignore:
+# PR intel hằng sáng chỉ chạm docs/intel/ vẫn phải có check này để sau này đặt làm check bắt buộc).
+# Chỉ cần Python và Node có sẵn trên runner, không cài torch hay gói của dự án.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Quét bí mật và dữ liệu máy (toàn bộ file đang track)
+        # Không in giá trị khớp, chỉ file:dòng và tên luật. Đỏ thì xem docs/ops/lead-runbook.md mục guard.
+        run: python scripts/secret_scan.py
+
+      # Cùng bản Node lớn với LONG_NODE của build_long.py, để kết quả không đổi theo ảnh runner.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: node --check cho JavaScript của engine và studio
+        run: python scripts/ci/check_js.py
+
+      # KHÔNG chặn: lệch có thể là cố ý (một nhóm kênh nâng HyperFrames trước nhóm kia). LONG_HYPERFRAMES nằm trong
+      # khoá chương của creator_v2, nên không được ép đổi nó chỉ để check này xanh. Lệch thì hiện chú thích cảnh báo.
+      - name: Nhất quán phiên bản HyperFrames (chỉ cảnh báo)
+        continue-on-error: true
+        run: python scripts/ci/check_hf_version.py

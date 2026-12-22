@@ -124,3 +124,12 @@ library/assets/manifest.jsonl
 .playwright-mcp/
 /now
 creator_v2/gh516-test-*/
+
+# Log của thợ/agent và bản sao lưu cơ sở dữ liệu không vào git (#977). Báo cáo của thợ
+# (file .md thợ viết có chủ ý) vẫn track như cũ. Muốn giữ một log làm fixture: thêm
+# ngoại lệ "!đường/dẫn.log" ngay dưới đây.
+*.log
+*.out
+*.sqlite.bak*
+*.bak-*.sqlite
+*.db.bak*
