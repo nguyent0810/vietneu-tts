@@ -75,6 +75,7 @@ import channel_table  # noqa: E402
 import pdvideo  # noqa: E402
 import photo_layout  # noqa: E402
 import take_score  # noqa: E402  (chấm take: dùng chung với stt_takes.py)
+import say_lexicon  # noqa: E402  (#987: từ điển phát âm chung, chỉ áp khi spec có say_shared)
 import tone_long  # noqa: E402  (spec "tone": true -> chỉnh tông ảnh/clip công cộng và stock, GH tone PR #631)
 
 # ffmpeg: FFMPEG_DIR, rồi bản vendor của máy sản xuất, rồi ffmpeg trong PATH (máy khác).
@@ -440,7 +441,7 @@ def load(topic):
     BEAT2["on"] = bool(spec.get("beat2"))
     SAY.clear()
     SAY_EXACT.clear()
-    for k, v in (spec.get("say") or {}).items():   # "=Di": khớp ĐÚNG hoa/thường (tránh "di cư" thành "Đi cư")
+    for k, v in say_lexicon.effective_say(spec).items():   # "=Di": khớp ĐÚNG hoa/thường (tránh "di cư" thành "Đi cư")
         (SAY_EXACT.__setitem__(k[1:], v) if k.startswith("=") else SAY.__setitem__(k.lower(), v))
     ai_remap.apply_loaded(topic, spec, chs, od)   # trước strip: ảnh stk không còn bị coi là AI
     strip_ai_illustration_labels(spec, chs, od)
@@ -740,10 +741,40 @@ def ensure_lines(topic, runner=None):
     return True
 
 
-def do_takes(topic, n=3, only=None):
+def _weak_state(cache: Path, rows_old: list, early=None, nz=None):
+    """#987: {khoá câu: điểm bản 1} từ takes.json + transcripts.json cũ (chỉ đọc). Ngưỡng là đúng hằng số dừng sớm của stt_takes."""
+    if early is None:
+        import stt_takes
+        early = stt_takes.get_early()
+    if nz is None:
+        nz = _load_normalizer_or_none()
+    if nz is None:
+        raise SystemExit("takes --weak-only: cần bộ chuẩn hoá vieneu (PuncNormalizer) để chấm điểm bản 1; không có thì chạy `takes 3` như thường")
+    tj = cache / "transcripts.json"
+    hyp = json.loads(tj.read_text(encoding="utf-8")) if tj.exists() else {}
+    score = {}
+    for r in rows_old:
+        if r["files"] and r["files"][0] in hyp:
+            score[r["key"]] = take_score.line_error(r["text"], hyp[r["files"][0]], nz)
+    return score, early
+
+
+def _load_normalizer_or_none():
+    try:
+        from vieneu_utils.phonemize_text import PuncNormalizer
+        return PuncNormalizer()
+    except Exception:      # noqa: BLE001
+        return None
+
+
+def do_takes(topic, n=3, only=None, weak_only=False, early=None, nz=None):
+    """weak_only (#987, tuỳ chọn): chỉ đọc bản 2..N cho câu mà bản 1 đã nghe lại và có lỗi > ngưỡng dừng sớm của stt_takes.
+    Chạy sau `takes 1` + `stt_takes.py`. Câu chưa có điểm bản 1 thì in và bỏ qua. Không cờ: đọc đủ N bản mọi câu như cũ."""
     ensure_lines(topic)
     spec, chs, od = load(topic)
     cache, rows, t0 = od / "tts", [], time.time()
+    if weak_only:
+        return _do_takes_weak(chs, cache, n, only, early, nz, t0)
     for name, ch in chs:
         if only and name not in only:
             continue
@@ -757,6 +788,44 @@ def do_takes(topic, n=3, only=None):
         print(f"{name}: {len(ch['lines'])} câu x{n} ({time.time() - t0:.0f}s)", flush=True)
     LO.atomic_write_text(cache / "takes.json", json.dumps(rows, ensure_ascii=False, indent=1), "takes.json")
     print(f"takes.json: {len(rows)} câu")
+
+
+def _do_takes_weak(chs, cache: Path, n: int, only, early, nz, t0):
+    tk = cache / "takes.json"
+    if not tk.exists():
+        raise SystemExit("takes --weak-only: chưa có tts/takes.json; chạy `takes 1` rồi `stt_takes.py` trước")
+    old = json.loads(tk.read_text(encoding="utf-8"))
+    score, thr = _weak_state(cache, old, early, nz)
+    old_by_key = {r["key"]: r for r in old}
+    rows, weak, ok, nosc = [], 0, 0, 0
+    for name, ch in chs:
+        if only and name not in only:
+            # chương không làm lần này: giữ nguyên các dòng cũ của chương đó
+            rows += [r for r in old if r.get("ch") == name]
+            continue
+        for x in ch["lines"]:
+            sp, v = spoken(line_text(x)), line_voice(x)
+            key = _key(sp, 0, v)
+            prev = old_by_key.get(key)
+            files = list(prev["files"]) if prev else []
+            if key not in score:
+                nosc += 1
+                print(f"  ? {name}: chưa có điểm bản 1, bỏ qua: {sp[:60]}", flush=True)
+            elif score[key] <= thr:
+                ok += 1
+            else:
+                weak += 1
+                for k in range(n):
+                    tts_line(sp, cache, k, v)
+                    f = f"{_key(sp, k, v)}.wav"
+                    if f not in files:
+                        files.append(f)
+            if not files:
+                continue       # chưa từng đọc bản nào: không đoán
+            rows.append({"key": key, "ch": name, "text": sp, "files": files})
+        print(f"{name}: {len(ch['lines'])} câu ({time.time() - t0:.0f}s)", flush=True)
+    LO.atomic_write_text(cache / "takes.json", json.dumps(rows, ensure_ascii=False, indent=1), "takes.json")
+    print(f"takes.json: {len(rows)} câu; đọc thêm cho {weak} câu vượt ngưỡng {thr}, {ok} câu đã đạt ở bản 1, {nosc} câu chưa có điểm bản 1")
 
 
 def do_pick(topic):
@@ -2704,7 +2773,7 @@ if __name__ == "__main__":
         cmd_render(topic, only, rest)
     elif cmd == "takes":
         nums = [x for x in rest if x.isdigit()]
-        do_takes(topic, int(nums[0]) if nums else 3, only)
+        do_takes(topic, int(nums[0]) if nums else 3, only, weak_only="--weak-only" in rest)
     elif cmd == "pick":
         do_pick(topic)
     elif cmd == "final":
