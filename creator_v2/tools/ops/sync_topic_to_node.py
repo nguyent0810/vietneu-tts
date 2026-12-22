@@ -241,7 +241,8 @@ def link_layout(host: str) -> None:
 
 # File lớn kéo về và file khoá nhỏ đi cùng nó: so khoá (không chỉ kích thước) để biết bản ở máy có cũ hơn node không (#983).
 COMPANION = {"silent.mp4": "silent.key", "draft.mp4": "draft.key", "final.mp4": "final.run.json"}
-PULL_PATTERNS = ("final.mp4", "final.run.json", "final.commit", "captions.vi.srt", "ch*/silent.mp4", "ch*/silent.key", "ch*/silent.frozen_ok", "ch*/draft*.mp4")
+PULL_PATTERNS = ("final.mp4", "final.run.json", "final.commit", "captions.vi.srt", "ch*/silent.mp4", "ch*/silent.key", "ch*/silent.frozen_ok", "ch*/draft*.mp4",
+                 "qa_tech.json", "qa_tech_sheet.jpg")      # #979: báo cáo QA kỹ thuật của final đi cùng final (sha256 trong đó là của final ở node)
 
 
 def _companion(rel: str) -> str | None:
@@ -271,7 +272,7 @@ def key_drift(host: str, topic: str, entries: list[tuple[str, int]], od: Path) -
 def pull(host: str, topic: str, overwrite: bool) -> list[str]:
     """Kéo kết quả dựng từ node. Trả danh sách file lớn có khoá lệch với node (đã cảnh báo hoặc đã kéo lại nếu --overwrite)."""
     od = ROOT / "output/long" / topic
-    r = ssh(host, f"cd {REMOTE_DIR}/output/long/{topic} && find . -type f \\( -name 'final.*' -o -name 'captions.vi.srt' -o -path './ch*/silent.*' -o -path './ch*/draft*.mp4' \\) "
+    r = ssh(host, f"cd {REMOTE_DIR}/output/long/{topic} && find . -type f \\( -name 'final.*' -o -name 'captions.vi.srt' -o -name 'qa_tech.json' -o -name 'qa_tech_sheet.jpg' -o -path './ch*/silent.*' -o -path './ch*/draft*.mp4' \\) "
                   "-printf '%P\\t%s\\n'")
     entries = []
     for line in r.stdout.splitlines():
@@ -374,7 +375,7 @@ def main() -> None:
     ap.add_argument("--all-broll", action="store_true", help="chép cả broll không được html tham chiếu")
     ap.add_argument("--derived", action="store_true", help="chép cả mix/sfx/music_level wav của chương (máy phụ tự dựng lại được)")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--pull", action="store_true", help="kéo final.mp4, captions.vi.srt và mp4 chương từ máy phụ về output/long/<topic>/")
+    ap.add_argument("--pull", action="store_true", help="kéo final.mp4, captions.vi.srt, báo cáo qa_tech và mp4 chương từ máy phụ về output/long/<topic>/")
     ap.add_argument("--verify", action="store_true", help="với --pull: sau khi kéo chạy verify (chỉ đọc) ở máy này; chỉ đúng nếu máy này là máy đã dựng")
     ap.add_argument("--overwrite", action="store_true", help="với --pull: thay file cục bộ khác kích thước")
     ap.add_argument("--skip-plan-fields", metavar="LÝ DO", help="bỏ qua cổng 5 trường plan.md (#672), như build_long.py render")

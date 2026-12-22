@@ -16,7 +16,7 @@ from factory.console import utf8_console
 import sheet_stamp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-DARK_YAVG = 20.0   # YAVG trung bình (0-255) dưới mức này = clip gần đen; blackdetect của final bắt từ ~20
+DARK_YAVG = 20.0   # YAVG trung bình (0-255) dưới mức này = clip gần đen; lượt QA kỹ thuật sau final (qa_tech.py, blackdetect) BÁO từ ~20, không chặn
 PAGE_ROWS = 60   # 60 hàng x 360 px = 21.600 px, dưới trần JPEG 65.500 px
 
 
@@ -129,7 +129,7 @@ def mark_ok(topic: str, data: Path | None = None, out: Path | None = None) -> Pa
     uses = clip_uses(data)
     dark = dark_clips(data, out)
     if dark:
-        raise SystemExit(f"{topic}: clip gần đen (blackdetect sẽ bắt ở final), thay clip hoặc ghi spec dark_ok:\n  " + "\n  ".join(dark))
+        raise SystemExit(f"{topic}: clip gần đen (lượt QA kỹ thuật sau final sẽ báo đoạn đen, không chặn), thay clip hoặc ghi spec dark_ok:\n  " + "\n  ".join(dark))
     used, assets = uses_hash(uses), assets_hash(data, out, uses)
     bad, warn = sheet_stamp.record_problem(record_path(out), used, assets, f"python motion/long/clip_sheet.py {topic}")
     if bad:      # --ok không được biến một tờ cũ thành dấu cho cảnh/file chưa ai xem

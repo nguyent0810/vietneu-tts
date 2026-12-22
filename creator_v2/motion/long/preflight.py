@@ -852,6 +852,12 @@ def _publish_check(topic, ch, publish_at, pl, rep: Report, db_path) -> None:
             import hashlib
             if qa.read_text(encoding="utf-8").strip() != hashlib.sha256(fin.read_bytes()).hexdigest():
                 rep.add(BLOCK, "publish", "qa_ok", f"qa_ok không khớp final.mp4 hiện tại (đã dựng lại sau QA?); QA lại rồi chạy: python scripts/qa_mark.py {topic}")
+        try:      # #979: QA kỹ thuật chỉ cảnh báo, không bao giờ CHẶN
+            import qa_tech
+            for m in qa_tech.publish_notes(od)[1]:
+                rep.add(WARN, "publish", "QA kỹ thuật (qa_tech)", m)
+        except Exception as e:   # noqa: BLE001
+            rep.skip("QA kỹ thuật (qa_tech)", f"{type(e).__name__}: {e}")
     if y is not None and isinstance(y.get("tags"), list) and spec.get("chapters"):
         try:
             b = pl.long_bundle(topic, ch, publish_at, sd, od)
