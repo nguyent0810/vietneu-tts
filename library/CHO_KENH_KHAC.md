@@ -13,7 +13,7 @@ Thư viện sinh ra ở repo kênh FS và BUD. Trang này chỉ cho kênh khác 
 
 ## Lấy ảnh AI chung
 Máy tạo ảnh sinh theo lô (vd `20261205`, 6 kênh). Danh mục và sổ "đã dùng" nằm trong git (`library/assets/shared/`); file ảnh thì không. Chủ kênh cấp quyền đọc máy ảnh cho máy của bạn trước.
-1. **Đặt nguồn** (một lần, không ghi vào repo): biến môi trường `AIGEN_SRC` là thư mục chứa các thư mục lô (ổ mạng hoặc ổ cục bộ), hoặc `ssh:<host>:<path>` (dùng `scp`). Cấu trúc nguồn: `<AIGEN_SRC>/<lô>/<kênh>/<file>`.
+1. **Đặt nguồn** (một lần, không ghi vào repo): biến môi trường `AIGEN_SRC` là thư mục chứa các thư mục lô (ổ mạng hoặc ổ cục bộ), hoặc `ssh:<host>:<path>` (dùng `scp`). Cấu trúc nguồn: `<AIGEN_SRC>/<lô>/<kênh>/<file>`. Từ 22/12/2026 nguồn chung là máy lưu trữ: `AIGEN_SRC=ssh:<host>:media/library/img`. Video cold open: `library/assets/video/README.md`.
 2. **Cập nhật danh mục:** `git pull`.
 3. **Lấy ảnh của kênh mình** (kiểm sha256, nạp vào manifest local, chạy lại không nhân đôi):
    ```bash

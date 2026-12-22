@@ -199,6 +199,23 @@ Chọn agent theo loại việc ở `creator_v2/docs/pm/model-routing.md`. Giao 
 | Studio Test & Compare | A/B | `python -m webauto studio abtest studio_<kênh> <id> t2.jpg --go` (bỏ `--go` để chạy thử) | Không tự đặt tay |
 | Browsentic MCP | Trình duyệt Chrome của chủ kênh trên node Mint (Flow, Studio) | `browsentic_status` | Tạm dừng, báo chủ kênh |
 
+#### Kho ảnh và video dùng chung 6 kênh (từ 22/12/2026)
+
+Tra kho này trước khi tạo ảnh/clip mới. Danh mục ở git, file thật ở máy lưu trữ (Mac server).
+
+| | Danh mục (git) | File thật (`<gốc>` = `~/media/library` trên máy lưu trữ) |
+|---|---|---|
+| Ảnh | `library/assets/shared/<lô>.jsonl` | `<gốc>/img/<lô>/<kênh>/<file>` |
+| Video cold open | `library/assets/video/<lô>.jsonl` + `README.md` | `<gốc>/video/<nguồn>/<id>.mp4` kèm `<id>.json` |
+
+- **Tìm:** `python library/tools/assets.py find --pham-vi mim --tag router --kind img` (tag khớp một phần, tiếng Anh theo prompt).
+- **Lấy ảnh về:** đặt `AIGEN_SRC=ssh:<host>:media/library/img` (bí danh SSH của máy lưu trữ, không ghi vào repo), rồi `python library/tools/assets.py shared-pull --batch <lô> --pham-vi mim,chung`. Lệnh kiểm sha256 và bỏ qua file đã có.
+- **Lấy video:** `scp <host>:media/library/video/flow/cl_v01.mp4 .`, đối chiếu `sha256` trong danh mục.
+- **Dùng xong:** `assets.py mark-used <asset_id> <video_id> <kênh> <YYYY-MM-DD>`.
+- **Nhập lô mới:** xem tờ ảnh cả lô → `library/tools/pack_bot_batch.py <thư mục> --batch <lô> --prompts <csv> --out <đích> --tool grokbot|codex` (tên file `<kênh>_<số>.jpg`) → `assets.py shared-import` → chép lên `<gốc>/img/<lô>/` và kiểm sha → PR danh mục. Danh mục chưa commit thì kênh khác không thấy ảnh.
+- **Lô 22/12:** `grok20261222b` (1.400 ảnh: mim 600, ck 400, cl 400), `codex20261222` (40: cl 15, mim 12, ck 8, chung 5), `coldopen20261222` (19 video). Mô tả và cách dùng: #966.
+- **Bẫy:** `ssh` chạy trong job nền phải đóng stdin (`ssh -n` hoặc `stdin=DEVNULL`), không thì treo mãi mà không báo lỗi.
+
 ### 3.4 Hạn mức YouTube
 
 | Thứ | Giới hạn | Lệnh kiểm |
