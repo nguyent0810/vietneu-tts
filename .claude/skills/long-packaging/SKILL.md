@@ -3,6 +3,8 @@ name: long-packaging
 description: "Đóng gói video dài (tiêu đề, thumbnail, metadata SEO, A/B testing) cho kênh Phong Thuỷ (FS) và Phật Giáo (BUD) dựa trên số liệu thực nghiệm kênh. Dùng khi đặt tên, làm thumbnail, kiểm tra độ dày lời hứa trong kịch bản, lên lịch và quản lý thử nghiệm A/B Test & Compare."
 ---
 
+> Phạm vi: kênh FS, BUD (và VSD khi skill ghi rõ).
+
 # Đóng gói Video Dài (Long Packaging): Tiêu đề & Thumbnail theo Số Liệu Thực Nghiệm
 
 Quy chuẩn đóng gói video dài dựa trên nghiên cứu CTR ngày 11/11/2026 (`docs/research/thumb_ctr/report.md`) và quyết định PO (#282).

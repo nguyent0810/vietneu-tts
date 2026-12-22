@@ -3,6 +3,8 @@ name: creator-long
 description: "Làm Long cho CL / MIM / CK từ kịch bản đã duyệt đến video hẹn giờ: thứ tự lệnh (b-roll, ảnh stock, cảnh, html, render, final), bẫy đã gặp (12/12/2026), mẫu brief cho agent 'chuẩn bị Long đến hết cảnh', đóng gói và hẹn giờ, chạy nhiều máy (máy chính, máy C, Mint, Mac QA). Dùng khi dựng, sửa lỗi hoặc giao việc dựng một Long CL/MIM/CK. BUD/FS dùng skill long-video."
 ---
 
+> Phạm vi: kênh MIM, CK, CL (code ở creator_v2/).
+
 # Long CL / MIM / CK: từ kịch bản duyệt đến hẹn giờ
 
 Đây là kiến thức tra cứu, không phải luật mới. Luật và cổng nằm ở `creator_v2/CLAUDE.md`; skill `long-video` lo BUD/FS.

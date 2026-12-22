@@ -3,6 +3,8 @@ name: long-video
 description: "Sản xuất video dài (16:9; bản chuẩn 8–10 phút, bản trụ 30+ phút render theo chương) cho kênh Phật giáo (BUD) và Phong Thuỷ (FS) bằng HyperFrames: nghiên cứu → kịch bản có hook/reward → soát sự thật → plan cảnh (sơ đồ, bản đồ, ảnh 2.5D, chữ theo nghĩa) → xem trước ảnh → render → soát khung hình → đăng hẹn giờ + playlist → dọn file. Dùng khi người dùng muốn làm/đăng một long mới cho BUD hoặc FS. Không dùng cho Short (output/cl_staging/bud|fs) hay kênh CL."
 ---
 
+> Phạm vi: kênh FS, BUD (và VSD khi skill ghi rõ).
+
 # Video dài BUD / FS
 
 Dữ liệu nằm ở `output/cl_staging/long/` (gitignored): `plan_*.json`, `out/`, `thumbs/`, `uploaded.json`.

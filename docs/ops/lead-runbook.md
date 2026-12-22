@@ -155,6 +155,7 @@ Mỗi lúc chỉ làm một việc nặng trên mỗi máy. Việc nặng chạy
 | Báo chủ kênh tóm tắt tuần | Thứ Hai | Có trong báo cáo sáng | Không |
 | Hỏi sổ video: `python tools/lead/learn.py by khuon --metric views_7d --channel CK` (chạy từ `creator_v2/`) | Khi cần biết khuôn, dạng mở bài, look nào đi cùng kết quả tốt hơn | Có trung vị, n và khoảng; dòng "chưa đủ mẫu" chỉ là gợi ý, không xếp hạng. Số liệu 7 ngày theo ADR 0015 | Không |
 | Đọc Oracle + Mac phân tích hằng ngày | Mỗi sáng | Dùng làm bằng chứng tham khảo, không phải bảng xếp hạng | Không |
+| Kiểm lệch luật: `python scripts/ci/rule_drift.py` (chỉ đọc; `--json` để máy đọc) | Khi cần (đề xuất của #980: mỗi tuần, Lead quyết nhịp) | Biết file và dòng còn chứa câu mà sổ quyết định ghi là đã được thay (cụm nhận diện ở `docs/ops/luat-da-thay.json`). Chỗ nào báo thì sửa bản chép cho khớp sổ, hoặc hỏi chủ kênh nếu sổ chưa nói rõ; câu lịch sử cố ý thì thêm chú thích `rule-drift: ok`. Guard CI cũng chạy nó ở mức cảnh báo | Không (sửa chữ luật thì hỏi chủ kênh) |
 
 ### 2.5 Mỗi 2 tuần và mỗi tháng
 
@@ -307,7 +308,7 @@ Nguồn: `quyet-dinh-chu-kenh.md`. Không chắc thì coi như "phải hỏi".
 11. Trước khi xếp hàng bất kỳ Long nào: `schedule_audit.py` và `upload_log` (mục 7, bẫy 9).
 12. Sau job xong, kiểm CẢ HAI hàng đợi (máy chính và node) và nạp thêm.
 
-- Workflow `guard.yml` chạy ở mọi PR vào `main` (kể cả PR intel chỉ chạm `docs/intel/`). Hai bước chặn: `scripts/secret_scan.py` quét bí mật và dữ liệu máy (tên người dùng trong đường dẫn, IP mạng riêng, tài khoản ssh) trên toàn repo; `scripts/ci/check_js.py` chạy `node --check` cho JavaScript. Bước chỉ cảnh báo, không làm đỏ PR: `scripts/ci/check_hf_version.py` so mọi `hyperframes@X.Y.Z` với `LONG_HYPERFRAMES` (lệch có thể là cố ý khi một nhóm kênh nâng trước nhóm kia). Nhóm luật dữ liệu máy bỏ qua các đường dẫn trong `MACHINE_PATH_ALLOW` của bộ quét, trong đó có `docs/intel/`: bản tin lấy chữ từ nguồn ngoài và đã có cổng riêng (`intel/report/pr.py`, `intel/redact.py`); luật khoá và token vẫn quét ở đó. Đỏ thì mở đúng `file:dòng` mà log báo (bộ quét không in giá trị), thay bằng placeholder (`<user>`, `<ip-máy>`, alias ssh) rồi đẩy lại. Log của thợ (`*.log`, `*.out`) đã ignore, không `git add -f`.
+- Workflow `guard.yml` chạy ở mọi PR vào `main` (kể cả PR intel chỉ chạm `docs/intel/`). Hai bước chặn: `scripts/secret_scan.py` quét bí mật và dữ liệu máy (tên người dùng trong đường dẫn, IP mạng riêng, tài khoản ssh) trên toàn repo; `scripts/ci/check_js.py` chạy `node --check` cho JavaScript. Bước chỉ cảnh báo, không làm đỏ PR: `scripts/ci/check_hf_version.py` so mọi `hyperframes@X.Y.Z` với `LONG_HYPERFRAMES` (lệch có thể là cố ý khi một nhóm kênh nâng trước nhóm kia); `scripts/ci/rule_drift.py` liệt kê chỗ luật đã bị sổ quyết định thay, cũng chỉ cảnh báo. Nhóm luật dữ liệu máy bỏ qua các đường dẫn trong `MACHINE_PATH_ALLOW` của bộ quét, trong đó có `docs/intel/`: bản tin lấy chữ từ nguồn ngoài và đã có cổng riêng (`intel/report/pr.py`, `intel/redact.py`); luật khoá và token vẫn quét ở đó. Đỏ thì mở đúng `file:dòng` mà log báo (bộ quét không in giá trị), thay bằng placeholder (`<user>`, `<ip-máy>`, alias ssh) rồi đẩy lại. Log của thợ (`*.log`, `*.out`) đã ignore, không `git add -f`.
 
 ## 6. Bảng sự cố
 

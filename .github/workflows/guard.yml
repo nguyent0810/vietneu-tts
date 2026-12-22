@@ -41,3 +41,8 @@ jobs:
       - name: Nhất quán phiên bản HyperFrames (chỉ cảnh báo)
         continue-on-error: true
         run: python scripts/ci/check_hf_version.py
+
+      # Chỉ cảnh báo, không bao giờ làm đỏ CI (không --strict, mã thoát luôn 0): liệt kê chỗ luật đã bị sổ quyết định thay.
+      - name: Lệch luật so với sổ quyết định (chỉ cảnh báo)
+        continue-on-error: true
+        run: python scripts/ci/rule_drift.py
