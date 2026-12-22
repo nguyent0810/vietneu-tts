@@ -1032,6 +1032,21 @@ def quarantine_broken_mp4(path: Path) -> Path:
     return dest
 
 
+FROZEN_KBPS = 60   # chương bình thường >= ~190 KB/s; chương JS sập chỉ còn nền tĩnh ~22 KB/s (Tam Tai ch02 22/12)
+
+
+def frozen_chapter_kbps(path: Path, duration_s: float | None = None) -> float | None:
+    """KB/s của mp4 chương nếu thấp bất thường (khung đứng hình: JS dựng cảnh sập, chỉ còn nền), ngược lại None.
+    Chương < 30 giây bỏ qua (thẻ ngắn có thể tĩnh thật)."""
+    if not path.is_file():
+        return None
+    dur = duration_s if duration_s is not None else probe_duration_s(path)
+    if not dur or dur < 30:
+        return None
+    kbps = path.stat().st_size / 1000 / dur
+    return kbps if kbps < FROZEN_KBPS else None
+
+
 def classify_mp4(path: Path) -> str:
     """'ok' nếu ffprobe đọc được duration > 0; 'missing' nếu không có file.
     'broken': đã chuyển vào Trash -- file dở không giữ tên thật."""
@@ -2797,6 +2812,10 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         key = chapter_key(row, a, b, t0, t1, quality, layout_sig=layout_sig, segments=segs,
                           chapter_base=base, seg_total=total, motion_sig=mv2_sig.get("mv2_flash") and {"mv2_flash": mv2_sig["mv2_flash"]},
                           vhist=vhist)
+        if classify_mp4(mp4) == "ok" and (kb := frozen_chapter_kbps(mp4, t1 - t0)) is not None:
+            dest = quarantine_broken_mp4(mp4)   # bản đứng hình không giữ tên thật kể cả khi render lại hỏng
+            print(f"    CẢNH BÁO: chương {name} cache đứng hình ({kb:.1f} KB/s < {FROZEN_KBPS}) -- chuyển vào {dest}, render lại",
+                  flush=True)
         if classify_mp4(mp4) == "ok" and meta.exists():
             m0 = json.loads(meta.read_text(encoding="utf-8"))
             if m0.get("input_sha1") == key:
@@ -2815,6 +2834,10 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         proc = subprocess.run(cmd, cwd=PROJECT_ROOT, capture_output=True, text=True, env=env)
         if proc.returncode != 0 or not mp4.exists():
             return False, f"chương {name} lỗi: {(proc.stdout + proc.stderr)[-400:]}"
+        if (kb := frozen_chapter_kbps(mp4, t1 - t0)) is not None:
+            dest = quarantine_broken_mp4(mp4)
+            return False, (f"chương {name} đứng hình ({kb:.1f} KB/s < {FROZEN_KBPS}): JS dựng cảnh nhiều khả năng sập "
+                           f"-- soi bằng HF_KEEP_HTML=1 + prepare_only; bản hỏng ở {dest}")
         for ln in reversed((proc.stdout or "").strip().splitlines()):
             if ln.startswith("{"):
                 res = json.loads(ln)
