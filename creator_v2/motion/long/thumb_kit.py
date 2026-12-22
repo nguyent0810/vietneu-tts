@@ -152,6 +152,7 @@ def suggest(channel: str, history: list[dict]) -> dict:
 
 
 HEX = re.compile(r"^#[0-9a-fA-F]{3,8}$")
+FILTER_RE = r"^(?:(?:brightness|contrast|saturate|grayscale|sepia|hue-rotate|blur)\([\d.\s%a-z]*\)\s*)+$"
 SRC_BAD = re.compile(r"[\"'<>()\\\s]")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 TNAME = re.compile(r"^t\d+$")
@@ -600,6 +601,10 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
             raise KitError("bg.src có ký tự không an toàn (khoảng trắng, nháy, ngoặc, <, >, \\)")
         bx, by, bw, bh = (num(v, 0, 0, 100, "bg.box") for v in (bg.get("box") or [0, 0, 100, 100]))
         zoom = num(bg.get("scale", bg.get("zoom")), 1.0, 0.5, 3.0, "bg.scale")
+        fade_css = ""
+        if bg.get("fade_left") is not None:                  # mép trái ảnh mờ dần vào màu nền (khi dời ảnh sang phải chừa chỗ cho chữ)
+            fl = num(bg.get("fade_left"), 0, 1, 60, "bg.fade_left")
+            fade_css = f";-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 {fl:g}%);mask-image:linear-gradient(90deg,transparent 0,#000 {fl:g}%)"
         off = bg.get("offset") or [0, 0]
         if not (isinstance(off, list) and len(off) == 2):
             raise KitError("bg.offset dạng [dx%, dy%]")
@@ -608,11 +613,11 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
         if not re.match(r"^\d{1,3}%\s+\d{1,3}%$", ppos):
             raise KitError("bg.pos dạng '50% 40%'")
         flt = str(bg.get("filter", "contrast(1.05) saturate(1.1)"))
-        if not re.match(r"^[a-z\-]+\([\d.\s%a-z]*\)(\s+[a-z\-]+\([\d.\s%a-z]*\))*$", flt):
+        if not re.match(FILTER_RE, flt.strip() + " "):
             raise KitError("bg.filter chỉ nhận dạng 'brightness(.9) contrast(1.1)'")
         body.append(f'<div class="abs" style="left:{bx:g}%;top:{by:g}%;width:{bw:g}%;height:{bh:g}%;overflow:hidden">'
                     f'<img class="abs" src="{esc(bg_src)}" style="left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:{ppos};'
-                    f'transform:translate({ox:g}%,{oy:g}%) scale({zoom:g});transform-origin:{ppos};filter:{flt}"/></div>')
+                    f'transform:translate({ox:g}%,{oy:g}%) scale({zoom:g});transform-origin:{ppos};filter:{flt}{fade_css}"/></div>')
     scrim = bg.get("scrim", "none")
     s_op = num(bg.get("scrim_opacity"), 0.6, 0, 1, "bg.scrim_opacity")
     if scrim not in ("left", "right", "bottom", "top", "none"):
@@ -732,8 +737,21 @@ def _build(spec: dict, shrink: float = 1.0) -> tuple[str, list[str], list[str]]:
         if not re.match(r"^\d{1,3}%\s+\d{1,3}%$", fpos):
             raise KitError("fg.pos dạng '50% 100%'")
         fx_, fy_, fw_, fh_ = (num(v, 0, 0, 100, "fg.box") for v in (fg.get("box") or [0, 0, 100, 100]))
+        fit = fg.get("fit", "contain")
+        if fit not in ("contain", "cover"):
+            raise KitError("fg.fit: contain | cover")
+        extra_css = ""
+        if fg.get("border"):                               # khung viền (ảnh chèn kiểu ảnh dán): fg.border = màu, fg.rotate = độ nghiêng
+            extra_css += f"border:10px solid {color(fg['border'], '#ffffff')};box-shadow:0 12px 30px rgba(0,0,0,.6);"
+        if fg.get("rotate") is not None:
+            extra_css += f"transform:rotate({num(fg['rotate'], 0, -20, 20, 'fg.rotate'):g}deg);"
+        if fg.get("filter"):
+            ff = str(fg["filter"])
+            if not re.match(FILTER_RE, ff.strip() + " "):
+                raise KitError("fg.filter chỉ nhận dạng 'brightness(1.2) contrast(1.1)'")
+            extra_css += f"filter:{ff};"
         body.append(f'<img class="abs" src="{esc(fg["src"])}" style="left:{fx_:g}%;top:{fy_:g}%;width:{fw_:g}%;height:{fh_:g}%;'
-                    f'object-fit:contain;object-position:{fpos}"/>')
+                    f'object-fit:{fit};object-position:{fpos};{extra_css}"/>')
 
     note = f"<!-- thumb_kit: fx={','.join(fx_union) or '-'}; kênh={channel or '-'}; bảng màu={pal['name']}; sinh bằng motion/long/thumb_kit.py, sửa mô tả JSON rồi sinh lại -->"
     page = (f'<!doctype html><html lang="vi"><head><meta charset="UTF-8" />\n<link href="{link}" rel="stylesheet" />\n'

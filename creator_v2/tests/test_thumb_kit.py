@@ -346,3 +346,20 @@ def test_metal_stone_box_covers_stacked_diacritics():
     """background-clip:text chỉ tô trong hộp phần tử: dấu chồng (Ố, Ề, Ậ) nhô lên trên hộp sẽ mất nếu hộp không được nới lên."""
     html, _ = K.build(spec(words=[{"t": "TỐNG", "fx": "stone"}, {"t": "NGUYỀN", "fx": "metal"}]))
     assert html.count("padding-top:.24em;margin-top:-.24em") == 2
+
+
+def test_fg_inset_options():
+    html, problems = K.build(spec(fg={"src": "inset.jpg", "box": [55, 50, 40, 40], "fit": "cover", "border": "#f1ead6", "rotate": -3,
+                                     "filter": "brightness(1.3)"}))
+    assert problems == [] and "object-fit:cover" in html and "border:10px solid #f1ead6" in html and "rotate(-3deg)" in html
+    with pytest.raises(K.KitError):
+        K.build(spec(fg={"src": "a.jpg", "filter": "url(x)"}))
+    with pytest.raises(K.KitError):
+        K.build(spec(fg={"src": "a.jpg", "fit": "fill"}))
+
+
+def test_bg_fade_left_blends_shifted_image_into_base():
+    html, problems = K.build({"bg": {"src": "a.jpg", "offset": [28, 0], "fade_left": 12, "base": "#d89e5f"}, "lines": ["AB"]})
+    assert problems == [] and "mask-image:linear-gradient(90deg,transparent 0,#000 12%)" in html
+    with pytest.raises(K.KitError):
+        K.build({"bg": {"src": "a.jpg", "fade_left": 90}, "lines": ["AB"]})
