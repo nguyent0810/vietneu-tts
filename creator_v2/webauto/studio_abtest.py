@@ -186,7 +186,12 @@ def _open_ab(page, timeout=45.0):
     sel = page.locator(SELECT_AB).locator("visible=true")
     # video đã có thử nghiệm: Studio có thể bỏ qua bước chọn và mở thẳng báo cáo; để các kiểm tra sau xử lý
     if _wait(lambda: sel.count() > 0, 8):
-        sel.first.click()
+        # hộp còn đang mở ra thì cú bấm đầu có thể bị nuốt (22/12): bấm lại khi vẫn còn ở màn chọn
+        for _ in range(3):
+            time.sleep(1.5)
+            sel.first.click()
+            if _wait(lambda: sel.count() == 0, 6):
+                break
     return None
 
 
@@ -242,6 +247,9 @@ def run_abtest(profile, video, files, go=False, headless=True, shots=None, title
                         return "old-test"
                     ok.first.click()
                     time.sleep(3)
+                    # Studio xoá bài cũ rồi quay về trang chi tiết: phải mở lại hộp để đặt bài mới
+                    if not page.get_by_text(DIALOG).locator("visible=true").count():
+                        _open_ab(page)
             _visible(page.get_by_text(DIALOG)).wait_for(timeout=20000)
             _visible(page.get_by_text(chip)).click()
             time.sleep(1.5)
