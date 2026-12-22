@@ -96,6 +96,7 @@ hyperframes_short/jobs/
 pipelines/vsd/queue/
 pipelines/vsd/logs/
 pipelines/vsd/uploaded.json
+pipelines/vsd/ex_so_kieu.json
 pipelines/vsd/*.lock
 pipelines/vsd/autoloop/
 

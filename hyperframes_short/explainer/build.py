@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import signal
 import subprocess
@@ -25,7 +26,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(HERE)]
 JOBS = ROOT / "hyperframes_short" / "jobs"
 OUT = ROOT / "output" / "cl_staging" / "vsd" / "explainer"
 SFX = ("bell", "bowl", "chime", "gong", "woodblock", "tick", "whoosh", "brush", "paper", "drum", "drum_roll")   # = studio.SFX_NAMES
@@ -42,7 +43,23 @@ def has_word(line: str, word: str, nth: int = 1) -> bool:
     return [norm(x) for x in line.split()].count(norm(word)) >= nth
 
 
+HOME: Path | None = None                                    # thư mục cảnh ngoài repo (--home); None = scenes/ + specs/ của repo
+
+
+def valid_at(at, lines: list[str]) -> bool:
+    """Mốc `[câu, "từ"]`, `[câu, "từ", lần thứ ≥ 1]` hoặc `[câu, tỉ lệ 0..1]`: đúng những dạng studio.resolve đọc được."""
+    num = lambda v, *t: isinstance(v, t) and not isinstance(v, bool)  # noqa: E731
+    if not (isinstance(at, list) and len(at) in (2, 3) and num(at[0], int) and 0 <= at[0] < len(lines)):
+        return False
+    if isinstance(at[1], str):
+        nth = at[2] if len(at) == 3 else 1
+        return bool(norm(at[1])) and num(nth, int) and nth >= 1 and has_word(lines[at[0]], at[1], nth)
+    return len(at) == 2 and num(at[1], int, float) and 0 <= at[1] <= 1
+
+
 def scene_file(spec: dict) -> Path:
+    if HOME:
+        return HOME / spec["id"] / "scene.js"
     return HERE / "scenes" / f"{spec.get('scene', '')}.js"
 
 
@@ -65,12 +82,11 @@ def spec_errors(spec: dict) -> list[str]:
         e.append("cảnh không xuất init()")
     if spec["webgl"] != ("three3d.js" in js):
         e.append("webgl trong spec không khớp cảnh (có dùng three3d.js hay không)")
-    marks = [(c.get("at"), c.get("sfx")) for c in spec["audio"].get("cues", [])]
-    e += [f"sfx lạ: {s}" for s in [s for _, s in marks] + [x[0] for x in spec.get("sfx_open", [])] if s not in SFX]
-    for at, _ in marks:
-        if not (isinstance(at, list) and len(at) in (2, 3) and isinstance(at[0], int) and 0 <= at[0] < len(lines)) or (isinstance(at[1], str) and not has_word(lines[at[0]], at[1], *at[2:])) \
-                or (isinstance(at[1], (int, float)) and not 0 <= at[1] <= 1):
-            e.append(f"mốc tiếng động không có trong lời: {at}")
+    cues = [(c.get("at"), c.get("sfx")) for c in spec["audio"].get("cues") or []]
+    e += [f"sfx lạ: {s}" for s in [s for _, s in cues] + [x[0] for x in spec.get("sfx_open") or []] if s not in SFX]
+    for at in [at for at, _ in cues] + [x for pair in spec["audio"].get("hush") or [] for x in pair]:
+        if not valid_at(at, lines):
+            e.append(f"mốc tiếng động hoặc khoảng lặng không có trong lời: {at}")
     for i, w, k in re.findall(r'st\.cue\((\d+), "([^"]+)"(?:, (\d+))?\)', js):
         if int(i) >= len(lines) or not has_word(lines[int(i)], w, int(k or 1)):
             e.append(f"cảnh gắn vào từ không có trong lời: câu {i}, '{w}'")
@@ -116,11 +132,27 @@ def stop_if(errs: list[str], rid: str) -> None:
 
 # ---------------- dựng ----------------
 def load(rid: str) -> tuple[dict, Path]:
-    spec = json.loads((HERE / "specs" / f"{rid}.json").read_text(encoding="utf-8"))
+    if HOME:
+        import ngoai
+        try:
+            spec, js = ngoai.load(HOME, rid)
+        except ValueError as exc:
+            raise SystemExit(f"[{rid}] {exc}") from None
+    else:
+        spec, js = json.loads((HERE / "specs" / f"{rid}.json").read_text(encoding="utf-8")), None
     stop_if(spec_errors(spec), rid)
     job = JOBS / rid
     job.mkdir(parents=True, exist_ok=True)
+    if js is not None:
+        write(job / "scene.js", js)                              # máy chủ chỉ đưa ra bản này
     return spec, job
+
+
+def write(p: Path, text: str) -> None:
+    """Ghi trọn rồi mới thay: tiến trình khác không bao giờ đọc phải nửa file."""
+    tmp = p.with_name(f".{p.name}.{os.getpid()}")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, p)
 
 
 def tts(rid: str) -> dict:
@@ -141,11 +173,43 @@ def tts(rid: str) -> dict:
         man_p.write_text(json.dumps(man, ensure_ascii=False), encoding="utf-8")
     words = ST.line_words(wav, man["segments"], lines)
     dur = round(words[-1]["end"] + spec.get("tail", 1.4), 2)
-    timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": dur, "lines": words}
-    (job / "timing.json").write_text(json.dumps(timing, ensure_ascii=False, indent=1), encoding="utf-8")
+    timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": dur, "lines": words, **({"ngoai": True} if HOME else {})}
+    ST.audio_opts(spec, words)                               # nhạc, tiếng động, khoảng lặng sai thì hỏng ngay ở đây, không phải sau khi chụp xong
+    write(job / "timing.json", json.dumps(timing, ensure_ascii=False, indent=1))
     print(f"{rid}: {dur}s, {sum(len(x.split()) for x in lines)} chữ")
     stop_if(timing_errors(timing, spec), rid)
     return timing
+
+
+def estimate(rid: str) -> dict:
+    """Mốc giây ƯỚC LƯỢNG khi chưa có giọng (0,24 s mỗi tiếng): đủ để chụp thử bố cục, không dùng để render."""
+    spec, job = load(rid)
+    t, words = 0.0, []
+    for text in (x.replace("**", "") for x in spec["lines"]):
+        ws, a = [], t
+        for w in text.split():
+            ws.append({"w": w, "t": round(t, 3), "d": .25})
+            t += .24 + (.18 if w[-1] in ",.?!" else 0)
+        words.append({"text": text, "start": round(a, 3), "end": round(t, 3), "words": ws})
+        t += .12
+    timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": round(t + spec.get("tail", 1.4), 2), "lines": words, "uoc_luong": True,
+              **({"ngoai": True} if HOME else {})}
+    write(job / "timing.json", json.dumps(timing, ensure_ascii=False, indent=1))
+    return timing
+
+
+def voiced(rid: str) -> bool:
+    """Đã có giọng đọc đúng lời và đúng giọng hiện tại chưa (cùng điều kiện dùng lại của tts())."""
+    spec, job = load(rid)
+    try:
+        man = json.loads((job / "vo.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not (job / "vo.wav").is_file() or man.get("_text") != [x.replace("**", "") for x in spec["lines"]]:
+        return False
+    import studio as ST
+    cfg = ST.short_tts_config(spec)
+    return man.get("_tts") == {"mode": cfg["mode"], "voice": cfg["voice"]}
 
 
 def capture(rid: str, *args: str) -> None:
@@ -182,7 +246,7 @@ def render(rid: str, flags: list[str], out: Path | None = None) -> dict:
     out.with_suffix(".render.json").write_text(json.dumps(
         {"ok": True, "duration_s": timing["duration"], "style": "explainer:" + spec["scene"], "bgm": bgm, "bgm_gain": gain, "capture": cap, "seconds": sec},
         ensure_ascii=False, indent=1), encoding="utf-8")
-    print("->", out.relative_to(ROOT))
+    print("->", out)
     return {**cap, **sec, "tong_per_video_s": round(sec["tong_s"] / timing["duration"], 1)}
 
 
@@ -194,10 +258,13 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=0)
     ap.add_argument("--seconds", type=float, default=2)
     ap.add_argument("--full", action="store_true")
+    ap.add_argument("--home", type=Path, help="thư mục cảnh ngoài repo: <home>/<id>/{scene.js,spec.json}, soát bằng ngoai.py")
     ap.add_argument("--cpu", action="store_true")
     ap.add_argument("--light", action="store_true")
     a = ap.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    global HOME
+    HOME = a.home.resolve() if a.home else None
     ids = a.id or (sorted(p.stem for p in (HERE / "specs").glob("*.json")) if a.cmd == "check" else ap.error("thiếu id"))
     flags = ["--workers", str(a.workers), *(["--cpu"] if a.cpu else []), *(["--light"] if a.light else [])]
     for rid in ids:

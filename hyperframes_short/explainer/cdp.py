@@ -12,6 +12,7 @@ import re
 import select
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import time
@@ -47,6 +48,29 @@ def no_gpu(platform: str | None = None, env: dict | None = None) -> bool:
     return (platform or sys.platform) != "darwin" and (os.environ if env is None else env).get("VSX_GPU") != "1"
 
 
+def clean_env(env: dict | None = None) -> dict[str, str]:
+    """Trình duyệt chỉ nhận vài biến cần để chạy: token trong môi trường của tiến trình gọi không theo sang."""
+    env = os.environ if env is None else env
+    return {k: env[k] for k in ("PATH", "HOME", "USER", "LANG", "LC_ALL", "TMPDIR", "XDG_RUNTIME_DIR") if k in env}
+
+
+def sandbox_off(exe: str, platform: str | None = None, run=subprocess.run) -> bool:
+    """True nếu Chromium trên máy này không mở được sandbox (Ubuntu 24.04 chặn user namespace). Thử thật một lần, nhớ kết quả
+    trong VSX_NO_SANDBOX cho các tiến trình con."""
+    if not (platform or sys.platform).startswith("linux"):
+        return False
+    if os.environ.get("VSX_NO_SANDBOX") in ("0", "1"):
+        return os.environ["VSX_NO_SANDBOX"] == "1"
+    try:
+        p = run([exe, "--headless=new", "--disable-gpu", "--dump-dom", "data:text/html,<p>vsx-ok</p>"], capture_output=True, text=True,
+                timeout=60, stdin=subprocess.DEVNULL, env=clean_env())
+        off = p.returncode != 0 or "vsx-ok" not in (p.stdout or "")
+    except (OSError, subprocess.TimeoutExpired):
+        off = True
+    os.environ["VSX_NO_SANDBOX"] = "1" if off else "0"
+    return off
+
+
 def cpus() -> int:
     return len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
 
@@ -78,7 +102,7 @@ class Page:
         self.tmp = tempfile.mkdtemp(prefix="vsx-", dir=os.environ.get("VSX_TMP"))      # capture.run đặt gốc chung để dọn hộ worker chết
         args = [exe, *BASE_ARGS, f"--user-data-dir={self.tmp}", f"--window-size={size[0]},{size[1]}"]
         args += CPU_ARGS if cpu else ["--use-angle=metal"] if sys.platform == "darwin" else []
-        if sys.platform.startswith("linux"):               # Ubuntu 24.04 chặn user namespace; trang chỉ nạp file của ta
+        if sandbox_off(exe):                               # chỉ bỏ khi máy không cho; bù bằng CSP, chặn mạng, môi trường sạch
             args += ["--no-sandbox", "--disable-setuid-sandbox"]
         try:
             self._spawn(exe, args)
@@ -102,7 +126,7 @@ class Page:
             high = [fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, 20) for fd in raw]      # số cao để dup2 vào 3, 4 không giẫm nhau
             cr, self.w, self.r, cw = high
             log = os.open(os.path.join(self.tmp, "chrome.log"), os.O_CREAT | os.O_WRONLY, 0o600)
-            self.pid = os.posix_spawn(exe, args, os.environ, setpgroup=0, file_actions=[
+            self.pid = os.posix_spawn(exe, args, clean_env(), setpgroup=0, file_actions=[
                 (os.POSIX_SPAWN_OPEN, 0, os.devnull, os.O_RDONLY, 0), (os.POSIX_SPAWN_DUP2, log, 1), (os.POSIX_SPAWN_DUP2, log, 2),
                 (os.POSIX_SPAWN_DUP2, cr, 3), (os.POSIX_SPAWN_DUP2, cw, 4)])
         finally:

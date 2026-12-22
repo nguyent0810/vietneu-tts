@@ -13,6 +13,14 @@
     tool.py release <mã>        thả bài đang giữ về đúng chỗ cũ
     tool.py retry-upload <mã>   bài hỏng ở bước đăng: quét kênh, chắc chắn chưa lên mới cho soạn lại
     tool.py stats               lượt xem, thích, bình luận các Short đã công khai
+
+  Bài explainer (hình vẽ bằng mã, file ở work/ex/<id>/, id dạng ex_...):
+    tool.py ex-styles [loại]    gợi ý kiểu hình chưa dùng; loại: tran_danh, thanh_luy, kien_truc, giai_thoai...
+    tool.py ex-check <id>       soát spec, cảnh, nguồn, đóng gói, trùng đề; đạt thì đọc lời ở nền
+    tool.py ex-snap <id> 0,1.5  chụp thử tối đa 12 mốc giây vào work/ex/<id>/snap/ (mở to.jpg bằng Read)
+    tool.py ex-render <id>      render + QA ở nền, chờ tới lượt nếu máy đang render bài khác
+    tool.py ex-status           các bài explainer: trạng thái, lỗi QA, tờ khung để soát
+    tool.py ex-submit <id>      xếp bài đã render, đã soát (soat.md) vào hàng đăng
 """
 from __future__ import annotations
 
@@ -106,9 +114,37 @@ def status(now: datetime | None = None) -> dict:
     if counts.get("todo", 0) < LOW_TODO:
         alarms.append(f"SẮP HẾT ĐỀ: còn {counts.get('todo', 0)} đề todo (ngưỡng {LOW_TODO}).")
     return {"now": now.isoformat(), "topics": counts, "queue": queue, "scheduled": len(future),
-            "last_slot": future[-1].isoformat() if future else None,
+            "last_slot": future[-1].isoformat() if future else None, "explainer": explainer(now),
             "last_upload_event": {k: str(last.get(k))[:200] for k in ("ts", "step", "result", "reason")} if last else None,
             "alarms": alarms}
+
+
+def _ex_state(p: Path) -> dict | None:
+    """Trạng thái một bài. Sổ ghi đang render mà lấy được .render.lock (ex-render giữ khoá suốt đời nó) và ĐỌC LẠI trong khoá vẫn
+    thế thì tiến trình đã chết: coi là hỏng. Chỉ đọc; ex-status mới ghi lại sổ."""
+    try:
+        r = json.loads(p.read_text(encoding="utf-8"))
+        if r.get("state") in ("cho_khoa", "dang_render"):
+            with p.with_name(".render.lock").open("a+") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                r = json.loads(p.read_text(encoding="utf-8"))
+                if r.get("state") in ("cho_khoa", "dang_render"):
+                    r["state"] = "hong"
+        return r
+    except BlockingIOError:                                 # đang chạy thật
+        return r
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def explainer(now: datetime) -> dict:
+    """Bài explainer: việc đang dở và số đã nộp trong 24 giờ. Đọc file trạng thái do pipelines/vsd/ex.py ghi."""
+    rows = [r for p in sorted((REPO / "hyperframes_short" / "jobs").glob("ex_*/ex_state.json")) if (r := _ex_state(p))]
+    at = {r.get("id"): _dt(r.get("nop_luc")) for r in rows}
+    of = lambda *s: [r.get("id") for r in rows if r.get("state") in s]  # noqa: E731
+    return {"cho_nop": of("xong"), "hong": of("hong"), "dang_render": of("cho_khoa", "dang_render"),
+            "moc": sorted(f"{r.get('state')}:{r.get('id')}:{r.get('at')}" for r in rows if r.get("state") in ("xong", "hong")),
+            "nop_24h": sum(1 for i in of("da_nop") if at[i] and now - at[i] < timedelta(hours=24))}
 
 
 def failed() -> list[dict]:
@@ -198,6 +234,54 @@ def run_step(step: str) -> int:
     rc = subprocess.run(cmd).returncode
     print(f"{step}: " + ("đã chạy ở nền, xem kết quả bằng status/items" if rc == 0 else "không khởi động được (đang chạy?)"))
     return rc
+
+
+EX_ID = re.compile(r"ex_[a-z0-9_]{3,40}")
+EX_NOW = {"ex-styles": "styles", "ex-check": "check", "ex-snap": "snap", "ex-status": "status", "ex-submit": "submit"}
+
+
+def ex_env() -> dict[str, str]:
+    """Môi trường cho bước chạy mã cảnh của agent: chỉ vài biến cần dùng, không token, không đường dẫn token."""
+    keep = {k: os.environ[k] for k in ("PATH", "HOME", "USER", "LANG", "TMPDIR", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
+                                       "HYPERFRAMES_BROWSER_PATH", "VSX_NO_SANDBOX", "VSD_PIPELINE_HOME", "VSD_EX_MAX_DAY") if k in os.environ}
+    return {**keep, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "VSD_LEAD_WORK": str(WORK)}
+
+
+def _ex(*args: str) -> int:
+    return subprocess.run([str(REPO / ".venv/bin/python"), "-m", "pipelines.vsd.ex", *args], cwd=REPO, env=ex_env()).returncode
+
+
+def _ex_background(step: str, item_id: str) -> int:
+    """tts/render dài hơn một lệnh của Claude: chạy ở unit riêng, giới hạn bộ nhớ, ưu tiên thấp hơn việc của n8n."""
+    cmd = [str(REPO / ".venv/bin/python"), "-m", "pipelines.vsd.ex", step, item_id]
+    if shutil.which("systemd-run"):
+        env = [f"--setenv={k}={v}" for k, v in ex_env().items() if k not in ("XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS")]
+        rc = subprocess.run(["systemd-run", "--user", "--collect", f"--unit=vsd-lead-ex-{step}", f"--working-directory={REPO}",
+                             "--property=MemoryMax=6G", "--property=Nice=5", "--property=RuntimeMaxSec=6h", *env, *cmd]).returncode
+    else:                                                   # Mac: thử đường đi, không phải chỗ chạy thật
+        log = (WORK / "ex" / item_id / f"{step}.log").open("w", encoding="utf-8")
+        subprocess.Popen(cmd, cwd=REPO, env=ex_env(), stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+        rc = 0
+    print(f"{step} {item_id}: " + ("đã chạy ở nền, xem ex-status" if rc == 0 else "không khởi động được (đang có bài khác chạy bước này?)"))
+    return rc
+
+
+def ex(cmd: str, args: list[str]) -> int | None:
+    """None = sai cú pháp."""
+    if cmd == "ex-styles" and len(args) <= 1 and all(re.fullmatch(r"[a-z_]{2,20}", a) for a in args):
+        return _ex("styles", *args)
+    if cmd == "ex-status" and not args:
+        return _ex("status")
+    if not args or not EX_ID.fullmatch(args[0]):
+        return None
+    if cmd == "ex-snap" and len(args) == 2 and re.fullmatch(r"\d+(\.\d+)?(,\d+(\.\d+)?){0,11}", args[1]):
+        return _ex("snap", *args)
+    if cmd in ("ex-check", "ex-submit") and len(args) == 1:
+        rc = _ex(EX_NOW[cmd], args[0])
+        return rc or (_ex_background("tts", args[0]) and 0 if cmd == "ex-check" else 0)
+    if cmd == "ex-render" and len(args) == 1:
+        return _ex("check", args[0]) or _ex_background("render", args[0])
+    return None
 
 
 def _job(item_id: str) -> dict:
@@ -313,18 +397,37 @@ print(json.dumps(out, ensure_ascii=False, indent=1))
 
 
 def retry_upload(item_id: str) -> int:
-    """Quét kênh thật; chắc chắn chưa lên thì cho đề soạn lại từ đầu qua autoloop-retry, sổ và hàng đợi luôn khớp."""
+    """Quét kênh thật; chắc chắn chưa lên thì cho đề soạn lại từ đầu qua autoloop-retry, sổ và hàng đợi luôn khớp.
+    Bài explainer (ex_...) đã có sẵn mp4: chỉ đưa về lại hàng đăng."""
     tid, failed_dir = item_id.removeprefix("al_"), VSD / "queue" / "failed"
     with queue_lock(".upload.lock"):        # n8n không đăng trong lúc kiểm và quét
         try:
             step = json.loads((failed_dir / f"{item_id}.log.json").read_text(encoding="utf-8")).get("step")
         except (OSError, ValueError):
             step = None
-        if step != "upload" or not item_id.startswith("al_"):
-            raise SystemExit(f"{item_id} không phải bài của vòng tự động hỏng ở bước đăng")
+        if step != "upload" or not item_id.startswith(("al_", "ex_", "vsd_ex_")):
+            raise SystemExit(f"{item_id} không phải bài của vòng tự động hoặc explainer hỏng ở bước đăng")
         if not (failed_dir / f"{item_id}.json").is_file() or _in_queue(item_id) or _in_queue(
                 item_id, ("hold_lead/ready", "hold_lead/rendered")):
             raise SystemExit(f"{item_id} đang ở trạng thái khác, không đăng lại")
+        if item_id.startswith(("ex_", "vsd_ex_")):
+            if item_id in {e.get("id") for e in _ledger()} or _in_repo(ABSENT, item_id):
+                raise SystemExit("đã có trên kênh hoặc không quét được kênh: không đăng lại")
+            with queue_lock():                              # hold/release/ex-submit/n8n không chen vào giữa kiểm và chuyển
+                src, dst = failed_dir / f"{item_id}.json", VSD / "queue" / "rendered" / f"{item_id}.json"
+                if not src.is_file() or _in_queue(item_id) or _in_queue(item_id, ("hold_lead/ready", "hold_lead/rendered")):
+                    raise SystemExit(f"{item_id} vừa đổi trạng thái, không đăng lại")
+                item, tmp = json.loads(src.read_text(encoding="utf-8")), src.with_suffix(".tmp")
+                run = ("lease", "attempts", "attempt", "upload_attempt", "started_at", "marker", "publish_at", "path")    # dấu vết của lượt đăng cũ
+                tmp.write_text(json.dumps({k: v for k, v in item.items() if k not in run}, ensure_ascii=False, indent=2), encoding="utf-8")
+                _move(tmp, dst)
+                old, stamp = VSD / "queue" / "failed_retried", f"{datetime.now(timezone.utc):%Y%m%dT%H%M%S}"
+                old.mkdir(parents=True, exist_ok=True)
+                for suffix in (".json", ".log.json"):       # như autoloop-retry: giữ lại để tra, không nằm ở failed nữa
+                    if (f := failed_dir / f"{item_id}{suffix}").is_file():
+                        os.replace(f, old / f"{item_id}.{stamp}{suffix}")
+            print(f"đã đưa {item_id} về hàng đăng")
+            return 0
         if not any(r[0] == tid for r in _rows("SELECT id FROM topics WHERE status='failed'")):
             raise SystemExit("sổ đề chưa cập nhật bài này là trượt; đợi lượt soạn kế (30 phút) rồi thử lại")
         if item_id in {e.get("id") for e in _ledger()} or _in_repo(ABSENT, item_id):
@@ -350,6 +453,8 @@ def main(argv: list[str]) -> int:
         return _in_repo(STATS)
     if cmd == "run" and len(args) == 1 and args[0] in STEPS:
         return run_step(args[0])
+    if cmd.startswith("ex-") and (rc := ex(cmd, args)) is not None:
+        return rc
     if cmd in ("hold", "release", "retry-upload") and len(args) == 1 and ITEM.fullmatch(args[0]):
         return {"hold": hold, "release": release, "retry-upload": retry_upload}[cmd](args[0])
     print(__doc__)

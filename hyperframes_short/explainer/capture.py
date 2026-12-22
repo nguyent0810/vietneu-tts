@@ -8,12 +8,14 @@ from __future__ import annotations
 import argparse
 import base64
 import functools
+import hashlib
 import http.server
 import json
 import multiprocessing
 import os
 import platform
 import queue
+import re
 import signal
 import subprocess
 import sys
@@ -23,23 +25,47 @@ import time
 from pathlib import Path
 from urllib.parse import unquote
 
-from cdp import Page, browser_path, cpus, no_gpu, pick_workers, wipe
+from cdp import Page, browser_path, cpus, no_gpu, pick_workers, sandbox_off, wipe
 
 HERE = Path(__file__).resolve().parent
 FONTS = HERE.parent / "studio" / "fonts"
 mp = multiprocessing.get_context("spawn")
 
 
+JOB_FILES = {"timing.json", "scene.js"}                    # thứ duy nhất trong job mà trang cần
+OURS = ("lib", "scenes", "vendor")                         # thư mục của bộ dựng mà trang được đọc
+
+
+@functools.lru_cache(1)
+def csp() -> str:
+    """Không eval, không WebAssembly, không worker, không nguồn ngoài. Hai <script> viết thẳng trong index.html được nhận bằng mã băm."""
+    inline = re.findall(r"<script[^>]*>(.*?)</script>", (HERE / "index.html").read_text(encoding="utf-8"), re.S)
+    ok = " ".join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() + "'" for s in inline)
+    return (f"default-src 'none'; script-src 'self' {ok}; connect-src 'self'; font-src 'self'; img-src 'self' data: blob:; "
+            "style-src 'unsafe-inline'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'")
+
+
 def local_file(path: str, job: Path) -> Path | None:
+    """File trang được đọc, hoặc None. Mỗi tiền tố có gốc riêng; có '..' ở bất kỳ đâu là từ chối."""
     p = unquote(path.split("?")[0].split("#")[0]).lstrip("/")
-    for pre, base in (("job/", job), ("fonts/", FONTS), ("", HERE)):
-        if p.startswith(pre):
-            try:
-                f = (base / p[len(pre):].lstrip("/")).resolve()
-                return f if f.is_relative_to(base.resolve()) and f.is_file() else None
-            except (OSError, ValueError):
-                return None
-    return None
+    top, _, rest = p.partition("/")
+    if ".." in p.split("/") or "\0" in p:
+        return None
+    if p == "index.html":
+        base, rest = HERE, p
+    elif top == "job" and rest in JOB_FILES:
+        base = job
+    elif top == "fonts" and rest:
+        base = FONTS
+    elif top in OURS and rest:
+        base = HERE / top
+    else:
+        return None
+    try:
+        f = (base / rest.lstrip("/")).resolve()
+        return f if f.is_relative_to(base.resolve()) and f.is_file() else None
+    except (OSError, ValueError):
+        return None
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -58,6 +84,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_error(404)
             return None
         return super().send_head()
+
+    def end_headers(self):
+        self.send_header("Content-Security-Policy", csp())
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
 
     def list_directory(self, path):
         self.send_error(404)
@@ -138,17 +169,20 @@ def work(job: str, a: int, z: int, fps: int, seg: str, cpu: bool, light: bool, q
                                "-vf", "scale=in_range=pc:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
                                "-r", str(fps), "-movflags", "+faststart", seg], stdin=subprocess.PIPE)
         grab(pg, a / fps)                                  # khung làm nóng, không tính giờ
+        texts, step = {}, max(1, fps // 2)                 # sổ chữ mỗi nửa giây cho cổng vùng an toàn
         c0, t0 = cpu_used(), time.perf_counter()
         for i in range(a, z):
             if os.getppid() != boss:
                 raise RuntimeError("tiến trình mẹ đã chết")
             ff.stdin.write(grab(pg, i / fps))
+            if i % step == 0:
+                texts[f"{i / fps:.2f}"] = pg.eval("window.VSX.texts()")
             if a == 0 and i and i % 150 == 0:
                 print(f"  khung {i}/{z} ({(time.perf_counter() - t0) / i:.2f} s/khung)", flush=True)
         cpu_s = cpu_used() - c0
         ff.stdin.close()
         rc = ff.wait()
-        res = {"frames": z - a, "wall": time.perf_counter() - t0, "cpu": cpu_s, "errs": pg.errs[:3], "rc": rc}
+        res = {"frames": z - a, "wall": time.perf_counter() - t0, "cpu": cpu_s, "errs": pg.errs[:3], "rc": rc, "texts": texts}
     except BaseException as e:                             # báo về tiến trình mẹ, không để nó chờ vô hạn
         res = {"frames": 0, "wall": 0, "cpu": 0, "errs": [f"{type(e).__name__}: {e}"[:500]], "rc": 1}
     finally:
@@ -234,7 +268,8 @@ def run(job: Path, out: Path, a: int, z: int, fps: int, workers: int, cpu: bool,
     for s in segs:
         s.unlink()
     wall, sec = time.perf_counter() - t0, (z - a) / fps
-    return {"gpu": not cpu, "light": light, "workers": workers, "frames": z - a, "video_s": round(sec, 2), "wall_s": round(wall, 1),
+    (job / "texts.json").write_text(json.dumps({k: v for r in res for k, v in r.get("texts", {}).items()}, ensure_ascii=False), encoding="utf-8")
+    return {"gpu": not cpu, "sandbox": not sandbox_off(browser_path()), "light": light, "workers": workers, "frames": z - a, "video_s": round(sec, 2), "wall_s": round(wall, 1),
             "wall_per_video_s": round(wall / sec, 2), "capture_wall_per_video_s": round(max(r["wall"] for r in res) / sec, 2),
             "cpu_s_per_video_s": round(sum(r["cpu"] for r in res) / sec, 2)}
 
@@ -262,16 +297,20 @@ def main() -> None:
     a = ap.parse_args()
     signal.signal(signal.SIGTERM, on_term)
     a.job, cpu = a.job.resolve(), a.cpu or no_gpu()
+    if sandbox_off(browser_path()):
+        print("  !! Chromium chạy KHÔNG sandbox (máy chặn user namespace)", flush=True)
     workers = a.workers or pick_workers(cpu, a.webgl)
     tm = json.loads((a.job / "timing.json").read_text(encoding="utf-8"))
     fps, n = tm["fps"], round(tm["duration"] * tm["fps"])
     if a.cmd == "snap":
         d = a.job / "snap"
         d.mkdir(exist_ok=True)
-        pg = open_page(a.job, cpu, a.light)
+        pg, texts = open_page(a.job, cpu, a.light), {}
         try:
             for s in a.at.split(","):
                 (d / f"{float(s):06.2f}.jpg").write_bytes(grab(pg, float(s)))
+                texts[f"{float(s):.2f}"] = pg.eval("window.VSX.texts()")
+            (d / "texts.json").write_text(json.dumps(texts, ensure_ascii=False), encoding="utf-8")
             print("lỗi:", pg.errs) if pg.errs else print("ảnh:", d)
         finally:
             pg.close()

@@ -24,7 +24,7 @@ export function camAt(keys, t) {
 export const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 
 export class Stage {
-  constructor(timing, faces) { this.tm = timing; this.dur = timing.duration; this.cv = mk(W, H); document.body.append(this.cv); this.g = this.cv.getContext("2d", { alpha: false }); this.faces = faces; }
+  constructor(timing, faces) { this.tm = timing; this.dur = timing.duration; this.cv = mk(W, H); document.body.append(this.cv); this.g = this.cv.getContext("2d", { alpha: false }); this.faces = faces; this.boxes = []; }
   L(i) { return this.tm.lines[i]; }
   // giây của một từ trong câu i (bỏ dấu câu, không phân biệt hoa thường); thiếu từ -> lỗi ngay
   cue(i, w = null, n = 1) {
@@ -40,7 +40,10 @@ export class Stage {
     if (a <= 0) return 0; const g = this.g; g.save(); g.globalAlpha *= a; g.font = `${italic ? "italic " : ""}${weight} ${size}px "${font}"`; g.textAlign = align; g.textBaseline = "alphabetic"; g.letterSpacing = track + "px"; g.lineJoin = "round"; if (align === "center") { const m = g.measureText(s).width; if (m > 940) g.font = g.font.replace(/[\d.]+px/, (size * 940 / m).toFixed(1) + "px"); }
     if (halo) { g.shadowColor = halo; g.shadowBlur = blur; }
     if (stroke) { g.lineWidth = stroke; g.strokeStyle = strokeColor; g.strokeText(s, x, y); g.shadowBlur = 0; }
-    g.fillStyle = color; g.fillText(s, x, y); const w = g.measureText(s).width; g.restore(); return w;
+    g.fillStyle = color; g.fillText(s, x, y); const w = g.measureText(s).width;
+    { const T = g.getTransform(), l = align === "center" ? x - w / 2 : align === "right" ? x - w : x, z = parseFloat(g.font.match(/([\d.]+)px/)[1]), P = [[l, y - z * .78], [l + w, y - z * .78], [l, y + z * .2], [l + w, y + z * .2]].map(([a, b]) => [T.a * a + T.c * b + T.e, T.b * a + T.d * b + T.f]), X = P.map(p => p[0]), Y = P.map(p => p[1]);
+      this.boxes.push([s, Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y), z * Math.hypot(T.c, T.d), g.globalAlpha].map(v => typeof v === "number" ? Math.round(v * 100) / 100 : v)); }   // sổ chữ để QA đo vùng an toàn (đúng cả khi xoay, lật)
+    g.restore(); return w;
   }
   // cụm phụ đề: cắt câu theo dấu phẩy/độ dài, mỗi cụm tối đa ~26 ký tự một dòng, hai dòng
   _caps() {
@@ -78,9 +81,9 @@ export class Stage {
 
 export async function boot() {
   const [timing, faces] = await Promise.all([fetch("job/timing.json").then(r => r.json()), fetch("fonts/faces.json").then(r => r.json())]);
-  const st = new Stage(timing, faces), mod = await import(`../scenes/${timing.scene}.js`);
+  const st = new Stage(timing, faces), mod = await import(timing.ngoai ? "../job/scene.js" : `../scenes/${timing.scene}.js`);
   await st.fonts(["Be Vietnam Pro", ...(mod.fonts || [])]); const draw = await mod.init(st);
-  const render = t => { const g = st.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none"; draw(clamp(t, 0, st.dur)); };
-  window.VSX = { duration: st.dur, seek: render, frame: t => { render(t); return st.cv.toDataURL("image/jpeg", .94); }, ready: true };
+  const render = t => { const g = st.g; st.boxes = []; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.filter = "none"; draw(clamp(t, 0, st.dur)); };
+  window.VSX = { duration: st.dur, seek: render, texts: () => st.boxes, frame: t => { render(t); return st.cv.toDataURL("image/jpeg", .94); }, ready: true };
   render(0);
 }
