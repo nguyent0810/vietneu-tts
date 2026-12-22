@@ -58,7 +58,15 @@ def key_of(pid: str) -> str:
     return pid[2:] if pid.startswith("L_") else pid
 
 
-def channel_of(profile: str) -> str:
+CHANNELS = ("bud", "fs", "mim", "ck", "cl", "vsd")
+
+
+def channel_of(profile: str, channel: str | None = None) -> str:
+    """Kênh của kho. `channel` rõ ràng (một trong sáu kênh, #984) thắng; không truyền thì suy từ profile như cũ:
+    `bud*` -> bud, còn lại -> fs (BUD/FS giữ nguyên từng kết quả)."""
+    explicit = str(channel or "").strip().lower()
+    if explicit in CHANNELS:
+        return explicit
     return "bud" if str(profile).startswith("bud") else "fs"
 
 
@@ -273,7 +281,7 @@ def _from_episode(rec: dict, pid: str) -> bool:
     return any(p.startswith(dirs) for p in paths) or f"tap_{_fold(key)}" in tags or pid in used
 
 
-def reject_reason(rec: dict, profile: str, pid: str = "") -> str | None:
+def reject_reason(rec: dict, profile: str, pid: str = "", channel: str | None = None) -> str | None:
     """Lý do ảnh kho không được vào tập (None = được). Không xét điểm khớp / pHash / lượt dùng (find_assets lo)."""
     from tools.long import media_blocklist as MB   # noqa: PLC0415
     if rec.get("kind") != "img":
@@ -297,7 +305,7 @@ def reject_reason(rec: dict, profile: str, pid: str = "") -> str | None:
                or bool(re.search(RC.LIBRARY_ANCIENT_RE, _fold(text))))
     if ancient and profile != "bud_ancient":
         return "ảnh thế giới cổ, tập bối cảnh hiện đại"
-    channel = channel_of(profile)
+    channel = channel_of(profile, channel)
     world = profile if profile != channel else None
     if f"library:{rec.get('asset_id')}" in MB.ids(channel, world):
         return "thư viện chặn (id)"
@@ -311,11 +319,12 @@ class Library:
     """Bộ tìm ảnh kho cho MỘT tập. Dựng một lần mỗi lượt rebalance/fill; `pick` tất định theo (lời, prompt, taken)."""
 
     def __init__(self, pid: str, profile: str, *, root: Path | None = None, manifest: Path | None = None,
-                 today: date | None = None, episode_dir: Path | None = None, ancient_lines=None):
+                 today: date | None = None, episode_dir: Path | None = None, ancient_lines=None,
+                 channel: str | None = None):
         self.pid, self.profile, self.root = pid, profile, Path(root or ROOT)
         # tập lai (RC: `ancient_lines`): chỉ tập BUD bối cảnh hiện đại mới cần; tập bud_ancient / FS bỏ qua khoá này
         self.ancient = parse_ancient_lines(ancient_lines) if profile == "bud" else []
-        self.channel = channel_of(profile)
+        self.channel = channel_of(profile, channel)
         self.manifest = Path(manifest) if manifest else manifest_path(self.root)
         self.episode_dir = episode_dir or self.root / AI_MEDIA_REL / key_of(pid)
         self.phash = _Phash(self.root)
@@ -332,8 +341,8 @@ class Library:
             found = []
         for rec in found:   # thứ tự find_assets: kênh trước, rồi chung
             self._known.setdefault(str(rec.get("asset_id")), rec)
-            why = reject_reason(rec, profile, pid)
-            why_old = reject_reason(rec, "bud_ancient", pid) if self.ancient else why
+            why = reject_reason(rec, profile, pid, channel)
+            why_old = reject_reason(rec, "bud_ancient", pid, channel) if self.ancient else why
             worlds = {"main": why is None, "ancient": why_old is None}
             if why and not why_old:
                 why = None   # chỉ hợp đoạn truyện cổ: vào pool, pick lọc theo câu
@@ -524,14 +533,14 @@ def parse_ancient_lines(spec) -> list[tuple[int, int]]:
 
 
 def open_library(pid: str, profile: str, *, root: Path | None = None, today: date | None = None,
-                 ancient_lines=None) -> Library | None:
+                 ancient_lines=None, channel: str | None = None) -> Library | None:
     """None khi tắt cờ, không có manifest, hoặc kho không còn ảnh hợp lệ cho kênh."""
     if not RC.LIBRARY_SOURCE:
         return None
     root = Path(root or ROOT)
     if not manifest_path(root).is_file():
         return None
-    lib = Library(pid, profile, root=root, today=today, ancient_lines=ancient_lines)
+    lib = Library(pid, profile, root=root, today=today, ancient_lines=ancient_lines, channel=channel)
     return lib if lib.pool else None
 
 
@@ -747,7 +756,7 @@ def mark_plan_used(row: dict, video_id: str, *, day: str | None = None, public_d
             out["marked"].append(aid)
             rec = by_id[aid]
             used = list(rec.get("video_da_dung") or [])
-            mine = next((u for u in used if isinstance(u, dict) and u.get("video_id") == str(video_id) and u.get("kenh") == channel), None)
+            mine = next((u for u in used if isinstance(u, dict) and u.get("video_id") == str(video_id) and str(u.get("kenh") or "").strip().lower() == channel), None)
             if mine is None:   # cùng khuôn với assets.mark_used (một lần ghi cho cả tập thay vì ghi manifest từng ảnh)
                 mine = {"video_id": str(video_id), "kenh": channel, "ngay": day}
                 used.append(mine); changed = True

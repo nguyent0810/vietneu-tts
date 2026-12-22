@@ -51,5 +51,5 @@ def test_mark_library_used_is_idempotent_across_days(tmp_path, monkeypatch, caps
     publish.mark_library_used(img, "video", "MIM", "2026-11-10T12:00:00Z")
     assert calls[0] == ("a", "video", "MIM", "2026-11-06", "2026-11-10")
     assert assets.load_manifest(manifest)[0]["video_da_dung"] == [
-        {"video_id": "video", "kenh": "MIM", "ngay": "2026-11-06", "ngay_public": "2026-11-10"}]
+        {"video_id": "video", "kenh": "mim", "ngay": "2026-11-06", "ngay_public": "2026-11-10"}]
     assert "Không ghi được" in capsys.readouterr().out

@@ -890,10 +890,28 @@ def _publish_check(topic, ch, publish_at, pl, rep: Report, db_path) -> None:
     rep.skip("credential kênh và gọi API", "không đọc credentials, không gọi mạng")
 
 
+def library_used_count(img_dir) -> int:
+    """Số ảnh trong img/ có file phụ <khoá>.json mang `asset_id` (ảnh lấy từ kho chung). Chỉ đọc."""
+    n = 0
+    for f in sorted(Path(img_dir).glob("*.json")):
+        try:
+            if json.loads(f.read_text(encoding="utf-8")).get("asset_id"):
+                n += 1
+        except (OSError, ValueError, AttributeError):
+            continue
+    return n
+
+
 def publish_check_cli(argv: list[str], pl) -> int:
     topic, ch, publish_at = argv[0], argv[1], argv[2]
     rep = publish_check(topic, ch, publish_at, pl)
     print(rep.render_text(f"== publish --check {topic} {ch} {publish_at} =="))
+    try:      # #984: chỉ đếm, không ghi; lỗi ở đây không ảnh hưởng kết quả kiểm
+        n = library_used_count(pl.ROOT / "output" / "long" / topic / "img")
+        if n:
+            print(f"Ảnh từ kho chung: sau khi đăng sẽ ghi 'đã dùng' cho {n} ảnh (mã tài sản trong file phụ).")
+    except Exception as exc:      # noqa: BLE001
+        print(f"! Không đếm được ảnh từ kho: {exc}")
     if rep.blocks:
         print(f"CHƯA SẴN SÀNG ĐĂNG: còn {rep.blocks} việc (ở trên). Không gọi API, không ghi sổ.")
         return 1

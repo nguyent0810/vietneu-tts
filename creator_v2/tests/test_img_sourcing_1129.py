@@ -243,7 +243,9 @@ def test_import_all_good_returns_0(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["ai_img_import.py", "topic"])
     assert mod.main() == 0
     meta = json.loads((tmp_path / "output/long/topic/img/ai01.json").read_text(encoding="utf-8"))
-    assert meta == {"file": "EXT:ai:ai_01", "license": "no restrictions", "artist": ""}
+    assert {k: meta[k] for k in ("file", "license", "artist")} == {"file": "EXT:ai:ai_01", "license": "no restrictions", "artist": ""}
+    extra = set(meta) - {"file", "license", "artist"}   # #984: file phụ có thêm đúng một trường băm ảnh, ba trường cũ giữ nguyên
+    assert extra in ({"phash"}, {"dhash"})
 
 
 # ---------------------------------------------------------------- fetch_broll.py (#10)

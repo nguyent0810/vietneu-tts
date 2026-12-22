@@ -18,6 +18,11 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parents[2]
+
+try:      # #984: danh sách cấm có phạm vi kênh; thiếu module thì không có bước loại thêm
+    import stock_blocklist as SB
+except ImportError:      # pragma: no cover
+    SB = None
 KEY_FILES = (ROOT.parent / ".local.env", ROOT.parent / "video-editor" / ".env")
 
 
@@ -45,13 +50,20 @@ def out(topic):
 def search(topic, queries, orientation="landscape"):
     idx_p = out(topic) / "index.json"
     idx = json.loads(idx_p.read_text(encoding="utf-8")) if idx_p.exists() else {}
+    bl = SB.for_topic(topic) if SB else []
     for q in queries:
+        why = SB.query_blocked(bl, q) if SB else None
+        if why:
+            print(f"\n== {q}: bỏ truy vấn (danh sách cấm: {why})")
+            continue
         r = httpx.get("https://api.pexels.com/videos/search", headers=_h(), timeout=30,
                       params={"query": q, "orientation": orientation, "per_page": 30, "size": "medium"})
         r.raise_for_status()
         print(f"\n== {q} ({r.json().get('total_results')})")
         for v in r.json()["videos"]:
             slug = v["url"].rstrip("/").split("/")[-1]
+            if SB and SB.hit_blocked(bl, (f"pexels:{v['id']}",), slug):
+                continue
             idx[str(v["id"])] = {"dur": v["duration"], "slug": slug, "user": v["user"]["name"], "q": q,
                                  "files": [{"w": f["width"], "h": f["height"], "link": f["link"]} for f in v["video_files"] if f.get("width")]}
             print(f"{v['id']:>10} {v['duration']:>3}s  {slug[:70]}")

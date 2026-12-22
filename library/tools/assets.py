@@ -654,13 +654,19 @@ def parse_iso_date(value: str) -> date | None:
         return None
 
 
+def norm_kenh(value: Any) -> str:
+    """Tên kênh để SO SÁNH và GHI: chữ thường, bỏ khoảng trắng hai đầu (#984: bản ghi cũ ghi "CL" vẫn tính là "cl")."""
+    return str(value or "").strip().lower()
+
+
 def usage_in_window(record: dict, channel: str, days: int, today: date) -> bool:
     """True nếu video_da_dung có mục cùng kênh trong [today-days, today]."""
     cutoff = today - timedelta(days=days)
+    channel = norm_kenh(channel)
     for item in record.get("video_da_dung") or []:
         if not isinstance(item, dict):
             continue
-        if str(item.get("kenh") or "").strip() != channel:
+        if norm_kenh(item.get("kenh")) != channel:
             continue
         d = parse_iso_date(str(item.get("ngay") or ""))
         if d is None:
@@ -1313,8 +1319,11 @@ def find_assets(
     root: Path | None = None,
     max_uses: int | None = None, min_gap_days: int | None = None,
     allow_reuse: bool = False,
+    phash_sidecar: bool = False,
 ) -> list[dict]:
-    """Tìm kiếm: kênh trước, rồi chung (fallback). Áp kho_loc của kênh kể cả khi fallback."""
+    """Tìm kiếm: kênh trước, rồi chung (fallback). Áp kho_loc của kênh kể cả khi fallback.
+    `phash_sidecar=True` (#984, TẮT mặc định): bản ghi chưa có `phash` lấy thêm từ file phụ shared/phash/phash.jsonl.
+    Mặc định không đọc file phụ, nên kết quả của mọi lời gọi cũ (BUD/FS) không đổi dù file phụ có hay không."""
     records = load_manifest(manifest_path)
     filtered = []
     tag_norm = fold(tag) if tag else None
@@ -1330,6 +1339,8 @@ def find_assets(
     channels = load_channels(ch_dir)
     loc = kho_loc_for(search_pv, channels) if search_pv else {}
     usage_channel = channel or (pham_vi if pham_vi and pham_vi != "chung" else None)
+    usage_channel = norm_kenh(usage_channel) or None   # #984: so tên kênh không phân biệt hoa thường
+    phash_side = load_phash_sidecar(shared_dir_for(manifest_path)) if phash_sidecar else {}
     max_uses = loc.get("max_dung") if max_uses is None else max_uses
     min_gap_days = loc.get("cach_ngay") if min_gap_days is None else min_gap_days
     today_d = today or date.today()
@@ -1396,7 +1407,7 @@ def find_assets(
                 continue
 
         # Lọc tag
-        uses = [u for u in (r.get("video_da_dung") or []) if isinstance(u, dict) and u.get("kenh") == usage_channel]
+        uses = [u for u in (r.get("video_da_dung") or []) if isinstance(u, dict) and norm_kenh(u.get("kenh")) == usage_channel]
         if usage_channel and max_uses is not None and len(uses) >= int(max_uses):
             continue
         if usage_channel and min_gap_days is not None and any((d := parse_iso_date(u.get("ngay", ""))) and d <= today_d and (today_d - d).days < int(min_gap_days) for u in uses):
@@ -1441,6 +1452,8 @@ def find_assets(
 
         row = dict(r)
         row["hang_pham_vi"] = hang
+        if not row.get("phash") and phash_side.get(row.get("asset_id")):
+            row["phash"] = phash_side[row["asset_id"]]   # #984: pHash từ file phụ shared/phash/phash.jsonl
         filtered.append((0 if hang == "kenh" else 1, -score, row["asset_id"], row))
 
     # Thứ tự: kênh trước, rồi chung; trong nhóm điểm cao trước, tie-break asset_id
@@ -2254,6 +2267,7 @@ def mark_used(
     """Ghi nhận tài sản đã dùng trên kênh/ngày (phục vụ find --exclude-used-days)."""
     if parse_iso_date(ngay) is None:
         raise ValueError(f"Ngày không hợp lệ (YYYY-MM-DD): {ngay}")
+    kenh = norm_kenh(kenh)   # #984: bản ghi mới luôn ghi tên kênh chữ thường
     records = load_manifest(manifest_path)
     found = None
     for r in records:
@@ -2268,12 +2282,12 @@ def mark_used(
     used = list(found.get("video_da_dung") or [])
     if ngay_public:   # ghi/ cập nhật ngày public cho lần dùng đã có (prune cần bằng chứng public)
         for x in used:
-            if isinstance(x, dict) and x.get("video_id") == entry["video_id"] and x.get("kenh") == entry["kenh"]:
+            if isinstance(x, dict) and x.get("video_id") == entry["video_id"] and norm_kenh(x.get("kenh")) == entry["kenh"]:
                 x["ngay_public"] = ngay_public[:10]
         entry["ngay_public"] = ngay_public[:10]
 
     def _same(x: Any) -> bool:
-        return isinstance(x, dict) and x.get("video_id") == entry["video_id"] and x.get("kenh") == entry["kenh"]
+        return isinstance(x, dict) and x.get("video_id") == entry["video_id"] and norm_kenh(x.get("kenh")) == entry["kenh"]
 
     if not any(_same(x) for x in used):
         used.append(entry)
@@ -2807,8 +2821,9 @@ def load_shared_used(shared_dir: Path) -> dict[str, list[dict]]:
 def shared_used_blocks(entries: list[dict] | None, channel: str | None, today: date,
                        days: int = SHARED_REUSE_DAYS) -> bool:
     """Loại nếu dùng ở kênh bất kỳ trong `days` ngày, hoặc ở cùng kênh bất kể ngày."""
+    channel = norm_kenh(channel)
     for e in entries or []:
-        if channel and str(e.get("kenh") or "") == channel:
+        if channel and norm_kenh(e.get("kenh")) == channel:
             return True
         d = parse_iso_date(str(e.get("ngay") or ""))
         if d is None or d >= today - timedelta(days=days):
@@ -2818,6 +2833,7 @@ def shared_used_blocks(entries: list[dict] | None, channel: str | None, today: d
 
 def shared_mark_used(asset_id: str, video_id: str, kenh: str, ngay: str, shared_dir: Path) -> Path:
     """Ghi vào shared/used/<kenh>.jsonl (mỗi kênh một file, PR không xung đột)."""
+    kenh = norm_kenh(kenh)
     if not re.fullmatch(r"[a-z0-9_-]+", str(kenh)):
         raise ValueError(f"Tên kênh không hợp lệ cho sổ chung: {kenh}")
     path = shared_dir / "used" / f"{kenh}.jsonl"
@@ -2828,6 +2844,179 @@ def shared_mark_used(asset_id: str, video_id: str, kenh: str, ngay: str, shared_
         rows.sort(key=lambda r: (r.get("ngay", ""), r.get("asset_id", ""), r.get("video", "")))
         _write_jsonl(path, rows)
     return path
+
+
+# --- #984: pHash file phụ, near-dup, tìm theo nghĩa (TẮT mặc định) -------------------------------------------------
+# Không bao giờ sửa file .jsonl của danh mục chung đang có: pHash bù nằm ở file MỚI shared/phash/phash.jsonl
+# (thư mục con, nên `shared_catalog_ids` và `shared-pull` không coi nó là một lô).
+PHASH_SIDECAR = Path("phash") / "phash.jsonl"
+
+
+def phash_sidecar_path(shared_dir: Path) -> Path:
+    return Path(shared_dir) / PHASH_SIDECAR
+
+
+def load_phash_sidecar(shared_dir: Path) -> dict[str, str]:
+    """asset_id -> pHash 16 chữ số hex. Thiếu file hoặc dòng hỏng thì bỏ qua (không bao giờ ném lỗi)."""
+    f = phash_sidecar_path(shared_dir)
+    out: dict[str, str] = {}
+    if not f.is_file():
+        return out
+    try:
+        with open(f, "r", encoding="utf-8") as fp:
+            for line in fp:
+                try:
+                    row = json.loads(line)
+                    h = str(row["phash"])
+                    int(h, 16)
+                    out[str(row["asset_id"])] = h
+                except (ValueError, KeyError, TypeError):
+                    continue
+    except OSError:
+        return {}
+    return out
+
+
+def _sibling(name: str):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(f"_assets_sibling_{name}", Path(__file__).with_name(f"{name}.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def shared_records(shared_dir: Path, scope: str | None = None) -> list[tuple[str, dict]]:
+    """[(lô, bản ghi)] của mọi danh mục chung (file *.jsonl ngay trong shared/), lọc theo phạm vi `scope` nếu có."""
+    out: list[tuple[str, dict]] = []
+    shared_dir = Path(shared_dir)
+    if not shared_dir.is_dir():
+        return out
+    want = {norm_kenh(scope)} if scope else None
+    for f in sorted(shared_dir.glob("*.jsonl")):
+        for rec in _read_jsonl(f):
+            if want and not ({norm_kenh(x) for x in pham_vi_set(rec)} & want):
+                continue
+            out.append((f.stem, rec))
+    return out
+
+
+def shared_file_for(rec: dict, batch: str, root: Path, source: str | None = None) -> Path | None:
+    """File ảnh của bản ghi danh mục chung trên MÁY NÀY (bản đã `shared-pull` rồi thư mục AIGEN_SRC cục bộ), khớp sha256.
+    Nguồn `ssh:` thì bỏ qua (công cụ này không gọi mạng). Không thấy -> None."""
+    key = str(rec.get("file") or "")
+    if not key or ".." in Path(key).parts or Path(key).is_absolute():
+        return None
+    cands = [Path(root) / "output" / "asset_library" / f"sdxl{batch}" / key]
+    src = (source if source is not None else os.environ.get("AIGEN_SRC", "")).strip()
+    if src and not src.startswith("ssh:"):
+        cands.append(Path(src) / batch / key)
+    for c in cands:
+        try:
+            if c.is_file() and (not rec.get("sha256") or sha256_file(c) == rec["sha256"]):
+                return c
+        except OSError:
+            continue
+    return None
+
+
+def shared_phash_backfill(shared_dir: Path, root: Path, scope: str | None = None, apply: bool = False,
+                          source: str | None = None, hasher=None) -> dict:
+    """Tính pHash cho bản ghi danh mục chung CHƯA có (không trong file phụ, không có `phash` trong dòng), khi file ảnh có
+    trên máy. Mặc định chỉ đếm; `apply` mới ghi file phụ MỚI (gộp với phần đã có). Không sửa file danh mục.
+    `hasher(path) -> hex16` thay cách tính (test). -> bộ đếm."""
+    shared_dir = Path(shared_dir)
+    have = load_phash_sidecar(shared_dir)
+    if hasher is None:
+        def hasher(path: Path) -> str:
+            from PIL import Image
+            with Image.open(path) as im:
+                return image_phash(im)
+    stat = {"records": 0, "already": 0, "missing_hash": 0, "file_found": 0, "no_file": 0, "failed": 0, "computed": 0,
+            "written": 0}
+    new: dict[str, str] = {}
+    for batch, rec in shared_records(shared_dir, scope):
+        if rec.get("kind") != "img" or not rec.get("asset_id"):
+            continue
+        stat["records"] += 1
+        aid = str(rec["asset_id"])
+        if isinstance(rec.get("phash"), str) and rec["phash"] or aid in have or aid in new:
+            stat["already"] += 1
+            continue
+        stat["missing_hash"] += 1
+        f = shared_file_for(rec, batch, root, source)
+        if f is None:
+            stat["no_file"] += 1
+            continue
+        stat["file_found"] += 1
+        if not apply:
+            continue
+        try:
+            new[aid] = hasher(f)
+            stat["computed"] += 1
+        except Exception:   # noqa: BLE001  ảnh hỏng: đếm, làm tiếp
+            stat["failed"] += 1
+    if apply and new:
+        merged = {**have, **new}
+        _write_jsonl(phash_sidecar_path(shared_dir), [{"asset_id": k, "phash": merged[k]} for k in sorted(merged)])
+        stat["written"] = len(new)
+    return stat
+
+
+def shared_near_dups(shared_dir: Path, threshold: int = 8, scope: str | None = None) -> list[dict]:
+    """Cặp ảnh danh mục chung có pHash gần nhau (khoảng cách Hamming <= threshold). Chỉ đọc. Dùng pHash trong dòng danh
+    mục và file phụ; bản ghi chưa có pHash không tham gia (chạy `phash-backfill --shared --apply` trước)."""
+    side = load_phash_sidecar(shared_dir)
+    items: list[tuple[str, int]] = []
+    for _batch, rec in shared_records(shared_dir, scope):
+        aid = str(rec.get("asset_id") or "")
+        h = rec.get("phash") if isinstance(rec.get("phash"), str) and rec.get("phash") else side.get(aid)
+        if aid and h:
+            try:
+                items.append((aid, int(h, 16)))
+            except ValueError:
+                continue
+    items.sort()
+    pairs = []
+    for i, (a, ha) in enumerate(items):
+        for b, hb in items[i + 1:]:
+            d = (ha ^ hb).bit_count()
+            if d <= threshold:
+                pairs.append({"asset_id": a, "near_id": b, "distance": d})
+    return pairs
+
+
+def semantic_find(query: str, candidates: list[dict], embedder, vectors: dict[str, list[float]], top: int | None = None) -> list[dict]:
+    """Xếp ứng viên (kết quả `find_assets`) theo độ gần với câu `query` + thứ hạng tag cũ. Cần `vectors` đã tính."""
+    emb = _sibling("asset_embed")
+    ranked = emb.rank(embedder.embed_text(query), vectors, candidates)
+    return ranked[:top] if top and top > 0 else ranked
+
+
+def tag_fallback(query: str, **kw) -> list[dict]:
+    """Rơi về tìm theo tag khi không có vector: mỗi từ (>= 3 ký tự, bỏ dấu) của câu là một tag; ảnh khớp nhiều từ đứng trước."""
+    toks = [t for t in dict.fromkeys(re.findall(r"[a-z0-9]+", fold(query))) if len(t) >= 3]
+    hits: dict[str, list] = {}
+    order: dict[str, int] = {}
+    for t in toks:
+        for r in find_assets(tag=t, **kw):
+            hits.setdefault(r["asset_id"], [0, r])[0] += 1
+            order.setdefault(r["asset_id"], len(order))
+    ranked = sorted(hits.values(), key=lambda v: (-v[0], order[v[1]["asset_id"]]))
+    top = kw.get("top")
+    rows = [dict(v[1]) for v in ranked]
+    return rows[:top] if top else rows
+
+
+def shared_embed_plan(shared_dir: Path, root: Path, scope: str | None = None, source: str | None = None) -> list[tuple[str, Path]]:
+    """[(asset_id, file)] ảnh danh mục chung có file trên máy này (để `embed` tính vector)."""
+    out = []
+    for batch, rec in shared_records(shared_dir, scope):
+        if rec.get("kind") != "img" or not rec.get("asset_id"):
+            continue
+        f = shared_file_for(rec, batch, root, source)
+        if f is not None:
+            out.append((str(rec["asset_id"]), f))
+    return out
 
 
 def _local_record(rec: dict, rel_path: str) -> dict:
@@ -2992,6 +3181,9 @@ def main(argv: list[str] | None = None) -> int:
     find_p.add_argument("--root", type=Path, default=REPO_ROOT, help="Repo root (đọc channels/kho_loc)")
     find_p.add_argument("--top", type=int, default=10, help="Số lượng kết quả tối đa")
     find_p.add_argument("--json", action="store_true", help="Xuất kết quả định dạng JSON")
+    find_p.add_argument("--semantic", type=str, default=None,
+                        help="Tìm theo nghĩa (TẮT mặc định, cần vector từ `embed` + gói CLIP); không có vector thì rơi về tìm theo tag")
+    find_p.add_argument("--embed-dir", type=Path, default=None, help="Thư mục vector (mặc định ASSET_EMBED_DIR hoặc output/asset_library/embeddings)")
 
     # Subcommand: add
     add_p = subparsers.add_parser("add", help="Nhập 1 ảnh đã soát vào manifest (không copy file)")
@@ -3091,7 +3283,19 @@ def main(argv: list[str] | None = None) -> int:
     prune_p.add_argument("--keep-days", type=int, default=PRUNE_KEEP_DAYS,
                          help="giữ tài sản có lần public chưa quá N ngày (mặc định 7)")
     backfill_p = subparsers.add_parser("phash-backfill", help="Ghi phash cho bản ghi còn file trên máy (chạy trước prune)")
-    for p in (push_p, pull_p, prune_p, backfill_p):
+    backfill_p.add_argument("--shared", action="store_true",
+                            help="#984: bù pHash cho DANH MỤC CHUNG vào file phụ shared/phash/phash.jsonl (mặc định chỉ đếm)")
+    backfill_p.add_argument("--scope", default=None, help="chỉ phạm vi này (vd cl); dùng kèm --shared")
+    backfill_p.add_argument("--apply", action="store_true", help="ghi file phụ (chỉ với --shared)")
+    ndup_p = subparsers.add_parser("near-dup", help="#984: in cặp ảnh danh mục chung có pHash gần nhau (chỉ đọc)")
+    ndup_p.add_argument("--scope", default=None)
+    ndup_p.add_argument("--near-threshold", type=int, default=8)
+    embed_p = subparsers.add_parser("embed", help="#984: tính vector CLIP cho ảnh danh mục chung (cần gói + model; mặc định chỉ in kế hoạch)")
+    embed_p.add_argument("--scope", default=None)
+    embed_p.add_argument("--apply", action="store_true", help="thật sự tính và ghi vector")
+    embed_p.add_argument("--limit", type=int, default=None, help="tối đa N ảnh mỗi lượt")
+    embed_p.add_argument("--embed-dir", type=Path, default=None)
+    for p in (push_p, pull_p, prune_p, backfill_p, ndup_p, embed_p):
         p.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
         p.add_argument("--root", type=Path, default=REPO_ROOT)
 
@@ -3134,8 +3338,38 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "near-dups":
         print(json.dumps(near_dups(load_manifest(args.manifest), args.near_threshold, args.root), ensure_ascii=False, indent=2))
         return 0
+    if args.command == "phash-backfill" and (args.shared or args.scope or args.apply):
+        stat = shared_phash_backfill(shared_dir_for(args.manifest), args.root, scope=args.scope, apply=args.apply)
+        print(json.dumps({"mode": "apply" if args.apply else "dry-run", **stat}, ensure_ascii=False))
+        if not args.apply and stat["file_found"]:
+            print(f"(chưa ghi gì: thêm --apply để ghi pHash của {stat['file_found']} ảnh vào {phash_sidecar_path(shared_dir_for(args.manifest)).as_posix()})", file=sys.stderr)
+        return 0
     if args.command == "phash-backfill":
         print(json.dumps({"phash_backfilled": backfill_phash(args.manifest, args.root)}, ensure_ascii=False))
+        return 0
+    if args.command == "near-dup":
+        pairs = shared_near_dups(shared_dir_for(args.manifest), args.near_threshold, args.scope)
+        for pr in pairs:
+            print(f"{pr['asset_id']} {pr['near_id']} khoảng cách {pr['distance']}")
+        print(f"# {len(pairs)} cặp gần nhau (ngưỡng {args.near_threshold})", file=sys.stderr)
+        return 0
+    if args.command == "embed":
+        emb = _sibling("asset_embed")
+        items = shared_embed_plan(shared_dir_for(args.manifest), args.root, args.scope)
+        directory = emb.embed_dir(args.embed_dir, args.root)
+        have = emb.load_vectors(directory, emb.DEFAULT_MODEL)
+        todo = [a for a, _p in items if a not in have]
+        print(json.dumps({"mode": "apply" if args.apply else "dry-run", "co_file_tren_may": len(items),
+                          "da_co_vector": len(items) - len(todo), "can_tinh": len(todo)}, ensure_ascii=False))
+        if not args.apply:
+            print("(chưa tính gì: thêm --apply; cần gói torch, transformers và model CLIP, xem docstring asset_embed.py)", file=sys.stderr)
+            return 0
+        try:
+            embedder = emb.get_embedder(root=args.root)
+        except emb.EmbedUnavailable as exc:
+            print(f"KHÔNG BẬT ĐƯỢC tìm theo nghĩa: {exc}. Xem docstring library/tools/asset_embed.py.", file=sys.stderr)
+            return 3
+        print(json.dumps(emb.embed_missing(items, embedder, directory, limit=args.limit), ensure_ascii=False))
         return 0
     if args.command in ("push", "pull", "prune"):
         try:
@@ -3159,20 +3393,36 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     elif args.command == "find":
-        results = find_assets(
+        find_kw = dict(
             pham_vi=args.pham_vi,
-            tag=args.tag,
             kind=args.kind,
             min_w=args.min_w,
             chua_dung_trong=args.chua_dung_trong,
             manifest_path=args.manifest,
-            top=args.top,
             exclude_used_days=args.exclude_used_days,
             channel=args.channel,
             root=args.root,
             max_uses=args.max_uses, min_gap_days=args.min_gap_days,
             allow_reuse=args.allow_reuse,
         )
+        results = None
+        if args.semantic:   # #984: tắt mặc định; mọi lỗi/thiếu gói/thiếu vector đều rơi về tìm theo tag
+            emb = _sibling("asset_embed")
+            vectors = emb.load_vectors(emb.embed_dir(args.embed_dir, args.root), emb.DEFAULT_MODEL)
+            if not vectors:
+                print("CẢNH BÁO: chưa có vector (chạy `assets.py embed --apply` một lần), rơi về tìm theo tag.", file=sys.stderr)
+            else:
+                try:
+                    embedder = emb.get_embedder(root=args.root)
+                    results = semantic_find(args.semantic, find_assets(tag=args.tag, top=None, **find_kw), embedder, vectors,
+                                            top=args.top)
+                except emb.EmbedUnavailable as exc:
+                    print(f"CẢNH BÁO: không tính được vector cho câu hỏi ({exc}), rơi về tìm theo tag.", file=sys.stderr)
+            if results is None:
+                results = (find_assets(tag=args.tag, top=args.top, **find_kw) if args.tag
+                           else tag_fallback(args.semantic, top=args.top, **find_kw))
+        else:
+            results = find_assets(tag=args.tag, top=args.top, **find_kw)
         if args.json:
             print(json.dumps(results, ensure_ascii=False, indent=2))
         else:
