@@ -16,7 +16,7 @@ Ba hướng thumbnail khi làm ba bản cho Test & Compare (mỗi bản một h�
    BUD: một chiếc đĩa gỗ vừa rơi xuống nền gạch dưới chân người phụ nữ giả mang thai, đám đông sững lại; chữ nói đúng cái lật: bụng bầu bằng gỗ.
    VSD: hàng cọc gỗ đen nhô lên giữa ruộng lúa xanh, người nông dân đứng nhìn; chữ là khoảng thời gian, bảy trăm năm vẫn còn đây.
 2. Câu hỏi chạm người xem (câu họ tự hỏi, video trả lời).
-   FS: đôi vợ chồng trẻ ngồi trước bàn, một bên tấm thiệp cưới, một bên bản vẽ nhà; chữ hỏi cưới trước hay làm nhà trước.
+   FS: tấm thiệp cưới đỏ đặt cạnh bản vẽ nhà, chiếc la bàn nằm giữa, kim chưa đứng yên, không có người; chữ là câu hỏi việc nào trước.
    BUD: Đức Phật ngồi an nhiên giữa giảng đường ngập nắng, người tố cáo mờ phía trước; chữ hỏi bị vu oan thì có nên cãi.
    VSD: tấm bản đồ đồng bằng với những chấm làng, một chấm sáng lên; chữ hỏi họ của bạn từ đâu tới.
 3. Hình mạnh, gần như không chữ.

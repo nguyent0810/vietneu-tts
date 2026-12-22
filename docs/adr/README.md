@@ -33,7 +33,7 @@ Nhiều file bằng chứng nằm trong `output/` (gitignore), nên chỉ có tr
 | [0002](0002-luat-giu-chan-tu-duong-cong-that.md) | Luật giữ chân từ đường cong thật → lint + duyệt plan | chấp nhận |
 | [0003](0003-ba-lop-nguon-va-du-kien-sinh-bang-code.md) | Ba lớp nguồn, dữ kiện sinh bằng code, bộ kiểm độc lập | chấp nhận |
 | [0004](0004-thu-bac-nguon-hinh-va-anh-ai.md) | Tư liệu thật > ảnh AI > stock; được dùng ảnh AI có mặt Đức Phật | đã huỷ 29/10 (hiện hành: `archival_first` 18/12, ADR-0020) |
-| [0005](0005-thumbnail-nen-ai-chu-tu-dat.md) | Thumbnail nền AI không chữ, chữ tự đặt, tên mỏ neo | chấp nhận |
+| [0005](0005-thumbnail-nen-ai-chu-tu-dat.md) | Thumbnail nền AI không chữ, chữ tự đặt, tên mỏ neo | chấp nhận, 0019 thu hẹp cho Long FS |
 | [0006](0006-short-chi-lam-chuoi-thang.md) | Short chỉ làm chuỗi thắng; chép cơ chế, không chép bề mặt | chấp nhận |
 | [0007](0007-dang-rieng-tu-hen-gio-dem-theo-id.md) | Đăng riêng tư + hẹn giờ, đếm theo ID, 24 upload/24 giờ | chấp nhận |
 | [0008](0008-lead-va-tho-qua-hang-doi-file.md) | Lead và thợ qua hàng đợi file; phản biện ngoài chỉ để tham khảo | chấp nhận |
@@ -47,7 +47,7 @@ Nhiều file bằng chứng nằm trong `output/` (gitignore), nên chỉ có tr
 | [0016](0016-seo-la-diem-kiem-truoc-khi-dang.md) | Soát SEO trước khi đăng Long, khai keyword | chấp nhận (PR #29) |
 | [0017](0017-do-bang-bai-trung-va-so-that-bai.md) | Đo bằng số bài trúng + AVP so theo độ dài; nhân khuôn sớm, luật dừng khuôn; **sổ thất bại** 22 dòng | chấp nhận |
 | [0018](0018-thu-vien-tri-thuc-chung.md) | Thư viện tri thức chung hai tầng (bản ghi do thuật toán, thẻ do người duyệt); 137 kỹ thuật; **chỉ áp vào thử nghiệm và dạng thua/ngang** | chấp nhận |
-| [0019](0019-long-fs-de-tra-cuu-drama-tri-thuc.md) | Long FS: đề tra cứu theo tuổi/hạn, drama từ tri thức, không nhân vật | chấp nhận 21/12, thu hẹp 0001 |
+| [0019](0019-long-fs-de-tra-cuu-drama-tri-thuc.md) | Long FS: đề tra cứu theo tuổi/hạn, drama từ tri thức, không nhân vật | chấp nhận 21/12, thu hẹp 0001; 22/12 thu hẹp 0005 (thumbnail Long FS) |
 | [0020](0020-dao-dien-hinh-quyet-theo-cau.md) | Đạo diễn hình quyết theo câu; thứ bậc nguồn là gợi ý | chấp nhận 21/12 |
 | [0021](0021-gop-y-chu-kenh-la-adr.md) | Góp ý chủ kênh là ADR để Lead quyết | chấp nhận 21/12 |
 

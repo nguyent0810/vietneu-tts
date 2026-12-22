@@ -1,6 +1,6 @@
 # Thumbnail Long: nền AI không có chữ, chữ do ta tự đặt, có tên mỏ neo, duyệt ở cỡ 168 px
 
-Trạng thái: đã chấp nhận (23/10/2026).
+Trạng thái: đã chấp nhận (23/10/2026). ADR-0019 mục 6 thu hẹp cho Long FS (22/12/2026): không có người; chủ thể là con giáp cận mặt, hoặc nhóm con giáp / biểu tượng của hạn khi đề nhiều tuổi hay hạn. BUD giữ nguyên.
 
 Ngày 21/10 ta chốt thumbnail V2, mỗi bản 0–3 chữ, làm ba bản A/B/C. Ngày 23/10, bản đầu của Long Trạng Trình ("SẤM CỦA AI?") không cho người xem biết video nói về ai. Khi xem 12 video Trạng Trình top (0,86–2 triệu view) thì 11 video có tên nhân vật trên ảnh. CTR Long hiện là FS 6,8%, BUD 3,5%. BUD là điểm nghẽn.
 

@@ -1,6 +1,6 @@
 # Long FS: đề tra cứu theo tuổi/hạn, drama từ tri thức, không nhân vật minh hoạ
 
-Trạng thái: chấp nhận (21/12/2026). **Thu hẹp ADR-0001**: khuôn nhân vật chỉ còn cho Long BUD; Long FS đổi sang đề tra cứu tuổi/hạn. Nguồn: góp ý chủ kênh 21/12; Lead quyết theo ADR-0021.
+Trạng thái: chấp nhận (21/12/2026). **Thu hẹp ADR-0001**: khuôn nhân vật chỉ còn cho Long BUD; Long FS đổi sang đề tra cứu tuổi/hạn. **Thu hẹp ADR-0005** (22/12/2026, mục 6): thumbnail Long FS không có người; BUD giữ nguyên. Nguồn: góp ý chủ kênh 21/12; Lead quyết theo ADR-0021.
 
 Cần đồng bộ theo: `docs/prompts/long-v3/kenh_luat.md` (mục FS: bỏ "người thật có nguồn" cho Long FS, đề Ngũ Hành chỉ là chất liệu), skill `long-script` (ví dụ cold open FS có người).
 
@@ -22,6 +22,8 @@ Cần đồng bộ theo: `docs/prompts/long-v3/kenh_luat.md` (mục FS: bỏ "ng
 3. Cung bài: nghịch lý của chính tuổi/hạn ở mở bài → giảng như thầy (vì sao, các phái nói khác ở đâu) → việc cụ thể nên làm/tránh theo tháng → phần thưởng (bảng tra nam/nữ, điều tốt ẩn) → kết như người bạn tâm sự, vỗ về.
 4. Kiến thức trường phái (`output/cl_staging/fs/research/12chi_nguhanh_truongphai.md`) là chất liệu bên trong, không làm đề.
 5. Tiêu đề theo công thức thắng: mốc tuổi/năm sinh, một cụm VIẾT HOA, "Nam Mạng & Nữ Mạng" khi hợp.
+
+6. (Thêm 22/12/2026) Thumbnail Long FS không có người: chủ thể là con giáp của tuổi đang nói, cận mặt, mắt nhìn thẳng (luật L2 của skill `long-packaging`); đề nhiều tuổi hoặc hạn thì dùng nhóm con giáp hoặc biểu tượng của hạn. Lý do: chủ kênh 22/12 thấy các Long mới vẫn dùng ảnh người; lô `d25`/`C27` làm ngày 27/11 theo brief "mặt cận" hiểu là mặt người. Thu hẹp ADR-0005 cho Long FS; BUD giữ nguyên.
 
 ## Hệ quả
 

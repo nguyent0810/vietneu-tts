@@ -353,7 +353,7 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
 
 ## 7. Thumbnail & Đóng gói
 Xem toàn bộ quy chuẩn đóng gói theo số liệu thực nghiệm, luật L1–L6 và công cụ kiểm lời hứa trong skill `long-packaging` (`.claude/skills/long-packaging/SKILL.md`).
-Từ 23/10 (docs/adr/0005): nền AI không chữ (ChatGPT, mặt cận, chừa mảng trống) + chữ tự đặt
+Từ 23/10 (docs/adr/0005): nền AI không chữ (ChatGPT/Codex, chủ thể cận mặt, chừa mảng trống; **Long FS: chủ thể là con giáp hoặc biểu tượng của hạn, không có người**, ADR-0019 mục 6) + chữ tự đặt
 (`tools/long/thumb_cb.py <nền> <ra> full q=175 "t=DÒNG1|DÒNG2|CÂU HỎI" pal=BUD|FS`): tên mỏ neo + chữ ưu tiên 2–5 từ (tối đa 8 khi cần nói rõ nghịch lý; PO 03/11: hiểu trong 1–2 giây trên điện thoại, không lặp title, đúng nguồn),
 soát bản 168 px, so tờ đối thủ. Cũ: `hf_long_thumbnail.make(...)` (2 chữ lớn, 1 câu hứa, nhãn series) chỉ còn dự phòng.
 Không trùng ảnh hero trong cùng series. Kiểm lời hứa bằng `python tools/long_packaging/promise_check.py <plan>`.
