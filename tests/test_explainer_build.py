@@ -1,0 +1,303 @@
+"""Làn explainer (hyperframes_short/explainer): soát spec, cảnh, mốc giây, cách ly mạng, dọn tiến trình. Không cần trình duyệt, TTS hay GPU."""
+import copy
+import importlib.util
+import http.client
+import http.server
+import functools
+import json
+import os
+import queue
+import re
+import sys
+import threading
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+EX = ROOT / "hyperframes_short" / "explainer"
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(f"explainer_{name}", EX / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+B, CDP = _load("build"), _load("cdp")
+sys.modules.setdefault("cdp", CDP)                          # capture.py gọi "from cdp import ..." như khi chạy trực tiếp
+CAP = _load("capture")
+SPECS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((EX / "specs").glob("*.json"))}
+SPEC = next(iter(SPECS.values()))
+
+
+def _timing(spec, dur=36.0):
+    """Giờ giả: chia đều các từ, chừa đuôi 1,5 s."""
+    lines = [x.split() for x in spec["lines"]]
+    step, k, out = (dur - 1.5) / sum(map(len, lines)), 0, []
+    for text, ws in zip(spec["lines"], lines):
+        out.append({"text": text, "start": k * step, "end": (k + len(ws)) * step, "words": [{"w": w, "t": (k + i) * step, "d": step} for i, w in enumerate(ws)]})
+        k += len(ws)
+    return {"duration": dur, "lines": out}
+
+
+@pytest.mark.parametrize("rid", SPECS)
+def test_spec_hop_le(rid):
+    assert SPECS[rid]["id"] == rid
+    assert B.spec_errors(SPECS[rid]) == []
+
+
+def test_moi_canh_deu_co_spec():
+    assert {p.stem for p in (EX / "scenes").glob("*.js")} == {s["scene"] for s in SPECS.values()}
+
+
+@pytest.mark.parametrize("rid", SPECS)
+def test_font_canh_dung_co_trong_repo(rid):
+    js = B.scene_file(SPECS[rid]).read_text(encoding="utf-8")
+    want = re.findall(r'"([^"]+)"', re.search(r"export const fonts = \[(.*?)\]", js)[1]) + ["Be Vietnam Pro"]
+    faces = json.loads((EX.parent / "studio" / "fonts" / "faces.json").read_text(encoding="utf-8"))
+    for fam in want:
+        mine = [f for f in faces if f["family"] == fam]
+        assert any(f["subset"] == "vietnamese" for f in mine), fam
+        assert all((EX.parent / "studio" / f["file"]).is_file() for f in mine), fam
+
+
+@pytest.mark.parametrize("sua, loi", [
+    (lambda s: s["audio"]["cues"].append({"at": [0, "khôngcótừnày"], "sfx": "bell"}), "mốc tiếng động"),
+    (lambda s: s["audio"]["cues"].append({"at": [99, 0.0], "sfx": "bell"}), "mốc tiếng động"),
+    (lambda s: s["audio"]["cues"].append({"at": [0, 0.0], "sfx": "kèn"}), "sfx lạ"),
+    (lambda s: s.update(scene="chua_co"), "chưa có cảnh"),
+    (lambda s: s.update(webgl=not s["webgl"]), "webgl"),
+    (lambda s: s["audio"]["cues"].append({"at": [0], "sfx": "bell"}), "mốc tiếng động"),
+    (lambda s: s.update(lines=[]), "lines rỗng"),
+    (lambda s: s["lines"].__setitem__(-1, "Hết chuyện."), "câu hỏi"),
+    (lambda s: s["lines"].__setitem__(1, "Ngắn."), "cảnh gắn vào từ"),
+])
+def test_bat_spec_sai(sua, loi):
+    s = copy.deepcopy(SPEC)
+    sua(s)
+    assert any(loi in e for e in B.spec_errors(s)), B.spec_errors(s)
+
+
+def test_chu_tren_hinh_co_tran(tmp_path, monkeypatch):
+    # bộ dò phải thật sự thấy chữ trong cảnh, không phải đạt vì rỗng
+    for s in SPECS.values():
+        assert len(B.screen_texts(B.scene_file(s).read_text(encoding="utf-8"))) >= 12
+    src = B.scene_file(SPEC).read_text(encoding="utf-8")
+    p = tmp_path / "x.js"
+    p.write_text(src + '\n st.type("Một dòng chữ lớn dài quá mức cho phép trên hình", 540, 300, { size: 100 });\n', encoding="utf-8")
+    monkeypatch.setattr(B, "scene_file", lambda spec: p)
+    assert any("quá 24 ký tự" in e for e in B.spec_errors(SPEC))
+
+
+@pytest.mark.parametrize("rid", SPECS)
+def test_moc_giay_nam_trong_do_dai(rid):
+    s = SPECS[rid]
+    assert B.timing_errors(_timing(s), s) == []
+    t = _timing(s)
+    t["lines"][-1]["words"][-1]["t"] = 99
+    assert any("ngoài thứ tự" in e for e in B.timing_errors(t, s))
+    assert any("dài 60" in e for e in B.timing_errors(_timing(s, 60.0), s))
+
+
+def test_sfx_khop_studio():
+    m = re.search(r"^SFX_NAMES = \((.*?)\)", (ROOT / "studio.py").read_text(encoding="utf-8"), re.M)
+    assert tuple(re.findall(r'"(\w+)"', m[1])) == B.SFX
+
+
+# ---------------- cách ly mạng ----------------
+def test_chan_mang_ngoai():
+    base = "http://127.0.0.1:5000/"
+    assert all(CDP.allowed(u, base) for u in (base + "index.html", "data:text/html,x", "blob:http://127.0.0.1/1", "about:blank"))
+    assert not any(CDP.allowed(u, base) for u in ("https://fonts.googleapis.com/x", "http://127.0.0.1:50001/", "http://127.0.0.1.evil.com/", "file:///etc/passwd", "ws://x/"))
+    assert "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1" in CDP.BASE_ARGS
+
+
+def test_yeu_cau_la_bi_tu_choi():
+    pg, sent = object.__new__(CDP.Page), []
+    pg.base, pg.errs, pg._send = "http://127.0.0.1:5000/", [], lambda m, p=None: sent.append(m)
+    for u in ("http://127.0.0.1:5000/lib/stage.js", "https://example.com/a.js"):
+        pg._event({"method": "Fetch.requestPaused", "params": {"requestId": "1", "request": {"url": u}}})
+    assert sent == ["Fetch.continueRequest", "Fetch.failRequest"]
+    assert pg.errs == ["chặn: https://example.com/a.js"]
+
+
+def _ours():
+    return [p for p in EX.rglob("*") if p.suffix in (".js", ".py", ".html", ".json") and "vendor" not in p.parts and "__pycache__" not in p.parts]
+
+
+def test_ma_khong_goi_ra_ngoai():
+    for p in _ours():
+        urls = re.findall(r"(?:https?|wss?)://[^\s\"'`)]+", p.read_text(encoding="utf-8"))
+        assert all(u.startswith("http://127.0.0.1") for u in urls), (p.name, urls)
+
+
+def test_khong_duong_dan_may():
+    assert _ours()
+    for p in _ours():
+        assert not re.search(r"/Users/|/home/|/private/|/var/folders|C:\\", p.read_text(encoding="utf-8")), p.name
+
+
+def test_canh_tat_dinh():
+    for p in (*(EX / "scenes").glob("*.js"), *(EX / "lib").glob("*.js")):
+        assert not re.search(r"Math\.random|Date\.now|new Date|performance\.now|requestAnimationFrame", p.read_text(encoding="utf-8")), p.name
+
+
+# ---------------- chọn trình duyệt, số tiến trình ----------------
+def test_bien_moi_truong_thang_chrome_mac():
+    assert CDP.browser_path({"HYPERFRAMES_BROWSER_PATH": "/opt/chromium"}, "darwin") == "/opt/chromium"
+    assert CDP.browser_path({"HYPERFRAMES_BROWSER_PATH": "/opt/chromium"}, "linux") == "/opt/chromium"
+
+
+def test_khong_gpu():
+    assert not CDP.no_gpu("darwin", {})
+    assert CDP.no_gpu("linux", {})
+    assert not CDP.no_gpu("linux", {"VSX_GPU": "1"})
+
+
+@pytest.mark.parametrize("cpu, webgl, n, want", [(True, True, 2, 1), (True, False, 2, 2), (True, True, 8, 2), (False, True, 8, 4), (False, False, 1, 1), (True, False, 16, 4)])
+def test_so_tien_trinh_theo_cpu(cpu, webgl, n, want):
+    assert CDP.pick_workers(cpu, webgl, n) == want
+
+
+# ---------------- capture.py: máy chủ cục bộ ----------------
+@pytest.fixture
+def job(tmp_path):
+    j = tmp_path / "job"
+    (j / "snap").mkdir(parents=True)
+    (j / "timing.json").write_text("{}")
+    (tmp_path / "mat.txt").write_text("ngoài gốc")
+    (j / "lien_ket").symlink_to(tmp_path / "mat.txt")
+    return j
+
+
+BAD = ["/job/../mat.txt", "/job/%2e%2e/mat.txt", "/job//etc/passwd", "/job/../../../../etc/passwd", "/../../../etc/passwd", "/etc/passwd",
+       "/fonts/../../../studio.py", "/../../studio.py", "/job/lien_ket", "/", "/job/", "/job", "/job/snap", "/scenes", "/lib/", "/khong_co.js", "/job/\0"]
+
+
+def test_may_chu_chi_doc_file_trong_ba_goc(job):
+    assert CAP.local_file("/job/timing.json?x=1", job) == (job / "timing.json").resolve()
+    assert CAP.local_file("/index.html", job) == EX / "index.html"
+    assert CAP.local_file("/fonts/faces.json", job) == EX.parent / "studio" / "fonts" / "faces.json"
+    for p in BAD:
+        assert CAP.local_file(p, job) is None, p
+
+
+def test_may_chu_tra_404_va_khong_liet_ke(job):
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(CAP.Handler, job=job))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def get(path):
+        c = http.client.HTTPConnection("127.0.0.1", srv.server_port, timeout=10)
+        c.putrequest("GET", path, skip_host=False)          # gửi nguyên đường dẫn, không chuẩn hoá ../
+        c.endheaders()
+        r = c.getresponse()
+        return r.status, r.getheader("Content-Type"), r.read()
+    try:
+        assert get("/job/timing.json")[::2] == (200, b"{}")
+        assert get("/lib/stage.js")[1] == "text/javascript"
+        for p in BAD[:-1]:
+            assert get(p)[0] == 404, p
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+# ---------------- capture.py: chia khung, thu kết quả ----------------
+@pytest.mark.parametrize("a, z, n", [(0, 10, 3), (5, 9, 6), (0, 1, 4), (0, 1090, 4), (7, 20, 0)])
+def test_chia_khung_du_va_khong_rong(a, z, n):
+    parts = CAP.split(a, z, n)
+    assert [i for x, y in parts for i in range(x, y)] == list(range(a, z))
+    assert all(y > x for x, y in parts) and len(parts) == max(1, min(n, z - a))
+
+
+def test_chia_khung_rong_thi_bao():
+    with pytest.raises(SystemExit, match="không có khung"):
+        CAP.split(4, 4, 2)
+
+
+class _P:
+    def __init__(self, alive):
+        self.alive = alive
+
+    def is_alive(self):
+        return self.alive
+
+
+OK = {"frames": 1, "wall": 1, "cpu": 1, "errs": [], "rc": 0}
+
+
+def test_thu_ket_qua():
+    q = queue.Queue()
+    q.put(OK), q.put(OK)
+    assert CAP.collect([_P(False), _P(False)], q, .01) == [OK, OK]
+
+
+def test_worker_chet_im_lang_thi_dung():
+    q = queue.Queue()
+    q.put(OK)
+    with pytest.raises(SystemExit, match="chết giữa chừng"):
+        CAP.collect([_P(False), _P(False), _P(True)], q, .01)
+
+
+def test_worker_bao_loi_thi_dung_ngay_khong_cho_ban_con_lai():
+    q = queue.Queue()
+    q.put({**OK, "rc": 1, "errs": ["trình duyệt đã tắt"]})
+    with pytest.raises(SystemExit, match="trình duyệt đã tắt"):
+        CAP.collect([_P(True), _P(True)], q, .01)
+
+
+def test_gio_cpu_cua_ps():
+    assert CAP.ps_seconds("01:02.50") == 62.5
+    assert CAP.ps_seconds("1-02:03:04") == 86400 + 2 * 3600 + 3 * 60 + 4
+
+
+# ---------------- cdp.py: vòng đời trình duyệt (dùng trình duyệt giả) ----------------
+def _fds():
+    return len(os.listdir("/dev/fd"))
+
+
+def _exe(tmp_path, body):
+    p = tmp_path / "chrome_gia"
+    p.write_text("#!/bin/sh\n" + body)
+    p.chmod(0o755)
+    return str(p)
+
+
+@pytest.mark.parametrize("body", ["exit 3\n", None])
+def test_trinh_duyet_chet_som_bao_ngay_va_khong_ro(tmp_path, monkeypatch, body):
+    monkeypatch.setattr(CDP.tempfile, "tempdir", str(tmp_path))
+    exe, before, t0 = _exe(tmp_path, body) if body else str(tmp_path / "khong_co"), _fds(), CDP.time.monotonic()
+    with pytest.raises(RuntimeError, match="không mở được trình duyệt"):
+        CDP.Page(exe, "http://127.0.0.1:1/", True)
+    assert CDP.time.monotonic() - t0 < 10                   # thấy hết ống ngay, không chờ hạn 120 giây
+    assert _fds() == before
+    assert not list(tmp_path.glob("vsx-*"))
+
+
+def _page(replies):
+    """Page không có trình duyệt: eval trả lần lượt từng phần tử, ngoại lệ thì ném."""
+    pg, it = object.__new__(CDP.Page), iter(replies)
+    pg.errs, pg.call = [], lambda *a, **k: {}
+
+    def ev(js, timeout=0):
+        pg.timeouts = [*getattr(pg, "timeouts", []), timeout]
+        r = next(it)
+        if isinstance(r, Exception):
+            raise r
+        return r
+    pg.eval = ev
+    return pg
+
+
+def test_doi_trang_thi_hoi_lai():
+    pg = _page([RuntimeError("Runtime.evaluate: Execution context was destroyed."), RuntimeError("Cannot find context with specified id"), False, True])
+    pg.open("http://127.0.0.1:1/", "x", timeout=30)
+    assert len(pg.timeouts) == 4 and pg.timeouts[-1] < 30
+
+
+def test_trinh_duyet_tat_khi_mo_trang_thi_khong_hoi_lai():
+    with pytest.raises(RuntimeError, match="đã tắt"):
+        _page([RuntimeError("trình duyệt đã tắt"), True]).open("http://127.0.0.1:1/", "x")
