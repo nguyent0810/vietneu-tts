@@ -9,7 +9,7 @@ golden) — cả 6 đều qua, nên sàn áp cho MỌI topic, không cần cờ 
 
                       thấp nhất trong 6 Long     sàn
   âm tiết kịch bản            5.610             5.000   (≈ 23 phút ở 215 âm tiết/phút)
-  số chương                      12                10
+  số chương                      12            không   (sàn 10 đã bỏ ngày 23/12/2026, xem cuối)
   số loại cảnh                   19                14
   ảnh khác nhau dùng             49                40
   cảnh có b-roll                 35                30
@@ -28,6 +28,10 @@ lượng chữ nền trống; vì vậy `problems(..., topic=...)` có thể đ�
 076: Long mới theo danh sách legacy #275 thay ngưỡng kinetic/nền trống theo
 số cảnh bằng ngân sách visual_mix theo giây (12% cảnh báo, 15% lỗi), thêm
 lặp ảnh 4/6 và mật độ ảnh cảnh báo. Các ngưỡng chữ cũ chỉ còn cho legacy.
+
+23/12/2026: bỏ sàn số chương (trước là 10). Chủ kênh: "cái tôi cần là 1 câu chuyện đào sâu, nhiều lớp
+lang ý nghĩa, cách kể chuyện hay, lôi cuốn khán giả, bao nhiêu chương hay hồi k quan trọng". Độ dày vẫn do
+sàn âm tiết giữ; các sàn khác không đổi. `measure` và `report` vẫn đếm số chương để xem, không để chặn.
 """
 from __future__ import annotations
 
@@ -45,7 +49,6 @@ if str(_REPO_ROOT) not in sys.path:
 from tools import visual_mix
 
 MIN_SYL = 5000
-MIN_CHAPTERS = 10
 MIN_TYPES = 14
 MIN_IMGS = 40
 MIN_VID_SCENES = 30
@@ -358,8 +361,6 @@ def problems(chapters, channel: str = "CL", topic: str | None = None, idcards_en
     else:  # CL, và spec Long cũ chưa khai báo channel, giữ nguyên sàn đã đăng.
         if m["syl"] < MIN_SYL:
             out.append(f"kịch bản {m['syl']} âm tiết (≈{m['syl'] / 215:.0f} phút), sàn {MIN_SYL} (≈23 phút)")
-        if m["chapters"] < MIN_CHAPTERS:
-            out.append(f"{m['chapters']} chương, sàn {MIN_CHAPTERS}")
         if m["types"] < MIN_TYPES:
             out.append(f"chỉ {m['types']} loại cảnh, sàn {MIN_TYPES} (photo, map, file, split, ledger, bars, sketch, broll…)")
         if m["imgs"] < MIN_IMGS:

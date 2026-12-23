@@ -327,7 +327,7 @@ Một Long mới không được kém sáu Long đã đăng. `floor.py` đo kị
 | Chỉ số | Thấp nhất trong 6 Long | Sàn |
 |---|---:|---:|
 | Âm tiết kịch bản | 5.610 | 5.000 |
-| Số chương | 12 | 10 |
+| Số chương | 12 | không có sàn (bỏ 23/12/2026) |
 | Số loại cảnh | 19 | 14 |
 | Ảnh khác nhau | 49 | 40 |
 | Cảnh có b-roll | 35 | 30 |

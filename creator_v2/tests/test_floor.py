@@ -51,3 +51,27 @@ def test_short_script_is_refused():
 def test_scenes_from_marks_unmarked_lines_as_draft():
     sc = scenes_from.scenes_from(["Câu không dấu đứng riêng một mình."], [])
     assert sc[0]["type"] == "kinetic" and sc[0]["auto"] is True
+
+
+def test_so_chuong_khong_con_la_san():
+    """23/12/2026, chủ kênh: "bao nhiêu chương hay hồi k quan trọng". Long CL ít chương không bị chặn VÌ số chương;
+    độ dày vẫn do sàn âm tiết giữ, các sàn khác vẫn chặn bài toàn chữ."""
+    lines = [" ".join(["chữ"] * 10) for _ in range(700)]                       # 7.000 âm tiết, trên sàn 5.000
+    seven = [(f"ch{i:02d}", {"lines": lines[i::7], "scenes": scenes_from.scenes_from(lines[i::7], [])}) for i in range(7)]
+    assert floor.measure(seven)["chapters"] == 7
+    bad = floor.problems(seven)
+    assert not any("chương" in x for x in bad)
+    assert not any("âm tiết" in x for x in bad)
+    assert any("b-roll" in x for x in bad)
+    thin = [(n, {**c, "lines": c["lines"][:10]}) for n, c in seven]              # 700 âm tiết: mỏng thì vẫn bị chặn
+    assert any("âm tiết" in x for x in floor.problems(thin))
+
+
+def test_long_chuan_gop_con_7_chuong_van_qua():
+    """Giữ nguyên nội dung của `golden`, chỉ gộp các chương thành 7: trước 23/12 cổng chặn đúng một lỗi "7 chương, sàn 10"."""
+    chs = _load("golden")
+    groups = [chs[i * len(chs) // 7:(i + 1) * len(chs) // 7] for i in range(7)]
+    merged = [(g[0][0], {"lines": [ln for _, c in g for ln in c.get("lines", [])],
+                         "scenes": [s for _, c in g for s in c.get("scenes", [])]}) for g in groups]
+    assert floor.measure(merged)["chapters"] == 7
+    assert floor.problems(merged) == []

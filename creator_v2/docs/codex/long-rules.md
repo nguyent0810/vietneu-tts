@@ -177,8 +177,8 @@ Claude sẽ trả lại mọi bài có cảnh đệm.
 ## Cổng sàn theo kênh (29/10/2026)
 
 - Mọi kênh đều trượt nếu còn cảnh `auto`: đó là cảnh nháp chưa được biên tập.
-- CL, và spec cũ không có `channel`, giữ nguyên sàn đã rút từ sáu Long CL đã đăng.
-- MIM và CK không bị ép các ngưỡng CL về độ dài, số chương/cảnh, ảnh hoặc b-roll. Thay vào đó, sau khi có đủ `timing.json`, chữ trên nền trống không quá 22% thời lượng và một chuỗi chữ liên tục không quá 17 giây. Biểu đồ, timeline và infographic là đồ họa, không tính là chữ nền trống.
+- CL, và spec cũ không có `channel`, giữ nguyên sàn đã rút từ sáu Long CL đã đăng, trừ số chương: từ 23/12/2026 không còn sàn số chương (trước là 10), theo lời chủ kênh.
+- MIM và CK không bị ép các ngưỡng CL về độ dài, số loại cảnh, ảnh hoặc b-roll. Thay vào đó, sau khi có đủ `timing.json`, chữ trên nền trống không quá 22% thời lượng và một chuỗi chữ liên tục không quá 17 giây. Biểu đồ, timeline và infographic là đồ họa, không tính là chữ nền trống.
 - Thiếu `timing.json` thì MIM/CK trượt cổng sàn. Chạy TTS đủ chương trước khi render bản thật.
 - Đây không thay các cổng kỹ thuật chung: `build_long.py` vẫn kiểm TTS/timing, asset, `html_lint` và `craft`; `scripts/long_gate.py` vẫn kiểm cấu trúc, lặp clip/ảnh, dữ kiện và nguồn. Render bản thật, final và publish không được miễn các cổng này theo kênh.
 

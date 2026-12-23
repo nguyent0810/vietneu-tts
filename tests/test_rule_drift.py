@@ -193,6 +193,7 @@ def test_real_patterns_catch_known_old_lines(tmp_path):
         "uu-tien-agent-ngoai-claude": "giao agent ngoài họ Claude trước (Codex)",
         "may-c-khong-dung": "- **Máy C: không dùng** (chủ kênh 12/11/2026)",
         "lead-dispatch-chu-kenh-tu-merge": "Lead (Claude) chia việc. Chủ kênh duyệt và tự merge.",
+        "san-so-chuong-cl": "Từ chối khi kịch bản dưới 5.000 âm tiết, dưới 10 chương, dưới 40 ảnh.",
     }
     by_id = {r["id"]: r for r in rules}
     for rid, line in old.items():

@@ -87,6 +87,18 @@
       "mau": [
         "Chủ kênh duyệt và tự merge"
       ]
+    },
+    {
+      "id": "san-so-chuong-cl",
+      "ngay": "23/12/2026",
+      "muc_so": "2",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: Long CL dưới 10 chương thì floor.py chặn. Nay: không có sàn số chương (chủ kênh 23/12: bao nhiêu chương hay hồi không quan trọng); các sàn âm tiết, ảnh, b-roll, loại cảnh giữ nguyên.",
+      "mau": [
+        "dưới 10 chương",
+        "sàn 10 chương",
+        "(ít nhất|tối thiểu) 10 chương"
+      ]
     }
   ]
 }
