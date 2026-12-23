@@ -707,11 +707,13 @@ def remix_audio(row: dict, out_dir: Path, allow_published: str | None = None) ->
     if (blocked := published_block(str(row.get("id") or ""), allow_published)):   # ghi đè <id>.mp4: cùng cổng với render_one
         return False, blocked
     if row.get("chapters"):        # video dài: đường cũ (mux_audio + bgm) sẽ làm mất lớp không khí/tiếng động
-        return remix_long(row, out_dir)
+        fresh = mark_rebuild(row["id"], out_dir, allow_published)
+        return _unmark_if_idle(row["id"], out_dir, fresh, remix_long(row, out_dir))
     rid = row["id"]
     mp4, wav = out_dir / f"{rid}.mp4", out_dir / f"{rid}.wav"
     if not mp4.exists() or not wav.exists():
         return True, "bỏ qua (chưa render)"
+    mark_rebuild(rid, out_dir, allow_published)
     from hyperframes_bridge import LOUD_TARGET, LOUD_TP, long_loudness, mux_audio  # noqa: PLC0415
     bgm, gain = pick_bgm(row, wav)
     dur = json.loads(wav.with_suffix(".json").read_text(encoding="utf-8"))["duration_s"]
@@ -1190,6 +1192,32 @@ def published_block(rid: str, allow_published: str | None = None, ledger: Path |
             f'nếu chủ kênh đã duyệt thì thêm --allow-published "<lý do>"')
 
 
+def _unmark_if_idle(rid: str, out_dir: Path, fresh: bool, result: tuple[bool, str]) -> tuple[bool, str]:
+    """Lượt này vừa đặt dấu mà rốt cuộc không dựng gì ("đã có", "bỏ qua"): gỡ dấu, không thì hf_cleanup giữ file mãi."""
+    if fresh and result[0] and result[1].startswith(("đã có", "bỏ qua")):
+        (out_dir / f"{rid}.dung_lai.json").unlink(missing_ok=True)
+    return result
+
+
+def mark_rebuild(rid: str, out_dir: Path, reason: str | None) -> bool:
+    """Dấu "đang dựng lại bản đã đăng" cho hf_cleanup: ghi mã video CŨ. Đăng xong bản mới thì sổ trỏ mã khác, dấu tự hết hiệu lực.
+    Trả True nếu trước đó chưa có dấu cho video này."""
+    try:
+        old = json.loads(LONG_UPLOADED.read_text(encoding="utf-8")).get(rid)
+    except (OSError, ValueError, AttributeError):
+        return False
+    if not (reason and old):
+        return False
+    f, text = out_dir / f"{rid}.dung_lai.json", json.dumps({"video": old, "ly_do": str(reason).strip()}, ensure_ascii=False) + "\n"
+    try:
+        fresh = json.loads(f.read_text(encoding="utf-8")).get("video") != old
+    except (OSError, ValueError, AttributeError):
+        fresh = True
+    out_dir.mkdir(parents=True, exist_ok=True)
+    f.write_text(text, encoding="utf-8")
+    return fresh
+
+
 def tts_digest(lines: list[str], spec: dict, per_line: bool) -> str:
     """Khoá dùng lại <id>.wav. per_line (Long, hf_voice đọc từng câu): kèm phiên bản xử lý, hf_voice đổi cách cắt/ghép thì ghép lại
     từ cache câu. Short đọc một mạch giữ nguyên khoá cũ: đọc lại là gọi mô hình."""
@@ -1275,6 +1303,7 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
     if not lines or lines == PLACEHOLDER_SCRIPT:
         return True, "bỏ qua (không có kịch bản)"
 
+    fresh = mark_rebuild(rid, out_dir, allow_published)      # đã qua mọi cổng: từ đây mới bắt đầu ghi file
     txt = out_dir / f"{rid}.txt"
     txt.write_text("\n".join(lines) + "\n", encoding="utf-8")
     wav = out_dir / f"{rid}.wav"
@@ -1340,7 +1369,7 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
         for x in stock_dark_warnings(row):   # Pexels mới đóng băng lúc này: chỉ CẢNH BÁO (không đổi chọn clip / khoá chương)
             print(f"    !! {x}", flush=True)
     if row.get("chapters"):
-        return render_chapters(row, out_dir, quality, txt, wav, bgm)
+        return _unmark_if_idle(rid, out_dir, fresh, render_chapters(row, out_dir, quality, txt, wav, bgm))
     layout_chosen = None
     if _is_long_row(row):  # Short: không đo (lead 17/11) — tránh lỗi segments/visual Short làm hỏng render
         mix_segs = None

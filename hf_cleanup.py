@@ -4,6 +4,8 @@ Bốn nhóm, mỗi nhóm một luật an toàn riêng:
   1. Video ĐÃ ĐĂNG (shorts bud/fs + long): chỉ dọn khi id có trong uploaded.json VÀ YouTube xác nhận
      uploadStatus = processed, đúng kênh, đã công khai hoặc đã hẹn giờ. Dọn: .mp4 / .wav / thư mục _chapters.
      GIỮ: json, srt, txt (mục lục, phụ đề tải tay, kịch bản -- vài KB).
+     Bản ĐANG DỰNG LẠI của video đã đăng -> giữ: có <id>.dung_lai.json trỏ đúng video trong sổ (hf_batch_render --allow-published ghi),
+     hoặc mp4/wav/chương mới hơn lúc video lên YouTube.
      Video riêng tư KHÔNG hẹn giờ (bản bị rút lại chờ sửa) -> bỏ qua, chỉ báo.
   2. Ảnh/clip tạm của mỗi lần render (hyperframes_short/assets, tên dạng <stem>_s<n>.* / _v<n>_bg...):
      render nào cũng tự chép lại -> dọn file không đụng tới quá 2 ngày.
@@ -91,12 +93,24 @@ def youtube_status(video_ids: list[str], creds_list: list[str]) -> dict[str, dic
 
 
 def rendered_after_upload(out: Path, rid: str, uploaded_at: str | None) -> bool:
-    """True khi .mp4 được render SAU lúc video tương ứng lên YouTube (+10 phút cho lúc tải lên)."""
-    mp4 = out / f"{rid}.mp4"
-    if not uploaded_at or not mp4.exists():
+    """True khi mp4, wav hay chương được ghi SAU lúc video tương ứng lên YouTube (+10 phút cho lúc tải lên)."""
+    if not uploaded_at:
         return False
     up = dt.datetime.fromisoformat(uploaded_at.replace("Z", "+00:00")).timestamp()
-    return mp4.stat().st_mtime > up + 600
+    files = [f for p in heavy_artifacts(out, rid) for f in ([p] if p.is_file() else p.rglob("*")) if f.is_file()]
+    return any(f.stat().st_mtime > up + 600 for f in files)
+
+
+def being_rebuilt(out: Path, rid: str, vid: str) -> bool:
+    """Đang dựng lại đúng video này (dấu của hf_batch_render.mark_rebuild). Dấu hỏng thì giữ file. publishedAt của YouTube nhảy sang giờ
+    phát khi video công khai, nên chỉ so giờ file thì bản dựng lại trong lúc chờ phát trông như cũ hơn."""
+    f = out / f"{rid}.dung_lai.json"
+    if not f.is_file():
+        return False
+    try:
+        return json.loads(f.read_text(encoding="utf-8")).get("video") == vid
+    except (OSError, ValueError, AttributeError):
+        return True
 
 
 def tiktok_scheduled() -> set[str]:
@@ -133,6 +147,8 @@ def published_candidates() -> tuple[list[tuple[Path, str]], list[str]]:
                 notes.append(f"{lane}/{rid}: YouTube chưa xử lý xong -- giữ nguyên")
             elif not s["live_or_scheduled"]:
                 notes.append(f"{lane}/{rid}: riêng tư, không hẹn giờ (bản rút lại?) -- giữ nguyên")
+            elif being_rebuilt(out, rid, vid):
+                notes.append(f"{lane}/{rid}: đang dựng lại bản thay cho {vid} -- giữ nguyên")
             elif rendered_after_upload(out, rid, s.get("uploaded_at")) and rid not in scheduled:
                 # (bản render lại chỉ để đăng TikTok thì đã xong việc khi TikTok hẹn -> được dọn)
                 # Bản render lại (sửa lỗi) chờ thay video cũ: ledger vẫn trỏ id cũ cho tới khi người dùng xoá video cũ.
