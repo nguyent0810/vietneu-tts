@@ -132,3 +132,12 @@ def test_ab_ledger_two_variants_mode_optional_and_validated(tmp_path: Path):
     assert rec["mode"] == "" and "C" not in rec["variants"]
     with pytest.raises(ValueError):
         add_entry({"video_id": "v2", "mode": "cap"}, ledger_path=f)
+
+
+def test_ab_ledger_list_reads_old_rows_without_video_id(tmp_path: Path, capsys):
+    from tools.long_packaging.ab_ledger import main
+    f = tmp_path / "ab.jsonl"
+    f.write_text('{"video": "L_cu"}\n{"yt": "yt_cu", "start_date": null, "ctr": null, "notes": null}\n{"winner": "A"}\n', encoding="utf-8")
+    assert main(["list", "--file", str(f)]) == 0
+    rows = [[c.strip() for c in x.split("|")] for x in capsys.readouterr().out.splitlines() if "|" in x][1:]
+    assert [(r[0], r[1], r[3]) for r in rows] == [("L_cu", "-", "-"), ("yt_cu", "-", "-"), ("-", "-", "A")]

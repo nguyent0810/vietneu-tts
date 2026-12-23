@@ -20,6 +20,7 @@
       "Bash(/home/ubuntu/vsd-lead/tool.py run upload)",
       "Bash(/home/ubuntu/vsd-lead/tool.py validate:*)",
       "Bash(/home/ubuntu/vsd-lead/tool.py publish:*)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py withdraw:*)",
       "Bash(/home/ubuntu/vsd-lead/tool.py retry:*)",
       "Bash(/home/ubuntu/vsd-lead/tool.py hold:*)",
       "Bash(/home/ubuntu/vsd-lead/tool.py release:*)",

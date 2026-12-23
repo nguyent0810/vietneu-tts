@@ -7,8 +7,11 @@ Không có bản nào nghĩa là KHÔNG BIẾT, không phải là kênh trống.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sqlite3
+import unicodedata
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -68,6 +71,63 @@ def clashes(path: Path) -> list[str]:
     return out
 
 
+# Từ khoá đặt cho cả mảng hay cả triều đại: hai đề chung nó chưa nói lên điều gì.
+GENERAL = {"việt nam", "đại việt", "lịch sử việt nam", "văn học việt nam", "địa lý việt nam", "sử việt", "sử việt nam", "văn sử địa",
+           "truyền thuyết việt nam", "giai thoại việt nam", "di tích lịch sử",
+           "nhà lý", "nhà trần", "nhà lê", "nhà hồ", "nhà mạc", "nhà nguyễn", "nhà tây sơn", "thời lý", "thời trần", "thời lê", "thời nguyễn"}
+COMMON = 4                                                   # đã có ở chừng này đề thì coi là từ khoá chung
+
+
+def _keys(t: dict) -> set[str]:
+    """Từ khoá SEO để so bằng nhau: gộp dấu cách, chữ thường, giữ dấu tiếng Việt, bỏ dấu câu ở hai đầu."""
+    ks = t.get("seo_keywords")
+    return {" ".join(unicodedata.normalize("NFC", str(k)).lower().split()).strip(" .,;:?!…\"'“”‘’") for k in (ks if isinstance(ks, list) else [])} - {""}
+
+
+def _topic_files():
+    """Mọi đề trong các file đề: bản đi theo repo và bản agent nạp."""
+    for d in dict.fromkeys([TOPICS, P.BASE / "topics"]):
+        for p in sorted(d.glob("*.json")):
+            if p.name != "schema.json":
+                yield from (t for t in P._json(p, {}).get("topics", []) if isinstance(t, dict))
+
+
+def _live_topics() -> dict[str, tuple[dict, str]]:
+    """{id: (đề, trạng thái)} từ file đề và sổ, trừ đề failed. Không đọc được sổ thì để lỗi bay lên: đừng coi là không trùng."""
+    db, rows = P.BASE / "autoloop" / "state.sqlite", []
+    if db.is_file():
+        c = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+        try:
+            rows = c.execute("SELECT id, status, data FROM topics ORDER BY batch, file, pos, id").fetchall()
+        finally:
+            c.close()
+    st = {i: s for i, s, _ in rows}
+    out = {str(t.get("id")): (t, st.get(t.get("id"), "chưa vào sổ")) for t in _topic_files()}
+    out |= {i: (json.loads(d or "{}"), s) for i, s, d in rows if i not in out}
+    return {i: v for i, v in out.items() if v[1] != "failed"}
+
+
+def overlaps(path: Path) -> list[str]:
+    """Đề nháp chung từ khoá SEO với đề đã có, hoặc với đề đứng trước nó trong cùng file. Chỉ cảnh báo, như clashes."""
+    have = _live_topics()
+    n = Counter(k for t, _ in have.values() for k in _keys(t))
+    drafts = json.loads(Path(path).read_text(encoding="utf-8")).get("topics", [])
+    out, common = [], set()
+    for i, t in enumerate(drafts):
+        mine = _keys(t) - GENERAL
+        common |= {k for k in mine if n[k] >= COMMON}
+        mine -= common
+        rows = [(mine & _keys(o), o, "cùng file nháp") for o in drafts[:i]] + [(mine & _keys(o), o, s) for o, s in have.values()]
+        hit = sorted((r for r in rows if r[0]), key=lambda r: -len(r[0]))
+        out += [f"{t.get('id')}: chung từ khoá {', '.join(f'“{k}”' for k in sorted(ks))} với {o.get('id')} “{o.get('title_hint') or ''}” [{s}]"
+                for ks, o, s in hit[:5]]
+        if len(hit) > 5:
+            out.append(f"{t.get('id')}: còn {len(hit) - 5} đề khác chung từ khoá")
+    if common:                                               # nói ra, kẻo một đề bị nạp trùng nhiều lần lại thành "từ khoá chung"
+        out.append(f"không so theo từ khoá đã có ở từ {COMMON} đề trở lên: {', '.join(sorted(common))}; tự tra bằng `used`")
+    return out
+
+
 # ---------------- tra một đề ----------------
 def bare(i: str) -> str:
     """id bỏ tiền tố của từng dây chuyền: ex_coloa, vsd_ex_coloa, al_coloa là một."""
@@ -117,19 +177,31 @@ def fate(i: str, now: datetime | None = None) -> str:
     return ", ".join(out) or "chưa rõ trạng thái"
 
 
+def _ex_drafts() -> list[tuple[str, str, str]]:
+    """(id, tiêu đề, từ khoá) bài explainer trong thư mục nháp của agent. File đang viết dở thì vẫn tính theo tên thư mục."""
+    work, out = Path(os.environ.get("VSD_LEAD_WORK", Path.home() / "vsd-lead" / "work")), []
+    for d in sorted((work / "ex").glob("ex_*")):
+        if d.is_dir():
+            try:
+                pack = P._json(d / "spec.json", {})["packaging"]
+                out.append((d.name, str(pack.get("title") or ""), " ".join(map(str, pack.get("seo_keywords") or []))))
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                out.append((d.name, "", ""))
+    return out
+
+
 def find(phrase: str) -> list[dict]:
     """Đề và bài có cụm từ trong id, tiêu đề, góc kể hay từ khoá; không phân biệt dấu và hoa thường."""
     want, rows = rules.fold(bare(phrase.strip().lower()).replace("_", " ")), []
     if not want:
         return []
-    for d in dict.fromkeys([TOPICS, P.BASE / "topics"]):
-        for p in sorted(d.glob("*.json")):
-            if p.name != "schema.json":
-                rows += [(str(t.get("id") or ""), str(t.get("title_hint") or ""), " ".join([str(t.get("angle") or ""), *map(str, t.get("seo_keywords") or [])]))
-                         for t in P._json(p, {}).get("topics", []) if isinstance(t, dict)]
-    rows += [(i, t, "") for i, t, _ in _queue_items()]
+    rows += [(str(t.get("id") or ""), str(t.get("title_hint") or ""), " ".join([str(t.get("angle") or ""), *map(str, t.get("seo_keywords") or [])]))
+             for t in _topic_files()]
+    queue, drafts = _queue_items(), _ex_drafts()
+    rows += [(i, t, "") for i, t, _ in queue]
     rows += [(r["id"] or f"video {r['video_id']}", r["title"], "") for r in book()[0] or []]
-    rows += [(str(e.get("id") or ""), "", "") for e in P.upload_ledger()]
+    rows += [(str(e.get("id") or ""), "", "") for e in P.upload_ledger()] + drafts
+    drafting = {bare(i) for i, *_ in drafts} - {bare(i) for i, *_ in queue}
     out: dict[str, dict] = {}
     tight = want.replace(" ", "")                            # id hay viết liền (van_trangquynh); cụm ngắn thì không so kiểu này
     for i, title, more in rows:
@@ -137,6 +209,10 @@ def find(phrase: str) -> list[dict]:
         if rules.has_phrase(f"{name.replace('_', ' ')} . {title} . {more}", want) or len(tight) >= 4 and tight in name.replace("_", ""):
             r = out.setdefault(bare(i), {"id": i, "tieu_de": title, "trang_thai": fate(i)})
             r["tieu_de"] = r["tieu_de"] or title
+    for b in drafting & set(out):                            # chưa vào hàng đợi, chưa lên kênh; thư mục nháp còn nguyên sau khi đăng nên phải xét
+        s = out[b]["trang_thai"]
+        if s == "chưa rõ trạng thái" or s.startswith("sổ đề:"):
+            out[b]["trang_thai"] = "đang soạn" + (f", {s}" if s.startswith("sổ đề:") else "")
     return list(out.values())
 
 

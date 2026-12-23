@@ -26,4 +26,4 @@ Chạy từ bản sao ngoài repo để agent không sửa được code đang c
 
 Lead đọc mỗi ngày: `~/vsd-lead/work/BAO_CAO.md` (agent viết) và `~/vsd-lead/BAO_DONG.md` (code viết, vẫn cập nhật khi Claude hết lượt). Tắt: `systemctl --user disable --now vsd-lead.timer`.
 
-File đề agent nạp (`pipelines/vsd/topics/lead_*.json`) nằm ngoài git trên Oracle; Lead gom vào repo khi cần.
+File đề agent nạp (`pipelines/vsd/topics/lead_*.json`) nằm ngoài git trên Oracle; Lead gom vào repo khi cần. Agent rút đề nạp trùng bằng `tool.py withdraw`: đề thành `failed`, bị gỡ khỏi file; bản file trước đó ở `pipelines/vsd/autoloop/topics_withdrawn/`.

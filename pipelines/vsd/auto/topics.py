@@ -12,7 +12,7 @@ import os
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import rules
@@ -20,6 +20,10 @@ from . import rules
 ID_RE = re.compile(r"^[a-z0-9_]{3,48}$")
 LANES = ("su", "dia", "van")
 STATUSES = ("todo", "doing", "done", "failed")
+LEAD_FILE = re.compile(r"lead_\d{8}[a-z]?\.json")            # = tool.NAME: file do agent VSD nạp
+WITHDRAWN = "agent rút đề: "                               # đầu lý do của đề agent tự rút; = tool.WITHDRAWN
+NO_RETRY = (WITHDRAWN, "Lead rút")                         # đề đã rút, kể cả Lead sửa sổ bằng tay: retry từ chối; = tool.NO_RETRY
+WITHDRAW_MAX_DAY = 12                                      # = số đề tối đa agent nạp mỗi lượt
 VISUAL_SOURCES = ("library_tag", "commons", "commons_query", "draw")
 
 
@@ -130,6 +134,10 @@ def load_file(path: Path) -> tuple[str, list[dict], list[str]]:
         else:
             good.append(t)
     return batch, good, errs
+
+
+class Refused(Exception):
+    """Lệnh hợp lệ nhưng không được làm; sổ và file giữ nguyên."""
 
 
 class Store:
@@ -250,8 +258,45 @@ class Store:
         return {s: got.get(s, 0) for s in STATUSES}
 
     def retry(self, tid: str) -> bool:
-        """failed -> todo (Lead sửa đề rồi cho chạy lại). Xoá đếm lần thử/hoãn."""
+        """failed -> todo (Lead sửa đề rồi cho chạy lại). Xoá đếm lần thử/hoãn. Đề đã rút thì không: nó đã bị gỡ khỏi file đề."""
         with self._tx() as c:
             cur = c.execute("UPDATE topics SET status='todo', stage=NULL, reason=NULL, attempts=0, defers=0,"
-                            " queue_id=NULL, updated_at=? WHERE id=? AND status='failed'", (now_iso(), tid))
+                            " queue_id=NULL, updated_at=? WHERE id=? AND status='failed'"
+                            + " AND substr(COALESCE(reason, ''), 1, ?)<>?" * len(NO_RETRY),
+                            (now_iso(), tid, *(x for p in NO_RETRY for x in (len(p), p))))
             return cur.rowcount == 1
+
+    def withdraw(self, tid: str, reason: str, topics_dir: Path, backup_dir: Path) -> dict:
+        """todo -> failed cho đề agent tự nạp, và gỡ đề khỏi file của nó. Không cần .step.lock (vòng giữ khoá ấy suốt lượt soạn):
+        giao dịch này loại trừ claim() và lượt rút khác; sync_dir lỡ đọc file cũ thì vẫn thấy hàng failed nên không nạp lại."""
+        with self._tx() as c:
+            r = c.execute("SELECT status, file FROM topics WHERE id=?", (tid,)).fetchone()
+            if r is None:
+                raise Refused(f"{tid} không có trong sổ đề")
+            if not LEAD_FILE.fullmatch(r["file"] or ""):
+                raise Refused(f"{tid} nằm ở {r['file']}, không phải đề agent nạp")
+            if r["status"] != "todo":
+                raise Refused(f"{tid} đang là {r['status']}, chỉ rút được đề todo")
+            since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec="seconds")
+            n = c.execute("SELECT COUNT(*) FROM topics WHERE status='failed' AND substr(reason, 1, ?)=? AND updated_at>=?",
+                          (len(WITHDRAWN), WITHDRAWN, since)).fetchone()[0]
+            if n >= WITHDRAW_MAX_DAY:
+                raise Refused(f"đã rút {n} đề trong 24 giờ (trần {WITHDRAW_MAX_DAY})")
+            path = topics_dir / r["file"]
+            if path.is_symlink() or not path.is_file():
+                raise Refused(f"không thấy file đề {r['file']}")
+            raw = path.read_bytes()
+            data = json.loads(raw)
+            keep = [t for t in data["topics"] if not (isinstance(t, dict) and t.get("id") == tid)]
+            if c.execute("UPDATE topics SET status='failed', reason=?, updated_at=? WHERE id=? AND status='todo'",
+                         (WITHDRAWN + reason, now_iso(), tid)).rowcount != 1:
+                raise Refused(f"{tid} vừa đổi trạng thái")
+            backup = None
+            if len(keep) != len(data["topics"]):            # ghi file trước COMMIT: ghi hỏng thì sổ cũng trở lại như cũ
+                backup_dir.mkdir(parents=True, exist_ok=True)
+                backup = backup_dir / f"{path.stem}.{tid}.{datetime.now(timezone.utc):%Y%m%dT%H%M%S%f}.json"
+                backup.write_bytes(raw)
+                tmp = path.with_suffix(".tmp")
+                tmp.write_text(json.dumps({**data, "topics": keep}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                os.replace(tmp, path)
+        return {"id": tid, "file": r["file"], "con_lai": len(keep), "sao_luu": backup.name if backup else None}
