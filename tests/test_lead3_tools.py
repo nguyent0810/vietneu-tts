@@ -187,3 +187,15 @@ def test_khong_co_duong_dan_may():
             assert not re.search(r"/Users/|/home/|-Users-|\b\d{1,3}(?:\.\d{1,3}){3}\b|\w@\w+\.\w+", t), f.name
     cfg = json.loads(re.search(r"```json\n(.+?)```", (D / "README.md").read_text(encoding="utf-8"), re.S)[1])
     assert "tools/lead3/nhac_lead.py" in cfg["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+
+
+def test_ten_thu_muc_co_dau_khi_he_thong_doc_tung_byte(tmp_path, monkeypatch):
+    """Linux + LC_ALL=C: getcwd trả chữ có dấu thành nhiều ký tự thay thế; tên thư mục dự án vẫn phải khớp Claude Code (CI 23/12)."""
+    monkeypatch.syspath_prepend(str(D))
+    import po_log
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    monkeypatch.delenv("LEAD_PROJECT_DIR", raising=False)
+    monkeypatch.setattr(po_log.os.path, "abspath", lambda p: p)
+    vo = "/x/Kho mã/repo".encode().decode("ascii", "surrogateescape")
+    monkeypatch.setattr(po_log.os, "fsencode", lambda p: p.encode("ascii", "surrogateescape") if "\udcc3" in p else p.encode())
+    assert Path(po_log.project_dir(vo)).name == "-x-Kho-m--repo" == Path(po_log.project_dir("/x/Kho mã/repo")).name
