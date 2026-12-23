@@ -37,7 +37,10 @@ def _remake_ids(spec) -> set:
 
 def _used_slots(conn, replaced: set) -> set:
     """Giờ đã có item giữ. Bản cũ đang được thay (`replaced`) và đã gỡ lịch trong upload_log thì không còn giữ giờ."""
-    freed = {r[0] for r in conn.execute("SELECT video_id FROM upload_log WHERE channel='CL' AND publish_at IS NULL")}
+    freed = set()
+    if replaced:  # chỉ hỏi sổ khi thật sự có bản thay; bình thường giữ hành vi cũ
+        freed = {r[0] for r in conn.execute(
+            "SELECT video_id FROM upload_log WHERE channel='CL' AND publish_at IS NULL")}
     return {r[0] for r in conn.execute(
         "SELECT publish_at, video_id FROM item WHERE channel='CL' AND publish_at IS NOT NULL")
         if not (r[1] in replaced and r[1] in freed)}
