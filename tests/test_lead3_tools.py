@@ -199,3 +199,17 @@ def test_ten_thu_muc_co_dau_khi_he_thong_doc_tung_byte(tmp_path, monkeypatch):
     vo = thuong.encode().decode("ascii", "surrogateescape")
     for p in (thuong, vo, "/x/Kho mã " + "Việt".encode().decode("ascii", "surrogateescape") + "/repo"):
         assert Path(po_log.project_dir(p)).name == "-x-Kho-m--Vi-t-repo"
+
+
+def test_doi_so_lenh_co_dau_khi_he_thong_doc_tung_byte(tmp_path, monkeypatch, capsys):
+    monkeypatch.syspath_prepend(str(D))
+    import po_log
+    out = tmp_path / "memory" / "po_log"
+    monkeypatch.setattr(po_log, "PROJ", str(tmp_path))
+    monkeypatch.setattr(po_log, "OUT", str(out))
+    monkeypatch.setattr(po_log, "STATE", str(out / ".state.json"))
+    vo = lambda t: t.encode().decode("ascii", "surrogateescape")  # noqa: E731
+    monkeypatch.setattr(sys, "argv", ["po_log.py", "add", vo("Nhớ việc này")])
+    assert po_log.main() == 0 and "[chen] Nhớ việc này" in "".join(p.read_text(encoding="utf-8") for p in out.glob("*.md"))
+    monkeypatch.setattr(sys, "argv", ["po_log.py", "search", vo("việc này")])
+    assert po_log.main() == 0 and "Nhớ việc này" in capsys.readouterr().out

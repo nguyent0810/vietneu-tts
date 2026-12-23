@@ -29,6 +29,11 @@ except ImportError:                                          # Windows: không k
 
 
 
+def _utf8(s: str) -> str:
+    """Chữ lấy từ hệ thống (đường dẫn, đối số lệnh): Linux với LC_ALL=C trả mỗi byte của chữ có dấu thành một ký tự, ghép lại."""
+    return s.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+
+
 def project_dir(cwd: str | None = None) -> str:
     """Thư mục dự án của Claude Code (chứa transcript *.jsonl và memory/). LEAD_PROJECT_DIR ghi đè. Không thì đặt tên như Claude Code:
     đường dẫn làm việc, mọi ký tự ngoài chữ và số thành "-"; đang ở thư mục con thì dò ngược lên thư mục cha đã có dự án,
@@ -37,8 +42,7 @@ def project_dir(cwd: str | None = None) -> str:
         return os.path.expanduser(env)
     base = os.path.join(os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude"), "projects")
     here = os.path.abspath(cwd or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
-    # Linux với LC_ALL=C đọc mỗi byte của chữ có dấu thành một ký tự: đưa về UTF-8 để ra đúng một "-" mỗi chữ
-    slug = lambda p: os.path.join(base, re.sub(r"[^A-Za-z0-9]", "-", p.encode("utf-8", "surrogateescape").decode("utf-8", "replace")))  # noqa: E731
+    slug = lambda p: os.path.join(base, re.sub(r"[^A-Za-z0-9]", "-", _utf8(p)))  # noqa: E731
     home, p = os.path.abspath(os.path.expanduser("~")), here
     while True:
         if os.path.isdir(slug(p)):
@@ -232,7 +236,7 @@ def main() -> int:
     s = sp.add_parser("search"); s.add_argument("q"); s.add_argument("-n", type=int, default=20)
     r = sp.add_parser("recent"); r.add_argument("--days", type=int, default=3)
     ad = sp.add_parser("add"); ad.add_argument("text")
-    a = ap.parse_args()
+    a = ap.parse_args([_utf8(x) for x in sys.argv[1:]])
     if a.cmd == "update":
         return update()
     if a.cmd == "add":
