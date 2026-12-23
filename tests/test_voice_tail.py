@@ -96,6 +96,7 @@ def test_synth_doc_moi_nhieu_cau_moc_van_khop(cache, tmp_path, monkeypatch):
     """Cache miss, pause_ctx, thẻ chương, giọng thứ hai chậm: mốc từng câu trỏ đúng tiếng, chương rơi đúng khung 30 fps, căn từ nằm trong lời."""
     import hf_align
     monkeypatch.setattr(V, "Voices", _May)
+    monkeypatch.setattr(V, "tempo", lambda a, sr, k: a[np.minimum((np.arange(int(len(a) / k)) * k).astype(int), len(a) - 1)])      # máy CI không có ffmpeg
     out = tmp_path / "o.wav"
     m = V.synth([CAU, "**Chương hai của bài**", CAU, "Câu cuối cùng ở đây."],
                 {"voice": "Thục Đoan", "engine": "v3", "pause_ctx": True, "alt": {"lines": [3], "voice": "Binh", "tempo": .88}}, out)
