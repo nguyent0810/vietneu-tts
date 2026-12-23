@@ -44,6 +44,9 @@ CACHE = ROOT / "chunks_cache" / "voice_lines"
 SR = 48000
 CHAPTER_FRAME_SAMPLES = SR // 30
 VERSION = "1"
+# Phiên bản phần xử lý SAU cache câu (cut_tail, level, fade, khoảng nghỉ, ghép). Đổi phần ấy thì tăng số này: wav cũ của Long được
+# ghép lại từ cache câu, không gọi mô hình. Phần TRƯỚC cache (đọc, trim, tempo) thì tăng VERSION. 2 = có cut_tail (#1008).
+PROCESS_VERSION = "2"
 # Đổi phiên bản trọng số model (hoặc ghi chú bất kỳ làm cũ cache) mà không đụng code: đặt VIENEU_MODEL_TAG.
 # Không đặt = khoá cache y hệt trước đây, cache hiện có còn dùng được.
 MODEL_TAG = os.environ.get("VIENEU_MODEL_TAG", "")
@@ -534,7 +537,7 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     sf.write(out_wav, audio, SR)
     retried = eng.retries if eng else 0
-    manifest = {"output_file": out_wav.name, "voice": spec["voice"], "duration_s": round(len(audio) / SR, 2),
+    manifest = {"output_file": out_wav.name, "process_version": PROCESS_VERSION, "voice": spec["voice"], "duration_s": round(len(audio) / SR, 2),
                 "n_chunks": len(lines), "n_retried": retried, "n_failed_qa": len(qa_failed),
                 "qa_failed_lines": qa_failed, "tail_cut_lines": tails, "segments": segs,
                 "content_type": "Long", "tts": spec}

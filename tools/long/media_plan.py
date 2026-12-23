@@ -3377,6 +3377,12 @@ def cmd_check(pid: str, write: bool) -> int:
         print(f"  {x}")
     for x in mix_lines:
         print(f"  {x}")
+    try:   # nền trống đầu cảnh, chữ cụt, quá nhiều mục: chỉ cảnh báo
+        from tools.long.scene_warnings import warnings as scene_warnings
+        for x in scene_warnings(row):
+            print(f"  ?? {x}")
+    except Exception as e:  # noqa: BLE001
+        print(f"  (cảnh báo cảnh bỏ qua: {e})")
     try:   # PR1: chỉ IN bảng vai (cảnh báo), không chặn; lỗi shotlist không làm hỏng check.
         from tools.long import shotlist as S
         sl = load_shotlist(pid) or _shotlist(pid, row)

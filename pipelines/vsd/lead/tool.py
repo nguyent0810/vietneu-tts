@@ -4,6 +4,7 @@
     tool.py status              số liệu vòng + báo động
     tool.py failed              đề trượt và lý do
     tool.py used                đề đã có + mọi bài thật trên kênh, kể cả bài hẹn từ máy khác (để chống trùng)
+    tool.py used <từ khoá>      chỉ đề/bài có từ khoá ấy (không cần dấu), kèm trạng thái: ngày hẹn/đăng, hàng đợi, todo/doing/done/failed
     tool.py validate <file>     kiểm file đề trong thư mục nháp
     tool.py publish <file>      kiểm rồi chép vào pipelines/vsd/topics/ (không ghi đè)
     tool.py retry <id>...       đưa đề trượt về todo (không có --force)
@@ -435,6 +436,12 @@ from pipelines.vsd import pipeline as p
 p.remote_snapshot(os.environ["VSD_CREDS"])
 """
 
+FIND = """
+import json
+from pipelines.vsd import kenh
+print(json.dumps({"canh_bao": kenh.stale_note(), "khop": kenh.find(sys.argv[1])}, ensure_ascii=False, indent=1))
+"""
+
 CLASH = """
 from pipelines.vsd import kenh
 for x in kenh.clashes(sys.argv[1]):
@@ -486,6 +493,10 @@ def main(argv: list[str]) -> int:
     if cmd in ("status", "failed", "used") and not args:
         print(json.dumps({"status": status, "failed": failed, "used": used}[cmd](), ensure_ascii=False, indent=1))
         return 0
+    if cmd == "used" and len(phrase := " ".join(args).strip()) <= 60 and re.search(r"\w", phrase):
+        if note := refresh_channel():
+            print("LƯU Ý:", note, file=sys.stderr)
+        return _in_repo(FIND, phrase, env=ex_env())          # chỉ đọc file: không cần token
     if cmd == "validate" and len(args) == 1:
         rc = _pipeline("autoloop-validate", str(_draft(args[0])))
         if rc:

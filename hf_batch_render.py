@@ -1190,6 +1190,16 @@ def published_block(rid: str, allow_published: str | None = None, ledger: Path |
             f'nếu chủ kênh đã duyệt thì thêm --allow-published "<lý do>"')
 
 
+def tts_digest(lines: list[str], spec: dict, per_line: bool) -> str:
+    """Khoá dùng lại <id>.wav. per_line (Long, hf_voice đọc từng câu): kèm phiên bản xử lý, hf_voice đổi cách cắt/ghép thì ghép lại
+    từ cache câu. Short đọc một mạch giữ nguyên khoá cũ: đọc lại là gọi mô hình."""
+    raw = "\n".join(lines) + json.dumps(spec, sort_keys=True)
+    if per_line:
+        import hf_voice  # noqa: PLC0415
+        raw += f"|hf_voice {hf_voice.PROCESS_VERSION}"
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()
+
+
 def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = False,
                allow_published: str | None = None, skip_plan_fields: str | None = None) -> tuple[bool, str]:
     if (blocked := published_block(str(row.get("id") or ""), allow_published)):
@@ -1280,10 +1290,10 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
     tts_for_hash = {k: v for k, v in (tts_effective or {}).items() if k != "_line_fingerprints"}
     if "voices" in row:
         tts_for_hash["voices"] = row["voices"]
-    digest = hashlib.sha1(("\n".join(lines) + json.dumps(tts_for_hash, sort_keys=True)).encode("utf-8")).hexdigest()
+    digest = tts_digest(lines, tts_for_hash, bool(row.get("tts")))
     stamp = out_dir / f"{rid}.script.sha1"
     if wav.exists() and (not stamp.exists() or stamp.read_text(encoding="utf-8").strip() != digest):
-        print(f"    kịch bản đã đổi kể từ lần TTS trước -- đọc lại", flush=True)
+        print("    lời, spec tts hoặc cách xử lý giọng đã đổi kể từ lần TTS trước -- đọc lại (câu không đổi lấy từ cache)", flush=True)
         wav.unlink(missing_ok=True)
     if not wav.exists() and row.get("tts"):
         # Video dài: TTS từng câu (hf_voice) -- giọng/tốc độ/khoảng nghỉ theo câu, giọng thứ hai cho lời trích / 2 giọng.
@@ -2853,10 +2863,11 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
     silent = cdir / "silent.mp4"   # bản nối câm đời cũ (trước 13/12); còn thì vẫn tính vào mốc mtime
     mixed = cdir / "mix.wav"
     # File cuối cũ còn đọc được không có nghĩa là đã ghép bản chương mới.
-    # Chỉ "đã có" khi mtime file cuối > mọi chương và > mix.wav/silent.mp4 nếu chúng có.
+    # Chỉ "đã có" khi mtime file cuối > mọi chương, > wav giọng (hf_voice ghép lại mà mốc câu không đổi thì chương vẫn khớp khoá) và >
+    # mix.wav/silent.mp4 nếu chúng có.
     if changed:
         classify_mp4(final_mp4)   # file cuối hỏng không được mang tên thật trong lúc ghép lại
-    elif classify_mp4(final_mp4) == "ok" and newer_than_inputs(final_mp4, [*parts, mixed, silent]):
+    elif classify_mp4(final_mp4) == "ok" and newer_than_inputs(final_mp4, [*parts, wav, mixed, silent]):
         if rechecked:
             refresh_render_checks(out_dir, rid, checks)
             return True, "đã có (đo lại tràn chữ)"

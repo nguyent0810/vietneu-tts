@@ -171,9 +171,7 @@ def fact_rows(text: str) -> set[int]:
     return got
 
 
-def bare(i: str) -> str:
-    """id bỏ tiền tố của từng dây chuyền: ex_coloa, vsd_ex_coloa, al_coloa là một."""
-    return re.sub(r"^(?:vsd_ex_|vsd_|ex_|al_)", "", str(i))
+bare = kenh.bare
 
 
 def prior_topics(rid: str) -> list[tuple[str, str]]:
@@ -244,14 +242,14 @@ def content_errors(rid: str, spec: dict) -> list[str]:
     prior = prior_topics(rid)
     for i, t in prior:
         if rules.has_phrase(t, kws[0]):
-            e.append(f"trùng đề với {i}: “{t}”")
+            e.append(f"trùng đề với {i}: “{t}” [{kenh.fate(i)}]")
     for r in json.loads(STYLES.read_text(encoding="utf-8"))["da_dung"]:      # bài mẫu đăng ngoài hàng đợi: so theo tên sự kiện
         if any(all(rules.has_phrase("\n".join([title, desc, *kws]), k) for k in cum) for cum in r["tu_khoa"]):
-            e.append(f"trùng đề với {r['id']}: “{r['title']}”")
+            e.append(f"trùng đề với {r['id']}: “{r['title']}” [{kenh.fate(r['id'])}]")
     same = {i for i in [*(i for i, _ in prior), *(str(x.get("id")) for x in P.upload_ledger()), *(p.stem for p in (EXPLAINER / "specs").glob("*.json"))]
             if bare(i) == bare(rid)}
     if same:
-        e.append(f"id trùng với {sorted(same)}")
+        e.append(f"id trùng với {sorted(same)} [{'; '.join(kenh.fate(i) for i in sorted(same))}]")
     return e
 
 

@@ -35,6 +35,7 @@ def box(tmp_path, monkeypatch):
     monkeypatch.setattr(E.P, "QUEUED", tmp_path / "vsd" / "queue")
     monkeypatch.setattr(E.P, "LEDGER", tmp_path / "vsd" / "uploaded.json")
     monkeypatch.setattr(E.P, "LOG", tmp_path / "vsd" / "log.jsonl")
+    monkeypatch.setattr(E.kenh, "TOPICS", tmp_path / "topics_repo")                        # không đụng đề thật trong repo
     channel([])
     d = tmp_path / "work" / "ex" / RID
     d.mkdir(parents=True)
@@ -811,3 +812,58 @@ def test_y_tuong_ghi_ro_la_goi_y_va_agent_doc_duoc():
     assert "chưa phải dữ kiện" in y and "tra từng câu" in y and len(re.findall(r"^\| [^|-][^|]*\|", y, re.M)) == 6
     assert "Y_TUONG.md" in (ROOT / "pipelines/vsd/lead/BRIEF.md").read_text(encoding="utf-8")
     assert "Read(//home/ubuntu/vietneu-tts/pipelines/vsd/**)" in (ROOT / "pipelines/vsd/lead/settings.json").read_text(encoding="utf-8")
+
+
+# ---------------- tra trạng thái một đề ----------------
+def _so_de(*rows):
+    import sqlite3
+    db = E.P.BASE / "autoloop" / "state.sqlite"
+    db.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(db) as c:
+        c.execute("CREATE TABLE topics (id TEXT, status TEXT)")
+        c.executemany("INSERT INTO topics VALUES (?,?)", rows)
+    c.close()
+
+
+def test_ex_check_bao_trung_kem_trang_thai_cua_de_kia(box):
+    E.P._atomic_json(E.P.BASE / "topics" / "lead_x.json", {"topics": [{"id": "su_loa", "title_hint": "Loa Thành thử nghiệm có thật không"}]})
+    _so_de(("su_loa", "failed"))
+    assert any(e.startswith("trùng đề với su_loa") and e.endswith("[sổ đề: failed]") for e in E.check(RID)[1])
+    channel([{**MAC, "publish_at": "2099-01-08T04:30:00Z"}])
+    assert any("trùng đề với gt_loa" in e and "[hẹn đăng 08/01/2099 04:30 UTC]" in e for e in E.check(RID)[1])
+    channel([{**MAC, "tags": ["vsd-ex_thu"]}])
+    assert any("id trùng" in e and "[hẹn đăng 08/01/2027" in e or "id trùng" in e and "[đã đăng 08/01/2027" in e for e in E.check(RID)[1])
+
+
+def test_tra_theo_tu_khoa(box):
+    E.P._atomic_json(E.P.BASE / "topics" / "lead_x.json", {"topics": [
+        {"id": "su_quydien", "title_hint": "Chuông Quy Điền vì sao không kêu", "seo_keywords": ["chuông Quy Điền"]},
+        {"id": "van_trangquynh", "title_hint": "Chuyện ông Cống"}, {"id": "su_khac", "title_hint": "Điền Quy khác hẳn"}]})
+    _so_de(("su_quydien", "todo"), ("van_trangquynh", "done"))
+    E.P._atomic_json(E.P.QUEUED / "ready" / "ex_quydien_1080.json", {"id": "ex_quydien_1080", "packaging": {"title": "Chuông Quy Điền 1080"}})
+    E.P._atomic_json(E.P.LEDGER, [{"id": "al_van_trangquynh", "publish_at": "2020-01-02T04:30:00+00:00"}])
+    channel([])
+    got = {r["id"]: r["trang_thai"] for r in E.kenh.find("QUY ĐIỀN")}
+    assert got == {"su_quydien": "sổ đề: todo", "ex_quydien_1080": "hàng đợi: ready"} and E.kenh.find("quy dien") == E.kenh.find("QUY ĐIỀN")
+    assert [r["trang_thai"] for r in E.kenh.find("trang quynh")] == ["đã đăng 02/01/2020 04:30 UTC, sổ đề: done"]       # id viết liền
+    assert E.kenh.find("không có đâu") == [] == E.kenh.find("  ")
+    assert E.kenh.find("al_van_trangquynh") == E.kenh.find("trang quynh")                      # gõ nguyên id cũng được
+
+
+def test_tra_khong_ra_ban_luu_va_khong_khop_tien_to(box):
+    E.P._atomic_json(E.P.QUEUED / "failed_retried" / "al_su_x.20261223T010203.json", {"packaging": {"title": "Chuông Quy Điền"}})
+    E.P._atomic_json(E.P.QUEUED / "ready" / "ex_Loa1.json", {"packaging": {"title": "Khác"}})
+    E.P._atomic_json(E.P.LEDGER, [{"id": "al_su_y", "publish_at": None, "uploaded_at": "2020-01-02T04:30:00+00:00"}])
+    channel([{**MAC, "tags": [], "title": "Chuyện khác"}])
+    assert E.kenh.find("quy điền") == []
+    assert [E.kenh.find(x) for x in ("ex", "al", "vsd", "video", "vid")] == [[]] * 5
+    assert [r["id"] for r in E.kenh.find("loa1")] == ["ex_Loa1"]
+    assert E.kenh.fate("su_y") == "đã đăng 02/01/2020 04:30 UTC"
+    E.P._atomic_json(E.P.LEDGER, [{"id": "al_su_y", "publish_at": "2020-01-02T11:30:00+07:00"}])
+    assert E.kenh.fate("su_y") == "đã đăng 02/01/2020 04:30 UTC"                 # giờ Việt Nam đổi sang UTC
+
+
+def test_tra_theo_thu_tu_co_dinh(box):
+    for d, t in ((E.kenh.TOPICS, "Bản trong repo"), (E.P.BASE / "topics", "Bản agent nạp")):
+        E.P._atomic_json(d / "a.json", {"topics": [{"id": "su_chuong", "title_hint": t}]})
+    assert [r["tieu_de"] for r in E.kenh.find("su chuong")] == ["Bản trong repo"]

@@ -12,6 +12,7 @@
       "Bash(/home/ubuntu/vsd-lead/tool.py status)",
       "Bash(/home/ubuntu/vsd-lead/tool.py failed)",
       "Bash(/home/ubuntu/vsd-lead/tool.py used)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py used:*)",
       "Bash(/home/ubuntu/vsd-lead/tool.py items)",
       "Bash(/home/ubuntu/vsd-lead/tool.py stats)",
       "Bash(/home/ubuntu/vsd-lead/tool.py run compose)",
