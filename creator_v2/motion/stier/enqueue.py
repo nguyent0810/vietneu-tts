@@ -6,6 +6,7 @@
 - Slug trên kênh: "cl-hs-<slug>". Mỗi ngày 5 khung giờ của kênh Hình Sự (giờ VN).
 - Xếp xen kẽ theo nhóm chủ đề để các ngày liền nhau không lặp khuôn (YPP 07/2025).
 - Chống trùng: tiêu đề so với toàn bộ video trên kênh (factory.lines.novelty); trùng thì BỎ, không đăng.
+  Bản dựng lại khai `"remake_of": "<video_id cũ>"` trong spec: chỉ video đó không bị tính là trùng.
 - Không bao giờ đè item đã có video_id (store.enqueue là "ON CONFLICT DO NOTHING").
 """
 from __future__ import annotations
@@ -27,6 +28,11 @@ OUT = ROOT / "output" / "stier"
 SLOTS_VN = ["07:00", "11:30", "15:00", "19:00", "22:00"]
 FOOT = ("Ảnh tư liệu: Wikimedia Commons (phạm vi công cộng). Dữ kiện đối chiếu với các nguồn dưới đây; "
         "chỗ nào là diễn ý đã ghi rõ trên hình.\n\n#hồsơvụán #vụánlịchsử #hìnhsự #shorts")
+
+
+def _remake_ids(spec) -> set:
+    old = spec.get("remake_of")
+    return {old} if isinstance(old, str) and old else set()
 
 
 def args():
@@ -74,7 +80,8 @@ def main():
             if row:
                 skipped.append(f"{s}: đã có trong store ({row['stage']})")
                 continue
-            dup = novelty.duplicate_on_channel("CL", spec["title"])
+            # `remake_of`: id bản cũ (đã gỡ lịch, chủ kênh duyệt thay). Chỉ bỏ qua đúng id đó khi so trùng.
+            dup = novelty.duplicate_on_channel("CL", spec["title"], _remake_ids(spec))
             if dup:
                 skipped.append(f"{s}: TRÙNG CHỦ ĐỀ với '{dup['title']}'")
                 continue
