@@ -363,7 +363,8 @@ def review_sheets(rid: str, mp4: Path, dst: Path) -> list[str]:
     tmp = job(rid) / "qa_khung"
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir()
-    subprocess.run(["ffmpeg", "-v", "error", "-i", str(mp4), "-vf", "fps=1/1.2,scale=540:-1", "-q:v", "3", str(tmp / "%03d.jpg")], check=True)
+    # round=up: khung i đúng là hình ở giây i*1,2. Mặc định (near) lấy hình ở (i + 0,5)*1,2, nhãn sớm hơn hình 0,6 giây.
+    subprocess.run(["ffmpeg", "-v", "error", "-i", str(mp4), "-vf", "fps=1/1.2:round=up,scale=540:-1", "-q:v", "3", str(tmp / "%03d.jpg")], check=True)
     pics = [(f"{i * 1.2:.1f}s", p) for i, p in enumerate(sorted(tmp.glob("*.jpg")))]
     out_dir(dst)
     codes = []

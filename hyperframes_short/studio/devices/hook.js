@@ -32,7 +32,9 @@ HFS.device("hook_poster", {
     const big = c.el("div", "hp-big heavy", null, st);
     if (c.L.wide) { const n = String(s.big || "").replace(/\*\*/g, "").length;   // khổ ngang: giữ 1 dòng trên dải phụ đề
       big.style.fontSize = (n > 30 ? 84 : n > 22 ? 104 : n > 16 ? 124 : 150) + "px"; }
-    return { ws: c.words(big, s.big), im: hookPhoto(c, s, st, 1170, 270) };
+    const ws = c.words(big, s.big), im = hookPhoto(c, s, st, 1170, 270);
+    if (im) c.fitStack(big, [big], 345);                       // chữ 2 dòng dừng trên mép ảnh (1170)
+    return { ws, im };
   },
   enter(c, h, t0, s) { const k = s.markWord != null ? s.markWord : h.ws.length - 1; c.underline(h.ws[k].wd, c.t(s.markAt, t0 + 1.2)); hookPhotoMove(c, h.im, t0); },
 });
@@ -49,7 +51,9 @@ HFS.device("hook_slam", {
   build(c, s, st) {
     if (s.kick) c.el("div", "hs-kick mono", c.esc(s.kick), st);
     const w = c.el("div", "hs-wrap", null, st), im = hookPhoto(c, s, st, 980, 450);
-    return { im, gs: s.groups.map((g) => { const d = c.el("div", "hs-g heavy" + (g.big ? " big disp" : ""), null, w); c.words(d, g.text); return d; }) };
+    const gs = s.groups.map((g) => { const d = c.el("div", "hs-g heavy" + (g.big ? " big disp" : ""), null, w); c.words(d, g.text); return d; });
+    if (im) c.fitStack(w, gs, 630);                            // hai cụm cùng xuống dòng cao 718 px: ảnh ở 980 che nửa dòng cuối
+    return { im, gs };
   },
   enter(c, h, t0, s) {
     const moves = [{ scale: 1.5, filter: `blur(${c.M.blur}px)` }, { x: -320 }, { y: 90, rotation: 4 }];

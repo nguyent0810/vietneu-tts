@@ -489,3 +489,25 @@ def test_khong_nap_hai_ban_explainer():
            "m = sys.modules['explainer_build'] = u.module_from_spec(s); s.loader.exec_module(m)\n"
            "from pipelines.vsd import ex; assert ex.B is m and m.near('build') is m\n"
            "assert m.near('capture')._cdp is m.near('cdp')")
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="cần ffmpeg thật trong PATH")
+def test_nhan_giay_to_khung_dung_khung_hinh(box, tmp_path, monkeypatch):
+    """Nhãn "37.2s" từng cho hình ở giây 37,8. mp4 thử in số khung bằng 9 ô đen trắng; mỗi nhãn phải đúng khung ấy."""
+    from PIL import Image
+    fps, n, mp4 = 30, 30 * 13, tmp_path / "dem.mp4"
+    bits = ((np.arange(n)[:, None] >> np.arange(9)) & 1).astype("uint8") * 255
+    raw = np.repeat(np.repeat(bits[:, None, :], 64, 1), 16, 2)                    # khung 144x64
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", "144x64", "-r", str(fps), "-i", "-",
+                    "-pix_fmt", "yuv420p", "-crf", "8", str(mp4)], input=raw.tobytes(), check=True)
+    got = []
+
+    def doc(pics, out, **kw):
+        for lab, p in pics if kw.get("cols") == 10 else ():
+            a = np.asarray(Image.open(p).convert("L").resize((144, 64)))
+            got.append((lab, sum(1 << b for b in range(9) if a[20:44, b * 16 + 5:b * 16 + 11].mean() > 127)))
+    monkeypatch.setattr(E, "sheet", doc)
+    E.job(RID).mkdir(parents=True, exist_ok=True)
+    E.review_sheets(RID, mp4, tmp_path / "qa")
+    assert [lab for lab, _ in got][:3] == ["0.0s", "1.2s", "2.4s"] and len(got) == 11
+    assert [k for _, k in got] == [round(float(lab[:-1]) * fps) for lab, _ in got]

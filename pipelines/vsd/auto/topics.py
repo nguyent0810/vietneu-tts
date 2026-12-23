@@ -203,9 +203,11 @@ class Store:
         return {"added": added, "updated": updated, "errors": errors}
 
     # ---------------------------------------------------------------- vòng đời
-    def claim(self) -> dict | None:
+    def claim(self, skip=()) -> dict | None:
+        """Đề todo kế tiếp theo thứ tự file, bỏ qua các id trong `skip`."""
         with self._tx() as c:
-            r = c.execute("SELECT * FROM topics WHERE status='todo' ORDER BY batch, file, pos, id LIMIT 1").fetchone()
+            rows = c.execute("SELECT * FROM topics WHERE status='todo' ORDER BY batch, file, pos, id").fetchall()
+            r = next((x for x in rows if x["id"] not in skip), None)
             if r is None:
                 return None
             c.execute("UPDATE topics SET status='doing', stage='write', attempts=attempts+1, lease_pid=?, updated_at=?"

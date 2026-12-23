@@ -734,7 +734,10 @@ def qa_gate(job: Path, dur: float, windows, mp4: Path | None, strict: bool,
     if (rep.get("jumps") or {}).get("at"):
         print(f"  !! giật khung trong cảnh ở giây {rep['jumps']['at']} -- xem lại tween camera/thiết bị", flush=True)
     if strict and not qa_ok(rep):
-        print("  LỖI (--strict): QA lint/check không đạt", flush=True)
+        bad = {k: {x: y for x, y in (rep.get(k) or {}).items() if x != "warnings"}   # dòng QA ở trên bị cắt 600 ký tự
+               for k in ("lint", "check", "overflow", "jumps")
+               if (rep.get(k) or {}).get("ok") is not True and (k in ("lint", "check") or (rep.get(k) or {}).get("ok") is False)}
+        print("  LỖI (--strict): QA lint/check không đạt", json.dumps(bad, ensure_ascii=False)[:500], flush=True)
         return False
     if strict_hook and not rep.get("hook", {}).get("ok", True):
         print(f"  LỖI (--strict-hook): vi phạm cổng 3 giây đầu: {' | '.join(rep.get('hook', {}).get('warnings', []))}", flush=True)

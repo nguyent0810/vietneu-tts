@@ -26,10 +26,12 @@ HFS.device("ledger", {
     c.el("div", "lg-title mono", c.esc(s.title || ""), st);
     const box = c.el("div", "lg", null, st), hd = c.el("div", "lg-h mono", null, box);
     (s.head || []).forEach((x) => c.el("div", "", c.esc(x), hd));
+    const hasK = (s.rows || []).some((r) => (r.cells || []).some((x) => x.k));   // có ô nào mang nhãn phụ thì mọi ô chừa chỗ cho thẳng cột
     const rows = (s.rows || []).map((r) => { const row = c.el("div", "lg-r", null, box), yc = c.el("div", "", null, row);
       c.el("div", "lg-y disp", c.esc(r.y), yc); const aw = c.el("div", "lg-a", null, yc), a = c.el("span", "", "", aw); if (r.unit) c.el("small", "", c.esc(r.unit), aw);
-      const sc = c.el("div", "", null, row);
-      const cells = (r.cells || []).map((x) => { const e = c.el("div", "lg-s", `<small>${c.esc(x.k)}</small>${c.esc(x.v)}`, sc); return e; });
+      const sc = c.el("div", "", null, row); sc.style.minWidth = "0";           // cột chữ không nở theo nhãn dài
+      const cells = (r.cells || []).map((x) => { const e = c.el("div", "lg-s", (hasK ? `<small>${c.esc(x.k)}</small>` : "") + c.esc(x.v), sc);
+        c.fitText(e, { w: () => (sc.clientWidth || 540) + 4, lines: 1 }); return e; });   // +4: gạch chân .u-line lòi 4 px; "TRẦN NHẬT DUẬT" từng tràn khung
       return { row, a, aw, cells }; });
     return { hd, rows };
   },
