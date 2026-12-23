@@ -32,6 +32,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -45,8 +46,9 @@ SR = 48000
 CHAPTER_FRAME_SAMPLES = SR // 30
 VERSION = "1"
 # Phiên bản phần xử lý SAU cache câu (cut_tail, level, fade, khoảng nghỉ, ghép). Đổi phần ấy thì tăng số này: wav cũ của Long được
-# ghép lại từ cache câu, không gọi mô hình. Phần TRƯỚC cache (đọc, trim, tempo) thì tăng VERSION. 2 = có cut_tail (#1008).
-PROCESS_VERSION = "2"
+# ghép lại từ cache câu, không gọi mô hình. Phần TRƯỚC cache (đọc, trim, tempo) thì tăng VERSION. 2 = có cut_tail (#1008);
+# 3 = đọc lại câu chậm bất thường (lặp cả câu), kể cả câu lấy từ cache.
+PROCESS_VERSION = "3"
 # Đổi phiên bản trọng số model (hoặc ghi chú bất kỳ làm cũ cache) mà không đụng code: đặt VIENEU_MODEL_TAG.
 # Không đặt = khoá cache y hệt trước đây, cache hiện có còn dùng được.
 MODEL_TAG = os.environ.get("VIENEU_MODEL_TAG", "")
@@ -152,6 +154,51 @@ def cut_tail(text: str, a: np.ndarray, sr: int, k: float = 1.0) -> np.ndarray:
                 or prev < SYL_MIN_S * slow * sum(_syllables(p) for p in parts[:-1])):
             return a                                        # khúc liền trước không phải vế cuối
     return a[: min(len(a), (end + 1) * win + int(0.04 * sr))]
+
+
+# Câu bị đọc LẶP: (giây ở tốc độ 1,0 - PACE_BASE_S) / số tiếng, chia trung vị của cùng giọng trong bài. Đo 23/12 trên các Long
+# giọng nữ đang dùng (18.434 câu): hai ca đọc đôi đã nghe là 2,0-2,2; p99,9 của câu từ 7 tiếng là 1,47; quá 1,6 có 28 câu.
+PACE_MAX, PACE_BASE_S = 1.6, 0.35
+PACE_EXTRA_S = 0.6                        # phải thừa chừng này giây: câu 1-3 tiếng chỉ cần ngân dài là tỉ lệ đã vọt
+PACE_MIN_LINES = 8                        # ít câu hơn thì trung vị không đáng tin: không xét
+PACE_RETRIES = 3
+PACE_FLOOR = 0.45                         # bản đọc lại ngắn hơn chừng này của thời lượng dự kiến là cụt (41.000 câu cũ từ 2 tiếng: 2 câu dưới mức)
+
+
+def pace_syllables(text: str) -> int:
+    """Số tiếng đọc ra: số theo cách đọc Việt (1984 = 7), "5,1" và "30/1" có thêm một tiếng ở dấu, tên Pali đếm cụm nguyên âm."""
+    n = _syllables(re.sub(r"[^\W\d_]+", " ", text)) + len(re.findall(r"(?<=\d)[,/](?=\d)", text))
+    for w in re.findall(r"[^\W\d_]+", text):
+        plain = "".join(c for c in unicodedata.normalize("NFD", w.lower()) if unicodedata.category(c) != "Mn")
+        n += max(1, len(re.findall(r"[aeiouy]+", plain)))
+    return n
+
+
+def pace_medians(rows: list[tuple[str, float, tuple]]) -> dict[tuple, float]:
+    """{nhóm giọng: giây mỗi tiếng}. rows = (lời đọc, giây ở tốc độ 1,0, nhóm). Nhóm ít câu thì dùng trung vị cả bài."""
+    by: dict[tuple, list[float]] = {}
+    for text, secs, group in rows:
+        if (n := pace_syllables(text)) >= 4:
+            by.setdefault(group, []).append((secs - PACE_BASE_S) / n)
+    every = [x for v in by.values() for x in v]
+    if len(every) < PACE_MIN_LINES:
+        return {}
+    return {g: float(np.median(by[g] if len(by.get(g, [])) >= PACE_MIN_LINES else every)) for g in {r[2] for r in rows}}
+
+
+def pace_ratio(text: str, secs: float, median: float | None) -> tuple[float, bool]:
+    """(chậm gấp mấy lần trung vị, có nghi đọc lặp). Chỉ bắt được câu bị đọc đôi; chen vài tiếng vào câu dài thì tỉ lệ chỉ ~1,1."""
+    n = pace_syllables(text)
+    if not median or median <= 0 or not n:
+        return 0.0, False
+    ratio = (secs - PACE_BASE_S) / n / median
+    return ratio, ratio > PACE_MAX and secs - PACE_BASE_S - n * median > PACE_EXTRA_S
+
+
+def pace_too_short(text: str, secs: float, median: float) -> bool:
+    """Bản đọc bị cụt. So cả thời lượng chứ không so `pace_ratio`: câu 2-3 tiếng đọc đủ vẫn chỉ có tỉ lệ 0,44-0,6."""
+    n = pace_syllables(text)
+    return secs < (PACE_FLOOR if n > 1 else 0.3) * (PACE_BASE_S + n * median)
 
 
 def suspect(text: str, a: np.ndarray, sr: int) -> str | None:
@@ -438,6 +485,62 @@ def cache_key(engine: str, voice: str, style: str, k: float, spoken: str,
     return hashlib.sha1(raw.encode()).hexdigest()[:20]
 
 
+def _reread_slow(takes: list[dict], eng: Voices | None, again: bool) -> tuple[list[tuple[int, str | None]], Voices | None]:
+    """Đọc lại câu chậm bất thường với hạt giống và nhiệt độ khác, giữ bản gần tốc độ thường nhất, sửa `takes` tại chỗ và ghi đè cache.
+    Trả [(số câu, None = đã đọc lại được | lý do còn nghi)]. Câu đã đánh dấu .suspect từ lần trước thì chỉ báo, không đọc lại nữa
+    (trừ khi `again`): câu vốn chậm thật không được tốn mô hình ở mọi lần dựng."""
+    def secs(tk, a):
+        return len(a) / SR * tk["k"]
+    group = lambda tk: (tk["engine"], tk["voice"], tk["style"])  # noqa: E731
+    med = pace_medians([(tk["spoken"], secs(tk, tk["a"]), group(tk)) for tk in takes])
+    rated = [pace_ratio(tk["spoken"], secs(tk, tk["a"]), med.get(group(tk))) for tk in takes]
+    # Điệp khúc lặp nguyên văn dùng chung một file cache: chỉ xử lý một lần, bản tốt không bị bản hỏng ghi đè.
+    # Bản trượt `suspect` ở lượt 1 (vd bị cụt) không chậm nhưng cũng không phải bản tốt.
+    done = {tk["cp"]: (tk["raw"], tk["a"], None) for tk, (_, bad) in zip(takes, rated) if not bad and not tk["qa"]}
+    out: list[tuple[int, str | None]] = []
+    for i, (tk, (best, bad)) in enumerate(zip(takes, rated), 1):
+        if not bad:
+            continue
+        if tk["cp"] in done:
+            tk["raw"], tk["a"], why = done[tk["cp"]]
+            if why is None:                              # lượt 1 có thể vừa để bản hỏng của câu này lại trong cache
+                sf.write(tk["cp"], tk["raw"], SR)
+                tk["sp"].unlink(missing_ok=True)
+            out.append((i, why))
+            continue
+        first, tried = best, tk["sp"].exists()
+        if again or not tried:
+            temps = retry_temps(tk["engine"], tk["temp"])
+            for n in range(1, PACE_RETRIES + 1):
+                try:
+                    eng = eng or Voices()
+                    raw, why = eng.say(tk["spoken"], tk["voice"], tk["style"], tk["engine"], temperature=temps[n % len(temps)],
+                                       donor=tk["donor"], seed=(i * 10 if tk["seed"] is None else tk["seed"]) + 1000 * n)
+                except Exception as exc:  # noqa: BLE001 -- câu đang có vẫn dùng được: báo, đừng làm hỏng cả bài
+                    print(f"    câu {i}: không đọc lại được ({type(exc).__name__}: {exc})"[:200], file=sys.stderr, flush=True)
+                    break
+                tried = n == PACE_RETRIES or tried
+                raw = tempo(trim(raw, SR), SR, tk["k"])
+                a = cut_tail(tk["spoken"], raw, SR, tk["k"])
+                ratio, still = pace_ratio(tk["spoken"], secs(tk, a), med[group(tk)])
+                if why is None and ratio < best and not pace_too_short(tk["spoken"], secs(tk, a), med[group(tk)]):
+                    best, bad = ratio, still
+                    tk.update(raw=raw, a=a, new=True)
+                if not bad:
+                    break
+        why = f"chậm gấp {best:.1f} lần câu thường, nghi đọc lặp" if bad else None
+        if why and tried and not tk["sp"].exists():      # cùng thứ tự với lượt 1: dấu .suspect trước, wav sau. Chưa thử đủ lượt (mô hình
+            tk["sp"].write_text(why, encoding="utf-8")   # lỗi) thì không đánh dấu, lần dựng sau còn đọc lại
+        if tk.get("new"):
+            sf.write(tk["cp"], tk["raw"], SR)
+        if not why:
+            tk["sp"].unlink(missing_ok=True)
+        print(f"  [{i}/{len(takes)}] chậm gấp {first:.1f} lần -> {'còn nghi' if why else 'đã đọc lại'} ({best:.1f})  {tk['text'][:50]}", flush=True)
+        done[tk["cp"]] = (tk["raw"], tk["a"], why)
+        out.append((i, why))
+    return out, eng
+
+
 def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
     CACHE.mkdir(parents=True, exist_ok=True)
     eng = None
@@ -455,7 +558,8 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
     new_key = uses_new_cache(spec)
     text_mode = spec.get("text_mode") or None
     spec_seed = spec.get("seed")
-    for i, line in enumerate(lines, 1):
+    takes: list[dict] = []
+    for i, line in enumerate(lines, 1):                  # lượt 1: đọc hoặc lấy từ cache; ghép ở lượt 2, sau khi soát tốc độ
         text = clean(line)
         spoken = spoken_text(text, spec)
         role = voices[i - 1] if (voices and 0 <= i - 1 < len(voices)) else None
@@ -474,6 +578,7 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
         if is_hit:
             os.utime(cp)   # đánh dấu "vừa dùng" -- hf_cleanup chỉ dọn câu lâu không dùng
             a, _ = sf.read(cp, dtype="float32")
+            why = None
             if sp.exists():
                 why = sp.read_text(encoding="utf-8").strip() or "nghi lỗi từ cache"
                 qa_failed.append({"line": i, "reason": why, "text": text[:80], "from_cache": True})
@@ -495,9 +600,21 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
             print(f"  [{i}/{len(lines)}]{tag_info} {voice} {len(a) / SR:.1f}s  {text[:50]}", flush=True)
         if a.ndim > 1:
             a = a.mean(axis=1)
-        full = len(a)
-        a = cut_tail(spoken, a, SR, k)          # cả câu lấy từ cache: cache giữ nguyên bản gốc
-        if len(a) < full:
+        # cut_tail áp cả câu lấy từ cache: cache giữ nguyên bản gốc
+        takes.append({"text": text, "spoken": spoken, "role": role, "voice": voice, "style": style, "k": k, "engine": engine, "donor": donor,
+                      "temp": first_temp, "seed": line_seed, "cp": cp, "sp": sp, "raw": a, "a": cut_tail(spoken, a, SR, k), "hit": is_hit,
+                      "qa": why is not None})
+    slow, eng = _reread_slow(takes, eng, re_tts_suspect)
+    fixed = [i for i, why in slow if why is None]
+    qa_failed = [q for q in qa_failed if q["line"] not in fixed]
+    for i, why in slow:
+        if why is not None and not any(q["line"] == i for q in qa_failed):
+            qa_failed.append({"line": i, "reason": why, "text": takes[i - 1]["text"][:80], "from_cache": takes[i - 1]["hit"]})
+    qa_failed.sort(key=lambda q: q["line"])
+    for i, line in enumerate(lines, 1):
+        tk = takes[i - 1]
+        text, spoken, role, voice, a = tk["text"], tk["spoken"], tk["role"], tk["voice"], tk["a"]
+        if len(a) < len(tk["raw"]):
             tails.append(i)
         if use_level:
             a = level(a)
@@ -539,7 +656,7 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
     retried = eng.retries if eng else 0
     manifest = {"output_file": out_wav.name, "process_version": PROCESS_VERSION, "voice": spec["voice"], "duration_s": round(len(audio) / SR, 2),
                 "n_chunks": len(lines), "n_retried": retried, "n_failed_qa": len(qa_failed),
-                "qa_failed_lines": qa_failed, "tail_cut_lines": tails, "segments": segs,
+                "qa_failed_lines": qa_failed, "tail_cut_lines": tails, "slow_fixed_lines": fixed, "segments": segs,
                 "content_type": "Long", "tts": spec}
     if spec.get("voice_ta") or (voices and "ta" in voices):
         manifest["voice_ta"] = resolve_voice_ta(spec)

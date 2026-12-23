@@ -146,6 +146,12 @@ Báo cáo: `docs/research/2026-12-21-audit-dieu-phoi.md`. Sửa xong mục nào 
 - Ghép Long cần khoảng 7 GB; swap ăn thêm vài GB khi dựng lâu. Dọn trước: worktree của PR đã merge (`git worktree remove`, không `--force`), `hyperframes_short/jobs` cũ hơn 3 ngày.
 - Agent VSD trên Oracle tự làm Short vẽ bằng mã (id `ex_*`, lệnh `tool.py ex-*`, tối đa 3 bài/24 giờ). Góp ý cho nó thì ghi thêm vào `~/vsd-lead/work/SO_TAY.md` khi `vsd-lead.service` không chạy, bản vá đã xử lý chuyển sang `~/vsd-lead/patches_done/`.
 - Brief agent con phải ghi thẳng lệnh cấm (`git stash`, `reset --hard`, checkout đè, rm, commit, push), không viết "cấm như trước": kho stash dùng chung giữa các worktree. Xem kết quả CI và merge là hai lượt lệnh riêng.
+- **Đổi chuẩn thì rà cả bài ĐANG HẸN** (chủ kênh 23/12): đổi kiểu thumbnail hay khuôn thì đổi luôn bài đã hẹn mà chưa phát; ảnh cũ giữ làm bản A trong A/B/C.
+- **Ngày hoàng đạo tính theo THÁNG ÂM trên mọi bài.** Riêng `fs_calendar/ngaytot.py` tính theo tháng tiết khí, nên lệch ở ngày quanh Lập xuân (4–5/2/2027): đối chiếu trước khi dùng số của nó.
+- **Trước khi đăng Long**: (1) `tools/long/slow_lines.py <id>` phải ra 0 câu nghi đọc lặp; (2) nghe máy cả bài rồi so chữ, đọc bằng mắt chỗ lệch. Bước 2 không bỏ được: mô hình có lúc chen vài tiếng vào câu dài, đo thời lượng không thấy.
+- **Oracle**: bài hỏng LÚC ĐĂNG dùng `tool.py retry-upload <mã>`; `retry` chỉ cho đề. **Danh sách phát YouTube bỏ sót video hẹn giờ**: xem lịch từ `uploaded*.json` rồi hỏi `videos.list`.
+- **Đọc số Short** (đo 23/12, tương quan chứ chưa phải nhân quả): nhìn `engagedViews/views` trước AVP. FS tháng 12: bài thắng 38–43%, bài thua 29–32%, còn AVP cao ở cả hai nhóm. Đề phải để nhiều người thấy mình ở giây 0: bài nhiều tuổi trung vị khoảng 7.700 view (n=8), bài một năm sinh 1.300–1.566 (n=24). Bài lịch tháng sống bằng tìm kiếm: đăng trước 3–4 tuần, không chấm sau 48 giờ.
+- **Sau khi nén ngữ cảnh**: hook `tools/lead3/nhac_lead.py` tự in thẻ nhắc. Việc đang dở ghi ở `memory/so_viec.md` (ngoài repo) và sửa ngay khi việc đổi; lời chủ kênh tra bằng `tools/lead3/po_log.py search`. Cách cài: `tools/lead3/README.md`.
 
 **Gặp khi làm 3 Long FS (21–22/12)**
 - Chương render **đứng hình** (Tam Tai ch02: 197 s chỉ một nền, 22 KB/s) mà `render.json` vẫn `ok`, `qa_final` ĐẠT vì khung không đen. Nguyên nhân: mục `years` có `yr` là số, thiếu `word`, làm JS của chương dừng. ~~Cần cổng~~ Đã sửa ở #968: `when()` ép chuỗi, chương < 60 KB/s bị cách ly và báo lỗi.
