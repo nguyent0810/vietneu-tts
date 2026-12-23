@@ -38,7 +38,7 @@ def project_dir(cwd: str | None = None) -> str:
     base = os.path.join(os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR") or "~/.claude"), "projects")
     here = os.path.abspath(cwd or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
     # Linux với LC_ALL=C đọc mỗi byte của chữ có dấu thành một ký tự: đưa về UTF-8 để ra đúng một "-" mỗi chữ
-    slug = lambda p: os.path.join(base, re.sub(r"[^A-Za-z0-9]", "-", os.fsencode(p).decode("utf-8", "replace")))  # noqa: E731
+    slug = lambda p: os.path.join(base, re.sub(r"[^A-Za-z0-9]", "-", p.encode("utf-8", "surrogateescape").decode("utf-8", "replace")))  # noqa: E731
     home, p = os.path.abspath(os.path.expanduser("~")), here
     while True:
         if os.path.isdir(slug(p)):

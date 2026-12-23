@@ -190,12 +190,12 @@ def test_khong_co_duong_dan_may():
 
 
 def test_ten_thu_muc_co_dau_khi_he_thong_doc_tung_byte(tmp_path, monkeypatch):
-    """Linux + LC_ALL=C: getcwd trả chữ có dấu thành nhiều ký tự thay thế; tên thư mục dự án vẫn phải khớp Claude Code (CI 23/12)."""
+    """Linux + LC_ALL=C: getcwd trả mỗi byte của chữ có dấu thành một ký tự; tên thư mục dự án vẫn phải khớp Claude Code (CI 23/12)."""
     monkeypatch.syspath_prepend(str(D))
     import po_log
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
     monkeypatch.delenv("LEAD_PROJECT_DIR", raising=False)
-    monkeypatch.setattr(po_log.os.path, "abspath", lambda p: p)
-    vo = "/x/Kho mã/repo".encode().decode("ascii", "surrogateescape")
-    monkeypatch.setattr(po_log.os, "fsencode", lambda p: p.encode("ascii", "surrogateescape") if "\udcc3" in p else p.encode())
-    assert Path(po_log.project_dir(vo)).name == "-x-Kho-m--repo" == Path(po_log.project_dir("/x/Kho mã/repo")).name
+    thuong = "/x/Kho mã Việt/repo"
+    vo = thuong.encode().decode("ascii", "surrogateescape")
+    for p in (thuong, vo, "/x/Kho mã " + "Việt".encode().decode("ascii", "surrogateescape") + "/repo"):
+        assert Path(po_log.project_dir(p)).name == "-x-Kho-m--Vi-t-repo"
