@@ -530,3 +530,15 @@ def test_validate_stops_at_a_broken_draft(mods, monkeypatch):
     monkeypatch.setattr(tool, "_in_repo", lambda *a, **k: pytest.fail("file hỏng thì không so trùng"))
     monkeypatch.setattr(tool, "refresh_channel", lambda: pytest.fail("file hỏng thì không quét kênh"))
     assert tool.main(["validate", "lead_20261223.json"]) == 1
+
+
+def test_used_theo_tu_khoa_chi_doc_va_khong_nhan_token(mods, monkeypatch):
+    tool, _ = mods
+    seen = []
+    monkeypatch.setattr(tool, "_in_repo", lambda code, *a, env=None: seen.append((code, a, env)) or 0)
+    assert tool.main(["used", "Cổ", "Loa"]) == 0 and tool.main(["used", "co loa"]) == 0
+    assert [(c, a) for c, a, _ in seen] == [(tool.FIND, ("Cổ Loa",)), (tool.FIND, ("co loa",))]
+    assert all("VSD_CREDS" not in env for *_, env in seen)
+    assert tool.main(["used", "x" * 61]) == 2 and tool.main(["used", "--"]) == 2 and len(seen) == 2
+    allow = json.loads((LEAD / "settings.json").read_text())["permissions"]["allow"]
+    assert any(x.endswith("/vsd-lead/tool.py used:*)") for x in allow) and "`used <từ khoá>`" in (LEAD / "BRIEF.md").read_text(encoding="utf-8")

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from .auto import rules
 
 SINCE = "2026-11-15"                                         # kênh đổi sang Văn Sử Địa; video cũ hơn không phải của VSD
 STALE = timedelta(hours=24)
+TOPICS = Path(__file__).resolve().parent / "topics"          # đề đi theo repo; đề agent nạp nằm ở BASE/topics
 
 
 def item_id(row: dict) -> str | None:
@@ -64,6 +66,78 @@ def clashes(path: Path) -> list[str]:
         if hit:
             out.append(f"{t.get('id')}: có thể trùng với bài trên kênh {', '.join(hit[:3])}")
     return out
+
+
+# ---------------- tra một đề ----------------
+def bare(i: str) -> str:
+    """id bỏ tiền tố của từng dây chuyền: ex_coloa, vsd_ex_coloa, al_coloa là một."""
+    return re.sub(r"^(?:vsd_ex_|vsd_|ex_|al_)", "", str(i))
+
+
+def _topic_status() -> dict[str, str]:
+    db = P.BASE / "autoloop" / "state.sqlite"
+    if not db.is_file():
+        return {}
+    c = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        return {bare(i): s for i, s in c.execute("SELECT id, status FROM topics")}
+    except sqlite3.Error:
+        return {}
+    finally:
+        c.close()
+
+
+def _queue_items() -> list[tuple[str, str, str]]:
+    """(id, tiêu đề, chỗ đang nằm) của mọi mục hàng đợi. failed_retried/ là bản lưu có dấu giờ trong tên, không phải mục."""
+    out = []
+    for p in sorted(P.QUEUED.glob("**/*.json")):
+        if not p.name.endswith((".log.json", ".studio.json")) and p.parent.name != "failed_retried":
+            it = P._json(p, {})
+            if isinstance(it, dict):
+                out.append((p.stem, str((it.get("packaging") or {}).get("title", "")), str(p.parent.relative_to(P.QUEUED))))
+    return out
+
+
+def fate(i: str, now: datetime | None = None) -> str:
+    """Đề/bài `i` đang ở đâu: ngày hẹn hoặc ngày đăng, chỗ trong hàng đợi, trạng thái trong sổ đề (todo/doing/done/failed)."""
+    now, b, out = now or datetime.now(timezone.utc), bare(i), []
+    e = next((e for e in P.upload_ledger() if bare(e.get("id")) == b), {})
+    at = e.get("publish_at") or next((r["luc"] for r in book()[0] or [] if r["id"] and bare(r["id"]) == b or i == f"video {r['video_id']}"),
+                                     None) or e.get("uploaded_at")
+    try:
+        t = datetime.fromisoformat(str(at).replace("Z", "+00:00"))
+        t = t.astimezone(timezone.utc) if t.tzinfo else t.replace(tzinfo=timezone.utc)
+        out.append(f"{'hẹn đăng' if t > now else 'đã đăng'} {t:%d/%m/%Y %H:%M} UTC")
+    except ValueError:
+        pass
+    if not out:
+        out += [f"hàng đợi: {w}" for w in sorted({w for q, _, w in _queue_items() if bare(q) == b} - {"uploaded"})]
+    if s := _topic_status().get(b):
+        out.append(f"sổ đề: {s}")
+    return ", ".join(out) or "chưa rõ trạng thái"
+
+
+def find(phrase: str) -> list[dict]:
+    """Đề và bài có cụm từ trong id, tiêu đề, góc kể hay từ khoá; không phân biệt dấu và hoa thường."""
+    want, rows = rules.fold(bare(phrase.strip().lower()).replace("_", " ")), []
+    if not want:
+        return []
+    for d in dict.fromkeys([TOPICS, P.BASE / "topics"]):
+        for p in sorted(d.glob("*.json")):
+            if p.name != "schema.json":
+                rows += [(str(t.get("id") or ""), str(t.get("title_hint") or ""), " ".join([str(t.get("angle") or ""), *map(str, t.get("seo_keywords") or [])]))
+                         for t in P._json(p, {}).get("topics", []) if isinstance(t, dict)]
+    rows += [(i, t, "") for i, t, _ in _queue_items()]
+    rows += [(r["id"] or f"video {r['video_id']}", r["title"], "") for r in book()[0] or []]
+    rows += [(str(e.get("id") or ""), "", "") for e in P.upload_ledger()]
+    out: dict[str, dict] = {}
+    tight = want.replace(" ", "")                            # id hay viết liền (van_trangquynh); cụm ngắn thì không so kiểu này
+    for i, title, more in rows:
+        name = "" if i.startswith("video ") else bare(i).lower()
+        if rules.has_phrase(f"{name.replace('_', ' ')} . {title} . {more}", want) or len(tight) >= 4 and tight in name.replace("_", ""):
+            r = out.setdefault(bare(i), {"id": i, "tieu_de": title, "trang_thai": fate(i)})
+            r["tieu_de"] = r["tieu_de"] or title
+    return list(out.values())
 
 
 # ---------------- số liệu ----------------

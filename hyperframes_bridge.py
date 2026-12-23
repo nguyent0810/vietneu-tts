@@ -2668,11 +2668,14 @@ WORDTS_FONTS = ('<link href="https://fonts.googleapis.com/css2?family=Playfair+D
 
 
 def _studio_ats(node) -> list[int]:
-    """Số câu của mọi mốc {"at": n, "word"...} trong spec thiết bị studio (để kiểm khoảng câu như sơ đồ thường)."""
+    """Số câu của mọi mốc trong spec thiết bị studio (để kiểm khoảng câu như sơ đồ thường): {"at": n, "word"...} và `at` số nguyên
+    trần ngay trong mục ({"text": ..., "at": n}, như list/years của Long)."""
     out = []
     if isinstance(node, dict):
-        if isinstance(node.get("at"), int) and set(node) <= {"at", "word", "offset"}:
+        if isinstance(node.get("at"), int) and not isinstance(node["at"], bool) and set(node) <= {"at", "word", "offset"}:
             return [node["at"]]
+        if isinstance(node.get("at"), int) and not isinstance(node["at"], bool):
+            out.append(node["at"])
         for v in node.values():
             out += _studio_ats(v)
     elif isinstance(node, list):

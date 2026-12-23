@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -186,6 +187,9 @@ def chap(tmp_path, monkeypatch):
     txt = out / f"{rid}.txt"
     txt.write_text("Xin chào.\n", encoding="utf-8")
     wav = out / f"{rid}.wav"
+    old = time.time() - 10                              # đồng hồ file trên Linux có thể trùng tick với final ghi ngay sau
+    for f in (chapter, wav):
+        os.utime(f, (old, old))
     row = {
         "id": rid, "series": "bud", "style": "lacquer_long", "lane": "long",
         "script": ["Xin chào."], "chapters": True, "badge": "",
@@ -263,6 +267,17 @@ def test_file_cuoi_tot_van_bo_qua(chap):
     assert final.read_bytes() == b"GOOD-VIDEO"
     assert chap["state"]["ffmpeg"] == 0 and chap["state"]["mux_out"] is None
     assert not chap["trash"].exists()
+
+
+def test_giong_ghep_lai_ma_moc_cau_khong_doi_thi_van_ghep_lai_file_cuoi(chap):
+    """hf_voice đổi cách xử lý nhưng không cắt câu nào: mọi chương còn khớp khoá, tiếng trong file cuối vẫn là bản cũ."""
+    final = chap["out"] / f"{chap['rid']}.mp4"
+    final.write_bytes(b"GOOD-VIDEO")
+    after = final.stat().st_mtime + 5
+    os.utime(chap["wav"], (after, after))
+    ok, note = _render(chap)
+    assert ok and note == "xong" and final.read_bytes() == b"FINAL-NEW"
+    assert chap["state"]["bridge"] == 0 and chap["chapter"].read_bytes() == b"CHAPTER-OK"      # không render lại hình
 
 
 def test_chuong_cache_chua_do_tran_chi_do_lai_khong_render(chap):
@@ -415,6 +430,7 @@ def test_file_cuoi_cu_hon_mix_phai_ghep_lai(chap):
     old = 1_700_000_000.0
     os.utime(final, (old, old))
     os.utime(chap["chapter"], (old - 10, old - 10))
+    os.utime(chap["wav"], (old - 10, old - 10))
     ok, note = _render(chap)
     assert ok and note == "xong"
     assert final.read_bytes() == b"FINAL-NEW"
@@ -428,6 +444,7 @@ def test_file_cuoi_moi_hon_mix_van_bo_qua(chap):
     silent.write_bytes(b"SILENT-OK")
     old = 1_700_000_000.0
     os.utime(chap["chapter"], (old, old))
+    os.utime(chap["wav"], (old, old))
     os.utime(mix, (old + 1, old + 1))
     os.utime(silent, (old + 2, old + 2))
     final = chap["out"] / f"{chap['rid']}.mp4"

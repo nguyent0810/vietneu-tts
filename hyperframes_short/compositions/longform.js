@@ -3752,7 +3752,7 @@
       const rodT = el("div", "sc-rod top"), rodB = el("div", "sc-rod bot"); roll.appendChild(rodT); roll.appendChild(rodB);
       const L = (v.lines || []).map((t) => { const d = el("div", "sc-line", esc(t)); paper.appendChild(d); return d; });
       if (v.source) paper.appendChild(el("div", "sc-src", esc(v.source)));
-      const seal = el("div", "sc-seal", esc(v.seal || "法")); paper.appendChild(seal);
+      const seal = el("div", "sc-chop", esc(v.seal || "法")); paper.appendChild(seal);
       inner._sc = { roll, paper, rodT, rodB, L, seal, H };
     },
     enter(tl, inner, ln, ctx) {
@@ -3988,6 +3988,7 @@
   /* ---------- studio: thiết bị Shorts Studio (hyperframes_short/studio/devices) trong video dài (15/10/2026) ----------
      Cần skin nạp core.js + devices (studio_long). Spec = {type:"studio", device, ...trường của thiết bị}.
      Mốc: {"at": số câu, "word": "từ", "offset": giây} (bridge đổi số câu sang trong chương như mọi sơ đồ)
+     hoặc {..., "at": số câu} ngay trong mục (số nguyên trần = số câu như list/years; Short đọc số trần là giây, không qua đây),
      hoặc chuỗi "@từ" = lúc giọng đọc tới từ đó trong CHÍNH câu gắn thiết bị. Thiết bị vẽ ở khổ ngang (cssW). */
   function hfsResolve(node, ctx, ln) {
     if (Array.isArray(node)) return node.map((x) => hfsResolve(x, ctx, ln));
@@ -3997,7 +3998,9 @@
     if (node && typeof node === "object") {
       const ks = Object.keys(node);
       if (typeof node.at === "number" && ks.every((k) => k === "at" || k === "word" || k === "offset")) return when(ctx, node, ln.start + .3);
-      const o = {}; ks.forEach((k) => { o[k] = hfsResolve(node[k], ctx, ln); }); return o;
+      const o = {}; ks.forEach((k) => { o[k] = hfsResolve(node[k], ctx, ln); });
+      if (Number.isInteger(node.at)) o.at = when(ctx, { at: node.at, word: node.word, offset: node.offset }, ln.start + .3);
+      return o;
     }
     return node;
   }

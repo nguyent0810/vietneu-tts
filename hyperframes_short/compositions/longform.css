@@ -712,7 +712,8 @@ body.wide #capzone .ck .cw.lit { opacity: 1; color: var(--accent); }
 .sc-rod.top { top: 0; } .sc-rod.bot { bottom: 0; }
 .sc-line { font-family: 'Lora', serif; font-size: 40px; line-height: 1.45; margin-bottom: 6px; }
 .sc-src { margin-top: 26px; font-family: 'JetBrains Mono', monospace; font-size: 19px; letter-spacing: .2em; color: #8c2f22; }
-.sc-seal { position: absolute; right: 54px; bottom: 46px; width: 88px; height: 88px; display: flex; align-items: center; justify-content: center;
+/* không đặt tên sc-seal: trùng con dấu của thiết bị studio source_card (devices/mark.js) */
+.sc-chop { position: absolute; right: 54px; bottom: 46px; width: 88px; height: 88px; display: flex; align-items: center; justify-content: center;
   background: #b3261e; color: #f6e7c8; font-size: 52px; font-weight: 800; border-radius: 8px; opacity: 0; }
 /* dialog */
 .dl-av { position: absolute; bottom: 250px; width: 260px; text-align: center; color: var(--lf-fg); }

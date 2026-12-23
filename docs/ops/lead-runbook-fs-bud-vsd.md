@@ -139,7 +139,7 @@ Báo cáo: `docs/research/2026-12-21-audit-dieu-phoi.md`. Sửa xong mục nào 
 - `hyperframes snapshot` tự gửi khung hình sang Gemini khi máy có `GEMINI_API_KEY`: luôn thêm `--describe false`.
 
 **Gặp ngày 23/12**
-- Cảnh `compare`, `years`, `timeline`, `studio/list_build` để phần tử đầu chờ câu sau hoặc từ giữa câu → nền trống 2–5 giây; `media_plan check` và QA đều cho qua (Xông đất: 15 câu). Builder phải đặt phần tử đầu `at` = câu mở cảnh và bỏ `word`; riêng `years`/`timeline` tự chờ đúng từ `yr`, nên đặt `word` là từ đầu câu. Chỉ tờ khung mỗi câu một hình mới lộ.
+- Cảnh `compare`, `years`, `timeline`, `studio/list_build` để phần tử đầu chờ câu sau hoặc từ giữa câu → nền trống 2–5 giây; `media_plan check` và QA đều cho qua (Xông đất: 15 câu). Builder phải đặt phần tử đầu `at` = câu mở cảnh và bỏ `word`; riêng `years`/`timeline` tự chờ đúng từ `yr`, nên đặt `word` là từ đầu câu. Nay `media_plan check` in cảnh báo `NEN_TRONG` (cùng `CUT_CHU`, `TRAN_THE`, `DAI_MUC`, `MOC_SO_TRAN`), không chặn; vẫn soi tờ khung mỗi câu một hình.
 - Sửa lời thì sửa đúng file builder đọc (Xông đất: `nhap_lint.txt`, không phải `prose.md` hay `script.md`), build lại rồi so `plan["script"]` với câu cần đổi TRƯỚC khi thu giọng.
 - Bảng tra 12 dòng (`ledger`): thêm `"big": true` để chữ khoảng 37 px, ô ghi ngắn. Mặc định 28 px quá nhỏ trên điện thoại.
 - Clip Gemini từ ảnh AI: dặn "no dust, no light trails", không thì sinh vệt sáng loằng ngoằng.
