@@ -99,7 +99,7 @@ def test_real_upload_mocked_writes_ledger(monkeypatch):
     put("rendered", item())
     monkeypatch.setenv("VSD_CREDS", "/fake/not-read.json")
     monkeypatch.setattr(p, "resolve_occupied", lambda _credentials: set())
-    monkeypatch.setattr(p, "_remote_uploads", lambda _credentials: [])
+    monkeypatch.setattr(p, "_remote_uploads", lambda _credentials, force=False: [])
     calls = []
     monkeypatch.setattr(p, "upload_short", lambda *a, **k: calls.append((a, k)) or "vid123")
     assert p.next_upload(use_coverage=True) == 0
@@ -118,7 +118,7 @@ def test_crash_after_upload_is_reconciled_without_second_upload(monkeypatch):
     monkeypatch.setenv("VSD_CREDS", "/fake/not-read.json")
     started = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
     put("uploading", {**item(), "started_at": started, "attempt": 1, "marker": "vsd-a", "title": "title", "path": "out/a.mp4", "publish_at": started})
-    monkeypatch.setattr(p, "_remote_uploads", lambda _credentials: [{"id": "vid123", "tags": ["vsd-a"], "description": "#vsd:a", "published_at": datetime.now(timezone.utc).isoformat()}])
+    monkeypatch.setattr(p, "_remote_uploads", lambda _credentials, force=False: [{"id": "vid123", "tags": ["vsd-a"], "description": "#vsd:a", "published_at": datetime.now(timezone.utc).isoformat()}])
     monkeypatch.setattr(p, "upload_short", lambda *a, **k: pytest.fail("must reconcile first"))
     assert p.next_upload() == p.EXIT_EMPTY
     assert json.loads(p.LEDGER.read_text())[0]["video_id"] == "vid123"
@@ -130,7 +130,7 @@ def test_old_unmatched_intent_allows_exactly_one_retry(monkeypatch):
     old = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
     intent = {**item(), "started_at": old, "attempt": 1, "marker": "vsd-a", "title": "title", "path": "out/a.mp4", "publish_at": old}
     put("uploading", intent)
-    monkeypatch.setattr(p, "_remote_uploads", lambda _credentials: [])
+    monkeypatch.setattr(p, "_remote_uploads", lambda _credentials, force=False: [])
     monkeypatch.setattr(p, "resolve_occupied", lambda _credentials: set())
     calls = []
     monkeypatch.setattr(p, "upload_short", lambda *a, **k: calls.append(1) or "retry-id")
@@ -155,7 +155,7 @@ def test_remote_uploads_count_toward_daily_cap(monkeypatch):
     monkeypatch.setenv("VSD_CREDS", "/fake/not-read.json")
     now = datetime.now(timezone.utc).isoformat()
     put("rendered", item())
-    monkeypatch.setattr(p, "_remote_uploads", lambda _credentials: [{"published_at": now} for _ in range(24)])
+    monkeypatch.setattr(p, "_remote_uploads", lambda _credentials, force=False: [{"published_at": now} for _ in range(24)])
     monkeypatch.setattr(p, "upload_short", lambda *a, **k: pytest.fail("daily cap must block upload"))
     assert p.next_upload() == p.EXIT_ITEM_FAIL
 
@@ -163,7 +163,7 @@ def test_remote_uploads_count_toward_daily_cap(monkeypatch):
 def test_remote_lister_failure_defers_without_failing_item(monkeypatch):
     monkeypatch.setenv("VSD_CREDS", "/fake/not-read.json")
     put("rendered", item())
-    monkeypatch.setattr(p, "_remote_uploads", lambda _credentials: (_ for _ in ()).throw(RuntimeError("offline")))
+    monkeypatch.setattr(p, "_remote_uploads", lambda _credentials, force=False: (_ for _ in ()).throw(RuntimeError("offline")))
     assert p.next_upload() == p.EXIT_DEFERRED
     assert (p.QUEUED / "rendered" / "a.json").exists()
 
@@ -224,6 +224,8 @@ def test_resolve_occupied_uses_snapshot_and_ledger(monkeypatch):
 def test_reconcile_drops_cache_before_rescanning(monkeypatch):
     p._atomic_json(p._remote_cache_path(), {"at": datetime.now(timezone.utc).isoformat(), "rows": []})
     put("uploading", item("a"))
-    monkeypatch.setattr(p, "_remote_uploads", lambda c: [])
+    seen = []
+    monkeypatch.setattr(p, "list_channel_uploads", lambda c: seen.append(p._remote_cache_path().exists()) or [{"id": "moi"}])
     p._reconcile_intents("creds")
-    assert not p._remote_cache_path().exists()
+    assert seen == [False]                                   # quét thật, và lúc quét không còn cache để dừng sớm
+    assert [r["id"] for r in p._json(p._remote_cache_path(), {})["rows"]] == ["moi"]

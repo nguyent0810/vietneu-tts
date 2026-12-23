@@ -338,6 +338,34 @@ def _remote_cache_path() -> Path:
     return BASE / "remote_cache.json"
 
 
+def channel_book_path() -> Path:
+    """Bản quét kênh thành công gần nhất. Khác remote_cache.json (bị xoá khi cần quét mới), bản này chỉ bị thay, không bị xoá."""
+    return BASE / "kenh_da_dang.json"
+
+
+@contextmanager
+def _channel_lock():
+    """Một lượt quét + ghi một lúc: n8n và tool.py của agent không quét trùng, không ghi đè nhau."""
+    BASE.mkdir(parents=True, exist_ok=True)
+    with (BASE / ".kenh.lock").open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def _snap_at(value) -> datetime:
+    try:
+        return datetime.fromisoformat(value["at"])
+    except (KeyError, TypeError, ValueError):
+        return datetime.min.replace(tzinfo=timezone.utc)
+
+
+def _keep_book(snap: dict) -> None:
+    """Chép một bản quét sang bản lưu lâu dài, trừ khi bản đang có mới hơn, hoặc bản mới rỗng mà bản đang có thì không."""
+    old = _json(channel_book_path(), {})
+    if _snap_at(snap) > _snap_at(old) and (snap.get("rows") or not old.get("rows")):
+        _atomic_json(channel_book_path(), snap)
+
+
 def list_channel_uploads(credentials: str) -> list[dict]:
     """Recent channel uploads including private scheduled videos."""
     import hf_coverage
@@ -363,22 +391,31 @@ def list_channel_uploads(credentials: str) -> list[dict]:
 
 def remote_snapshot(credentials: str, force: bool = False) -> list[dict]:
     """Danh sách video của kênh, quét thật tối đa một lần mỗi REMOTE_TTL (cache ở BASE/remote_cache.json).
-    Video Oracle vừa đăng sau lần quét đã có trong sổ uploaded.json, nên đếm 24 giờ và khung giờ vẫn đủ."""
-    now = now_utc()
-    cache = _json(_remote_cache_path(), {})
-    try:
-        fresh = now - datetime.fromisoformat(cache["at"]) < REMOTE_TTL and isinstance(cache.get("rows"), list)
-    except (KeyError, TypeError, ValueError):
-        fresh = False
-    if fresh and not force:
-        return cache["rows"]
-    rows = list_channel_uploads(credentials)
-    _atomic_json(_remote_cache_path(), {"at": now.isoformat(), "rows": rows})
-    return rows
+    Video Oracle vừa đăng sau lần quét đã có trong sổ uploaded.json, nên đếm 24 giờ và khung giờ vẫn đủ.
+
+    force=True (đăng chưa rõ kết quả, trước khi cho đăng lại): LUÔN quét mới sau khi đã giữ khoá, không nhận kết quả của lượt quét nào
+    khác, và quét sâu: cache bị xoá trong khoá, vì list_channel_uploads coi ID trong cache là đã biết nên dừng sớm. Đây là chốt chống
+    đăng trùng: không xoá cache ở ngoài khoá, một lượt quét khác đang chạy dở sẽ ghi nó trở lại."""
+    with _channel_lock():
+        if force:
+            _remote_cache_path().unlink(missing_ok=True)
+        else:
+            cache = _json(_remote_cache_path(), {})          # đọc trong khoá: tiến trình khác có thể vừa quét xong
+            if isinstance(cache.get("rows"), list) and now_utc() - _snap_at(cache) < REMOTE_TTL:
+                _keep_book(cache)
+                return cache["rows"]
+        start = now_utc()                                    # "at" = lúc BẮT ĐẦU quét: dữ liệu không cũ hơn mốc này
+        rows = list_channel_uploads(credentials)
+        if not rows and (_json(channel_book_path(), {}).get("rows") or upload_ledger()):
+            raise RuntimeError("quét kênh trả danh sách rỗng dù kênh đã có bài: coi là lỗi quét, giữ bản lưu cũ")
+        snap = {"at": start.isoformat(), "rows": rows}
+        _atomic_json(_remote_cache_path(), snap)
+        _keep_book(snap)
+        return rows
 
 
-def _remote_uploads(credentials: str) -> list[dict]:
-    return remote_snapshot(credentials)
+def _remote_uploads(credentials: str, force: bool = False) -> list[dict]:
+    return remote_snapshot(credentials, force=force)
 
 
 def _remote_time(row: dict) -> str | None:
@@ -406,9 +443,8 @@ def _reconcile_intents(credentials: str) -> bool:
     intents = sorted(_state_dir("uploading").glob("*.json"))
     if not intents:
         return True
-    _remote_cache_path().unlink(missing_ok=True)   # đăng chưa rõ kết quả: phải quét mới, không dùng cache
     try:
-        rows = _remote_uploads(credentials)
+        rows = _remote_uploads(credentials, force=True)      # đăng chưa rõ kết quả: phải quét mới, không dùng cache
     except Exception as exc:
         log_event("reconcile", None, "deferred", f"channel lister failed: {exc}")
         return False

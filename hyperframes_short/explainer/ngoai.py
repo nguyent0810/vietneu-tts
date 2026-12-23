@@ -16,7 +16,7 @@ from pathlib import Path
 
 MAX_SCENE, MAX_SPEC = 120_000, 20_000
 IMPORTS = {f"../lib/{x}.js" for x in ("stage", "three3d", "viet3d", "viet2d")}
-SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging"}
+SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging", "loai"}
 AUDIO_KEYS = {"bgm", "cues", "hush"}
 BANNED = ("fetch XMLHttpRequest WebSocket EventSource Worker SharedWorker importScripts eval Function constructor prototype __proto__ "
           "globalThis window location history opener self frames document navigator localStorage sessionStorage indexedDB caches cookie crypto WebAssembly "
@@ -65,10 +65,13 @@ def spec_shape(spec, rid: str) -> list[str]:
         e.append("lane phải là vsd_su, vsd_dia hoặc vsd_van")
     if not isinstance(spec.get("webgl"), bool):
         e.append("webgl phải là true/false")
-    if not isinstance(spec.get("lines"), list) or not all(isinstance(x, str) and x.strip() for x in spec["lines"]):
+    if not isinstance(spec.get("lines"), list) or not spec["lines"] or not all(isinstance(x, str) and x.strip() for x in spec["lines"]):
         e.append("lines phải là danh sách câu")
-    if not isinstance(spec.get("tail", 1.6), (int, float)) or not .8 <= spec.get("tail", 1.6) <= 3:
-        e.append("tail từ 0.8 tới 3 giây")
+    if spec.get("loai", "explainer") not in ("explainer", "lap_vong"):
+        e.append("loai là explainer (bỏ trống cũng được) hoặc lap_vong")
+    low = .2 if spec.get("loai") == "lap_vong" else .8       # bài lặp vòng: câu cuối nối gần như liền vào câu đầu
+    if not isinstance(spec.get("tail", 1.6), (int, float)) or not low <= spec.get("tail", 1.6) <= 3:
+        e.append(f"tail từ {low} tới 3 giây")
     audio = spec.get("audio")
     if not isinstance(audio, dict) or set(audio) - AUDIO_KEYS or not isinstance(audio.get("cues", []), list) \
             or not all(isinstance(c, dict) and set(c) <= {"at", "sfx", "gain"} and isinstance(c.get("gain", 1), (int, float)) for c in audio.get("cues", [])):

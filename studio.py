@@ -333,6 +333,7 @@ def audio_opts(spec: dict, L: list[dict]) -> dict:
     """Khối "audio" của spec (tuỳ chọn), mốc đã đổi ra giây:
     pool: bộ nhạc hf_music.SHORT_POOL ("bud"|"fs"|"vsd"); mặc định kênh vsd -> "vsd", còn lại theo theme.
     bgm: tên file trong bgm/ để ghim một bài (vẫn qua short_bed cho cùng độ to); bgm_gain: hệ số tuyệt đối.
+    loop_bed: true -> bài phát lặp: nhạc khép vòng, không tắt dần ở cuối (mix_audio).
     cues: [{"at": mốc, "sfx": tên, "gain": .8}] tiếng động thêm; hush: [[mốc đầu, mốc cuối]] tắt nhạc nền (khoảng lặng)."""
     import hf_music  # noqa: PLC0415
     a = copy.deepcopy(spec.get("audio") or {})
@@ -363,14 +364,45 @@ def audio_opts(spec: dict, L: list[dict]) -> dict:
     return a
 
 
+LOOP_XFADE = 1.2                # giây chồng mờ đuôi nhạc vào đầu
+LOOP_RING = 5.0                 # giây đuôi tiếng động (chiêng, chuông) được vòng về đầu bài
+
+
+def loop_bed(src: Path, dur: float, wav: Path, sr: int = 48000) -> None:
+    """Nền nhạc dài đúng `dur` mà phát lặp không nghe chỗ nối: 1,2 giây đầu = đầu bài hiện dần, chồng lên phần nhạc ngay sau
+    điểm cắt mờ dần (căn bậc hai, giữ năng lượng). Mẫu cuối vì thế nối thẳng sang mẫu đầu."""
+    import numpy as np
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-stream_loop", "-1", "-i", str(src), "-t", f"{dur + LOOP_XFADE + .2:.4f}", "-ac", "2", "-ar", str(sr),
+                          "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).reshape(-1, 2)
+    n, k = round(dur * sr), round(min(LOOP_XFADE, dur / 2) * sr)
+    y, t = x[:n].copy(), np.linspace(0, 1, k, endpoint=False, dtype=np.float32)[:, None]
+    y[:k] = x[:k] * np.sqrt(t) + x[n:n + k] * np.sqrt(1 - t)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", "pipe:0", "-c:a", "pcm_f32le", str(wav)],
+                   input=y.tobytes(), check=True)
+
+
+def wrap_ring(mix, dur: float) -> None:
+    """Đuôi tiếng động tràn qua cuối bài được cộng vào đầu bài, thay vì bị cắt cụt."""
+    import hf_sfx
+    n = int(dur * hf_sfx.SR)
+    over = mix.bus[n:].copy()[:n]
+    mix.bus[:len(over)] += over
+    mix.bus[n:] = 0
+
+
 def mix_audio(job: Path, silent: Path, wav: Path, events, th, dur, out: Path, rid: str, audio: dict | None = None):
+    """Trộn lời + nhạc + tiếng động vào video câm. audio["loop_bed"]: bài phát lặp, nhạc khép vòng thay cho tắt dần 1,2 giây cuối."""
     import hf_music, hf_sfx  # noqa: E401, PLC0415
     audio = audio or {}
-    mix = hf_sfx.Mix(dur, 11)
+    loop = bool(audio.get("loop_bed"))
+    mix = hf_sfx.Mix(dur + LOOP_RING if loop else dur, 11)
     p = mix.p
     make = {n: getattr(p, n) for n in SFX_NAMES}
     for t, name, g in sorted(list(events) + [e for e in audio.get("cues", []) if 0 <= e[0] < dur]):
         mix.put(t, make[name](), g)
+    if loop:
+        wrap_ring(mix, dur)
     fx = job / "sfx.wav"
     mix.write(fx, dur)
     series = audio.get("pool") or th.get("bgm", "fs")
@@ -384,8 +416,12 @@ def mix_audio(job: Path, silent: Path, wav: Path, events, th, dur, out: Path, ri
     with tempfile.TemporaryDirectory(prefix="studio-loudness-", dir=job) as tempdir:
         mixed = Path(tempdir) / "mix.wav"
         normalized = Path(tempdir) / "normalized.wav"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(silent), "-i", str(wav), "-stream_loop", "-1", "-i", str(ROOT / bgm), "-i", str(fx),
-                        "-filter_complex", f"[1:a]apad[v];[2:a]volume={gain}{hush},afade=t=out:st={dur - 1.2}:d=1.2[m];[v][m][3:a]amix=inputs=3:duration=first:normalize=0[a]",
+        bed, fade = ["-stream_loop", "-1", "-i", str(ROOT / bgm)], f",afade=t=out:st={dur - 1.2}:d=1.2"
+        if loop:
+            loop_bed(ROOT / bgm, dur, Path(tempdir) / "bed.wav")
+            bed, fade = ["-i", str(Path(tempdir) / "bed.wav")], ""
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(silent), "-i", str(wav), *bed, "-i", str(fx),
+                        "-filter_complex", f"[1:a]apad[v];[2:a]volume={gain}{hush}{fade}[m];[v][m][3:a]amix=inputs=3:duration=first:normalize=0[a]",
                         "-map", "[a]", "-t", str(dur), "-c:a", "pcm_f32le", "-ar", "48000", "-ac", "2", str(mixed)], check=True)
         import hyperframes_bridge as HB
         norm_started = time.perf_counter()

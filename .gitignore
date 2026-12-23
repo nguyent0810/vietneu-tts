@@ -97,6 +97,8 @@ pipelines/vsd/queue/
 pipelines/vsd/logs/
 pipelines/vsd/uploaded.json
 pipelines/vsd/ex_so_kieu.json
+pipelines/vsd/kenh_da_dang.json
+pipelines/vsd/remote_cache.json
 pipelines/vsd/*.lock
 pipelines/vsd/autoloop/
 

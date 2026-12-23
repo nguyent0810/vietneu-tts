@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import importlib.util
 import re
@@ -52,6 +53,7 @@ JOBS = ROOT / "hyperframes_short" / "jobs"
 OUT = ROOT / "output" / "cl_staging" / "vsd" / "explainer"
 SFX = ("bell", "bowl", "chime", "gong", "woodblock", "tick", "whoosh", "brush", "paper", "drum", "drum_roll")   # = studio.SFX_NAMES
 WORDS, SECONDS = (90, 130), (30, 45)
+LOOP_WORDS, LOOP_SECONDS = (45, 62), (15, 21)              # spec loai = "lap_vong": hết bài là về đúng khung 0
 CHU_TO, CHU_NHO = 24, 56                                   # trần ký tự trên hình: chữ lớn / dòng chú thích nhỏ
 
 
@@ -78,6 +80,21 @@ def valid_at(at, lines: list[str]) -> bool:
     return len(at) == 2 and num(at[1], int, float) and 0 <= at[1] <= 1
 
 
+def is_loop(spec: dict) -> bool:
+    return spec.get("loai") == "lap_vong"
+
+
+def length(spec: dict, end: float) -> float:
+    """Độ dài video = hết lời + tail. Bài lặp vòng làm tròn LÊN đúng số khung để tiếng và hình cùng khép một chỗ."""
+    dur = end + spec.get("tail", .3 if is_loop(spec) else 1.4)
+    return round(math.ceil(dur * 30 - 1e-6) / 30, 4) if is_loop(spec) else round(dur, 2)
+
+
+def marks(spec: dict) -> dict:
+    """Khoá thêm của timing.json cho stage.js."""
+    return {**({"ngoai": True} if HOME else {}), **({"loai": "lap_vong"} if is_loop(spec) else {})}
+
+
 def scene_file(spec: dict) -> Path:
     if HOME:
         return HOME / spec["id"] / "scene.js"
@@ -91,10 +108,10 @@ def spec_errors(spec: dict) -> list[str]:
     lines, js_p = spec["lines"], scene_file(spec)
     if not lines or not all(isinstance(x, str) and x.strip() for x in lines):
         return ["lines rỗng hoặc có câu trống"]
-    n = sum(len(x.split()) for x in lines)
-    if not WORDS[0] <= n <= WORDS[1]:
-        e.append(f"lời {n} chữ, cần {WORDS[0]}–{WORDS[1]}")
-    if not lines[-1].rstrip().endswith("?"):
+    n, (lo, hi) = sum(len(x.split()) for x in lines), LOOP_WORDS if is_loop(spec) else WORDS
+    if not lo <= n <= hi:
+        e.append(f"lời {n} chữ, cần {lo}–{hi}")
+    if not is_loop(spec) and not lines[-1].rstrip().endswith("?"):
         e.append("câu cuối phải là câu hỏi")
     if not js_p.is_file():
         return [*e, f"chưa có cảnh scenes/{spec['scene']}.js"]
@@ -134,8 +151,9 @@ def screen_texts(js: str) -> list[tuple[str, str]]:
 def timing_errors(timing: dict, spec: dict) -> list[str]:
     """Mốc giây sau TTS: tăng dần, nằm trong độ dài, mọi từ có giờ."""
     dur, last, e = timing["duration"], 0.0, []
-    if not SECONDS[0] <= dur <= SECONDS[1]:
-        e.append(f"dài {dur} s, cần {SECONDS[0]}–{SECONDS[1]} s")
+    lo, hi = LOOP_SECONDS if is_loop(spec) else SECONDS
+    if not lo <= dur <= hi:
+        e.append(f"dài {dur} s, cần {lo}–{hi} s")
     if [x["text"] for x in timing["lines"]] != [x.replace("**", "") for x in spec["lines"]]:
         e.append("timing.json không khớp lời trong spec: chạy lại tts")
     for i, ln in enumerate(timing["lines"]):
@@ -193,8 +211,8 @@ def tts(rid: str) -> dict:
         man["_text"], man["_tts"] = lines, voice
         man_p.write_text(json.dumps(man, ensure_ascii=False), encoding="utf-8")
     words = ST.line_words(wav, man["segments"], lines)
-    dur = round(words[-1]["end"] + spec.get("tail", 1.4), 2)
-    timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": dur, "lines": words, **({"ngoai": True} if HOME else {})}
+    dur = length(spec, words[-1]["end"])
+    timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": dur, "lines": words, **marks(spec)}
     ST.audio_opts(spec, words)                               # nhạc, tiếng động, khoảng lặng sai thì hỏng ngay ở đây, không phải sau khi chụp xong
     write(job / "timing.json", json.dumps(timing, ensure_ascii=False, indent=1))
     print(f"{rid}: {dur}s, {sum(len(x.split()) for x in lines)} chữ")
@@ -213,8 +231,7 @@ def estimate(rid: str) -> dict:
             t += .24 + (.18 if w[-1] in ",.?!" else 0)
         words.append({"text": text, "start": round(a, 3), "end": round(t, 3), "words": ws})
         t += .12
-    timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": round(t + spec.get("tail", 1.4), 2), "lines": words, "uoc_luong": True,
-              **({"ngoai": True} if HOME else {})}
+    timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": length(spec, t), "lines": words, "uoc_luong": True, **marks(spec)}
     write(job / "timing.json", json.dumps(timing, ensure_ascii=False, indent=1))
     return timing
 
@@ -266,8 +283,11 @@ def render(rid: str, flags: list[str], out: Path | None = None) -> dict:
     capture(rid, "render", "--out", str(silent), *flags)
     t2 = time.perf_counter()
     out = out or OUT / rid / f"{rid}.mp4"
+    aud = ST.audio_opts(spec, timing["lines"])
+    if is_loop(spec):
+        aud["loop_bed"] = True
     bgm, gain = ST.mix_audio(job, silent, job / "vo.wav", [(0.0, n, g) for n, g in spec.get("sfx_open", [])],
-                             ST.theme(spec.get("audio_theme", "archive")), timing["duration"], out, rid, ST.audio_opts(spec, timing["lines"]))
+                             ST.theme(spec.get("audio_theme", "archive")), timing["duration"], out, rid, aud)
     sec = {"tts_s": round(t1 - t0, 1), "chup_s": round(t2 - t1, 1), "tron_tieng_s": round(time.perf_counter() - t2, 1), "tong_s": round(time.perf_counter() - t0, 1)}
     cap = json.loads((job / "capture.json").read_text(encoding="utf-8"))
     out.with_suffix(".render.json").write_text(json.dumps(

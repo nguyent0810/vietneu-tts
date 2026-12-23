@@ -111,3 +111,79 @@ def test_mix_audio_without_audio_block_keeps_theme_pool(monkeypatch, tmp_path):
     monkeypatch.setattr(HB, "normalize_loudness", lambda *a, **k: None)
     studio.mix_audio(tmp_path, tmp_path / "s.mp4", tmp_path / "v.wav", [], {"bgm": "bud"}, 2.0, tmp_path / "o.mp4", "bud_x")
     assert seen["series"] == "bud"
+
+
+# ---------------- bài phát lặp (audio.loop_bed) ----------------
+def _tone(path, f, dur, sr=48000, vol=.2):
+    import wave
+    t = np.arange(int(dur * sr)) / sr
+    x = (np.sin(2 * np.pi * f * t) * vol * 32767).astype("<i2")
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(2), w.setsampwidth(2), w.setframerate(sr)
+        w.writeframes(np.repeat(x, 2).tobytes())
+
+
+def _run_mix(tmp_path, monkeypatch, audio, dur=4.0, events=()):
+    """Chạy mix_audio thật với nhạc, lời và video giả; trả (lệnh trộn, mẫu tiếng trước chuẩn âm lượng)."""
+    import shutil
+    import subprocess
+
+    import hf_music as M
+    import hyperframes_bridge as HB
+    (tmp_path / "bgm").mkdir(exist_ok=True)
+    if not (tmp_path / "s.mp4").exists():
+        _tone(tmp_path / "bgm" / "n.wav", 220.3, 9.7)
+        _tone(tmp_path / "v.wav", 500, 2)
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=gray:s=64x64:r=30:d=5", str(tmp_path / "s.mp4")], check=True)
+    monkeypatch.setattr(studio, "ROOT", tmp_path)
+    monkeypatch.setattr(M, "short_pick", lambda row, root: ("bgm/n.wav", .5))
+    real, cmds, got = subprocess.run, [], []
+    monkeypatch.setattr(studio.subprocess, "run", lambda c, **k: (cmds.append(c), real(c, **k))[1])
+    monkeypatch.setattr(HB, "normalize_loudness", lambda a, b, *x, **k: (got.append(np.frombuffer(real(["ffmpeg", "-v", "error", "-i", str(a), "-f", "f32le", "-"], capture_output=True).stdout, "<f4").reshape(-1, 2)), shutil.copy(a, b)))
+    studio.mix_audio(tmp_path, tmp_path / "s.mp4", tmp_path / "v.wav", list(events), {"bgm": "bud"}, dur, tmp_path / "o.mp4", "x", audio)
+    monkeypatch.undo()
+    return next(c for c in cmds if "-filter_complex" in c), got[0]
+
+
+needs_ffmpeg = pytest.mark.skipif(not __import__("shutil").which("ffmpeg"), reason="máy không có ffmpeg")
+
+
+@needs_ffmpeg
+def test_default_mix_is_sample_identical_to_the_old_command(monkeypatch, tmp_path):
+    """FS/BUD/VSD thường: đúng lệnh cũ, đúng từng mẫu. Lệnh cũ chép nguyên ở đây làm mốc."""
+    import subprocess
+    dur = 4.0
+    cmd, x = _run_mix(tmp_path, monkeypatch, {"pool": "bud"}, dur, [(0.0, "bell", .6), (3.5, "gong", .5)])
+    out = cmd[-1]
+    old = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp_path / "s.mp4"), "-i", str(tmp_path / "v.wav"), "-stream_loop", "-1", "-i", str(tmp_path / "bgm/n.wav"), "-i", str(tmp_path / "sfx.wav"),
+           "-filter_complex", f"[1:a]apad[v];[2:a]volume=0.4,afade=t=out:st={dur - 1.2}:d=1.2[m];[v][m][3:a]amix=inputs=3:duration=first:normalize=0[a]",
+           "-map", "[a]", "-t", str(dur), "-c:a", "pcm_f32le", "-ar", "48000", "-ac", "2", out]
+    assert cmd == old
+    mix = hf_sfx.Mix(dur, 11)
+    mix.put(0.0, mix.p.bell(), .6)
+    mix.put(3.5, mix.p.gong(), .5)
+    mix.write(tmp_path / "cu.wav", dur)
+    assert (tmp_path / "cu.wav").read_bytes() == (tmp_path / "sfx.wav").read_bytes()
+    raw = subprocess.run([*old[:-1], "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    assert np.array_equal(np.frombuffer(raw, "<f4").reshape(-1, 2), x)
+
+
+@needs_ffmpeg
+def test_loop_bed_has_no_fade_and_joins_its_own_start(monkeypatch, tmp_path):
+    _, plain = _run_mix(tmp_path, monkeypatch, {"pool": "bud"})
+    cmd, x = _run_mix(tmp_path, monkeypatch, {"pool": "bud", "loop_bed": True})
+    assert "afade" not in cmd[cmd.index("-filter_complex") + 1] and len(x) == len(plain) == 4 * 48000
+    rms = lambda a: float(np.sqrt((a ** 2).mean()))  # noqa: E731
+    assert rms(plain[-4800:]) < .1 * rms(x[-4800:])                       # bản cũ tắt dần, bản lặp thì không
+    twice, step = np.concatenate([x, x]), np.abs(np.diff(x[96000:-10], axis=0)).max()     # sau 2 giây chỉ còn nhạc
+    # tới đúng mẫu 0 của lượt sau (từ mẫu 1 là lời đọc giả bắt đầu kêu)
+    assert np.abs(np.diff(twice[len(x) - 2:len(x) + 1], axis=0)).max() < 4 * step
+    assert .6 < rms(x[96000:120000]) / rms(x[-24000:]) < 1.6
+
+
+def test_sfx_tail_wraps_to_the_start():
+    m = hf_sfx.Mix(2 + studio.LOOP_RING, 1)
+    m.put(1.9, np.ones(hf_sfx.SR), 1.0)
+    studio.wrap_ring(m, 2.0)
+    k = int(.9 * hf_sfx.SR)
+    assert m.bus[k - 100, 0] == 1 and m.bus[k + 100, 0] == 0 and not m.bus[2 * hf_sfx.SR:].any()
