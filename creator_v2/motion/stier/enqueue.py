@@ -35,6 +35,14 @@ def _remake_ids(spec) -> set:
     return {old} if isinstance(old, str) and old else set()
 
 
+def _used_slots(conn, replaced: set) -> set:
+    """Giờ đã có item giữ. Bản cũ đang được thay (`replaced`) và đã gỡ lịch trong upload_log thì không còn giữ giờ."""
+    freed = {r[0] for r in conn.execute("SELECT video_id FROM upload_log WHERE channel='CL' AND publish_at IS NULL")}
+    return {r[0] for r in conn.execute(
+        "SELECT publish_at, video_id FROM item WHERE channel='CL' AND publish_at IS NOT NULL")
+        if not (r[1] in replaced and r[1] in freed)}
+
+
 def args():
     a = sys.argv[1:]
     start = a[a.index("--start") + 1] if "--start" in a else "2026-10-15"
@@ -59,7 +67,7 @@ def main():
     # Xen kẽ: thứ tự đã trộn sẵn theo tên để tránh các vụ cùng loại liền nhau
     order = sorted(ready, key=lambda r: (sum(ord(c) * (i + 3) for i, c in enumerate(r[0])) % 97, r[0]))
     with store.connect() as conn:
-        used = {r[0] for r in conn.execute("SELECT publish_at FROM item WHERE channel='CL' AND publish_at IS NOT NULL")}
+        used = _used_slots(conn, set().union(*(_remake_ids(spec) for _, spec, _ in order)))
         day = datetime.strptime(start, "%Y-%m-%d")
         slots = []
         while len(slots) < len(order) + 20:
