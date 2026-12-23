@@ -4,7 +4,7 @@ Chủ kênh 22/12/2026: agent này làm chủ sản xuất Short VSD từ A đ�
 
 `tick.py` chạy 30 phút/lần bằng systemd user timer, đo trạng thái bằng code và chỉ gọi Claude (mặc định `claude-opus-5-6`, đổi bằng `VSD_LEAD_MODEL`) khi có việc: tối đa 8 lượt/ngày, cách nhau ít nhất 2 giờ. Bản giao việc: `BRIEF.md`. Quyền: `settings.json` + chế độ `dontAsk`; lệnh duy nhất được chạy là `tool.py`.
 
-Agent còn tự làm bài **explainer** (hình vẽ bằng mã, mục tiêu 2 bài/ngày): viết cảnh ở `~/vsd-lead/work/ex/<id>/`, đi qua `tool.py ex-*` → `pipelines/vsd/ex.py` → `hyperframes_short/explainer/`. Kiểu hình ở `ex_styles.json`; sổ kiểu đã dùng ở `pipelines/vsd/ex_so_kieu.json` (ngoài git, agent chỉ đọc; ba bài mẫu ghi sẵn ở `da_dung` trong `ex_styles.json`). Một lượt tối đa 150 phút; ngoài báo động, tick gọi khi có bài explainer vừa render xong/hỏng, hoặc chưa đủ 2 bài trong 24 giờ và lượt trước đã cách 5 giờ.
+Agent còn tự làm bài **explainer** (hình vẽ bằng mã, mục tiêu 3 bài/ngày): viết cảnh ở `~/vsd-lead/work/ex/<id>/`, đi qua `tool.py ex-*` → `pipelines/vsd/ex.py` → `hyperframes_short/explainer/`. Kiểu hình ở `ex_styles.json`; sổ kiểu đã dùng ở `pipelines/vsd/ex_so_kieu.json` (ngoài git, agent chỉ đọc; ba bài mẫu ghi sẵn ở `da_dung` trong `ex_styles.json`). Một lượt tối đa 150 phút; ngoài báo động, tick gọi khi có bài explainer vừa render xong/hỏng, hoặc chưa đủ 3 bài trong 24 giờ và lượt trước đã cách 5 giờ.
 
 `scene.js` là mã không tin cậy. Rào: lint (`explainer/ngoai.py`), CSP + máy chủ chỉ đưa vài file + chặn mọi mạng ngoài, môi trường không token, bản chạy là bản đóng băng agent không sửa được. Chromium chạy có sandbox nếu máy cho; Ubuntu 24.04 mặc định chặn, khi đó `ex-status` ghi `sandbox: false`. Bật sandbox cho Chromium của Playwright (cần sudo, một lần):
 

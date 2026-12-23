@@ -201,7 +201,8 @@ def line_visuals() -> str:
         'CẢNH CHO TỪNG CÂU (trường "visual" của mỗi câu, trừ câu cuối là cảnh kết tự động). Trần ký tự là trần CỨNG: '
         "vượt một ký tự là bài bị loại.\n"
         f'- {{"kind":"image","key":"<key trong HÌNH CÓ SẴN>","note":"chú thích ≤ {L["note"]} ký tự, IN HOA, '
-        'chỉ dùng tên/chữ có trong DỮ KIỆN, KHÔNG tả thứ nhìn thấy trong hình; không có chữ hợp thì để trống"}  '
+        'là TÊN của đúng thứ trong hình ấy (đọc mô tả của key), và tên ấy phải có trong DỮ KIỆN; không dán tên thứ câu đang '
+        'nói lên hình của thứ khác, không thêm tính từ hay chi tiết; hình là bản đồ/sơ đồ hoặc không có tên hợp thì để trống"}  '
         "-> ảnh/bản đồ có máy quay lướt\n"
         f'- {{"kind":"stamp","big":"1–2 từ IN HOA ≤ {L["big"]} ký tự","text":"≤ {L["text"]} ký tự IN HOA"}}  '
         "-> dấu triện nhấn một chữ lật\n"
@@ -278,11 +279,14 @@ def _topic_block(topic: dict) -> str:
             f"TỪ KHOÁ NGƯỜI XEM HAY GÕ: {', '.join(topic['seo_keywords'])}")
 
 
-def _visual_text(v) -> str:
+def _visual_text(v, whats: dict) -> str:
+    """Chữ hiện trên hình của một cảnh, kèm mô tả ảnh dưới chú thích (whats: key -> what) để bên soát đối chiếu chú thích với ảnh."""
     if not isinstance(v, dict):
         return ""
     keep = {k: x for k, x in v.items() if k not in ("kind", "key") and x not in ("", None, [])}
-    return f" | chữ trên hình ({v.get('kind')}): {json.dumps(keep, ensure_ascii=False)}" if keep else ""
+    pic = whats.get(v.get("key")) if v.get("kind") == "image" and keep.get("note") else None
+    return ((f" | ẢNH ĐANG CHIẾU: {pic}" if pic else "")
+            + (f" | chữ trên hình ({v.get('kind')}): {json.dumps(keep, ensure_ascii=False)}" if keep else ""))
 
 
 def write_prompt(topic: dict, insp: dict, previous: dict | None = None, issues: list[str] | None = None,
@@ -321,7 +325,8 @@ def review_prompt(topic: dict, draft: dict) -> str:
     """Người soát chỉ nhận dữ kiện + nguồn + năm + mô tả khung 0 (không nhận title_hint/angle làm nguồn sự thật),
     và TOÀN BỘ chữ người xem thấy: lời, tiêu đề, mô tả, thẻ mở, chữ trên từng cảnh, dòng chân, câu kết."""
     n = len(draft["lines"])
-    lines = "\n".join(f"{i + 1}. {ln['text']}{_visual_text(ln.get('visual')) if 0 < i < n - 1 else ''}"
+    whats = {v["key"]: v["what"] for v in topic["visuals"]["items"]}
+    lines = "\n".join(f"{i + 1}. {ln['text']}{_visual_text(ln.get('visual'), whats) if 0 < i < n - 1 else ''}"
                       for i, ln in enumerate(draft["lines"]))
     return "\n\n".join([
         "Bạn là người soát sự thật ĐỘC LẬP và khắt khe cho kênh Văn Sử Địa. Bạn không viết bài này và không bênh nó. "
@@ -335,6 +340,8 @@ def review_prompt(topic: dict, draft: dict) -> str:
         "quan hệ nhân quả và lời trích đều có trong dữ kiện (diễn đạt lại được, suy diễn thêm thì không). Lời trích (quote) phải "
         "là nguyên văn có trong dữ kiện; tên sách trên thẻ nguồn phải có trong NGUỒN. Kiểm thêm: luật 2–8 ở trên; câu đầu có "
         "khớp HÌNH KHUNG 0 không; tiêu đề/mô tả có hứa điều lời đọc không trả không.\n"
+        "ẢNH ĐANG CHIẾU là mô tả ảnh của cảnh: không hiện lên màn hình, không cần có trong dữ kiện. Chú thích (note) phải là tên "
+        "của đúng thứ trong ảnh ấy; tên của thứ khác là lỗi dù tên có trong dữ kiện.\n"
         "Trả verdict=pass chỉ khi không có lỗi nào. issues chỉ ghi vi phạm (where = 'câu N' | 'chữ hình câu N' | 'tiêu đề' | "
         "'mô tả' | 'thẻ mở' | 'dòng chân' | 'câu kết'; quote = đoạn chữ lỗi nguyên văn; problem = vi phạm gì, đối chiếu dữ kiện "
         "nào), không ghi góp ý văn phong."])

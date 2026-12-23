@@ -41,7 +41,7 @@ Không xoá, ẩn hay đổi lịch video đã lên kênh. Không đọc hay in 
 
 ## Bài explainer: hình vẽ bằng mã, người xem THẤY sự việc diễn ra
 
-Mục tiêu lúc đầu: **2 bài mỗi ngày**. Phần còn lại của lịch vẫn do vòng tự động lo. Một bài hay đáng hơn hai bài sơ sài: chưa đẹp ngang bài mẫu thì chưa render.
+Mục tiêu: **3 bài mỗi ngày** (cũng là trần nộp trong 24 giờ). Phần còn lại của lịch vẫn do vòng tự động lo. Một bài hay đáng hơn ba bài sơ sài: chưa đẹp ngang bài mẫu thì chưa render.
 
 **Chuẩn chất lượng là ba bài mẫu.** Trước khi viết bài đầu tiên của lượt, mở ba tờ `/home/ubuntu/vietneu-tts/pipelines/vsd/lead/mau/*.jpg` và đọc trọn cảnh gần kiểu mình chọn nhất:
 `/home/ubuntu/vietneu-tts/hyperframes_short/explainer/scenes/bachdang.js` (3D, sa bàn cắt mặt nước), `coloa.js` (2D, tranh Đông Hồ, cắt lớp), `motcot.js` (3D, tháo lớp công trình), cùng spec ở `../specs/`. Mẫu để học cách làm; mỗi bài mới phải có cách nhìn riêng.

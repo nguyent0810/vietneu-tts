@@ -20,7 +20,7 @@ import tool  # noqa: E402
 HOME = Path(__file__).resolve().parent
 MODEL = os.environ.get("VSD_LEAD_MODEL", "claude-opus-5-6")
 MIN_GAP, MAX_DAY, HEARTBEAT = timedelta(hours=2), 8, timedelta(hours=8)
-EX_DAY, EX_GAP = 2, timedelta(hours=5)       # mục tiêu 2 bài explainer mỗi ngày; giãn cách khi gọi chỉ để bắt đầu bài mới
+EX_DAY, EX_GAP = 3, timedelta(hours=5)       # mục tiêu 3 bài explainer mỗi ngày; giãn cách khi gọi chỉ để bắt đầu bài mới
 RUN_MAX = 9000                               # giây một lượt: viết + soát một cảnh 60–90 phút, cộng phần việc thường
 
 
@@ -45,7 +45,7 @@ def decide(st: dict, failed_ids: list[str], state: dict, now: datetime) -> str |
         return "bài explainer render hỏng hoặc QA trượt"
     if ex and not ex.get("dang_render") and ex.get("nop_24h", 0) < EX_DAY \
             and (not runs or now - max(runs) >= EX_GAP):
-        return "chưa đủ 2 bài explainer trong 24 giờ"
+        return f"chưa đủ {EX_DAY} bài explainer trong 24 giờ"
     return "lượt định kỳ 8 giờ" if not runs or now - max(runs) >= HEARTBEAT else None
 
 

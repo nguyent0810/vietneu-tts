@@ -159,6 +159,14 @@ def grab(pg: Page, t: float) -> bytes:
     return base64.b64decode(pg.eval(f"window.VSX.frame({t:.6f})").split(",", 1)[1])
 
 
+def shot(pg: Page, t: float) -> bytes:
+    """grab, lỗi thì nói rõ khung ở giây nào để người viết cảnh chụp lại đúng chỗ."""
+    try:
+        return grab(pg, t)
+    except Exception as e:
+        raise RuntimeError(f"giây {t:.2f}: {type(e).__name__}: {e}") from e
+
+
 def quiet(on: bool = True) -> None:
     """Đang dọn thì không để SIGTERM/Ctrl+C lần hai cắt ngang."""
     signal.signal(signal.SIGTERM, signal.SIG_IGN if on else on_term)
@@ -178,13 +186,13 @@ def work(job: str, a: int, z: int, fps: int, seg: str, cpu: bool, light: bool, q
         ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(fps), "-c:v", "mjpeg", "-i", "-",
                                "-vf", "scale=in_range=pc:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
                                "-r", str(fps), "-movflags", "+faststart", seg], stdin=subprocess.PIPE)
-        grab(pg, a / fps)                                  # khung làm nóng, không tính giờ
+        shot(pg, a / fps)                                  # khung làm nóng, không tính giờ
         texts, step = {}, max(1, fps // 2)                 # sổ chữ mỗi nửa giây cho cổng vùng an toàn
         c0, t0 = cpu_used(), time.perf_counter()
         for i in range(a, z):
             if os.getppid() != boss:
                 raise RuntimeError("tiến trình mẹ đã chết")
-            ff.stdin.write(grab(pg, i / fps))
+            ff.stdin.write(shot(pg, i / fps))
             if i % step == 0:
                 texts[f"{i / fps:.2f}"] = pg.eval("window.VSX.texts()")
             if a == 0 and i and i % 150 == 0:

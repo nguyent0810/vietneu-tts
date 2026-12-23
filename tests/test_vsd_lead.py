@@ -369,8 +369,10 @@ def test_explainer_wakes_the_agent_once_per_result(mods):
         assert tick.decide({"alarms": [], "explainer": tool.explainer(NOW)}, [], {"runs": [ago(6)]}, NOW) is None
     _ex_state(tool, "ex_a", "da_nop")
     st = {"alarms": [], "explainer": tool.explainer(NOW)}
-    assert "chưa đủ 2 bài" in tick.decide(st, [], {"runs": [ago(6)]}, NOW) and tick.decide(st, [], {"runs": [ago(4)]}, NOW) is None
-    _ex_state(tool, "ex_b", "da_nop")
+    _ex_state(tool, "ex_b", "da_nop")                        # 2 bài: trước 23/12 là đủ, nay trần 3
+    st = {"alarms": [], "explainer": tool.explainer(NOW)}
+    assert "chưa đủ 3 bài" in tick.decide(st, [], {"runs": [ago(6)]}, NOW) and tick.decide(st, [], {"runs": [ago(4)]}, NOW) is None
+    _ex_state(tool, "ex_c", "da_nop")
     assert tick.decide({"alarms": [], "explainer": tool.explainer(NOW)}, [], {"runs": [ago(6)]}, NOW) is None
     assert tick.decide({"alarms": [], "explainer": tool.explainer(NOW)}, [], {"runs": [ago(2.9 * i + 2.5) for i in range(8)]}, NOW) is None
 
@@ -382,7 +384,7 @@ def test_killed_render_is_reported_and_does_not_block_new_work(mods):
     assert ex["dang_render"] == [] and ex["hong"] == ["ex_a"] and ex["moc"][0].startswith("hong:ex_a:")
     st, ago = {"alarms": [], "explainer": ex}, lambda h: (NOW - timedelta(hours=h)).isoformat()
     assert "render hỏng" in tick.decide(st, [], {"runs": [ago(3)]}, NOW)
-    assert "chưa đủ 2 bài" in tick.decide(st, [], {"runs": [ago(6)], "ex_seen": ex["moc"]}, NOW)
+    assert "chưa đủ 3 bài" in tick.decide(st, [], {"runs": [ago(6)], "ex_seen": ex["moc"]}, NOW)
 
 
 def test_gap_counts_from_the_end_of_a_long_run(mods, monkeypatch):

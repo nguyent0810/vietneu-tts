@@ -532,7 +532,7 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
             continue
         store.stage(tid, "spec")
         sp = spec.build(qid, topic, draft, got, hook_card, f"output/cl_staging/vsd/out/{qid}.mp4",
-                        recent=spec.recent_specs(cfg.queue, exclude=qid), cach_ke=ck)
+                        recent=spec.recent_specs(cfg.queue, exclude=qid), cach_ke=ck, commons_search=cfg.commons_search)
         lk = sp["look_rotation"]
         dv = lk["devices"]
         log(cfg, "rotate", tid, "ok" if dv["ok"] else "similar",
@@ -703,7 +703,7 @@ def status(cfg: Config | None = None) -> dict:
     fails = [{"id": r["id"], "reason": r["reason"], "at": r["updated_at"]} for r in store.rows("failed")][-10:]
     return {"counts": store.counts(), "low_threshold": cfg.low_topics, "capacity": capacity(cfg),
             "cooldowns": {k: _cooldown_left(store, k) for k in (*(f"llm:{n}" for n in cfg.providers), "layout")},
-            "waiting_images": len(_waiting(cfg, store)),          # đề todo đang chờ neuron 00:00 UTC
+            "waiting_images": len(_waiting(cfg, store)) if _can_wait(cfg) else 0,     # đề todo đang chờ neuron 00:00 UTC
             "providers": cfg.providers,
             "cloudflare_today": {"neurons": media.cf_used_today(cfg), "cap": cfg.cf_daily_neurons},
             "queued": [{"id": r["id"], "queue_id": r["queue_id"], "writer": r.get("writer"), "reviewer": r.get("reviewer")}

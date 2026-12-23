@@ -9,6 +9,7 @@ import os
 import queue
 import re
 import sys
+import time
 import threading
 from pathlib import Path
 
@@ -279,6 +280,63 @@ def test_worker_bao_loi_thi_dung_ngay_khong_cho_ban_con_lai():
     q.put({**OK, "rc": 1, "errs": ["trình duyệt đã tắt"]})
     with pytest.raises(SystemExit, match="trình duyệt đã tắt"):
         CAP.collect([_P(True), _P(True)], q, .01)
+
+
+def test_chup_hong_thi_bao_ro_loi_cua_canh(tmp_path, monkeypatch, capfd):
+    """ex_quydien_1080: sổ chỉ ghi "chụp khung hỏng (mã 1)"; lỗi JS thật chỉ có trong journal nên agent không sửa được cảnh."""
+    (tmp_path / "capture.py").write_text("import sys\nprint('khung 450/569')\nsys.exit('lỗi khi chụp: giây 31.20: IndexSizeError: ellipse')")
+    monkeypatch.setattr(B, "HERE", tmp_path)
+    monkeypatch.setattr(B, "load", lambda rid: ({"webgl": False}, tmp_path))
+    with pytest.raises(SystemExit, match="mã 1.*giây 31.20: IndexSizeError"):
+        B.capture("ex_x", "render")
+    assert "IndexSizeError" in capfd.readouterr().err                    # journal vẫn có đủ
+
+
+def test_chup_bi_ngat_van_day_loi_ra_va_dong_file_tam(tmp_path, monkeypatch, capfd):
+    """Quá RENDER_MAX (SIGALRM) hay SIGTERM: thứ capture.py đã kêu trước lúc treo không được mất."""
+    (tmp_path / "capture.py").write_text("import sys, time\nprint('ffmpeg: hết chỗ', file=sys.stderr, flush=True)\nopen('san', 'w').close()\ntime.sleep(60)")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(B, "HERE", tmp_path)
+    monkeypatch.setattr(B, "load", lambda rid: ({"webgl": False}, tmp_path))
+    logs, that, wait = [], B.tempfile.TemporaryFile, B.subprocess.Popen.wait
+    monkeypatch.setattr(B.tempfile, "TemporaryFile", lambda *a, **k: logs.append(that(*a, **k)) or logs[-1])
+
+    def ngat(self, timeout=None):
+        if timeout is not None:
+            return wait(self, timeout)
+        while not (tmp_path / "san").exists():
+            time.sleep(.02)
+        raise TimeoutError("render quá lâu")
+    monkeypatch.setattr(B.subprocess.Popen, "wait", ngat)
+    with pytest.raises(TimeoutError):
+        B.capture("ex_x", "render")
+    assert "ffmpeg: hết chỗ" in capfd.readouterr().err and logs[0].closed
+
+
+def test_worker_loi_thi_ghi_giay_cua_khung(monkeypatch):
+    class Pg:
+        errs = []
+        close = staticmethod(lambda: None)
+
+    class Ff:
+        stdin = type("I", (), {"write": staticmethod(lambda b: None)})
+        poll = staticmethod(lambda: 0)
+
+    def grab(pg, t):
+        if t > 10.4:
+            raise RuntimeError("bán kính âm")
+        return b""
+    for k, v in {"open_page": lambda *a: Pg, "grab": grab, "cpu_used": lambda: 0, "quiet": lambda *a: None}.items():
+        monkeypatch.setattr(CAP, k, v)
+    monkeypatch.setattr(CAP.subprocess, "Popen", lambda *a, **k: Ff)
+    monkeypatch.setattr(CAP.signal, "signal", lambda *a: None)
+    Pg.eval = staticmethod(lambda x: [])
+    q = queue.Queue()
+    CAP.work("j", 300, 330, 30, "s.mp4", True, False, q)
+    assert q.get_nowait()["errs"] == ["RuntimeError: giây 10.43: RuntimeError: bán kính âm"]
+    monkeypatch.setattr(CAP, "open_page", lambda *a: (_ for _ in ()).throw(RuntimeError("cảnh không khởi động")))
+    CAP.work("j", 300, 330, 30, "s.mp4", True, False, q)
+    assert q.get_nowait()["errs"] == ["RuntimeError: cảnh không khởi động"]      # chưa chụp khung nào: không gán giây
 
 
 def test_gio_cpu_cua_ps():
