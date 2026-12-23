@@ -22,6 +22,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -234,18 +235,24 @@ def voiced(rid: str) -> bool:
 
 def capture(rid: str, *args: str) -> None:
     spec, job = load(rid)
-    p = subprocess.Popen([sys.executable, str(HERE / "capture.py"), "--job", str(job), *args, *(["--webgl"] if spec["webgl"] else [])])
-    try:
-        rc = p.wait()
-    except BaseException:                                  # Ctrl+C / SIGTERM: chờ capture.py tự dọn Chromium rồi mới thoát
-        p.terminate()
+    # stderr đi qua file tạm: lỗi JS của cảnh phải lên tới sổ (agent không đọc được journal), và vẫn ra journal dù bị ngắt giữa chừng
+    with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as log:
+        p = subprocess.Popen([sys.executable, str(HERE / "capture.py"), "--job", str(job), *args, *(["--webgl"] if spec["webgl"] else [])], stderr=log)
         try:
-            p.wait(15)
-        except subprocess.TimeoutExpired:
-            p.kill()
-        raise
+            rc = p.wait()
+        except BaseException:                              # Ctrl+C / SIGTERM: chờ capture.py tự dọn Chromium rồi mới thoát
+            p.terminate()
+            try:
+                p.wait(15)
+            except subprocess.TimeoutExpired:
+                p.kill()
+            raise
+        finally:
+            log.seek(0)
+            err = log.read()
+            sys.stderr.write(err)
     if rc:
-        raise SystemExit(f"[{rid}] chụp khung hỏng (mã {rc})")
+        raise SystemExit(f"[{rid}] chụp khung hỏng (mã {rc}): {err.strip()[-700:]}")
 
 
 def render(rid: str, flags: list[str], out: Path | None = None) -> dict:

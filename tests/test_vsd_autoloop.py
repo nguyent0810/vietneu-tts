@@ -1498,6 +1498,9 @@ def test_het_neuron_de_thieu_anh_thi_cho_khong_tinh_truot(cfg):
 
 def test_het_neuron_lich_duoi_hai_ngay_thi_van_ra_bai(cfg):
     _het_neuron(cfg, 1.8)
+    _de_chi_ve(cfg, 0, 1, 2)
+    topics.Store(cfg.db).sync_dir(cfg.topics_dir)
+    assert loop.status(cfg)["waiting_images"] == 0                      # lịch sắp trống: không đề nào thật sự phải chờ
     code, res = loop.step(cfg, deps(FakeLLM(), resolver=_real_resolver()))
     assert code == "ok" and ready(cfg)["packaging"]["images"] == {"__hook__": "texture"}
 
@@ -1719,3 +1722,60 @@ def test_the_mo_khong_in_nam_hai_lan_va_khong_che_anh_that():
     for i in range(12):
         sp = spec.build(f"al_x{i}", topic(0), good_draft(), {"__hook__": img}, True, "o.mp4")
         assert sp["scenes"][0]["device"] == "hook_slam" and not sp["scenes"][0]["kick"]     # kicker chung đã in năm
+
+
+# ---------------------------------------------------------------- chú thích phải là tên của đúng thứ trong ảnh (23/12)
+def test_ben_soat_biet_anh_dang_chieu_duoi_moi_chu_thich():
+    """al_dia_langminhmang_1840: nhãn "ĐẠI HỒNG MÔN" trên ảnh bia đá, tên có trong dữ kiện nên bên soát cho qua."""
+    p, t = agy.review_prompt(topic(0), good_draft()), topic(0)
+    what = next(v["what"] for v in t["visuals"]["items"] if v["key"] == "tranquoctuan")
+    dong = next(x for x in p.splitlines() if x.startswith("3. Hưng Đạo Vương cho đóng"))
+    assert f"ẢNH ĐANG CHIẾU: {what}" in dong and "HƯNG ĐẠO VƯƠNG" in dong
+    assert "tên của thứ khác là lỗi dù tên có trong dữ kiện" in p
+    assert not any("ẢNH ĐANG CHIẾU" in x for x in p.splitlines() if not x.startswith(("3.", "ẢNH")))
+    # câu 5, 7 là ảnh không chú thích: không đưa mô tả ảnh vào, kẻo bên soát bắt cả thứ không có chữ nào trên hình
+    assert "là TÊN của đúng thứ trong hình ấy" in agy.line_visuals()
+
+
+def _notes(sp):
+    return {s["line"]: [x["note"] for x in s["stops"] if x.get("note")] for s in sp["scenes"] if s["device"] == "pan_tour" and s["line"]}
+
+
+@pytest.mark.parametrize("nguon,item,giu", [
+    ("commons_search", {"commons_query": "Minh Mang tomb", "_file": "File:03_Map_of_the_Mausoleum.png"}, False),   # tìm ra bản đồ
+    ("commons_search", {"commons_query": "Minh Mang tomb", "_file": "File:Lang Minh Mang.jpg"}, True),
+    ("commons", {"commons": "File:Tượng.jpg", "draw": "statue"}, True),
+    ("commons_search", {"commons": "File:Tượng.jpg", "commons_query": "tuong"}, False),     # file chỉ định hỏng, lấy ảnh tìm được
+    ("ai", {"commons_query": "tuong", "draw": "statue"}, False),
+    ("ai", {"draw": "statue"}, True), ("commons_search", {"commons_query": "tuong", "draw": "statue"}, True),
+    ("commons", {"commons": "File:03_Map_of_the_Mausoleum.png"}, False),
+    ("commons", {"commons": "File:Codohoalu1.jpg", "what": "Sơ đồ kinh đô Hoa Lư thế kỷ 10"}, False)])
+def test_anh_thay_nguon_hoac_ban_do_thi_bo_chu_thich(nguon, item, giu):
+    t = json.loads(json.dumps(topic(0)))
+    it = next(v for v in t["visuals"]["items"] if v["key"] == "tranquoctuan")
+    for k in ("library_tag", "commons", "commons_query", "draw"):
+        it.pop(k, None)
+    it.update({"what": "Tượng Trần Quốc Tuấn", **{k: v for k, v in item.items() if k != "_file"}})
+    imgs = _all_imgs()
+    imgs["tranquoctuan"] = {**imgs["tranquoctuan"], "source": nguon, "file": item.get("_file")}
+    d = good_draft()
+    for i in range(6):
+        sp = spec.build(f"al_n{i}", t, d, imgs, True, "o.mp4")
+        assert _notes(sp)[2] == (["HƯNG ĐẠO VƯƠNG"] if giu else [])
+    assert d["lines"][2]["visual"]["note"] == "HƯNG ĐẠO VƯƠNG"            # không sửa bản lời
+
+
+def test_tat_tim_commons_thi_anh_ve_la_nguon_dau():
+    it, ve = {"what": "Tượng", "commons_query": "tuong", "draw": "statue"}, {"source": "ai"}
+    assert spec.note_fits(it, ve, commons_search=False) and not spec.note_fits(it, ve)
+
+
+def test_mo_khong_the_ma_cau_2_la_anh_thi_tu_mo_bang_the():
+    """van_haithuonglanong_1782 trượt 6 bản vì "cảnh 0->1 cùng trục chuyển động 'camera'"."""
+    d = good_draft()
+    d["lines"][1]["visual"], d["lines"][2]["visual"] = d["lines"][2]["visual"], d["lines"][1]["visual"]
+    assert not [x for x in spec.draft_lint(d, topic(0), hook_card=False) if "cảnh 0->1" in x]
+    sp = spec.build("al_x", topic(0), d, _all_imgs(), False, "o.mp4")
+    assert sp["scenes"][0]["device"].startswith("hook_") and sp["scenes"][1]["device"] == "pan_tour" and "hook_card" not in sp
+    assert spec.spec_variety(sp) == [] and sp["packaging"]["ab"] == "VSD-AL-card"
+    assert spec.build("al_x", topic(0), good_draft(), _all_imgs(), False, "o.mp4")["scenes"][0]["device"] == "pan_tour"

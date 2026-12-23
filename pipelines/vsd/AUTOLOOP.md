@@ -87,6 +87,10 @@ hoãn; các đề có nguồn ảnh không cần vẽ được lấy trước. M
 (2 × số khung/ngày) thì vẫn ra bài bằng cảnh không ảnh để không trống lịch. Thiếu khoá Cloudflare không làm hoãn đề. Spec ghi `packaging.images` (nguồn từng ảnh) và
 `packaging.fallback_scenes` (câu dựng không ảnh). Chỉ ghi công và nhãn AI cho ảnh thật sự nằm trong spec.
 
+Chú thích ảnh phải là tên của đúng thứ trong ảnh: lượt soát lời nhận mô tả ảnh đang chiếu của từng cảnh. Sau lượt soát, `spec.build`
+tự bỏ chú thích khi ảnh lấy từ nguồn kế (không phải nguồn đầu tiên đề khai) hoặc khi hình là bản đồ/sơ đồ (`spec.note_fits`). Bài mở
+không thẻ mà câu 2 cũng là ảnh thì tự mở bằng thẻ chữ (`spec.needs_card`), khỏi trùng chuyển động máy quay.
+
 Sổ neuron Cloudflare theo ngày UTC: `pipelines/vsd/autoloop/cf_usage.json`; trần `VSD_CF_DAILY_NEURONS` (mặc định 8000 <
 10.000 free), mỗi ảnh tính `VSD_CF_NEURONS_PER_IMAGE` (200). Gặp HTTP 429 cũng đánh dấu hết ngày.
 

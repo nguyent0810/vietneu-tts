@@ -49,6 +49,27 @@ def variety_warnings(devs: list[str], hook_card: bool) -> list[str]:
     return studio.variety([{"device": d} for d in devs], "vsd", False, no_card=not hook_card)
 
 
+def needs_card(draft: dict, hook_card: bool) -> bool:
+    """Bài mở không thẻ (cảnh 0 = ảnh lướt) mà câu 2 cũng là ảnh thì hai cú máy quay liền nhau, không biến thể nào gỡ được
+    (van_haithuonglanong_1782 trượt 6 bản). Mở bằng thẻ chữ hook_words có sẵn trong bản lời, khỏi viết lại."""
+    lines = draft.get("lines") or []
+    v = lines[1].get("visual") if len(lines) > 1 and isinstance(lines[1], dict) else None
+    return hook_card or (isinstance(v, dict) and v.get("kind") == "image")
+
+
+_MAP = re.compile(r"\b(?:bản đồ|sơ đồ|lược đồ|địa đồ|hoạ đồ|họa đồ|mặt bằng|maps?|diagram|plan)\b", re.I)
+
+
+def note_fits(item: dict, img: dict, commons_search: bool = True) -> bool:
+    """Giữ được chú thích ảnh không. Lượt soát lời đối chiếu chú thích với mô tả của key, tức với nguồn đầu tiên của đề; ảnh lấy từ
+    nguồn kế thì chú thích chưa ai soát. Bản đồ/sơ đồ: vòng khoanh ở toạ độ cố định, không trỏ đúng chỗ mang tên;
+    xét cả tên file thật tải về (ảnh tìm theo commons_query có thể ra bản đồ). commons_search=False: máy tắt tìm Commons."""
+    first = next((s for k, s in (("library_tag", "library"), ("commons", "commons"), ("commons_query", "commons_search"),
+                                 ("draw", "ai")) if item.get(k) and (commons_search or k != "commons_query")), None)
+    words = [str(item.get(k) or "") for k in ("what", "commons", "commons_query", "draw")] + [str(img.get("file") or "")]
+    return img.get("source") == first and not _MAP.search(" ".join(words).replace("_", " "))
+
+
 def draft_lint(draft: dict, topic: dict, hook_card: bool = True) -> list[str]:
     """Hình dạng + lint lời + đóng gói. Dùng lint sẵn có: audio_script_rules (phẩy cuối câu, rò markup) và
     seo_check.ad_lint (cổng quảng cáo của uploader). [] = đạt."""
@@ -128,6 +149,7 @@ def draft_lint(draft: dict, topic: dict, hook_card: bool = True) -> list[str]:
         # cảnh 0 theo hook_card của đề, cảnh cuối là close. Khung/trục liền kề mà bộ dựng tự gỡ được (đổi thiết bị chở
         # cùng chữ, `untangle` trong build) thì KHÔNG đẩy về người viết (17/12: stamp -> close đốt 2 đề). Chỉ báo phần
         # còn lại. Bản dựng cuối được kiểm lại sau khi biết ảnh nào có (loop).
+        hook_card = needs_card(draft, hook_card)
         devs = ["hook_slam" if hook_card else "pan_tour"] + [DEVICE[k] for k in body] + ["close"]
         scs, _ = rotation.untangle([{"device": d} for d in devs], _lint_alts, no_card=not hook_card,
                                    fixed={0, len(devs) - 1})
@@ -442,7 +464,7 @@ def _dedupe_opening(scenes: list[dict], lines: list[dict], topic: dict, kicker: 
 
 
 def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, out: str,
-          recent: list[dict] | None = None, cach_ke: dict | None = None) -> dict:
+          recent: list[dict] | None = None, cach_ke: dict | None = None, commons_search: bool = True) -> dict:
     """imgs: key -> kết quả Resolver.get ('__hook__' = khung 0). Key thiếu trong imgs = không nguồn ảnh nào đạt:
     câu đó dựng bằng `fallback_scene`; khung 0 thiếu ảnh thì thẻ mở hook_slam chỉ có chữ. Chỉ ghi công/nhãn AI cho
     ảnh THẬT SỰ có trong spec. recent: spec VSD gần nhất (`recent_specs`, mới nhất trước) để xoay theme/nhạc/mở bài."""
@@ -453,6 +475,7 @@ def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, 
     if hook_img is None or str(hook_img.get("source", "")).startswith(("texture", "reuse:")):
         # Không có ảnh mở riêng (nền giấy trống / ảnh mượn của câu khác lệch câu 1): luôn mở bằng thẻ chữ hook_words.
         hook_card = True
+    hook_card = needs_card(draft, hook_card)
     look = pick_look(queue_id, hook_card, recent)
     hw = [str(x).upper() for x in draft["hook_words"]]
     kicker = f"{KICK[topic['lane']]} · NĂM {topic['era_year']}" if topic["era_year"] > 0 else \
@@ -465,8 +488,11 @@ def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, 
     else:
         s0 = _pan(0, hook_img, "")
     body = []
+    items = {v["key"]: v for v in topic["visuals"]["items"]}
     for i in range(1, n - 1):
         v = lines[i]["visual"]
+        if v["kind"] == "image" and v.get("key") in imgs and not note_fits(items[v["key"]], imgs[v["key"]], commons_search):
+            v = {**v, "note": ""}
         body.append(None if v["kind"] == "image" and v.get("key") not in imgs else scene_for(i, v, imgs))
     devs = [s0["device"]] + [b["device"] if b else None for b in body] + ["close"]
     fell = [j + 1 for j, b in enumerate(body) if b is None]
