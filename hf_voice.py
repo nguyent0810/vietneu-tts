@@ -28,6 +28,7 @@ import hashlib
 import os
 import json
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -108,6 +109,46 @@ def tempo(a: np.ndarray, sr: int, k: float) -> np.ndarray:
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-af", f"atempo={k}", str(dst)], check=True)
         b, _ = sf.read(dst, dtype="float32")
     return b
+
+
+TAIL_GAP_S, TAIL_BLOB_S = 0.40, 0.62      # ở tốc độ 1,0
+SYL_MIN_S = 0.10                          # một tiếng đọc nhanh nhất còn nghe được (trung vị 0,2)
+_BREAKS = re.compile(r"(?:(?<!\d)[,.:]|[,.:](?!\d)|[;!?…–—])+(?=[\s\"“”'‘’«»()\[\]]*\w)|\s-\s")
+
+
+def _syllables(text: str) -> int:
+    from hf_align import vi_number_syllables  # noqa: PLC0415
+    text = re.sub(r"(?<=\d)\.(?=\d{3})", "", text)       # 10.000 -> 10000
+    return sum(vi_number_syllables(int(w)) if w.isdecimal() else 1 for w in re.findall(r"\d+|[^\W\d]+", text))
+
+
+def cut_tail(text: str, a: np.ndarray, sr: int, k: float = 1.0) -> np.ndarray:
+    """Bỏ tiếng thừa cuối câu: đọc hết lời, im ~0,5-0,9 s, rồi lòi ra một hai tiếng vô nghĩa ("Các nơi không thống nhất. ... vui vẻ").
+    Soát 23/12 trên 4 Long FS: 4-5% số câu, `suspect` và QA độ to đều không thấy. Chỉ cắt khi số khoảng lặng dài NHIỀU HƠN số dấu
+    ngắt trong lời và phần giữ lại đủ dài để chứa hết lời; còn ngờ thì để nguyên. k = tốc độ đã áp cho audio."""
+    win = max(1, int(sr * 0.01))
+    n = len(a) // win
+    if n < 40:
+        return a
+    slow = 100 / max(k, 0.1)                                # giây ở tốc độ 1,0 -> số khung 10 ms
+    mono = a if a.ndim == 1 else a.mean(axis=1)
+    rms = np.sqrt((mono[: n * win].reshape(n, win) ** 2).mean(axis=1) + 1e-12)
+    loud = np.flatnonzero(rms > np.percentile(rms, 95) * 10 ** (-32 / 20))
+    gaps = np.flatnonzero(np.diff(loud) - 1 >= TAIL_GAP_S * slow)
+    parts = [p for p in _BREAKS.split(text) if re.search(r"\w", p)]
+    if not parts or len(gaps) < len(parts):                 # mỗi dấu ngắt được một khoảng lặng
+        return a
+    end, start = loud[gaps[-1]], loud[gaps[-1] + 1]
+    if loud[-1] - start + 1 > TAIL_BLOB_S * slow or gaps[-1] + 1 < SYL_MIN_S * slow * _syllables(text):
+        return a                                            # khúc sau dài, hoặc khúc trước không đủ chứa hết lời
+    if len(parts) > 1:                                      # "..., ngày Tết.": khúc sau có thể chính là vế cuối thật
+        last = _syllables(parts[-1])
+        prev = gaps[-2] + 1 if len(gaps) > 1 else 0         # số khung có tiếng trước khúc liền trước
+        mid = gaps[-1] + 1 - prev
+        if (mid > (0.15 + 0.3 * last) * slow or mid < SYL_MIN_S * slow * last
+                or prev < SYL_MIN_S * slow * sum(_syllables(p) for p in parts[:-1])):
+            return a                                        # khúc liền trước không phải vế cuối
+    return a[: min(len(a), (end + 1) * win + int(0.04 * sr))]
 
 
 def suspect(text: str, a: np.ndarray, sr: int) -> str | None:
@@ -400,6 +441,7 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
     parts, segs, t = [], [], 0.0
     sample_cursor = 0
     qa_failed: list[dict] = []
+    tails: list[int] = []                    # câu vừa cắt tiếng thừa ở cuối
     use_level = bool(spec.get("level", False))
     pause_ctx = bool(spec.get("pause_ctx", False))
     alt_lines = set((spec.get("alt") or {}).get("lines") or [])
@@ -450,6 +492,10 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
             print(f"  [{i}/{len(lines)}]{tag_info} {voice} {len(a) / SR:.1f}s  {text[:50]}", flush=True)
         if a.ndim > 1:
             a = a.mean(axis=1)
+        full = len(a)
+        a = cut_tail(spoken, a, SR, k)          # cả câu lấy từ cache: cache giữ nguyên bản gốc
+        if len(a) < full:
+            tails.append(i)
         if use_level:
             a = level(a)
         else:
@@ -490,7 +536,7 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
     retried = eng.retries if eng else 0
     manifest = {"output_file": out_wav.name, "voice": spec["voice"], "duration_s": round(len(audio) / SR, 2),
                 "n_chunks": len(lines), "n_retried": retried, "n_failed_qa": len(qa_failed),
-                "qa_failed_lines": qa_failed, "segments": segs,
+                "qa_failed_lines": qa_failed, "tail_cut_lines": tails, "segments": segs,
                 "content_type": "Long", "tts": spec}
     if spec.get("voice_ta") or (voices and "ta" in voices):
         manifest["voice_ta"] = resolve_voice_ta(spec)
