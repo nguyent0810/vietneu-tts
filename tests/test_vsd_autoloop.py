@@ -1779,3 +1779,99 @@ def test_mo_khong_the_ma_cau_2_la_anh_thi_tu_mo_bang_the():
     assert sp["scenes"][0]["device"].startswith("hook_") and sp["scenes"][1]["device"] == "pan_tour" and "hook_card" not in sp
     assert spec.spec_variety(sp) == [] and sp["packaging"]["ab"] == "VSD-AL-card"
     assert spec.build("al_x", topic(0), good_draft(), _all_imgs(), False, "o.mp4")["scenes"][0]["device"] == "pan_tour"
+
+
+# ---------------------------------------------------------------- agent rút đề tự nạp
+@pytest.fixture
+def lead(cfg):
+    """Sổ có 3 đề nằm trong file agent nạp."""
+    f = cfg.topics_dir / "lead_20261223.json"
+    (cfg.topics_dir / "dot_test.json").rename(f)
+    st = topics.Store(cfg.db)
+    assert st.sync_dir(cfg.topics_dir)["added"] == 3
+    return st, f
+
+
+def _rut(cfg, st, tid=TID):
+    return loop.withdraw_topic(cfg, st, tid, "trùng đề cũ")
+
+
+def test_rut_de_thi_failed_go_khoi_file_va_khong_nap_lai(cfg, lead):
+    st, f = lead
+    old = f.read_bytes()
+    res = _rut(cfg, st)
+    left = json.loads(f.read_text(encoding="utf-8"))
+    assert TID not in [t["id"] for t in left["topics"]] and len(left["topics"]) == 2 and left["batch"] == json.loads(old)["batch"]
+    assert (cfg.state_dir / "topics_withdrawn" / res["sao_luu"]).read_bytes() == old
+    assert (row(cfg)["status"], row(cfg)["reason"]) == ("failed", "agent rút đề: trùng đề cũ")
+    assert st.sync_dir(cfg.topics_dir) == {"added": 0, "updated": 0, "errors": []}
+    f.write_bytes(old)                                       # vòng lỡ đọc file cũ ngay trước khi rút
+    st.sync_dir(cfg.topics_dir)
+    assert row(cfg)["status"] == "failed" and st.claim()["id"] != TID and "withdraw" in cfg.log.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("status", ["doing", "done", "failed"])
+def test_rut_chi_khi_todo(cfg, lead, status):
+    st, f = lead
+    st.finish(TID, status, "cũ")
+    old = f.read_bytes()
+    with pytest.raises(topics.Refused, match=status):
+        _rut(cfg, st)
+    assert f.read_bytes() == old and row(cfg)["reason"] == "cũ"
+
+
+def test_khong_rut_de_cua_lead_tren_mac_hay_id_la(cfg):
+    st = topics.Store(cfg.db)
+    st.sync_dir(cfg.topics_dir)
+    for tid, why in ((TID, "không phải đề agent nạp"), ("su_khong_co", "không có trong sổ")):
+        with pytest.raises(topics.Refused, match=why):
+            _rut(cfg, st, tid)
+    assert row(cfg)["status"] == "todo"
+
+
+def test_rut_ghi_file_hong_thi_so_tro_lai(cfg, lead, monkeypatch):
+    st, f = lead
+    old = f.read_bytes()
+
+    def boom(*a):
+        raise OSError("đĩa đầy")
+    monkeypatch.setattr(topics.os, "replace", boom)
+    with pytest.raises(OSError):
+        _rut(cfg, st)
+    assert row(cfg)["status"] == "todo" and f.read_bytes() == old
+
+
+def test_rut_co_tran_moi_ngay(cfg, lead, monkeypatch):
+    st, _ = lead
+    monkeypatch.setattr(topics, "WITHDRAW_MAX_DAY", 1)
+    ids = [r["id"] for r in st.rows()]
+    st.finish(ids[2], "failed", "lỗi máy")                   # trượt thường không tính vào trần
+    _rut(cfg, st, ids[0])
+    with pytest.raises(topics.Refused, match="trần 1"):
+        _rut(cfg, st, ids[1])
+    with st._tx() as c:
+        c.execute("UPDATE topics SET updated_at='2026-01-01T00:00:00+00:00' WHERE id=?", (ids[0],))
+    assert _rut(cfg, st, ids[1])["con_lai"] == 1
+
+
+def test_lenh_rut_bao_ma_thoat(cfg, lead, monkeypatch, capsys):
+    monkeypatch.setattr(loop.config_mod, "load", lambda: cfg)
+    assert loop.main(["autoloop-withdraw", TID, "trùng đề cũ"]) == 0
+    assert loop.main(["autoloop-withdraw", TID, "trùng đề cũ"]) == 1
+    assert json.loads(capsys.readouterr().out.splitlines()[-1])["code"] == "refused"
+
+
+def test_de_da_rut_thi_retry_tu_choi_va_tran_khong_giam(cfg, lead, monkeypatch, capsys):
+    st, _ = lead
+    monkeypatch.setattr(topics, "WITHDRAW_MAX_DAY", 1)
+    ids = [r["id"] for r in st.rows()]
+    _rut(cfg, st, ids[0])
+    st.finish(ids[1], "failed", "Lead rút 23/12: trùng")
+    for i in ids[:2]:
+        assert not st.retry(i) and not loop.retry_topic(cfg, st, i) and not loop.retry_topic(cfg, st, i, force=True)
+        assert row(cfg, i)["status"] == "failed" and "rút" in row(cfg, i)["reason"]
+    assert "id khác" in capsys.readouterr().err and "refused" in cfg.log.read_text(encoding="utf-8")
+    with pytest.raises(topics.Refused, match="trần 1"):
+        _rut(cfg, st, ids[2])
+    st.finish(ids[2], "failed", None)                        # trượt không ghi lý do vẫn retry được
+    assert st.retry(ids[2])

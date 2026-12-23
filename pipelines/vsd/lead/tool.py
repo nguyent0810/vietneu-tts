@@ -2,12 +2,13 @@
 """Lệnh duy nhất agent điều phối VSD (Claude trên Oracle) được chạy. Không có lệnh xoá/ẩn video hay đọc token.
 
     tool.py status              số liệu vòng + báo động
-    tool.py failed              đề trượt và lý do
+    tool.py failed              đề trượt và lý do (không kể đề đã rút)
     tool.py used                đề đã có + mọi bài thật trên kênh, kể cả bài hẹn từ máy khác (để chống trùng)
-    tool.py used <từ khoá>      chỉ đề/bài có từ khoá ấy (không cần dấu), kèm trạng thái: ngày hẹn/đăng, hàng đợi, todo/doing/done/failed
-    tool.py validate <file>     kiểm file đề trong thư mục nháp
+    tool.py used <từ khoá>      chỉ đề/bài có từ khoá ấy (không cần dấu), kèm trạng thái: ngày hẹn/đăng, hàng đợi, todo/doing/done/failed, đang soạn (nháp ở work/ex)
+    tool.py validate <file>     kiểm file đề trong thư mục nháp; nhắc khi chung từ khoá với đề đã có
     tool.py publish <file>      kiểm rồi chép vào pipelines/vsd/topics/ (không ghi đè)
-    tool.py retry <id>...       đưa đề trượt về todo (không có --force)
+    tool.py withdraw <id> <lý do>  rút đề todo do chính mình nạp (lead_*.json), vd lỡ trùng; tối đa 12 đề/24 giờ
+    tool.py retry <id>...       đưa đề trượt về todo (không có --force; đề đã rút thì từ chối)
     tool.py run <bước>          chạy ngay một bước ở nền: compose (soạn+dựng) | render | upload
     tool.py items               từng bài trong hàng đợi, 12 bài đăng gần nhất, đường dẫn tờ khung để soát
     tool.py hold <mã>           giữ bài ở ready/rendered lại, chưa render/đăng
@@ -41,6 +42,7 @@ REPO = Path(os.environ.get("VSD_REPO", Path.home() / "vietneu-tts"))
 WORK = Path(os.environ.get("VSD_LEAD_WORK", Path.home() / "vsd-lead" / "work"))
 VSD = REPO / "pipelines" / "vsd"
 NAME = re.compile(r"lead_\d{8}[a-z]?\.json")
+NO_RETRY = ("agent rút đề: ", "Lead rút")       # = auto/topics.NO_RETRY
 LOW_TODO = 14
 STUCK = timedelta(minutes=70)      # hai lượt đăng (30 phút/lượt) mà vẫn kẹt
 DRY = timedelta(hours=60)          # lịch đã hẹn còn ngắn hơn chừng này thì báo
@@ -150,7 +152,8 @@ def explainer(now: datetime) -> dict:
 
 def failed() -> list[dict]:
     return [{"id": i, "at": u, "reason": (r or "")[:900]} for i, u, r in
-            _rows("SELECT id, updated_at, reason FROM topics WHERE status='failed' ORDER BY updated_at")]
+            _rows("SELECT id, updated_at, reason FROM topics WHERE status='failed' ORDER BY updated_at")
+            if not (r or "").startswith(NO_RETRY)]           # đã rút không phải trượt: không gọi agent dậy, không mời retry
 
 
 CHANNEL_TTL = timedelta(hours=6)                            # = pipeline.REMOTE_TTL: quét kênh tốn hạn mức search
@@ -230,6 +233,16 @@ def retry(*args: str) -> int:
     return p.returncode or int(not isinstance(res, dict) or not res or not all(res.values()))
 
 
+def warn_clash(draft: Path) -> None:
+    """Chỉ cảnh báo: trùng nhân vật hay từ khoá chưa chắc trùng chuyện. Chỉ đọc file nên không cần token."""
+    if _in_repo(CLASH, str(draft), env=ex_env()):
+        print("LƯU Ý: chưa so được với đề đã có; tự tra từng đề bằng used")
+
+
+def withdraw(topic_id: str, reason: str) -> int:
+    return _pipeline("autoloop-withdraw", topic_id, reason)
+
+
 def publish(name: str) -> int:
     src = _draft(name)
     dst = VSD / "topics" / src.name
@@ -243,7 +256,7 @@ def publish(name: str) -> int:
     have = used()
     if have["canh_bao"]:
         print("LƯU Ý:", have["canh_bao"])
-    _in_repo(CLASH, str(src), env=ex_env())                  # chỉ cảnh báo: trùng nhân vật chưa chắc trùng chuyện; chỉ đọc file nên không cần token
+    warn_clash(src)
     known = set(have["topics"]) | {r[0] for r in _rows("SELECT id FROM topics")} | {
         str(i or "").removeprefix("al_") for i in have["uploaded"]}
     dup = sorted({i for i in ids if i in known or ids.count(i) > 1})
@@ -444,7 +457,7 @@ print(json.dumps({"canh_bao": kenh.stale_note(), "khop": kenh.find(sys.argv[1])}
 
 CLASH = """
 from pipelines.vsd import kenh
-for x in kenh.clashes(sys.argv[1]):
+for x in kenh.clashes(sys.argv[1]) + kenh.overlaps(sys.argv[1]):
     print("LƯU Ý:", x)
 """
 
@@ -503,10 +516,13 @@ def main(argv: list[str]) -> int:
             return rc
         if note := refresh_channel():
             print("LƯU Ý:", note)
-        _in_repo(CLASH, str(_draft(args[0])), env=ex_env())
+        warn_clash(_draft(args[0]))
         return 0
     if cmd == "publish" and len(args) == 1:
         return publish(args[0])
+    if cmd == "withdraw" and len(args) >= 2 and re.fullmatch(r"[a-z0-9_]{3,48}", args[0]) \
+            and re.fullmatch(r"\w.{4,299}", why := " ".join(" ".join(args[1:]).split())):
+        return withdraw(args[0], why)
     if cmd == "retry" and args and all(re.fullmatch(r"[a-z0-9_]{3,48}", a) for a in args):
         return retry(*args)
     if cmd == "items" and not args:

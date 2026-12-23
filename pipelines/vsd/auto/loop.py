@@ -38,7 +38,7 @@ from . import config as config_mod
 from . import notify as notify_mod
 from .config import ROOT, Config
 from .. import browser as browser_mod
-from .topics import Store, load_file
+from .topics import NO_RETRY, Refused, Store, load_file
 
 QUEUE_LIVE = ("ready", "rendering", "rendered", "uploading")
 QUEUE_HOLD = ("hold_lead/ready", "hold_lead/rendered")       # agent điều phối giữ lại (lead/tool.py hold): vẫn là mục sống
@@ -244,9 +244,14 @@ def recover_stale(cfg: Config, store: Store) -> None:
 def retry_topic(cfg: Config, store: Store, tid: str, force: bool = False) -> bool:
     """failed -> todo. Mục cũ pipeline để ở queue/failed/ được CHUYỂN (không xoá) sang queue/failed_retried/ để lượt sau
     không bị chặn trùng và sync không đánh failed lại. Pipeline hỏng ở bước upload (video có thể đã lên YouTube) thì
-    từ chối, trừ khi force=True (Lead đã kiểm Studio)."""
+    từ chối, trừ khi force=True (Lead đã kiểm Studio). Đề đã rút thì luôn từ chối."""
     row = next((r for r in store.rows("failed") if r["id"] == tid), None)
     if row is None:
+        return False
+    if (row["reason"] or "").startswith(NO_RETRY):
+        why = "đề đã rút, không retry được: muốn làm lại thì nạp đề mới với id khác, hoặc nhờ Lead"
+        print(f"{tid}: {why}", file=sys.stderr)              # stdout là JSON cho tool.py
+        log(cfg, "retry", tid, "refused", why)
         return False
     qid = row["queue_id"] or f"al_{tid}"
     try:
@@ -267,6 +272,13 @@ def retry_topic(cfg: Config, store: Store, tid: str, force: bool = False) -> boo
     ok = store.retry(tid)
     log(cfg, "retry", tid, "todo" if ok else "noop", None, queue_id=qid)
     return ok
+
+
+def withdraw_topic(cfg: Config, store: Store, tid: str, reason: str) -> dict:
+    """Agent rút đề chính nó nạp. Bản file trước khi gỡ nằm ở <state_dir>/topics_withdrawn/."""
+    res = store.withdraw(tid, reason, cfg.topics_dir, cfg.state_dir / "topics_withdrawn")
+    log(cfg, "withdraw", tid, "failed", reason, file=res["file"], backup=res["sao_luu"])
+    return res
 
 
 def maybe_notify(cfg: Config, store: Store, deps: Deps) -> dict | None:
@@ -722,6 +734,9 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("autoloop-retry", help="đưa đề failed về todo (chuyển mục cũ ở queue/failed sang failed_retried)")
     r.add_argument("ids", nargs="+")
     r.add_argument("--force", action="store_true", help="cho chạy lại cả đề pipeline hỏng ở bước upload")
+    w = sub.add_parser("autoloop-withdraw", help="rút một đề todo trong file lead_*.json (chuyển failed, gỡ khỏi file)")
+    w.add_argument("id")
+    w.add_argument("reason")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "autoloop-step":
@@ -737,18 +752,23 @@ def main(argv: list[str] | None = None) -> int:
                 batch, good, errs = load_file(f)
                 res[str(f)] = {"batch": batch, "ok": [t["id"] for t in good], "errors": errs}
             code = "ok" if all(not x["errors"] for x in res.values()) else "invalid"
+        elif a.cmd == "autoloop-withdraw":
+            cfg = config_mod.load()
+            code, res = "ok", withdraw_topic(cfg, Store(cfg.db), a.id, a.reason)
         else:
             cfg = config_mod.load()
             store = Store(cfg.db)
             res = {i: retry_topic(cfg, store, i, force=a.force) for i in a.ids}
             code = "ok"
+    except Refused as exc:
+        code, res = "refused", str(exc)
     except Exception as exc:  # noqa: BLE001
         print(json.dumps({"code": "system_error", "result": f"{type(exc).__name__}: {exc}"}, ensure_ascii=False))
         return 1
     print(json.dumps({"code": code, "result": res}, ensure_ascii=False, default=str))
     if a.cmd == "autoloop-validate":
         return 0 if code == "ok" else 2
-    return 1 if code == "system_error" else 0
+    return 1 if code in ("system_error", "refused") else 0
 
 
 if __name__ == "__main__":

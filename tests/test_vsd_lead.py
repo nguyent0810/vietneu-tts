@@ -542,3 +542,42 @@ def test_used_theo_tu_khoa_chi_doc_va_khong_nhan_token(mods, monkeypatch):
     assert tool.main(["used", "x" * 61]) == 2 and tool.main(["used", "--"]) == 2 and len(seen) == 2
     allow = json.loads((LEAD / "settings.json").read_text())["permissions"]["allow"]
     assert any(x.endswith("/vsd-lead/tool.py used:*)") for x in allow) and "`used <từ khoá>`" in (LEAD / "BRIEF.md").read_text(encoding="utf-8")
+
+
+def test_withdraw_chi_nhan_id_va_ly_do_sach(mods, monkeypatch):
+    tool, _ = mods
+    calls = []
+    monkeypatch.setattr(tool, "_pipeline", lambda *a: calls.append(a) or 0)
+    for bad in ([], ["su_a"], ["../su_a", "trùng đề"], ["topics/lead_20261223.json", "trùng đề"], ["Su_A", "trùng đề"], ["su_a", "--force"], ["su_a", "   "],
+                ["su_a", "x" * 301]):
+        assert tool.main(["withdraw", *bad]) == 2
+    assert not calls and tool.main(["withdraw", "su_a", "trùng\nvới", "su_b"]) == 0
+    assert calls == [("autoloop-withdraw", "su_a", "trùng với su_b")]
+    monkeypatch.setattr(tool, "_pipeline", lambda *a: 1)
+    assert tool.main(["withdraw", "su_a", "trùng đề"]) == 1
+    allow = json.loads((LEAD / "settings.json").read_text())["permissions"]["allow"]
+    assert sum("withdraw" in x for x in allow) == 1 and any(x.endswith("/vsd-lead/tool.py withdraw:*)") for x in allow)
+    assert "`withdraw <id> <lý do>`" in (LEAD / "BRIEF.md").read_text(encoding="utf-8") and "tool.py withdraw" in tool.__doc__
+
+
+def test_de_tu_rut_khong_tinh_la_truot(mods):
+    from pipelines.vsd.auto import topics
+    tool, _ = mods
+    assert tool.NO_RETRY == topics.NO_RETRY and tool.NAME.pattern == topics.LEAD_FILE.pattern
+    assert f"tối đa {topics.WITHDRAW_MAX_DAY} đề/24 giờ" in tool.__doc__ and f"tối đa {topics.WITHDRAW_MAX_DAY} đề/24 giờ" in (LEAD / "BRIEF.md").read_text(encoding="utf-8")
+    _seed(tool, todo=0)
+    c = sqlite3.connect(tool.VSD / "autoloop" / "state.sqlite")
+    c.executemany("INSERT INTO topics VALUES (?,?,?,?)", [("su_a", "failed", "", topics.WITHDRAWN + "trùng"), ("su_c", "failed", "", "Lead rút 23/12: trùng"), ("su_b", "failed", "", None)])
+    c.commit()
+    c.close()
+    assert [f["id"] for f in tool.failed()] == ["su_b"]
+
+
+def test_validate_va_publish_noi_ro_khi_khong_so_trung_duoc(mods, monkeypatch, capsys):
+    tool, _ = mods
+    monkeypatch.setattr(tool, "_pipeline", lambda *a: 0)
+    monkeypatch.setattr(tool, "_in_repo", lambda code, *a, **k: int(code == tool.CLASH))
+    d = tool.WORK / "drafts" / "lead_20261223.json"
+    d.write_text(json.dumps({"topics": [{"id": "su_moi"}]}))
+    assert tool.main(["validate", d.name]) == 0 and "chưa so được" in capsys.readouterr().out
+    assert tool.main(["publish", d.name]) == 0 and "chưa so được" in capsys.readouterr().out     # cảnh báo, không chặn

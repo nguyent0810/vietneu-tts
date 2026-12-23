@@ -228,12 +228,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"{'VIDEO/KEY':<18} | {'NGÀY BẮT ĐẦU':<12} | {'MODE':<5} | {'THẮNG':<7} | {'CTR A / B / C':<22} | {'GHI CHÚ'}")
         print("-" * 90)
         for e in entries:
-            v_id = e.get("key") or e.get("video_id")
-            s_date = e.get("start_date", "")[:10]
-            winner = e.get("winner", "PENDING")
-            ctr = e.get("ctr", {})
+            v_id = str(e.get("key") or e.get("video_id") or e.get("video") or e.get("yt") or "-")      # dòng cũ ghi "video"/"yt"
+            s_date = str(e.get("start_date") or "-")[:10]
+            winner = str(e.get("winner") or "-")
+            ctr = e.get("ctr") or {}
             ctr_str = " / ".join(f"{ctr[k]:.2f}%" for k in VARIANT_KEYS if k in ctr) if "A" in ctr and "B" in ctr else "Chưa có"
-            notes = e.get("notes", "")[:25]
+            notes = str(e.get("notes") or "")[:25]
             mode = e.get("mode") or "-"
             print(f"{v_id:<18} | {s_date:<12} | {mode:<5} | {winner:<7} | {ctr_str:<22} | {notes}")
         print()

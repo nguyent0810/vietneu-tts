@@ -26,6 +26,7 @@ def channel(rows, at=None):
 def box(tmp_path, monkeypatch):
     """Bài hợp lệ dựng từ cảnh mẫu Cổ Loa, hàng đợi và jobs giả."""
     monkeypatch.setattr(E, "WORK", tmp_path / "work")
+    monkeypatch.setenv("VSD_LEAD_WORK", str(tmp_path / "work"))                            # kenh đọc biến này; không quét nháp thật của máy
     monkeypatch.setattr(E, "PATIENCE", 0)
     monkeypatch.setattr(E.P, "JOBS", tmp_path / "jobs")
     monkeypatch.setattr(E.B, "JOBS", tmp_path / "jobs")
@@ -867,3 +868,80 @@ def test_tra_theo_thu_tu_co_dinh(box):
     for d, t in ((E.kenh.TOPICS, "Bản trong repo"), (E.P.BASE / "topics", "Bản agent nạp")):
         E.P._atomic_json(d / "a.json", {"topics": [{"id": "su_chuong", "title_hint": t}]})
     assert [r["tieu_de"] for r in E.kenh.find("su chuong")] == ["Bản trong repo"]
+
+
+# ---------------- đề nháp so với đề đã có ----------------
+def _de(i, *kw, **more):
+    return {"id": i, "title_hint": f"Tiêu đề {i}", "seo_keywords": list(kw), **more}
+
+
+def _nap(name, *topics):
+    """Ghi file đề rồi đồng bộ vào sổ thật (bỏ qua kiểm hình dạng: ở đây chỉ so từ khoá)."""
+    from pipelines.vsd.auto import topics as T
+    E.P._atomic_json(E.P.BASE / "topics" / name, {"topics": [{"lane": "su", **t} for t in topics]})
+    st = T.Store(E.P.BASE / "autoloop" / "state.sqlite")
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(T, "validate_topic", lambda t: [])
+        st.sync_dir(E.P.BASE / "topics")
+    return st
+
+
+def _nhap(tmp_path, *topics):
+    f = tmp_path / "lead_20261223.json"
+    f.write_text(json.dumps({"topics": list(topics)}), encoding="utf-8")
+    return f
+
+
+def test_de_nhap_chung_tu_khoa_voi_de_da_co_thi_nhac(box, tmp_path):
+    st = _nap("lead_20261222.json", _de("dia_saigon", "vì sao gọi là Sài Gòn", "Sài Gòn xưa"), _de("dia_deongang", "Đèo Ngang"),
+              _de("van_quadeo", "Bà  Huyện Thanh Quan"), _de("su_hong", "cầu Hiền Lương"))
+    st.finish("su_hong", "failed", "x")
+    st.finish("van_quadeo", "done", None, "v")
+    E.P._atomic_json(E.kenh.TOPICS / "dot.json", {"topics": [_de("su_moi", "ải Chi Lăng")]})      # chưa đồng bộ vào sổ
+    out = E.kenh.overlaps(_nhap(tmp_path, _de("a1", "Vì sao gọi là  SÀI GÒN?"), _de("a2", "đèo ngang", "bà huyện thanh quan"), _de("a3", "cầu Hiền Lương"),
+                                _de("a4", "Ải Chi Lăng"), _de("a5", "deo ngang"), _de("a6", "Đèo Ngang Quảng Bình")))
+    assert out == ["a1: chung từ khoá “vì sao gọi là sài gòn” với dia_saigon “Tiêu đề dia_saigon” [todo]",
+                   "a2: chung từ khoá “đèo ngang” với dia_deongang “Tiêu đề dia_deongang” [todo]",
+                   "a2: chung từ khoá “bà huyện thanh quan” với van_quadeo “Tiêu đề van_quadeo” [done]",
+                   "a4: chung từ khoá “ải chi lăng” với su_moi “Tiêu đề su_moi” [chưa vào sổ]"]
+
+
+def test_de_chi_con_trong_so_van_duoc_so(box, tmp_path):
+    _nap("lead_20261222.json", _de("dia_deongang", "Đèo Ngang"))
+    E.P._atomic_json(E.P.BASE / "topics" / "lead_20261222.json", {"topics": []})
+    assert E.kenh.overlaps(_nhap(tmp_path, _de("a1", "đèo ngang"))) == ["a1: chung từ khoá “đèo ngang” với dia_deongang “Tiêu đề dia_deongang” [todo]"]
+
+
+def test_de_nhap_trung_nhau_trong_cung_file_va_unicode_to_hop(box, tmp_path):
+    import unicodedata
+    out = E.kenh.overlaps(_nhap(tmp_path, _de("a1", "Đèo Ngang", "lịch sử Việt Nam"), _de("a2", unicodedata.normalize("NFD", "đèo ngang")), _de("a3", "Lịch sử Việt Nam")))
+    assert out == ["a2: chung từ khoá “đèo ngang” với a1 “Tiêu đề a1” [cùng file nháp]"]
+
+
+def test_tu_khoa_qua_chung_thi_khong_bao_tung_de_nhung_noi_ra(box, tmp_path):
+    _nap("dot.json", *(_de(f"su_{i}", "khởi nghĩa Lam Sơn", "nhà Trần") for i in range(E.kenh.COMMON)))
+    out = E.kenh.overlaps(_nhap(tmp_path, _de("a1", "khởi nghĩa Lam Sơn", "Nhà Trần")))
+    assert len(out) == 1 and "không so theo từ khoá" in out[0] and "khởi nghĩa lam sơn" in out[0]
+
+
+def test_khong_doc_duoc_so_thi_khong_im_lang(box, tmp_path):
+    import sqlite3
+    db = E.P.BASE / "autoloop" / "state.sqlite"
+    db.parent.mkdir(parents=True)
+    db.write_text("không phải sqlite " * 50)
+    with pytest.raises(sqlite3.Error):
+        E.kenh.overlaps(_nhap(tmp_path, _de("a1", "Đèo Ngang")))
+
+
+def test_tra_ca_bai_dang_soan(box):
+    ex = E.WORK / "ex"
+    E.P._atomic_json(ex / "ex_deongang" / "spec.json", {"packaging": {"title": "Đường qua núi", "seo_keywords": ["Đèo Ngang"]}})
+    E.P._atomic_json(ex / "ex_deongang2" / "spec.json", {"packaging": ["sai dạng"]})
+    (ex / "ex_deongang3").mkdir()
+    (ex / "ex_deongang3" / "spec.json").write_text("{dở")
+    E.P._atomic_json(ex / "ex_deongang4" / "spec.json", {"packaging": {"title": "Đèo Ngang"}})
+    E.P._atomic_json(E.P.LEDGER, [{"id": "vsd_ex_deongang4", "publish_at": "2020-01-02T04:30:00+00:00"}])
+    _so_de(("deongang2", "failed"))
+    assert {r["id"]: r["trang_thai"] for r in E.kenh.find("đèo ngang")} | {r["id"]: r["trang_thai"] for r in E.kenh.find("deongang")} == {
+        "ex_deongang": "đang soạn", "ex_deongang2": "đang soạn, sổ đề: failed", "ex_deongang3": "đang soạn",
+        "vsd_ex_deongang4": "đã đăng 02/01/2020 04:30 UTC"}
