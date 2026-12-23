@@ -1,5 +1,5 @@
-# Gói agent VSD · 2026-12-22 (28 ngày)
-Đối thủ active: 38 video có r, 8 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
+# Gói agent VSD · 2026-12-23 (28 ngày)
+Đối thủ active: 41 video có r, 9 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
 
 ## Việc nên làm
 - chưa có gì đủ ý nghĩa
