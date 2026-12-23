@@ -491,6 +491,7 @@ def test_khong_nap_hai_ban_explainer():
            "assert m.near('capture')._cdp is m.near('cdp')")
 
 
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="cần ffmpeg thật trong PATH")
 def test_nhan_giay_to_khung_dung_khung_hinh(box, tmp_path, monkeypatch):
     """Nhãn "37.2s" từng cho hình ở giây 37,8. mp4 thử in số khung bằng 9 ô đen trắng; mỗi nhãn phải đúng khung ấy."""
     from PIL import Image
