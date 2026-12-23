@@ -31,3 +31,15 @@ def test_only_old_video_is_exempt(monkeypatch):
     assert novelty.duplicate_on_channel("CL", t, m._remake_ids({"remake_of": "old"})) is None
     vids.append({"id": "other", "title": t})
     assert novelty.duplicate_on_channel("CL", t, m._remake_ids({"remake_of": "old"}))["id"] == "other"
+
+
+def test_replaced_slot_is_free_only_after_unschedule():
+    import sqlite3
+    m = _mod()
+    c = sqlite3.connect(":memory:")
+    c.execute("CREATE TABLE item (channel, publish_at, video_id)")
+    c.execute("CREATE TABLE upload_log (channel, publish_at, video_id)")
+    c.executemany("INSERT INTO item VALUES ('CL', ?, ?)", [("t1", "old"), ("t2", "still"), ("t3", None)])
+    c.executemany("INSERT INTO upload_log VALUES ('CL', ?, ?)", [(None, "old"), ("t2", "still")])
+    assert m._used_slots(c, set()) == {"t1", "t2", "t3"}
+    assert m._used_slots(c, {"old", "still"}) == {"t2", "t3"}
