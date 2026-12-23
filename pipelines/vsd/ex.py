@@ -32,6 +32,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import kenh
 from . import pipeline as P
 from .auto import rules
 
@@ -145,7 +146,8 @@ def settle(rid: str) -> dict:
 
 def in_line(rid: str) -> bool:
     """Đã ở hàng đợi (kể cả đang bị giữ, đang đăng, đã hỏng) hoặc đã đăng."""
-    return any(p.stem == rid for p in P.QUEUED.glob("**/*.json")) or rid in {x.get("id") for x in P.upload_ledger()}
+    return any(p.stem == rid for p in P.QUEUED.glob("**/*.json")) or rid in {x.get("id") for x in P.upload_ledger()} \
+        or rid in {r["id"] for r in kenh.book()[0] or []}
 
 
 # ---------------- chọn kiểu ----------------
@@ -175,7 +177,7 @@ def bare(i: str) -> str:
 
 
 def prior_topics(rid: str) -> list[tuple[str, str]]:
-    """(id, chữ) của mọi đề và bài đã có, trừ chính bài này."""
+    """(id, chữ) của mọi đề và bài đã có. Chính bài này chỉ được tính khi nó đã nằm trên kênh."""
     out = []
     for d in {Path(__file__).resolve().parent / "topics", P.BASE / "topics"}:
         for p in sorted(d.glob("*.json")):
@@ -186,7 +188,12 @@ def prior_topics(rid: str) -> list[tuple[str, str]]:
             it = P._json(p, {})
             if isinstance(it, dict):
                 out.append((p.stem, str((it.get("packaging") or {}).get("title", ""))))
-    return [(i, t) for i, t in out if i != rid]
+    out = [(i, t) for i, t in out if i != rid]               # bài đang làm trên máy này không tự chặn mình
+    seen = {i for i, _ in out}
+    for r in kenh.book()[0] or []:                           # bài thật trên kênh, gồm bài Lead hẹn từ máy khác
+        if r["id"] not in seen:
+            out.append((r["id"] or f"video {r['video_id']}", r["title"]))
+    return out                                               # đã ở trên kênh thì kể cả cùng id cũng là trùng
 
 
 def content_errors(rid: str, spec: dict) -> list[str]:
@@ -232,6 +239,8 @@ def content_errors(rid: str, spec: dict) -> list[str]:
             e.append("facts.md chưa có đường dẫn nguồn nào")
     except (ValueError, OSError) as exc:
         e.append(f"facts.md: {exc}")
+    if kenh.book()[0] is None:
+        e.append(kenh.stale_note())
     prior = prior_topics(rid)
     for i, t in prior:
         if rules.has_phrase(t, kws[0]):
@@ -244,6 +253,14 @@ def content_errors(rid: str, spec: dict) -> list[str]:
     if same:
         e.append(f"id trùng với {sorted(same)}")
     return e
+
+
+def notes(spec: dict) -> list[str]:
+    """Điều nên biết, không chặn."""
+    out = [n for n in [kenh.stale_note()] if n and kenh.book()[0] is not None]
+    if B.is_loop(spec) and len(spec["lines"]) > 1 and not rules._bigrams(spec["lines"][0]) & rules._bigrams(spec["lines"][-1]):
+        out.append("bài lặp vòng: câu cuối chưa nhắc lại cụm nào của câu đầu, nghe lại từ đầu có thể bị hẫng")
+    return out
 
 
 def check(rid: str) -> tuple[dict, list[str]]:
@@ -328,9 +345,46 @@ def text_check(texts: dict) -> dict:
     return {"ok": not bad, "loi": bad or None}
 
 
+SEAM_MIN, SEAM_STEPS = 1.5, 2.5                              # như cổng BUD: khung cuối -> khung 0 không nhảy quá mức này
+
+
+def seam_check(mp4: Path, jpg: Path) -> dict:
+    """Bài lặp vòng: khung cuối có nối vào khung 0 không. Đo mọi khung, bỏ dải phụ đề; ghi ảnh khung cuối | khung 0 | phần chênh.
+    Không có khoá "ok" nên không chặn: đang thử, agent tự nhìn ảnh mà quyết."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    w, h, last = 270, 480, None
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(mp4), "-fps_mode", "passthrough", "-vf", f"scale={w}:{h}", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+                         stdout=subprocess.PIPE)
+    keep, first, steps = np.r_[0:320, 400:480], None, []     # y 1280–1600 là phụ đề
+    while len(buf := p.stdout.read(w * h * 3)) == w * h * 3:
+        f = np.frombuffer(buf, np.uint8).reshape(h, w, 3).astype("int16")
+        if last is None:
+            first = f
+        else:
+            steps.append(float(np.abs(f - last)[keep].mean()))
+        last = f
+    p.stdout.close()
+    if p.wait() or len(steps) < 2:
+        raise RuntimeError("không đọc được khung để đo mối nối")
+    gap, step = float(np.abs(first - last)[keep].mean()), float(np.mean(steps))
+    limit = max(SEAM_MIN, SEAM_STEPS * step)
+    im = Image.fromarray(np.concatenate([last, first, np.clip(np.abs(first - last) * 4, 0, 255)], axis=1).astype("uint8")).resize((1620, 960))
+    d = ImageDraw.Draw(im)
+    for i, s in enumerate(("khung cuối", "khung 0", "chênh x4")):
+        d.rectangle((i * 540, 0, i * 540 + 190, 40), fill="#000")
+        d.text((i * 540 + 8, 6), s, font=font(26), fill="#fff")
+    jpg.unlink(missing_ok=True)
+    im.save(jpg, quality=88)
+    return {"chenh": round(gap, 2), "buoc_khung": round(step, 2), "nguong": round(limit, 2), "anh": str(jpg),
+            **({"canh_bao": "khung cuối chưa về khung 0: mở loop.jpg, phần sáng ở ô phải là chỗ nhảy"} if gap > limit else {})}
+
+
 def qa(rid: str, spec: dict, mp4: Path) -> dict:
     import numpy  # noqa: F401
     rep = {**picture_checks(frames(mp4)), "chu": text_check(P._json(job(rid) / "texts.json", {})), "am_luong": loudness(mp4)}
+    if B.is_loop(spec):
+        rep["moi_noi"] = seam_check(mp4, out_dir(home() / rid / "qa") / "loop.jpg")
     P._atomic_json(job(rid) / "qa.json", rep)
     P.qa_render({**spec, "id": rid}, mp4)                    # cùng cổng với bài thường: qa.json, 1080x1920, có tiếng, 15–90 s
     return rep
@@ -458,7 +512,7 @@ def snap(rid: str, at: str) -> int:
     print(json.dumps({"to_ghep": str(dst / "to.jpg"), "khung_lon": [str(p) for _, p in pics], "dai": tm["duration"],
                       "moc_cau": [[i, ln["start"]] for i, ln in enumerate(tm["lines"])],
                       "gio": "ƯỚC LƯỢNG, giọng chưa đọc xong" if guess else "theo giọng thật",
-                      "chu_ngoai_vung": safe_errors(texts), "con_phai_sua": errs}, ensure_ascii=False))
+                      "chu_ngoai_vung": safe_errors(texts), "con_phai_sua": errs, "luu_y": notes(spec)}, ensure_ascii=False))
     return 0
 
 
@@ -531,7 +585,7 @@ def qa_or_fail(rid: str, spec: dict, mp4: Path) -> dict:
     try:
         return qa(rid, spec, mp4)
     except RuntimeError as exc:
-        bad = {k: v for k, v in P._json(job(rid) / "qa.json", {}).items() if not v.get("ok")}
+        bad = {k: v for k, v in P._json(job(rid) / "qa.json", {}).items() if not v.get("ok", True)}
         raise SystemExit("QA không đạt: " + (json.dumps(bad, ensure_ascii=False) if bad else str(exc))) from None
 
 
@@ -586,7 +640,7 @@ def _submit(rid: str) -> int:
         raise SystemExit("file mp4 không còn là bản đã render và soát: ex-render lại")
     rec, pk = P._json(mp4.with_suffix(".render.json"), {}), spec["packaging"]
     import hf_music
-    item = {"channel": "vsd", "id": rid, "lane": spec["lane"], "engine": "explainer", "style": spec["style"], "lines": spec["lines"],
+    item = {"channel": "vsd", "id": rid, "lane": spec["lane"], "engine": "explainer", **({"loai": spec["loai"]} if "loai" in spec else {}), "style": spec["style"], "lines": spec["lines"],
             "out": os.path.relpath(mp4, P.ROOT), "audio": {"pool": "vsd", "bgm": Path(rec["bgm"]).name}, "script_source": "claude (agent điều phối VSD)",
             "ai_realistic": False, "ai_faces": False,        # vẽ bằng mã, không ảnh/clip AI, không giống thật
             "packaging": {"title": pk["title"].strip(), "description_first_line": pk["description_first_line"].strip(),
@@ -622,7 +676,7 @@ def main(argv: list[str]) -> int:
     rid = args[0]
     if cmd == "check" and len(args) == 1:
         spec, errs = check(rid)
-        print("\n".join(errs) if errs else "ĐẠT")
+        print("\n".join([*errs, *(f"LƯU Ý: {n}" for n in (notes(spec) if spec else []))] if errs else ["ĐẠT", *(f"LƯU Ý: {n}" for n in notes(spec))]))
         return 1 if errs else 0
     if cmd == "snap" and len(args) == 2 and re.fullmatch(r"[\d.,]+", args[1]):
         return snap(rid, args[1])

@@ -3,7 +3,7 @@
 
     tool.py status              số liệu vòng + báo động
     tool.py failed              đề trượt và lý do
-    tool.py used                đề và tiêu đề đã có (để chống trùng)
+    tool.py used                đề đã có + mọi bài thật trên kênh, kể cả bài hẹn từ máy khác (để chống trùng)
     tool.py validate <file>     kiểm file đề trong thư mục nháp
     tool.py publish <file>      kiểm rồi chép vào pipelines/vsd/topics/ (không ghi đè)
     tool.py retry <id>...       đưa đề trượt về todo (không có --force)
@@ -12,7 +12,7 @@
     tool.py hold <mã>           giữ bài ở ready/rendered lại, chưa render/đăng
     tool.py release <mã>        thả bài đang giữ về đúng chỗ cũ
     tool.py retry-upload <mã>   bài hỏng ở bước đăng: quét kênh, chắc chắn chưa lên mới cho soạn lại
-    tool.py stats               lượt xem, thích, bình luận các Short đã công khai
+    tool.py stats               view, engagedViews, AVP, giây xem trung bình, loại của mọi Short đã công khai
 
   Bài explainer (hình vẽ bằng mã, file ở work/ex/<id>/, id dạng ex_...):
     tool.py ex-styles [loại]    gợi ý kiểu hình chưa dùng; loại: tran_danh, thanh_luy, kien_truc, giai_thoai...
@@ -152,14 +152,55 @@ def failed() -> list[dict]:
             _rows("SELECT id, updated_at, reason FROM topics WHERE status='failed' ORDER BY updated_at")]
 
 
+CHANNEL_TTL = timedelta(hours=6)                            # = pipeline.REMOTE_TTL: quét kênh tốn hạn mức search
+
+
+def _channel_book() -> dict:
+    try:
+        d = json.loads((VSD / "kenh_da_dang.json").read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) and isinstance(d.get("rows"), list) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def refresh_channel(now: datetime | None = None) -> str | None:
+    """Quét lại kênh nếu bản lưu quá 6 giờ. Trả lời cảnh báo khi không quét được: bản lưu cũ vẫn dùng, thiếu bản lưu là KHÔNG BIẾT."""
+    at = _dt(_channel_book().get("at"))
+    if at and (now or datetime.now(timezone.utc)) - at < CHANNEL_TTL:
+        return None
+    if _in_repo(SCAN) == 0:
+        return None
+    return (f"KHÔNG quét được kênh lúc này; đang dùng bản lưu lúc {at.isoformat(timespec='minutes')}, có thể thiếu bài mới" if at
+            else "KHÔNG quét được kênh và chưa có bản lưu nào: không biết bài nào đã đăng từ máy khác, đừng coi là chưa có bài")
+
+
+def _on_channel() -> list[dict] | None:
+    """Bài VSD trên kênh, mới trước. None = chưa biết. Cùng cách nhận với pipelines/vsd/kenh.py."""
+    book = _channel_book()
+    if not book:
+        return None
+    out = []
+    for r in book["rows"]:
+        tag = next((t[4:] for t in r.get("tags") or [] if isinstance(t, str) and t.startswith("vsd-") and len(t) > 4), None)
+        m = re.search(r"#vsd:([a-z0-9_]+)", r.get("description") or "")
+        when = r.get("publish_at") or r.get("published_at") or ""
+        if tag or m or when >= "2026-11-15":
+            out.append({"id": tag or (m[1] if m else None), "title": r.get("title"), "luc": when, "privacy": r.get("privacy")})
+    return sorted(out, key=lambda r: r["luc"], reverse=True)
+
+
 def used() -> dict:
+    note = refresh_channel()
     topics = {}
     for p in sorted((VSD / "topics").glob("*.json")):
         if p.name == "schema.json":
             continue
         for t in json.loads(p.read_text(encoding="utf-8")).get("topics", []):
             topics[t.get("id")] = t.get("title_hint")
-    return {"topics": topics, "uploaded": [e.get("id") for e in _ledger()]}
+    on = _on_channel()
+    ids = [e.get("id") for e in _ledger()]
+    return {"canh_bao": note, "topics": topics, "uploaded": list(dict.fromkeys([*ids, *(r["id"] for r in on or [] if r["id"])])),
+            "tren_kenh": on if on is not None else "CHƯA BIẾT", "quet_luc": _channel_book().get("at")}
 
 
 def _draft(name: str) -> Path:
@@ -198,8 +239,12 @@ def publish(name: str) -> int:
     ids = [t.get("id") for t in json.loads(src.read_text(encoding="utf-8"))["topics"]]
     if not ids:
         raise SystemExit("file không có đề nào")
-    known = set(used()["topics"]) | {r[0] for r in _rows("SELECT id FROM topics")} | {
-        str(e.get("id") or "").removeprefix("al_") for e in _ledger()}
+    have = used()
+    if have["canh_bao"]:
+        print("LƯU Ý:", have["canh_bao"])
+    _in_repo(CLASH, str(src), env=ex_env())                  # chỉ cảnh báo: trùng nhân vật chưa chắc trùng chuyện; chỉ đọc file nên không cần token
+    known = set(have["topics"]) | {r[0] for r in _rows("SELECT id FROM topics")} | {
+        str(i or "").removeprefix("al_") for i in have["uploaded"]}
     dup = sorted({i for i in ids if i in known or ids.count(i) > 1})
     if dup:
         raise SystemExit(f"id trùng: {dup}")
@@ -274,6 +319,8 @@ def ex(cmd: str, args: list[str]) -> int | None:
         return _ex("status")
     if not args or not EX_ID.fullmatch(args[0]):
         return None
+    if cmd in ("ex-check", "ex-render", "ex-submit") and len(args) == 1 and (note := refresh_channel()):
+        print("LƯU Ý:", note)                               # bước ex-* không có token: nó so trùng với bản lưu mà lệnh này vừa làm mới
     if cmd == "ex-snap" and len(args) == 2 and re.fullmatch(r"\d+(\.\d+)?(,\d+(\.\d+)?){0,11}", args[1]):
         return _ex("snap", *args)
     if cmd in ("ex-check", "ex-submit") and len(args) == 1:
@@ -357,20 +404,20 @@ def release(item_id: str) -> int:
     raise SystemExit(f"{item_id} không đang bị giữ")
 
 
-def _in_repo(code: str, *args: str) -> int:
-    """Chạy đoạn cần thư viện của repo bằng venv của nó. Lỗi chỉ in tên loại lỗi, không in nội dung (có thể kèm token)."""
+def _in_repo(code: str, *args: str, env: dict | None = None) -> int:
+    """Chạy đoạn cần thư viện của repo bằng venv của nó. Lỗi chỉ in tên loại lỗi ra stderr (stdout có thể là JSON), không in nội dung
+    (có thể kèm token)."""
     wrapped = ("import sys\ntry:\n" + "\n".join("    " + x for x in code.strip().splitlines())
-               + "\nexcept Exception as e:\n    print('LỖI', type(e).__name__); sys.exit(1)\n")
+               + "\nexcept Exception as e:\n    print('LỖI', type(e).__name__, file=sys.stderr); sys.exit(1)\n")
     return subprocess.run([str(REPO / ".venv/bin/python"), "-c", wrapped, *args], cwd=REPO,
-                          env={**os.environ, **run_env()}).returncode
+                          env=env or {**os.environ, **run_env()}).returncode
 
 
 ABSENT = """
 import os
 from pipelines.vsd import pipeline as p
 item = sys.argv[1]
-p._remote_cache_path().unlink(missing_ok=True)   # như _reconcile_intents: cache làm lượt quét dừng sớm
-rows = p.list_channel_uploads(os.environ["VSD_CREDS"])
+rows = p.remote_snapshot(os.environ["VSD_CREDS"], force=True)   # như _reconcile_intents: luôn quét mới, quét sâu
 hit = [r for r in rows if f"vsd-{item}" in (r.get("tags") or []) or f"#vsd:{item}" in (r.get("description") or "")]
 print("đã có trên kênh" if hit else "chưa có trên kênh")
 sys.exit(3 if hit else 0)
@@ -378,21 +425,20 @@ sys.exit(3 if hit else 0)
 
 STATS = """
 import json, os
-from youtube_catalog import VIDEOS_URL, _get
-from pipelines.vsd.pipeline import upload_ledger
-led = {e["video_id"]: e for e in upload_ledger() if e.get("video_id")}
-ids, out = list(led), []
-for i in range(0, len(ids), 50):
-    r = _get(os.environ["VSD_CREDS"], VIDEOS_URL,
-             {"part": "snippet,statistics,status", "id": ",".join(ids[i:i + 50])})
-    for v in r.get("items", []):
-        if v["status"]["privacyStatus"] == "public":
-            s = v.get("statistics", {})
-            out.append({"id": led[v["id"]]["id"], "video_id": v["id"], "title": v["snippet"]["title"],
-                        "published": v["snippet"]["publishedAt"], "views": int(s.get("viewCount", 0)),
-                        "likes": int(s.get("likeCount", 0)), "comments": int(s.get("commentCount", 0))})
-out.sort(key=lambda x: -x["views"])
-print(json.dumps(out, ensure_ascii=False, indent=1))
+from pipelines.vsd import kenh
+print(json.dumps(kenh.stats(os.environ["VSD_CREDS"]), ensure_ascii=False, indent=1))
+"""
+
+SCAN = """
+import os
+from pipelines.vsd import pipeline as p
+p.remote_snapshot(os.environ["VSD_CREDS"])
+"""
+
+CLASH = """
+from pipelines.vsd import kenh
+for x in kenh.clashes(sys.argv[1]):
+    print("LƯU Ý:", x)
 """
 
 
@@ -441,7 +487,13 @@ def main(argv: list[str]) -> int:
         print(json.dumps({"status": status, "failed": failed, "used": used}[cmd](), ensure_ascii=False, indent=1))
         return 0
     if cmd == "validate" and len(args) == 1:
-        return _pipeline("autoloop-validate", str(_draft(args[0])))
+        rc = _pipeline("autoloop-validate", str(_draft(args[0])))
+        if rc:
+            return rc
+        if note := refresh_channel():
+            print("LƯU Ý:", note)
+        _in_repo(CLASH, str(_draft(args[0])), env=ex_env())
+        return 0
     if cmd == "publish" and len(args) == 1:
         return publish(args[0])
     if cmd == "retry" and args and all(re.fullmatch(r"[a-z0-9_]{3,48}", a) for a in args):

@@ -33,6 +33,11 @@ export class Stage {
     for (const x of L.words) if (norm(x.w) === norm(w) && ++k === n) return x.t;
     throw new Error(`cue: không thấy "${w}" lần ${n} trong câu ${i}`);
   }
+  // ---- bài lặp vòng: mọi thứ là hàm thuần của t, và ở t = dur bằng đúng giá trị ở t = 0 ----
+  p(t) { return t / this.dur; }                              // 0 → 1 trọn bài
+  vong(t, n = 1, pha = 0) { return Math.PI * 2 * (Math.round(n) * this.p(t) + pha); }   // góc quay n vòng NGUYÊN: sin/cos của nó tự khép
+  ve(t, giay = .4) { return smooth(this.dur - giay, this.dur, t); }                       // 0 suốt bài, tới 1 đúng ở cuối
+  khep(v, v0, t, giay = .4) { const k = this.ve(t, giay); return Array.isArray(v) ? v.map((x, i) => lerp(x, v0[i], k)) : lerp(v, v0, k); }   // đưa v về giá trị lúc mở bài
   async fonts(list) { for (const f of this.faces) if (list.includes(f.family)) { const url = f.file.replace(/^fonts\//, "fonts/"); const pick = k => (f.css.match(new RegExp(k + ":\\s*([^;]+);")) || [])[1]; const ff = new FontFace(f.family, `url(${url})`, { weight: pick("font-weight"), style: pick("font-style"), unicodeRange: pick("unicode-range"), featureSettings: '"lnum" 1' }); document.fonts.add(ff); await ff.load(); } }
   // ---- chữ ----
   // viền tối mềm quanh chữ để đọc được trên mọi nền; trả về bề rộng
@@ -52,7 +57,9 @@ export class Stage {
       let cur = []; const flush = () => { if (cur.length) out.push(cur); cur = []; };
       L.words.forEach((w, i) => { cur.push(w); const n = cur.reduce((s, x) => s + x.w.length + 1, 0), left = L.words.length - i - 1; if ((/[.?!]$/.test(w.w)) || (/,$/.test(w.w) && cur.length > 2) || (n > 30 && left > 2)) flush(); }); flush();
     }
-    this.caps = out.map((c, i) => ({ c, a: c[0].t - .06, b: i + 1 < out.length ? Math.min(out[i + 1][0].t - .06, c.at(-1).t + c.at(-1).d + .5) : c.at(-1).t + c.at(-1).d + .6 })); return this.caps;
+    this.caps = out.map((c, i) => ({ c, a: c[0].t - .06, b: i + 1 < out.length ? Math.min(out[i + 1][0].t - .06, c.at(-1).t + c.at(-1).d + .5) : c.at(-1).t + c.at(-1).d + .6 }));
+    if (this.tm.loai === "lap_vong" && this.caps.length) this.caps.at(-1).b = Math.min(this.caps.at(-1).b, this.dur - .1);   // khung cuối không còn phụ đề
+    return this.caps;
   }
   captions(t, { y = 1440, x = 500, size = 58, font = "Be Vietnam Pro", weight = 700, color = "#fff", hot = "#FFD36B", max = 780, halo = "rgba(0,0,0,.8)", stroke = 9, strokeColor = "rgba(10,8,5,.85)" } = {}) {
     const cap = this._caps().find(c => t >= c.a && t < c.b); if (!cap) return; const g = this.g; g.save(); g.font = `${weight} ${size}px "${font}"`;

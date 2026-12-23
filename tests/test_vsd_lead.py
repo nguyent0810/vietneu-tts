@@ -13,6 +13,10 @@ LEAD = Path(__file__).resolve().parents[1] / "pipelines" / "vsd" / "lead"
 NOW = datetime(2026, 12, 22, 7, 0, tzinfo=timezone.utc)
 
 
+def _channel(tool, rows, at=None):
+    (tool.VSD / "kenh_da_dang.json").write_text(json.dumps({"at": (at or datetime.now(timezone.utc)).isoformat(), "rows": rows}))
+
+
 @pytest.fixture
 def mods(tmp_path, monkeypatch):
     monkeypatch.setenv("VSD_REPO", str(tmp_path / "repo"))
@@ -24,6 +28,7 @@ def mods(tmp_path, monkeypatch):
     for d in ("autoloop", "logs", "topics", "queue/uploading"):
         (tool.VSD / d).mkdir(parents=True)
     (tool.WORK / "drafts").mkdir(parents=True)
+    _channel(tool, [])
     yield tool, tick
     for m in ("tool", "tick"):
         sys.modules.pop(m, None)
@@ -76,6 +81,7 @@ def test_publish_refuses_bad_name_dup_and_overwrite(mods, monkeypatch):
     tool, _ = mods
     calls = []
     monkeypatch.setattr(tool, "_pipeline", lambda *a: calls.append(a) or 0)
+    monkeypatch.setattr(tool, "_in_repo", lambda *a, **k: 0)
     (tool.VSD / "topics" / "dot01.json").write_text(json.dumps({"topics": [{"id": "su_a", "title_hint": "A"}]}))
     d = tool.WORK / "drafts" / "lead_20261222.json"
     d.write_text(json.dumps({"topics": [{"id": "su_a"}]}))
@@ -193,7 +199,7 @@ def test_embedded_snippets_compile_and_hide_error_text(mods, monkeypatch, tmp_pa
     tool, _ = mods
     got = []
     monkeypatch.setattr(tool.subprocess, "run", lambda cmd, **k: got.append(cmd[2]) or type("R", (), {"returncode": 0})())
-    for code in (tool.ABSENT, tool.STATS):
+    for code in (tool.ABSENT, tool.STATS, tool.SCAN, tool.CLASH):
         tool._in_repo(code, "x")
     for src in got:
         compile(src, "<s>", "exec")
@@ -441,3 +447,86 @@ def test_settings_and_docs_know_every_ex_command(mods):
 def test_one_run_fits_inside_the_service(mods):
     _, tick = mods
     assert tick.RUN_MAX < int((LEAD / "vsd-lead.service").read_text().split("TimeoutStartSec=")[1].split("h")[0]) * 3600
+
+
+# ---------------- danh sách bài thật trên kênh ----------------
+def test_used_merges_videos_scheduled_from_other_machines(mods, monkeypatch):
+    tool, _ = mods
+    (tool.VSD / "uploaded.json").write_text(json.dumps([{"id": "al_a"}]))
+    _channel(tool, [{"title": "Chu Văn An", "tags": ["vsd-gt_chuvanan"], "privacy": "private", "publish_at": "2027-01-08T04:30:00Z"},
+                    {"title": "Rock cũ", "tags": [], "published_at": "2025-01-01T00:00:00Z"}])
+    monkeypatch.setattr(tool, "_in_repo", lambda *a: pytest.fail("bản lưu còn mới, không quét"))
+    d = tool.used()
+    assert d["uploaded"] == ["al_a", "gt_chuvanan"] and [r["title"] for r in d["tren_kenh"]] == ["Chu Văn An"] and d["canh_bao"] is None
+
+
+def test_used_says_so_when_channel_cannot_be_read(mods, monkeypatch):
+    tool, _ = mods
+    monkeypatch.setattr(tool, "_in_repo", lambda *a: 1)
+    _channel(tool, [{"title": "X", "tags": ["vsd-gt_x"]}], NOW - timedelta(days=400))
+    d = tool.used()
+    assert "bản lưu lúc" in d["canh_bao"] and d["uploaded"] == ["gt_x"]
+    (tool.VSD / "kenh_da_dang.json").unlink()
+    d = tool.used()
+    assert d["tren_kenh"] == "CHƯA BIẾT" and "đừng coi là chưa có bài" in d["canh_bao"]
+
+
+def test_publish_refuses_id_already_on_channel(mods, monkeypatch):
+    tool, _ = mods
+    monkeypatch.setattr(tool, "_pipeline", lambda *a: 0)
+    seen = []
+    monkeypatch.setattr(tool, "_in_repo", lambda *a, env=None: seen.append(a) or int("VSD_CREDS" in env))
+    _channel(tool, [{"title": "X", "tags": ["vsd-al_su_x"]}])
+    d = tool.WORK / "drafts" / "lead_20261223.json"
+    d.write_text(json.dumps({"topics": [{"id": "su_x"}]}))
+    with pytest.raises(SystemExit, match="id trùng"):
+        tool.publish(d.name)
+    assert seen == [(tool.CLASH, str(d))]
+
+
+def test_ex_check_refreshes_a_stale_list_first(mods, monkeypatch, capsys):
+    tool, _ = mods
+    _channel(tool, [], NOW - timedelta(days=400))
+    order = []
+    monkeypatch.setattr(tool, "_in_repo", lambda *a: order.append("quét") or 1)
+    monkeypatch.setattr(tool, "_ex", lambda *a: order.append(a[0]) or 1)
+    assert tool.main(["ex-submit", "ex_abc"]) == 1
+    assert order == ["quét", "submit"] and "LƯU Ý: KHÔNG quét được" in capsys.readouterr().out
+
+
+def test_used_stdout_stays_json_when_the_scan_fails(mods, monkeypatch, tmp_path, capfd):
+    """Chạy đúng đoạn SCAN trong tiến trình con, nhưng `pipelines.vsd.pipeline` là module giả luôn hỏng: không repo, token hay mạng thật."""
+    tool, _ = mods
+    fake = tool.REPO / "pipelines" / "vsd"
+    for d in (tool.REPO / "pipelines", fake):
+        (d / "__init__.py").write_text("")
+    (fake / "pipeline.py").write_text("def remote_snapshot(creds):\n    raise OSError('bí mật ' + creds)\n")
+    monkeypatch.setenv("PYTHONPATH", str(tool.REPO))
+    monkeypatch.setenv("VSD_CREDS", str(tmp_path / "khong_co.json"))
+    monkeypatch.setenv("VSD_PIPELINE_HOME", str(tool.VSD))
+    py = tool.REPO / ".venv" / "bin" / "python"
+    py.parent.mkdir(parents=True)
+    py.symlink_to(sys.executable)
+    _channel(tool, [{"title": "X", "tags": ["vsd-gt_x"]}], datetime.now(timezone.utc) - timedelta(hours=10))
+    assert tool.main(["used"]) == 0
+    out, err = capfd.readouterr()
+    assert "bản lưu lúc" in json.loads(out)["canh_bao"] and err.strip() == "LỖI OSError"
+
+
+def test_publish_tells_about_a_ten_hour_old_list(mods, monkeypatch, capsys):
+    tool, _ = mods
+    monkeypatch.setattr(tool, "_pipeline", lambda *a: 0)
+    monkeypatch.setattr(tool, "_in_repo", lambda code, *a, **k: int(code == tool.SCAN))
+    _channel(tool, [], datetime.now(timezone.utc) - timedelta(hours=10))
+    d = tool.WORK / "drafts" / "lead_20261223.json"
+    d.write_text(json.dumps({"topics": [{"id": "su_moi"}]}))
+    assert tool.publish(d.name) == 0 and "LƯU Ý: KHÔNG quét được kênh" in capsys.readouterr().out
+
+
+def test_validate_stops_at_a_broken_draft(mods, monkeypatch):
+    tool, _ = mods
+    (tool.WORK / "drafts" / "lead_20261223.json").write_text("{hỏng")
+    monkeypatch.setattr(tool, "_pipeline", lambda *a: 1)
+    monkeypatch.setattr(tool, "_in_repo", lambda *a, **k: pytest.fail("file hỏng thì không so trùng"))
+    monkeypatch.setattr(tool, "refresh_channel", lambda: pytest.fail("file hỏng thì không quét kênh"))
+    assert tool.main(["validate", "lead_20261223.json"]) == 1
