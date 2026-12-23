@@ -86,11 +86,11 @@ Xuất `export const fonts = ["Playfair Display"];` và `export async function i
 | File | Hàm |
 |---|---|
 | `stage.js` | `W H clamp lerp lin smooth io outBack outCubic pulse rng noise fbm camAt mk`; trên `st`: `g` (canvas 2D), `cue`, `type(chữ, x, y, {size, font, color, a, stroke...})`, `tag(chữ, xĐích, yĐích, xChữ, yChữ, k)`, `captions`, `shade`, `finish` |
-| `viet2d.js` | `DH` (màu tranh), `giayDiep` giấy điệp, `hinh(g, đường SVG, màu)` mảng màu + nét khắc, `nhaSan cau cumTre thuyenDS chimLac` (ảnh vẽ sẵn để drawImage), `ganhDat` người gánh, `rua`, `diem` diềm trống đồng, `tuong` tường thành theo đường |
+| `viet2d.js` | `DH` (màu tranh), `giayDiep` giấy điệp, `hinh(g, đường SVG, màu)` mảng màu + nét khắc, `nhaSan cau cumTre thuyenDS chimLac` (ảnh vẽ sẵn để drawImage), `ganhDat` người gánh, `tho(g, x, y, cỡ, dáng, pha, hướng, màu áo)` người thợ (dáng `day xuc chay ngua dung`), `voi(g, x, y, cỡ, pha)`, `chi` tay chân theo dãy điểm, `rua`, `diem` diềm trống đồng, `tuong` tường thành theo đường |
 | `three3d.js` | `THREE world Kit swarm canvasTex waveNormal col noise fbm`; `Kit` gộp khối: `box cyl ball cone rod grid mesh`; `world` có `sun hemi shoot px` |
 | `viet3d.js` | `SAC` (màu), `nguoi co thuyenTran thuyenNguyen coc bui sulVet nuiDa maiDao vienNgoi rongNoc laSen hoaSen thap cauCong gianHanhLang` |
 
-Thiếu vật gì (voi, ngựa, súng, trống, sách, áo...) thì viết hàm ngay trong cảnh. Hàm hay dùng lại được thì chép vào `/home/ubuntu/vsd-lead/work/patches/bo_ve_<tên>.md` kèm ảnh chụp thử, đề nghị Lead đưa vào bộ vẽ.
+Thiếu vật gì (ngựa, súng, trống, sách, áo...) thì viết hàm ngay trong cảnh. Hàm hay dùng lại được thì chép vào `/home/ubuntu/vsd-lead/work/patches/bo_ve_<tên>.md` kèm ảnh chụp thử, đề nghị Lead đưa vào bộ vẽ.
 
 Bẫy đã gặp: khối 3D đặt mà không thấy thường do mặt lưới quay ngược (dùng `double: true`); InstancedMesh còn chỗ trống thì đặt thu nhỏ 0.0001 kẻo hiện khối lạ ở gốc toạ độ; vẽ chữ trước `w.shoot` thì bị hình đè; hai mốc máy quay trùng giây là cắt cảnh.
 

@@ -458,7 +458,7 @@ def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, 
     kicker = f"{KICK[topic['lane']]} · NĂM {topic['era_year']}" if topic["era_year"] > 0 else \
         f"{KICK[topic['lane']]} · {-topic['era_year']} TCN"
     if hook_card:
-        s0 = {"device": "hook_slam", "line": 0, "kick": kicker, "groups": [{"text": hw[0]}, {"text": hw[1], "big": True,
+        s0 = {"device": "hook_slam", "line": 0, "kick": "", "groups": [{"text": hw[0]}, {"text": hw[1], "big": True,
               "at": [0, 0.35]}], "markAt": [0, 0.35], "allAtStart": True, "ghost": ""}
         if hook_img:
             s0.update(img=hook_img["path"], imgPos="50% 45%")
@@ -476,7 +476,9 @@ def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, 
             devs[j + 1] = body[j]["device"]
     scenes = [s0] + body + [{"device": "close", "line": n - 1, "q": draft["close_text"], "markSpan": 2, "ghost": "",
                              "fade": True, "lh": 1.55}]
-    yr = str(topic["era_year"]) if topic.get("era_year", 0) > 0 else ""
+    # hook_poster (cần năm) chỉ chừa dải ảnh 270 px: khung 0 có ảnh thật thì không đổi sang kiểu ấy.
+    photo = hook_img and not hook_img.get("ai") and hook_img.get("source") != "texture"
+    yr = str(topic["era_year"]) if topic.get("era_year", 0) > 0 and not photo else ""
     # Gỡ khung/trục trùng liền kề (kể cả cảnh ngay trước close cố định): đổi cảnh sang thiết bị khác chở cùng chữ.
     repair = _repair_cands(lines, topic, {"year": yr})
     fixed = {0, len(scenes) - 1}

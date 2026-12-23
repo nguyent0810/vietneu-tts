@@ -95,6 +95,17 @@ window.HFS = (function () {
       };
       refit(run, node);
     }
+    // Khối nhiều nhóm chữ xếp dọc phải cao <= h (px), vd chữ móc nằm trên dải ảnh: co đều mọi nhóm, tới min*cỡ gốc.
+    function fitStack(box, kids, h, { min = .55 } = {}) {
+      const run = () => {
+        kids.forEach((k) => { if (!k.dataset.f0) k.dataset.f0 = parseFloat(getComputedStyle(k).fontSize); });
+        const set = (q) => kids.forEach((k) => { k.style.fontSize = (+k.dataset.f0 * q).toFixed(1) + "px"; });
+        let q = 1; set(q);
+        while (box.offsetHeight > h && q > min) { q = Math.max(min, q - .02); set(q); }
+        if (box.offsetHeight > h + 2) fitFail(box, "fitStack");
+      };
+      kids.forEach((k) => refit(run, k));                     // mỗi nhóm một mặt chữ: font nào nạp xong cũng đo lại
+    }
     // Nhãn/dấu son xoay rot độ quanh tâm, đặt ở (x, y): hình bao SAU xoay = w|cos| + h|sin| phải nằm trong [safeL, safeR];
     // co cỡ chữ (tới minPx) rồi dời x vào trong. Trả về hàm lấy x đã dời (burst/hiệu ứng bám theo).
     function fitSeal(node, { x, y, rot = 0, minPx = 30 } = {}) {
@@ -158,7 +169,7 @@ window.HFS = (function () {
       };
       refit(run, t0);
     }
-    const C = { tl: o.tl || null, T, E, S, M, L, el, sv, tokens, esc, rng, dur: o.dur, lines: o.lines || [], fail, fitText, fitSeal, fitBand, fitSvgText,
+    const C = { tl: o.tl || null, T, E, S, M, L, el, sv, tokens, esc, rng, dur: o.dur, lines: o.lines || [], fail, fitText, fitStack, fitSeal, fitBand, fitSvgText,
       t: (x, def) => (typeof x === "number" ? x : (def != null ? def : (fail("anchor", x), 0))),
       // chữ theo từ; mask = khung che có đệm dấu tiếng Việt
       words(box, text, { mask = false } = {}) {

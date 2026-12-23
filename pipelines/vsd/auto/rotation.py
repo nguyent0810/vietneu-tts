@@ -120,7 +120,8 @@ def alternatives(sc: dict, ctx: dict | None = None) -> list[dict]:
         if sc.get("img"):
             out += [{**base, "variant": "fullbleed"}, {**base, "variant": "frame"}]
         yr, gs = str(ctx.get("year") or ""), sc.get("groups") or []
-        if sc.get("img") and yr.isdigit() and len(yr) <= 4 and len(gs) == 2:
+        # chữ thẻ đã có năm thì không dựng poster: num to in lại đúng năm ấy (al_dia_cotco_hanoi_1812)
+        if sc.get("img") and yr.isdigit() and len(yr) <= 4 and len(gs) == 2 and not any(yr in _plain(x.get("text")) for x in gs):
             out.append({"device": "hook_poster", "line": line, "num": yr, "kick": _plain(gs[0].get("text")),
                         "big": gs[1].get("text", ""), "markAt": sc.get("markAt", gs[1].get("at")), "img": sc["img"],
                         "imgPos": sc.get("imgPos", "50% 50%"), "ghost": ""})

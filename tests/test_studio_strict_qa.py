@@ -35,3 +35,12 @@ def test_main_exit_code(monkeypatch, built, code):
     monkeypatch.setattr(studio, "build", lambda *a, **k: built)
     monkeypatch.setattr(sys, "argv", ["studio.py", "build", "s.json", "--qa", "--strict"])
     assert studio.main() == code
+
+
+def test_canh_bao_lint_khong_day_mat_ly_do_hong(monkeypatch, tmp_path, capsys):
+    rep = {"lint": {"ok": False, "warnings": ["gsap_studio_edit_blocked"] * 40}, "check": {"ok": True},
+           "overflow": {"ok": False, "at": [13.2]}}
+    monkeypatch.setattr(studio, "qa", lambda *a, **k: rep)
+    assert studio.qa_gate(tmp_path, 10.0, [], None, True) is False
+    dong = [x for x in capsys.readouterr().out.splitlines() if "LỖI (--strict)" in x][0]
+    assert "13.2" in dong and "gsap_studio_edit_blocked" not in dong

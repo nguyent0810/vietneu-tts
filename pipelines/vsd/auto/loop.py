@@ -9,9 +9,10 @@ Mỗi bước xử lý TỐI ĐA một đề:
      Trước lint: tự sửa tất định chỗ đo được mà không đổi nghĩa (spec.autofix: tên sách quá trần bỏ đuôi từ dấu ngắt cụm,
      nhãn mốc/chú thích quá trần bỏ trống; không đụng lời đọc, không nới luật sự thật).
      Trượt bất kỳ cổng nào: viết lại với danh sách lỗi gộp (không lặp) của MỌI bản trước, tối đa VSD_MAX_REWRITES lần
-     (mặc định 2, tức 3 bản; trần 4); bản cuối vẫn trượt -> failed + lý do.
+     (mặc định 2, tức 3 bản; trần 4), thêm đúng một lần khi bản cuối chỉ còn 1–2 lỗi; vẫn trượt -> failed + lý do.
   2. ảnh: kho -> Commons (file chỉ định, tìm theo commons_query) -> Cloudflare khi còn neuron -> cảnh HyperFrames không
-     ảnh. Ảnh vẽ và ảnh tìm tự động qua lượt soát ảnh. Hết neuron KHÔNG làm hoãn đề (PO 16/12).
+     ảnh. Ảnh vẽ và ảnh tìm tự động qua lượt soát ảnh. Hết neuron mà đề chưa đủ ảnh thì đề chờ sang ngày UTC sau, không
+     tính lần (22/12); lịch đã hẹn còn dưới 2 ngày thì vẫn ra bài bằng cảnh không ảnh.
   3. dựng spec -> kiểm đa dạng cảnh của studio -> check_layout.sh -> queue/ready (pipeline render + QA + đăng).
 Lỗi tạm (mọi nhà cung cấp lời đều hết lượt/mất đăng nhập, check_layout hỏng hạ tầng) -> đề về todo, không spam.
 Không bao giờ đưa vào hàng đợi một bài trượt cổng.
@@ -107,6 +108,10 @@ class Defer(Exception):
     def __init__(self, reason: str, cooldown_key: str | None = None, minutes: int = 0, count: bool = True):
         super().__init__(reason)
         self.reason, self.key, self.minutes, self.count = reason, cooldown_key, minutes, count
+
+
+class WaitImages(Defer):
+    """Hết hạn mức vẽ ảnh hôm nay, đề chưa đủ ảnh."""
 
 
 class Fail(Exception):
@@ -315,6 +320,9 @@ def _check_draft(cfg: Config, prov: llm.Providers, topic: dict, draft: dict, wor
     return found, reviewer
 
 
+NEAR_MISS = 2                                                 # bản cuối còn tối đa chừng này lỗi: thêm một lần viết lại
+ENOUGH_IMAGES = 2                                             # đủ ảnh = khung 0 có ảnh riêng + chừng này hình trong thân
+WAIT_MIN_DAYS = 2                                             # lịch đã hẹn còn từ chừng này ngày mới được chờ vẽ ảnh
 AI_REDRAWS = 2                                                # ảnh AI bị soát loại: vẽ lại tối đa 2 lần nữa / key
 NEGATIVE = {   # vế phủ định nối vào prompt vẽ lại, cố định theo loại lỗi lần trước (FLUX hay vẽ chữ giả, tay thừa)
     "text": "no text, no letters, no calligraphy, no signboards, no couplets, plain unmarked surfaces",
@@ -343,16 +351,63 @@ def redraw_prompt(draw: str, faults: list[str]) -> str:
     return f"{draw.strip().rstrip('.')}. {'; '.join(clauses)}" if clauses else draw
 
 
+def _can_wait(cfg: Config) -> bool:
+    return capacity(cfg)["scheduled_future"] >= WAIT_MIN_DAYS * cfg.slots_per_day
+
+
+def _waiting(cfg: Config, store: Store) -> set[str]:
+    """Đề chưa nên lấy khi đã hết neuron hôm nay: đã chờ hôm nay, hoặc nguồn không cần vẽ chắc chắn không đủ ảnh."""
+    if media.cf_has_budget(cfg):
+        return set()
+    out, keys = set(), ("library_tag", "commons", *(("commons_query",) if cfg.commons_search else ()))
+    for r in store.rows("todo"):
+        vis = json.loads(r["data"])["visuals"]
+        free = [any(v.get(k) for k in keys) for v in (vis["hook"], *vis["items"])]
+        if store.get(f"wait_images:{r['id']}") == [media._today(), r["data"]] or not free[0] or sum(free[1:]) < ENOUGH_IMAGES:
+            out.add(r["id"])
+    return out
+
+
+# Câu mở chỉ vào hình. Bỏ qua cách nói thời gian ("trước đây", "sau này", "ngày này", "xưa kia") và "bên kia"; "đó", "ấy", "nọ"
+# không tính vì thường trỏ ngược trong câu ("năm ấy", "từ đó", "một hôm nọ").
+_POINTS = re.compile(
+    r"(?<!trước )(?<!từ )(?<!sau )(?<!gần )(?<!lâu )\bđây\b"
+    r"|(?<!sau )(?<!lúc )(?<!khi )(?<!năm )(?<!ngày )(?<!tháng )(?<!đời )(?<!thời )(?<!lần )\bnày\b"
+    r"|(?<!xưa )(?<!trước )(?<!bên )(?<!ngày )(?<!hôm )(?<!năm )\bkia\b"
+    r"|\b(?:bức|tấm) (?:ảnh|hình|tranh)\b|\b(?:trong|trên) ảnh\b(?! hưởng)"
+    r"|\b(?:trong|trên) hình\b(?! (?:dáng|dung|thức|thể|tượng|chữ|vuông|tròn))"
+    r"|\b(?:trong|trên) tranh\b(?! (?:chấp|luận|giành|cãi|đấu|biện))", re.I)
+
+
+def _refit_hook(topic: dict, draft: dict, src: str) -> tuple[dict, str | None]:
+    """Khung 0 không có ảnh riêng: (đề mang mô tả khung 0 đúng thứ sẽ hiện, lỗi giao bên viết sửa câu 1 hoặc None).
+    al_su_ngoquyen_coloa_939: câu 1 "Vòng thành đất này là Cổ Loa" trên ảnh cọc Bạch Đằng. Nền giấy mà câu 1 không chỉ trỏ thì
+    khỏi viết lại, nhưng mô tả vẫn đổi để mọi vòng viết/soát sau biết khung 0 không có hình."""
+    hook, items = topic["visuals"]["hook"], {v["key"]: v for v in topic["visuals"]["items"]}
+    if src.startswith("reuse:"):
+        what = items[src.removeprefix("reuse:")]["what"]
+        ask = f"khung 0 nay là hình khác: {what}. Câu 1 và hook_words phải khớp hình này, vẫn chỉ dùng dữ kiện đề"
+    elif src == "texture":
+        what = "nền giấy trơn, KHÔNG có hình; câu đầu gọi thẳng tên sự vật, không chỉ trỏ “này”, “đây là”, “bức ảnh”"
+        first = " . ".join([draft["lines"][0]["text"], *map(str, draft["hook_words"])]).replace("**", "")
+        ask = ("khung 0 nay không có hình: câu 1 và hook_words gọi thẳng tên sự vật, không chỉ trỏ “này”, “kia”, “đây là”, “bức ảnh”"
+               if _POINTS.search(first) else None)
+    else:
+        return topic, None
+    return {**topic, "visuals": {**topic["visuals"], "hook": {**hook, "what": what}}}, ask
+
+
 def _images(cfg: Config, prov: llm.Providers, topic: dict, draft: dict, got: dict, resolver) -> list[str]:
-    """Điền `got` (key -> ảnh đạt). Không bao giờ hoãn/failed vì ảnh: key không có ảnh đạt thì để trống, spec.build dựng
-    cảnh HyperFrames không ảnh. Ảnh vẽ (ai) và ảnh tìm tự động (commons_search) phải qua lượt soát ảnh; không nhà cung
-    cấp nào soát được thì KHÔNG dùng ảnh đó. Trả danh sách key rơi xuống cảnh không ảnh."""
+    """Điền `got` (key -> ảnh đạt). Key không có ảnh đạt thì để trống, spec.build dựng cảnh HyperFrames không ảnh; chỉ hoãn
+    (không tính lần) khi hết neuron mà chưa đủ ảnh và lịch còn dài. Ảnh vẽ (ai) và ảnh tìm tự động (commons_search) phải qua
+    lượt soát ảnh; không nhà cung cấp nào soát được thì KHÔNG dùng ảnh đó. Trả danh sách key rơi xuống cảnh không ảnh."""
     want = ["__hook__"] + list(dict.fromkeys(ln["visual"]["key"] for ln in draft["lines"][1:-1]
                                              if (ln.get("visual") or {}).get("kind") == "image"))
     items = {v["key"]: v for v in topic["visuals"]["items"]}
     skip: dict[str, set] = {}
     faults: dict[str, list] = {}                              # key -> loại lỗi các lần ảnh AI bị loại (để vẽ lại)
     exhausted: set[str] = set()
+    ai_maxed: set[str] = set()                                # ảnh AI bị loại cả ở lần vẽ cuối: có thêm neuron cũng không vẽ nữa
     # lấy ảnh -> soát -> thay nguồn bị loại / vẽ lại AI; 4 vòng = một nguồn tìm bị loại + 3 lần vẽ AI
     for _ in range(2 + AI_REDRAWS):
         for key in want:
@@ -403,7 +458,15 @@ def _images(cfg: Config, prov: llm.Providers, topic: dict, draft: dict, got: dic
                         key=k, attempt=len(fs) + 1, fault=fs[-1])
                 else:
                     skip.setdefault(k, set()).add("ai")
+                    if x and len(fs) >= AI_REDRAWS:
+                        ai_maxed.add(k)
     fell = [k for k in want if k not in got]
+    if not media.cf_has_budget(cfg):
+        unpaid = [k for k in fell                             # còn vẽ được nếu có neuron
+                  if (topic["visuals"]["hook"] if k == "__hook__" else items[k]).get("draw") and k not in ai_maxed]
+        short = "__hook__" in unpaid or sum(k in got for k in want[1:]) < ENOUGH_IMAGES
+        if unpaid and short and _can_wait(cfg):
+            raise WaitImages("chờ neuron ngày UTC sau để vẽ: " + ", ".join(unpaid), count=False)
     if "__hook__" not in got:
         # Cổng 3 giây đầu chặn cảnh mở chữ trần -> khung 0 phải có nền ảnh: mượn ảnh đạt đầu tiên của đề, không có thì
         # nền giấy dựng tất định. Chữ khung 0 vẫn là hook_words đã qua cổng sự thật.
@@ -433,7 +496,12 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
     seen: list[str] = []                 # lỗi gộp của MỌI bản trước (không lặp) -> lượt viết lại không tái phạm lỗi cũ
     # Cách kể xoay (ít dùng nhất trong 6 bài gần nhất): gợi ý vào lời giao viết + bộ ưu tiên thiết bị khi dựng spec.
     ck = rotation.pick_cach_ke(qid, spec.recent_specs(cfg.queue, exclude=qid))
-    for n in range(1, cfg.max_rewrites + 2):          # bản đầu + tối đa cfg.max_rewrites lần viết lại
+    refitted = False                     # đã giao viết lại câu 1 theo khung 0 thật (một lần mỗi đề)
+    n, last, bonus = 0, cfg.max_rewrites + 1, True    # bản đầu + tối đa cfg.max_rewrites lần viết lại
+    while n < last or (bonus and 1 <= len(issues) <= NEAR_MISS):
+        if n >= last:                                 # suýt đạt: thêm đúng một lần, vẫn qua trọn các cổng
+            bonus, last = False, last + 1
+        n += 1
         store.stage(tid, "write")
         seen = list(dict.fromkeys(seen + issues))
         draft, writer, _ = _call(prov, agy.write_prompt(topic, insp, draft if n > 1 else None, seen,
@@ -453,6 +521,15 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
         fell = _images(cfg, prov, topic, draft, got, resolver)
         if fell:
             log(cfg, "media", tid, "fallback_scenes", ", ".join(fell))
+        src0 = str(got["__hook__"].get("source", ""))
+        hook_card = hook_card or src0.startswith(("texture", "reuse:"))     # như spec.build: lint vòng sau đúng thiết bị cảnh 0
+        topic, ask = _refit_hook(topic, draft, src0)
+        if ask and not refitted:                      # không trừ vào số lần viết lại vì lỗi lời
+            refitted, issues, last = True, [ask], last + 1
+            continue
+        if ask and src0 == "texture":                 # viết lại rồi mà vẫn chỉ vào hình không có: tính là lỗi lời, hết lượt thì trượt
+            issues = [ask]
+            continue
         store.stage(tid, "spec")
         sp = spec.build(qid, topic, draft, got, hook_card, f"output/cl_staging/vsd/out/{qid}.mp4",
                         recent=spec.recent_specs(cfg.queue, exclude=qid), cach_ke=ck)
@@ -487,7 +564,7 @@ def produce(cfg: Config, store: Store, prov: llm.Providers, deps: Deps, row: dic
         store.stage(tid, "queued", queue_id=qid)
         return {"topic": tid, "queue_id": qid, "draft": n, "title": sp["packaging"]["title"], "writer": writer,
                 "reviewer": reviewer, "fallback": fell}
-    raise Fail(f"trượt cổng sau {cfg.max_rewrites} lần viết lại: " + "; ".join(issues)[:900])
+    raise Fail(f"trượt cổng sau {n - 1} lần viết lại: " + "; ".join(issues)[:900])
 
 
 # ---------------------------------------------------------------- một bước
@@ -587,7 +664,12 @@ def _step_locked(cfg: Config, deps: Deps) -> tuple[str, object]:
         msg = need_other_msg(writer)
         log(cfg, "llm", None, "deferred", msg)
         return "deferred", msg
-    row = store.claim()
+    wait = _waiting(cfg, store)
+    row = store.claim(skip=wait)
+    if row is None and wait:
+        if _can_wait(cfg):
+            return "throttled", {**cap, "why": f"hết neuron vẽ ảnh hôm nay, {len(wait)} đề chờ 00:00 UTC"}
+        row = store.claim()                          # lịch sắp trống: ra bài bằng cảnh không ảnh
     if row is None:
         return "no_work", "hết đề todo"
     tid = row["id"]
@@ -596,6 +678,8 @@ def _step_locked(cfg: Config, deps: Deps) -> tuple[str, object]:
         res = produce(cfg, store, prov, deps, row)
     except Defer as d:
         st = store.defer(tid, d.reason, cfg.max_defers, count=d.count)
+        if isinstance(d, WaitImages):                # nhớ cả dữ liệu đề: Lead thêm file ảnh thì được lấy lại ngay
+            store.put(f"wait_images:{tid}", [media._today(), json.dumps(row["data"], ensure_ascii=False, sort_keys=True)])
         if d.key:
             _set_cooldown(store, d.key, d.minutes)
         log(cfg, "defer", tid, st, d.reason[:600], cooldown=d.key, minutes=d.minutes)
@@ -619,6 +703,7 @@ def status(cfg: Config | None = None) -> dict:
     fails = [{"id": r["id"], "reason": r["reason"], "at": r["updated_at"]} for r in store.rows("failed")][-10:]
     return {"counts": store.counts(), "low_threshold": cfg.low_topics, "capacity": capacity(cfg),
             "cooldowns": {k: _cooldown_left(store, k) for k in (*(f"llm:{n}" for n in cfg.providers), "layout")},
+            "waiting_images": len(_waiting(cfg, store)),          # đề todo đang chờ neuron 00:00 UTC
             "providers": cfg.providers,
             "cloudflare_today": {"neurons": media.cf_used_today(cfg), "cap": cfg.cf_daily_neurons},
             "queued": [{"id": r["id"], "queue_id": r["queue_id"], "writer": r.get("writer"), "reviewer": r.get("reviewer")}

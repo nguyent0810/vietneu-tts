@@ -13,7 +13,7 @@ autoloop-step (30 phút/lần, mỗi lượt tối đa 1 đề):
      ├ trước lint: tự sửa tất định chỗ không đổi nghĩa (`spec.autofix`: tên sách quá trần bỏ đuôi từ dấu phẩy · — (, không có dấu thì để lint báo; nhãn mốc /
      │  chú thích quá trần bỏ trống; không đụng lời đọc), log `autofix`
      └ trượt bất kỳ cổng nào: viết lại với lỗi gộp (không lặp) của mọi bản trước, tối đa VSD_MAX_REWRITES lần (mặc định 2 → 3 bản, trần 4);
-        bản cuối vẫn trượt → failed + lý do
+        bản cuối chỉ còn 1–2 lỗi thì thêm đúng một lần; vẫn trượt → failed + lý do
   → ảnh từng cảnh: kho → Commons (file chỉ định, rồi tìm theo commons_query) → Cloudflare FLUX khi còn neuron
        → không còn nguồn đạt: cảnh dựng bằng HyperFrames không cần ảnh (thẻ chữ từ chính câu đọc đã soát)
   → spec studio + đóng gói SEO → luật đa dạng của studio trên bản dựng cuối → check_layout.sh → queue/ready/al_<id>.json
@@ -77,8 +77,14 @@ PD/CC0/CC BY(-SA), ghi công vào mô tả) → Cloudflare (`draw`) khi còn neu
 Cảnh không ảnh chỉ dùng chữ đã qua cổng: cụm in đậm của câu đọc + chú thích ảnh, trên `stamp` / `window` / `source_card`
 (thẻ nguồn ghi tên sách của dữ kiện câu đó), chọn thiết bị không phạm luật đa dạng với cảnh liền kề. Khung 0 không có ảnh
 đạt thì mượn ảnh đạt đầu tiên của đề, không có nữa thì dùng nền giấy dó dựng tất định (`media.paper_texture`, không chữ,
-không người): QA của pipeline chặn cảnh mở chữ trần (cổng 3 giây đầu), nên khung 0 luôn cần nền ảnh. Hết neuron Cloudflare hay thiếu khoá
-KHÔNG làm hoãn đề và không có nghỉ toàn vòng. Spec ghi `packaging.images` (nguồn từng ảnh) và
+không người): khung 0 luôn cần nền ảnh (cổng 3 giây đầu của studio cảnh báo cảnh mở chữ trần). Mượn ảnh, hoặc nền giấy mà câu 1 chỉ
+vào hình (“này”, “đây là”, “bức ảnh”…, `loop._POINTS`), thì câu 1 và chữ thẻ mở được viết lại một lần theo đúng thứ sẽ hiện ở khung 0 rồi soát lại từ đầu
+(`loop._refit_hook`, không trừ vào số lần viết lại).
+
+Hết neuron Cloudflare mà đề chưa đủ ảnh (khung 0 có ảnh riêng + 2 hình trong thân): đề về `todo`, chờ 00:00 UTC, không tính lần
+hoãn; các đề có nguồn ảnh không cần vẽ được lấy trước. Mọi đề còn lại đều phải chờ thì lượt trả `throttled` (`autoloop-status`:
+`waiting_images`). Lead sửa đề đang chờ (thêm file Commons) thì đề được xét lại ngay. Ngoại lệ: video đã hẹn giờ còn dưới 2 ngày
+(2 × số khung/ngày) thì vẫn ra bài bằng cảnh không ảnh để không trống lịch. Thiếu khoá Cloudflare không làm hoãn đề. Spec ghi `packaging.images` (nguồn từng ảnh) và
 `packaging.fallback_scenes` (câu dựng không ảnh). Chỉ ghi công và nhãn AI cho ảnh thật sự nằm trong spec.
 
 Sổ neuron Cloudflare theo ngày UTC: `pipelines/vsd/autoloop/cf_usage.json`; trần `VSD_CF_DAILY_NEURONS` (mặc định 8000 <
@@ -114,7 +120,8 @@ check đo lại được). Lỗi code/hạ tầng khác → đề về `todo`;
 một đề bị hoãn (có tính) `VSD_AUTOLOOP_MAX_DEFERS` lần thì thành failed. Lượt bị ngắt giữa chừng (máy tắt, systemd giết vì
 quá `TimeoutStartSec`) được xử lý ở lượt sau: mục `al_<id>` đã nằm trong hàng đợi sống → `queued`; đã có trong
 `uploaded.json` hoặc `queue/uploaded/` → `done`; còn lại về `todo`, KHÔNG tính lần hoãn. `TimeoutStartSec=6h` của unit phủ
-trường hợp xấu nhất (4 lượt lời + 8 lượt soát ảnh, mỗi lượt tới 2 bên × 10 phút, cộng 2 × check_layout 25 phút).
+trường hợp thường (4 lượt lời + 8 lượt soát ảnh, mỗi lượt tới 2 bên × 10 phút, cộng 2 × check_layout 25 phút); quá giờ thì
+lượt sau tự phục hồi như trên.
 
 Khung đăng: `VSD_PUBLISH_SLOTS_UTC` của autoloop (file `autoloop.env`) PHẢI trùng env của n8n/pipeline đăng (hiện
 `23:30,04:30,08:00,11:00,13:30`); số khung quyết định trần hàng đợi. Thư mục spec cố định
