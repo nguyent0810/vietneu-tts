@@ -2799,7 +2799,10 @@
         (r.cells || []).forEach((c, k) => e.appendChild(el("div", "c" + (k ? "" : " k"), esc(c))));
         parts[two ? Math.floor(i / per) : 0].appendChild(e); return e;
       });
-      const rh = Math.min(66, Math.floor(640 / Math.max(1, per + 1)));
+      // "big": true -> dòng tới 88 px, chữ ~37 px (bảng "hãy dừng hình", đọc trên điện thoại); chữ mỗi ô phải ngắn.
+      const rh = v.big ? Math.min(88, Math.floor((620 - (cols.length ? 50 : 0) - 6 * (per - 1)) / Math.max(1, per)))
+        : Math.min(66, Math.floor(640 / Math.max(1, per + 1)));
+      if (v.big) box.classList.add("big");
       box.style.setProperty("--rh", rh + "px");
       inner._lf = { box, rows, title: title(st, v.title, 150, 124) };
     },
