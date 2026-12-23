@@ -1,5 +1,5 @@
-# Gói agent CL · 2026-12-22 (28 ngày)
-Đối thủ active: 124 video có r, 25 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
+# Gói agent CL · 2026-12-23 (28 ngày)
+Đối thủ active: 136 video có r, 28 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
 
 ## Việc nên làm
 - chưa có gì đủ ý nghĩa
