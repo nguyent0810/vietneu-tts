@@ -541,4 +541,4 @@ def test_used_theo_tu_khoa_chi_doc_va_khong_nhan_token(mods, monkeypatch):
     assert all("VSD_CREDS" not in env for *_, env in seen)
     assert tool.main(["used", "x" * 61]) == 2 and tool.main(["used", "--"]) == 2 and len(seen) == 2
     allow = json.loads((LEAD / "settings.json").read_text())["permissions"]["allow"]
-    assert "Bash(/home/ubuntu/vsd-lead/tool.py used:*)" in allow and "`used <từ khoá>`" in (LEAD / "BRIEF.md").read_text(encoding="utf-8")
+    assert any(x.endswith("/vsd-lead/tool.py used:*)") for x in allow) and "`used <từ khoá>`" in (LEAD / "BRIEF.md").read_text(encoding="utf-8")
