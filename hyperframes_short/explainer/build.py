@@ -54,6 +54,7 @@ OUT = ROOT / "output" / "cl_staging" / "vsd" / "explainer"
 SFX = ("bell", "bowl", "chime", "gong", "woodblock", "tick", "whoosh", "brush", "paper", "drum", "drum_roll")   # = studio.SFX_NAMES
 WORDS, SECONDS = (90, 130), (30, 45)
 LOOP_WORDS, LOOP_SECONDS = (45, 62), (15, 21)              # spec loai = "lap_vong": hết bài là về đúng khung 0
+PART_WORDS, PART_SECONDS = (10, 1500), (5, 600)            # spec loai = "chuong": một chương của Long, khung ngang (pipelines/vsd/long_ex.py)
 CHU_TO, CHU_NHO = 24, 56                                   # trần ký tự trên hình: chữ lớn / dòng chú thích nhỏ
 
 
@@ -84,15 +85,24 @@ def is_loop(spec: dict) -> bool:
     return spec.get("loai") == "lap_vong"
 
 
+def is_part(spec: dict) -> bool:
+    return spec.get("loai") == "chuong"
+
+
+def limits(spec: dict) -> tuple[tuple[int, int], tuple[int, int]]:
+    """(số tiếng, số giây) cho phép."""
+    return (LOOP_WORDS, LOOP_SECONDS) if is_loop(spec) else (PART_WORDS, PART_SECONDS) if is_part(spec) else (WORDS, SECONDS)
+
+
 def length(spec: dict, end: float) -> float:
-    """Độ dài video = hết lời + tail. Bài lặp vòng làm tròn LÊN đúng số khung để tiếng và hình cùng khép một chỗ."""
+    """Độ dài video = hết lời + tail. Bài lặp vòng và chương Long làm tròn LÊN đúng số khung để tiếng và hình cùng khép một chỗ."""
     dur = end + spec.get("tail", .3 if is_loop(spec) else 1.4)
-    return round(math.ceil(dur * 30 - 1e-6) / 30, 4) if is_loop(spec) else round(dur, 2)
+    return round(math.ceil(dur * 30 - 1e-6) / 30, 4) if is_loop(spec) or is_part(spec) else round(dur, 2)
 
 
 def marks(spec: dict) -> dict:
     """Khoá thêm của timing.json cho stage.js."""
-    return {**({"ngoai": True} if HOME else {}), **({"loai": "lap_vong"} if is_loop(spec) else {})}
+    return {**({"ngoai": True} if HOME else {}), **({"loai": "lap_vong"} if is_loop(spec) else {}), **({"kho": "ngang"} if is_part(spec) else {})}
 
 
 def scene_file(spec: dict) -> Path:
@@ -108,10 +118,10 @@ def spec_errors(spec: dict) -> list[str]:
     lines, js_p = spec["lines"], scene_file(spec)
     if not lines or not all(isinstance(x, str) and x.strip() for x in lines):
         return ["lines rỗng hoặc có câu trống"]
-    n, (lo, hi) = sum(len(x.split()) for x in lines), LOOP_WORDS if is_loop(spec) else WORDS
+    n, (lo, hi) = sum(len(x.split()) for x in lines), limits(spec)[0]
     if not lo <= n <= hi:
         e.append(f"lời {n} chữ, cần {lo}–{hi}")
-    if not is_loop(spec) and not lines[-1].rstrip().endswith("?"):
+    if limits(spec)[0] == WORDS and not lines[-1].rstrip().endswith("?"):
         e.append("câu cuối phải là câu hỏi")
     if not js_p.is_file():
         return [*e, f"chưa có cảnh scenes/{spec['scene']}.js"]
@@ -129,7 +139,7 @@ def spec_errors(spec: dict) -> list[str]:
         if int(i) >= len(lines) or not has_word(lines[int(i)], w, int(k or 1)):
             e.append(f"cảnh gắn vào từ không có trong lời: câu {i}, '{w}'")
     e += [f"cảnh gọi câu {i} ngoài lời" for i in called_lines(js) if i >= len(lines)]
-    for s, rest in screen_texts(js):
+    for s, rest in screen_texts(js) if not is_part(spec) else ():     # khung ngang: st.type tự co chữ, QA đo hộp chữ thật
         m = re.search(r"size: (\d+)", rest)
         cap = max(CHU_TO, min(CHU_NHO, int(940 / (.55 * int(m[1]))))) if m else CHU_TO      # 940 px là bề rộng an toàn
         if len(s) > cap:
@@ -151,7 +161,7 @@ def screen_texts(js: str) -> list[tuple[str, str]]:
 def timing_errors(timing: dict, spec: dict) -> list[str]:
     """Mốc giây sau TTS: tăng dần, nằm trong độ dài, mọi từ có giờ."""
     dur, last, e = timing["duration"], 0.0, []
-    lo, hi = LOOP_SECONDS if is_loop(spec) else SECONDS
+    lo, hi = limits(spec)[1]
     if not lo <= dur <= hi:
         e.append(f"dài {dur} s, cần {lo}–{hi} s")
     if [x["text"] for x in timing["lines"]] != [x.replace("**", "") for x in spec["lines"]]:

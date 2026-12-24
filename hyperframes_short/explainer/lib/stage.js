@@ -1,5 +1,8 @@
-// Sân khấu chung: một canvas 1080x1920, mọi thứ là hàm thuần của t. Cảnh xuất ra {theme, init(st)->draw(t)}.
-export const W = 1080, H = 1920;
+// Sân khấu chung: một canvas 1080x1920 (chương của Long: 1920x1080), mọi thứ là hàm thuần của t. Cảnh xuất ra {theme, init(st)->draw(t)}.
+const NGANG = new URLSearchParams(globalThis.location?.search).has("ngang");      // capture.py mở trang với ?ngang khi timing.json ghi kho: ngang
+export const W = NGANG ? 1920 : 1080, H = NGANG ? 1080 : 1920;
+const CHU_MAX = NGANG ? 1720 : 940;                          // bề rộng tối đa của một dòng chữ căn giữa
+const CAP = NGANG ? { y: 950, x: 960, size: 50, max: 1360, dai: 52 } : { y: 1440, x: 500, size: 58, max: 780, dai: 30 };   // phụ đề; dai = ký tự một cụm
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const lerp = (a, b, k) => a + (b - a) * k;
 export const lin = (a, b, t) => clamp((t - a) / (b - a || 1e-6));
@@ -41,13 +44,13 @@ export class Stage {
   async fonts(list) { for (const f of this.faces) if (list.includes(f.family)) { const url = f.file.replace(/^fonts\//, "fonts/"); const pick = k => (f.css.match(new RegExp(k + ":\\s*([^;]+);")) || [])[1]; const ff = new FontFace(f.family, `url(${url})`, { weight: pick("font-weight"), style: pick("font-style"), unicodeRange: pick("unicode-range"), featureSettings: '"lnum" 1' }); document.fonts.add(ff); await ff.load(); } }
   // ---- chữ ----
   // viền tối mềm quanh chữ để đọc được trên mọi nền; trả về bề rộng
-  type(s, x, y, { size = 60, font = "Be Vietnam Pro", weight = 700, color = "#fff", halo = "rgba(0,0,0,.55)", blur = 14, stroke = 0, strokeColor = "#000", align = "center", a = 1, track = 0, italic = false } = {}) {
-    if (a <= 0) return 0; const g = this.g; g.save(); g.globalAlpha *= a; g.font = `${italic ? "italic " : ""}${weight} ${size}px "${font}"`; g.textAlign = align; g.textBaseline = "alphabetic"; g.letterSpacing = track + "px"; g.lineJoin = "round"; if (align === "center") { const m = g.measureText(s).width; if (m > 940) g.font = g.font.replace(/[\d.]+px/, (size * 940 / m).toFixed(1) + "px"); }
+  type(s, x, y, { size = 60, font = "Be Vietnam Pro", weight = 700, color = "#fff", halo = "rgba(0,0,0,.55)", blur = 14, stroke = 0, strokeColor = "#000", align = "center", a = 1, track = 0, italic = false, g = this.g } = {}) {
+    if (a <= 0) return 0; g.save(); g.globalAlpha *= a; g.font = `${italic ? "italic " : ""}${weight} ${size}px "${font}"`; g.textAlign = align; g.textBaseline = "alphabetic"; g.letterSpacing = track + "px"; g.lineJoin = "round"; if (align === "center") { const m = g.measureText(s).width; if (m > CHU_MAX) g.font = g.font.replace(/[\d.]+px/, (size * CHU_MAX / m).toFixed(1) + "px"); }
     if (halo) { g.shadowColor = halo; g.shadowBlur = blur; }
     if (stroke) { g.lineWidth = stroke; g.strokeStyle = strokeColor; g.strokeText(s, x, y); g.shadowBlur = 0; }
     g.fillStyle = color; g.fillText(s, x, y); const w = g.measureText(s).width;
-    { const T = g.getTransform(), l = align === "center" ? x - w / 2 : align === "right" ? x - w : x, z = parseFloat(g.font.match(/([\d.]+)px/)[1]), P = [[l, y - z * .78], [l + w, y - z * .78], [l, y + z * .2], [l + w, y + z * .2]].map(([a, b]) => [T.a * a + T.c * b + T.e, T.b * a + T.d * b + T.f]), X = P.map(p => p[0]), Y = P.map(p => p[1]);
-      this.boxes.push([s, Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y), z * Math.hypot(T.c, T.d), g.globalAlpha].map(v => typeof v === "number" ? Math.round(v * 100) / 100 : v)); }   // sổ chữ để QA đo vùng an toàn (đúng cả khi xoay, lật)
+    if (g === this.g) { const T = g.getTransform(), l = align === "center" ? x - w / 2 : align === "right" ? x - w : x, z = parseFloat(g.font.match(/([\d.]+)px/)[1]), P = [[l, y - z * .78], [l + w, y - z * .78], [l, y + z * .2], [l + w, y + z * .2]].map(([a, b]) => [T.a * a + T.c * b + T.e, T.b * a + T.d * b + T.f]), X = P.map(p => p[0]), Y = P.map(p => p[1]);
+      this.boxes.push([s, Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y), z * Math.hypot(T.c, T.d), g.globalAlpha].map(v => typeof v === "number" ? Math.round(v * 100) / 100 : v)); }   // sổ chữ để QA đo vùng an toàn (đúng cả khi xoay, lật); chữ viết vào ảnh vẽ sẵn (g khác) thì không ghi
     g.restore(); return w;
   }
   // cụm phụ đề: cắt câu theo dấu phẩy/độ dài, mỗi cụm tối đa ~26 ký tự một dòng, hai dòng
@@ -55,13 +58,13 @@ export class Stage {
     if (this.caps) return this.caps; const out = [];
     for (const L of this.tm.lines) {
       let cur = []; const flush = () => { if (cur.length) out.push(cur); cur = []; };
-      L.words.forEach((w, i) => { cur.push(w); const n = cur.reduce((s, x) => s + x.w.length + 1, 0), left = L.words.length - i - 1; if ((/[.?!]$/.test(w.w)) || (/,$/.test(w.w) && cur.length > 2) || (n > 30 && left > 2)) flush(); }); flush();
+      L.words.forEach((w, i) => { cur.push(w); const n = cur.reduce((s, x) => s + x.w.length + 1, 0), left = L.words.length - i - 1; if ((/[.?!]$/.test(w.w)) || (/,$/.test(w.w) && cur.length > 2) || (n > CAP.dai && left > 2)) flush(); }); flush();
     }
     this.caps = out.map((c, i) => ({ c, a: c[0].t - .06, b: i + 1 < out.length ? Math.min(out[i + 1][0].t - .06, c.at(-1).t + c.at(-1).d + .5) : c.at(-1).t + c.at(-1).d + .6 }));
     if (this.tm.loai === "lap_vong" && this.caps.length) this.caps.at(-1).b = Math.min(this.caps.at(-1).b, this.dur - .1);   // khung cuối không còn phụ đề
     return this.caps;
   }
-  captions(t, { y = 1440, x = 500, size = 58, font = "Be Vietnam Pro", weight = 700, color = "#fff", hot = "#FFD36B", max = 780, halo = "rgba(0,0,0,.8)", stroke = 9, strokeColor = "rgba(10,8,5,.85)" } = {}) {
+  captions(t, { y = CAP.y, x = CAP.x, size = CAP.size, font = "Be Vietnam Pro", weight = 700, color = "#fff", hot = "#FFD36B", max = CAP.max, halo = "rgba(0,0,0,.8)", stroke = 9, strokeColor = "rgba(10,8,5,.85)" } = {}) {
     const cap = this._caps().find(c => t >= c.a && t < c.b); if (!cap) return; const g = this.g; g.save(); g.font = `${weight} ${size}px "${font}"`;
     const sp = g.measureText(" ").width, ws = cap.c.map(w => ({ ...w, m: g.measureText(w.w).width })), tot = ws.reduce((s, w) => s + w.m + sp, -sp), rows = [[]];
     const lim = tot > max ? Math.max(tot / Math.ceil(tot / max) + 70, 0) : max; let acc = 0;
@@ -81,7 +84,7 @@ export class Stage {
   shade(y0, y1, c0, c1) { const g = this.g, q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, c0); q.addColorStop(1, c1); g.fillStyle = q; g.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0)); }
   // hạt giấy/hạt phim đứng yên + tối góc: vẽ một lần rồi dán lại (nhẹ cho máy không GPU)
   finish(grain = .07, vig = .45) {
-    if (!this._fin) { const c = mk(W, H), g = c.getContext("2d"), n = mk(256, 256), q = n.getContext("2d"), d = q.createImageData(256, 256), r = rng(9); for (let i = 0; i < d.data.length; i += 4) { const v = r() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v > 127 ? 255 : 0; d.data[i + 3] = Math.abs(v - 127) * grain * 2; } q.putImageData(d, 0, 0); g.fillStyle = g.createPattern(n, "repeat"); g.fillRect(0, 0, W, H); const v = g.createRadialGradient(W / 2, H * .47, H * .3, W / 2, H * .47, H * .66); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(0,0,0,${vig})`); g.fillStyle = v; g.fillRect(0, 0, W, H); this._fin = c; }
+    if (!this._fin) { const c = mk(W, H), g = c.getContext("2d"), n = mk(256, 256), q = n.getContext("2d"), d = q.createImageData(256, 256), r = rng(9); for (let i = 0; i < d.data.length; i += 4) { const v = r() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v > 127 ? 255 : 0; d.data[i + 3] = Math.abs(v - 127) * grain * 2; } q.putImageData(d, 0, 0); g.fillStyle = g.createPattern(n, "repeat"); g.fillRect(0, 0, W, H); const v = g.createRadialGradient(W / 2, H * .47, Math.max(W, H) * .3, W / 2, H * .47, Math.max(W, H) * .66); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(0,0,0,${vig})`); g.fillStyle = v; g.fillRect(0, 0, W, H); this._fin = c; }
     this.g.drawImage(this._fin, 0, 0);
   }
 }

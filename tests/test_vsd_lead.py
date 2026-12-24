@@ -333,6 +333,22 @@ def test_ex_render_checks_then_runs_in_named_unit(mods, monkeypatch):
     assert tool.main(["ex-render", "ex_abc"]) == 1 and len(got) == 1       # chưa đạt ex-check thì không render
 
 
+def test_long_commands_never_upload_and_run_in_their_own_unit(mods, monkeypatch):
+    tool, _ = mods
+    got, rc = [], [0]
+    monkeypatch.setattr(tool.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(tool.subprocess, "run", lambda cmd, **k: got.append(cmd) or type("R", (), {"returncode": rc[0]})())
+    for bad in (["long-check"], ["long-check", "ex_abc"], ["long-check", "../x"], ["long-snap", "long_abc", "0"], ["long-snap", "long_abc", "ch1", "0"], ["long-snap", "long_abc", "ch01", "0;ls"],
+                ["long-render", "long_abc", "--force"], ["long-status", "x"], ["long-submit", "long_abc", "2027-01-01T05:00Z"], ["long-upload", "long_abc"], ["long-schedule", "long_abc"]):
+        assert tool.main(bad) == 2 and not got, bad
+    assert tool.main(["long-render", "long_abc"]) == 0 and tool.main(["long-render", "long_abc", "ch03"]) == 0 and tool.main(["long-snap", "long_abc", "ch03", "0,4.5"]) == 0
+    assert got[0][-3:] == ["pipelines.vsd.long_ex", "check", "long_abc"] and "--unit=vsd-lead-long-render" in got[1] and got[1][-2:] == ["render", "long_abc"]
+    assert got[2][-3:] == ["render", "long_abc", "ch03"] and got[3][-4:] == ["snap", "long_abc", "ch03", "0,4.5"]
+    got.clear()
+    rc[0] = 1
+    assert tool.main(["long-render", "long_abc"]) == 1 and len(got) == 1
+
+
 def test_ex_check_ok_starts_voice_in_background(mods, monkeypatch):
     tool, _ = mods
     got = []
@@ -357,7 +373,7 @@ def test_render_finishing_while_we_look_is_not_reported_dead(mods, monkeypatch):
 
 def test_explainer_wakes_the_agent_once_per_result(mods):
     tool, tick = mods
-    assert tool.explainer(NOW) == {"cho_nop": [], "hong": [], "dang_render": [], "moc": [], "nop_24h": 0}
+    assert tool.explainer(NOW) == {"cho_nop": [], "hong": [], "dang_render": [], "long_dang_render": [], "moc": [], "nop_24h": 0}
     _ex_state(tool, "ex_a", "xong")
     ago = lambda h: (NOW - timedelta(hours=h)).isoformat()  # noqa: E731
     st = {"alarms": [], "explainer": tool.explainer(NOW)}
@@ -381,6 +397,19 @@ def test_explainer_wakes_the_agent_once_per_result(mods):
     _ex_state(tool, "ex_c", "da_nop")
     assert tick.decide({"alarms": [], "explainer": tool.explainer(NOW)}, [], {"runs": [ago(6)]}, NOW) is None
     assert tick.decide({"alarms": [], "explainer": tool.explainer(NOW)}, [], {"runs": [ago(2.9 * i + 2.5) for i in range(8)]}, NOW) is None
+
+
+def test_long_render_in_progress_does_not_stop_daily_shorts(mods):
+    tool, tick = mods
+    lock = _ex_state(tool, "long_a", "dang_render")
+    st = {"runs": [(NOW - timedelta(hours=6)).isoformat()]}
+    with lock.open("a+") as f:                              # Long đang dựng thật
+        fcntl.flock(f, fcntl.LOCK_EX)
+        ex = tool.explainer(NOW)
+        assert ex["dang_render"] == [] and ex["long_dang_render"] == ["long_a"] and ex["hong"] == []
+        assert "chưa đủ 3 bài" in tick.decide({"alarms": [], "explainer": ex}, [], st, NOW)
+    _ex_state(tool, "long_a", "xong")                       # Long xong vẫn gọi agent dậy soát
+    assert "chờ soát" in tick.decide({"alarms": [], "explainer": tool.explainer(NOW)}, [], st, NOW)
 
 
 def test_killed_render_is_reported_and_does_not_block_new_work(mods):
@@ -440,7 +469,7 @@ def test_settings_and_docs_know_every_ex_command(mods):
     tool, _ = mods
     allow = json.loads((LEAD / "settings.json").read_text())["permissions"]["allow"]
     brief = (LEAD / "BRIEF.md").read_text()
-    for c in ("ex-styles", "ex-check", "ex-snap", "ex-render", "ex-status", "ex-submit"):
+    for c in ("ex-styles", "ex-check", "ex-snap", "ex-render", "ex-status", "ex-submit", "long-check", "long-snap", "long-render", "long-status", "long-submit"):
         assert any(f"tool.py {c}" in a for a in allow) and f"`{c}" in brief and c in tool.__doc__
 
 

@@ -108,6 +108,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 
 def open_page(job: Path, cpu: bool, light: bool) -> Page:
+    wide = json.loads((job / "timing.json").read_text(encoding="utf-8")).get("kho") == "ngang"
+    query = "&".join([*(["nhe=1"] if light else []), *(["ngang=1"] if wide else [])])
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, job=job))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_port}/"
@@ -123,7 +125,7 @@ def open_page(job: Path, cpu: bool, light: bool) -> Page:
         raise
     pg.on_close.append(stop)
     try:
-        pg.open(base + "index.html" + ("?nhe=1" if light else ""), "!!(window.VSX && window.VSX.ready)")
+        pg.open(base + "index.html" + (f"?{query}" if query else ""), "!!(window.VSX && window.VSX.ready)")
     except BaseException:
         pg.close()
         raise
@@ -307,6 +309,7 @@ def main() -> None:
     ap.add_argument("cmd", choices=["snap", "render", "bench"])
     ap.add_argument("--at", default="0")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--frames", help="render: chỉ chụp khung a:z (z không tính)")
     ap.add_argument("--workers", type=int, default=0)
     ap.add_argument("--webgl", action="store_true")
     ap.add_argument("--seconds", type=float, default=2)
@@ -333,7 +336,8 @@ def main() -> None:
         finally:
             pg.close()
     elif a.cmd == "render":
-        r = run(a.job, a.out, 0, n, fps, workers, cpu, a.light)
+        x, z = map(int, a.frames.split(":")) if a.frames else (0, n)
+        r = run(a.job, a.out, x, min(z, n), fps, workers, cpu, a.light)
         (a.job / "capture.json").write_text(json.dumps(r), encoding="utf-8")
         print(r)
     else:                                                  # 6 đoạn rải đều bài, không chỉ đoạn đầu

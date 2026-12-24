@@ -55,6 +55,7 @@ MAX_DAY = int(os.environ.get("VSD_EX_MAX_DAY", "3"))         # số bài nộp t
 MAX_SNAP = 12
 WAIT_SLOT = 3 * 3600                                         # chờ khoá render của pipeline tối đa chừng này
 RENDER_MAX = 2 * 3600
+SAFE_WIDE = (60, 50, 1860, 1030)                             # khung ngang 1920x1080 của Long
 SAFE = (24, 84, 1056, 1574)                                  # chữ lớn: trái, trên, phải, đáy (18% đáy là giao diện Shorts)
 BUTTONS = (960, 1000)                                        # x > 960 và y > 1000 là cột nút bên phải
 STILL_MAX = 2.6                                              # giây hình đứng yên liền nhau
@@ -139,7 +140,7 @@ def settle(rid: str) -> dict:
             return st
         st = state(rid)
         if st.get("state") in RUNNING:                       # giữ nguyên "at": tick chỉ gọi agent một lần cho sự cố này
-            st = {**st, "state": "hong", "reason": "tiến trình render đã chết (hết bộ nhớ hoặc máy khởi động lại): ex-render lại"}
+            st = {**st, "state": "hong", "reason": "tiến trình render đã chết (hết bộ nhớ hoặc máy khởi động lại): render lại"}
             P._atomic_json(job(rid) / "ex_state.json", st)
         return st
 
@@ -267,6 +268,8 @@ def check(rid: str) -> tuple[dict, list[str]]:
         spec, _ = ngoai.load(home(), rid)
     except ValueError as exc:
         return {}, str(exc).split(" | ")
+    if B.is_part(spec):
+        return {}, ["loai chuong là chương của Long: viết ở work/long/, dùng lệnh long-*"]
     B.HOME = home()
     errs = B.spec_errors(spec)
     a = spec["audio"]
@@ -276,21 +279,22 @@ def check(rid: str) -> tuple[dict, list[str]]:
     return spec, errs + content_errors(rid, spec)
 
 
-def safe_errors(texts: dict[str, list]) -> list[str]:
+def safe_errors(texts: dict[str, list], wide: bool = False) -> list[str]:
     """Chữ tràn vùng an toàn, đo từ hộp chữ thật trên khung. Dòng chú thích nhỏ (≤ 30 px) được nằm sát đáy."""
     bad: dict[str, str] = {}
+    (left, top, right, low), (w, h) = (SAFE_WIDE, (1920, 1080)) if wide else (SAFE, (1080, 1920))
     for t, boxes in sorted(texts.items(), key=lambda kv: float(kv[0])):
         for s, x0, y0, x1, y1, size, alpha in boxes:
             if alpha < .35 or not str(s).strip():
                 continue
             where = []
-            if x0 < (10 if size <= 30 else SAFE[0]) or x1 > (1070 if size <= 30 else SAFE[2]):
+            if x0 < (10 if size <= 30 else left) or x1 > (w - 10 if size <= 30 else right):
                 where.append("tràn mép ngang")
-            if y0 < (20 if size <= 30 else SAFE[1]):
+            if y0 < (20 if size <= 30 else top):
                 where.append("sát mép trên")
-            if y1 > (1912 if size <= 30 else SAFE[3]):
-                where.append("đè vùng giao diện 18% đáy")
-            if size > 30 and x1 > BUTTONS[0] and y1 > BUTTONS[1]:
+            if y1 > (h - 8 if size <= 30 else low):
+                where.append("sát mép dưới" if wide else "đè vùng giao diện 18% đáy")
+            if not wide and size > 30 and x1 > BUTTONS[0] and y1 > BUTTONS[1]:
                 where.append("đè cột nút bên phải")
             if where:
                 bad.setdefault(str(s), f"giây {t}: “{s}” {', '.join(where)} (hộp {x0:.0f},{y0:.0f}–{x1:.0f},{y1:.0f})")
@@ -394,9 +398,9 @@ def font(size: int):
     return ImageFont.truetype(str(ttf), size) if ttf.is_file() else ImageFont.load_default(size)
 
 
-def sheet(pics: list[tuple[str, Path]], out: Path, w: int = 360, cols: int = 5, code: str | None = None) -> None:
+def sheet(pics: list[tuple[str, Path]], out: Path, w: int = 360, cols: int = 5, code: str | None = None, wide: bool = False) -> None:
     from PIL import Image, ImageDraw
-    h, bar = w * 16 // 9, 74 if code else 0
+    h, bar = w * 9 // 16 if wide else w * 16 // 9, 74 if code else 0
     im = Image.new("RGB", (cols * w, -(-len(pics) // cols) * h + bar), "#111")
     d = ImageDraw.Draw(im)
     for i, (lab, p) in enumerate(pics):
