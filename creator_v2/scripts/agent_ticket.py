@@ -1,7 +1,7 @@
 """Giao một việc (GitHub issue, dạng GH-<số>) cho agent CLI trên máy (Codex, agy, Grok), thử lần lượt, báo về cho Claude điều phối (28/10/2026).
 
     python scripts/agent_ticket.py <ticket-id> --brief docs/pm/tickets/<id>-<agent>.md --expect <file báo cáo>
-                                   [--agents codex,agy,agy:gemini-3.8-flash-high,grok] [--effort high] [--timeout 5400]
+                                   [--agents agy,agy:gemini-3.8-flash-high,grok] [--effort high] [--timeout 5400]
 
 Luồng:
 1. Thử từng agent theo `--agents`. Mỗi lần chạy ghi log `docs/pm/tickets/<id>-<agent>.log`.
@@ -12,6 +12,8 @@ Luồng:
 
 Không agent nào được thấy `YT_CREDS_DIR`. Agent không được đăng, commit hay đổi lịch: brief phải ghi rõ, và Claude review trước mọi việc ra ngoài.
 Codex có chụp nhanh và rollback riêng cho Long trong `scripts/codex_ticket.py`; script này dành cho ticket chung.
+Từ 22/12/2026 Codex không làm code nữa (mục 6 của docs/ops/quyet-dinh-chu-kenh.md) nên `codex` không nằm trong danh sách mặc định.
+Muốn giao Codex việc khác qua script này (review kịch bản lời đọc, ảnh AI minh hoạ) thì truyền rõ `--agents codex`.
 """
 from __future__ import annotations
 
@@ -26,6 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TICKETS = ROOT / "docs" / "pm" / "tickets"
+# 22/12/2026: Codex không làm code nữa nên không nằm trong danh sách mặc định; muốn giao Codex thì truyền rõ --agents codex.
+DEFAULT_AGENTS = "agy,agy:gemini-3.8-flash-high,grok"
 
 # Chỉ bắt dòng lỗi thật, không bắt "429" trong id clip (bài học codex_ticket 26/10).
 # (?!ERROR tests/): dòng ERROR của pytest ("ERROR tests/x.py - PermissionError") không phải lỗi quota (GH-190, 06/11).
@@ -87,7 +91,7 @@ def main() -> int:
     ap.add_argument("ticket")
     ap.add_argument("--brief", required=True)
     ap.add_argument("--expect", required=True, help="file báo cáo agent phải ghi; thiếu = hỏng")
-    ap.add_argument("--agents", default="codex,agy,agy:gemini-3.8-flash-high,grok",
+    ap.add_argument("--agents", default=DEFAULT_AGENTS,
                     help='thử lần lượt; "agy:<model>" chọn model riêng cho agy (quota tính theo model)')
     ap.add_argument("--effort", default="high")
     ap.add_argument("--timeout", type=int, default=5400)

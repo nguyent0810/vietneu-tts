@@ -364,7 +364,7 @@ def problems(chapters, channel: str = "CL", topic: str | None = None, idcards_en
         if m["types"] < MIN_TYPES:
             out.append(f"chỉ {m['types']} loại cảnh, sàn {MIN_TYPES} (photo, map, file, split, ledger, bars, sketch, broll…)")
         if m["imgs"] < MIN_IMGS:
-            out.append(f"dùng {m['imgs']} ảnh tư liệu, sàn {MIN_IMGS} — chạy research_long.py / media_search.py trước khi viết cảnh")
+            out.append(f"dùng {m['imgs']} ảnh khác nhau, sàn {MIN_IMGS} (mọi ảnh tĩnh đều tính: tư liệu, stock, AI) — chạy research_long.py / media_search.py trước khi viết cảnh")
         if m["vid_scenes"] < MIN_VID_SCENES:
             out.append(f"{m['vid_scenes']} cảnh có b-roll, sàn {MIN_VID_SCENES}")
         if not is_new and m["naked"] > MAX_NAKED:

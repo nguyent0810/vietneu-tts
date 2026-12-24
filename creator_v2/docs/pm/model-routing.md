@@ -14,11 +14,12 @@ Không mở nguồn công khai nào ngoài repo, nên không có mục "mạnh y
 
 | Loại ticket | Chính (non-Claude) | Dự phòng non-Claude | Fallback Claude | Bằng chứng |
 |---|---|---|---|---|
-| Sửa code/test, file rõ, không chạm file AGENTS.md cấm | Codex | Grok, agy Gemini | Sonnet | Codex qua review: GH-12, 23 đến 28, 146, 159 PR1/PR2. Grok: GH-146-fix, pytest 822 passed [ĐO] |
+| Sửa code/test, file rõ, không chạm file AGENTS.md cấm | Không còn Codex (22/12) | Grok, agy Gemini | Sonnet trong worktree riêng ở `_merge/` (05/12), nay là người làm chính | Thời Codex, qua review: GH-12, 23 đến 28, 146, 159 PR1/PR2. Grok: GH-146-fix, pytest 822 passed [ĐO] |
 | Code phải chạm `factory/*`, lõi `build_long`, payload upload | Không giao trần | Brief nới phạm vi có chủ kênh duyệt | Sonnet (worktree riêng) | GH-147: Codex dừng đúng ở `factory/channel.py`. Handoff 05/11: #159 PR3 cho Sonnet |
-| Viết lint/cổng mới | Codex + fixture thật | Grok (vòng sửa) | Sonnet làm reviewer | GH-23-fix (A1 báo nhầm cả 6 topic), GH-25-fix, #176 loose, GH-31 sáu vòng sửa [ĐO] |
-| Lắp spec JSON từ lời đã duyệt | Codex + `--preflight` | Grok | Haiku/Sonnet | GH-33-assemble 12/12 pass, khớp 100% [ĐO] |
+| Viết lint/cổng mới | Không còn Codex (22/12) | Grok (vòng sửa) | Sonnet trong worktree riêng (05/12) + fixture thật; người review khác người viết | Thời Codex: GH-23-fix (A1 báo nhầm cả 6 topic), GH-25-fix, #176 loose, GH-31 sáu vòng sửa [ĐO] |
+| Lắp spec JSON từ lời đã duyệt | Không còn Codex (22/12) | Grok | Sonnet/Haiku + `--preflight` (05/12: code, spec và test giao subagent Sonnet) | Thời Codex: GH-33-assemble 12/12 pass, khớp 100% [ĐO] |
 | Viết lời Long (người kể) | agy Gemini (2–3 bản, chọn một) | Sonnet qua `tools/long/sonnet_v3.py` (viết + tự đọc lại, ngoài repo) | — | Cách làm ở viet-loi-long.md và docs/prompts/long-v3/sonnet_du_phong.md (thử mù 12/12); Codex mất dấu tiếng Việt, loại [ĐO] |
+| Review kịch bản lời đọc | Codex tham gia (chủ kênh 22/12); Lead vẫn là người duyệt kịch bản (11/11) | chưa ghi | chưa ghi | Chưa có số đo cho Codex ở việc này [CHƯA] |
 | Biên tập lời Long | Lead đọc to như người nghe | — (không giao Sonnet biên tập bản agy: thử 12/12 cắt 40% bài, mất câu khép) | — | Chỉ sửa dữ kiện sai, câu TTS hụt hơi, tên đọc sai; không cắt chất kể |
 | Viết lời đọc Short | Grok | agy Gemini flash (chưa thử) | Sonnet | GH-33-lines 12 bài 119 đến 122 từ, câu ≤17 từ. Codex cắt câu giữa chừng nên bị loại [ĐO] |
 | Tiêu đề/mô tả/tag (ứng viên) | Grok | agy Gemini flash | Sonnet nếu cần hook mạnh hơn | #143 Grok 45/42/48 ký tự. Thử 06/11: Sonnet hấp dẫn nhất, Grok sát SEO, Gemini chung chung (mục 8). Packaging Intelligence thuộc Grokbot |
@@ -28,9 +29,10 @@ Không mở nguồn công khai nào ngoài repo, nên không có mục "mạnh y
 | Audit chỉ đọc nhiều file | Grok | Codex | Haiku (liệt kê) | GH-159-b1 |
 | Render + contact sheet + tự soi | agy Gemini flash | Grok | Sonnet (nếu Windows sandbox của agy hỏng) | agy: GH-33-render3 12/12, YCV-im1r. Grok: GH-143 render 1 và 2 + đo LUFS. **Codex không render** (EPERM, retro 28/10) |
 | QA từng cảnh Long | agy Gemini | Grok | Sonnet | GH-10-qa: 127 cảnh, 58 mục lỗi (model agy khi đó: mặc định, không ghi) |
-| Dựng trọn một Long | Codex tách R, W1, W2 (có cổng) | Grok viết, Codex lắp | Sonnet có bài mẫu | Katherine Johnson (Sonnet, 1 vòng, 0 lỗi chặn khi Codex hết quota). Codex W2 hay đụng quota (221k, 242k token) |
+| Dựng trọn một Long | Không còn Codex (22/12). Các bước và người làm: mục 2.3 của `docs/ops/lead-runbook.md` | Không còn (Grok không viết lời kể từ 11/11; Codex không lắp từ 22/12) | Sonnet có bài mẫu | Katherine Johnson (Sonnet, 1 vòng, 0 lỗi chặn khi Codex hết quota). Thời Codex: tách R, W1, W2 (có cổng); W2 hay đụng quota (221k, 242k token) |
 | Ảnh AI Long MIM/CK | Grokbot | không | không | Katherine Johnson 6/6 đạt; CL không dùng |
-| Review diff/test độc lập | Codex (phiên mới) | Grok | Sonnet; Opus là Lead | Lead bắt lỗi mô tả AI trong GH-147 |
+| Ảnh AI minh hoạ (từ 22/12) | Codex tham gia (chủ kênh 22/12); mỗi việc ảnh giao một nguồn (09/12, mục 4 của sổ quyết định) | chưa ghi | không | Chưa có số đo cho Codex ở việc này [CHƯA] |
+| Review diff/test độc lập | Không còn Codex (22/12) | Grok | Sonnet; Opus là Lead, đọc test rồi mới merge (05/12) | Lead bắt lỗi mô tả AI trong GH-147 |
 
 Nguyên tắc: một ticket một agent chính; người viết khác người kiểm; Lead kiểm bằng chứng (số, khung hình, pytest) trước khi đóng.
 
@@ -39,6 +41,8 @@ Nguyên tắc: một ticket một agent chính; người viết khác người k
 ## 2. Từng agent: quan sát được
 
 ### Codex (`codex exec`)
+Từ 22/12/2026 Codex không làm code nữa; việc hiện nay là tham gia review kịch bản lời đọc và làm ảnh AI minh hoạ (mục 6 của `docs/ops/quyet-dinh-chu-kenh.md`). Quan sát dưới đây là của thời Codex còn làm code, giữ để tham khảo.
+
 Mạnh:
 - Sửa code đúng phạm vi kèm test và báo cáo diff (GH-12, 23 đến 28, 146, 159).
 - Tôn trọng luật phạm vi: GH-147 dừng trước `factory/channel.py`; #190 xong 3/4 mục, dừng ở file AGENTS.md cấm (đúng).
@@ -124,9 +128,9 @@ Thử lần lượt; model agy phải còn quota. `gemini-4-argon-*` đang hết
 
 | Loại việc | `--agents` |
 |---|---|
-| Code/test rõ phạm vi | `codex,grok,agy:gemini-3.8-flash-high` |
-| Lint/cổng mới | `codex,grok` (reviewer riêng) |
-| Lắp spec từ lời đã duyệt | `codex,grok` |
+| Code/test rõ phạm vi | subagent Sonnet trong worktree riêng (05/12); giao thợ ngoài thì `grok,agy:gemini-3.8-flash-high`, không `codex` (22/12) |
+| Lint/cổng mới | subagent Sonnet trong worktree riêng (05/12), reviewer riêng; giao thợ ngoài thì `grok`, không `codex` (22/12) |
+| Lắp spec từ lời đã duyệt | subagent Sonnet (05/12); giao thợ ngoài thì `grok`, không `codex` (22/12) |
 | Lời đọc Short | `grok,agy:gemini-3.8-flash-medium` |
 | Nghiên cứu web / fact-check | `grok,codex,agy:gemini-3.8-flash-medium` |
 | Tiêu đề/mô tả ứng viên | `grok,agy:gemini-3.8-flash-medium` |
@@ -135,6 +139,8 @@ Thử lần lượt; model agy phải còn quota. `gemini-4-argon-*` đang hết
 | Phân tích Analytics | `grok,agy:gemini-3.8-flash-medium` |
 | Audit chỉ đọc | `grok,codex` |
 | Việc chạm file cấm | không dùng `agent_ticket`; Lead/Sonnet worktree |
+
+Từ 22/12 danh sách mặc định của `scripts/agent_ticket.py` là `agy,agy:gemini-3.8-flash-high,grok` (không còn `codex`).
 
 Thứ tự model agy và mức `low/medium/high` là [SUY], chưa có số đo [CHƯA]. `gpt-oss-120b-medium` có thể thêm cuối chuỗi khi muốn thử.
 Đặt `--timeout` hợp loại: Grok nghiên cứu 20 đến 30 phút; render lâu hơn.
@@ -168,7 +174,7 @@ Không dùng Claude subagent cho: ảnh AI (Grokbot), việc Grok/Codex còn quo
 |---|---|
 | Model agy nào tốt cho render/QA | Cùng brief `GH-33-agy-render2` (3 Short) chạy `gemini-3.8-flash-medium` và `-high`; so lỗi bắt được, thời gian, độ dài báo cáo |
 | Gemini flash viết lời tiếng Việt | 4 chủ đề đã đăng, Grok vs Gemini flash, Lead chấm mù + `script_lint` |
-| Grok vs Codex cho code | 1 issue P3 nhỏ cho cả hai trong worktree riêng; so pytest + số báo nhầm trên spec thật |
+| Grok vs Codex cho code | Bỏ: Codex không làm code từ 22/12 |
 | Codex Luna/Terra/Sol | Cùng một ticket nhỏ ở Luna rồi Terra |
 | Sonnet cho #159 PR3 | Đo số vòng, lỗi chặn, token, phạm vi ngoài ticket; dừng sau 2 vòng |
 | Haiku đủ cho việc cơ học | 5 ticket kiểm số/preflight chạy Haiku, Lead đối chiếu; nếu 5/5 đúng thì chốt |

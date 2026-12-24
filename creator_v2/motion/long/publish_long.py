@@ -249,7 +249,8 @@ def main():
     _chs = [(n, json.loads((ROOT / "data" / "long" / topic / f"{n}.json").read_text(encoding="utf-8"))) for n in _spec["chapters"]]
     _bad = floor.problems(_chs, _spec.get("channel", "CL"), topic)
     if not _spec.get("approved"):
-        _bad.append('spec thiếu "approved": chủ kênh chưa duyệt kịch bản + lịch đăng (ghi ngày và lời duyệt của họ, không tự điền)')
+        _bad.append('spec thiếu "approved": chỉ Lead ghi ngày và lời duyệt, sau khi Long qua cổng và QA khung hình '
+                    '(lời duyệt là quyết định đứng của chủ kênh về hẹn lịch, bước 8 của CLAUDE.md); agent sản xuất không tự điền')
     if not res.get("video_id"):
         import factcheck_lint
         _bad.extend(factcheck_lint.lint(topic))
