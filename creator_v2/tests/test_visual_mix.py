@@ -120,3 +120,18 @@ def test_identity_three_uses_is_fine():
     scenes = [{"kind": "photo", "t0": n, "t1": n + 1, "image": f"c{n}.jpg", "identity": "o.jpg"} for n in range(3)]
     m = VM.measure(scenes)
     assert m["max_identity_repeat"] == 3 and m["repeated_identities"] == []
+
+
+def test_visual_mix_871_broll_and_vid_scenes_count_as_video():
+    """#871: b-roll và cảnh có clip nền (`vid`) phải vào video_share; `kind` giữ nguyên."""
+    chapters = [("ch00", {"scenes": [
+        {"type": "photo", "at": 0, "img": "a"},
+        {"type": "broll", "at": 2, "vid": "x.mp4"},
+        {"type": "date", "at": 4, "vid": "y.mp4"},
+        {"type": "photo", "at": 6, "img": "b"}]})]
+    timing = {"segments": [{"start": n, "end": n + 1} for n in range(8)], "duration": 8}
+    metrics = VM.measure(floor.visual_mix_scenes(chapters, timings={"ch00": timing}))
+    assert metrics["video_seconds"] == 4
+    assert metrics["video_share"] == 0.5
+    assert metrics["clip_count"] == 2
+    assert metrics["by_kind"]["broll"]["scenes"] == 2   # date+vid đã đổi thành broll từ trước (#076)

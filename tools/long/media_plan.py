@@ -192,9 +192,24 @@ def chapter_of(row: dict) -> dict[int, int]:
     return out
 
 
+def cine_cam_problems(row: dict) -> list[str]:
+    """#806: `cine.cam` ngoài danh sách của bridge (vd `pan_r` làm hỏng ch08 Cấp Cô Độc 15/12) báo ngay ở `check`,
+    không đợi tới lúc `apply_visuals` ném lỗi khi dựng."""
+    from hyperframes_bridge import CINE_CAMS
+    out = []
+    for k, spec in sorted((row.get("media") or {}).items(), key=lambda kv: int(kv[0]) if str(kv[0]).isdigit() else 0):
+        if not isinstance(spec, dict) or not str(k).isdigit():
+            continue
+        for x in shots(spec):
+            cine = x.get("cine")
+            if isinstance(cine, dict) and "cam" in cine and cine["cam"] not in CINE_CAMS:
+                out.append(f"câu {k}: cine.cam lạ {cine['cam']!r} (có: {', '.join(CINE_CAMS)})")
+    return out
+
+
 def problems(pid: str, row: dict) -> list[str]:
     """Mọi lỗi phần hình chặn render; rỗng = sẵn sàng."""
-    out = []
+    out = cine_cam_problems(row)
     for a, b in similar_pairs(row):
         out.append(f"ANH_GAN_GIONG: câu {a} và {b} (ảnh AI dHash ≤10 bit)")
     junk = junk_lines(row)
