@@ -2,6 +2,8 @@
 
 Repo dựng video cho 3 kênh YouTube tiếng Việt: MIM (AI/công nghệ), CK (tài chính cá nhân), CL (Hình Sự). Từ 05/11/2026 CL cũng sản xuất trong repo này theo kế hoạch #177 (Bao Thanh Thiên, Hòa Thân). Agent chỉ làm CL khi có ticket kèm brief, đúng phạm vi brief; mọi luật dưới đây áp dụng cho CL như MIM/CK.
 
+> Chỗ nào lệch với `docs/ops/quyet-dinh-chu-kenh.md` thì sổ quyết định thắng.
+
 Vai trò:
 - **Claude** điều phối: viết ticket, review cuối, đăng.
 - **Agent sản xuất (bạn):** làm đúng ticket được giao trong `docs/pm/tickets/`, rồi viết báo cáo vào file kết quả mà ticket chỉ định.

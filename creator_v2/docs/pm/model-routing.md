@@ -1,6 +1,6 @@
 # Hướng dẫn điều phối ticket theo model (06/11/2026)
 
-> **Đã có quyết định mới hơn (đọc trước khi dùng file này).** Đoạn "Ưu tiên của chủ kênh (06/11)" ở dưới, thứ tự giao việc theo họ model, đã được thay bằng quyết định ngày 18/12/2026 (D2, mục 6 của `docs/ops/quyet-dinh-chu-kenh.md`): Opus điều phối, Sonnet thay khi cần, model chọn theo việc; Codex tạm dừng cho việc code và PR từ 05/12/2026 (cùng mục). Bảng định tuyến theo loại việc ở mục 1 và quan sát từng agent ở mục 2 vẫn dùng để tham khảo. Chỗ nào lệch thì đối chiếu với sổ quyết định (dòng có ngày mới hơn); sổ chưa nói rõ thì hỏi chủ kênh.
+> **Đã có quyết định mới hơn (đọc trước khi dùng file này).** Đoạn "Ưu tiên của chủ kênh (06/11)" ở dưới, thứ tự giao việc theo họ model, đã được thay bằng quyết định ngày 18/12/2026 (D2, mục 6 của `docs/ops/quyet-dinh-chu-kenh.md`): Opus điều phối, Sonnet thay khi cần, model chọn theo việc; Codex không làm code nữa từ 22/12/2026, tham gia review kịch bản lời đọc và làm ảnh AI minh hoạ (cùng mục). Bảng định tuyến theo loại việc ở mục 1 và quan sát từng agent ở mục 2 vẫn dùng để tham khảo. Chỗ nào lệch thì đối chiếu với sổ quyết định (dòng có ngày mới hơn); sổ chưa nói rõ thì hỏi chủ kênh.
 
 Nguồn: `creator_v2/docs/pm/tickets/` (brief, report, log, codex_tokens.csv, FALLBACK), `docs/pm/so-that-bai.md`, retro 27/10, 28/10, 04/11, comment issue #143, #147, #176, #182, #190, bản cũ `Youtube_Creator_V2/docs/pm/tickets/` (chỉ đọc), và một lượt thử nhỏ 3 model (mục 8).
 Độ tin: **[ĐO]** có file/log chứng minh; **[SUY]** suy từ vài mẫu; **[CHƯA]** chưa có dữ liệu.

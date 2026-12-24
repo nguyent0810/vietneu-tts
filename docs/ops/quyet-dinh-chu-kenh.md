@@ -6,6 +6,7 @@ Cách đọc:
 - Mỗi dòng: ngày, quyết định, lý do ngắn. Ngày là ngày chủ kênh quyết định (dd/mm/2026).
 - Hai quyết định mâu thuẫn thì chỉ giữ bản mới. Bản cũ nằm ở mục "Đã thay thế" cuối file.
 - Đây là sổ ghi, không phải luật mới. Muốn thêm hay đổi một dòng thì hỏi chủ kênh trước (10/12).
+- Chỗ nào `creator_v2/CLAUDE.md` hay `creator_v2/AGENTS.md` lệch với sổ này thì sổ thắng (chủ kênh duyệt 22/12); hai file đó ghi câu này ở đầu.
 - Lead sửa file này bằng PR. Khi chủ kênh quyết điều mới, thêm dòng có ngày; khi nó đè điều cũ, chuyển dòng cũ xuống mục "Đã thay thế".
 - Cách dùng: `docs/ops/lead-runbook.md` (việc theo nhịp) và skill `lead-ops`.
 
@@ -48,7 +49,7 @@ Cách đọc:
 - 15/11: 10 giây đầu của Long mở bằng hình chuyển động, không thẻ chữ, câu gây sốc trong 3 câu đầu.
 - 28/11: hết hàng đợi đề thì Lead tự nghiên cứu đề nóng kế tiếp, viết plan và làm tiếp, không chờ duyệt; vẫn giữ cổng chất lượng.
 - 15/12: báo cáo Oracle chỉ để tham khảo; quyết định đề luôn do Lead. 14/12: không kéo video đối thủ bằng yt-dlp (YouTube chặn); đọc phân tích hằng ngày Oracle + máy Mac.
-- 11/12: không thêm cổng "bằng chứng cầu"; dòng `bằng chứng cầu:` trong plan là chữ tự do, không ép. Học cách YouTube khám phá kênh thay vì thêm ràng buộc.
+- 11/12: không thêm cổng kiểm nội dung dòng `bằng chứng cầu`. Dòng này vẫn phải có trong plan của Long mới (cổng 5 dòng ở #672 chỉ kiểm có chữ), viết gì cũng được; chưa có bằng chứng thì ghi "không có, coi là cược" (câu chữ làm rõ 23/12). Học cách YouTube khám phá kênh thay vì thêm ràng buộc.
 - 18/12: trước khi đề một đề, kiểm `upload_log` và các kết luận cũ của chủ kênh. Đổi đề đã duyệt (như Bugsy sang Bonnie) thì hỏi chủ kênh.
 - 21/12: Short không còn mốc thời lượng hay số từ cứng (bỏ 25–40 giây và 55–135 từ); Lead điều phối độ dài theo nội dung, chỉ giữ giới hạn 3 phút của YouTube Shorts. Long không rút ngắn: tăng tỷ lệ xem bằng chất lượng truyền tải và nội dung. CK dừng Long chứng khoán lý thuyết, dồn vào "cách một nghề kiếm tiền". CL thử Short "Điều X + vụ án có tên". Thử cả 5 cách tăng xem lại Short (`creator_v2/docs/pm/shorts-rewatch-research.md`), mỗi kênh một biến mỗi ngày. Số Studio lấy bằng `webauto studio collect`.
 - 18/11: độ dài Long theo câu chuyện, không cố định phút hay số chương (Vidocq 43 phút được duyệt); chỉ giữ sàn tối thiểu `floor.py`.
@@ -83,9 +84,11 @@ Cách đọc:
 - 30/11: ảnh AI luôn dùng Nano Banana Pro, không hạ xuống model thấp, không `--fallback-model`.
 - 03/12 và 04/12: khi Flow hoặc Pro hết hạn thì KHÔNG chờ (không `--wait-limit`). Điền chỗ thiếu theo thứ tự Commons, Pexels/Pixabay/Coverr, dùng lại ảnh có sẵn, rồi chạy tiếp.
 - 18/12: không để thiếu ảnh chặn một đề. Tìm cả phim PD (Internet Archive Prelinger, LoC, NARA, Europeana PD/CC) và clip stock hợp tâm trạng (biển, vũ trụ, rừng, đường cũ); đếm ảnh lịch sử + phim PD + stock hợp tâm trạng cùng nhau. Kiểm giấy phép từng mục; video cộng đồng YouTube chỉ khi gắn CC BY.
+- 23/12: sàn 40 ảnh của `floor.py` giữ nguyên ngưỡng và cách đếm: mọi ảnh tĩnh khác nhau đều tính, không phân biệt nguồn (tư liệu, stock, AI); clip (phim PD, stock, Flow) tính ở sàn 30 cảnh b-roll, không cộng vào 40 ảnh. Sàn này chỉ áp cho CL; MIM và CK đo chữ nền trống theo giây.
 - 03/12: dùng mọi khoá nguồn đã có (Pexels, Pixabay, Coverr, Europeana, data.gov, DPLA). Nguồn công khai hợp thì giảm ảnh AI; 40 giây đầu vẫn chuẩn SS (clip Flow, ảnh Pro). Không in, không commit khoá.
 - 09/12: mỗi việc ảnh giao một nguồn (Grok trên Mac, Flow trên Mint, SDXL cho lô chung), dùng kết quả; không chạy hai nguồn để so rồi bỏ.
 - 10/12: Grok trên máy Mac được tạo ảnh khi cần, không hỏi lại. Xem lại từng ảnh trước khi đưa vào video.
+- 22/12: Codex làm ảnh AI minh hoạ (chủ kênh); vẫn theo 09/12: mỗi việc ảnh giao một nguồn.
 - 10/12: mỗi ngày dùng hạn mức 50 credit Flow miễn phí cho 5 clip; ảnh Flow (Nano Banana 3, tài khoản trên node Mint) không tốn credit nên chạy hằng ngày. 11/12: bấm nhận credit thưởng được. Dừng ngay khi captcha, "unusual activity", hạn mức; không né, không đổi model, không đổi tài khoản (09/12).
 - 23/11 (hết 23/12): tài khoản Flow chính còn ~1.050 credit tới ngày reset 23/12; dùng hết trước hạn; mỗi Long khoảng 2 clip mở đầu (~30 credit).
 - 11/12: Leonardo 150 credit/ngày; Bing Image Creator tối đa 200 prompt/24 giờ là nguồn CUỐI cùng khi Commons, stock, Flow, Leonardo hết. Chỉ đọc file Leonardo trong thư mục tải về của node Mint.
@@ -122,7 +125,8 @@ Cách đọc:
 
 - 18/12 (D2): chỉ Claude Opus điều phối. Sonnet thay khi cần. Codex, agy, Grok là thợ (làm việc theo brief; không điều phối). Subagent luôn đặt `model` rõ ràng.
 - 02/11 và 30/11: subagent chọn model theo việc: Haiku (grep, đếm, đối chiếu), Sonnet (research, retro, QA khung hình, phân tích). Không dùng Fable (trừ #734, đã xong).
-- 05/12: tạm dừng Codex cho việc code và PR cho tới khi chủ kênh báo lại; việc code giao subagent Sonnet trong worktree riêng ở `_merge/`; Lead đọc test rồi mới merge. Riêng việc viết lời chỉ-đọc qua `codex exec` (GPT) vẫn dùng như dự phòng (15/12).
+- 22/12: Codex không làm code nữa; Codex tham gia review kịch bản lời đọc và làm ảnh AI minh hoạ (chủ kênh: "codex k cần code nữa, tham gia review script audio text và sản xuất ảnh AI minh họa"). GPT qua `codex exec` chế độ chỉ đọc vẫn là người viết lời dự phòng cuối (16/12, mục 3).
+- 05/12: việc code giao subagent Sonnet trong worktree riêng ở `_merge/`; Lead đọc test rồi mới merge.
 - 06/11: chọn agent theo loại việc và bằng chứng (`creator_v2/docs/pm/model-routing.md`), không theo thứ tự cố định. Hạn mức agy tính theo từng model (hết hạn tài khoản thì mọi model Gemini cùng hết). Thăm dò một dòng trước khi nói một agent "hết".
 - 12/11: bỏ agy trên máy C khỏi danh sách agent; việc chỉ đọc giao agy Gemini ở máy chính, hết hạn mức thì subagent Sonnet.
 - 29/10: GitHub Issues là nơi quản lý việc duy nhất; repo public nên không bí mật trong issue; mọi lệnh `gh` kèm `--repo nguyent0810/vietneu-tts`.
@@ -130,6 +134,7 @@ Cách đọc:
 - 06/11: mỗi khi agent trả kết quả, review và giao việc kế ngay trong lượt đó; không để máy hay agent rảnh.
 - 15/12: không làm công cụ "autopilot" cho Long. Lead tự chuyển các bước và áp các sửa đã biết (fallback ảnh Commons/Pexels/Pixabay, `merge_short`, tự cấm clip tối rồi chạy lại `gen_scenes`); một Long bị chặn thì chuyển máy sang Long khác.
 - 28/11: render không dừng, phủ kín mọi ô Long mỗi ngày.
+- 23/12: không rào luật về số Long làm mỗi ngày; nhiều hay ít tùy tình hình (chủ kênh: "ko rào luật, làm nhiều long hay ít mỗi ngày tùy tình hình").
 - 08/11 và 30/11: việc nặng chạy tách khỏi phiên (qua `tools/runners/jobs.py`), mỗi máy một việc nặng một lúc; cửa sổ chạy ẩn; dừng job chỉ theo đúng `-name`.
 - 07/11, 11/12: commit bằng worktree từ `origin/main`, không đổi nhánh trong checkout sản xuất khi có agent hay render đang chạy. Trước khi gỡ worktree, tháo mọi junction.
 - 12/11 và 06/12: chạy test trong MỘT lượt gọi, đọc kết quả, rồi merge ở lượt sau, chỉ khi xanh hoặc lỗi nền đã nêu tên. Sau mỗi merge: ff checkout sản xuất và node, chạy lại job dính cổng nhánh.
@@ -160,7 +165,7 @@ Cách đọc:
 - Không `-h` trên script đọc `sys.argv` thô (`enqueue*.py`, `build_long.py`...): đọc docstring (11/12).
 - Không dừng tiến trình bằng khớp theo tên chủ đề; chỉ khớp đúng `-name` của job (30/11). Không sửa file `.sh` đang chạy (07/10).
 - Không đổi nhánh trong checkout sản xuất khi agent/render đang đọc nó (07/11).
-- Không cho Grok viết lời kể (11/11); không cho Codex viết hay review lời tiếng Việt (15/11); Codex ghi tiếng Việt qua PowerShell sẽ mất dấu (06/11): ghi bằng Python UTF-8.
+- Không cho Grok viết lời kể (11/11). Codex ghi tiếng Việt qua PowerShell sẽ mất dấu (06/11): ghi bằng Python UTF-8.
 - Không dùng Fable (30/11). Không để Sonnet viết lời Long làm lựa chọn đầu (13/12); chỉ làm dự phòng đã duyệt (16/12).
 - CK: không tên ngân hàng, công ty, mã cổ phiếu; không khuyến nghị mua bán; không logo trong clip.
 - Không ảnh AI rõ mặt của người còn sống hay vừa mất còn người thân; không máu me, xác, nạn nhân; không giả tài liệu; không "tạo bởi <bot>" trong khung hình.
@@ -204,6 +209,7 @@ Lời và chất lượng
 - 01/12: chị Hạnh sống như thật trong lời, khai "hư cấu" một lần ở câu kết và nhãn trên hình. Thay bằng 06/12 cho video mới (không nhân vật hư cấu); video đã làm giữ nguyên.
 - 16/11 (cũ): thoại phỏng dựng cho người đã mất cần nhãn. Gộp vào 15/11 và 17/11.
 - 12/12: "không để Sonnet viết lời Long" (13/12 sau Sinaloa). Nới ở 16/12: Sonnet là người viết dự phòng sau agy máy chính và agy Mint.
+- 15/11: không cho Codex viết hay review lời tiếng Việt. Thay bằng 16/12 (GPT qua `codex exec` là người viết lời dự phòng cuối) và 22/12 (Codex tham gia review kịch bản lời đọc).
 
 Hình, nguồn, dọn dẹp
 - 30/11: thêm `--wait-limit 24` khi Pro hết hạn. Thay bằng 03/12 và 04/12 (không chờ).
@@ -215,7 +221,10 @@ Hình, nguồn, dọn dẹp
 - 05/11: phần đánh giá PR bởi phiên "Learn AI" và bàn giao cho phiên đó (phiên đã lưu trữ).
 
 Điều phối và máy
-- 28/10 đến 06/11: danh sách `codex,agy,grok` đặt Codex làm việc code đầu tiên. Thay bằng 05/12 (Codex tạm dừng, Sonnet làm PR).
+- 28/10 đến 06/11: danh sách `codex,agy,grok` đặt Codex làm việc code đầu tiên. Thay bằng 05/12 (Codex tạm dừng, Sonnet làm PR), rồi 22/12 (Codex không làm code nữa).
+- 05/12: tạm dừng Codex cho việc code và PR "cho tới khi chủ kênh báo lại". Thay bằng 22/12 (Codex không làm code nữa; chuyển sang review kịch bản lời đọc và làm ảnh AI minh hoạ).
+- Sau sự cố 11/10: "Mỗi lần chỉ làm một Long, không dựng hàng loạt" (`creator_v2/CLAUDE.md`). Thay bằng 23/12 (không rào luật về số Long làm mỗi ngày; nhiều hay ít tùy tình hình).
+- Câu "Không đăng, không đặt lịch, không gỡ lịch, không xóa video khi chủ kênh chưa nói rõ" (`creator_v2/CLAUDE.md`). Thay bằng câu trỏ về lệnh đứng ở mục 1 và 5 (duyệt 23/12); các việc phải hỏi trước vẫn như mục 7.
 - 11/11: agy trên máy C để viết lời (Argon). Bỏ 12/11.
 - 27/11 đến 29/11: tạm dừng giao việc cho máy C. Hết hiệu lực từ 05/12 (C dựng theo cửa sổ) và 12/12.
 - 24/11 (ban đầu): "tận dụng máy C hết công suất". Thay bằng các cửa sổ 05/12 và 12/12 (khi chủ kênh báo rảnh).

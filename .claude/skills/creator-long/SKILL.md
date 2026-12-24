@@ -119,7 +119,7 @@ Ghi tiếng Việt bằng Python utf-8, kiểm lại diff sau khi ghi.
 
 1. Tiêu đề, thumbnail, mô tả: tham khảo skill `long-packaging` (số liệu BUD/FS, tinh thần dùng cho cả ba kênh). Quét mô tả tìm ghi chú nội bộ (`CẦN KIỂM`, `<>`, `data/long`) trước khi upload.
 2. Thêm dòng dự đoán vào `output/ops/predictions.jsonl`.
-3. Chủ kênh đồng ý: ghi `"approved": "<ngày> - <lời duyệt>"` vào spec.
+3. Ghi `"approved": "<ngày> - <lời duyệt>"` vào spec (lời duyệt: quyết định đứng của chủ kênh 22/11; Long qua cổng và QA khung hình thì Lead tự hẹn lịch, không chờ chủ kênh xem).
 4. `python motion/long/publish_long.py <t> <KÊNH> <publishAt ISO UTC> [--wait] [--playlist ...]`: private + `publishAt`, bước đã xong được bỏ qua khi chạy lại. Chọn giờ theo lịch kênh; xem `schedule_audit.py` và tiêu đề đã lên kênh trước khi dựng.
 5. Thêm `video_id` vào dòng dự đoán; đặt A/B (mục 2) sau khi video xử lý xong.
    A/B/C thử cả tiêu đề lẫn thumbnail (chủ kênh 17/12/2026): mỗi video 3 cặp tiêu đề + thumbnail, mỗi cặp là một kiểu đã học (số, câu hỏi, trước/sau, nghịch lý...), cặp 1 = `titles[0]` + t1 (bản đang chạy). Đóng gói thì viết `titles[1..2]` cùng kiểu với t2/t3.

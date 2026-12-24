@@ -40,20 +40,55 @@
       "tom_tat": "Cũ: báo chủ kênh đề xuất lịch, họ đồng ý mới ghi approved. Nay: Long qua cổng và QA khung hình thì Lead tự chọn giờ và hẹn lịch, không chờ chủ kênh xem.",
       "mau": [
         "Báo chủ kênh\\W{0,4}, đề xuất lịch",
-        "Họ đồng ý thì ghi\\s+`?\"approved\""
+        "Họ đồng ý thì ghi\\s+`?\"approved\"",
+        "Chủ kênh đồng ý:\\s*ghi\\s+`?\"approved\""
       ]
     },
     {
       "id": "codex-lam-code",
-      "ngay": "05/12/2026",
+      "ngay": "22/12/2026",
       "muc_so": "6",
       "pham_vi": "mim_ck_cl",
-      "tom_tat": "Cũ: code, spec, test và cảnh Long giao Codex, danh sách codex,agy,grok. Nay: Codex tạm dừng cho việc code và PR; việc code giao subagent Sonnet trong worktree riêng.",
+      "tom_tat": "Cũ: code, spec, test và cảnh Long giao Codex, danh sách codex,agy,grok. Nay: Codex không làm code nữa (22/12), tham gia review kịch bản lời đọc và làm ảnh AI minh hoạ; việc code giao subagent Sonnet trong worktree riêng (05/12).",
       "mau": [
         "Với Long, Codex sửa cảnh",
         "code, spec và test giao Codex",
         "--agents\\s+codex,agy,grok",
         "^\\|\\s*Code chung / nhiều file\\s*\\|\\s*Codex"
+      ]
+    },
+    {
+      "id": "codex-tam-dung-cho-bat-lai",
+      "ngay": "22/12/2026",
+      "muc_so": "6",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: Codex tạm dừng cho việc code và PR, chờ chủ kênh bật lại (05/12). Nay: Codex không làm code nữa, tham gia review kịch bản lời đọc và làm ảnh AI minh hoạ (22/12).",
+      "mau": [
+        "Codex tạm dừng",
+        "tạm dừng Codex",
+        "Chờ chủ kênh bật lại"
+      ]
+    },
+    {
+      "id": "moi-lan-mot-long",
+      "ngay": "23/12/2026",
+      "muc_so": "6",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: mỗi lần chỉ làm một Long, không dựng hàng loạt. Nay: không rào luật về số Long làm mỗi ngày; nhiều hay ít tùy tình hình (chủ kênh 23/12).",
+      "mau": [
+        "Mỗi lần chỉ làm một Long"
+      ]
+    },
+    {
+      "id": "khong-dang-khi-chua-noi-ro",
+      "ngay": "22/11/2026",
+      "muc_so": "1",
+      "pham_vi": "mim_ck_cl",
+      "tom_tat": "Cũ: không đăng, không đặt lịch khi chủ kênh chưa nói rõ; đăng và đặt lịch phải chờ duyệt; đầu ra phải qua mắt chủ kênh. Nay: đăng và hẹn lịch theo lệnh đứng (mục 1 và 5), Lead QA khung hình; vẫn hỏi trước khi đăng công khai ngay, xoá, sửa hay thay video đã đăng, gỡ lịch.",
+      "mau": [
+        "Không đăng, không đặt lịch, không gỡ lịch",
+        "Phải chờ chủ kênh duyệt:\\W{0,4}đăng, đặt lịch",
+        "mắt chủ kênh trước khi thành video"
       ]
     },
     {

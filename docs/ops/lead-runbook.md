@@ -195,7 +195,7 @@ Chi tiết đồng bộ: `creator_v2/docs/ops/render-node.md`, `creator_v2/docs/
 | agy (node Mint, tài khoản thứ hai) | Lời Long khi agy máy chính hết hạn | `ssh mint '~/.local/bin/agy -p "Reply with exactly OK" --model gemini-4-hydrogen-high --print-timeout 600s'` | Claude Sonnet |
 | Claude Sonnet (subagent) | PR và code (thay Codex), lời dự phòng, soát sự thật, QA khung hình | Luôn đặt `model: "sonnet"`; không có hạn mức riêng ngoài phiên | Haiku cho việc đếm, grep |
 | Claude Haiku (subagent) | Đếm, liệt kê, đối chiếu | Luôn đặt `model: "haiku"` | Sonnet |
-| Codex | Tạm dừng cho code (05/12). Còn dùng chỉ-đọc cho GPT viết lời | `codex exec --skip-git-repo-check -m gpt-6-luna -s read-only --output-last-message <file> -` (brief qua stdin) | Chờ chủ kênh bật lại |
+| Codex | Không làm code (22/12). Review kịch bản lời đọc, làm ảnh AI minh hoạ; GPT viết lời dự phòng chỉ-đọc | `codex exec --skip-git-repo-check -m gpt-6-luna -s read-only --output-last-message <file> -` (brief qua stdin) | Review lời: agy Gemini, Sonnet. Ảnh: Grok trên Mac, Flow, stock |
 | Grok | Nghiên cứu web, dữ kiện (không viết truyện) | `grok -p "Reply with exactly OK"` | agy Gemini, Sonnet |
 | Grok Bot (webhook) | Ảnh AI theo `ai_prompts.md` | `python scripts/ai_img_request.py <t> --wait 900` (gốc webhook ở biến môi trường người dùng, không in) | Grok trên Mac, Flow, stock |
 | Fable | Không dùng (30/11) | Không | Sonnet |
@@ -264,7 +264,7 @@ Nguồn: `quyet-dinh-chu-kenh.md`. Không chắc thì coi như "phải hỏi".
 - Merge PR code khi CI xanh và đã đọc test (một lượt gọi riêng); ff checkout sản xuất và node sau merge.
 - D4 (18/12): tự merge PR chỉ sửa skill hay runbook khi CI xanh (kể cả file này).
 - Mở issue, comment, đóng issue khi có bằng chứng; tối đa 5 issue `auto` mở.
-- Tạo worktree, PR, nhánh; giao subagent Sonnet/Haiku; kích hoạt agy, Grok, Grok Bot, Flow.
+- Tạo worktree, PR, nhánh; giao subagent Sonnet/Haiku; kích hoạt agy, Grok, Grok Bot, Flow, Codex (review kịch bản lời đọc, ảnh AI minh hoạ; 22/12).
 - Dọn file nặng của video đã đăng và đã kiểm (14/12).
 - Ghi nhật ký #930; cập nhật sổ quyết định khi chủ kênh quyết điều mới.
 - Nhật ký thao tác (#978): mỗi lần đổi giờ, ẩn, sửa, gỡ lịch, đặt lại trạng thái hay đổi tiêu đề được ghi thêm một dòng JSON vào `creator_v2/output/ops/journal.jsonl` (ngoài git; đổi chỗ bằng `OPS_JOURNAL_PATH`, người chạy bằng `OPS_ACTOR`, mặc định `lead`). Trả lời "ai đổi giờ video này, lúc nào, trước đó là mấy giờ" bằng cách đọc file này.
@@ -275,7 +275,7 @@ Nguồn: `quyet-dinh-chu-kenh.md`. Không chắc thì coi như "phải hỏi".
 - Đăng công khai ngay.
 - Luật, cổng, chính sách mới; đổi ngưỡng; thêm dòng luật vào CLAUDE.md, AGENTS.md, skill (D4: sửa tri thức thì tự làm, luật thì hỏi). Đưa nguyên văn câu chữ đề xuất.
 - Đổi kế hoạch nội dung lớn: đổi ngách, đổi kênh, đổi một đề đã duyệt, mở lại Short khuôn cũ, đổi nhịp.
-- Dùng lại Codex, máy C ngoài cửa sổ rảnh, Fable.
+- Giao lại việc code cho Codex (22/12: Codex không làm code nữa), máy C ngoài cửa sổ rảnh, Fable.
 - Đổi tiêu đề/mô tả video đã đăng ngoài phạm vi đã duyệt (D4 06/12: Test & Compare tối đa 3 mỗi kênh mỗi tuần).
 - Bất kỳ việc ra ngoài (gửi tin, email, bài đăng công khai) và mọi việc chi tiền.
 - Lấy credentials hay biến môi trường bí mật.
