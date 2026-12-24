@@ -40,9 +40,10 @@ _PER = re.compile(r"\b(?:mỗi|một|trong|hằng|hàng|từng|nửa|cả)\s+$",
 _MONTHS = re.compile(rf"(?<!\w)(tháng)\s+{_NUM}(?![\w/.:–-]*\d)", re.IGNORECASE)
 _DAY_BEFORE = re.compile(r"\b(?:ngày|mùng|mồng)\s+(?:\d+\s+)?$", re.IGNORECASE)
 # "Quý 1-2 năm sau"
-_QUARTERS = re.compile(r"(?<!\w)(quý)\s+([1-4])[-–]([1-4])(?![\w/.:–-]*\d)", re.IGNORECASE)
-# "Mùng 3-4 tháng giêng", "mùng 1-3 Tết", "ngày 10-15 tháng 3": sau khoảng số là tên tháng hay Tết thì đó là khoảng NGÀY
-_DAYS = re.compile(rf"(?<!\w)(ngày|mùng|mồng)\s+{_NUM}(?=\s+(?:tết|(?:tháng|âm lịch)(?!\w)))", re.IGNORECASE)
+_QUARTERS = re.compile(r"(?<!\w)(quý)\s+([1-4])[-–]([1-4])(?![\w/.:–-]*\d)(?!\s+(?:đứa|người|vị|ông|bà|điều|thứ|khách)(?!\w))", re.IGNORECASE)
+# "Mùng 3-4 tháng giêng", "mùng 1-3 Tết", "ngày 10-15 tháng 3": sau khoảng số là tên tháng hay Tết thì đó là khoảng NGÀY.
+# "Ngày 8-12 âm lịch" thì ngược lại: ngày 8 tháng 12, để nguyên cho 3.9.1 đọc.
+_DAYS = re.compile(rf"(?<!\w)(ngày|mùng|mồng)\s+{_NUM}(?=\s+(?:tết|tháng(?!\s+(?:ấy|đó|này|nào)))(?!\w))", re.IGNORECASE)
 # "500k" -> "500 nghìn" (3.9.1 đọc "năm trăm ca"). Chỉ số tròn chục: "vàng 24k", "màn 4K" vẫn đọc là ca.
 _THOUSAND = re.compile(r"(?<![\w.,])(\d*0)[kK]\b")
 _EN_TAG = re.compile(r"<en>(.*?)</en>", re.IGNORECASE | re.DOTALL)
