@@ -732,7 +732,7 @@
   {
    "scope": "bud",
    "kind": "caption",
-   "value": "Jerome",
+   "value": "St. Jerome",
    "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
    "added": "2026-12-15"
   },
@@ -1939,6 +1939,1756 @@
    "value": "Aphrodite",
    "why": "thần Hy Lạp/La Mã lọt ở ảnh Gandhara (review #920, 18/12)",
    "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:174150",
+   "why": "L_bud_tyluuly 17/12: người hiện đại/phố/đèn hiện đại trong truyện Ấn Độ cổ",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:26508104",
+   "why": "L_bud_tyluuly 17/12: người hiện đại/phố/đèn hiện đại trong truyện Ấn Độ cổ",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:10808",
+   "why": "L_bud_tyluuly 17/12: người hiện đại/phố/đèn hiện đại trong truyện Ấn Độ cổ",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:188778",
+   "why": "L_bud_tyluuly 17/12: người hiện đại/phố/đèn hiện đại trong truyện Ấn Độ cổ",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:41560392",
+   "why": "L_bud_tyluuly 17/12: người hiện đại/phố/đèn hiện đại trong truyện Ấn Độ cổ",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:582490",
+   "why": "L_bud_tyluuly 17/12: người hiện đại/phố/đèn hiện đại trong truyện Ấn Độ cổ",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:10142534",
+   "why": "L_bud_tyluuly 17/12: người hiện đại/phố/đèn hiện đại trong truyện Ấn Độ cổ",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:31416062",
+   "why": "L_bud_tyluuly 17/12: người hiện đại/phố/đèn hiện đại trong truyện Ấn Độ cổ",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:19770575",
+   "why": "L_bud_tyluuly: cửa sổ hiện đại",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:715995",
+   "why": "L_bud_tyluuly: chai rượu / đường xe hiện đại",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:41165820",
+   "why": "L_bud_tyluuly: chai rượu / đường xe hiện đại",
+   "added": "2026-12-17"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:10885104",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:12489134",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:12883197",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:12883200",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:13985764",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:15017360",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:2254223",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:24403568",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:26860206",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:30627628",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:31073785",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:31444170",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:31684522",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:31914144",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:3258636",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:32674132",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:33062499",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:33062503",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:34382327",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:35023069",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:36435295",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:36435680",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:37909728",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:39338497",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:39687151",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:39970234",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:40622217",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:40724825",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:41412187",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:41730662",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:5155187",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:5436533",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:6144134",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:6312163",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:6358975",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:6527496",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:8239219",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:856861",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:8667933",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:8983398",
+   "why": "L_bud_tyluuly vòng 3: xe/đường nhựa/phố/sở thú/món ăn hiện đại/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:18876804",
+   "why": "L_bud_tyluuly vòng 3b: xe tải/đường nhựa/sở thú/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:28264450",
+   "why": "L_bud_tyluuly vòng 3b: xe tải/đường nhựa/sở thú/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:39223777",
+   "why": "L_bud_tyluuly vòng 3b: xe tải/đường nhựa/sở thú/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:40144249",
+   "why": "L_bud_tyluuly vòng 3b: xe tải/đường nhựa/sở thú/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:7213726",
+   "why": "L_bud_tyluuly vòng 3b: xe tải/đường nhựa/sở thú/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:8667936",
+   "why": "L_bud_tyluuly vòng 3b: xe tải/đường nhựa/sở thú/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:2169736",
+   "why": "L_bud_tyluuly: máy cày/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:6316134",
+   "why": "L_bud_tyluuly: máy cày/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:29573000",
+   "why": "L_bud_tyluuly: máy cày/người",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "caption",
+   "value": "tractor",
+   "why": "BUD cổ: không xe/người/phố hiện đại (L_bud_tyluuly 18/12)",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "caption",
+   "value": "truck",
+   "why": "BUD cổ: không xe/người/phố hiện đại (L_bud_tyluuly 18/12)",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "caption",
+   "value": "car",
+   "why": "BUD cổ: không xe/người/phố hiện đại (L_bud_tyluuly 18/12)",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "caption",
+   "value": "motorcycle",
+   "why": "BUD cổ: không xe/người/phố hiện đại (L_bud_tyluuly 18/12)",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "caption",
+   "value": "motorbike",
+   "why": "BUD cổ: không xe/người/phố hiện đại (L_bud_tyluuly 18/12)",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "caption",
+   "value": "hiker",
+   "why": "BUD cổ: không xe/người/phố hiện đại (L_bud_tyluuly 18/12)",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "caption",
+   "value": "highway",
+   "why": "BUD cổ: không xe/người/phố hiện đại (L_bud_tyluuly 18/12)",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "caption",
+   "value": "zoo",
+   "why": "BUD cổ: không xe/người/phố hiện đại (L_bud_tyluuly 18/12)",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:31866922",
+   "why": "L_bud_tyluuly: máy cày/đua ngựa/xe",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:20644016",
+   "why": "L_bud_tyluuly: máy cày/đua ngựa/xe",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:6251982",
+   "why": "L_bud_tyluuly: máy cày/đua ngựa/xe",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "query",
+   "value": "tractor",
+   "why": "BUD cổ: ra máy cày/đua ngựa",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "query",
+   "value": "horse",
+   "why": "BUD cổ: ra máy cày/đua ngựa",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "query",
+   "value": "racing",
+   "why": "BUD cổ: ra máy cày/đua ngựa",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "all",
+   "kind": "id",
+   "value": "pexels:40198159",
+   "why": "video HDR HLG (arib-std-b67) làm chương render HDR x265 rất chậm (L_bud_tyluuly 18/12)",
+   "added": "2026-12-18"
+  },
+  {
+   "scope": "all",
+   "kind": "id",
+   "value": "pixabay:387491",
+   "why": "video HDR HLG + cảnh lễ Ấn giáo (L_bud_nanda 20/12, chương render HEVC 10-bit làm hỏng file ghép)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:3611",
+   "why": "thang cuốn hiện đại cho câu cầu thang cổ (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:209266",
+   "why": "nhà gỗ kiểu Âu đang xây (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:20837",
+   "why": "hành lang hiện đại (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:35122004",
+   "why": "nhà hát hiện đại (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:49981",
+   "why": "người chạy bộ đồ thể thao (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:9407604",
+   "why": "chân người Âu đi bốt (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:2813",
+   "why": "máy kéo đồn điền (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:40496800",
+   "why": "nhà gỗ kiểu Âu (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:17399",
+   "why": "toà nhà cổ điển châu Âu (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:3611",
+   "why": "thang cuốn (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:209266",
+   "why": "nhà gỗ kiểu Âu (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:20837",
+   "why": "hành lang hiện đại (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:35122004",
+   "why": "nhà hát hiện đại (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:49981",
+   "why": "người chạy bộ đồ thể thao (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:9407604",
+   "why": "chân người Âu đi bốt (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:31073785",
+   "why": "xe máy trên đường (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:2813",
+   "why": "máy kéo (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:40496800",
+   "why": "nhà gỗ kiểu Âu (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:17399",
+   "why": "toà nhà châu Âu (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:13100",
+   "why": "hạt màu sặc sỡ cho câu đèn dầu (L_bud_nanda 20/12; bud_ancient không áp vào plan này)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:32628145",
+   "why": "chung cư hiện đại (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:27803",
+   "why": "người chạy bộ áo thun (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:10317443",
+   "why": "đồ cắt tóc hiện đại (L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:326677",
+   "why": "lệch bối cảnh Ấn Độ cổ (marigold garland festival; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:9736874",
+   "why": "lệch bối cảnh Ấn Độ cổ (hands holding clay bowl; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:3185447",
+   "why": "lệch bối cảnh Ấn Độ cổ (ancient stone staircase; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:1743557",
+   "why": "lệch bối cảnh Ấn Độ cổ (empty wooden hall sunlight; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:359930",
+   "why": "lệch bối cảnh Ấn Độ cổ (dirt road through fields dawn; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:199127",
+   "why": "lệch bối cảnh Ấn Độ cổ (ancient brick ruins sunrise; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:275052",
+   "why": "lệch bối cảnh Ấn Độ cổ (fresh wood planks close up; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:9218143",
+   "why": "lệch bối cảnh Ấn Độ cổ (wooden doorway sunlight; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:40398766",
+   "why": "lệch bối cảnh Ấn Độ cổ (palace courtyard columns sunlight; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:3695937",
+   "why": "lệch bối cảnh Ấn Độ cổ (footsteps on dusty road; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:1383",
+   "why": "lệch bối cảnh Ấn Độ cổ (wooden gate opening; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:36700968",
+   "why": "lệch bối cảnh Ấn Độ cổ (footsteps on dusty road; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:34826",
+   "why": "lệch bối cảnh Ấn Độ cổ (wooden gate opening; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:37903172",
+   "why": "lệch bối cảnh Ấn Độ cổ (sunset over palace ruins; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:86196",
+   "why": "lệch bối cảnh Ấn Độ cổ (ancient stone carving close up; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:7046884",
+   "why": "lệch bối cảnh Ấn Độ cổ (ancient stone pillars ruins sunlight; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:8088979",
+   "why": "lệch bối cảnh Ấn Độ cổ (old man hands close up; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:209424",
+   "why": "lệch bối cảnh Ấn Độ cổ (sunset over palace ruins; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:25640",
+   "why": "lệch bối cảnh Ấn Độ cổ (monsoon rain on thatched roof; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:27539",
+   "why": "lệch bối cảnh Ấn Độ cổ (monsoon rain on thatched roof; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:282995",
+   "why": "lệch bối cảnh Ấn Độ cổ (lonely tree in field mist; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:4327408",
+   "why": "lệch bối cảnh Ấn Độ cổ (window light dust particles; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:28994386",
+   "why": "lệch bối cảnh Ấn Độ cổ (old wooden comb; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:133587",
+   "why": "lệch bối cảnh Ấn Độ cổ (glazed ceramic bowl; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:192649",
+   "why": "lệch bối cảnh Ấn Độ cổ (forest deep trees; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:18761163",
+   "why": "lệch bối cảnh Ấn Độ cổ (forest path morning mist; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:11490",
+   "why": "lệch bối cảnh Ấn Độ cổ (clouds above mountains sunrise; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:7492694",
+   "why": "lệch bối cảnh Ấn Độ cổ (ancient stone carving close up; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:18241",
+   "why": "lệch bối cảnh Ấn Độ cổ (lotus pond morning mist; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:188778",
+   "why": "lệch bối cảnh Ấn Độ cổ (monks walking forest path; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:3171",
+   "why": "lệch bối cảnh Ấn Độ cổ (monks walking forest path; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:34006820",
+   "why": "lệch bối cảnh Ấn Độ cổ (empty wooden bench; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:227131",
+   "why": "lệch bối cảnh Ấn Độ cổ (oil lamp flame dark; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:107138",
+   "why": "lệch bối cảnh Ấn Độ cổ (wooden door old close up; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:137535",
+   "why": "lệch bối cảnh Ấn Độ cổ (old wooden door; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:19582358",
+   "why": "lệch bối cảnh Ấn Độ cổ (clay roof tiles; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:321509",
+   "why": "lệch bối cảnh Ấn Độ cổ (misty mountains clouds; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:30758337",
+   "why": "lệch bối cảnh Ấn Độ cổ (big tree trunk forest; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:94979",
+   "why": "lệch bối cảnh Ấn Độ cổ (sunlight stone courtyard; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:33535",
+   "why": "lệch bối cảnh Ấn Độ cổ (misty mountains clouds; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:38994761",
+   "why": "lệch bối cảnh Ấn Độ cổ (clay roof tile close up; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:8561464",
+   "why": "lệch bối cảnh Ấn Độ cổ (wooden doors corridor; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:17373417",
+   "why": "lệch bối cảnh Ấn Độ cổ (wooden window shutters; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:49338",
+   "why": "lệch bối cảnh Ấn Độ cổ (old wooden door; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:31381726",
+   "why": "lệch bối cảnh Ấn Độ cổ (forest path morning mist; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:221551",
+   "why": "lệch bối cảnh Ấn Độ cổ (giant tree forest; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:120422",
+   "why": "lệch bối cảnh Ấn Độ cổ (steep earth slope grass; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:7983011",
+   "why": "lệch bối cảnh Ấn Độ cổ (clay roof tiles; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:67585",
+   "why": "lệch bối cảnh Ấn Độ cổ (smoke rising dark; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:267",
+   "why": "lệch bối cảnh Ấn Độ cổ (boiling pot steam over fire; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:14071614",
+   "why": "lệch bối cảnh Ấn Độ cổ (fire flames dark; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:12327827",
+   "why": "lệch bối cảnh Ấn Độ cổ (boiling pot steam over fire; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:378721",
+   "why": "lệch bối cảnh Ấn Độ cổ (two rivers merging; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:27906172",
+   "why": "lệch bối cảnh Ấn Độ cổ (empty wooden room; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:14685268",
+   "why": "lệch bối cảnh Ấn Độ cổ (old wooden doorway open; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:90998",
+   "why": "lệch bối cảnh Ấn Độ cổ (night forest fireflies; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:33256",
+   "why": "lệch bối cảnh Ấn Độ cổ (oil lamp flame dark; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:38108390",
+   "why": "lệch bối cảnh Ấn Độ cổ (ancient village road; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:35644820",
+   "why": "lệch bối cảnh Ấn Độ cổ (dusty village road evening; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:23258",
+   "why": "lệch bối cảnh Ấn Độ cổ (clay pots stacked market; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:12894691",
+   "why": "lệch bối cảnh Ấn Độ cổ (rainy dirt road; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:240330",
+   "why": "lệch bối cảnh Ấn Độ cổ (donkey walking rural road; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:132570",
+   "why": "lệch bối cảnh Ấn Độ cổ (dusty road sunset; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:21985",
+   "why": "lệch bối cảnh Ấn Độ cổ (dusty village road evening; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:50109",
+   "why": "lệch bối cảnh Ấn Độ cổ (clay pots stacked market; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:6230917",
+   "why": "lệch bối cảnh Ấn Độ cổ (clay pot on wooden table close up; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:76621",
+   "why": "lệch bối cảnh Ấn Độ cổ (donkey walking rural road; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:84916",
+   "why": "lệch bối cảnh Ấn Độ cổ (monsoon rain on thatched roof; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:2663254",
+   "why": "lệch bối cảnh Ấn Độ cổ (roof tiles rain; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:20768044",
+   "why": "lệch bối cảnh Ấn Độ cổ (lamp light window rain; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:181376",
+   "why": "lệch bối cảnh Ấn Độ cổ (calm lake reflection; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:67358",
+   "why": "lệch bối cảnh Ấn Độ cổ (incense smoke dark background; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:84973",
+   "why": "lệch bối cảnh Ấn Độ cổ (dusty road sunset; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:9454925",
+   "why": "lệch bối cảnh Ấn Độ cổ (monsoon rain on thatched roof; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:42420",
+   "why": "lệch bối cảnh Ấn Độ cổ (light through wooden window; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:248842",
+   "why": "lệch bối cảnh Ấn Độ cổ (rain falling on roof tiles; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:8659947",
+   "why": "lệch bối cảnh Ấn Độ cổ (night sky stars timelapse; soát tờ L_bud_nanda 20/12)",
+   "added": "2026-12-20"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:134252",
+   "why": "Nan Đà QA: cực quang/tua-bin gió/đèn thành phố",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:112957",
+   "why": "Nan Đà QA: cực quang/tua-bin gió/đèn thành phố",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:13322952",
+   "why": "Nan Đà QA: cực quang/tua-bin gió/đèn thành phố",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:27887486",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:28835670",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:30719635",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:32113051",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:35440912",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:36306963",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:3875110",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:40704102",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:6739219",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:7253208",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:9105966",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:9482474",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:9659268",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:110158",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:124170",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:154586",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:21698",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:26493",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:3904",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:51132",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:88207",
+   "why": "Nan Đà soát toàn bộ 21/12: cảnh châu Âu/hiện đại/tuyết",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:7492693",
+   "why": "Nan Đà 21/12: lạc bối cảnh Ấn Độ cổ",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:7574278",
+   "why": "Nan Đà 21/12: lạc bối cảnh Ấn Độ cổ",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:20143554",
+   "why": "Nan Đà 21/12: lạc bối cảnh Ấn Độ cổ",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:172471",
+   "why": "Nan Đà 21/12: lạc bối cảnh Ấn Độ cổ",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:37959554",
+   "why": "Nan Đà 21/12: lạc bối cảnh Ấn Độ cổ",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:6234318",
+   "why": "Nan Đà 21/12: lạc bối cảnh Ấn Độ cổ",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:236160",
+   "why": "Nan Đà 21/12: lạc bối cảnh Ấn Độ cổ",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:38933453",
+   "why": "Nan Đà 21/12: lạc bối cảnh Ấn Độ cổ",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:7102",
+   "why": "Nan Đà 21/12: lạc bối cảnh Ấn Độ cổ",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:855432",
+   "why": "Nan Đà 21/12: lạc bối cảnh Ấn Độ cổ",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pixabay:44534",
+   "why": "cần câu cá, lạc kênh Phật (Nan Đà r23)",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "id",
+   "value": "pexels:31532899",
+   "why": "mái tôn hiện đại, lạc bối cảnh (Nan Đà r23)",
+   "added": "2026-12-21"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Saint Jerome",
+   "why": "#806: biến thể tên của mục đã chặn 15/12",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Bahá’í",
+   "why": "#806: biến thể tên của mục đã chặn 15/12",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Baha'i",
+   "why": "#806: biến thể tên của mục đã chặn 15/12",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Baha’i",
+   "why": "#806: biến thể tên của mục đã chặn 15/12",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:9586506",
+   "why": "L_bud_dhaniya 24/12: có đồ hiện đại (cột điện, mái tôn, cửa kính, đường nhựa, đèn dây)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:36149307",
+   "why": "L_bud_dhaniya 24/12: có đồ hiện đại (cột điện, mái tôn, cửa kính, đường nhựa, đèn dây)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:34026327",
+   "why": "L_bud_dhaniya 24/12: có đồ hiện đại (cột điện, mái tôn, cửa kính, đường nhựa, đèn dây)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:33938639",
+   "why": "L_bud_dhaniya 24/12: có đồ hiện đại (cột điện, mái tôn, cửa kính, đường nhựa, đèn dây)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:41152076",
+   "why": "L_bud_dhaniya 24/12: có đồ hiện đại (cột điện, mái tôn, cửa kính, đường nhựa, đèn dây)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:10978948",
+   "why": "L_bud_dhaniya 24/12: có đồ hiện đại (cột điện, mái tôn, cửa kính, đường nhựa, đèn dây)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:259910",
+   "why": "L_bud_dhaniya 24/12: có đồ hiện đại (cột điện, mái tôn, cửa kính, đường nhựa, đèn dây)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:3752458",
+   "why": "L_bud_dhaniya 24/12: có đồ hiện đại (cột điện, mái tôn, cửa kính, đường nhựa, đèn dây)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:20521978",
+   "why": "L_bud_dhaniya 24/12: có đồ hiện đại (cột điện, mái tôn, cửa kính, đường nhựa, đèn dây)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:35612596",
+   "why": "L_bud_dhaniya 24/12: có đồ hiện đại (cột điện, mái tôn, cửa kính, đường nhựa, đèn dây)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:6754761",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:32567642",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:109277",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:6460790",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:199007",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:134909",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:28236",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:30224",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:8890683",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:41276150",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:20459",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:20265",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:53358",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:28273665",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:47980",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:109271",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:14350482",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:8258",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pexels:5366344",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:2818",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud_ancient",
+   "kind": "id",
+   "value": "pixabay:27111",
+   "why": "L_bud_nanda 24/12: có đồ hoặc bối cảnh hiện đại (đường nhựa, ổ khoá, bát tráng men, cửa kính)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Jerome, Saint",
+   "why": "#806: biến thể tên của mục đã chặn 15/12",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Saints; Jerome",
+   "why": "#806: biến thể tên của mục đã chặn 15/12",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Baháʼí",
+   "why": "#806: biến thể tên của mục đã chặn 15/12",
+   "added": "2026-12-24"
   }
  ]
 }

@@ -456,7 +456,7 @@ Several preset fonts lack a Vietnamese subset on Google Fonts. This is from my o
 ### How to discover and add (verified against CLI 0.8.75)
 ```bash
 export PATH="$HOME/.nvm/versions/node/v22.23.3/bin:$PATH"   # HF 0.8.75 needs Node >= 22; repo default is Node 20
-cd "/Users/nguyenthanhtung/Documents/Local AI/Vietneu-TTS/hyperframes_short"
+cd <thư mục repo>/hyperframes_short
 npx hyperframes@0.8.75 catalog --query "<what the beat should do, IN ENGLISH>" --json   # local ranked search, installs nothing
 npx hyperframes@0.8.75 catalog --type component --tag captions --json                  # browse/filter
 npx hyperframes@0.8.75 add <name> --dir . --no-clipboard --json                        # install (writes files; do on a branch)

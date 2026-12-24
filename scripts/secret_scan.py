@@ -167,8 +167,6 @@ MACHINE_PATH_ALLOW: dict[str, str] = {
     "docs/intel/": "bản tin intel máy Oracle đẩy mỗi sáng: chữ lấy từ nguồn ngoài (tiêu đề, mô tả video), đã có cổng riêng ở intel/report/pr.py và intel/redact.py",
     "pipelines/vsd/": "nhóm VSD: đường dẫn của tài khoản dịch vụ trên máy chủ, Lead VSD sở hữu",
     "deploy/oracle/": "mẫu systemd/env cho máy chủ Oracle: tài khoản dịch vụ chung, không phải tên người",
-    ".claude/skills/lead-dispatch/SKILL.md": "skill của nhóm FS/BUD/VSD: chỉ nêu tài khoản dịch vụ trên máy chủ",
-    ".claude/skills/shorts-studio/references/research/G_visual_composition.md": "skill của nhóm FS/BUD: Lead FS/BUD cần che dòng đường dẫn máy (báo riêng)",
     "scripts/agents/com.vieneu.loophealth.plist": "launchd chạy thật trên máy Mac, cần đường dẫn tuyệt đối; Lead Mac đổi thành mẫu khi cài",
     "intel/redact.py": "bộ che dữ liệu nhạy cảm của intel: chú thích dẫn IP ví dụ",
     "tests/test_intel_pr_merge.py": "fixture của bộ che intel: IP mạng riêng là đầu vào test",

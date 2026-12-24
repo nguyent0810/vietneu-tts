@@ -563,7 +563,8 @@ STOCK_TAG_REJECT = {
     "fs": ("china", "chinese", "japan", "japanese", "kyoto", "tokyo", "korea", "korean", "thailand", "thai", "india",
            "indian", "bali", "indonesia", "nepal", "tibet", "myanmar", "cambodia"),
     "bud": (),
-    "bud_ancient": ("city", "street", "car", "traffic", "skyscraper", "building", "neon", "phone", "tourist", "road"),
+    "bud_ancient": ("city", "street", "car", "traffic", "skyscraper", "building", "neon", "phone", "tourist", "road",
+                    "man", "woman", "person", "people", "fence", "bridge"),   # chỉ stock: ảnh bảo tàng hay có "City of ...", "Man and Woman"
 }
 STOCK_SEARCH_TTL_H = {"pixabay": 24}   # điều khoản API Pixabay buộc cache phản hồi 24 h; Coverr: tới 0 h UTC (URL tải có token)
 

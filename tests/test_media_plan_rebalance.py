@@ -382,3 +382,12 @@ def test_mix_beat_ha_mo_bai_het_cho_video_thi_khong_tut_ve_anh():
     spans, _ = line_spans(row)
     enrich_stock(row, "fs", spans, beats=beats, bible={}, stock_beats=beats[:1], targets={"video": 0.0, "image": .3})
     assert "1" not in row["media"]
+
+
+def test_check_bao_ten_cine_cam_sai():
+    row = {"media": {"3": {"kind": "local", "cine": {"cam": "pan_r"}}, "4": [{"cine": {"cam": "push_in"}}, {"cine": {"cam": "zoom"}}], "5": {"kind": "video"}},
+           "visuals": {"9": {"type": "photo", "cine": {"cam": None}}, "10": "chữ"}}
+    out = M.cine_cam_problems(row)
+    assert [x.split(":")[0] for x in out] == ["media câu 3", "media câu 4", "visuals câu 9"] and "'pan_r'" in out[0]
+    assert len(M.cine_cam_problems({"media": {"1": {"kind": "local", "cuts": [{"cine": {"cam": "pan_r"}}, {"cine": {"cam": "tilt_up"}}]}}})) == 1
+    assert M.cine_cam_problems({}) == []

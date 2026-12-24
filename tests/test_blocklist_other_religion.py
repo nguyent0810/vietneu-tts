@@ -50,6 +50,8 @@ ALLOWED = [
     "Flying Angels (Apsaras), Dunhuang",
     "lotus pond painting",
     "Ajanta Cave 1 Mahajanaka Jataka painting",
+    "File:Bimbisara with his royal cortege issuing from the city of Rajagriha to visit the Buddha.jpg",
+    "File:022 Prasenajit Pillar, Man and Woman.jpg",
     "Hamsa jataka, Ajanta, India",
     "Ushnishavijaya Enthroned in the Womb of a Stupa Thangka Nepal",
 ]

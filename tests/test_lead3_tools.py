@@ -213,3 +213,19 @@ def test_doi_so_lenh_co_dau_khi_he_thong_doc_tung_byte(tmp_path, monkeypatch, ca
     assert po_log.main() == 0 and "[chen] Nhớ việc này" in "".join(p.read_text(encoding="utf-8") for p in out.glob("*.md"))
     monkeypatch.setattr(sys, "argv", ["po_log.py", "search", vo("việc này")])
     assert po_log.main() == 0 and "Nhớ việc này" in capsys.readouterr().out
+
+
+def test_the_nhac_in_viec_qua_han_khi_dung_trong_repo(nha, tmp_path):
+    run, _ = nha
+    (tmp_path / "tools").mkdir()
+    f = tmp_path / "tools" / "review_due.py"
+    f.write_text("def load(): return {}\ndef due(today, log): return [f'ĐO việc {i} ' + 'x' * 300 for i in range(7)]\n", encoding="utf-8")
+    assert "Việc quá hạn" not in run("nhac_lead.py", cwd=tmp_path).stdout          # chưa có sổ review (worktree): không báo oan
+    (tmp_path / "output" / "cl_staging").mkdir(parents=True)
+    (tmp_path / "output" / "cl_staging" / "review_log.json").write_text("{}", encoding="utf-8")
+    out = run("nhac_lead.py", cwd=tmp_path).stdout
+    dong = [x for x in out.splitlines() if x.startswith("- ĐO việc")]
+    assert len(dong) == 5 and all(len(x) <= 122 for x in dong) and "còn 2 việc nữa" in out
+    f.write_text("raise SystemExit(3)\n", encoding="utf-8")
+    r = run("nhac_lead.py", cwd=tmp_path)
+    assert r.returncode == 0 and "Việc quá hạn" not in r.stdout and "Luật hay quên" in r.stdout

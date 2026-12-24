@@ -40,15 +40,29 @@ def _so_viec(tools: Path) -> list[str]:
         return [f"(không đọc được sổ việc: {type(e).__name__})"]
 
 
+def _toi_han() -> list[str]:
+    """Việc quá hạn theo tools/review_due.py của repo đang mở; không ở repo thì bỏ qua. Mỗi việc một dòng ngắn."""
+    ma = "import sys; sys.path.insert(0, 'tools'); import review_due as R; from datetime import date; print('\\n'.join(R.due(date.today(), R.load())))"
+    try:
+        if not all(Path(p).is_file() for p in ("tools/review_due.py", "output/cl_staging/review_log.json")):   # worktree không có sổ: đừng báo oan
+            return []
+        r = subprocess.run([sys.executable, "-X", "utf8", "-c", ma], capture_output=True, encoding="utf-8", errors="replace", timeout=15)
+        viec = [x.strip()[:120] for x in r.stdout.splitlines() if x.strip()]
+    except Exception:  # noqa: BLE001 -- lời nhắc phụ, hỏng thì thôi
+        return []
+    return ["## Việc quá hạn (tools/review_due.py)\n" + "\n".join(f"- {x}" for x in viec[:5]) + (f"\n- còn {len(viec) - 5} việc nữa" if len(viec) > 5 else "")] if viec else []
+
+
 def main() -> None:
     tools = _tools()
     parts = ["# THẺ NHẮC LEAD (tự in sau khi nén). Coi trí nhớ chi tiết là đã mất; tin các mục dưới hơn bản tóm tắt."]
     parts += _so_viec(tools)
+    parts += _toi_han()
     parts.append(LUAT.replace("@PO_LOG@", str(tools / "po_log.py")))
     try:
         subprocess.run([sys.executable, str(tools / "po_log.py"), "update"], capture_output=True, timeout=20)
         r = subprocess.run([sys.executable, str(tools / "po_log.py"), "recent", "--days", "2"], capture_output=True, encoding="utf-8", errors="replace", timeout=20).stdout
-        parts.append("## Lời PO gần nhất, nguyên văn (cũ đến mới)\n" + r.strip()[-2200:])
+        parts.append("## Lời PO gần nhất, nguyên văn (cũ đến mới)\n" + r.strip()[-1700:])
     except Exception as e:  # noqa: BLE001
         parts.append(f"(không đọc được sổ lời PO: {e})")
     parts.append("Quy trình đầy đủ: `git show origin/main:docs/ops/lead-runbook-fs-bud-vsd.md`. Skill đang dùng hằng ngày thì gọi bằng công cụ Skill, đừng Read.")

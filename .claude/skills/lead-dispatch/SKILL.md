@@ -14,8 +14,8 @@ Lead (Claude) chia việc, review, mở PR, trình chủ kênh. Chủ kênh duy�
   (`gh pr view <n> --repo nguyent0810/vietneu-tts --json files`), đọc `docs/intel/latest/<kênh>.md` của FS/BUD/VSD rồi merge
   (ngoại lệ với "không tự merge" ở §5: PR intel chỉ là dữ liệu báo cáo, theo `docs/intel/README.md`).
 - Chọn đề Long: long-video §1.
-- Đối thủ rác lọt vào báo cáo: trên máy Oracle chạy dưới user `intel`, thư mục `/home/intel/intel/repo`, nạp
-  `/home/intel/.config/intel/env` (đặt `INTEL_HOME`), rồi `python3 -m intel competitor mute <kênh> <channel_id>`
+- Đối thủ rác lọt vào báo cáo: trên máy Oracle chạy dưới user `intel`, thư mục `~intel/intel/repo`, nạp
+  `~intel/.config/intel/env` (đặt `INTEL_HOME`), rồi `python3 -m intel competitor mute <kênh> <channel_id>`
   (`list` để xem; `cleanup` chỉ in, `--apply` mới ghi).
 
 ## 1. Trước khi giao: đọc sổ cái + hạn mức
