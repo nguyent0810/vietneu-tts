@@ -373,7 +373,7 @@ def test_render_finishing_while_we_look_is_not_reported_dead(mods, monkeypatch):
 
 def test_explainer_wakes_the_agent_once_per_result(mods):
     tool, tick = mods
-    assert tool.explainer(NOW) == {"cho_nop": [], "hong": [], "dang_render": [], "long_dang_render": [], "moc": [], "nop_24h": 0}
+    assert tool.explainer(NOW) == {"cho_nop": [], "hong": [], "dang_render": [], "long_dang_render": [], "long_cho_ve": [], "moc": [], "nop_24h": 0}
     _ex_state(tool, "ex_a", "xong")
     ago = lambda h: (NOW - timedelta(hours=h)).isoformat()  # noqa: E731
     st = {"alarms": [], "explainer": tool.explainer(NOW)}
@@ -420,6 +420,22 @@ def test_killed_render_is_reported_and_does_not_block_new_work(mods):
     st, ago = {"alarms": [], "explainer": ex}, lambda h: (NOW - timedelta(hours=h)).isoformat()
     assert "render hỏng" in tick.decide(st, [], {"runs": [ago(3)]}, NOW)
     assert "chưa đủ 3 bài" in tick.decide(st, [], {"runs": [ago(6)], "ex_seen": ex["moc"]}, NOW)
+
+
+def test_long_chapters_assigned_by_lead_wake_the_agent(mods):
+    tool, tick = mods
+    runs = lambda *h: {"runs": [(NOW - timedelta(hours=x)).isoformat() for x in h]}  # noqa: E731
+    ask = lambda *h, **k: tick.decide({"alarms": [], "explainer": {**tool.explainer(NOW), "nop_24h": 9, **k}}, [], runs(*h), NOW)  # noqa: E731
+    d = tool.WORK / "long" / "long_a"
+    for c in ("ch01", "ch02"):
+        (d / c).mkdir(parents=True)
+    assert ask(3) is None                                    # chưa giao: đủ Short trong ngày thì nghỉ như cũ
+    (d / "GIAO.txt").write_text("ch01 ch01, ch010 ch01_cu\n", encoding="utf-8")
+    assert tool.long_todo() == ["long_a/ch01"] and "long_a/ch01" in ask(3)
+    assert ask(1) is None and ask(*range(3, 11)) is None     # vẫn giữ giãn cách 2 giờ và trần 8 lượt
+    assert "chưa đủ 3 bài" in ask(6, nop_24h=1) and ask(3, nop_24h=1) is None and ask(3, dang_render=["ex_a"]) is None  # Short đi trước
+    (d / "ch01" / "scene.js").write_text("x", encoding="utf-8")
+    assert ask(3) is None                                    # vẽ xong thì chờ Lead duyệt
 
 
 def test_gap_counts_from_the_end_of_a_long_run(mods, monkeypatch):
