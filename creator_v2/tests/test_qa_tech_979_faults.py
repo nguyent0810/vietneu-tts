@@ -81,6 +81,13 @@ def vids(tmp_path_factory):
           "-f", "lavfi", "-i", f"{MOVE}:d=40,hue=h=60", "-f", "lavfi", "-i", "sine=f=440:r=44100:d=90",
           "-filter_complex", "[1:v]crop=320:180:x='t*40':y=0[m];[0:v][m][2:v]concat=n=3:v=1:a=0[v]",
           "-map", "[v]", "-map", "3:a", *_enc(v["map"])])
+    # 4) nền trống + dòng HUD trên + phụ đề dưới 20 s (30-50): hình không vẽ được nhưng khung vẫn có chữ
+    v["hud"] = d / "hud.mp4"
+    boxes = ",".join(f"drawbox=x={x}:y=7:w=9:h=8:color=white:t=fill" for x in range(16, 150, 14)) + "," + \
+            ",".join(f"drawbox=x={x}:y=156:w=9:h=10:color=white:t=fill" for x in range(50, 270, 14))
+    _run(["-f", "lavfi", "-i", f"{MOVE}:d=30", "-f", "lavfi", "-i", f"color=c=0x0c0e12:s=320x180:r=2:d=20,{boxes}",
+          "-f", "lavfi", "-i", f"{MOVE}:d=40,hue=h=60", "-f", "lavfi", "-i", "sine=f=440:r=44100:d=90",
+          "-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]", "-map", "[v]", "-map", "3:a", *_enc(v["hud"])])
     return v
 
 
@@ -150,3 +157,13 @@ def test_fade_in_at_scene_start_is_yellow_but_same_gap_mid_scene_is_red():
 def test_without_numpy_measure_stays_red():
     items = Q.make_items({"black": [(10.0, 20.0)]}, 99.0, None)
     assert items[0]["level"] == "đỏ" and items[0]["measure"] is None
+
+
+@pytest.mark.parametrize("ty", ["map", "photo"])
+def test_empty_background_with_hud_and_caption_is_red_on_map_and_photo(vids, tmp_path, ty):
+    """Hình không vẽ được nhưng dòng HUD trên và phụ đề dưới vẫn hiện (có ở mọi cảnh): đo vùng giữa nên vẫn đỏ."""
+    root = _topic(tmp_path, [{"type": "broll", "t0": 0, "t1": 30}, {"type": ty, "t0": 30, "t1": 50}, {"type": "broll", "t0": 50, "t1": 90}])
+    rep = _scan(vids["hud"], topic="t", root=root)
+    ev = [i for i in _live(rep) if i["kind"] in ("black", "blank")]
+    assert len(ev) == 1 and ev[0]["scene_type"] == ty and ev[0]["level"] == "đỏ", rep["items"]
+    assert ev[0]["measure"]["edge_frac"] < Q.DRAWN_EDGE

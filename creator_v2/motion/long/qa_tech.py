@@ -60,12 +60,12 @@ BLANK_MIN, BLANK_FPS, BLANK_W = 1.0, 4.0, 480   # qa_blank.py (scan: mn, fps; fr
 HOLD_TYPES = {"chapter", "brand", "endcard", "quote", "ledger"}
 LEVEL_RED, LEVEL_YELLOW = "đỏ", "vàng"
 # Xếp mức cho mục đen/màn trống (#979): đo trên các khung 4 fps của chính đoạn đó, loại cảnh chỉ hạ ngưỡng "có hình" cho cảnh có nội dung chủ ý.
-DRAWN_EDGE = 0.004      # tỉ lệ điểm ảnh có biên (chênh sáng liền kề >= EDGE_DELTA) từ mức này là "có nét vẽ"
-DRAWN_BRIGHT = 0.01     # hoặc tỉ lệ điểm ảnh sáng (>= BRIGHT_LUMA) từ mức này
+DRAWN_EDGE = 0.0008     # tỉ lệ điểm ảnh có biên (chênh sáng liền kề >= EDGE_DELTA) từ mức này là "có nét vẽ"
+DRAWN_BRIGHT = 0.001    # hoặc tỉ lệ điểm ảnh sáng (>= BRIGHT_LUMA) từ mức này
 BRIGHT_LUMA, EDGE_DELTA = 48, 16
-INTENT_TYPES = {"map", "photo", "broll", "pano", "dossier", "image", "clip", "film", "stock", "ai"}    # cảnh có hình chủ ý: ngưỡng một nửa
+INTENT_TYPES = {"map", "photo", "pano", "broll", "file", "print"}    # cảnh có hình chủ ý: ngưỡng một nửa
 INTENT_FACTOR = 0.5
-FADE_TYPES = {"myth", "fade", "reveal"}      # đầu cảnh hiện dần từ đen
+FADE_TYPES = {"myth"}      # đầu cảnh hiện dần từ đen
 FADE_START_TOL, FADE_MAX_S = 1.2, 4.0
 KIND_LEVEL = {"black": LEVEL_RED, "blank": LEVEL_RED, "freeze": LEVEL_RED, "silence": LEVEL_YELLOW}
 
@@ -77,7 +77,7 @@ def default_thresholds() -> dict:
         "silence": {"noise_db": SILENCE_DB, "d": SILENCE_D, "source": "tools/ops/qa_on_mac.py"},
         "freeze": {"n": FREEZE_N, "d": FREEZE_D, "source": "scripts/freeze_check.py"},
         "grade": {"drawn_edge": DRAWN_EDGE, "drawn_bright": DRAWN_BRIGHT, "bright_luma": BRIGHT_LUMA, "edge_delta": EDGE_DELTA,
-                  "intent_factor": INTENT_FACTOR, "source": "#979 hiệu chỉnh trên Long thật; chỉ xếp mức, không lọc mục"},
+                  "intent_factor": INTENT_FACTOR, "source": "#979: đặt giữa các khung rỗng cố ý (0,0000) và đoạn có hình nhỏ nhất đo trên MỘT Long thật (biên 0,0011, sáng 0,0015); n=1, chưa kiểm trên mẫu rộng; chỉ xếp mức, không lọc mục"},
         "blank": {"min": BLANK_MIN, "fps": BLANK_FPS, "width": BLANK_W, "thresh": QB.THRESH, "soft_max": QB.SOFT_MAX,
                   "edge": QB.EDGE, "source": "scripts/qa_blank.py"},
     }
@@ -199,7 +199,10 @@ def parse_log(log: str, dur: float) -> dict:
 def frame_stats(buf: bytes, w: int, h: int) -> tuple[float, float, float]:
     """(độ sáng trung bình, tỉ lệ điểm sáng, tỉ lệ điểm có biên) của một khung RGB: tín hiệu đo để xếp mức đen/trống."""
     import numpy as np
-    g = np.frombuffer(buf, dtype=np.uint8).reshape(h, w, 3).astype(np.float32) @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    import qa_blank as QB
+    x0, y0, x1, y1 = QB.mid_box(w, h)      # cùng vùng giữa với màn trống: HUD trên và phụ đề dưới có ở mọi cảnh, không tính
+    g = (np.frombuffer(buf, dtype=np.uint8).reshape(h, w, 3)[y0:y1, x0:x1].astype(np.float32)
+         @ np.array([0.299, 0.587, 0.114], dtype=np.float32))
     dx = np.abs(np.diff(g, axis=1))
     dy = np.abs(np.diff(g, axis=0))
     edge = ((dx >= EDGE_DELTA).sum() + (dy >= EDGE_DELTA).sum()) / float(dx.size + dy.size)
