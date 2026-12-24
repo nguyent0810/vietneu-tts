@@ -1746,7 +1746,7 @@ def manifest_for_plan(
             for i, line in enumerate(script_lines, 1):
                 try:
                     text = hf_voice.clean(line)
-                    spoken = hf_voice.spoken_text(text, tts_spec)
+                    spoken = hf_voice.with_cue(hf_voice.spoken_text(text, tts_spec), tts_spec, i)
                     key = hf_voice.line_key(tts_spec, i, spoken)
                     cp = root / "chunks_cache" / "voice_lines" / f"{key}.wav"
                     if cp.is_file():

@@ -387,3 +387,49 @@ def test_moi_truong_rieng_va_offline(tmp_path, monkeypatch):
     C.python_of(E39).parent.mkdir(parents=True)
     C.python_of(E39).touch()
     assert T.install_commands(E39)[0][:3] == ["uv", "pip", "install"]                  # cài lại: không dựng lại venv
+
+
+# ---------------- tiếng cảm xúc ----------------
+def _co_tho(tho: bool) -> np.ndarray:
+    im, noi = np.zeros(int(.3 * V.SR), "float32"), np.full(V.SR, .3, "float32")
+    return np.concatenate([np.full(int(.3 * V.SR), .06, "float32"), im, noi] if tho else [noi])
+
+
+def test_tieng_tho_vao_loi_doc_ma_khong_len_man_hinh(tmp_path, monkeypatch):
+    noi = []
+
+    class May:
+        retries = 0
+
+        def __init__(self, *a):
+            pass
+
+        def say(self, text, *a, **k):
+            noi.append(text)
+            return _co_tho(text.startswith("[")), None
+    monkeypatch.setattr(V, "Voices", May)
+    monkeypatch.setattr(V, "CACHE", tmp_path / "c")
+    monkeypatch.setattr(V, "trim", lambda a, sr: a)
+    spec = {**SPEC, "engine_id": E39, "pause_ctx": True, "cues": {"2": "thở dài"}}
+    m = V.synth(["Bà ngồi bên bếp.", "Ba đêm rồi, bà không ngủ."], spec, tmp_path / "a.wav")
+    assert noi == ["Bà ngồi bên bếp.", "[thở dài] Ba đêm rồi, bà không ngủ."]
+    a, b = m["segments"]
+    assert b["cue"] == "thở dài" and "[" not in b["text"] + b.get("spoken", "") and "cue" not in a
+    nghi = b["s0"] - a["s1"]                                            # khoảng nghỉ + 0,6 giây tiếng thở
+    khong = V.synth(["Bà ngồi bên bếp.", "Ba đêm rồi, bà không ngủ."], {**spec, "cues": {}}, tmp_path / "b.wav")["segments"]
+    assert abs((nghi - (khong[1]["s0"] - khong[0]["s1"])) / V.SR - .6) < .03
+    assert "cues" not in V.apply_long_narrator("bud", spec)              # số câu của plan mẫu không khớp bài mới
+
+
+@pytest.mark.parametrize("them", [{"cues": {"1": "khóc"}}, {"cues": {"9": "cười"}}, {"cues": {"x": "cười"}}, {"cues": {"1": "cười"}, "engine_id": None},
+                                  {"cues": {"1": "cười"}, "alt": {"voice": "Binh", "engine": "standard", "lines": [1]}}])
+def test_tieng_cam_xuc_ghi_sai_thi_dung(them):
+    with pytest.raises(ValueError, match="tts.cues"):
+        V.check_engine({**SPEC, "engine_id": E39, **them}, 2)
+
+
+def test_chu_i_trong_viet_tat_doc_la_ai():
+    """Chủ kênh nghe 25/12: 3.9.1 đọc FBI thành "ép bi i". Viết bằng chữ Việt thì mô hình đọc đúng."""
+    from tts_core.text import readings
+    bang = readings()["text_overrides"]
+    assert all("ai" in bang[k].split() and "<en>" not in bang[k] for k in ("FBI", "CIA", "API", "IBM", "IMF", "MRI"))

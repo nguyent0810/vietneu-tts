@@ -132,18 +132,20 @@
     "text_mode": "speech"
   },
   "_long_narrator": {
-    "_comment": "Giọng kể Long MỚI (PO 16/11/2026 nghe A/B, chọn Thục Đoan cho BUD + FS). tools/long_plan_build.py đè các khoá này lên tts chép từ plan mẫu. alt (giọng trích kinh) giữ theo plan mẫu. Plan cũ không đổi.",
+    "_comment": "Giọng kể Long MỚI (PO nghe bộ mẫu VieNeu 3.9.1, chọn 25/12/2026: BUD Thiền Tâm Đức, FS Thái Sơn; tốc độ như bản mẫu). tools/long_plan_build.py đè các khoá này lên tts chép từ plan mẫu. alt (giọng trích kinh) giữ theo plan mẫu. Plan cũ không đổi.",
     "bud": {
-      "voice": "Thục Đoan",
+      "voice": "Thiền Tâm Đức",
       "engine": "v3",
-      "style": "doc_truyen",
-      "tempo": 0.961
+      "engine_id": "vieneu-3.9.1-fp32",
+      "style": "tu_nhien",
+      "tempo": 1.0
     },
     "fs": {
-      "voice": "Thục Đoan",
+      "voice": "Thái Sơn",
       "engine": "v3",
-      "style": "doc_truyen",
-      "tempo": 0.961
+      "engine_id": "vieneu-3.9.1-fp32",
+      "style": "tu_nhien",
+      "tempo": 1.0
     }
   }
 }

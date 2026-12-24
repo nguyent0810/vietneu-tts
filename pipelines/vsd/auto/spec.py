@@ -537,7 +537,7 @@ def build(queue_id: str, topic: dict, draft: dict, imgs: dict, hook_card: bool, 
     sources += [f"Ảnh: {c}" for c in credits]
     # audio.bgm = bài đã XOAY (không còn ghim cố định): chọn ở đây để dòng ghi nguồn khớp đúng bài studio trộn.
     sources.append(f"Nhạc: {look['music']} — Kevin MacLeod (incompetech.com), CC BY 4.0.")
-    spec = {"channel": "vsd", "tts": True, "tail": 0.8, "loop": True, "capGroup": 3,
+    spec = {"channel": "vsd", "tts": True, "tts_engine": "vieneu-3.9.1-fp32", "tail": 0.8, "loop": True, "capGroup": 3,
             "audio": {"pool": "vsd", "bgm": look["bgm"], "cues": cues},
             "out": out, "id": queue_id, "lane": LANE[topic["lane"]], "theme": look["theme"], "kicker": kicker,
             "foot": draft["foot"], "cine": "v3", "ai_realistic": bool(ai_used),

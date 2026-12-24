@@ -21,6 +21,7 @@ Cờ giọng D (task 92a) nằm trong plan tts / tts_ruleset.json, không gõ t�
   donor        -- reference codes của preset khác, chỉ v3; giọng alt không thừa kế
   text_mode    -- "speech" (số→chữ, gạch nối, phẩy liên từ) hoặc "production"
 engine_id    -- bản VieNeu đọc các câu engine "v3" (tts_core/engines.json). Vắng = bản cũ. Câu "standard" luôn là bản cũ.
+cues         -- {"12": "thở dài"}: tiếng cảm xúc trước câu 12, chỉ câu v3 của bản mới
 Plan không có các khoá này giữ hành vi + khoá cache cũ (render lại #72).
 """
 from __future__ import annotations
@@ -178,10 +179,10 @@ def long_narrator(channel: str) -> dict:
 
 
 def apply_long_narrator(channel: str, tts: dict) -> dict:
-    """Đè giọng kể của kênh lên tts chép từ plan mẫu. Bỏ `tempos` (đánh số theo câu của kịch bản mẫu,
+    """Đè giọng kể của kênh lên tts chép từ plan mẫu. Bỏ `tempos`, `cues` (đánh số theo câu của kịch bản mẫu,
     không khớp kịch bản mới) và `engine_id` của plan mẫu. Giữ alt (giọng trích kinh), voice_ta, pause."""
     prof = long_narrator(channel)
-    out = {k: v for k, v in tts.items() if k not in ("tempos", "voice_ke", "donor", "engine_id")}
+    out = {k: v for k, v in tts.items() if k not in ("tempos", "cues", "voice_ke", "donor", "engine_id")}
     out.setdefault("pause_ctx", True)
     if not prof:
         return out
@@ -204,6 +205,28 @@ def mix_donor(preset: dict, donor_preset: dict) -> dict:
     out = dict(preset)
     out["codes"] = donor_preset["codes"]
     return out
+
+
+CUES = ("thở dài", "cười", "hắng giọng")
+
+
+def with_cue(spoken: str, spec: dict, idx: int) -> str:
+    """Lời đưa cho mô hình ở câu idx (từ 1), kèm tiếng cảm xúc nếu plan có `tts.cues`. Lời trên màn hình không đổi."""
+    cue = (spec.get("cues") or {}).get(str(idx))
+    return f"[{cue}] {spoken}" if cue else spoken
+
+
+def cue_lead(a: np.ndarray, sr: int) -> int:
+    """Số mẫu từ đầu câu tới lúc cất lời, bỏ qua tiếng thở: phụ đề và cảnh vào cùng lời. Không thấy khoảng nghỉ sau tiếng thở thì 0."""
+    win = max(1, int(sr * 0.02))
+    head = a[: int(sr * 1.4)]
+    n = len(head) // win
+    if not n:
+        return 0
+    rms = np.sqrt((head[: n * win].reshape(n, win) ** 2).mean(axis=1))
+    loud = np.flatnonzero(rms > float(np.abs(a).max()) * 0.02)
+    gaps = np.flatnonzero(np.diff(loud) >= 10)                         # nghỉ từ 0,2 s
+    return int(loud[gaps[0] + 1]) * win if len(gaps) else (int(loud[0]) * win if len(loud) else 0)
 
 
 def spoken_text(text: str, spec: dict) -> str:
@@ -491,6 +514,11 @@ def check_engine(spec: dict, n_lines: int) -> None:
     """Bài ghi engine mới mà không câu nào đọc bằng nó, hoặc ghi nhầm chỗ, thì báo lỗi thay vì lặng lẽ đọc bằng bản cũ."""
     tts_key.check_place(spec, "engine_id", "tts")
     tts_key.check_place(spec.get("alt") or {}, None, "tts.alt")
+    for no, cue in (spec.get("cues") or {}).items():
+        if cue not in CUES or not str(no).isdigit() or not 1 <= int(no) <= n_lines:
+            raise ValueError(f"tts.cues[{no!r}] = {cue!r}: khoá là số câu 1–{n_lines}, giá trị là một trong {', '.join(CUES)}")
+        if not tts_key.resolve(spec.get("engine_id")) or line_cfg(spec, int(no))[3] != "v3":
+            raise ValueError(f"tts.cues câu {no}: chỉ câu v3 của bản mới (tts.engine_id) đọc được tiếng cảm xúc, bản cũ đọc thành chữ")
     if tts_key.resolve(spec.get("engine_id")) and all(line_cfg(spec, i)[3] != "v3" for i in range(1, n_lines + 1)):
         raise ValueError(f"tts.engine_id = {spec['engine_id']} nhưng mọi câu đều dùng engine {spec.get('engine')!r}: chỉ câu \"v3\" đọc bằng bản mới")
 
@@ -517,7 +545,7 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
     takes: list[dict] = []
     for i, line in enumerate(lines, 1):                  # lượt 1: đọc hoặc lấy từ cache; ghép ở lượt 2, sau khi soát tốc độ
         text = clean(line)
-        spoken = spoken_text(text, spec)
+        spoken = with_cue(spoken_text(text, spec), spec, i)
         role = voices[i - 1] if (voices and 0 <= i - 1 < len(voices)) else None
         voice, style, k, engine = line_cfg(spec, i)
         donor = line_donor(spec, i, engine)
@@ -575,13 +603,17 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
             if peak > 0.98:
                 a = (a * (0.98 / peak)).astype("float32")
         a = fade(a, SR)
-        seg_start = sample_cursor / SR if pause_ctx else t
+        cue = (spec.get("cues") or {}).get(str(i))
+        lead = cue_lead(a, SR) if cue and not line.startswith("**") else 0     # thẻ chương phải giữ đúng mốc 30 hình/giây
+        seg_start = (sample_cursor + lead) / SR if pause_ctx else t + lead / SR
         seg_end = (sample_cursor + len(a)) / SR if pause_ctx else t + len(a) / SR
         seg = {"start": round(seg_start, 3), "end": round(seg_end, 3), "text": text, "voice": voice}
         if pause_ctx:  # mốc theo mẫu: khoá cache chương so khớp chính xác, không dính sai số làm tròn ms
-            seg["s0"], seg["s1"] = sample_cursor, sample_cursor + len(a)
+            seg["s0"], seg["s1"] = sample_cursor + lead, sample_cursor + len(a)
         if role:
             seg["role"] = role
+        if cue:                                          # `spoken` là lời để nghe đối chiếu, không gồm tiếng thở
+            seg["cue"], spoken = cue, spoken.removeprefix(f"[{cue}] ")
         if spoken != text:
             seg["spoken"] = spoken
         segs.append(seg)
