@@ -59,6 +59,14 @@ BLANK_MIN, BLANK_FPS, BLANK_W = 1.0, 4.0, 480   # qa_blank.py (scan: mn, fps; fr
 # Cảnh cố ý giữ hình: engine dựng khung/thẻ rồi để yên (thẻ chương, logo, màn kết, giấy trích, sổ).
 HOLD_TYPES = {"chapter", "brand", "endcard", "quote", "ledger"}
 LEVEL_RED, LEVEL_YELLOW = "đỏ", "vàng"
+# Xếp mức cho mục đen/màn trống (#979): đo trên các khung 4 fps của chính đoạn đó, loại cảnh chỉ hạ ngưỡng "có hình" cho cảnh có nội dung chủ ý.
+DRAWN_EDGE = 0.004      # tỉ lệ điểm ảnh có biên (chênh sáng liền kề >= EDGE_DELTA) từ mức này là "có nét vẽ"
+DRAWN_BRIGHT = 0.01     # hoặc tỉ lệ điểm ảnh sáng (>= BRIGHT_LUMA) từ mức này
+BRIGHT_LUMA, EDGE_DELTA = 48, 16
+INTENT_TYPES = {"map", "photo", "broll", "pano", "dossier", "image", "clip", "film", "stock", "ai"}    # cảnh có hình chủ ý: ngưỡng một nửa
+INTENT_FACTOR = 0.5
+FADE_TYPES = {"myth", "fade", "reveal"}      # đầu cảnh hiện dần từ đen
+FADE_START_TOL, FADE_MAX_S = 1.2, 4.0
 KIND_LEVEL = {"black": LEVEL_RED, "blank": LEVEL_RED, "freeze": LEVEL_RED, "silence": LEVEL_YELLOW}
 
 
@@ -68,6 +76,8 @@ def default_thresholds() -> dict:
         "black": {"d": BLACK_D, "pix_th": BLACK_PIX_TH, "source": "tools/ops/qa_on_mac.py"},
         "silence": {"noise_db": SILENCE_DB, "d": SILENCE_D, "source": "tools/ops/qa_on_mac.py"},
         "freeze": {"n": FREEZE_N, "d": FREEZE_D, "source": "scripts/freeze_check.py"},
+        "grade": {"drawn_edge": DRAWN_EDGE, "drawn_bright": DRAWN_BRIGHT, "bright_luma": BRIGHT_LUMA, "edge_delta": EDGE_DELTA,
+                  "intent_factor": INTENT_FACTOR, "source": "#979 hiệu chỉnh trên Long thật; chỉ xếp mức, không lọc mục"},
         "blank": {"min": BLANK_MIN, "fps": BLANK_FPS, "width": BLANK_W, "thresh": QB.THRESH, "soft_max": QB.SOFT_MAX,
                   "edge": QB.EDGE, "source": "scripts/qa_blank.py"},
     }
@@ -186,6 +196,16 @@ def parse_log(log: str, dur: float) -> dict:
     return {"black": black, "freeze": freeze, "silence": silence}
 
 
+def frame_stats(buf: bytes, w: int, h: int) -> tuple[float, float, float]:
+    """(độ sáng trung bình, tỉ lệ điểm sáng, tỉ lệ điểm có biên) của một khung RGB: tín hiệu đo để xếp mức đen/trống."""
+    import numpy as np
+    g = np.frombuffer(buf, dtype=np.uint8).reshape(h, w, 3).astype(np.float32) @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    dx = np.abs(np.diff(g, axis=1))
+    dy = np.abs(np.diff(g, axis=0))
+    edge = ((dx >= EDGE_DELTA).sum() + (dy >= EDGE_DELTA).sum()) / float(dx.size + dy.size)
+    return float(g.mean()), float((g >= BRIGHT_LUMA).mean()), float(edge)
+
+
 def run_pass(video: Path, info: dict, th: dict, ffmpeg: str, budget: float) -> tuple[dict, list[float], bool]:
     """Một lượt ffmpeg. -> (đoạn theo loại, độ nội dung từng khung blank, hết_giờ). Ném RuntimeError khi ffmpeg lỗi."""
     bl = th["blank"]
@@ -194,8 +214,9 @@ def run_pass(video: Path, info: dict, th: dict, ffmpeg: str, budget: float) -> t
     cmd = build_cmd(video, info, th, ffmpeg, sw, sh)
     need = sw * sh * 3
     vals: list[float] = []
+    stats: list[tuple[float, float, float]] = []
     try:
-        import numpy  # noqa: F401
+        import numpy as np
         from PIL import Image
         import qa_blank as QB
         measure = lambda buf: QB.content_img(Image.frombytes("RGB", (sw, sh), buf))      # noqa: E731
@@ -225,6 +246,7 @@ def run_pass(video: Path, info: dict, th: dict, ffmpeg: str, budget: float) -> t
                     break
                 if measure:
                     vals.append(measure(buf))
+                    stats.append(frame_stats(buf, sw, sh))
         except BaseException:      # Ctrl+C hoặc lỗi đo khung: dừng ffmpeg ngay, không chờ nó quét hết file
             try:
                 proc.kill()
@@ -248,6 +270,7 @@ def run_pass(video: Path, info: dict, th: dict, ffmpeg: str, budget: float) -> t
     if measure:
         import qa_blank as QB
         segs["blank"] = QB.runs_of(vals, bl["min"], bl["fps"])
+        segs["frame_stats"], segs["fps"] = stats, bl["fps"]
     else:
         segs["blank"] = None
     return segs, vals, False
@@ -269,6 +292,53 @@ def _excuse(kind: str, s: float, e: float, dur: float, tl: list[dict] | None) ->
     return None
 
 
+def _merge_black_blank(black, blank) -> list[tuple[float, float, list[dict]]]:
+    """Gộp đoạn đen và màn trống chồng thời gian thành một sự kiện (hợp của các đoạn). -> [(s, e, [{kind,start,end}])]."""
+    parts = sorted([(s, e, "black") for s, e in black] + [(s, e, "blank") for s, e in blank])
+    out: list[list] = []
+    for s, e, k in parts:
+        if out and s < out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+            out[-1][2].append({"kind": k, "start": round(s, 2), "end": round(e, 2)})
+        else:
+            out.append([s, e, [{"kind": k, "start": round(s, 2), "end": round(e, 2)}]])
+    return [(s, e, p) for s, e, p in out]
+
+
+def measure_span(stats, fps: float, s: float, e: float) -> dict | None:
+    """Trung vị (độ sáng, tỉ lệ sáng, tỉ lệ biên) trên các khung 4 fps nằm trong [s, e]. None khi không có số đo."""
+    if not stats:
+        return None
+    lo, hi = int(s * fps), max(int(s * fps) + 1, int(e * fps + 0.999))
+    seg = stats[lo:hi]
+    if not seg:
+        return None
+    import statistics as st
+    return {"frames": len(seg), "mean_luma": round(st.median(x[0] for x in seg), 2),
+            "bright_frac": round(st.median(x[1] for x in seg), 4), "edge_frac": round(st.median(x[2] for x in seg), 4)}
+
+
+def grade(kind_span: tuple[float, float], sc: dict | None, m: dict | None) -> tuple[str, str]:
+    """Mức cho mục đen/trống chưa được chừa: đỏ nếu đoạn thật sự không có hình; vàng nếu đo thấy nét vẽ/vùng sáng
+    (ảnh tối, bản đồ nền tối) hoặc là đầu cảnh đang hiện dần. -> (mức, lý do)."""
+    s, e = kind_span
+    ty = sc["type"] if sc else ""
+    if m is not None:
+        f = INTENT_FACTOR if ty in INTENT_TYPES else 1.0
+        if m["edge_frac"] >= DRAWN_EDGE * f or m["bright_frac"] >= DRAWN_BRIGHT * f:
+            return LEVEL_YELLOW, (f"đo thấy có hình (biên {m['edge_frac']:.3f}, vùng sáng {m['bright_frac']:.3f}, "
+                                  f"độ sáng TB {m['mean_luma']:.0f})" + (f" trên cảnh {ty}" if ty else "") + ": nhiều khả năng ảnh/bản đồ tối")
+    if sc and ty in FADE_TYPES and abs(s - sc["t0"]) <= FADE_START_TOL and e - s <= FADE_MAX_S and e < sc["t1"] - EDGE_END:
+        return LEVEL_YELLOW, f"đầu cảnh {ty} đang hiện dần rồi có hình trở lại"
+    if m is None:
+        return LEVEL_RED, "không đo được nội dung đoạn (thiếu numpy/Pillow)"
+    return LEVEL_RED, (f"đoạn không có hình (biên {m['edge_frac']:.3f}, vùng sáng {m['bright_frac']:.3f}, "
+                       f"độ sáng TB {m['mean_luma']:.0f})" + (f" trên cảnh {ty}" if ty else ""))
+
+
+EDGE_END = 0.3
+
+
 def make_items(segs: dict, dur: float, tl: list[dict] | None) -> list[dict]:
     items = []
     blank_soft = []
@@ -277,7 +347,18 @@ def make_items(segs: dict, dur: float, tl: list[dict] | None) -> list[dict]:
         sp = [(a["t0"], a["t1"], a["type"]) for a in (tl or []) if a["type"] in (QB.CHART_DRAW | QB.CARD_FRAME)]
         hard, blank_soft = QB.classify(segs["blank"], sp)
         segs = dict(segs, blank=hard)
-    for kind in ("black", "blank", "freeze", "silence"):
+    stats, fps = segs.get("frame_stats"), float(segs.get("fps") or BLANK_FPS)
+    for s, e, parts in _merge_black_blank(segs.get("black") or [], segs.get("blank") or []):
+        kinds = sorted({p["kind"] for p in parts}, key=("black", "blank").index)
+        it = _item(kinds[0], s, e, dur, tl, _excuse(kinds[0], s, e, dur, tl))
+        it["kinds"], it["parts"] = kinds, parts
+        m = measure_span(stats, fps, s, e)
+        it["measure"] = m
+        if not it["excused"]:
+            sc = scene_at(tl, (s + e) / 2)
+            it["level"], it["level_reason"] = grade((s, e), sc, m)
+        items.append(it)
+    for kind in ("freeze", "silence"):
         for s, e in segs.get(kind) or []:
             items.append(_item(kind, s, e, dur, tl, _excuse(kind, s, e, dur, tl)))
     for s, e, ty in blank_soft:
