@@ -339,7 +339,7 @@ def _est_total_s(row) -> float:
     return float(sum(S.est_duration(str(x)) for x in row.get("script") or []))
 
 
-def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, look=None, fill_order=None):
+def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, look=None, fill_order=None, on_pick=None):
     """Resolve once per whole Long; never reset used files at a chapter boundary.
 
     `stock_order=None` (mọi plan/test cũ): chỉ Pexels, y như trước. Có `stock_order` (shotlist có `rebalance.stock_order`,
@@ -351,15 +351,17 @@ def prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, look=None,
     cảnh báo, ghi `vibe` vào spec); file đã đóng băng không chấm lại. None / vibe null -> y như cũ.
 
     `fill_order` (= `rebalance.priority` của shotlist): "archival_first" (PO 18/12) -> `_degrade` không crop tái dùng ngoài
-    mô-típ và giữ trần tái dùng RC.REUSE_FILL_CAP. None -> như cũ."""
+    mô-típ và giữ trần tái dùng RC.REUSE_FILL_CAP. None -> như cũ.
+
+    `on_pick(spec, temporary)`: gọi ngay sau khi chọn xong từng shot (sổ đóng băng, tools/long/stock_freeze.py)."""
     global VIBE
     hook = _stock_vibe_hook(look)
     if hook is None:
-        return _prepare(row, avoid_ids, stock_order, per_source_cap, fill_order=fill_order)
+        return _prepare(row, avoid_ids, stock_order, per_source_cap, fill_order=fill_order, on_pick=on_pick)
     old = VIBE
     VIBE = hook
     try:
-        return _prepare(row, avoid_ids, stock_order, per_source_cap, vibe=True, fill_order=fill_order)
+        return _prepare(row, avoid_ids, stock_order, per_source_cap, vibe=True, fill_order=fill_order, on_pick=on_pick)
     finally:
         VIBE = old
         _VIBE_SEEN.clear()
@@ -381,7 +383,7 @@ def _stock_vibe_hook(look):
     return run
 
 
-def _prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, vibe=False, fill_order=None):
+def _prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, vibe=False, fill_order=None, on_pick=None):
     from hyperframes_bridge import sanitize_query
     out, used = copy.deepcopy(row), set()
     # Include every cut, not just the first shot. Existing frozen files are
@@ -436,6 +438,10 @@ def _prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, vibe=Fals
                                                                  cap_clips, down), vibe)
             except ValueError as exc:   # plan đã cân lại: KHÔNG dừng render vì nguồn stock (PR 2, review 03/12)
                 _degrade(spec, out, query, used, avoid_ids, channel, world, down, exc, fill_order=fill_order)
+                if on_pick:
+                    from tools.long import source_capacity as SC  # noqa: PLC0415
+                    homes = {*order, "pexels"}               # một nhà đang nghỉ (kể cả từ lượt trước) là chưa hỏi hết: lần sau hỏi lại
+                    on_pick(spec, bool(down) or any(not SC.is_ok(f"{p}:shared") for p in homes) or not any(SC.ready(p) for p in homes))
                 continue
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if digest in used:
@@ -451,6 +457,8 @@ def _prepare(row, avoid_ids=(), stock_order=None, per_source_cap=None, vibe=Fals
             if cul.get("v") in ("warn", "reject"):
                 mark["culture"] = {k2: cul[k2] for k2 in ("set", "o", "p_o", "p_e") if k2 in cul}
             spec["vibe"] = mark
+        if on_pick:
+            on_pick(spec, False)
     _tone_frozen(specs)
     if order is not None:   # chốt cuối của _degrade: bỏ media hỏng (beat giữ chữ/phụ đề như câu không có media)
         for key in [k2 for k2, v in (out.get("media") or {}).items() if isinstance(v, dict) and v.get("_drop")]:
@@ -554,7 +562,7 @@ def _degrade(spec, row, query, used, avoid_ids, channel, world, down, exc, fill_
             for x in [v, *[c for c in v.get("cuts") or [] if isinstance(c, dict)]] if x.get("stock_fallback") == "reuse")
     if stills and n < per * len(stills):
         src = stills[n // per]
-        keep = {k2: spec[k2] for k2 in ("at", "layout", "cuts", "tone") if k2 in spec}   # tone: tập bật look giữ dấu
+        keep = {k2: spec[k2] for k2 in ("at", "layout", "cuts", "tone", "_fz") if k2 in spec}   # tone: tập bật look giữ dấu
         if spec.get("tone_mode") == "gentle":   # ảnh AI thay chỗ: chỉ giữ gentle (memory/sepia là của tư liệu đen trắng)
             keep["tone_mode"] = "gentle"
         spec.clear()
