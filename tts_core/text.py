@@ -29,7 +29,7 @@ _ZERO_PAD = re.compile(
 _NUM = r"(?<![\w/.:,-])(0?[1-9]\d?)[-–](0?[1-9]\d?)"
 _COUNT_SURE = "lần|lượt|phút|giây|bữa|chén|nén|tuổi"         # không bao giờ đứng ngay sau một ngày lễ
 _COUNT = (r"tháng|ngày|tuần|giờ|hôm|đêm|buổi|người|câu|bài|bước|cái|con|món|cuốn|quyển|trang|đoạn|vòng|loại|thứ|điều|cây|bông|ngọn|ly|cốc|quả|trái|"
-          r"viên|vị|nhà|triệu|tỷ|tỉ|nghìn|ngàn|đồng|điểm|độ|năm(?!\s+(?:\d|nay|đó|ấy|sau|trước|tới|ngoái|âm|dương))")
+          r"viên|vị|nhà|khoản|mục|triệu|tỷ|tỉ|nghìn|ngàn|đồng|điểm|độ|năm(?!\s+(?:\d|nay|đó|ấy|sau|trước|tới|ngoái|âm|dương))")
 _RANGE = re.compile(rf"{_NUM}(?=\s+(?:({_COUNT_SURE})|{_COUNT})(?!\w))", re.IGNORECASE)
 # "Dịp 2-9 người dân", "Ngày 2-9 câu chuyện": chữ chỉ ngày lễ hay tỉ số đứng ngay trước thì đơn vị theo sau chỉ là tình cờ...
 _DATE_BEFORE = re.compile(
@@ -38,7 +38,11 @@ _DATE_BEFORE = re.compile(
 _PER = re.compile(r"\b(?:mỗi|một|trong|hằng|hàng|từng|nửa|cả)\s+$", re.IGNORECASE)       # ... trừ "mỗi ngày 2-3 câu"
 # "Tháng 3-5 nên cẩn thận": khoảng tháng, trừ khi phía trước đã có ngày
 _MONTHS = re.compile(rf"(?<!\w)(tháng)\s+{_NUM}(?![\w/.:–-]*\d)", re.IGNORECASE)
-_DAY_BEFORE = re.compile(r"\b(?:ngày|mùng|mồng|rằm)\s+(?:\d+\s+)?$", re.IGNORECASE)
+_DAY_BEFORE = re.compile(r"\b(?:ngày|mùng|mồng)\s+(?:\d+\s+)?$", re.IGNORECASE)
+# "Quý 1-2 năm sau"
+_QUARTERS = re.compile(r"(?<!\w)(quý)\s+([1-4])[-–]([1-4])(?![\w/.:–-]*\d)", re.IGNORECASE)
+# "Mùng 3-4 tháng giêng", "mùng 1-3 Tết", "ngày 10-15 tháng 3": sau khoảng số là tên tháng hay Tết thì đó là khoảng NGÀY
+_DAYS = re.compile(rf"(?<!\w)(ngày|mùng|mồng)\s+{_NUM}(?=\s+(?:tết|(?:tháng|âm lịch)(?!\w)))", re.IGNORECASE)
 # "500k" -> "500 nghìn" (3.9.1 đọc "năm trăm ca"). Chỉ số tròn chục: "vàng 24k", "màn 4K" vẫn đọc là ca.
 _THOUSAND = re.compile(r"(?<![\w.,])(\d*0)[kK]\b")
 _EN_TAG = re.compile(r"<en>(.*?)</en>", re.IGNORECASE | re.DOTALL)
@@ -54,6 +58,11 @@ def fix_ranges(text: str) -> str:
         a, b = int(m[2]), int(m[3])
         return f"{m[1]} {a} đến tháng {b}" if a < b <= 12 and not _DAY_BEFORE.search(text[: m.start()]) else m[0]
 
+    def pair(m: re.Match) -> str:                           # nhắc lại chữ đứng đầu: "mùng 3 đến mùng 4"
+        a, b = int(m[2]), int(m[3])
+        return f"{m[1]} {a} đến {m[1].lower()} {b}" if a < b else m[0]
+
+    text = _QUARTERS.sub(pair, _DAYS.sub(pair, text))
     text = _RANGE.sub(count, text)
     return _MONTHS.sub(months, text)
 

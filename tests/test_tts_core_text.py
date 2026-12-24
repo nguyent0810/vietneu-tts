@@ -30,7 +30,13 @@ def test_va_chu(vao, ra):
     assert P._fix_zero_padded_numbers(P._sanitize_word_slash(vao)) == ra      # bản cũ cũng ra vậy
 
 
-DEM = {                                                       # câu: (chữ sau khi vá, chữ 3.9.1 đọc ra)
+DEM = {
+    "Chia 3-4 khoản": ("Chia 3 đến 4 khoản", "chia ba đến bốn khoản."),
+    "Quý 1-2 năm sau": ("Quý 1 đến quý 2 năm sau", "quý một đến quý hai năm sau."),
+    "Rằm tháng 7-8 âm lịch": ("Rằm tháng 7 đến tháng 8 âm lịch", "rằm tháng bảy đến tháng tám âm lịch."),
+    "Mùng 3-4 tháng giêng": ("Mùng 3 đến mùng 4 tháng giêng", "mùng ba đến mùng bốn tháng giêng."),
+    "Mùng 1-3 Tết đi chùa": ("Mùng 1 đến mùng 3 Tết đi chùa", "mùng một đến mùng ba tết đi chùa."),
+    "Ngày 10-15 tháng 3 âm lịch": ("Ngày 10 đến ngày 15 tháng 3 âm lịch", "ngày mười đến ngày mười lăm tháng ba âm lịch."),                                                       # câu: (chữ sau khi vá, chữ 3.9.1 đọc ra)
     "Mỗi ngày 2-3 lần niệm Phật": ("Mỗi ngày 2 đến 3 lần niệm Phật", "mỗi ngày hai đến ba lần niệm phật."),
     "Một ngày 2-3 giờ ngồi thiền": ("Một ngày 2 đến 3 giờ ngồi thiền", "một ngày hai đến ba giờ ngồi thiền."),
     "Mỗi tháng 1-3 lần đi chùa": ("Mỗi tháng 1 đến 3 lần đi chùa", "mỗi tháng một đến ba lần đi chùa."),
