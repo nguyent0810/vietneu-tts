@@ -21,7 +21,7 @@ Skill này chỉ là cửa vào. Nội dung nằm ở các file dưới đây; �
 
 Sau khi nén ngữ cảnh coi như trí nhớ đã mất. Làm lần lượt:
 
-1. `python tools/lead/state.py` từ `creator_v2/` (công cụ của #929 phần B; chưa có thì dùng `python tools/runners/jobs.py status`, `python scripts/schedule_audit.py`, `gh pr list`).
+1. `python tools/lead/state.py` từ `creator_v2/` (công cụ của #929 phần B; chưa có thì dùng `python tools/runners/jobs.py status`, `python scripts/schedule_audit.py`, `gh pr list`). Trên máy Lead MIM/CK/CL, sau mỗi lần nén bảng này đã nằm sẵn trong thẻ "[Thẻ sau khi nén ngữ cảnh" do hook in ra (`.claude/hooks/README.md`); khi thấy thẻ thì sang bước 2.
 2. Đọc mục "Đang làm" ở cuối `docs/ops/lead-runbook.md`.
 3. `gh issue list --repo nguyent0810/vietneu-tts`.
 4. Đọc comment mới nhất của issue ghim #930 "Nhật ký Lead" (`gh issue view 930 --repo nguyent0810/vietneu-tts --comments`).

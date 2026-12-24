@@ -147,6 +147,8 @@ Cách đọc:
 - 12/2026: lịch kiểm định kỳ: đêm 21:17, 23:17, 01:17, 03:17, 05:17, 07:17; ngày 08:43 tới 20:43 mỗi giờ; lượt 07:17 gửi chủ kênh báo cáo sáng ngắn (xem runbook mục 2).
 - 06/12: chủ kênh yêu cầu học liên tục cho cả 6 kênh (#669, #671); sản phẩm cuối là skill chiến lược, chỉ viết khi các mảng đạt "thành thạo" đo được; mọi cải tiến đi qua PR để nhóm FS/BUD/VSD học (chỉ dùng tài liệu đã lọc số riêng).
 - 29/10: sàn kỹ thuật (mục 2) là cổng tự động; chỉ Lead (Claude điều phối) được upload, và chỉ khi có lệnh chung của chủ kênh (các lệnh đứng ở mục 1).
+- 23/12: giữ hai phiên Lead đang chạy, không mở phiên mới (chủ kênh: "Tôi quen làm với 2 lead này rồi, nên k muốn mở phiên mới"). Chống quên sau khi nén ngữ cảnh làm ở thư mục mở phiên của máy Lead MIM/CK/CL (ngoài repo, chủ kênh: "Đồng ý"): `CLAUDE.md` ở đó nạp sẵn `creator_v2/CLAUDE.md` bằng dòng import và có mục "Compact Instructions" (bản tóm tắt giữ nguyên văn lời chủ kênh kèm ngày, việc đang chạy, việc đang chờ); hook `SessionStart` (matcher `compact`) in thẻ nhắc và bảng `tools/lead/state.py` sau mỗi lần nén. Chi tiết: `.claude/hooks/README.md`.
+- 24/12: bật hook chặn sáu bẫy `.claude/hooks/pretool_guard.py` (bẫy 11, 12, 13, 14, 16, 32 và đọc credentials) cho các phiên Claude Code mở ở thư mục đó, kèm file dấu `.prod-checkout` ở gốc checkout sản xuất (#978; chủ kênh: "ok đồng ý"). Máy khác chưa bật. Hook chặn nhầm thì báo chủ kênh kèm nguyên câu lệnh; tắt hook là việc chủ kênh quyết.
 
 ## 7. Những gì cấm
 
