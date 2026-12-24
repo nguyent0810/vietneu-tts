@@ -30,7 +30,7 @@ Giọng nào đổi, cách viết từ nước ngoài, quyền dùng giọng: `d
 - Chỉ câu engine `v3` đổi bản. Câu `standard` (Binh, Sơn, Tuyen) luôn là bản cũ; Short `standard` ghi `tts_engine` thì báo lỗi.
 - Phong cách đi theo id: `vieneu-3.9.1-fp32` đọc `tu_nhien` (bản chủ kênh đã nghe), `vieneu-3.9.1-fp32-doctruyen` đọc `doc_truyen`. Trường `style` trong plan không có tác dụng ở bản mới.
 - Cách đọc viết tắt, tên riêng: sửa `tts_core/readings.json`. Bài đã có wav cũng được ghép lại, chỉ các câu có chữ đó phải đọc lại (Short thì đọc lại cả bài). Bản cũ không dùng bảng này.
-- Tiếng cảm xúc (chủ kênh duyệt 25/12, dặn "đúng lúc đúng chỗ"): `"cues": {"12": "thở dài"}` trong `tts`, khoá là số câu. Có `thở dài`, `cười`, `hắng giọng`. Đặt ở câu nhân vật thật sự nặng lòng hoặc vừa buông được điều gì, cả bài một hai chỗ; câu dạy, câu số liệu, câu mở đầu thì để giọng thường. Lời trên màn hình không đổi, phụ đề vào sau tiếng thở. Đừng gõ `[thở dài]` vào kịch bản.
+- Tiếng cảm xúc (chủ kênh duyệt 25/12, dặn "đúng lúc đúng chỗ"): `"cues": {"12": "thở dài"}` trong `tts`, khoá là số câu. Có `thở dài`, `cười`, `hắng giọng`. Đặt ở câu nhân vật thật sự nặng lòng hoặc vừa buông được điều gì, cả bài một hai chỗ; câu dạy, câu số liệu, câu mở đầu thì để giọng thường. Tiếng thở được đọc riêng rồi chèn vào khoảng nghỉ trước câu, lời và phụ đề của câu không đổi. Đừng gõ `[thở dài]` vào kịch bản.
 - Giọng đã chọn 25/12/2026 cho Long mới: BUD Thiền Tâm Đức, FS Thái Sơn, VSD Thục Đoan.
 - Mặc định cho Long mới đặt ở `_long_narrator` trong `tts_ruleset.json`, không đặt ở hồ sơ kênh. Plan đã có giữ nguyên `tts` cũ.
 - Chưa cài, thiếu mô hình, máy đọc chết: dừng và báo lý do, không đọc thay bằng bản cũ.

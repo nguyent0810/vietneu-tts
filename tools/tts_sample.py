@@ -24,7 +24,7 @@ def chapter_tts(spec, start, end):
     """Rebase all line-indexed voice settings; leave the plan untouched."""
     result = copy.deepcopy(spec)
     result.pop('_line_fingerprints', None)
-    for key in ('pauses', 'tempos'):
+    for key in ('pauses', 'tempos', 'cues'):
         if key in spec:
             result[key] = {str(int(k) - start): v for k, v in spec[key].items()
                            if start < int(k) <= end}

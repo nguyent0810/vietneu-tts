@@ -369,7 +369,9 @@ def _refresh_tts_line_fingerprints(row: dict) -> list[str]:
     script = row.get("script") or []
     fingerprints = tts.setdefault("_line_fingerprints", {})
     removed = []
-    for kind in ("pauses", "tempos"):
+    for kind in ("pauses", "tempos", "cues"):
+        if kind == "cues" and not tts.get(kind) and kind not in fingerprints:
+            continue                                        # plan cũ không có cues: thêm khoá rỗng cũng đổi dấu của cả bài
         kind_fp = fingerprints.setdefault(kind, {})
         values = tts.get(kind) or {}
         for key in list(values):

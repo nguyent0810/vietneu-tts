@@ -1063,7 +1063,7 @@ def lint(row: dict, plan_path: Path | None = None, kind: str = "standard", rate:
 
     tts = row.get("tts") or {}
     line_fingerprints = tts.get("_line_fingerprints") or {}
-    for tts_kind in ("pauses", "tempos"):  # KHÔNG đặt tên `kind`: sẽ đè tham số kind="night"
+    for tts_kind in ("pauses", "tempos", "cues"):  # KHÔNG đặt tên `kind`: sẽ đè tham số kind="night"
         overrides = tts.get(tts_kind) or {}
         saved = line_fingerprints.get(tts_kind) or {}
         for key in overrides:

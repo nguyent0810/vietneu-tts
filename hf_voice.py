@@ -210,23 +210,48 @@ def mix_donor(preset: dict, donor_preset: dict) -> dict:
 CUES = ("thở dài", "cười", "hắng giọng")
 
 
-def with_cue(spoken: str, spec: dict, idx: int) -> str:
-    """Lời đưa cho mô hình ở câu idx (từ 1), kèm tiếng cảm xúc nếu plan có `tts.cues`. Lời trên màn hình không đổi."""
-    cue = (spec.get("cues") or {}).get(str(idx))
-    return f"[{cue}] {spoken}" if cue else spoken
+CUE_CARRIER = "Bà ngồi xuống bên bếp."   # câu mồi không có dấu ngắt: khoảng nghỉ duy nhất nằm giữa tiếng cảm xúc và lời
+CUE_REST_S = 0.3                        # nghỉ giữa tiếng cảm xúc và câu
+CUE_TRIES = 12
 
 
-def cue_lead(a: np.ndarray, sr: int) -> int:
-    """Số mẫu từ đầu câu tới lúc cất lời, bỏ qua tiếng thở: phụ đề và cảnh vào cùng lời. Không thấy khoảng nghỉ sau tiếng thở thì 0."""
-    win = max(1, int(sr * 0.02))
-    head = a[: int(sr * 1.4)]
-    n = len(head) // win
+def cut_cue(a: np.ndarray, sr: int) -> np.ndarray | None:
+    """Tách tiếng cảm xúc khỏi "[thở dài] <câu mồi>". None = lượt này dính liền lời, không tách sạch được."""
+    win = max(1, int(sr * 0.01))
+    n = len(a) // win
     if not n:
-        return 0
-    rms = np.sqrt((head[: n * win].reshape(n, win) ** 2).mean(axis=1))
-    loud = np.flatnonzero(rms > float(np.abs(a).max()) * 0.02)
-    gaps = np.flatnonzero(np.diff(loud) >= 10)                         # nghỉ từ 0,2 s
-    return int(loud[gaps[0] + 1]) * win if len(gaps) else (int(loud[0]) * win if len(loud) else 0)
+        return None
+    rms = np.sqrt((a[: n * win].reshape(n, win) ** 2).mean(axis=1))
+    loud = np.flatnonzero(rms > rms.max() * 0.03)
+    gaps = np.flatnonzero(np.diff(loud) > 18)              # nghỉ từ 0,18 s
+    if not len(gaps):
+        return None
+    g = int(gaps[-1])
+    start, end, voice_at = int(loud[0]), int(loud[g]) + 1, int(loud[g + 1])
+    if not 12 <= end - start <= 150 or (int(loud[-1]) - voice_at) < 80:       # 0,12-1,5 s; phần sau phải đủ dài để là cả câu mồi
+        return None
+    if np.sqrt((rms[start:end] ** 2).mean()) < 0.2 * np.sqrt((rms[voice_at:int(loud[-1])] ** 2).mean()):       # thở nhỏ tới mức không nghe ra
+        return None
+    return a[max(0, start - 3) * win: min(end + 8, voice_at - 2) * win]
+
+
+def cue_clip(cue: str, voice: str, style: str, spec: dict, idx: int, eng, make):
+    """(tiếng cảm xúc đứng riêng, eng). Đọc riêng rồi chèn vào khoảng nghỉ trước câu: lời của câu giữ nguyên từng mẫu, nên cắt đuôi,
+    soát tốc độ, phụ đề và cache câu không bị tiếng thở làm sai. Mỗi chỗ một hạt giống để hai lần thở không giống hệt nhau."""
+    key = hashlib.sha1(f"cue1|{cue}|{voice}|{idx}|{line_seed(spec, idx)}{tts_key.suffix(spec.get('engine_id'))}".encode()).hexdigest()[:20]
+    cp = CACHE / f"{key}.wav"
+    if cp.exists():
+        os.utime(cp)
+        return sf.read(cp, dtype="float32")[0], eng
+    eng = eng or make()
+    for n in range(CUE_TRIES):
+        raw, _ = eng.say(f"[{cue}] {CUE_CARRIER}", voice, style, "v3", temperature=0.8, seed=(line_seed(spec, idx) or idx * 10) + 1000 * n)
+        clip = cut_cue(raw if raw.ndim == 1 else raw.mean(axis=1), SR)
+        if clip is not None:
+            clip = fade(clip.astype("float32"), SR)
+            sf.write(cp, clip, SR)
+            return clip, eng
+    raise RuntimeError(f"câu {idx}: {voice} đọc {CUE_TRIES} lần không tách được tiếng {cue!r}. Bỏ tts.cues của câu này hoặc đổi seed")
 
 
 def spoken_text(text: str, spec: dict) -> str:
@@ -514,9 +539,12 @@ def check_engine(spec: dict, n_lines: int) -> None:
     """Bài ghi engine mới mà không câu nào đọc bằng nó, hoặc ghi nhầm chỗ, thì báo lỗi thay vì lặng lẽ đọc bằng bản cũ."""
     tts_key.check_place(spec, "engine_id", "tts")
     tts_key.check_place(spec.get("alt") or {}, None, "tts.alt")
-    for no, cue in (spec.get("cues") or {}).items():
-        if cue not in CUES or not str(no).isdigit() or not 1 <= int(no) <= n_lines:
-            raise ValueError(f"tts.cues[{no!r}] = {cue!r}: khoá là số câu 1–{n_lines}, giá trị là một trong {', '.join(CUES)}")
+    cues = spec.get("cues") or {}
+    if not isinstance(cues, dict) or "cues" in (spec.get("alt") or {}):
+        raise ValueError('tts.cues phải là {"số câu": "thở dài"} và nằm ngay trong tts, không nằm trong tts.alt')
+    for no, cue in cues.items():
+        if cue not in CUES or no not in {str(i) for i in range(1, n_lines + 1)}:
+            raise ValueError(f"tts.cues[{no!r}] = {cue!r}: khoá là chuỗi số câu 1–{n_lines}, giá trị là một trong {', '.join(CUES)}")
         if not tts_key.resolve(spec.get("engine_id")) or line_cfg(spec, int(no))[3] != "v3":
             raise ValueError(f"tts.cues câu {no}: chỉ câu v3 của bản mới (tts.engine_id) đọc được tiếng cảm xúc, bản cũ đọc thành chữ")
     if tts_key.resolve(spec.get("engine_id")) and all(line_cfg(spec, i)[3] != "v3" for i in range(1, n_lines + 1)):
@@ -545,7 +573,7 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
     takes: list[dict] = []
     for i, line in enumerate(lines, 1):                  # lượt 1: đọc hoặc lấy từ cache; ghép ở lượt 2, sau khi soát tốc độ
         text = clean(line)
-        spoken = with_cue(spoken_text(text, spec), spec, i)
+        spoken = spoken_text(text, spec)
         role = voices[i - 1] if (voices and 0 <= i - 1 < len(voices)) else None
         voice, style, k, engine = line_cfg(spec, i)
         donor = line_donor(spec, i, engine)
@@ -603,17 +631,22 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
             if peak > 0.98:
                 a = (a * (0.98 / peak)).astype("float32")
         a = fade(a, SR)
-        cue = (spec.get("cues") or {}).get(str(i))
-        lead = cue_lead(a, SR) if cue and not line.startswith("**") else 0     # thẻ chương phải giữ đúng mốc 30 hình/giây
-        seg_start = (sample_cursor + lead) / SR if pause_ctx else t + lead / SR
+        if (cue := (spec.get("cues") or {}).get(str(i))):    # chèn vào khoảng nghỉ trước câu, tròn khung hình để thẻ chương không trôi mốc
+            clip, eng = cue_clip(cue, voice, tk["style"], spec, i, eng, make)
+            room = np.zeros(-(-(len(clip) + int(CUE_REST_S * SR)) // CHAPTER_FRAME_SAMPLES) * CHAPTER_FRAME_SAMPLES, dtype="float32")
+            room[: len(clip)] = clip
+            parts.append(room)
+            sample_cursor += len(room)
+            t += len(room) / SR
+        seg_start = sample_cursor / SR if pause_ctx else t
         seg_end = (sample_cursor + len(a)) / SR if pause_ctx else t + len(a) / SR
         seg = {"start": round(seg_start, 3), "end": round(seg_end, 3), "text": text, "voice": voice}
         if pause_ctx:  # mốc theo mẫu: khoá cache chương so khớp chính xác, không dính sai số làm tròn ms
-            seg["s0"], seg["s1"] = sample_cursor + lead, sample_cursor + len(a)
+            seg["s0"], seg["s1"] = sample_cursor, sample_cursor + len(a)
         if role:
             seg["role"] = role
-        if cue:                                          # `spoken` là lời để nghe đối chiếu, không gồm tiếng thở
-            seg["cue"], spoken = cue, spoken.removeprefix(f"[{cue}] ")
+        if cue:
+            seg["cue"] = cue
         if spoken != text:
             seg["spoken"] = spoken
         segs.append(seg)
