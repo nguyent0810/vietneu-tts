@@ -76,7 +76,9 @@ def test_scan_reports_black_freeze_silence_at_right_marks(clip, tmp_path):
     assert _near(items, "black", 3, 5)
     assert _near(items, "freeze", 8, 11)
     assert _near(items, "silence", 12, 16, tol=1.2)
-    assert _near(items, "blank", 3, 5, tol=1.0)
+    merged = _near(items, "black", 3, 5, tol=1.0)[0]      # đen + màn trống cùng mốc = MỘT sự kiện, vẫn ghi cả hai phần
+    assert merged["kinds"] == ["black", "blank"] and not [i for i in items if i["kind"] == "blank" and i["start"] < 5.5]
+    assert merged["level"] == "đỏ" and merged["level_reason"]
     # sha khớp, ghi nguyên tử, có tờ khung hình
     on_disk = json.loads((tmp_path / "qa_tech.json").read_text(encoding="utf-8"))
     assert on_disk["file"]["sha256"] == Q.sha256_of(clip)

@@ -35,11 +35,18 @@ def content(p: Path) -> float:
     return content_img(Image.open(p))
 
 
+MID = (0.04, 0.12, 0.96, 0.80)      # vùng giữa khung (bỏ dòng HUD trên và phụ đề dưới): x 4-96%, y 12-80%
+
+
+def mid_box(w: int, h: int) -> tuple[int, int, int, int]:
+    return int(w * MID[0]), int(h * MID[1]), int(w * MID[2]), int(h * MID[3])
+
+
 def content_img(im: Image.Image) -> float:
     """Độ "có nội dung" của một khung đã nạp (dùng chung với motion/long/qa_tech.py, cùng công thức)."""
     im = im.convert("L")
     w, h = im.size
-    mid = im.crop((int(w * 0.04), int(h * 0.12), int(w * 0.96), int(h * 0.80))).filter(ImageFilter.GaussianBlur(2))
+    mid = im.crop(mid_box(w, h)).filter(ImageFilter.GaussianBlur(2))
     return float(np.asarray(mid, dtype=np.float32).std())
 
 
