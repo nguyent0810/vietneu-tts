@@ -72,8 +72,8 @@ def test_khoa_wav_ca_bai_va_khuc_short_doi_theo_id():
     import render_engine as R
     assert len({H.tts_digest(["a"], s, True) for s in (SPEC, {**SPEC, "engine_id": E39}, {**SPEC, "engine_id": E39I})}) == 3
     assert len({R.chunk_cache_fingerprint("a", "b", "v3turbo", 48000, e) for e in (None, E39, E39I)}) == 3
-    assert K.identity({"mode": "m", "voice": "v", "device": "cpu"}) == {"mode": "m", "voice": "v"}
-    assert K.identity({"mode": "m", "voice": "v", "engine_id": E39}) == {"mode": "m", "voice": "v", "engine_id": E39}
+    assert K.identity({"mode": "m", "voice": "v", "device": "cpu"}, ["a"]) == {"mode": "m", "voice": "v"}
+    assert K.identity({"mode": "m", "voice": "v", "engine_id": E39}, ["a"])["engine_id"] == E39
 
 
 # ---------------- plan ----------------
@@ -117,10 +117,86 @@ def test_lenh_short_mang_id(tmp_path, monkeypatch):
     assert goi[0][-2:] == ["--engine-id", E39]
 
 
-def test_assets_tim_dung_file_cau_cua_bai_co_seed_va_id():
-    src = (ROOT / "library/tools/assets.py").read_text(encoding="utf-8")
-    assert "hf_voice.line_key(" in src and "hf_voice.cache_key(" not in src
-    assert V.line_key({**SPEC, "seed": 3}, 2, "a") == V.cache_key("v3", "Thục Đoan", "doc_truyen", 1.0, "a", temperature=.8, text_mode="speech", seed=23)
+def test_assets_tim_dung_file_cau_cua_bai_co_seed_va_id(tmp_path):
+    """Gom phụ thuộc của một bài: đúng file câu của đúng bản đọc, câu bản cũ nằm cạnh không bị nhận nhầm."""
+    from library.tools import assets as A
+    spec, cau = {**SPEC, "seed": 3, "engine_id": E39}, ["Ngày 9 tháng 11.", "Giữ lòng yên."]
+    out, voice = tmp_path / "output/cl_staging/long/out", tmp_path / "chunks_cache/voice_lines"
+    out.mkdir(parents=True), voice.mkdir(parents=True)
+    (out / "L_x.json").write_text(json.dumps({"id": "L_x", "series": "fs", "script": cau, "tts": spec}), encoding="utf-8")
+    ten = lambda sp: {f"chunks_cache/voice_lines/{V.line_key(sp, i, V.spoken_text(c, sp))}.wav" for i, c in enumerate(cau, 1)}  # noqa: E731
+    cu = {k: v for k, v in spec.items() if k != "engine_id"}
+    for f in ten(spec) | ten(cu):
+        (tmp_path / f).write_bytes(b"x")
+    assert {x["path"] for x in A.manifest_for_plan("L_x", root=tmp_path) if "voice_lines" in x["path"]} == ten(spec)
+
+
+# ---------------- ghi sai chỗ thì dừng ----------------
+@pytest.mark.parametrize("them,loi", [
+    ({"engine_id": E39}, "sai chỗ"), ({"tts_engine": E39}, "sai chỗ"), ({"tts_engine": E39, "tts": dict(SPEC)}, "sai chỗ"),
+    ({"tts": {**SPEC, "tts_engine": E39}}, "sai chỗ"), ({"tts": {**SPEC, "alt": {"engine_id": E39, "lines": [1]}}}, "tts.alt"),
+    ({"tts": {**SPEC, "engine_id": "vieneu-3.9"}}, "engine_id lạ"), ({"tts": {"voice": "Binh", "engine": "standard", "engine_id": E39}}, "mọi câu")])
+def test_plan_ghi_sai_thi_dung_truoc_khi_ghi_file(them, loi, tmp_path, monkeypatch):
+    import hf_batch_render as H
+    monkeypatch.setattr(H.subprocess, "run", lambda *a, **k: pytest.fail("không được đọc giọng"))
+    row = {"id": "t", "series": "bud", "lane": "niem", "day": "2026-11-20", "insight": "x", "novelty_ok": "test", "style": "ink",
+           "script": ["Tâm ở đâu thì đời ở đó nhé bạn.", "Bạn giữ tâm mình ở đâu mỗi sáng?"], **them}
+    ok, why = H.render_one(row, tmp_path, "draft")
+    assert not ok and loi in why and not list(tmp_path.iterdir())
+
+
+def test_tts_true_trong_plan_short_khong_van_loi(tmp_path, monkeypatch):
+    """Row Short có "tts": true (như spec studio): bước soát engine bỏ qua, đi tiếp tới các cổng sau."""
+    import hf_batch_render as H
+    from tools.ops import plan_fields
+    monkeypatch.setattr(plan_fields, "block_reason", lambda *a, **k: "tới cổng sau")
+    assert H.render_one({"id": "t", "series": "bud", "script": ["a"], "tts": True}, tmp_path, "draft") == (False, "tới cổng sau")
+    assert "sai chỗ" in H.render_one({"id": "t", "series": "bud", "script": ["a"], "tts": True, "tts_engine": E39}, tmp_path, "draft")[1]
+
+
+def test_spec_ghi_sai_thi_dung(tmp_path):
+    import studio
+    for s in ({"engine_id": E39}, {"tts": {"engine_id": E39}}):
+        with pytest.raises(ValueError, match="sai chỗ.*tts_engine"):
+            studio.short_tts_config({"channel": "fs", **s})
+    studio.short_tts_config({"channel": "fs", "tts": True})
+    for s, loi in (({**SPEC, "tts_engine": E39}, "sai chỗ"), ({**SPEC, "engine": "standard", "engine_id": E39}, "mọi câu")):
+        with pytest.raises(ValueError, match=loi):
+            V.synth(["Một câu."], s, tmp_path / "a.wav")
+
+
+# ---------------- đổi bảng đọc thì wav đã ghép phải đọc lại ----------------
+def test_doi_bang_doc_thi_dau_ca_bai_doi(monkeypatch):
+    import hf_batch_render as H
+    from tts_core import text as T
+    new, cau = {**SPEC, "engine_id": E39}, ["Cổ phiếu HPG.", "Giữ lòng yên."]
+    dau = lambda e, ls: (H.tts_digest(ls, {**SPEC, **({"engine_id": e} if e else {})}, True), K.identity({"mode": "v3turbo", "voice": "a", "engine_id": e}, ls))  # noqa: E731
+    truoc = [dau(E39, cau), dau(E39, cau[1:]), dau(None, cau)]
+    assert H.tts_digest(cau, new, True) == truoc[0][0] and truoc[2][1] == {"mode": "v3turbo", "voice": "a"}
+    monkeypatch.setattr(T, "readings", lambda: {"text_overrides": {"HPG": "khác"}, "phoneme_dict": {}})
+    sau = [dau(E39, cau), dau(E39, cau[1:]), dau(None, cau)]
+    assert truoc[0][0] != sau[0][0] and truoc[0][1] != sau[0][1] and truoc[1:] == sau[1:]
+
+
+def test_long_may_moi_khong_pha_ngay_thang():
+    """Luật khoảng số cũ của từ điển đổi "30-4" thành "30 đến 4"; kiểu speech còn bỏ gạch thành "30 4"."""
+    c = "Ngày 30-4 và 2-9, sinh 12-7-1990, năm 1-3 lần."
+    for mode in ("speech", "production"):
+        moi = V.spoken_text(c, {**SPEC, "text_mode": mode, "engine_id": E39})
+        assert "30-4 và 2-9" in moi and "12-7-1990" in moi and "1-3" not in moi and " đến " in moi
+        assert "30-4" not in V.spoken_text(c, {**SPEC, "text_mode": mode})                  # bản cũ giữ nguyên cách đọc cũ
+    for c in ("Vay 2,5 tỷ đồng.", "Lúc 8h30 xuất hành.", "Lộc về 500k mỗi ngày.", "Vua, 1385–1433."):       # kiểu speech cũ xẻ đôi các số này
+        assert V.spoken_text(c, {**SPEC, "engine_id": E39}) == c != V.spoken_text(c, SPEC)
+    assert V.spoken_text("Nam 49, nữ 53.", {**SPEC, "engine_id": E39}) == V.spoken_text("Nam 49, nữ 53.", SPEC) == "Nam bốn mươi chín, nữ 53."
+
+
+def test_bien_goc_engine_toi_duoc_buoc_nen(monkeypatch):
+    monkeypatch.setenv("VSD_LEAD_WORK", "/tmp/x")
+    from pipelines.vsd.lead import tool
+    monkeypatch.setenv("VIENEU_ENGINES_DIR", "/kho")
+    assert tool.ex_env()["VIENEU_ENGINES_DIR"] == tool.run_env()["VIENEU_ENGINES_DIR"] == "/kho"
+    monkeypatch.delenv("VIENEU_ENGINES_DIR")
+    assert "VIENEU_ENGINES_DIR" not in {**tool.ex_env(), **tool.run_env()}
 
 
 # ---------------- tiến trình đọc ----------------
@@ -254,9 +330,21 @@ def test_long_doc_qua_tien_trinh(may, tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, "scipy.signal", type(sys)("scipy.signal"))
     sys.modules["scipy.signal"].resample_poly = None                                   # 48 kHz sẵn: không được đổi tần số
     m = V.synth(["Án 03 năm.", "Hết."], {**SPEC, "seed": 1, "engine_id": E39}, tmp_path / "a.wav")
+    assert "cau_ban_cu" not in m["engine"]
     assert m["engine"]["id"] == E39 and m["engine"]["packages"]["vieneu"] == "3.9.1" and m["n_failed_qa"] == 0
     assert {p.stem for p in (tmp_path / "cache").glob("*.wav")} == {
         V.line_key({**SPEC, "seed": 1, "engine_id": E39}, i, V.spoken_text(t, SPEC)) for i, t in ((1, "Án 03 năm."), (2, "Hết."))}
+
+
+def test_manifest_ghi_cau_nao_van_la_ban_cu(tmp_path, monkeypatch):
+    class Gia:
+        retries = 0
+        def __init__(self, *a): pass
+        def say(self, text, *a, **k): return np.full(48000, .2, "float32"), None
+    monkeypatch.setattr(V, "Voices", Gia)
+    monkeypatch.setattr(V, "CACHE", tmp_path / "cache")
+    spec = {**SPEC, "engine_id": E39, "alt": {"voice": "Binh", "engine": "standard", "lines": [2]}}
+    assert V.synth(["Một.", "Hai.", "Ba."], spec, tmp_path / "a.wav")["engine"]["cau_ban_cu"] == [2]
 
 
 def test_short_chuan_hoa_bang_bo_cua_engine(may, tmp_path, monkeypatch):

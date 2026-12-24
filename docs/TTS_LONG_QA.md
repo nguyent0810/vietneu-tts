@@ -21,13 +21,15 @@ Tất cả mặc định **không đổi tiếng của video đã làm**, trừ 
 | `VIENEU_RETTS_SUSPECT=1` | Đọc lại câu nghi lỗi đã đánh dấu `.suspect` trong cache | Tốn thời gian đọc lại |
 
 ## Chọn bản VieNeu cho từng bài (`engine_id`)
+Giọng nào đổi, cách viết từ nước ngoài, quyền dùng giọng: `docs/research/2026-12-24-vieneu-39.md`.
 - Bài không ghi gì đọc bằng bản cũ 3.2.3, khoá cache và tiếng giữ nguyên. Bài đang dở, bài đã hẹn: không phải làm gì.
 - Muốn đọc bằng bản mới: plan Long ghi `"tts": {"engine_id": "vieneu-3.9.1-fp32"}`; spec Short / VSD ghi `"tts_engine": "vieneu-3.9.1-fp32"`. Danh sách ở `tts_core/engines.json`.
 - Cài một lần mỗi máy: `.venv/bin/python tools/tts_engine.py cai vieneu-3.9.1-fp32`. Kiểm, không cần mạng: thay `cai` bằng `kiem`.
+- Ghi nhầm chỗ (`tts.tts_engine`, `engine_id` ở ngoài `tts`), hoặc bài không có câu `v3` nào, thì dừng kèm lời báo.
 - Đổi id giữa chừng thì cả bài đọc lại. Đổi id về là dùng lại cache cũ ngay.
 - Chỉ câu engine `v3` đổi bản. Câu `standard` (Binh, Sơn, Tuyen) luôn là bản cũ; Short `standard` ghi `tts_engine` thì báo lỗi.
 - Phong cách đi theo id: `vieneu-3.9.1-fp32` đọc `tu_nhien` (bản chủ kênh đã nghe), `vieneu-3.9.1-fp32-doctruyen` đọc `doc_truyen`. Trường `style` trong plan không có tác dụng ở bản mới.
-- Cách đọc viết tắt, tên riêng: sửa `tts_core/readings.json`. Chỉ các câu có chữ đó phải đọc lại. Bản cũ không dùng bảng này.
+- Cách đọc viết tắt, tên riêng: sửa `tts_core/readings.json`. Bài đã có wav cũng được ghép lại, chỉ các câu có chữ đó phải đọc lại (Short thì đọc lại cả bài). Bản cũ không dùng bảng này.
 - Mặc định cho Long mới đặt ở `_long_narrator` trong `tts_ruleset.json`, không đặt ở hồ sơ kênh. Plan đã có giữ nguyên `tts` cũ.
 - Chưa cài, thiếu mô hình, máy đọc chết: dừng và báo lý do, không đọc thay bằng bản cũ.
 

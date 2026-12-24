@@ -208,9 +208,10 @@ def mix_donor(preset: dict, donor_preset: dict) -> dict:
 
 def spoken_text(text: str, spec: dict) -> str:
     use_lexicon = spec.get("lexicon", True)
+    new = {"ranges": tts_text.fix_ranges} if tts_key.resolve(spec.get("engine_id")) else {}
     if spec.get("text_mode") == "speech":
-        return tts_lexicon.speech_text(text, lexicon=use_lexicon)
-    return tts_lexicon.apply(text) if use_lexicon else text
+        return tts_lexicon.speech_text(text, lexicon=use_lexicon, **new)
+    return tts_lexicon.apply(text, **new) if use_lexicon else text
 
 
 def uses_new_cache(spec: dict) -> bool:
@@ -486,10 +487,19 @@ def _reread_slow(takes: list[dict], eng: Voices | None, again: bool, make) -> tu
     return out, eng
 
 
+def check_engine(spec: dict, n_lines: int) -> None:
+    """Bài ghi engine mới mà không câu nào đọc bằng nó, hoặc ghi nhầm chỗ, thì báo lỗi thay vì lặng lẽ đọc bằng bản cũ."""
+    tts_key.check_place(spec, "engine_id", "tts")
+    tts_key.check_place(spec.get("alt") or {}, None, "tts.alt")
+    if tts_key.resolve(spec.get("engine_id")) and all(line_cfg(spec, i)[3] != "v3" for i in range(1, n_lines + 1)):
+        raise ValueError(f"tts.engine_id = {spec['engine_id']} nhưng mọi câu đều dùng engine {spec.get('engine')!r}: chỉ câu \"v3\" đọc bằng bản mới")
+
+
 def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
     CACHE.mkdir(parents=True, exist_ok=True)
     eng = None
-    engine_id = tts_key.resolve(spec.get("engine_id"))    # id lạ thì dừng trước khi đọc câu nào
+    check_engine(spec, len(lines))                         # sai thì dừng trước khi đọc câu nào
+    engine_id = tts_key.resolve(spec.get("engine_id"))
 
     def make() -> Voices:
         return Voices(engine_id) if engine_id else Voices()
@@ -601,7 +611,8 @@ def synth(lines: list[str], spec: dict, out_wav: Path) -> dict:
                 "qa_failed_lines": qa_failed, "tail_cut_lines": tails, "slow_fixed_lines": fixed, "segments": segs,
                 "content_type": "Long", "tts": spec}
     if engine_id:
-        manifest["engine"] = {"id": engine_id, **{k: tts_key.engines()[engine_id][k] for k in ("packages", "init", "style")}}
+        old = [i for i, tk in enumerate(takes, 1) if tk["engine"] != "v3"]
+        manifest["engine"] = {"id": engine_id, **({"cau_ban_cu": old} if old else {}), **{k: tts_key.engines()[engine_id][k] for k in ("packages", "init", "style")}}
     if spec.get("voice_ta") or (voices and "ta" in voices):
         manifest["voice_ta"] = resolve_voice_ta(spec)
     if voices:

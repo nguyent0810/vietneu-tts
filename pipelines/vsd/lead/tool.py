@@ -302,7 +302,8 @@ def run_env() -> dict[str, str]:
     env = {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HYPERFRAMES_BROWSER_PATH": "/usr/bin/chromium",
            "VSD_CREDS": str(Path.home() / "rock/.youtube_channels/rock.json"),
            "VSD_PUBLISH_SLOTS_UTC": "23:30,04:30,08:00,11:00,13:30"}
-    return {k: os.environ.get(k, v) for k, v in env.items()}
+    engines = {"VIENEU_ENGINES_DIR": os.environ["VIENEU_ENGINES_DIR"]} if "VIENEU_ENGINES_DIR" in os.environ else {}
+    return {**{k: os.environ.get(k, v) for k, v in env.items()}, **engines}
 
 
 def run_step(step: str) -> int:
@@ -326,7 +327,8 @@ EX_NOW = {"ex-styles": "styles", "ex-check": "check", "ex-snap": "snap", "ex-sta
 def ex_env() -> dict[str, str]:
     """Môi trường cho bước chạy mã cảnh của agent: chỉ vài biến cần dùng, không token, không đường dẫn token."""
     keep = {k: os.environ[k] for k in ("PATH", "HOME", "USER", "LANG", "TMPDIR", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
-                                       "HYPERFRAMES_BROWSER_PATH", "VSX_NO_SANDBOX", "VSD_PIPELINE_HOME", "VSD_EX_MAX_DAY") if k in os.environ}
+                                       "HYPERFRAMES_BROWSER_PATH", "VSX_NO_SANDBOX", "VSD_PIPELINE_HOME", "VSD_EX_MAX_DAY",
+                                       "VIENEU_ENGINES_DIR") if k in os.environ}
     return {**keep, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "VSD_LEAD_WORK": str(WORK)}
 
 

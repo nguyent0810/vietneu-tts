@@ -5,6 +5,7 @@ tests/test_tts_core_text.py so hai bên.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from functools import lru_cache
@@ -14,31 +15,64 @@ import numpy as np
 
 # "Kinh Dịch / Đạo giáo": bộ chuẩn hoá đọc "/" thành "trên" (3.9.1 mới sửa trường hợp dính liền "nam/nữ").
 _VA_HOAC = re.compile(r"\bvà\s*/\s*hoặc\b", re.IGNORECASE)
-_WORD_SLASH = re.compile(r"(\S)\s*/\s*(\S)")
+_SLASH = re.compile(r"([^\s/]+)\s*/\s*(?=([^\s/]+))")
+# "km/h", "triệu/tháng": phải đọc "trên", để 3.9.1 tự đọc
+_UNITS = frozenset("h s m m2 m² m3 m³ km km2 km² cm mm kg g mg l ml dl ha w kwh giây phút giờ ngày tuần tháng quý năm người lần vòng kỳ vụ cp "
+                   "lít tấn tạ yến lạng lượng chỉ mẫu sào".split())
+_DATE_PARTS = {("ngày", "tháng"), ("tháng", "năm")}         # "ngày/tháng/năm": liệt kê, không phải đơn vị
 # "03 năm" -> "3 năm" (3.9.1 vẫn đọc "không ba năm"). Chỉ khi đứng trước từ chỉ đơn vị: "mã 012", số điện thoại phải giữ số 0.
 _ZERO_PAD = re.compile(
-    r"\b0+([1-9]\d?)\b(?=\s+(?:(?:năm|tháng|ngày|điều|khoản|giờ|phút|giây|lần|người|tình tiết|mức|cấp|độ|vòng|đợt|kỳ|buổi|tuần|quý)\b|đến\b))",
+    r"(?<![\w–-])0+([1-9]\d?)\b(?=\s+(?:(?:năm|tháng|ngày|điều|khoản|giờ|phút|giây|lần|người|tình tiết|mức|cấp|độ|vòng|đợt|kỳ|buổi|tuần|quý)\b|đến\b))",
     re.IGNORECASE)
-# "1-3" -> "1 đến 3" (đọc thành ngày một tháng ba). Ngày 12-7-2025, số điện thoại giữ nguyên.
-_RANGE = re.compile(r"(?<![\d/.:-])(\d{1,4})\s*[-–]\s*(\d{1,4})(?![\d-]|[/.:]\d)")
+# "2-3 lần", "1-2 hôm": 3.9.1 hay đọc thành ngày hai tháng ba, nhất là sau chữ "ngày", "tháng", "năm". Đổi thành "2 đến 3" khi hai số
+# tăng dần và ngay sau là đơn vị đếm. Không có đơn vị theo sau ("Ngày 30-4 và 2-9") thì để nguyên cho 3.9.1 đọc ra ngày.
+_NUM = r"(?<![\w/.:,-])(0?[1-9]\d?)[-–](0?[1-9]\d?)"
+_COUNT_SURE = "lần|lượt|phút|giây|bữa|chén|nén|tuổi"         # không bao giờ đứng ngay sau một ngày lễ
+_COUNT = (r"tháng|ngày|tuần|giờ|hôm|đêm|buổi|người|câu|bài|bước|cái|con|món|cuốn|quyển|trang|đoạn|vòng|loại|thứ|điều|cây|bông|ngọn|ly|cốc|quả|trái|"
+          r"viên|vị|nhà|triệu|tỷ|tỉ|nghìn|ngàn|đồng|điểm|độ|năm(?!\s+(?:\d|nay|đó|ấy|sau|trước|tới|ngoái|âm|dương))")
+_RANGE = re.compile(rf"{_NUM}(?=\s+(?:({_COUNT_SURE})|{_COUNT})(?!\w))", re.IGNORECASE)
+# "Dịp 2-9 người dân", "Ngày 2-9 câu chuyện": chữ chỉ ngày lễ hay tỉ số đứng ngay trước thì đơn vị theo sau chỉ là tình cờ...
+_DATE_BEFORE = re.compile(
+    r"\b(?:ngày|mùng|mồng|rằm|lễ|tết|tháng|dịp|quốc khánh|thắng|thua|hoà|hòa|dẫn|tỉ số|tỷ số|số|gọi|hotline)\s+(?:[\d/–-]+(?:\s*(?:,|và|đến|tới)\s*)?)*$",
+    re.IGNORECASE)
+_PER = re.compile(r"\b(?:mỗi|một|trong|hằng|hàng|từng|nửa|cả)\s+$", re.IGNORECASE)       # ... trừ "mỗi ngày 2-3 câu"
+# "Tháng 3-5 nên cẩn thận": khoảng tháng, trừ khi phía trước đã có ngày
+_MONTHS = re.compile(rf"(?<!\w)(tháng)\s+{_NUM}(?![\w/.:–-]*\d)", re.IGNORECASE)
+_DAY_BEFORE = re.compile(r"\b(?:ngày|mùng|mồng|rằm)\s+(?:\d+\s+)?$", re.IGNORECASE)
 # "500k" -> "500 nghìn" (3.9.1 đọc "năm trăm ca"). Chỉ số tròn chục: "vàng 24k", "màn 4K" vẫn đọc là ca.
 _THOUSAND = re.compile(r"(?<![\w.,])(\d*0)[kK]\b")
 _EN_TAG = re.compile(r"<en>(.*?)</en>", re.IGNORECASE | re.DOTALL)
 
 
+def fix_ranges(text: str) -> str:
+    def count(m: re.Match) -> str:
+        a, b, before = int(m[1]), int(m[2]), text[: m.start()]
+        day = None if m[3] else _DATE_BEFORE.search(before)
+        return f"{a} đến {b}" if a < b and (not day or _PER.search(before[: day.start()])) else m[0]
+
+    def months(m: re.Match) -> str:
+        a, b = int(m[2]), int(m[3])
+        return f"{m[1]} {a} đến tháng {b}" if a < b <= 12 and not _DAY_BEFORE.search(text[: m.start()]) else m[0]
+
+    text = _RANGE.sub(count, text)
+    return _MONTHS.sub(months, text)
+
+
+def _slash(m: re.Match) -> str:
+    left, right = m[1], m[2]
+    a, b = left.strip("“\"'(").lower(), re.sub(r"[^\w²³]+$", "", right).lower()
+    # số: ngày tháng, tỉ lệ. "<": thẻ </en> trong lời đã chuẩn hoá, bản cũ phá nhầm thẻ này.
+    keep = left[-1].isdigit() or right[0].isdigit() or left[-1] == "<" or (b in _UNITS and (a, b) not in _DATE_PARTS)
+    return m[0] if keep else f"{left} và "
+
+
 def before_tts(text: str) -> str:
     """Áp TRƯỚC bộ chuẩn hoá của engine. Áp hai lần không đổi gì thêm."""
-    def slash(m: re.Match) -> str:
-        a, b = m.groups()
-        # số: tỉ số, ngày tháng, để bộ chuẩn hoá đọc. "<": thẻ </en> trong lời đã chuẩn hoá, bản cũ phá nhầm thẻ này.
-        return m.group(0) if a.isdigit() or b.isdigit() or a == "<" else f"{a} và {b}"
-
-    for k in readings()["text_overrides"]:                  # "P/E", "24/7" đã có cách đọc riêng: giấu dấu "/" khỏi luật bên dưới
+    for k in readings()["text_overrides"]:                  # "P/E" đã có cách đọc riêng: giấu dấu "/" khỏi luật bên dưới
         if "/" in k:
             text = re.sub(rf"(?<!\w){re.escape(k)}(?!\w)", k.replace("/", "\ue000"), text)
-    text = _RANGE.sub(r"\1 đến \2", text)                  # trước số 0 đệm: "01-05 năm" cần cả hai
-    text = _VA_HOAC.sub(lambda m: "và hoặc" if m.group(0)[0].islower() else "Và hoặc", text)
-    text = _ZERO_PAD.sub(r"\1", _WORD_SLASH.sub(slash, text))
+    text = _VA_HOAC.sub(lambda m: "và hoặc" if m.group(0)[0].islower() else "Và hoặc", fix_ranges(text))
+    text = _ZERO_PAD.sub(r"\1", _SLASH.sub(_slash, text))
     return _THOUSAND.sub(r"\1 nghìn", text).replace("\ue000", "/")
 
 
@@ -56,6 +90,11 @@ def sound_key(text: str) -> str:
     used = [[k, v] for k, v in table["text_overrides"].items() if k in text]
     used += [[k, v] for k, v in table["phoneme_dict"].items() if k.lower() in text.lower()]
     return text + ("|" + json.dumps(used, ensure_ascii=False) if used else "")
+
+
+def lines_key(lines: list[str]) -> str:
+    """Băm tiếng của cả bài. Vào dấu của wav đã ghép: đổi bảng đọc hay luật vá thì bài có chữ đó phải đọc lại."""
+    return hashlib.sha1("\n".join(map(sound_key, lines)).encode("utf-8")).hexdigest()[:12]
 
 
 def strip_en_tag_for_display(text: str) -> str:

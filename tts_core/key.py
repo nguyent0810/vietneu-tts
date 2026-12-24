@@ -9,6 +9,8 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from .text import lines_key
+
 LEGACY = "vieneu-3.2.3-int8"                 # bản cũ của gốc repo; creator_v2 có bản cũ riêng thì truyền `legacy`
 
 
@@ -33,7 +35,16 @@ def suffix(engine_id: str | None, legacy: str = LEGACY) -> str:
     return f"|{eid}" if eid else ""
 
 
-def identity(cfg: dict) -> dict:
-    """Dấu giọng của một bài Short (`_tts` trong vo.json): đổi mode, giọng hay engine đều phải đọc lại."""
+def check_place(spec: dict, right: str | None, where: str) -> None:
+    """Id viết nhầm tên khoá hay nhầm chỗ thì bài sẽ lặng lẽ đọc bằng bản cũ: dừng và chỉ chỗ đúng. right = khoá đúng ở chỗ này."""
+    bad = [k for k in ("engine_id", "tts_engine") if k in spec and k != right]
+    if bad:
+        raise ValueError(f"{where} có khoá {bad[0]!r} ở sai chỗ, bản đọc sẽ không đổi. Plan Long ghi tts.engine_id; spec Short, VSD và "
+                         "long.json ghi tts_engine ở cấp ngoài cùng")
+
+
+def identity(cfg: dict, lines: list[str]) -> dict:
+    """Dấu giọng của một bài Short (`_tts` trong vo.json): đổi mode, giọng, engine, hay (ở engine mới) cách đọc một chữ có trong lời
+    đều phải đọc lại."""
     eid = resolve(cfg.get("engine_id"))
-    return {"mode": cfg["mode"], "voice": cfg["voice"], **({"engine_id": eid} if eid else {})}
+    return {"mode": cfg["mode"], "voice": cfg["voice"], **({"engine_id": eid, "cach_doc": lines_key(lines)} if eid else {})}

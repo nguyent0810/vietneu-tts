@@ -57,6 +57,25 @@ def sua(p, f):
     p.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8")
 
 
+def test_doi_bang_doc_thi_chuong_co_chu_do_dung_lai(box, monkeypatch):
+    """Có bản đọc mới: đổi cách đọc "HPG" chỉ làm hỏng khoá chương nói tới HPG. Không có: khoá y như trước, không dính bảng đọc."""
+    import hashlib
+    from tts_core import text as T
+    sua(box / "ch02" / "spec.json", lambda s: s["lines"].__setitem__(0, "Câu này kể chuyện HPG ở kinh thành ngày trước."))
+    khoa = lambda: [p["khoa"] for p in L.load(RID)[1]]  # noqa: E731
+    cu = khoa()
+    s1 = json.loads((box / "ch01" / "spec.json").read_text(encoding="utf-8"))
+    assert cu[0] == hashlib.sha256((json.dumps([s1["lines"], s1["tail"], s1["webgl"]], ensure_ascii=False) + CANH).encode()).hexdigest()
+    sua(box / "long.json", lambda b: b.__setitem__("tts_engine", "vieneu-3.9.1-fp32"))
+    book, parts, errs = L.load(RID)
+    moi = khoa()
+    assert not errs and all(a != b for a, b in zip(cu, moi)) and all(p["spec"]["tts_engine"] == "vieneu-3.9.1-fp32" for p in parts)
+    monkeypatch.setattr(T, "readings", lambda: {"text_overrides": {"HPG": "khác"}, "phoneme_dict": {}})
+    assert [a == b for a, b in zip(moi, khoa())] == [True, False, True]
+    sua(box / "long.json", lambda b: b.pop("tts_engine"))
+    assert khoa() == cu
+
+
 @pytest.fixture
 def may(box, monkeypatch):
     """Máy giả: ghi lại việc đọc lời, chụp đoạn và lúc nào khoá render đang bị giữ."""

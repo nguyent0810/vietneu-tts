@@ -27,6 +27,8 @@ _CODE = re.compile(r"\b(DN|MN|SN|AN|Dhp)\s*(\d{1,3})(?:\.(\d{1,3}))?(?![\d.]\d)"
 _RANGE = re.compile(r"(?<![\d/.:-])(\d{1,4})\s*[-–]\s*(\d{1,4})(?![\d/.:-])")
 # speech_text (task 84/92a): số đứng riêng, gạch nối tên, phẩy trước liên từ
 _INT = re.compile(r"(?<![\d/.:-])(\d{1,6})(?![\d/.:-])")
+# Engine mới: chỉ số đứng riêng. Luật cũ xẻ cả "2,5 tỷ" (hai, năm), "8h30" (támhba mươi), "500k", "1385–1433".
+_INT_ALONE = re.compile(r"(?<![\w/.:–-])(?<!\d,)(\d{1,6})(?![\w/.:–-]|,\d)")
 _HYPHEN = re.compile(r"\b[\wÀ-ỹA-Za-z]+(?:-[\wÀ-ỹA-Za-z]+){1,}\b")
 _CONJ = re.compile(r"^(.*\S)\s+(vì|nên|nhưng|mà)\b(.*)$")
 
@@ -65,12 +67,13 @@ def _code(m: re.Match) -> str:
     return f"{book} {_read_int(a)}, kinh {_read_int(int(b))}"
 
 
-def apply(text: str) -> str:
+def apply(text: str, *, ranges=None) -> str:
+    """`ranges`: hàm chữa khoảng số thay cho luật cũ (engine mới). Luật cũ đổi cả "Ngày 30-4" thành "30 đến 4", để nguyên vì bài cũ đã đọc vậy."""
     s = text
     for pat, vi in _names():
         s = pat.sub(vi, s)
     s = _CODE.sub(_code, s)
-    s = _RANGE.sub(r"\1 đến \2", s)
+    s = ranges(s) if ranges else _RANGE.sub(r"\1 đến \2", s)
     s = s.replace("%", " phần trăm").replace("&", " và ")
     s = re.sub(r"\s*\(\s*", ", ", s)
     s = re.sub(r"\s*\)\s*", ", ", s)
@@ -81,14 +84,15 @@ def apply(text: str) -> str:
     return s.strip()
 
 
-def speech_text(text: str, *, lexicon: bool = True) -> str:
+def speech_text(text: str, *, lexicon: bool = True, ranges=None) -> str:
     """Chữ đọc kiểu nói: lexicon (tuỳ chọn), số → chữ, gạch nối → khoảng, phẩy trước liên từ.
 
     Bật khi plan tts có ``text_mode: speech``. Phụ đề vẫn giữ chữ gốc; chỉ chuỗi đưa vào TTS đổi.
     """
-    s = apply(text) if lexicon else text
-    s = _HYPHEN.sub(lambda m: m.group(0).replace("-", " "), s)
-    s = _INT.sub(lambda m: _read_int(int(m.group(1))), s)
+    s = apply(text, ranges=ranges) if lexicon else text
+    # có `ranges` thì "30-4", "12-7-2025" còn nguyên tới đây: bỏ gạch là đọc thành "ba mươi bốn"
+    s = _HYPHEN.sub(lambda m: m.group(0) if ranges and re.fullmatch(r"[\d-]+", m.group(0)) else m.group(0).replace("-", " "), s)
+    s = (_INT_ALONE if ranges else _INT).sub(lambda m: _read_int(int(m.group(1))), s)
 
     def comma(m: re.Match) -> str:
         left, word, rest = m.group(1), m.group(2), m.group(3)

@@ -107,6 +107,9 @@ def short_tts_config(spec: dict) -> dict:
     profile = load_profile(spec.get("channel", ""))
     configured = profile.get("tts") if isinstance(profile, dict) else None
     # Bản VieNeu mới chỉ lấy từ spec của bài, không lấy mặc định của kênh: đổi mặc định không được đổi tiếng bài đã có.
+    tts_key.check_place(spec, "tts_engine", "spec")
+    if isinstance(spec.get("tts"), dict):
+        tts_key.check_place(spec["tts"], None, "spec.tts")
     engine = {"engine_id": eid} if (eid := tts_key.resolve(spec.get("tts_engine"))) else {}
     if not isinstance(configured, dict):
         return {"mode": "standard", "voice": spec.get("voice_name") or
@@ -814,7 +817,7 @@ def build(spec_path: Path, render: bool, do_qa: bool, strict: bool, use_ledger: 
         txt.write_text("\n".join(clean) + "\n", encoding="utf-8")
         man_p = job / "assets" / "vo.json"
         tts_cfg = short_tts_config(spec)
-        tts_identity = tts_key.identity(tts_cfg)
+        tts_identity = tts_key.identity(tts_cfg, clean)
         cached_manifest = json.loads(man_p.read_text(encoding="utf-8")) if man_p.exists() else {}
         cached_tts_identity = cached_manifest.get("_tts", {"mode": "standard", "voice": tts_cfg["voice"]})
         if (not wav.exists() or not man_p.exists() or cached_manifest.get("_text") != clean

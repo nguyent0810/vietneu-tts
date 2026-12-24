@@ -25,6 +25,8 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from tts_core.text import lines_key
+
 from . import ex as E
 from .auto import rules
 
@@ -123,7 +125,8 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
             freeze(me, spec, js, P.JOBS / me / "soat")
             bad = B.spec_errors({**spec, "channel": "vsd", "scene": me})
         errs += [f"{c['id']}: {x}" for x in bad]
-        hinh = json.dumps([spec.get("lines"), spec.get("tail"), spec.get("webgl"), *([engine] if engine else [])], ensure_ascii=False)   # đổi bản đọc là đổi mốc từ
+        hinh = json.dumps([spec.get("lines"), spec.get("tail"), spec.get("webgl"), *([engine, lines_key([x.replace("**", "") for x in spec["lines"]])] if engine and dang else [])],
+                          ensure_ascii=False)                # bản đọc hay cách đọc một chữ trong lời đổi là mốc từ đổi, chương phải dựng lại
         parts.append({**c, "cid": me, "spec": spec, "dang": dang, "js": js, "khoa": hashlib.sha256((hinh + js).encode()).hexdigest()})
     return book, parts, errs
 

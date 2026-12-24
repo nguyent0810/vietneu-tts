@@ -30,8 +30,33 @@ def test_va_chu(vao, ra):
     assert P._fix_zero_padded_numbers(P._sanitize_word_slash(vao)) == ra      # bản cũ cũng ra vậy
 
 
+DEM = {                                                       # câu: (chữ sau khi vá, chữ 3.9.1 đọc ra)
+    "Mỗi ngày 2-3 lần niệm Phật": ("Mỗi ngày 2 đến 3 lần niệm Phật", "mỗi ngày hai đến ba lần niệm phật."),
+    "Một ngày 2-3 giờ ngồi thiền": ("Một ngày 2 đến 3 giờ ngồi thiền", "một ngày hai đến ba giờ ngồi thiền."),
+    "Mỗi tháng 1-3 lần đi chùa": ("Mỗi tháng 1 đến 3 lần đi chùa", "mỗi tháng một đến ba lần đi chùa."),
+    "Mỗi ngày đọc 2-3 bài kinh": ("Mỗi ngày đọc 2 đến 3 bài kinh", "mỗi ngày đọc hai đến ba bài kinh."),
+    "Chọn 3-5 món đồ lễ": ("Chọn 3 đến 5 món đồ lễ", "chọn ba đến năm món đồ lễ."),
+    "Nghỉ 1-2 hôm": ("Nghỉ 1 đến 2 hôm", "nghỉ một đến hai hôm."),
+    "Tháng 3-5 nên cẩn thận": ("Tháng 3 đến tháng 5 nên cẩn thận", "tháng ba đến tháng năm nên cẩn thận."),
+    "Trong ngày 2-3 người ghé thăm": ("Trong ngày 2 đến 3 người ghé thăm", "trong ngày hai đến ba người ghé thăm."),
+    "Ngày 2-3 lần thắp hương": ("Ngày 2 đến 3 lần thắp hương", "ngày hai đến ba lần thắp hương."),
+    "Mỗi ngày 10-15 phút": ("Mỗi ngày 10 đến 15 phút", "mỗi ngày mười đến mười lăm phút."),
+    "Ngày 2-9 người dân được nghỉ": ("Ngày 2-9 người dân được nghỉ", "ngày hai tháng chín người dân được nghỉ."),
+    "Lễ 30-4 và 2-9 năm nay": ("Lễ 30-4 và 2-9 năm nay", "lễ ngày ba mươi tháng tư và ngày hai tháng chín năm nay."),
+}
+
+
+@pytest.mark.parametrize("cau", DEM)
+def test_khoang_dem(cau):
+    assert T.before_tts(cau) == DEM[cau][0] == T.before_tts(DEM[cau][0])
+
+
 @pytest.mark.parametrize("vao,ra", [
-    ("năm 1-3 lần", "năm 1 đến 3 lần"), ("từ 1–3.", "từ 1 đến 3."), ("01-05 năm", "1 đến 5 năm"), ("(1385–1433)", "(1385 đến 1433)"),
+    ("năm 1-3 lần", "năm 1 đến 3 lần"), ("01-05 năm", "1 đến 5 năm"), ("tập 3–4 năm", "tập 3 đến 4 năm"),
+    *((x, x) for x in ("Ngày 30-4 và 2-9 được nghỉ", "Mùng 8-3 tặng hoa", "dịp 2-9 năm nay", "3-4 năm 2027", "ngày 5 tháng 3-5", "tháng 3-2027", "Sinh 1986 - 40 tuổi",
+                       "gọi 1900-1234", "Thắng 2-1", "thua 1-2 người", "từ 1–3.", "(1385–1433)",                    # 3.9.1 tự đọc đúng
+                       "chạy 60 km/h", "10 triệu/tháng", "10 m/s", "70 kg/m2", "5 lần/ngày", "8 giờ/ngày", "đồng/kg", "24/7/1990")),
+    ("A/B/C", "A và B và C"), ("cha/mẹ/con", "cha và mẹ và con"), ("ngày/tháng/năm", "ngày và tháng và năm"), ("(nam/nữ)", "(nam và nữ)"),
     ("ngày 12-7-2025", "ngày 12-7-2025"), ("số 090-123-4567", "số 090-123-4567"),
     ("giá 500k", "giá 500 nghìn"), ("10K mỗi tháng", "10 nghìn mỗi tháng"), ("vàng 24k", "vàng 24k"), ("màn 4K", "màn 4K"), ("1.500k", "1.500k"),
     ("P/E của HPG / FPT", "P/E của HPG và FPT"), ("trực 24/7.", "trực 24/7."), ("nhà P/Etc", "nhà P và Etc")])
@@ -41,7 +66,8 @@ def test_va_chu_chi_cho_may_moi(vao, ra):
 
 def test_bang_doc_vao_khoa_chi_o_cau_co_chu_do(monkeypatch):
     t = T.readings()
-    assert {"24/7", "P/E", "HPG", "FPT", "VPBank", "DNA", "SEC", "HIV"} <= set(t["text_overrides"])
+    assert {"P/E", "HPG", "FPT", "VPBank", "DNA", "SEC", "HIV"} <= set(t["text_overrides"])
+    assert not any(re.fullmatch(r"[\d/.-]+", k) for k in t["text_overrides"])                  # "24/7" cũng là ngày 24 tháng 7
     a, b = T.sound_key("P/E của HPG"), T.sound_key("Giữ lòng yên.")
     assert b == "Giữ lòng yên." and "pê e" in a
     monkeypatch.setattr(T, "readings", lambda: {"text_overrides": {**t["text_overrides"], "HPG": "Hoà Phát"}, "phoneme_dict": {"chánh": "x"}})
@@ -52,6 +78,48 @@ def test_khong_pha_the_en():
     """Lời đã chuẩn hoá mang thẻ <en>…</en>; bản cũ coi "/" trong thẻ là dấu gạch, đọc ra "nhỏ hơn và en lớn hơn"."""
     assert T.before_tts("<en>g p u</en> của <en>n v d a</en>.") == "<en>g p u</en> của <en>n v d a</en>."
     assert T.strip_en_tag_for_display("<en>g p u</en> mới") == "g p u mới"
+
+
+# ---------------- qua bộ chuẩn hoá 3.9.1 thật ----------------
+@pytest.fixture(scope="module")
+def doc391():
+    """{câu: chữ đọc ra}: vá chữ của mình rồi qua đúng gói đã ghim. Máy chưa cài môi trường (CI) thì bỏ qua."""
+    import subprocess
+    from tts_core import client as C
+    eid = "vieneu-3.9.1-fp32"
+    if not C.python_of(eid).is_file():
+        pytest.skip(f"chưa cài {eid} (tools/tts_engine.py cai)")
+    code = ("import json,sys\nfrom vieneu_utils.phonemize_text import PuncNormalizer\nd=json.load(sys.stdin)\n"
+            "json.dump(PuncNormalizer(overrides=d['o']).normalize_batch(d['s']),sys.stdout)")
+
+    def run(*cau):
+        p = subprocess.run([str(C.python_of(eid)), "-I", "-c", code], text=True, capture_output=True, check=True, env=C.run_env(eid),
+                           input=json.dumps({"o": T.readings()["text_overrides"], "s": [T.before_tts(x) for x in cau]}))
+        return dict(zip(cau, json.loads(p.stdout)))
+    return run
+
+
+def test_chu_doc_ra_that(doc391):
+    mong = {
+        "Ngày 24/7 âm lịch là gì?": "ngày hai mươi bốn tháng bảy âm lịch là gì?", "sinh 24/7/1990": "sinh ngày hai mươi bốn tháng bảy năm một nghìn chín trăm chín mươi.",
+        "trực 24/7": "trực hai mươi bốn trên bảy.", "Ngày 30-4 và 2-9 được nghỉ": "ngày ba mươi tháng tư và ngày hai tháng chín được nghỉ.",
+        "Mùng 8-3 tặng hoa": "mùng tám tháng ba tặng hoa.", "Thắng 2-1 chung cuộc": "thắng hai một chung cuộc.",
+        "gọi 1900-1234": "gọi một chín không không một hai ba bốn.", "dịp 2-9 năm nay": "dịp ngày hai tháng chín năm nay.",
+        "năm 1-3 lần": "năm một đến ba lần.", "vua (1385–1433)": "vua, một nghìn ba trăm tám mươi lăm đến một nghìn bốn trăm ba mươi ba.",
+        "10-15 phút mỗi ngày": "mười đến mười lăm phút mỗi ngày.", "án 03 năm": "án ba năm.", "mã 012": "mã không một hai.",
+        "chạy 60 km/h": "chạy sáu mươi ki lô mét trên giờ.", "lương 10 triệu/tháng": "lương mười triệu trên tháng.", "gió 10 m/s nhé": "gió mười mét trên giây nhé.",
+        "nặng 70 kg/m2": "nặng bảy mươi ki lô gam trên mét vuông.", "Kinh Dịch / Đạo giáo": "kinh dịch và đạo giáo.", "nhóm A/B/C thôi nhé": "nhóm a và bê và xê thôi nhé.",
+        "P/E của HPG là 12": "pê e của hát pê gờ là mười hai.", "giá 500k thôi": "giá năm trăm nghìn thôi.", "Bảng năm năm sinh": "bảng năm năm sinh."}
+    assert doc391(*mong) == mong
+
+
+def test_khoang_dem_doc_ra_that(doc391):
+    """Cả đường Short (lời thô) lẫn Long (qua từ điển, hai kiểu chữ)."""
+    import hf_voice as V
+    for mode in (None, "speech", "production"):
+        loi = {c: V.spoken_text(c, {"text_mode": mode, "engine_id": "vieneu-3.9.1-fp32"}) if mode else c for c in DEM}
+        ra = doc391(*loi.values())
+        assert {c: ra[x] for c, x in loi.items()} == {c: b for c, (_, b) in DEM.items()}, mode
 
 
 def test_ranh_gioi_va_bang_nghi_giong_ban_cu():

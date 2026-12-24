@@ -213,7 +213,7 @@ def tts(rid: str) -> dict:
     lines = [x.replace("**", "") for x in spec["lines"]]
     man = json.loads(man_p.read_text(encoding="utf-8")) if man_p.exists() and wav.exists() else {}
     cfg = ST.short_tts_config(spec)
-    voice = tts_key.identity(cfg)
+    voice = tts_key.identity(cfg, lines)
     if man.get("_text") != lines or man.get("_tts") != voice:              # đổi lời hoặc đổi giọng đều đọc lại
         txt.write_text("\n".join(lines) + "\n", encoding="utf-8")
         if not R.render_tts(txt, wav, lines, **cfg):
@@ -254,11 +254,12 @@ def voiced(rid: str) -> bool:
         man = json.loads((job / "vo.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
-    if not (job / "vo.wav").is_file() or man.get("_text") != [x.replace("**", "") for x in spec["lines"]]:
+    lines = [x.replace("**", "") for x in spec["lines"]]
+    if not (job / "vo.wav").is_file() or man.get("_text") != lines:
         return False
     import studio as ST
     cfg = ST.short_tts_config(spec)
-    return man.get("_tts") == tts_key.identity(cfg)
+    return man.get("_tts") == tts_key.identity(cfg, lines)
 
 
 def capture(rid: str, *args: str) -> None:
