@@ -82,3 +82,13 @@ def test_the_first_bundle_on_disk_is_kept(env):
     pl.register(env["conn"], first, {}, env["od"] / "final.mp4", env["chan"], env["bundles"])
     pl.register(env["conn"], bundle(env, "2026-12-01T12:00:00Z"), {}, env["od"] / "final.mp4", env["chan"], env["bundles"])
     assert store.load_bundle("CL", "long-kowloon", env["bundles"]).publish_at == first.publish_at
+
+
+def test_rev_gives_a_replacement_its_own_slug(env):
+    spec = json.loads((env["sd"] / "spec.json").read_text(encoding="utf-8"))
+    spec["youtube"]["rev"] = "r2"
+    (env["sd"] / "spec.json").write_text(json.dumps(spec), encoding="utf-8")
+    assert bundle(env).slug == "long-kowloon-r2"
+    spec["youtube"]["rev"] = "moi"
+    with pytest.raises(SystemExit):
+        pl.long_slug("kowloon", spec)

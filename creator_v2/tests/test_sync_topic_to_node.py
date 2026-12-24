@@ -111,3 +111,9 @@ def test_pull_keo_ca_captions_srt(tmp_path, monkeypatch):
     assert "captions.vi.srt" in cmds[0]
     assert sorted(fetched) == ["captions.vi.srt", "ch01/silent.mp4", "final.commit", "final.mp4"]
     assert (tmp_path / "output/long" / T / "captions.vi.srt").read_bytes() == b"xxxxx"
+
+
+def test_phu_de_cung_co_so_bang_noi_dung():
+    """Thu giọng lại chỉ đổi mốc giờ: captions.vi.srt giữ nguyên số byte."""
+    assert sn._small_by_content("captions.vi.srt", 78687)
+    assert not sn._small_by_content("final.mp4", 78687)

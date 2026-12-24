@@ -874,7 +874,7 @@ def _publish_check(topic, ch, publish_at, pl, rep: Report, db_path) -> None:
     else:
         try:
             from factory import store
-            hits = store.slot_conflicts(conn, ch, publish_at, exclude_slug=f"long-{topic}")
+            hits = store.slot_conflicts(conn, ch, publish_at, exclude_slug=pl.long_slug(topic, spec))
             if hits:
                 rep.add(BLOCK, "publish", "trùng giờ (store.slot_conflicts)", store.slot_conflict_message(store.norm_utc(publish_at) or publish_at, hits))
             sys.path.insert(0, str(CODE_ROOT / "scripts"))

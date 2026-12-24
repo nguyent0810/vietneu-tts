@@ -21,6 +21,7 @@ export_manual chỉ lấy slug theo tiền tố kênh.)
 """
 import json
 import importlib.util
+import re
 from datetime import date
 import sys
 import urllib.error
@@ -46,6 +47,15 @@ def chosen_title(spec: dict) -> str:
     if titles and titles[0] != spec["title"]:
         print(f"! Tiêu đề YouTube khác tiêu đề hồ sơ; đang dùng: {selected}", flush=True)
     return selected
+
+def long_slug(topic: str, spec: dict) -> str:
+    """Slug trong sổ. Bản dựng lại để thay một video private đã lên kênh khai `youtube.rev` ("r2", "r3"): sổ
+    chống trùng theo slug, giữ slug cũ thì upload trả về ngay video cũ mà không đăng bản mới."""
+    rev = (spec.get("youtube") or {}).get("rev")
+    if rev and not re.fullmatch(r"r[2-9]", str(rev)):
+        raise SystemExit(f'youtube.rev phải là "r2".."r9", đang là {rev!r}')
+    return f"long-{topic}-{rev}" if rev else f"long-{topic}"
+
 
 def mark_library_used(img_dir: Path, video_id: str, channel: str, publish_at: str) -> None:
     """Record library images after upload; failures must not interrupt publishing."""
@@ -77,7 +87,7 @@ def long_bundle(topic: str, ch: str, publish_at: str, sd: Path, od: Path) -> Bun
         if p.exists():
             said += [ln["t"] if isinstance(ln, dict) else ln
                      for ln in json.loads(p.read_text(encoding="utf-8")).get("lines", [])]
-    return Bundle(channel=ch, kind="long", slug=f"long-{topic}", script=" ".join(said), title=chosen_title(spec),
+    return Bundle(channel=ch, kind="long", slug=long_slug(topic, spec), script=" ".join(said), title=chosen_title(spec),
                   description=(od / "description.txt").read_text(encoding="utf-8"), tags=list(y["tags"]),
                   # thumbnail dựng sẵn (pub/<thumb>); chữ trên đó là tiêu đề hồ sơ
                   thumbnail_text=spec["title"][:60], publish_at=publish_at,
@@ -317,7 +327,7 @@ def main():
             print("upload…", flush=True)
             try:
                 u = Upload(
-                    slug=f"long-{topic}", video=od / "final.mp4", title=chosen_title(spec),
+                    slug=long_slug(topic, spec), video=od / "final.mp4", title=chosen_title(spec),
                     description=(od / "description.txt").read_text(encoding="utf-8"),
                     tags=tuple(y["tags"]), kind="long", publish_at=publish_at,
                     category=y.get("category", "24"), thumbnail=thumb,
