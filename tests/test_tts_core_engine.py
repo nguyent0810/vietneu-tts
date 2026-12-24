@@ -407,7 +407,7 @@ class MayGia:
         if not text.startswith("["):
             return _dem(.3 if len(text) < 6 else 1.0, .3), None
         dinh = sum(x.startswith("[") for x in self.noi) == 1
-        return np.concatenate([_dem(.3, .06), _dem(.05 if dinh else .45, 0), _dem(1.0, .3)]), None
+        return np.concatenate([_dem(.3, .09), _dem(.05 if dinh else .45, 0), _dem(1.0, .3)]), None
 
 
 @pytest.fixture
@@ -432,7 +432,7 @@ def test_tieng_tho_chen_truoc_cau_loi_giu_nguyen(cau, may_gia, tmp_path):
     assert [s["s1"] - s["s0"] for s in co] == [s["s1"] - s["s0"] for s in khong] and co[2]["s0"] - khong[2]["s0"] == them
     assert co[1]["cue"] == "thở dài" and co[1]["text"] == khong[1]["text"] and not m["tail_cut_lines"]
     y = V.sf.read(tmp_path / "b.wav", dtype="float32")[0]
-    assert 0 < np.abs(y[co[1]["s0"] - them: co[1]["s0"]]).max() < .1      # đúng tiếng thở, không lẫn lời của câu mồi
+    assert 0 < np.abs(y[co[1]["s0"] - them: co[1]["s0"]]).max() < .12     # đúng tiếng thở, không lẫn lời của câu mồi
     may_gia.noi.clear()
     V.synth(ls, {**spec, "cues": {"2": "thở dài"}}, tmp_path / "c.wav")
     assert not may_gia.noi
