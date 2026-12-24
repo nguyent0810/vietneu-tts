@@ -1,6 +1,6 @@
 # Sổ quyết định của chủ kênh (MIM, CK, CL)
 
-Cập nhật 23/12/2026. Tổng hợp từ memory của Lead, `creator_v2/CLAUDE.md`, `creator_v2/AGENTS.md` và các issue. Đây là bản đã lọc cho repo public: không tài khoản, đường dẫn máy, IP, khoá, số doanh thu.
+Cập nhật 24/12/2026. Tổng hợp từ memory của Lead, `creator_v2/CLAUDE.md`, `creator_v2/AGENTS.md` và các issue. Đây là bản đã lọc cho repo public: không tài khoản, đường dẫn máy, IP, khoá, số doanh thu.
 
 Cách đọc:
 - Mỗi dòng: ngày, quyết định, lý do ngắn. Ngày là ngày chủ kênh quyết định (dd/mm/2026).
@@ -51,6 +51,7 @@ Cách đọc:
 - 15/12: báo cáo Oracle chỉ để tham khảo; quyết định đề luôn do Lead. 14/12: không kéo video đối thủ bằng yt-dlp (YouTube chặn); đọc phân tích hằng ngày Oracle + máy Mac.
 - 11/12: không thêm cổng kiểm nội dung dòng `bằng chứng cầu`. Dòng này vẫn phải có trong plan của Long mới (cổng 5 dòng ở #672 chỉ kiểm có chữ), viết gì cũng được; chưa có bằng chứng thì ghi "không có, coi là cược" (câu chữ làm rõ 23/12). Học cách YouTube khám phá kênh thay vì thêm ràng buộc.
 - 18/12: trước khi đề một đề, kiểm `upload_log` và các kết luận cũ của chủ kênh. Đổi đề đã duyệt (như Bugsy sang Bonnie) thì hỏi chủ kênh.
+- 24/12: Lead tự viết plan và làm Long, không hỏi từng đề; mỗi đề phải qua nghiên cứu niche, hot search và keyword. Đổi một đề chủ kênh đã duyệt thì vẫn hỏi (18/12). PR #769 giữ lại tới khi Flow chạy bình thường. Chủ kênh: "1000: e tự viết và làm luôn, theo đúng quy trình nghiên cứu niche, hot search, keywork là đc, 769 ok theo đề xuất, còn lại ok e".
 - 21/12: Short không còn mốc thời lượng hay số từ cứng (bỏ 25–40 giây và 55–135 từ); Lead điều phối độ dài theo nội dung, chỉ giữ giới hạn 3 phút của YouTube Shorts. Long không rút ngắn: tăng tỷ lệ xem bằng chất lượng truyền tải và nội dung. CK dừng Long chứng khoán lý thuyết, dồn vào "cách một nghề kiếm tiền". CL thử Short "Điều X + vụ án có tên". Thử cả 5 cách tăng xem lại Short (`creator_v2/docs/pm/shorts-rewatch-research.md`), mỗi kênh một biến mỗi ngày. Số Studio lấy bằng `webauto studio collect`.
 - 18/11: độ dài Long theo câu chuyện, không cố định phút hay số chương (Vidocq 43 phút được duyệt); chỉ giữ sàn tối thiểu `floor.py`.
 - 23/12: bỏ sàn số chương của CL trong `floor.py` (trước là 10); các sàn âm tiết, ảnh, b-roll, loại cảnh giữ nguyên. Chủ kênh: "cái tôi cần là 1 câu chuyện đào sâu, nhiều lớp lang ý nghĩa, cách kể chuyện hay, lôi cuốn khán giả, bao nhiêu chương hay hồi k quan trọng".
@@ -78,6 +79,7 @@ Cách đọc:
 - 21/10: mô tả công khai không chứa ghi chú nội bộ (`<`, `>`, "CẦN KIỂM", "factcheck", "data/long", "tìm kiếm", "agent").
 - 26/10 và 05/11 (MIM/CK): giữ `credit: false` cho ảnh AI Long, không nhãn "ẢNH MINH HỌA", không nhắc AI trong mô tả. Việc khai nội dung tổng hợp qua cờ khi upload (`ai_faces`) vẫn theo mục 15.
 - CK (AGENTS.md): không tên ngân hàng, công ty chứng khoán, hãng xe, mã cổ phiếu; không "nên mua/bán"; số tự giả định ghi "VÍ DỤ GIẢ ĐỊNH"; mô tả có câu "Nội dung giáo dục, không phải tư vấn đầu tư."
+- 24/12: bốn Long CL đã hẹn lịch đọc sai tên (Ceaușescu, Frank Costello, Havana, Ned Kelly) được dựng lại và hẹn lịch lại cùng lúc, không cần chủ kênh duyệt thêm; chỉ áp cho bốn video này. Chủ kênh: "K cần a duyệt, e xong cứ render tiếp và publish schedule thôi".
 
 ## 4. Hình, ảnh AI, nguồn
 
@@ -88,6 +90,7 @@ Cách đọc:
 - 03/12: dùng mọi khoá nguồn đã có (Pexels, Pixabay, Coverr, Europeana, data.gov, DPLA). Nguồn công khai hợp thì giảm ảnh AI; 40 giây đầu vẫn chuẩn SS (clip Flow, ảnh Pro). Không in, không commit khoá.
 - 09/12: mỗi việc ảnh giao một nguồn (Grok trên Mac, Flow trên Mint, SDXL cho lô chung), dùng kết quả; không chạy hai nguồn để so rồi bỏ.
 - 10/12: Grok trên máy Mac được tạo ảnh khi cần, không hỏi lại. Xem lại từng ảnh trước khi đưa vào video.
+- 24/12: Grok CLI là nguồn ảnh AI bổ sung khi việc cần ảnh AI. Chủ kênh: "cập nhật là những phần nào nếu cần ảnh AI thì có thêm nguồn grok cli để tạo thêm nhé".
 - 22/12: Codex làm ảnh AI minh hoạ (chủ kênh); vẫn theo 09/12: mỗi việc ảnh giao một nguồn.
 - 10/12: mỗi ngày dùng hạn mức 50 credit Flow miễn phí cho 5 clip; ảnh Flow (Nano Banana 3, tài khoản trên node Mint) không tốn credit nên chạy hằng ngày. 11/12: bấm nhận credit thưởng được. Dừng ngay khi captcha, "unusual activity", hạn mức; không né, không đổi model, không đổi tài khoản (09/12).
 - 23/11 (hết 23/12): tài khoản Flow chính còn ~1.050 credit tới ngày reset 23/12; dùng hết trước hạn; mỗi Long khoảng 2 clip mở đầu (~30 credit).
@@ -155,6 +158,7 @@ Cách đọc:
 - 29/10: sàn kỹ thuật (mục 2) là cổng tự động; chỉ Lead (Claude điều phối) được upload, và chỉ khi có lệnh chung của chủ kênh (các lệnh đứng ở mục 1).
 - 23/12: giữ hai phiên Lead đang chạy, không mở phiên mới (chủ kênh: "Tôi quen làm với 2 lead này rồi, nên k muốn mở phiên mới"). Chống quên sau khi nén ngữ cảnh làm ở thư mục mở phiên của máy Lead MIM/CK/CL (ngoài repo, chủ kênh: "Đồng ý"): `CLAUDE.md` ở đó nạp sẵn `creator_v2/CLAUDE.md` bằng dòng import và có mục "Compact Instructions" (bản tóm tắt giữ nguyên văn lời chủ kênh kèm ngày, việc đang chạy, việc đang chờ); hook `SessionStart` (matcher `compact`) in thẻ nhắc và bảng `tools/lead/state.py` sau mỗi lần nén. Chi tiết: `.claude/hooks/README.md`.
 - 24/12: bật hook chặn sáu bẫy `.claude/hooks/pretool_guard.py` (bẫy 11, 12, 13, 14, 16, 32 và đọc credentials) cho các phiên Claude Code mở ở thư mục đó, kèm file dấu `.prod-checkout` ở gốc checkout sản xuất (#978; chủ kênh: "ok đồng ý"). Máy khác chưa bật. Hook chặn nhầm thì báo chủ kênh kèm nguyên câu lệnh; tắt hook là việc chủ kênh quyết.
+- 24/12: quét `docs/intel` (PR #1019) chỉ cảnh báo, không chặn. Chủ kênh: "OK cảnh báo thôi".
 
 ## 7. Những gì cấm
 
