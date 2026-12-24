@@ -1,6 +1,6 @@
 # Hook chốt máy `pretool_guard.py` (#978)
 
-**TRẠNG THÁI: CHƯA BẬT.** Repo chỉ chứa mã hook và test. Không có `.claude/settings.json` nào nối nó. Việc nối chờ chủ kênh duyệt (sáu mẫu dưới đây đã là luật trong runbook, nhưng từ khi nối thì máy chặn chứ không chỉ nhắc).
+**TRẠNG THÁI: ĐÃ BẬT từ 24/12/2026 trên máy Lead MIM/CK/CL** (chủ kênh duyệt: "ok đồng ý"; sổ quyết định mục 6). Hook được nối ở file settings của thư mục mở phiên trên máy đó, nằm ngoài repo, nên repo vẫn chỉ chứa mã hook và test. Máy khác chưa bật. Sáu mẫu dưới đây đã là luật trong runbook; từ khi nối thì máy chặn chứ không chỉ nhắc.
 
 ## Hook làm gì
 
@@ -49,15 +49,41 @@ echo '{"tool_name":"Bash","tool_input":{"command":"git worktree remove --force .
 
 Thoát 2 và lý do ở stderr là bị chặn; thoát 0 và không in gì là cho qua. Hook chỉ phân tích chuỗi lệnh, không chạy lệnh đó.
 
-## Cấu hình mẫu để NỐI SAU KHI CHỦ KÊNH DUYỆT (chưa bật)
+## Cấu hình nối
 
-PR này không tạo và không sửa file settings nào. Ba điều phải đúng khi nối (theo tài liệu hook và settings của Claude Code, tra ngày 22/12/2026; đọc lại tài liệu lúc nối vì hợp đồng có thể đổi):
+File settings không nằm trong repo (xem điều 1). Ba điều phải đúng khi nối (theo tài liệu hook và settings của Claude Code, tra ngày 22/12 và 23/12/2026; đọc lại tài liệu lúc nối vì hợp đồng có thể đổi):
 
 1. **Nối ở đúng file settings.** Claude Code nạp `.claude/settings.json` của thư mục MỞ PHIÊN. Phiên mở ở thư mục cha của repo thì file settings nằm trong repo không được nạp; khi đó nối ở settings của thư mục mở phiên (hoặc settings của user). Kiểm bằng `/status`, dòng nguồn settings.
 2. **Đường dẫn tới hook đi từ `${CLAUDE_PROJECT_DIR}`** (thư mục mở phiên). Lệnh hook chạy ở thư mục hiện tại của phiên, không phải gốc repo, nên đường dẫn tương đối sẽ hỏng ngay khi phiên `cd` đi chỗ khác.
-3. **Sai đường dẫn không được thành chặn.** `python` không mở được file hook sẽ thoát mã 2, mà mã 2 nghĩa là CHẶN: mọi lệnh Bash và PowerShell sẽ bị chặn. Mẫu dưới đặt `test -f` trước `python` để sai đường dẫn chỉ thành lỗi không chặn (mã 1).
+3. **Sai đường dẫn không được thành chặn.** `python` không mở được file hook sẽ thoát mã 2, mà mã 2 nghĩa là CHẶN: mọi lệnh Bash và PowerShell sẽ bị chặn. Hai mẫu dưới đều kiểm file hook có tồn tại trước khi chạy, để sai đường dẫn chỉ thành lỗi không chặn (mã 1).
 
-Mẫu (dạng lệnh shell; trên Windows Claude Code chạy lệnh hook bằng Git Bash khi máy có Git). Thay `<repo>` bằng đường dẫn từ thư mục mở phiên tới gốc repo; phiên mở ngay ở gốc repo thì bỏ `<repo>/`:
+Mẫu đang dùng trên máy Lead MIM/CK/CL, dạng không qua shell: `command` là chương trình, `args` là từng đối số. Dấu cách trong đường dẫn không cần trích dẫn và mỗi lệnh không phải mở thêm một shell (đo ngày 24/12/2026: khoảng 0,2 giây mỗi lệnh). Đoạn `-c` chỉ kiểm file hook có tồn tại rồi chạy nó; thiếu file thì thoát mã 1 kèm một dòng báo và lệnh vẫn chạy:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py",
+            "args": [
+              "-X", "utf8", "-c",
+              "import os, runpy, sys; p = sys.argv[1]; os.path.isfile(p) or sys.exit('pretool_guard: không thấy file hook, lệnh vẫn chạy: ' + p); sys.argv = [p]; runpy.run_path(p, run_name='__main__')",
+              "${CLAUDE_PROJECT_DIR}/<repo>/.claude/hooks/pretool_guard.py"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Mẫu dạng lệnh shell, cho máy không có `py` (trên Windows Claude Code chạy lệnh hook bằng Git Bash khi máy có Git). Ở cả hai mẫu, thay `<repo>` bằng đường dẫn từ thư mục mở phiên tới gốc repo; phiên mở ngay ở gốc repo thì bỏ `<repo>/`:
 
 ```json
 {
@@ -78,6 +104,16 @@ Mẫu (dạng lệnh shell; trên Windows Claude Code chạy lệnh hook bằng 
 }
 ```
 
-Nối xong, thử ngay trong phiên đó: một lệnh vô hại (`git status`) phải chạy, và một lệnh ở mục "Thử tay" phải bị chặn kèm lý do. Hook chạy quá 10 giây thì Claude Code bỏ kết quả của nó và lệnh vẫn chạy (không chặn). Dòng cảnh báo hook in ra stderr khi thoát 0 không tới Claude; chỉ thấy ở chế độ gỡ lỗi.
+Phiên đang chạy tự nhận file settings mới hoặc vừa sửa sau khoảng một phút, không cần mở lại phiên (đã thấy ngày 23/12 và 24/12/2026). Nối xong, thử ngay trong phiên đó: một lệnh vô hại (`git status`) phải chạy, và chuỗi `pytest --version && gh pr merge --help` phải bị chặn kèm lý do của bẫy 14 (nếu hook chưa nhận thì chuỗi này chỉ in phiên bản và trợ giúp, không làm gì khác). Hook chạy quá 10 giây thì Claude Code bỏ kết quả của nó và lệnh vẫn chạy (không chặn). Dòng cảnh báo hook in ra stderr khi thoát 0 không tới Claude; chỉ thấy ở chế độ gỡ lỗi.
 
 Gỡ một mẫu gây phiền: sửa hàm tương ứng trong `pretool_guard.py`. Tắt cả hook: xoá khối trên khỏi settings.
+
+## Hook sau khi nén ngữ cảnh (máy Lead MIM/CK/CL, ngoài repo)
+
+Bật từ 23/12/2026 (chủ kênh duyệt; sổ quyết định mục 6). Không file nào của nó nằm trong repo; ghi ở đây để phiên sau biết nó có và nằm ở đâu.
+
+- **Vì sao:** sau mỗi lần nén ngữ cảnh, Claude Code chỉ nạp lại `CLAUDE.md` của thư mục mở phiên. `CLAUDE.md` ở thư mục con (như `creator_v2/CLAUDE.md` khi phiên mở ở thư mục cha của repo) chỉ vào ngữ cảnh khi phiên mở một file trong thư mục con đó.
+- **`CLAUDE.md` của thư mục mở phiên** có dòng import `@<repo>/creator_v2/CLAUDE.md` (đứng riêng một dòng, ngoài dấu backtick) và mục "Compact Instructions": bản tóm tắt khi nén giữ nguyên văn lời chủ kênh kèm ngày, việc đang chạy, việc đang chờ.
+- **`.claude/settings.json` của thư mục mở phiên** có hook `SessionStart` với matcher `compact`, chạy script `.claude/hooks/sau_nen.py` ở cùng thư mục. Script in một thẻ bắt đầu bằng "[Thẻ sau khi nén ngữ cảnh" kèm kết quả `python tools/lead/state.py`, khối Job đứng đầu, tổng dưới 9.000 ký tự (trần của Claude Code là 10.000). Script chỉ đọc và luôn thoát 0.
+- **Thấy thẻ trong ngữ cảnh** nghĩa là ngữ cảnh vừa bị nén: bước 1 của checklist trong skill `lead-ops` đã nằm trong thẻ, các bước còn lại vẫn làm.
+- **Tắt:** xoá khối `SessionStart` trong file settings đó.
