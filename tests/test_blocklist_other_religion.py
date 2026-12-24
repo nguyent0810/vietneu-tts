@@ -99,3 +99,18 @@ def test_bud_core_symbol_terms_have_no_bare_lotus():
 def test_plain_ganga_not_blocked():
     """Chỉ chặn bản IAST `Gaṅgā` (tranh thần sông); `Ganga` trơn là địa danh sông Hằng, vẫn cho qua."""
     assert not MB.caption_blocked("Ganga river at Varanasi, Sarnath region", "bud", "bud_ancient")
+
+
+@pytest.mark.parametrize("caption", ["Bahá’í House of Worship", "Baha'i temple", "Baha’i faith", "Bahá'í Lotus Temple",
+                                     "Saint Jerome in his study", "St. Jerome writing"])
+def test_806_bahai_apostrophe_variants_and_saint_jerome_blocked(caption):
+    assert MB.caption_blocked(caption, "bud_ancient")
+
+
+def test_806_bare_jerome_no_longer_blocks_unrelated_captions():
+    assert MB.caption_blocked("Jerome Robbins rehearsing", "bud_ancient") is None
+
+
+def test_806_punctuation_only_entry_does_not_block_everything(monkeypatch):
+    monkeypatch.setattr(MB, "_entries", lambda kind, channel, world=None: [{"value": "-", "why": "x"}])
+    assert MB.caption_blocked("Bodhi tree at dawn", "bud_ancient") is None

@@ -157,7 +157,11 @@ def visual_mix_scenes(chapters, *, timings=None, spec=None) -> list[dict]:
                 ident = image_map.get(ident, ident)
                 if isinstance(ident, dict):
                     ident = ident.get("path") or ident.get("file") or ident.get("ref") or ident.get("url")
+            # #871: b-roll và mọi cảnh có clip nền (`vid`) là video; `kind` giữ nguyên
+            # để bảng phân bố và ngân sách chữ không đổi. Cảnh pano giữ đường cũ (kind).
+            is_video = bool(scene.get("vid")) or scene.get("type") == "broll"
             scenes.append({"kind": kind, "t0": offset + starts[i],
+                           **({"motion": "video"} if is_video else {}),
                            "t1": offset + (starts[i + 1] if i + 1 < len(starts) else duration),
                            "image": refs[0] if refs else None, "images": refs[1:],
                            **({"identity": str(ident)} if ident else {}),
