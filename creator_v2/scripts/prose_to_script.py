@@ -86,6 +86,12 @@ def convert(md):
 _QUOTE_LABELS = (re.compile(r'\*{0,2}\[DIỄN Ý\]\*{0,2}'), re.compile(r'\[TRÍCH DỊCH\]'))
 
 
+def _strip_labels(s):
+    for rx in _QUOTE_LABELS:
+        s = rx.sub('', s)
+    return s
+
+
 def quote_sentences(pairs):
     """Các câu của MỘT dòng lời trích. script_lines chỉ coi là lời trích khi dòng có `»`, và split_sentences gắn nhãn
     vào câu cuối: không sửa thì câu thứ hai trở đi đọc bằng giọng kể và câu đầu mất nhãn TRÍCH DỊCH."""
@@ -93,6 +99,11 @@ def quote_sentences(pairs):
     labels = [(rx, m.group()) for rx in _QUOTE_LABELS for m in [rx.search(whole)] if m]
     out, started = [], False
     for sent, pd in pairs:
+        if started and out and not re.search(r'\w', _strip_labels(sent)):
+            # mảnh chỉ còn nhãn (câu kết bằng `."` hoặc `.` rồi mới tới nhãn): nhãn đã gắn cho mọi câu, không sinh câu rỗng làm TTS lỗi
+            if '‖' in sent and not out[-1][0].rstrip().endswith('‖'):
+                out[-1] = (out[-1][0].rstrip() + ' ‖', out[-1][1])
+            continue
         if '»' in sent:
             started = True
         elif started:
