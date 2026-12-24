@@ -652,7 +652,7 @@ def remix_long(row: dict, out_dir: Path) -> tuple[bool, str]:
     total = float(json.loads(wav.with_suffix(".json").read_text(encoding="utf-8"))["duration_s"])
     bgm, _ = pick_bgm(row, wav)
     try:
-        with final_mix_lock(rid):   # nạp tiếng cả video vào RAM (~11 GB với Long 30 phút): mỗi máy một job một lúc
+        with final_mix_lock(rid):   # trộn tiếng cả video (nặng đĩa + CPU): mỗi máy một job một lúc
             glines = HB.build_lines(txt, wav.with_suffix(".json"), align_audio=wav)
             HB.apply_visuals(glines, row.get("visuals") or {}, row.get("media") or {})
             for ln in glines:
@@ -2776,7 +2776,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         import hyperframes_bridge as HB  # noqa: PLC0415
         print("    " + HB.layout_report(layout_chosen, row.get("media") or {}), flush=True)
     mv2_slots = motion_flash_slots(row, segs, layout_chosen)   # motion v2: trần flash 180 s trên cả video (None khi plan không có khoá)
-    audio, sr = sf.read(wav, dtype="float32")
+    sr = sf.read(wav, frames=1, dtype="float32")[1]
     cdir = out_dir / f"{rid}_chapters"
     cdir.mkdir(exist_ok=True)
     spans = chapter_spans(lines, segs, total,
@@ -2803,7 +2803,8 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
         """Ghi txt/wav/sidecar của chương và trả lệnh bridge (render, hoặc checks_only_cmd để chỉ đo lại)."""
         ctxt, cwav = cdir / f"{name}.txt", cdir / f"{name}.wav"
         ctxt.write_text("\n".join(lines[a:b]) + "\n", encoding="utf-8")
-        sf.write(cwav, audio[int(round(t0 * sr)):int(round(t1 * sr))], sr)
+        # chỉ đọc đoạn của chương: giữ cả bài trong RAM suốt lượt dựng tốn ~0,8 GB với Long 70 phút
+        sf.write(cwav, sf.read(wav, dtype="float32", start=int(round(t0 * sr)), stop=int(round(t1 * sr)))[0], sr)
         cman = dict(man, duration_s=round(t1 - t0, 4), output_file=cwav.name,
                     segments=[_shift_word_segment(sg, t0) for sg in segs[a:b]])
         cwav.with_suffix(".json").write_text(json.dumps(cman, ensure_ascii=False), encoding="utf-8")
@@ -2907,7 +2908,7 @@ def render_chapters(row: dict, out_dir: Path, quality: str, txt: Path, wav: Path
             refresh_render_checks(out_dir, rid, checks)
             return True, "đã có (đo lại tràn chữ)"
         return True, "đã có"
-    # Nối hình + trộn tiếng cả video: nạp WAV cả video vào RAM (~11 GB với Long 30 phút) -> khoá toàn máy.
+    # Nối hình + trộn tiếng cả video: nặng đĩa + CPU -> khoá toàn máy.
     try:
         with final_mix_lock(rid):
             # Nối chương thẳng vào file cuối (concat demuxer), không ghi bản nối câm: Long 2 giờ đỡ ~18 GB đĩa (13/12).

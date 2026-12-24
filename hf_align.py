@@ -62,13 +62,20 @@ def token_weight(tok: str) -> float:
 def energy_envelope(wav_path) -> tuple[np.ndarray, float]:
     """RMS 17ms, bước 5ms, làm mượt nhẹ. Trả (envelope, hop giây)."""
     import soundfile as sf  # noqa: PLC0415
-    y, sr = sf.read(str(wav_path), dtype="float32", always_2d=False)
-    if y.ndim > 1:
-        y = y.mean(axis=1)
-    hop, win = max(1, int(sr * HOP_S)), max(2, int(sr * 0.017))
-    n = max(1, (len(y) - win) // hop + 1)
-    idx = np.arange(win)[None, :] + hop * np.arange(n)[:, None]
-    rms = np.sqrt((y[idx] ** 2).mean(axis=1))
+    with sf.SoundFile(str(wav_path)) as f:
+        sr = f.samplerate
+        hop, win = max(1, int(sr * HOP_S)), max(2, int(sr * 0.017))
+        n = max(1, (f.frames - win) // hop + 1)
+        rms = np.empty(n, dtype="float32")
+        # Theo khối: bảng chỉ số cả bài (n x win, int64) tốn ~10 GB với Long 70 phút.
+        for i in range(0, n, 4096):
+            j = min(n, i + 4096)
+            f.seek(i * hop)
+            y = f.read((j - 1 - i) * hop + win, dtype="float32")
+            if y.ndim > 1:
+                y = y.mean(axis=1)
+            idx = np.arange(win)[None, :] + hop * np.arange(j - i)[:, None]
+            rms[i:j] = np.sqrt((y[idx] ** 2).mean(axis=1))
     k = np.ones(5) / 5
     return np.convolve(rms, k, mode="same"), hop / sr
 
