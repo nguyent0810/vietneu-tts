@@ -113,10 +113,6 @@
    "say": "A-đam",
    "topics": 2
   },
-  "alaska": {
-   "say": "A-lát-xca",
-   "topics": 2
-  },
   "alberta": {
    "say": "An-béc-ta",
    "topics": 2
@@ -169,14 +165,6 @@
    "say": "An-tô",
    "topics": 2
   },
-  "amsterdam": {
-   "say": "Am-xtơ-đam",
-   "topics": 2
-  },
-  "anastasia": {
-   "say": "A-na-xta-xi-a",
-   "topics": 4
-  },
   "and": {
    "say": "en",
    "topics": 2
@@ -205,10 +193,6 @@
    "say": "Ác-nôn",
    "topics": 2
   },
-  "aspirin": {
-   "say": "Át-xpi-rin",
-   "topics": 3
-  },
   "athos": {
    "say": "A-tốt",
    "topics": 3
@@ -220,10 +204,6 @@
   "auguste": {
    "say": "Ô-guýt",
    "topics": 2
-  },
-  "australe": {
-   "say": "Ốt-xtra-lê",
-   "topics": 3
   },
   "average": {
    "say": "e-vơ-rịt",
@@ -244,10 +224,6 @@
   "beach": {
    "say": "Bích",
    "topics": 2
-  },
-  "berlatskaya": {
-   "say": "Bê-lát-xcai-a",
-   "topics": 3
   },
   "berlin": {
    "say": "Béc-lin",
@@ -337,10 +313,6 @@
    "say": "Ca-na-đa",
    "topics": 11
   },
-  "cape": {
-   "say": "Kây-p",
-   "topics": 3
-  },
   "capone": {
    "say": "ca pôn",
    "topics": 2
@@ -372,10 +344,6 @@
   "chemin": {
    "say": "Sơ-manh",
    "topics": 2
-  },
-  "chesmensky": {
-   "say": "Chê-xmen-xki",
-   "topics": 3
   },
   "chip": {
    "say": "chíp",
@@ -745,10 +713,6 @@
    "say": "I-li-a",
    "topics": 2
   },
-  "instagram": {
-   "say": "In-xta-gram",
-   "topics": 2
-  },
   "ios": {
    "say": "ai-ô-ét",
    "topics": 5
@@ -817,24 +781,8 @@
    "say": "Ca-dan",
    "topics": 3
   },
-  "kennestone": {
-   "say": "Ken-nơ-xtôn",
-   "topics": 2
-  },
-  "kerensky": {
-   "say": "Kê-ren-xki",
-   "topics": 3
-  },
   "khioniya": {
    "say": "Khi-ô-ni-a",
-   "topics": 3
-  },
-  "khlysty": {
-   "say": "Khơ-lít-xti",
-   "topics": 3
-  },
-  "khvostov": {
-   "say": "Khơ-vôt-xtốp",
    "topics": 3
   },
   "ki-lô-gam": {
@@ -861,10 +809,6 @@
    "say": "Cu-li-cốp",
    "topics": 3
   },
-  "kursk": {
-   "say": "Cúc-xcơ",
-   "topics": 3
-  },
   "kyoto": {
    "say": "Ki-ô-tô",
    "topics": 4
@@ -888,10 +832,6 @@
   "langley": {
    "say": "Lăng-li",
    "topics": 3
-  },
-  "lansky": {
-   "say": "Lan-xki",
-   "topics": 2
   },
   "las": {
    "say": "Lát",
@@ -920,10 +860,6 @@
   "lenin": {
    "say": "Lê-nin",
    "topics": 4
-  },
-  "lesnoye": {
-   "say": "Lê-xnô-ê",
-   "topics": 3
   },
   "lev": {
    "say": "Lép",
@@ -1169,10 +1105,6 @@
    "say": "Nốt",
    "topics": 2
   },
-  "novorossiysk": {
-   "say": "Nô-vô-rô-xi-xcơ",
-   "topics": 3
-  },
   "novykh": {
    "say": "Nô-vích",
    "topics": 3
@@ -1257,10 +1189,6 @@
    "say": "Pê-trô-vích",
    "topics": 3
   },
-  "petrovsky": {
-   "say": "Pê-trốp-xki",
-   "topics": 3
-  },
   "philip": {
    "say": "Phi-líp",
    "topics": 2
@@ -1272,10 +1200,6 @@
   "pierre": {
    "say": "Pi-e",
    "topics": 6
-  },
-  "piskarevka": {
-   "say": "Pi-xca-rép-ca",
-   "topics": 3
   },
   "pixel": {
    "say": "Pích-xồ",
@@ -1292,10 +1216,6 @@
   "poker": {
    "say": "pô-cơ",
    "topics": 2
-  },
-  "pokrovskoye": {
-   "say": "Pô-cờ-rốp-xcô-ê",
-   "topics": 3
   },
   "polyana": {
    "say": "Pô-li-a-na",
@@ -1317,17 +1237,9 @@
    "say": "pao-ờ-đi",
    "topics": 2
   },
-  "praskovya": {
-   "say": "Pra-xcốp-ya",
-   "topics": 3
-  },
   "primate": {
    "say": "Prai-mết",
    "topics": 2
-  },
-  "purishkevich": {
-   "say": "Pu-ri-xkê-vích",
-   "topics": 3
   },
   "pyotr": {
    "say": "Pi-ốt",
@@ -1348,14 +1260,6 @@
   "rambo": {
    "say": "Ram-bô",
    "topics": 2
-  },
-  "rasputin": {
-   "say": "Ra-xpu-tin",
-   "topics": 3
-  },
-  "rasputin-novykh": {
-   "say": "Ra-xpu-tin Nô-vích",
-   "topics": 3
   },
   "rayner": {
    "say": "Rây-nơ",
@@ -1421,10 +1325,6 @@
    "say": "xa-pô",
    "topics": 5
   },
-  "scale": {
-   "say": "Xcây-lơ",
-   "topics": 3
-  },
   "science": {
    "say": "Xai-ần",
    "topics": 5
@@ -1461,10 +1361,6 @@
    "say": "síp",
    "topics": 2
   },
-  "simbirsk": {
-   "say": "Xim-bia-xcơ",
-   "topics": 3
-  },
   "sir": {
    "say": "Xơ",
    "topics": 3
@@ -1476,10 +1372,6 @@
   "sjc": {
    "say": "ét giây xi",
    "topics": 4
-  },
-  "skynet": {
-   "say": "Xcai-nét",
-   "topics": 2
   },
   "sofia": {
    "say": "Xô-phi-a",
@@ -1493,34 +1385,6 @@
    "say": "Xoóc-bô",
    "topics": 2
   },
-  "spała": {
-   "say": "Xpa-oa",
-   "topics": 3
-  },
-  "stardust": {
-   "say": "Xta-đớt",
-   "topics": 3
-  },
-  "stock": {
-   "say": "Xtốc",
-   "topics": 3
-  },
-  "stockholm": {
-   "say": "Xtốc-khôm",
-   "topics": 3
-  },
-  "stolypin": {
-   "say": "Xtô-ly-pin",
-   "topics": 3
-  },
-  "stone": {
-   "say": "Xtôn",
-   "topics": 2
-  },
-  "strannik": {
-   "say": "Xtơ-ran-níc",
-   "topics": 3
-  },
   "sukhotin": {
    "say": "Xu-khô-tin",
    "topics": 3
@@ -1528,10 +1392,6 @@
   "sullivan": {
    "say": "Xu-li-vần",
    "topics": 12
-  },
-  "sutskever": {
-   "say": "Xút-xke-vơ",
-   "topics": 2
   },
   "sydney": {
    "say": "Xít-ni",
@@ -1601,18 +1461,6 @@
    "say": "tê-en-xê-en",
    "topics": 3
   },
-  "tobolsk": {
-   "say": "Tô-bôn-xcơ",
-   "topics": 3
-  },
-  "tolstoy": {
-   "say": "Tôn-xtôi",
-   "topics": 3
-  },
-  "tomsk": {
-   "say": "Tôm-xcơ",
-   "topics": 3
-  },
   "torr": {
    "say": "Tô",
    "topics": 3
@@ -1623,10 +1471,6 @@
   },
   "trufanov": {
    "say": "Tru-pha-nốp",
-   "topics": 3
-  },
-  "tsarskoye": {
-   "say": "Xa-xcô-ê",
    "topics": 3
   },
   "tura": {
@@ -1724,10 +1568,6 @@
   "vladimir": {
    "say": "Vla-đi-mia",
    "topics": 4
-  },
-  "vladivostok": {
-   "say": "Vla-đi-vô-xtốc",
-   "topics": 3
   },
   "vlasyuk": {
    "say": "Vla-xiúc",
