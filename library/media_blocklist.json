@@ -732,7 +732,14 @@
   {
    "scope": "bud",
    "kind": "caption",
-   "value": "St. Jerome",
+   "value": "Saint Jerome",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "St Jerome",
    "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
    "added": "2026-12-15"
   },
@@ -826,6 +833,27 @@
    "value": "Bahá'í",
    "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
    "added": "2026-12-15"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Bahá’í",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Baha'i",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-24"
+  },
+  {
+   "scope": "bud",
+   "kind": "caption",
+   "value": "Baha’i",
+   "why": "ảnh tôn giáo khác lọt vào Long BUD (Cấp Cô Độc QA 15/12)",
+   "added": "2026-12-24"
   },
   {
    "scope": "bud",
@@ -3423,34 +3451,6 @@
    "value": "pexels:31532899",
    "why": "mái tôn hiện đại, lạc bối cảnh (Nan Đà r23)",
    "added": "2026-12-21"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
-   "value": "Saint Jerome",
-   "why": "#806: biến thể tên của mục đã chặn 15/12",
-   "added": "2026-12-24"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
-   "value": "Bahá’í",
-   "why": "#806: biến thể tên của mục đã chặn 15/12",
-   "added": "2026-12-24"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
-   "value": "Baha'i",
-   "why": "#806: biến thể tên của mục đã chặn 15/12",
-   "added": "2026-12-24"
-  },
-  {
-   "scope": "bud",
-   "kind": "caption",
-   "value": "Baha’i",
-   "why": "#806: biến thể tên của mục đã chặn 15/12",
-   "added": "2026-12-24"
   },
   {
    "scope": "bud_ancient",

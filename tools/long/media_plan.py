@@ -192,9 +192,24 @@ def chapter_of(row: dict) -> dict[int, int]:
     return out
 
 
+def cine_cam_problems(row: dict) -> list[str]:
+    """#806: `cine.cam` ngoài danh sách của bridge (vd `pan_r` làm hỏng ch08 Cấp Cô Độc 15/12) báo ngay ở `check`,
+    không đợi tới lúc `apply_visuals` ném lỗi khi dựng."""
+    from hyperframes_bridge import CINE_CAMS
+    out = []
+    for k, spec in sorted((row.get("media") or {}).items(), key=lambda kv: int(kv[0]) if str(kv[0]).isdigit() else 0):
+        if not isinstance(spec, dict) or not str(k).isdigit():
+            continue
+        for x in shots(spec):
+            cine = x.get("cine")
+            if isinstance(cine, dict) and "cam" in cine and cine["cam"] not in CINE_CAMS:
+                out.append(f"câu {k}: cine.cam lạ {cine['cam']!r} (có: {', '.join(CINE_CAMS)})")
+    return out
+
+
 def problems(pid: str, row: dict) -> list[str]:
     """Mọi lỗi phần hình chặn render; rỗng = sẵn sàng."""
-    out = []
+    out = cine_cam_problems(row)
     for a, b in similar_pairs(row):
         out.append(f"ANH_GAN_GIONG: câu {a} và {b} (ảnh AI dHash ≤10 bit)")
     junk = junk_lines(row)
@@ -3363,19 +3378,6 @@ def fill_mix_report(row: dict, sl: dict | None = None) -> tuple[list[str], list[
     return lines, bad
 
 
-def cine_cam_problems(row: dict) -> list[str]:
-    """Tên cine.cam sai: render sẽ dừng ở chương có cảnh ấy (15/12 `pan_r` làm hỏng ch08 Cấp Cô Độc), nên báo từ lúc check."""
-    from hyperframes_bridge import CINE_CAMS
-    out = []
-    for name in ("media", "visuals"):
-        for line, val in (row.get(name) or {}).items():
-            for spec in [s for v in (val if isinstance(val, list) else [val]) if isinstance(v, dict) for s in shots(v)]:
-                cine = spec.get("cine")
-                if isinstance(cine, dict) and "cam" in cine and cine["cam"] not in CINE_CAMS:
-                    out.append(f"{name} câu {line}: cine.cam lạ {cine['cam']!r} (có: {', '.join(CINE_CAMS)})")
-    return out
-
-
 def cmd_check(pid: str, write: bool) -> int:
     _, row = load(pid)
     dark, dark_notes = dark_clip_problems(row)
@@ -3383,7 +3385,7 @@ def cmd_check(pid: str, write: bool) -> int:
         mix_lines, mix_bad = fill_mix_report(row, load_shotlist(pid))
     except Exception as e:  # noqa: BLE001  báo cáo tỉ lệ lỗi không chặn check
         mix_lines, mix_bad = [f"(tỉ lệ lấp hình bỏ qua: {e})"], []
-    bad = problems(pid, row) + opening_repeat_problems(pid, row) + dark + mix_bad + cine_cam_problems(row)
+    bad = problems(pid, row) + opening_repeat_problems(pid, row) + dark + mix_bad
     for x in bad:
         print(f"  !! {x}")
     for x in dark_notes:

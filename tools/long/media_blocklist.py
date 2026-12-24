@@ -84,8 +84,9 @@ def _norm_caption(text) -> str:
 
 def caption_blocked(text, channel, world=None) -> str | None:
     t = _norm_caption(text)
+    # #806: mục chỉ gồm dấu `-_./:` chuẩn hoá thành rỗng và sẽ khớp mọi chú thích -> bỏ qua.
     return next((e.get("why") or e["value"] for e in _entries("caption", channel, world)
-                 if t and _has(t, _norm_caption(e["value"]))), None)
+                 if t and _norm_caption(e["value"]) and _has(t, _norm_caption(e["value"]))), None)
 
 
 def ids(channel, world=None) -> set[str]:
