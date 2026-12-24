@@ -4,7 +4,7 @@ version = "2.0.0"
 description = "Xưởng nội dung YouTube — sinh trong chat, sản xuất tự động"
 requires-python = ">=3.11"
 dependencies = [
-    "vieneu>=3.8.1",   # TTS tiếng Việt, torch-free trên CPU/ONNX
+    "vieneu==3.8.3",   # ghim: đổi bản là đổi giọng MIM/CK/CL, nâng qua #1035. TTS tiếng Việt, torch-free trên CPU/ONNX
     "httpx>=0.27",     # YouTube Data API + tải B-roll
 ]
 
