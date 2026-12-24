@@ -2,7 +2,7 @@
 
     python tools/ops/qa_on_mac.py <topic>
 
-Dùng bản trong kho lưu (<MAC_ARCHIVE_ROOT>/long/<topic>/final.mp4) nếu có, không thì gửi file lên ~/qa/<topic>/.
+Dùng bản trong kho lưu (<MAC_ARCHIVE_ROOT>/long/<topic>/final.mp4) nếu cùng cỡ với final.mp4 ở máy này, không thì gửi file lên ~/qa/<topic>/.
 Một lượt giải mã: blackdetect (d=2, pix_th=0.08), ebur128 (I, LRA, true peak), silencedetect (-50 dB, 2 s).
 Lưới 4x4 khung hình lấy bằng 16 lần tua. Kết quả: output/long/<topic>/qa_mac/{report.json,grid.jpg}.
 """
@@ -55,7 +55,10 @@ def main() -> int:
     src = CREATOR_ROOT / "output" / "long" / a.topic
     arch = f"{ARCHIVE_ROOT}/long/{a.topic}/final.mp4"
     t0 = time.time()
-    if ssh(f"test -f '{arch}'", check=False).returncode == 0:
+    local = src / "final.mp4"
+    asz = ssh(f"stat -c %s '{arch}' 2>/dev/null", check=False).stdout.strip()
+    # Bản dựng lại nằm ở máy này còn kho lưu vẫn giữ bản cũ (24/12/2026: QA đo nhầm bản cũ rồi báo đạt): khác cỡ thì gửi bản mới.
+    if asz and (not local.is_file() or int(asz) == local.stat().st_size):
         remote_f, how = arch, "bản trong kho lưu"
     else:
         if not (src / "final.mp4").is_file():
