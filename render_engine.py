@@ -25,14 +25,16 @@ from typing import Optional
 import numpy as np
 import soundfile as sf
 
-from vieneu_utils.core_utils import (
-    split_text_into_chunks_with_gaps,
+from tts_core import key as tts_key
+from tts_core.text import (
+    classify_newline_run,
+    collapse_blank_lines,
+    sound_key,
     gaps_to_silence,
-    join_audio_chunks,
-    _classify_newline_run,
-    _collapse_blank_lines,
+    join_chunks,
     strip_en_tag_for_display,
 )
+from vieneu_utils.core_utils import split_text_into_chunks_with_gaps
 from vieneu_utils.phonemize_text import _get_normalizer
 
 MAX_CHARS = 256
@@ -54,7 +56,7 @@ DURATION_RATIO_THRESHOLD = 1.6              # tỉ lệ duration/kỳ vọng vư
 CHUNK_CACHE_VERSION = "v1"
 
 
-def chunk_cache_fingerprint(chunk_text: str, voice_name: str, mode: str, sample_rate: int) -> str:
+def chunk_cache_fingerprint(chunk_text: str, voice_name: str, mode: str, sample_rate: int, engine_id: Optional[str] = None) -> str:
     """Fingerprint xác định danh tính 1 chunk cache -- thay cho việc key
     thuần theo INDEX vị trí như trước (Finding B1: `chunk_{i:04d}.wav` chỉ
     phụ thuộc vị trí trong danh sách chunk, KHÔNG phụ thuộc nội dung -- sửa
@@ -86,15 +88,18 @@ def chunk_cache_fingerprint(chunk_text: str, voice_name: str, mode: str, sample_
     JSON encode escape đúng mọi ký tự đặc biệt (kể cả U+001F) bên trong
     từng phần tử string, nên 2 list khác nhau LUÔN cho ra chuỗi JSON khác
     nhau -- loại bỏ khả năng đụng độ mã hoá dù chunk_text/voice_name/mode
-    chứa ký tự gì đi nữa."""
+    chứa ký tự gì đi nữa.
+
+    ``engine_id``: bản VieNeu mới (tts_core). Vắng thì danh sách không thêm phần tử nào, fingerprint cũ giữ nguyên."""
+    eid = tts_key.resolve(engine_id)
     payload = json.dumps(
-        [CHUNK_CACHE_VERSION, chunk_text, voice_name, mode, sample_rate],
+        [CHUNK_CACHE_VERSION, sound_key(chunk_text) if eid else chunk_text, voice_name, mode, sample_rate, *([eid] if eid else [])],
         ensure_ascii=True,
     )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def _normalize_paragraphs(text: str) -> tuple[list[str], list[str]]:
+def _normalize_paragraphs(text: str, normalizer=None) -> tuple[list[str], list[str]]:
     """Tách text thành từng "đoạn" (bởi 1+ dấu xuống dòng liên tiếp) rồi
     normalize TỪNG đoạn, KHÔNG rejoin lại thành 1 chuỗi -- tách riêng khỏi
     :func:`normalize_preserving_paragraphs` (G3, Audio Generation
@@ -107,9 +112,12 @@ def _normalize_paragraphs(text: str) -> tuple[list[str], list[str]]:
     từ khi mở rộng số/ngày tháng/viết tắt, vd "123" -> "một trăm hai mươi
     ba").
 
+    ``normalizer``: bộ chuẩn hoá của engine mới (``tts_core.client.Client``); vắng thì dùng bộ của bản cũ. Phải cùng engine với
+    lúc đọc, không thì lỗi chữ của bộ cũ đi theo sang bản mới.
+
     Trả về ``([], [])`` nếu text rỗng sau khi collapse."""
-    normalizer = _get_normalizer()
-    stripped = _collapse_blank_lines(text).strip()
+    normalizer = normalizer or _get_normalizer()
+    stripped = collapse_blank_lines(text).strip()
     if not stripped:
         return [], []
 
@@ -132,13 +140,13 @@ def _rejoin_paragraphs(paragraphs: list[str], separators: list[str]) -> str:
         return ""
     out: list[str] = [paragraphs[0]]
     for i in range(1, len(paragraphs)):
-        boundary = _classify_newline_run(separators[i - 1]) if i - 1 < len(separators) else "sentence"
+        boundary = classify_newline_run(separators[i - 1]) if i - 1 < len(separators) else "sentence"
         out.append("\n\n" if boundary == "para" else "\n")
         out.append(paragraphs[i])
     return "".join(out)
 
 
-def normalize_preserving_paragraphs(text: str) -> str:
+def normalize_preserving_paragraphs(text: str, normalizer=None) -> str:
     """Chuẩn hoá text theo từng "đoạn" (tách bởi 1 hoặc nhiều dấu xuống dòng
     liên tiếp), rồi ghép lại. BẢO TOÀN đúng loại ranh giới gốc khi ghép: ĐÚNG
     1 dấu xuống dòng (``"\\n"`` hoặc ``"\\r\\n"``) -> giữ lại 1 ``"\\n"`` (ranh
@@ -156,7 +164,7 @@ def normalize_preserving_paragraphs(text: str) -> str:
     "sentence" riêng vẫn CHƯA có đủ bằng chứng, xem P1 pilot/calibration
     package chưa chạy).
 
-    Dùng chung logic phân loại với ``vieneu_utils.core_utils._classify_newline_run``
+    Dùng chung logic phân loại với ``tts_core.text.classify_newline_run`` và ``vieneu_utils.core_utils._classify_newline_run``
     -- đổi 1 bên phải đổi bên kia, đây là 1 hợp đồng chung xuyên suốt 2 layer.
 
     Xây trên :func:`_normalize_paragraphs` + :func:`_rejoin_paragraphs`
@@ -164,7 +172,7 @@ def normalize_preserving_paragraphs(text: str) -> str:
     chung với ``_short_tts_render.py`` để đảm bảo important_indices tính
     trên ĐÚNG token stream sẽ đưa vào TTS.
     """
-    paragraphs, separators = _normalize_paragraphs(text)
+    paragraphs, separators = _normalize_paragraphs(text, normalizer)
     return _rejoin_paragraphs(paragraphs, separators)
 
 
@@ -270,15 +278,23 @@ class RenderSession:
     thay vì load lại model mỗi lần (tiết kiệm ~6-9s/lần)."""
 
     def __init__(self, voice_name: str, mode: str = "standard",
-                 backbone_device: str = "mps", codec_device: str = "mps"):
-        from vieneu import Vieneu
+                 backbone_device: str = "mps", codec_device: str = "mps", engine_id: Optional[str] = None):
+        """``engine_id``: đọc bằng bản VieNeu mới ở tiến trình riêng (tts_core). Chỉ có v3turbo, chạy CPU; hỏng thì báo lỗi."""
         t0 = time.time()
-        if mode == "v3turbo":
+        engine_id = tts_key.resolve(engine_id)
+        if engine_id and mode != "v3turbo":
+            raise ValueError(f"{engine_id} chỉ đọc mode v3turbo, không đọc {mode!r}")
+        if engine_id:
+            from tts_core import client
+            self.v = client.get(engine_id)
+        elif mode == "v3turbo":
+            from vieneu import Vieneu
             # v3 Turbo selects its ONNX/PyTorch backend from ``device`` and
             # has no separate codec device. Avoid forwarding standard-engine
             # kwargs (which v3 would silently ignore).
             self.v = Vieneu(mode=mode, device=backbone_device)
         else:
+            from vieneu import Vieneu
             self.v = Vieneu(mode=mode, backbone_device=backbone_device, codec_device=codec_device)
         self.mode = mode  # G2: giữ lại để đưa vào chunk_cache_fingerprint()
         self.voice_name = voice_name
@@ -299,9 +315,9 @@ class RenderSession:
         already_normalized: bool = False,
     ) -> RenderResult:
         """``silence_map`` (tuỳ chọn): ghi đè độ dài silence theo loại gap
-        (xem ``vieneu_utils.core_utils.gaps_to_silence``) -- KHÔNG đụng logic
+        (xem ``tts_core.text.gaps_to_silence``) -- KHÔNG đụng logic
         phân loại para/sentence/minor. Mặc định (không truyền) dùng
-        ``V3_GAP_SILENCE`` chuẩn (hành vi CL hiện tại, không đổi). Caller
+        ``GAP_SILENCE`` chuẩn (hành vi CL hiện tại, không đổi). Caller
         (vd ``short_batch_runner.py``) truyền tường minh
         ``FS_BUD_SENTENCE_SAFE_DEFAULT`` cho nội dung FS/BUD -- quyết định
         kênh nào dùng override nào KHÔNG nằm trong hàm này.
@@ -318,7 +334,9 @@ class RenderSession:
         giả định "normalize 2 lần cho kết quả giống hệt normalize 1 lần"
         (dù đúng trong thực nghiệm, không phải hợp đồng được đảm bảo)."""
         out_path = Path(out_path)
-        normalized = text if already_normalized else normalize_preserving_paragraphs(text)
+        own_norm = (self.v,) if getattr(getattr(self, "v", None), "remote", False) else ()      # engine mới tự chuẩn hoá bằng bộ của nó
+        engine_id = self.v.engine_id if own_norm else None
+        normalized = text if already_normalized else normalize_preserving_paragraphs(text, *own_norm)
         chunks, gaps = split_text_into_chunks_with_gaps(normalized, max_chars=MAX_CHARS)
         silence_ps = gaps_to_silence(gaps, silence_map=silence_map)
 
@@ -335,7 +353,7 @@ class RenderSession:
             # (text+giọng+mode+sample_rate+CHUNK_CACHE_VERSION), KHÔNG còn
             # theo index vị trí -- xem docstring chunk_cache_fingerprint().
             cache_path = (
-                cache_dir / f"chunk_{chunk_cache_fingerprint(chunk, self.voice_name, self.mode, self.sample_rate)}.wav"
+                cache_dir / f"chunk_{chunk_cache_fingerprint(chunk, self.voice_name, self.mode, self.sample_rate, engine_id)}.wav"
             ) if cache_dir else None
             if cache_path and cache_path.exists():
                 audio, _sr = sf.read(cache_path)
@@ -378,24 +396,11 @@ class RenderSession:
             if (i + 1) % 20 == 0:
                 print(f"... {i+1}/{len(chunks)} chunk xong", flush=True)
 
-        # Timing từng chunk TRƯỚC khi ghép — dùng đúng công thức join_audio_chunks
-        # (chunk + gap xen giữa) nên khớp chính xác với audio cuối cùng.
-        timings: list[tuple[float, float, str]] = []
-        cumulative = 0.0
-        for i, audio in enumerate(audios):
-            start = cumulative
-            dur = len(audio) / self.sample_rate
-            end = start + dur
-            # strip_en_tag_for_display: CHỈ làm sạch bản ghi timing/phụ đề --
-            # chunks[i] (dùng cho self.v.infer()/cache fingerprint) giữ nguyên
-            # thẻ <en> vì G2P cần nó để đọc đúng phát âm tiếng Anh (xem ghi
-            # chú tại strip_en_tag_for_display()).
-            timings.append((start, end, strip_en_tag_for_display(chunks[i])))
-            cumulative = end
-            if i < len(silence_ps):
-                cumulative += silence_ps[i]
-
-        final = join_audio_chunks(audios, self.sample_rate, silence_ps=silence_ps)
+        # Mốc và tiếng ra từ CÙNG một hàm ghép của mình nên không lệch được, engine nào đọc cũng vậy.
+        final, marks = join_chunks(audios, self.sample_rate, silence_ps)
+        # strip_en_tag_for_display: CHỈ làm sạch bản ghi timing/phụ đề -- chunks[i] (dùng cho self.v.infer()/cache fingerprint)
+        # giữ nguyên thẻ <en> vì G2P cần nó để đọc đúng phát âm tiếng Anh.
+        timings = [(s, e, strip_en_tag_for_display(chunks[i])) for i, (s, e) in enumerate(marks)]
 
         out_path.parent.mkdir(parents=True, exist_ok=True)
         sf.write(out_path, final, self.sample_rate)
@@ -429,6 +434,7 @@ class RenderSession:
                 "n_retried": n_retried,
                 "n_failed_qa": n_failed,
                 "generated_at": datetime.now(timezone.utc).isoformat(),
+                **({"engine_id": engine_id} if engine_id else {}),
                 "segments": [
                     {"start": round(s, 3), "end": round(e, 3), "text": t}
                     for s, e, t in timings

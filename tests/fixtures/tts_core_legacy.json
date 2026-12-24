@@ -1,0 +1,816 @@
+{
+ "cau": {
+  "bud_cu": {
+   "file": [
+    "960822830b96d1448529.wav",
+    "ab9c9acc99b3d8c7c0d0.wav",
+    "c2f03a77702cbac4fd58.wav",
+    "cb16cf947f38c1139395.wav",
+    "cdf9e9ead9d885d42bdd.wav",
+    "ebab2997d0343df92b19.wav"
+   ],
+   "goi": [
+    [
+     "Mở đầu",
+     "Binh",
+     "doc_truyen",
+     "standard",
+     null,
+     null,
+     null
+    ],
+    [
+     "Năm 1984, Kinh Dịch / Đạo giáo nói gì?",
+     "Binh",
+     "doc_truyen",
+     "standard",
+     null,
+     null,
+     null
+    ],
+    [
+     "Xá Lợi Phất hỏi: ngài đi đâu?",
+     "Binh",
+     "doc_truyen",
+     "standard",
+     null,
+     null,
+     null
+    ],
+    [
+     "“Hãy đi, vì lợi ích của số đông.”",
+     "Binh",
+     "doc_truyen",
+     "standard",
+     null,
+     null,
+     null
+    ],
+    [
+     "Án 03 năm, mã 012.",
+     "Binh",
+     "doc_truyen",
+     "standard",
+     null,
+     null,
+     null
+    ],
+    [
+     "Hết 5,1 phần trăm rồi.",
+     "Binh",
+     "doc_truyen",
+     "standard",
+     null,
+     null,
+     null
+    ]
+   ],
+   "manifest": {
+    "output_file": "bud_cu.wav",
+    "process_version": "3",
+    "voice": "Binh",
+    "duration_s": 13.3,
+    "n_chunks": 6,
+    "n_retried": 0,
+    "n_failed_qa": 0,
+    "qa_failed_lines": [],
+    "tail_cut_lines": [],
+    "slow_fixed_lines": [],
+    "segments": [
+     {
+      "start": 0.0,
+      "end": 0.7,
+      "text": "Mở đầu",
+      "voice": "Binh"
+     },
+     {
+      "start": 1.6,
+      "end": 3.7,
+      "text": "Năm 1984, Kinh Dịch / Đạo giáo nói gì?",
+      "voice": "Binh"
+     },
+     {
+      "start": 5.1,
+      "end": 6.8,
+      "text": "Sāriputta hỏi: ngài đi đâu?",
+      "voice": "Binh",
+      "spoken": "Xá Lợi Phất hỏi: ngài đi đâu?"
+     },
+     {
+      "start": 7.4,
+      "end": 9.3,
+      "text": "“Hãy đi, vì lợi ích của số đông.”",
+      "voice": "Binh"
+     },
+     {
+      "start": 9.7,
+      "end": 11.0,
+      "text": "Án 03 năm, mã 012.",
+      "voice": "Binh"
+     },
+     {
+      "start": 11.4,
+      "end": 12.7,
+      "text": "Hết 5,1% rồi.",
+      "voice": "Binh",
+      "spoken": "Hết 5,1 phần trăm rồi."
+     }
+    ],
+    "content_type": "Long",
+    "tts": {
+     "voice": "Binh",
+     "engine": "standard",
+     "tempo": 0.86,
+     "pause": 0.4,
+     "pauses": {
+      "2": 1.4
+     }
+    }
+   }
+  },
+  "bud_moi": {
+   "file": [
+    "4c8abdc7d42c7ab56e03.wav",
+    "5eed5c1cc7c6d50a4c1b.wav",
+    "952e0841124ab546cb17.wav",
+    "dd7982cfbb357ead5d25.wav",
+    "e4acafbde38be3b7d92b.wav",
+    "e617a3ac68a717498ce2.wav"
+   ],
+   "goi": [
+    [
+     "Mở đầu",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     null
+    ],
+    [
+     "Năm 1984, Kinh Dịch / Đạo giáo nói gì?",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     null
+    ],
+    [
+     "Xá Lợi Phất hỏi: ngài đi đâu?",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     null
+    ],
+    [
+     "“Hãy đi, vì lợi ích của số đông.”",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     null
+    ],
+    [
+     "Án 03 năm, mã 012.",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     null
+    ],
+    [
+     "Hết 5,1 phần trăm rồi.",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     null
+    ]
+   ],
+   "manifest": {
+    "output_file": "bud_moi.wav",
+    "process_version": "3",
+    "voice": "Thục Đoan",
+    "duration_s": 12.7,
+    "n_chunks": 6,
+    "n_retried": 0,
+    "n_failed_qa": 0,
+    "qa_failed_lines": [],
+    "tail_cut_lines": [],
+    "slow_fixed_lines": [],
+    "segments": [
+     {
+      "start": 0.0,
+      "end": 0.7,
+      "text": "Mở đầu",
+      "voice": "Thục Đoan",
+      "s0": 0,
+      "s1": 33600
+     },
+     {
+      "start": 1.6,
+      "end": 3.7,
+      "text": "Năm 1984, Kinh Dịch / Đạo giáo nói gì?",
+      "voice": "Thục Đoan",
+      "s0": 76800,
+      "s1": 177600
+     },
+     {
+      "start": 4.3,
+      "end": 6.0,
+      "text": "Sāriputta hỏi: ngài đi đâu?",
+      "voice": "Thục Đoan",
+      "s0": 206400,
+      "s1": 288000,
+      "spoken": "Xá Lợi Phất hỏi: ngài đi đâu?"
+     },
+     {
+      "start": 6.6,
+      "end": 8.5,
+      "text": "“Hãy đi, vì lợi ích của số đông.”",
+      "voice": "Thục Đoan",
+      "s0": 316800,
+      "s1": 408000
+     },
+     {
+      "start": 8.85,
+      "end": 10.15,
+      "text": "Án 03 năm, mã 012.",
+      "voice": "Thục Đoan",
+      "s0": 424800,
+      "s1": 487200
+     },
+     {
+      "start": 10.8,
+      "end": 12.1,
+      "text": "Hết 5,1% rồi.",
+      "voice": "Thục Đoan",
+      "s0": 518399,
+      "s1": 580799,
+      "spoken": "Hết 5,1 phần trăm rồi."
+     }
+    ],
+    "content_type": "Long",
+    "tts": {
+     "pause_ctx": true,
+     "temperature": 0.8,
+     "text_mode": "production",
+     "voice": "Thục Đoan",
+     "engine": "v3",
+     "style": "doc_truyen",
+     "tempo": 0.961
+    }
+   }
+  },
+  "fs_moi": {
+   "file": [
+    "02967c82389ecf7478d2.wav",
+    "0701d3b05e1a7e184dff.wav",
+    "1a3dddc66ff348579164.wav",
+    "4f41536a63d3be1a8125.wav",
+    "9f082581ebd632433ea5.wav",
+    "aa9e0f450675cd6ad66a.wav"
+   ],
+   "goi": [
+    [
+     "Mở đầu.",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     17
+    ],
+    [
+     "Năm một nghìn chín trăm tám mươi tư, Kinh Dịch / Đạo giáo nói gì?",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     27
+    ],
+    [
+     "Xá Lợi Phất hỏi: ngài đi đâu?",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     37
+    ],
+    [
+     "“Hãy đi, vì lợi ích của số đông.”.",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     47
+    ],
+    [
+     "Án ba năm, mã 012.",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     57
+    ],
+    [
+     "Hết năm,một phần trăm rồi.",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     0.8,
+     null,
+     67
+    ]
+   ],
+   "manifest": {
+    "output_file": "fs_moi.wav",
+    "process_version": "3",
+    "voice": "Thục Đoan",
+    "duration_s": 13.9,
+    "n_chunks": 6,
+    "n_retried": 0,
+    "n_failed_qa": 0,
+    "qa_failed_lines": [],
+    "tail_cut_lines": [],
+    "slow_fixed_lines": [],
+    "segments": [
+     {
+      "start": 0.0,
+      "end": 0.7,
+      "text": "Mở đầu",
+      "voice": "Thục Đoan",
+      "s0": 0,
+      "s1": 33600,
+      "spoken": "Mở đầu."
+     },
+     {
+      "start": 1.6,
+      "end": 4.9,
+      "text": "Năm 1984, Kinh Dịch / Đạo giáo nói gì?",
+      "voice": "Thục Đoan",
+      "s0": 76800,
+      "s1": 235200,
+      "spoken": "Năm một nghìn chín trăm tám mươi tư, Kinh Dịch / Đạo giáo nói gì?"
+     },
+     {
+      "start": 5.5,
+      "end": 7.2,
+      "text": "Sāriputta hỏi: ngài đi đâu?",
+      "voice": "Thục Đoan",
+      "s0": 264000,
+      "s1": 345600,
+      "spoken": "Xá Lợi Phất hỏi: ngài đi đâu?"
+     },
+     {
+      "start": 7.8,
+      "end": 9.7,
+      "text": "“Hãy đi, vì lợi ích của số đông.”",
+      "voice": "Thục Đoan",
+      "s0": 374400,
+      "s1": 465600,
+      "spoken": "“Hãy đi, vì lợi ích của số đông.”."
+     },
+     {
+      "start": 10.05,
+      "end": 11.35,
+      "text": "Án 03 năm, mã 012.",
+      "voice": "Thục Đoan",
+      "s0": 482400,
+      "s1": 544800,
+      "spoken": "Án ba năm, mã 012."
+     },
+     {
+      "start": 12.0,
+      "end": 13.3,
+      "text": "Hết 5,1% rồi.",
+      "voice": "Thục Đoan",
+      "s0": 575999,
+      "s1": 638399,
+      "spoken": "Hết năm,một phần trăm rồi."
+     }
+    ],
+    "content_type": "Long",
+    "tts": {
+     "pause_ctx": true,
+     "temperature": 0.8,
+     "text_mode": "speech",
+     "voice": "Thục Đoan",
+     "engine": "v3",
+     "style": "doc_truyen",
+     "tempo": 0.961,
+     "seed": 7
+    }
+   }
+  },
+  "hai_may": {
+   "file": [
+    "168644eca7d6bc550c44.wav",
+    "24153ec0b0c79c2fd621.wav",
+    "768b50fdc9f97018e8de.wav",
+    "95bd950c2c483997d633.wav",
+    "99c3c40aa0f355ebc91e.wav",
+    "d966bed2634eddc19f9b.wav"
+   ],
+   "goi": [
+    [
+     "Mở đầu",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     null,
+     "Thanh Bình",
+     null
+    ],
+    [
+     "Năm 1984, Kinh Dịch / Đạo giáo nói gì?",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     null,
+     "Thanh Bình",
+     null
+    ],
+    [
+     "Xá Lợi Phất hỏi: ngài đi đâu?",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     null,
+     "Thanh Bình",
+     null
+    ],
+    [
+     "“Hãy đi, vì lợi ích của số đông.”",
+     "Binh",
+     "doc_truyen",
+     "standard",
+     null,
+     null,
+     null
+    ],
+    [
+     "Án 03 năm, mã 012.",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     null,
+     "Thanh Bình",
+     null
+    ],
+    [
+     "Hết 5,1 phần trăm rồi.",
+     "Thục Đoan",
+     "doc_truyen",
+     "v3",
+     null,
+     "Thanh Bình",
+     null
+    ]
+   ],
+   "manifest": {
+    "output_file": "hai_may.wav",
+    "process_version": "3",
+    "voice": "Thục Đoan",
+    "duration_s": 12.4,
+    "n_chunks": 6,
+    "n_retried": 0,
+    "n_failed_qa": 0,
+    "qa_failed_lines": [],
+    "tail_cut_lines": [],
+    "slow_fixed_lines": [],
+    "segments": [
+     {
+      "start": 0.0,
+      "end": 0.7,
+      "text": "Mở đầu",
+      "voice": "Thục Đoan"
+     },
+     {
+      "start": 1.6,
+      "end": 3.7,
+      "text": "Năm 1984, Kinh Dịch / Đạo giáo nói gì?",
+      "voice": "Thục Đoan"
+     },
+     {
+      "start": 4.3,
+      "end": 6.0,
+      "text": "Sāriputta hỏi: ngài đi đâu?",
+      "voice": "Thục Đoan",
+      "spoken": "Xá Lợi Phất hỏi: ngài đi đâu?"
+     },
+     {
+      "start": 6.6,
+      "end": 8.5,
+      "text": "“Hãy đi, vì lợi ích của số đông.”",
+      "voice": "Binh"
+     },
+     {
+      "start": 8.85,
+      "end": 10.15,
+      "text": "Án 03 năm, mã 012.",
+      "voice": "Thục Đoan"
+     },
+     {
+      "start": 10.5,
+      "end": 11.8,
+      "text": "Hết 5,1% rồi.",
+      "voice": "Thục Đoan",
+      "spoken": "Hết 5,1 phần trăm rồi."
+     }
+    ],
+    "content_type": "Long",
+    "tts": {
+     "voice": "Thục Đoan",
+     "engine": "v3",
+     "donor": "Thanh Bình",
+     "level": true,
+     "alt": {
+      "voice": "Binh",
+      "engine": "standard",
+      "tempo": 0.88,
+      "lines": [
+       4
+      ]
+     }
+    }
+   }
+  },
+  "ke_ta": {
+   "file": [
+    "0bb7a8c7e822bb26a35a.wav",
+    "195810ba1a6f97279fd7.wav",
+    "44cc4f7f0372cb1bbc8e.wav",
+    "5afaceaf0409b52355b3.wav",
+    "944927dc2c77dc1ec1dd.wav",
+    "a84d02540f111f844472.wav"
+   ],
+   "goi": [
+    [
+     "Mở đầu",
+     "Thái Sơn",
+     "doc_truyen",
+     "v3",
+     null,
+     null,
+     null
+    ],
+    [
+     "Năm 1984, Kinh Dịch / Đạo giáo nói gì?",
+     "Thái Sơn",
+     "doc_truyen",
+     "v3",
+     null,
+     null,
+     null
+    ],
+    [
+     "Xá Lợi Phất hỏi: ngài đi đâu?",
+     "Phạm Tuyên",
+     "doc_truyen",
+     "v3",
+     0.7,
+     null,
+     null
+    ],
+    [
+     "“Hãy đi, vì lợi ích của số đông.”",
+     "Phạm Tuyên",
+     "doc_truyen",
+     "v3",
+     0.7,
+     null,
+     null
+    ],
+    [
+     "Án 03 năm, mã 012.",
+     "Thái Sơn",
+     "doc_truyen",
+     "v3",
+     null,
+     null,
+     null
+    ],
+    [
+     "Hết 5,1 phần trăm rồi.",
+     "Thái Sơn",
+     "doc_truyen",
+     "v3",
+     null,
+     null,
+     null
+    ]
+   ],
+   "manifest": {
+    "output_file": "ke_ta.wav",
+    "process_version": "3",
+    "voice": "Thái Sơn",
+    "duration_s": 12.4,
+    "n_chunks": 6,
+    "n_retried": 0,
+    "n_failed_qa": 0,
+    "qa_failed_lines": [],
+    "tail_cut_lines": [],
+    "slow_fixed_lines": [],
+    "segments": [
+     {
+      "start": 0.0,
+      "end": 0.7,
+      "text": "Mở đầu",
+      "voice": "Thái Sơn",
+      "role": "ke"
+     },
+     {
+      "start": 1.6,
+      "end": 3.7,
+      "text": "Năm 1984, Kinh Dịch / Đạo giáo nói gì?",
+      "voice": "Thái Sơn",
+      "role": "ke"
+     },
+     {
+      "start": 4.3,
+      "end": 6.0,
+      "text": "Sāriputta hỏi: ngài đi đâu?",
+      "voice": "Phạm Tuyên",
+      "role": "ta",
+      "spoken": "Xá Lợi Phất hỏi: ngài đi đâu?"
+     },
+     {
+      "start": 6.6,
+      "end": 8.5,
+      "text": "“Hãy đi, vì lợi ích của số đông.”",
+      "voice": "Phạm Tuyên",
+      "role": "ta"
+     },
+     {
+      "start": 8.85,
+      "end": 10.15,
+      "text": "Án 03 năm, mã 012.",
+      "voice": "Thái Sơn",
+      "role": "ke"
+     },
+     {
+      "start": 10.5,
+      "end": 11.8,
+      "text": "Hết 5,1% rồi.",
+      "voice": "Thái Sơn",
+      "role": "ke",
+      "spoken": "Hết 5,1 phần trăm rồi."
+     }
+    ],
+    "content_type": "Long",
+    "tts": {
+     "voice": "Thái Sơn",
+     "engine": "v3",
+     "voices": [
+      "ke",
+      "ke",
+      "ta",
+      "ta",
+      "ke",
+      "ke"
+     ],
+     "temperature_ta": 0.7,
+     "tempos": {
+      "5": 0.9
+     }
+    },
+    "voice_ta": "Phạm Tuyên",
+    "voices_summary": {
+     "ta": 2,
+     "ke": 4
+    }
+   }
+  }
+ },
+ "bai": {
+  "bud_cu": [
+   "34624cb8a3ead3134dcda0b3313e95ca327b072f",
+   "bd1d6e9173b71ebc0b860f34228c7f6d9c3fd946"
+  ],
+  "bud_moi": [
+   "51e326a9b1f67e683c5a115a3b64de3ca30d852c",
+   "e859e460d84146b0b314afe19ea6fd46e01bec93"
+  ],
+  "fs_moi": [
+   "fb53af70545471cc1ce263eb75bc43de70b3c03a",
+   "fb4e015d78de7088609e5eb0f16f397713c46a70"
+  ],
+  "hai_may": [
+   "09c369b9d4af652524233713003cf634727a7e50",
+   "559e7218acf9f2222f9155066617e43efc6e6c1f"
+  ],
+  "ke_ta": [
+   "42aaf707b88fe93e2962404b3f4f7945b8dc5d6b",
+   "fdaed7e953de1e58ce21656b18605fec608edbc9"
+  ]
+ },
+ "khuc": {
+  "Sơn|standard": "629e4baf5ca07b97c51f8e368a0962d7c988923842893d3408dbf5cd534a44c3",
+  "Thục Đoan|v3turbo": "1fbfd2ea73037c533b9ea93f6f3d8d520f878954d2a4bc39560be8895f10486e"
+ },
+ "lenh": {
+  "short": [
+   "<repo>/.venv/bin/python",
+   "<repo>/_short_tts_render.py",
+   "--text-file",
+   "<tmp>/v.txt",
+   "--voice",
+   "Sơn",
+   "--mode",
+   "standard",
+   "--device",
+   "mps",
+   "--output-wav",
+   "<tmp>/v.wav"
+  ]
+ },
+ "short": {
+  "render_text": {
+   "goi": [
+    [
+     "kinh dịch và đạo giáo.",
+     {
+      "voice": "giong",
+      "skip_normalize": true,
+      "temperature": 1.0
+     }
+    ],
+    [
+     "án ba năm của <en>n v d a</en>.",
+     {
+      "voice": "giong",
+      "skip_normalize": true,
+      "temperature": 1.0
+     }
+    ],
+    [
+     "hết.",
+     {
+      "voice": "giong",
+      "skip_normalize": true,
+      "temperature": 1.0
+     }
+    ]
+   ],
+   "manifest": {
+    "output_file": "s.wav",
+    "voice": "Thục Đoan",
+    "duration_s": 4.23,
+    "n_chunks": 3,
+    "n_retried": 0,
+    "n_failed_qa": 0,
+    "segments": [
+     {
+      "start": 0.0,
+      "end": 1.3,
+      "text": "kinh dịch và đạo giáo."
+     },
+     {
+      "start": 1.48,
+      "end": 3.38,
+      "text": "án ba năm của n v d a."
+     },
+     {
+      "start": 3.73,
+      "end": 4.23,
+      "text": "hết."
+     }
+    ]
+   },
+   "file": [
+    "chunk_1cdd70446308762539a9e691156a684cf0f69699dcdc2cd75dd310915c779cc8.wav",
+    "chunk_5473ef7f2d8eea2b0b3e4bee309fbbdef1a1ddeccd5a6e4c5d7a6cf88b1f3efd.wav",
+    "chunk_9751a081696477411c7c5330330014ac3101b2392bc755fb2d38cf3f5f074dc1.wav"
+   ]
+  },
+  "{\"channel\": \"fs\"}": {
+   "mode": "standard",
+   "voice": "Sơn",
+   "device": "mps"
+  },
+  "{\"channel\": \"bud\"}": {
+   "mode": "standard",
+   "voice": "Binh",
+   "device": "mps"
+  },
+  "{\"channel\": \"vsd\"}": {
+   "mode": "v3turbo",
+   "voice": "Thục Đoan"
+  },
+  "{\"channel\": \"vsd\", \"voice\": \"Đoan Trang\"}": {
+   "mode": "v3turbo",
+   "voice": "Đoan Trang"
+  }
+ }
+}

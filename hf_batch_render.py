@@ -33,6 +33,8 @@ from final_mix_lock import available_gb as mix_available_gb, fmt_gb as mix_fmt_g
 
 from audio_script_rules import (SHORT_WIN_PROFILE, comma_ending, effective_date,
                                 is_fs_lookup, short_audio_profile)
+from tts_core import key as tts_key
+from tts_core.text import lines_key
 
 PROJECT_ROOT = Path(__file__).parent
 # Giọng suy ra từ topic của kênh (topic_voices.json), không hardcode: kênh
@@ -412,7 +414,7 @@ def runaway_segments(manifest_path: Path, script_lines: list[str]) -> list[int]:
 
 
 def render_tts(txt: Path, wav: Path, script_lines: list[str], voice: str = "Tuyen",
-              mode: str = "standard", device: str = "mps") -> bool:
+              mode: str = "standard", device: str = "mps", engine_id: str | None = None) -> bool:
     """TTS kèm thử lại khi phát hiện đọc lồng. Trả False nếu vẫn hỏng."""
     for attempt in range(1, MAX_TTS_ATTEMPTS + 1):
         for stale in (wav, wav.with_suffix(".json")):
@@ -420,7 +422,7 @@ def render_tts(txt: Path, wav: Path, script_lines: list[str], voice: str = "Tuye
         proc = subprocess.run(
             [str(VENV_PYTHON), str(TTS_HELPER), "--text-file", str(txt),
              "--voice", voice, "--mode", mode, "--device", device,
-             "--output-wav", str(wav)],
+             "--output-wav", str(wav), *(["--engine-id", engine_id] if engine_id else [])],
             cwd=PROJECT_ROOT, capture_output=True, text=True)
         manifest = wav.with_suffix(".json")
         if not manifest.is_file():
@@ -1225,6 +1227,8 @@ def tts_digest(lines: list[str], spec: dict, per_line: bool) -> str:
     if per_line:
         import hf_voice  # noqa: PLC0415
         raw += f"|hf_voice {hf_voice.PROCESS_VERSION}"
+        if tts_key.resolve(spec.get("engine_id")):         # engine mới: bảng đọc và luật vá cũng quyết định tiếng
+            raw += "|" + lines_key([hf_voice.spoken_text(hf_voice.clean(x), spec) for x in lines])
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()
 
 
@@ -1233,6 +1237,13 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
                reselect_stock: str | None = None) -> tuple[bool, str]:
     if (blocked := published_block(str(row.get("id") or ""), allow_published)):
         return False, blocked
+    try:                                                    # trước khi ghi hay xoá file nào
+        tts_key.check_place(row, None, f"plan {row.get('id')}")
+        if isinstance(row.get("tts"), dict):
+            import hf_voice  # noqa: PLC0415
+            hf_voice.check_engine({**row["tts"], **({"voices": row["voices"]} if "voices" in row else {})}, len(row.get("script") or []))
+    except ValueError as exc:
+        return False, str(exc)
     # #672: Long MỚI của FS/BUD phải đủ 5 trường plan trước khi render. Chỉ đọc row -- không đụng khoá chương/engine.
     from tools.ops import plan_fields  # noqa: PLC0415
     if (plan_bad := plan_fields.block_reason(row, out_dir, skip_plan_fields)):

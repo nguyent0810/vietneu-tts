@@ -1747,13 +1747,7 @@ def manifest_for_plan(
                 try:
                     text = hf_voice.clean(line)
                     spoken = hf_voice.spoken_text(text, tts_spec)
-                    voice, vstyle, k, engine = hf_voice.line_cfg(tts_spec, i)
-                    donor = hf_voice.line_donor(tts_spec, i, engine)
-                    first_temp = hf_voice.line_temperature(tts_spec, i)
-                    if hf_voice.uses_new_cache(tts_spec):
-                        key = hf_voice.cache_key(engine, voice, vstyle, k, spoken, temperature=first_temp, donor=donor, text_mode=tts_spec.get("text_mode") or "production")
-                    else:
-                        key = hf_voice.cache_key(engine, voice, vstyle, k, spoken)
+                    key = hf_voice.line_key(tts_spec, i, spoken)
                     cp = root / "chunks_cache" / "voice_lines" / f"{key}.wav"
                     if cp.is_file():
                         needed_files.add(cp)

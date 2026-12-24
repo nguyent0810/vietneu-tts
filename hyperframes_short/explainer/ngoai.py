@@ -14,9 +14,11 @@ import json
 import re
 from pathlib import Path
 
+from tts_core import key as tts_key      # build.py đã đặt gốc repo vào sys.path
+
 MAX_SCENE, MAX_SPEC = 120_000, 40_000
 IMPORTS = {f"../lib/{x}.js" for x in ("stage", "three3d", "viet3d", "viet2d")}
-SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging", "loai"}
+SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging", "loai", "tts_engine"}
 AUDIO_KEYS = {"bgm", "cues", "hush"}
 BANNED = ("fetch XMLHttpRequest WebSocket EventSource Worker SharedWorker importScripts eval Function constructor prototype __proto__ "
           "globalThis window location history opener self frames document navigator localStorage sessionStorage indexedDB caches cookie crypto WebAssembly "
@@ -59,6 +61,10 @@ def spec_shape(spec, rid: str) -> list[str]:
     if not isinstance(spec, dict):
         return ["spec.json phải là một đối tượng"]
     e = [f"spec có khoá lạ: {k}" for k in sorted(set(spec) - SPEC_KEYS)]
+    try:
+        tts_key.resolve(spec.get("tts_engine"))
+    except (ValueError, TypeError) as exc:
+        e.append(str(exc))
     if spec.get("id") != rid:
         e.append("id trong spec phải trùng tên thư mục")
     if spec.get("lane") not in ("vsd_su", "vsd_dia", "vsd_van"):

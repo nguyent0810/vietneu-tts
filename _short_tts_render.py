@@ -88,14 +88,14 @@ def strip_unsupported_emotion_markers(text: str) -> str:
     return result.strip()
 
 
-def _locate_important_indices(sentinel_text: str) -> tuple[str, list[int]]:
+def _locate_important_indices(sentinel_text: str, *own_norm) -> tuple[str, list[int]]:
     """Chạy 1 lượt normalize canonical trên ``sentinel_text`` (đã chèn
     sentinel quanh phrase đánh dấu), định vị lại ranh giới phrase theo
     word-level TRÊN TỪNG ĐOẠN (không regex trên toàn chuỗi -- tránh nuốt
     nhầm ranh giới \\n/\\n\\n), rồi loại sentinel + rejoin. Trả về (text
     sạch, important_indices) -- KHÔNG tự validate gì, xem
     ``strip_importance_markers`` để biết vì sao cần validate bên ngoài."""
-    normalized_paragraphs, separators = _normalize_paragraphs(sentinel_text)
+    normalized_paragraphs, separators = _normalize_paragraphs(sentinel_text, *own_norm)
 
     important_indices: list[int] = []
     clean_paragraphs: list[str] = []
@@ -147,7 +147,7 @@ def _locate_important_indices(sentinel_text: str) -> tuple[str, list[int]]:
     return clean_text, important_indices
 
 
-def strip_importance_markers(text: str) -> tuple[str, list[int]]:
+def strip_importance_markers(text: str, *own_norm) -> tuple[str, list[int]]:
     """Trả về (text đã NORMALIZE + bóc **, [chỉ số từ quan trọng TRONG TEXT
     ĐÃ NORMALIZE đó]).
 
@@ -187,9 +187,11 @@ def strip_importance_markers(text: str) -> tuple[str, list[int]]:
     trên toàn text đã normalize, xuyên suốt mọi đoạn) -- khớp đúng cách
     ``render_short.py::known_transcript_from_segments()`` cộng dồn
     ``global_word_offset`` qua các segment của manifest (segment text =
-    chunk text = 1 phần của CHÍNH text normalize này)."""
+    chunk text = 1 phần của CHÍNH text normalize này).
+
+    ``own_norm``: bộ chuẩn hoá của engine mới (``session.v``); không truyền thì dùng bộ của bản cũ."""
     naive_stripped = _IMPORTANT_MARKER_RE.sub(lambda m: m.group(1), text)
-    canonical_text = normalize_preserving_paragraphs(naive_stripped)
+    canonical_text = normalize_preserving_paragraphs(naive_stripped, *own_norm)
 
     if not _IMPORTANT_MARKER_RE.search(text):
         return canonical_text, []
@@ -198,7 +200,7 @@ def strip_importance_markers(text: str) -> tuple[str, list[int]]:
         lambda m: f" {_IMPORTANT_SPAN_START_TOKEN} {m.group(1)} {_IMPORTANT_SPAN_END_TOKEN} ",
         text,
     )
-    sentinel_clean_text, important_indices = _locate_important_indices(sentinel_text)
+    sentinel_clean_text, important_indices = _locate_important_indices(sentinel_text, *own_norm)
 
     if sentinel_clean_text != canonical_text:
         print(
@@ -289,7 +291,10 @@ def main() -> int:
              "helper này KHÔNG tự suy luận kênh từ voice/topic. Phải có ĐÚNG "
              "3 key para/sentence/minor, giá trị số hữu hạn không âm.",
     )
+    ap.add_argument("--engine-id", default=None, help="bản VieNeu mới (tts_core/engines.json); vắng = bản cũ")
     args = ap.parse_args()
+    silence_map = _parse_and_validate_silence_map(args.silence_map_json)
+    session = RenderSession(args.voice, mode=args.mode, engine_id=args.engine_id) if args.engine_id else None
 
     raw_text = Path(args.text_file).read_text(encoding="utf-8").strip()
     raw_text = strip_unsupported_emotion_markers(raw_text)
@@ -297,14 +302,12 @@ def main() -> int:
     # -- truyền already_normalized=True để render_text() KHÔNG normalize
     # lại lần 2, đảm bảo important_indices khớp ĐÚNG token stream thật sự
     # đưa vào TTS/manifest.
-    text, important_indices = strip_importance_markers(raw_text)
-
-    silence_map = _parse_and_validate_silence_map(args.silence_map_json)
+    text, important_indices = strip_importance_markers(raw_text, *([session.v] if session else []))
 
     # v3turbo is a separate factory path and does not import llama_cpp.
     # Pass the selected device to both backbone and codec for predictable CPU runs.
-    session = RenderSession(args.voice, mode=args.mode,
-                            backbone_device=args.device, codec_device=args.device)
+    session = session or RenderSession(
+        args.voice, mode=args.mode, backbone_device=args.device, codec_device=args.device)
     result = session.render_text(
         text, Path(args.output_wav),
         cache_dir=Path(args.cache_dir) if args.cache_dir else None,
