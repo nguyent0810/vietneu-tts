@@ -190,6 +190,23 @@ def test_dung_het_roi_lan_sau_chi_dung_chuong_doi_hinh(box, may):
     assert L.status(RID)[0]["chuong_xong"] == "3/3" and not L.status(RID)[0]["sua_sau_render"]
 
 
+def test_chung_js_chen_vao_chuong_co_goi_va_chi_chuong_do_dung_lai(box, may):
+    goi = CANH.replace("const a", "\n  // @chung\n  const a")
+    (box / "ch02" / "scene.js").write_text(goi, encoding="utf-8")
+    assert any(e.startswith("ch02: không thấy file chung.js") for e in L.check(RID)[2])
+    (box / "chung.js").write_text(r"const mam = s => s.replace(/(a)/g, '\1');", encoding="utf-8")
+    book, parts, errs = L.load(RID)
+    assert not errs and "@chung" not in parts[1]["js"] and r"'\1');" in parts[1]["js"]
+    assert L.render(RID) == 0 and set(chup(may)) == {"ch01", "ch02", "ch03"}
+    may.clear()
+    (box / "chung.js").write_text("const mam = 2;", encoding="utf-8")
+    assert L.render(RID) == 0 and set(chup(may)) == {"ch02"}
+    (box / "chung.js").write_text('fetch("/x")', encoding="utf-8")
+    assert any(e.startswith("ch02: cảnh dùng tên bị cấm: fetch") for e in L.check(RID)[2])
+    (box / "chung.js").write_text("/*" + "x" * 119_900 + "*/", encoding="utf-8")
+    assert any(e.startswith("ch02: scene.js cộng chung.js quá") for e in L.check(RID)[2])
+
+
 def test_dut_giua_chuong_thi_lam_tiep_tu_doan_do(box, may, monkeypatch):
     that, dem = B.capture, []
 

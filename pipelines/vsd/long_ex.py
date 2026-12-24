@@ -7,6 +7,7 @@
     python -m pipelines.vsd.long_ex submit <id>             làm phiếu chờ Lead: KHÔNG tải lên, KHÔNG hẹn giờ
 
 Agent viết ở $VSD_LEAD_WORK/long/<id>/: long.json, facts.md, soat.md và chNN/{spec.json, scene.js}.
+Vật và người dùng ở nhiều chương để trong chung.js; scene.js có dòng `// @chung` ở đâu thì nội dung ấy được chèn vào đó.
 Dựng theo đoạn PIECE giây; mỗi đoạn là một lượt giữ khoá render chung, giữa hai lượt nhường bài Short đang chờ.
 Lead tải lên (riêng tư, chưa hẹn giờ): youtube_upload.py --credentials <file> --jobs-json pipelines/vsd/long_cho/<id>.json
 """
@@ -30,6 +31,7 @@ from .auto import rules
 B, P, ngoai = E.B, E.P, E.ngoai
 RID = re.compile(r"long_[a-z0-9_]{3,40}")
 CH = re.compile(r"ch\d\d")
+CHUNG = re.compile(r"^[ \t]*// @chung[ \t]*$", re.M)
 FPS = 30
 PIECE = 45                                                   # giây video một đoạn: máy 2 nhân vẽ 2D khoảng 8 phút, 3D khoảng 35 phút
 YIELD = 35 * 60                                              # n8n gọi render 30 phút/lần: có Short chờ thì nhường trọn một lượt gọi rồi mới chen
@@ -79,6 +81,18 @@ def book_errors(rid: str, d) -> list[str]:
     return e
 
 
+def scene(d: Path) -> str:
+    """scene.js của chương; dòng `// @chung` đầu tiên thay bằng chung.js của cả phim. Chương không gọi thì sửa chung.js không làm nó phải dựng lại."""
+    js = ngoai.read(d / "scene.js", ngoai.MAX_SCENE)
+    if not CHUNG.search(js):
+        return js
+    chung = ngoai.read(d.parent / "chung.js", ngoai.MAX_SCENE)
+    js = CHUNG.sub(lambda _: chung, js, count=1)
+    if len(js.encode()) > ngoai.MAX_SCENE:
+        raise ValueError(f"scene.js cộng chung.js quá {ngoai.MAX_SCENE} byte")
+    return js
+
+
 def load(rid: str) -> tuple[dict, list[dict], list[str]]:
     """(long.json, chương [{id, ten, spec, js, khoa}], lỗi). Đọc một lần: agent sửa file giữa lúc dựng không lẫn vào bản đang dựng."""
     try:
@@ -91,7 +105,7 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
     for c in book["chuong"]:
         d, me = home(rid) / c["id"], cid(rid, c["id"])
         try:
-            spec, js = json.loads(ngoai.read(d / "spec.json", ngoai.MAX_SPEC)), ngoai.read(d / "scene.js", ngoai.MAX_SCENE)
+            spec, js = json.loads(ngoai.read(d / "spec.json", ngoai.MAX_SPEC)), scene(d)
         except (OSError, ValueError) as exc:
             errs.append(f"{c['id']}: {exc}")
             continue
