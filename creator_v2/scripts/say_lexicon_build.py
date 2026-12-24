@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT / "motion" / "long"))
 from factory.console import utf8_console  # noqa: E402
 
 import say_lexicon  # noqa: E402
+import spell_check  # noqa: E402
 
 
 def collect(src: Path) -> dict[str, dict[str, set[str]]]:
@@ -61,8 +62,11 @@ def split(table: dict, min_topics: int = 2) -> tuple[dict, dict]:
 def screen(keep: dict) -> tuple[dict, dict]:
     """(an toàn để áp chung, {khoá: (mục, lý do loại)}). Xem `say_lexicon.risk`."""
     safe, risky = {}, {}
+    ph = spell_check.load_phonemizer()      # None (không có vieneu): bỏ qua lớp soát đánh vần, không báo lỗi
     for k, v in keep.items():
         why = say_lexicon.risk(k)
+        if not why and ph is not None and spell_check.scan([("", v["say"])], ph):
+            why = "cách đọc có âm tiết bị TTS đánh vần (spell_check)"
         if why:
             risky[k] = (v, why)
         else:

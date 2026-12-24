@@ -75,6 +75,7 @@ import channel_table  # noqa: E402
 import pdvideo  # noqa: E402
 import photo_layout  # noqa: E402
 import take_score  # noqa: E402  (chấm take: dùng chung với stt_takes.py)
+import spell_check  # noqa: E402  (#987: soát âm tiết bị đánh vần, chỉ cảnh báo)
 import say_lexicon  # noqa: E402  (#987: từ điển phát âm chung, chỉ áp khi spec có say_shared)
 import tone_long  # noqa: E402  (spec "tone": true -> chỉnh tông ảnh/clip công cộng và stock, GH tone PR #631)
 
@@ -773,6 +774,7 @@ def do_takes(topic, n=3, only=None, weak_only=False, early=None, nz=None):
     ensure_lines(topic)
     spec, chs, od = load(topic)
     cache, rows, t0 = od / "tts", [], time.time()
+    spell_check.warn_before_takes(chs, spoken, line_text, only)   # #987: trước mọi lượt đọc; chỉ cảnh báo
     if weak_only:
         return _do_takes_weak(chs, cache, n, only, early, nz, t0)
     for name, ch in chs:
