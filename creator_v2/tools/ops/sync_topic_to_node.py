@@ -349,8 +349,9 @@ def _verify_after_pull(topic: str) -> None:
 
 
 def _small_by_content(rel: str, size: int) -> bool:
-    """File so bằng nội dung (hash) thay vì kích thước: khoá và json nhỏ."""
-    return rel.endswith(".key") or (rel.endswith(".json") and size < SMALL_FILE)
+    """File so bằng nội dung (hash) thay vì kích thước: khoá, json và phụ đề nhỏ. Phụ đề thu giọng lại chỉ đổi mốc giờ
+    nên cỡ file y nguyên (24/12/2026: phụ đề cũ suýt đi theo bản dựng mới)."""
+    return rel.endswith(".key") or (rel.endswith((".json", ".srt")) and size < SMALL_FILE)
 
 
 def _match_pull(rel: str) -> bool:
