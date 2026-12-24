@@ -47,11 +47,13 @@ import re
 import subprocess
 import sys
 import tempfile
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 import numpy as np
 from scipy.signal import butter, sosfilt
+
+from hf_mixbuf import Layer, Store
 
 ROOT = Path(__file__).resolve().parent
 SR = 48000
@@ -597,19 +599,19 @@ def _ramp(x: np.ndarray, equal_power: bool) -> np.ndarray:
 
 
 def layer(lines: list[dict], spec: dict, voice: np.ndarray | None, voice_lufs: float, duration: float,
-          seed: int = 11, music_gap: float = 18.0, used_ids: list[str] | None = None) -> tuple[np.ndarray, list[str]]:
-    """Lớp ambience stereo (N, 2) float32 đã đặt mức, đã lùi theo giọng, đã dâng nhẹ trong khoảng lặng.
+          seed: int = 11, music_gap: float = 18.0, used_ids: list[str] | None = None) -> tuple[Layer, list[str]]:
+    """Lớp ambience stereo (N, 2) float32 (tính theo khối) đã đặt mức, đã lùi theo giọng, đã dâng nhẹ trong khoảng lặng.
     Trả (lớp, các loại thực sự phát). spec "sfx_source": "ytal" -> bed thật từ thư viện chung (id ghi vào `used_ids`)."""
     N = int(duration * SR)
-    amb = np.zeros((N, 2), dtype="float32")
     segs = segments(lines, spec.get("ambience") or [], duration)
     if not segs:
-        return amb, []
+        return Layer((N, 2), lambda x0, x1: np.zeros((x1 - x0, 2), dtype="float32")), []
     L_v = voice_lufs if np.isfinite(voice_lufs) and voice_lufs > -70 else -23.0
     gap = float(spec.get("amb_gap", AMB_GAP))
     cap = L_v - float(music_gap) - UNDER_MUSIC
     X = int(XFADE_S * SR)
     used = []
+    parts = []                       # (mẫu đầu, mẫu cuối, đọc nền [lo, hi), đường mức theo mẫu)
     for k, s in enumerate(segs):
         if s["kind"] == "none":
             continue
@@ -620,38 +622,57 @@ def layer(lines: list[dict], spec: dict, voice: np.ndarray | None, voice_lufs: f
         i1 = min(N, b + X // 2) if nxt is not None else N
         if i1 <= i0:
             continue
-        idx = np.arange(i0, i1)
-        env = np.ones(i1 - i0, dtype="float32")
-        if k:
-            env *= _ramp((idx - (a - X / 2)) / X, prev != s["kind"])
-        else:
-            env *= np.clip(idx / SR / 1.0, 0, 1)                        # vào nhẹ 1 s ở đầu video
-        if nxt is not None:
-            env *= _ramp(((b + X / 2) - idx) / X, nxt != s["kind"])
-        else:
-            env *= np.clip((N - idx) / SR / 2.0, 0, 1)                  # ra 2 s ở cuối
         target = min(L_v - gap + s["gain_db"], cap)
         yt = ytal_tile(s["kind"], seed) if spec.get("sfx_source") == "ytal" else None
         if yt is not None:
             g = _db(target - ytal_lufs(s["kind"], seed))
-            amb[i0:i1] += ytal_slice(yt[1], i0, i1) * (env * g)[:, None]
+            read = partial(ytal_slice, yt[1])
             if used_ids is not None:
                 used_ids.append(yt[0])
         else:
             g = _db(target - tile_lufs(s["kind"], seed))
-            amb[i0:i1] += bed_slice(s["kind"], i0, i1, seed) * (env * g)[:, None]
+            read = partial(bed_slice, s["kind"], seed=seed)
+        parts.append((i0, i1, read, partial(_seg_env, N, a if k else None, b if nxt is not None else None, X,
+                                            prev != s["kind"], nxt != s["kind"], g)))
         used.append(s["kind"])
+    duck = None
     if voice is not None and len(voice):
         from hf_foley import envelope  # noqa: PLC0415
-        v = voice if voice.ndim == 1 else voice.mean(axis=1)
-        e = envelope(np.pad(v, (0, max(0, N - len(v))))[:N])
-        amb *= (1 - (1 - _db(-float(spec.get("amb_duck_db", AMB_DUCK_DB)))) * e).astype("float32")[:, None]
+        duck = envelope(Layer((N,), partial(_mono, voice)))
+    depth = 1 - _db(-float(spec.get("amb_duck_db", AMB_DUCK_DB)))
     sw = _db(float(spec.get("amb_swell_db", SWELL_DB)))
-    if sw != 1.0:
-        for w in silence_windows(lines, spec, duration):
-            m = _window_mask(N, w["a"] - .3, w["b"] + .3, .3)
-            amb *= (1 + (sw - 1) * m).astype("float32")[:, None]
-    return amb, list(dict.fromkeys(used))
+    wins = silence_windows(lines, spec, duration) if sw != 1.0 else []
+
+    def read_amb(x0: int, x1: int) -> np.ndarray:
+        out = np.zeros((x1 - x0, 2), dtype="float32")
+        for i0, i1, read, env in parts:
+            lo, hi = max(x0, i0), min(x1, i1)
+            if hi > lo:
+                out[lo - x0:hi - x0] += read(lo, hi) * env(lo, hi)[:, None]
+        if duck is not None:
+            out *= (1 - depth * duck[x0:x1]).astype("float32")[:, None]
+        for w in wins:
+            if w["a"] - .6 < x1 / SR and x0 / SR < w["b"] + .6:
+                out *= (1 + (sw - 1) * _window_mask(x0, x1, w["a"] - .3, w["b"] + .3, .3)).astype("float32")[:, None]
+        return out
+
+    return Layer((N, 2), read_amb), list(dict.fromkeys(used))
+
+
+def _mono(x: np.ndarray, a: int, b: int) -> np.ndarray:
+    """Mẫu [a, b) của `x` gộp mono; quá cuối là lặng."""
+    y = x[a:b] if x.ndim == 1 else x[a:b].mean(axis=1)
+    return np.pad(y, (0, b - a - len(y)))
+
+
+def _seg_env(N: int, a: int | None, b: int | None, X: int, swap_in: bool, swap_out: bool, g: float,
+             lo: int, hi: int) -> np.ndarray:
+    """Đường mức [lo, hi) của một đoạn nền [a, b): chồng mờ X mẫu ở mốc đổi. a/b None = đầu/cuối video."""
+    idx = np.arange(lo, hi)
+    env = np.ones(hi - lo, dtype="float32")
+    env *= _ramp((idx - (a - X / 2)) / X, swap_in) if a is not None else np.clip(idx / SR / 1.0, 0, 1)          # vào nhẹ 1 s
+    env *= _ramp(((b + X / 2) - idx) / X, swap_out) if b is not None else np.clip((N - idx) / SR / 2.0, 0, 1)   # ra 2 s
+    return env * g
 
 
 # ---------------------------------------------------------------- nhịp: lặng / nhấn
@@ -707,46 +728,59 @@ def silence_windows(lines: list[dict], spec: dict, duration: float) -> list[dict
     return out
 
 
-def _window_mask(N: int, a: float, b: float, ramp: float) -> np.ndarray:
-    """1 trong [a, b], dốc cos `ramp` giây hai bên, 0 ngoài."""
-    t = np.arange(N) / SR
+def _window_mask(x0: int, x1: int, a: float, b: float, ramp: float) -> np.ndarray:
+    """Mẫu [x0, x1) của cửa sổ: 1 trong [a, b], dốc cos `ramp` giây hai bên, 0 ngoài."""
+    t = np.arange(x0, x1) / SR
     up = np.clip((t - (a - ramp)) / ramp, 0, 1)
     dn = np.clip(((b + ramp) - t) / ramp, 0, 1)
     return (.5 - .5 * np.cos(np.pi * np.minimum(up, dn))).astype("float32")
 
 
-def music_gain(lines: list[dict], spec: dict, duration: float) -> np.ndarray | None:
+def music_gain(lines: list[dict], spec: dict, duration: float) -> Layer | None:
     """Hệ số nhân cho NHẠC: 0 trong khoảng lặng (tắt trước FADE_OUT_S, về lại RETURN_S), lùi nhẹ trước phát nhấn."""
     ws, hs = silence_windows(lines, spec, duration), hit_times(lines, spec)
     if not ws and not hs:
         return None
-    N = int(duration * SR)
-    t = np.arange(N) / SR
-    g = np.ones(N, dtype="float32")
-    for w in ws:
-        down = np.clip((w["a"] - t) / FADE_OUT_S, 0, 1)                # 1 -> 0 tới mốc a
-        up = np.clip((t - w["rel"]) / RETURN_S, 0, 1)                  # 0 -> 1 từ mốc rel
-        shape = np.where(t < w["a"], down, np.where(t <= w["rel"], 0.0, up))
-        g *= (.5 - .5 * np.cos(np.pi * shape)).astype("float32")
     dip = _db(-HIT_DIP_DB)
-    for th, _ in hs:
-        pre = np.clip((t - (th - .6)) / .5, 0, 1)
-        post = np.clip(((th + 1.2) - t) / 1.2, 0, 1)
-        m = np.where(t < th, pre, post) * ((t > th - .6) & (t < th + 1.2))
-        g *= (1 - (1 - dip) * m).astype("float32")
-    return g
+
+    def read(x0: int, x1: int) -> np.ndarray:
+        t = np.arange(x0, x1) / SR
+        g = np.ones(x1 - x0, dtype="float32")
+        if not len(t):
+            return g
+        for w in ws:
+            if t[-1] < w["a"] - FADE_OUT_S or t[0] > w["rel"] + RETURN_S:
+                continue                                               # ngoài cửa sổ hệ số = 1
+            down = np.clip((w["a"] - t) / FADE_OUT_S, 0, 1)            # 1 -> 0 tới mốc a
+            up = np.clip((t - w["rel"]) / RETURN_S, 0, 1)              # 0 -> 1 từ mốc rel
+            shape = np.where(t < w["a"], down, np.where(t <= w["rel"], 0.0, up))
+            g *= (.5 - .5 * np.cos(np.pi * shape)).astype("float32")
+        for th, _ in hs:
+            if t[-1] < th - .6 or t[0] > th + 1.2:
+                continue
+            pre = np.clip((t - (th - .6)) / .5, 0, 1)
+            post = np.clip(((th + 1.2) - t) / 1.2, 0, 1)
+            m = np.where(t < th, pre, post) * ((t > th - .6) & (t < th + 1.2))
+            g *= (1 - (1 - dip) * m).astype("float32")
+        return g
+
+    return Layer((int(duration * SR),), read)
 
 
-def fx_gate(lines: list[dict], spec: dict, duration: float) -> np.ndarray | None:
+def fx_gate(lines: list[dict], spec: dict, duration: float) -> Layer | None:
     """Hệ số cho tiếng động / nền trầm: tắt hẳn trong khoảng lặng (dốc 0,1 s)."""
     ws = silence_windows(lines, spec, duration)
     if not ws:
         return None
-    N = int(duration * SR)
-    g = np.ones(N, dtype="float32")
-    for w in ws:
-        g *= 1 - _window_mask(N, w["a"], w["b"], .1)
-    return g
+
+    def read(x0: int, x1: int) -> np.ndarray:
+        g = np.ones(x1 - x0, dtype="float32")
+        for w in ws:
+            if w["a"] - .2 < x1 / SR and x0 / SR < w["b"] + .2:
+                g *= 1 - _window_mask(x0, x1, w["a"], w["b"], .1)
+        return g
+
+    return Layer((int(duration * SR),), read)
 
 
 def hit_times(lines: list[dict], spec: dict) -> list[tuple[float, float]]:
@@ -786,19 +820,15 @@ def hit_signal(seed: int = 11) -> np.ndarray:
     return s / (np.abs(s).max() + 1e-12)
 
 
-def hits(lines: list[dict], spec: dict, duration: float, ref_peak: float, seed: int = 11) -> np.ndarray | None:
+def hits(lines: list[dict], spec: dict, duration: float, ref_peak: float, seed: int = 11) -> Store | None:
     """Lớp phát nhấn (N, 2): đỉnh = đỉnh giọng + HIT_REL_DB + gain_db."""
     hs = hit_times(lines, spec)
     if not hs:
         return None
-    N = int(duration * SR)
-    out = np.zeros((N, 2), dtype="float32")
+    out = Store(int(duration * SR), 2)
     sig = hit_signal(seed)
     for th, gdb in hs:
-        i = int(th * SR)
-        k = min(len(sig), N - i)
-        if k > 0:
-            out[i:i + k] += (sig[:k] * max(ref_peak, .05) * _db(HIT_REL_DB + gdb))[:, None]
+        out.add(int(th * SR), np.repeat((sig * max(ref_peak, .05) * _db(HIT_REL_DB + gdb))[:, None], 2, axis=1))
     return out
 
 

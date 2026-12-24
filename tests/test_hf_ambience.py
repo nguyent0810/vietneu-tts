@@ -147,7 +147,7 @@ def test_silence_and_hit_beats():
     
     hs = ha.hits(lines, spec_hit, 8.0, 0.4)
     assert hs is not None
-    assert abs(hs).max() > 0.05
+    assert np.abs(hs).max() > 0.05
 
 
 def test_issues_validator():

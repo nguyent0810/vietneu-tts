@@ -19,10 +19,9 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
-from scipy.signal import butter, lfilter
 
 import hf_foley as foley
+from hf_mixbuf import Layer, Store, peak, spans, write_wav
 from hyperframes_bridge import integrated_lufs, normalize_loudness, LOUD_TARGET, LOUD_TP
 
 ROOT = Path(__file__).resolve().parent
@@ -44,20 +43,6 @@ MOODS = ("curiosity", "tension", "discovery", "reflective", "neutral", "resoluti
 
 def _db(x: float) -> float:
     return float(10 ** (x / 20))
-
-
-def _st(x: np.ndarray) -> np.ndarray:
-    return x if x.ndim == 2 else np.stack([x, x], axis=1)
-
-
-def _lp(x: np.ndarray, hi: float, order: int = 2) -> np.ndarray:
-    b, a = butter(order, hi / (SR / 2), "low")
-    return lfilter(b, a, x)
-
-
-def _hp(x: np.ndarray, lo: float, order: int = 2) -> np.ndarray:
-    b, a = butter(order, lo / (SR / 2), "high")
-    return lfilter(b, a, x)
 
 
 def load_channel_sound(channel: str, root: Path = ROOT) -> dict:
@@ -301,15 +286,14 @@ def build_bgm_layer(
     root: Path = ROOT,
     seed: int = 11,
     gen_pool: list[str] | None = None,
-) -> tuple[np.ndarray, list[str]]:
+) -> tuple[Layer, list[str]]:
     """Dựng lớp nhạc nền (BGM) đa sắc thái theo mood, crossfade, ducking giọng và pre-payoff ducking.
     `gen_pool` (plan bgm_source "gen"): đoạn không ghim "track" lấy lần lượt bài tự tạo thay cho kho theo mood."""
     N = int(dur * SR)
-    music = np.zeros((N, 2), dtype="float32")
     segs = resolve_mood_segments(lines, dur, sound_cfg)
     used_tracks: list[str] = []
 
-    p_foley = foley.Foley(seed)
+    parts: list[tuple] = []     # (mẫu đầu, đoạn nhạc, dốc vào, dốc ra)
 
     for i, seg in enumerate(segs):
         st_s, en_s = float(seg["start"]), float(seg["end"])
@@ -327,51 +311,46 @@ def build_bgm_layer(
         # Tạo tín hiệu nhạc cho đoạn
         if "drone" in track_spec:
             # Drone thủ tục
-            root_freq = 73.42 if ("bud" in series or "bud" in track_spec) else 110.0
-            dr = p_foley.drone(seg_dur, root=root_freq)[: int(seg_dur * SR)]
-            seg_sig = np.stack([dr, dr], axis=1) * 0.7
+            seg_sig = _drone(int(seg_dur * SR), 73.42 if ("bud" in series or "bud" in track_spec) else 110.0, 0.7)
         else:
             bgm_file = root / track_spec if not Path(track_spec).is_absolute() else Path(track_spec)
             if not bgm_file.exists() and not bgm_file.name.startswith("bgm/"):
                 bgm_file = root / "bgm" / bgm_file.name
             if bgm_file.exists():
-                seg_sig = foley._decode(bgm_file, seg_dur)[: int(seg_dur * SR)]
+                seg_sig = foley._decode(bgm_file, seg_dur)
             else:
                 # Fallback drone nếu thiếu file
-                dr = p_foley.drone(seg_dur, root=73.42)[: int(seg_dur * SR)]
-                seg_sig = np.stack([dr, dr], axis=1) * 0.5
+                seg_sig = _drone(int(seg_dur * SR), 73.42, 0.5)
 
         # Chuyển mềm (Crossfade) 1.5s - 2.0s
         fade_len = int(min(2.0, seg_dur / 2) * SR)
-        if fade_len > 0:
-            if i > 0:
-                ramp_in = np.linspace(0, 1, fade_len, dtype="float32")[:, None]
-                seg_sig[:fade_len] *= ramp_in
-            if i < len(segs) - 1:
-                ramp_out = np.linspace(1, 0, fade_len, dtype="float32")[:, None]
-                seg_sig[-fade_len:] *= ramp_out
+        parts.append((s_idx, seg_sig,
+                      np.linspace(0, 1, fade_len, dtype="float32") if i > 0 else None,
+                      np.linspace(1, 0, fade_len, dtype="float32") if i < len(segs) - 1 else None))
 
-        music[s_idx: s_idx + len(seg_sig)] += seg_sig[: N - s_idx]
+    def read_raw(a: int, b: int) -> np.ndarray:
+        out = np.zeros((b - a, 2), dtype="float32")
+        for s_idx, seg_sig, up, down in parts:
+            foley.add_faded(out, a, s_idx, seg_sig, up, down)
+        return out
+
+    raw = Layer((N, 2), read_raw)
 
     # Chuẩn hoá độ to nền nhạc dưới giọng
     music_gap = float(sound_cfg.get("music_gap_db", 18.0))
-    L_m = foley.lufs(music)
-    if not np.isneginf(L_m) and L_m > -80:
-        music *= _db(voice_lufs - music_gap - L_m)
+    L_m = foley.lufs(raw)
+    gain = _db(voice_lufs - music_gap - L_m) if not np.isneginf(L_m) and L_m > -80 else 1.0
 
     # 1. Ducking giọng nói
     duck_db = float(sound_cfg.get("ducking_db", 6.0))
     env = foley.envelope(voice_sig, rel=float(sound_cfg.get("duck_release", foley.DUCK_RELEASE_S)))
-    env = np.pad(env, (0, max(0, N - len(env))))[:N]
-    duck_voice = 1.0 - (1.0 - _db(-duck_db)) * env
 
     # 2. Pre-payoff ducking trước cú lật / câu hỏi then chốt
-    payoff_duck = np.ones(N, dtype="float32")
     pre_duck_val = _db(float(sound_cfg.get("pre_payoff_duck_db", -10.0)))
-    t_axis = np.arange(N) / SR
 
     # Điểm payoff từ sound_cfg hoặc lines
     payoff_times = []
+    payoff_wins = []
     for ln in lines:
         if ln.get("payoff") or ln.get("twist") or ln.get("drop"):
             payoff_times.append(float(ln.get("start", 0.0)))
@@ -380,30 +359,43 @@ def build_bgm_layer(
             payoff_times.append(float(p_val))
     for win in sound_cfg.get("pre_payoff_windows") or []:
         if isinstance(win, dict) and "start" in win and "end" in win:
-            w_st, w_en = float(win["start"]), float(win["end"])
-            payoff_duck *= np.where((t_axis >= w_st) & (t_axis <= w_en), pre_duck_val, 1.0)
+            payoff_wins.append((float(win["start"]), float(win["end"])))
 
+    dips: list[tuple[int, np.ndarray]] = []     # (mẫu đầu, đường hạ nhạc quanh một điểm payoff)
     for pt in payoff_times:
         # Hạ nhạc đón đầu trước 1.2s, tắt nhẹ 0.3s trước, hồi phục trong 2.0s
         t_pre = max(0.0, pt - 1.2)
         t_post = pt + 2.0
-        mask_pre = (t_axis >= t_pre) & (t_axis <= pt)
+        i0 = max(0, int(t_pre * SR) - 1)
+        t_axis = np.arange(i0, max(i0, min(N, int(t_post * SR) + 2))) / SR
+        dip = np.ones(len(t_axis), dtype="float32")
         mask_post = (t_axis > pt) & (t_axis <= t_post)
-        payoff_duck[mask_pre] *= pre_duck_val
+        dip[(t_axis >= t_pre) & (t_axis <= pt)] = pre_duck_val
         # Phục hồi dần
-        if np.any(mask_post):
-            ramp = np.linspace(pre_duck_val, 1.0, np.sum(mask_post), dtype="float32")
-            payoff_duck[mask_post] *= ramp
+        dip[mask_post] = np.linspace(pre_duck_val, 1.0, np.sum(mask_post), dtype="float32")
+        dips.append((i0, dip))
 
-    # Nhân tổng ducking
-    duck_total = duck_voice * payoff_duck
-    music *= duck_total[:, None]
+    def read(a: int, b: int) -> np.ndarray:
+        t = np.arange(a, b) / SR
+        e = env[a:b]                                # giọng ngắn hơn bài: phần thiếu không nén
+        duck = 1.0 - (1.0 - _db(-duck_db)) * np.pad(e, (0, b - a - len(e)))
+        for w_st, w_en in payoff_wins:
+            duck *= np.where((t >= w_st) & (t <= w_en), pre_duck_val, 1.0)
+        for i0, dip in dips:
+            lo, hi = max(a, i0), min(b, i0 + len(dip))
+            if hi > lo:
+                duck[lo - a:hi - a] *= dip[lo - i0:hi - i0]
+        duck *= np.clip((dur - t) / 2.0, 0, 1)      # Fade out cuối bài (2.0s)
+        out = raw[a:b] * gain
+        out *= duck[:, None]
+        return out
 
-    # Fade out cuối bài (2.0s)
-    fade_end = np.clip((dur - t_axis) / 2.0, 0, 1)[:, None]
-    music *= fade_end
+    return Layer((N, 2), read), list(dict.fromkeys(used_tracks))
 
-    return music, list(dict.fromkeys(used_tracks))
+
+def _drone(n: int, root_freq: float, gain: float) -> Layer:
+    """Nền trầm tổng hợp stereo dài `n` mẫu."""
+    return Layer((n, 2), lambda a, b: np.repeat(foley.Foley.drone_at(a, b, root_freq)[:, None] * gain, 2, axis=1))
 
 
 def build_ambience_layer(
@@ -415,7 +407,7 @@ def build_ambience_layer(
     v: np.ndarray | None = None,
     used_ids: list[str] | None = None,
     seed: int = 11,
-) -> np.ndarray:
+) -> Layer:
     """Dựng lớp không khí nơi chốn (Ambience) tổng hợp tự nhiên, mức -25 dB so với giọng."""
     if sound_cfg.get("ambience"):
         import hf_ambience  # noqa: PLC0415
@@ -424,13 +416,13 @@ def build_ambience_layer(
         return amb
 
     N = int(dur * SR)
-    amb = np.zeros(N, dtype="float32")
+    amb = Store(N)
     specs = sound_cfg.get("amb") or []
 
-    for a in specs:
-        kind = a.get("kind", "river")
-        st = float(a.get("from_s", a.get("from", 0.0)))
-        en = float(a.get("to_s", a.get("to", dur)))
+    for sp in specs:
+        kind = sp.get("kind", "river")
+        st = float(sp.get("from_s", sp.get("from", 0.0)))
+        en = float(sp.get("to_s", sp.get("to", dur)))
         st = max(0.0, st)
         en = min(dur, en)
         if en <= st:
@@ -442,16 +434,18 @@ def build_ambience_layer(
         if fade_n > 0:
             sig[:fade_n] *= np.linspace(0, 1, fade_n, dtype="float32")
             sig[-fade_n:] *= np.linspace(1, 0, fade_n, dtype="float32")
-        i_st = int(st * SR)
-        amb[i_st: i_st + len(sig)] += sig[: N - i_st]
+        for a, b in spans(len(sig)):
+            amb.add(int(st * SR) + a, sig[a:b])
+        del sig         # đoạn phủ cả bài ~0,8 GB: trả trước khi sinh đoạn sau
 
-    if np.abs(amb).max() > 0:
+    gain = 1.0
+    if peak(amb) > 0:
         amb_gap = float(sound_cfg.get("amb_gap_db", sound_cfg.get("amb_gap", 25.0)))
         L_a = foley.lufs(amb)
         if not np.isneginf(L_a) and L_a > -80:
-            amb *= _db(voice_lufs - amb_gap - L_a)
+            gain = _db(voice_lufs - amb_gap - L_a)
 
-    return _st(amb)
+    return Layer((N, 2), lambda a, b: np.repeat(amb[a:b, None] * gain, 2, axis=1))
 
 
 def build_sfx_layer(
@@ -462,10 +456,10 @@ def build_sfx_layer(
     voice_max: float,
     words: list[dict],
     seed: int = 11,
-) -> tuple[np.ndarray, list[dict]]:
+) -> tuple[Layer, list[dict]]:
     """Dựng lớp hiệu ứng âm thanh (SFX) có cooldown, né onset từ và kiểm soát đỉnh."""
     N = int(dur * SR)
-    sfx_bus = np.zeros((N, 2), dtype="float32")
+    sfx_bus = Store(N, 2)
     p_foley = foley.Foley(seed)
 
     # Thu thập sự kiện thô
@@ -534,19 +528,17 @@ def build_sfx_layer(
         right = sig * np.clip(1.0 + pan, 0, 1)
         st_sig = np.stack([left, right], axis=1)
 
-        i_st = int(t * SR)
-        i_en = min(N, i_st + len(st_sig))
-        if i_st < N:
-            sfx_bus[i_st:i_en] += st_sig[: i_en - i_st]
+        sfx_bus.add(int(t * SR), st_sig)
 
     # 4. Kiểm soát đỉnh toàn lớp SFX (Chống nén sụt toàn bài)
-    pk_total = np.abs(sfx_bus).max()
+    pk_total = peak(sfx_bus)
+    gain = 1.0
     if pk_total > 0:
         sfx_peak_ratio = float(sound_cfg.get("sfx_peak", 0.25))  # -12 dB so với đỉnh giọng
         target_sfx_pk = max(0.1, voice_max * sfx_peak_ratio)
-        sfx_bus *= target_sfx_pk / pk_total
+        gain = target_sfx_pk / pk_total
 
-    return sfx_bus, filtered_events
+    return Layer((N, 2), lambda a, b: sfx_bus[a:b] * gain), filtered_events
 
 
 def mix_long_c(
@@ -567,32 +559,12 @@ def mix_long_c(
     sound_cfg = {**chan_cfg, **(spec or {})}
     sound_cfg["preset_long"] = "C"
 
-    # Đọc giọng nói
-    v, sr = sf.read(voice_wav, dtype="float32")
-    if sr != SR:
-        from scipy.signal import resample_poly
-        v = resample_poly(v, SR, sr).astype("float32")
-    if v.ndim == 2:
-        v = v.mean(axis=1)
-
+    # Đọc giọng nói, lọc EQ cho giọng kể (Highpass 70Hz, Lowpass 10.5kHz)
     N = int(duration * SR)
-    v = np.pad(v, (0, max(0, N - len(v))))[:N]
-
-    # Lọc EQ cho giọng kể (Highpass 70Hz, Lowpass 10.5kHz)
-    if sound_cfg.get("voice_eq", True):
-        v = _hp(v, 70.0)
-        v = _lp(v, float(sound_cfg.get("voice_lp", 10500.0))).astype("float32")
-
+    v = foley.load_voice(voice_wav, N, float(sound_cfg.get("voice_lp", 10500.0)) if sound_cfg.get("voice_eq", True) else None)
     voice_lufs = foley.lufs(v)
-    voice_max = float(np.abs(v).max())
-    voice_st = np.stack([v, v], axis=1)
-
-    # Lớp Reverb nếu có
-    if sound_cfg.get("reverb"):
-        from scipy.signal import fftconvolve
-        ir = foley.reverb_ir(seed, float(sound_cfg.get("reverb_decay", 0.38)))
-        wet = np.stack([fftconvolve(v, ir[:, c])[:N] for c in range(2)], axis=1)
-        voice_st = voice_st + wet * float(sound_cfg["reverb"])
+    voice_max = peak(v)
+    voice_st = foley.voice_layer(v, float(sound_cfg.get("reverb") or 0), seed, float(sound_cfg.get("reverb_decay", 0.38)))
 
     # 1. BGM nền đa sắc thái theo mood
     music, used_bgm = build_bgm_layer(
@@ -616,24 +588,25 @@ def mix_long_c(
     words = extract_words(lines, voice_wav.with_suffix(".json"))
     sfx, applied_sfx = build_sfx_layer(lines, series, duration, sound_cfg, voice_max, words, seed=seed)
 
-    hits_layer = None
+    mg = gate = hits_layer = None
     if sound_cfg.get("beats"):
         import hf_ambience  # noqa: PLC0415
         mg = hf_ambience.music_gain(lines, sound_cfg, duration)
-        if mg is not None:
-            music *= mg[:, None]
         gate = hf_ambience.fx_gate(lines, sound_cfg, duration)
-        if gate is not None:
-            sfx = sfx * gate[:, None]
         hits_layer = hf_ambience.hits(lines, sound_cfg, duration, voice_max, seed=seed)
 
-    # Ghép 4 lớp
-    mixed = voice_st + music + amb + sfx
     realm = foley.realm_layer(lines, sound_cfg, voice_lufs, duration, seed)   # plan `realm_beds` (trục cõi); không có -> None
-    if realm is not None:
-        mixed += realm
-    if hits_layer is not None:
-        mixed += hits_layer
+
+    # Ghép 4 lớp, từng khối một
+    def read_mix(a: int, b: int) -> np.ndarray:
+        out = voice_st[a:b]
+        out += music[a:b] if mg is None else music[a:b] * mg[a:b, None]
+        out += amb[a:b]
+        out += sfx[a:b] if gate is None else sfx[a:b] * gate[a:b, None]
+        for extra in (realm, hits_layer):
+            if extra is not None:
+                out += extra[a:b]
+        return out
 
     # Ghi nhận danh mục nhạc nền đã dùng vào .bgm.json
     out_wav.parent.mkdir(parents=True, exist_ok=True)
@@ -645,7 +618,8 @@ def mix_long_c(
     target_lufs = float(sound_cfg.get("target_lufs", {}).get("long", LOUD_TARGET["long"]))
     with tempfile.TemporaryDirectory() as td:
         tmp_raw = Path(td) / "raw.wav"
-        sf.write(tmp_raw, mixed.astype("float32"), SR, subtype="PCM_24")
+        write_wav(tmp_raw, Layer((N, 2), read_mix), "PCM_24")
+        del read_mix, voice_st, v, music, amb, sfx, realm, hits_layer     # trả RAM + đĩa tạm trước khi chuẩn hoá
         normalize_loudness(tmp_raw, out_wav, target_lufs)
 
     return out_wav

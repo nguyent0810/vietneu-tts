@@ -95,7 +95,7 @@ def build_bed(spec: dict, name: str, segments: list[dict], voice: np.ndarray | N
             sub[k] = spec[k]
     bed, used = amb.layer(chapter_lines(segments), sub, voice, voice_lufs, duration,
                           music_gap=float(spec.get("amb_music_gap", 18.0)))
-    return (bed, used) if used else (None, [])
+    return (np.asarray(bed), used) if used else (None, [])
 
 
 def _voice48(path: Path) -> np.ndarray:

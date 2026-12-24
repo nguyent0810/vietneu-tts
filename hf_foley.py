@@ -22,7 +22,8 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import butter, fftconvolve, lfilter
 
-from hf_sfx import SR, Mix, Palette, _env, when
+from hf_mixbuf import Layer, Store, WavLayer, peak, spans, write_wav
+from hf_sfx import SR, Palette, _env, when
 
 NOTE = {"C4": 261.63, "D4": 293.66, "E4": 329.63, "F4": 349.23, "G4": 392.0, "A4": 440.0,
         "C5": 523.25, "D5": 587.33, "E5": 659.25, "G5": 783.99, "A5": 880.0, "D3": 146.83, "A3": 220.0, "C3": 130.81, "G3": 196.0}
@@ -159,41 +160,59 @@ class Foley(Palette):
 
     def drone(self, dur, root=73.4, gain=1.0):
         """Nền trầm (cold open trước khi nhạc vào): quãng năm, phập phồng chậm."""
-        t = np.arange(int(dur * SR)) / SR
-        s = sum(a * np.sin(2 * np.pi * root * r * t + p) for r, a, p in [(1, 1, 0), (1.003, .7, 1), (1.5, .45, 2), (2, .25, .5)])
-        return s * (.7 + .3 * np.sin(2 * np.pi * .07 * t)) * np.minimum(1, t / 3) * gain
+        return self.drone_at(0, int(dur * SR), root) * gain
+
+    @staticmethod
+    def drone_at(a, b, root):
+        """Mẫu [a, b) của nền trầm (hàm thuần theo thời gian, tính khối nào cũng ra cùng giá trị)."""
+        t = np.arange(a, b) / SR
+        s = sum(g * np.sin(2 * np.pi * root * r * t + p) for r, g, p in [(1, 1, 0), (1.003, .7, 1), (1.5, .45, 2), (2, .25, .5)])
+        return s * (.7 + .3 * np.sin(2 * np.pi * .07 * t)) * np.minimum(1, t / 3)
 
 
 # ---------- Không khí nơi chốn ----------
 def ambience(kind: str, dur: float, rng: np.random.Generator) -> np.ndarray:
-    n = int(dur * SR); t = np.arange(n) / SR
-    wind = _bp(rng.standard_normal(n), 180, 1100) * (.55 + .45 * np.sin(2 * np.pi * .09 * t + rng.random() * 6)) * .5
-    if kind == "wind":
-        return wind * 1.6
+    """Một đoạn nền mono float32. Sinh theo khối; thứ tự rút `rng` giữ như bản tính cả mảng nên tiếng không đổi."""
+    n = int(dur * SR)
+    gain = {"wind": .5 * 1.6, "room": .5 * .35, "river": .5 * .3, "night": .5 * .6, "dawn": .5 * .5}.get(kind, .5)
+    out = np.empty(n, dtype="float32")
+    f = _Filt("band", [180, 1100])
+    for a, b in spans(n):
+        out[a:b] = f(rng.standard_normal(b - a))
+    ph = rng.random() * 6
+    for a, b in spans(n):
+        out[a:b] *= (.55 + .45 * np.sin(2 * np.pi * .09 * (np.arange(a, b) / SR) + ph)) * gain
     if kind == "room":
-        brown = np.cumsum(rng.standard_normal(n)); brown = _lp(brown - _lp(brown, 20), 400)
-        return brown / (np.abs(brown).max() + 1e-9) * .5 + wind * .35
+        brown, acc, f20, f400 = Store(n), 0.0, _Filt("low", 20), _Filt("low", 400)
+        for a, b in spans(n):
+            x = rng.standard_normal(b - a)
+            x[0] += acc
+            x = np.cumsum(x)
+            acc = x[-1]
+            brown.add(a, f400(x - f20(x)))
+        g = .5 / (peak(brown) + 1e-9)
+        for a, b in spans(n):
+            out[a:b] += brown[a:b] * g
     if kind == "river":
-        bub = np.zeros(n)
+        m = int(.03 * SR); tt = np.arange(m) / SR
         for _ in range(int(dur * 9)):
-            i = int(rng.random() * (n - 4000)); m = int(.03 * SR); tt = np.arange(m) / SR
-            bub[i:i + m] += np.sin(2 * np.pi * (380 + rng.random() * 500) * tt * (1 + tt * 8)) * np.exp(-tt / .01) * .4
-        return _lp(rng.standard_normal(n), 1400) * .7 + bub + wind * .3
+            i = int(rng.random() * (n - 4000))
+            out[i:i + m] += np.sin(2 * np.pi * (380 + rng.random() * 500) * tt * (1 + tt * 8)) * np.exp(-tt / .01) * .4
+        f = _Filt("low", 1400)
+        for a, b in spans(n):
+            out[a:b] += f(rng.standard_normal(b - a)) * .7
     if kind == "night":   # dế + gió nhẹ
-        out = wind * .6
+        m = int(.018 * SR); hann = np.hanning(m)
         for c in range(3):
             f = 4200 + c * 650 + rng.random() * 200
-            gate = np.zeros(n); tt = rng.random() * .5
+            tt = rng.random() * .5
             while tt < dur:
                 for p in range(3 + int(rng.random() * 2)):
-                    i = int((tt + p * .034) * SR); m = int(.018 * SR)
+                    i = int((tt + p * .034) * SR)
                     if i + m < n:
-                        gate[i:i + m] += np.hanning(m)
+                        out[i:i + m] += np.sin(2 * np.pi * f * (np.arange(i, i + m) / SR)) * hann * (.22 - c * .05)
                 tt += .55 + rng.random() * .5
-            out += np.sin(2 * np.pi * f * t) * gate * (.22 - c * .05)
-        return out
     if kind == "dawn":    # chim sớm + gió
-        out = wind * .5
         tt = rng.random()
         while tt < dur - .5:
             for p in range(2 + int(rng.random() * 4)):
@@ -203,8 +222,7 @@ def ambience(kind: str, dur: float, rng: np.random.Generator) -> np.ndarray:
                 if i + m < n:
                     out[i:i + m] += ch * .28
             tt += 1.2 + rng.random() * 2.5
-        return out
-    return wind
+    return out
 
 
 # ---------- Sự kiện ----------
@@ -432,10 +450,9 @@ def motif(p: Foley, fs: bool) -> np.ndarray:
     return out
 
 
-def build_sfx(lines, series, spec, silence, dur, seed=11) -> np.ndarray:
-    mix = Mix(dur, seed)
+def build_sfx(lines, series, spec, silence, dur, seed=11) -> Store:
     p = Foley(seed)
-    mix.p = p
+    bus = Store(int(dur * SR), 2)
     for k, (t, name, g, kw) in enumerate(sorted(events(lines, series, spec, silence), key=lambda e: e[0])):
         if name == "motif":
             sig = motif(p, series == "fs")
@@ -447,20 +464,19 @@ def build_sfx(lines, series, spec, silence, dur, seed=11) -> np.ndarray:
             sig = p.ratchet(kw.get("n", 10))
         else:
             sig = getattr(p, name)()
-        mix.put(t, sig, g, pan=kw.get("pan", ((k * 37) % 11 - 5) / 30))
-    return mix.bus[: int(dur * SR)]
+        pan = kw.get("pan", ((k * 37) % 11 - 5) / 30)
+        bus.add(int(max(0.0, t) * SR), (sig * g)[:, None] * (1 - max(0.0, pan), 1 + min(0.0, pan)))
+    return bus
 
 
 # ---------- Trộn ----------
-def _decode(path: Path, dur: float) -> np.ndarray:
+def _decode(path: Path, dur: float) -> WavLayer:
+    """`dur` giây đầu của bài (lặp nếu ngắn hơn), giải mã ra file tạm, đọc theo khối."""
     with tempfile.TemporaryDirectory() as td:
         o = Path(td) / "a.wav"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", str(path), "-t", f"{dur:.3f}",
                         "-ar", str(SR), "-ac", "2", str(o)], check=True)
-        a, _ = sf.read(o, dtype="float32")
-    out = np.zeros((int(dur * SR), 2), dtype="float32")
-    out[: len(a)] = a[: len(out)]
-    return out
+        return WavLayer(o, int(dur * SR))   # file đang mở: thư mục tạm xoá rồi vẫn đọc được
 
 
 # Nền nhạc theo chương (04/10/2026, ý từ BGM nhiều đoạn của Youtube_Creator_V2). Trước đây một bản 3-4 phút lặp
@@ -472,9 +488,9 @@ BGM_POOL = {"bud": ["bgm/meditation_impromptu_01.mp3", "bgm/meditation_impromptu
 XFADE = 3.0
 
 
-def _trimmed(path: Path, max_s: float | None = None) -> np.ndarray:
+def _trimmed(path: Path, max_s: float | None = None) -> WavLayer:
     """Cả bản (không lặp), cắt khoảng im/đuôi tắt dần ở đầu và cuối (dưới thân bài 35 dB), đưa về cùng mức RMS
-    thân bài để đổi bài ở thẻ chương không hụt/vọt. `max_s`: chỉ giải mã ngần ấy giây (bản 35-48 phút ~1 GB float)."""
+    thân bài để đổi bài ở thẻ chương không hụt/vọt. `max_s`: chỉ giải mã ngần ấy giây."""
     with tempfile.TemporaryDirectory() as td:
         o = Path(td) / "a.wav"
         lim = ["-t", f"{max_s:.1f}"] if max_s else []
@@ -482,72 +498,110 @@ def _trimmed(path: Path, max_s: float | None = None) -> np.ndarray:
         # to đè giọng; đoạn nhỏ được nâng tối đa x6. Nén theo giọng (envelope) vẫn làm ở mix_long.
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), *lim, "-af", "dynaudnorm=f=750:g=41:m=6:p=0.9",
                         "-ar", str(SR), "-ac", "2", str(o)], check=True)
-        a, _ = sf.read(o, dtype="float32")
+        tr = WavLayer(o)
     hop = int(.05 * SR)
-    rms = np.sqrt(np.mean(a[: len(a) // hop * hop].mean(axis=1).reshape(-1, hop) ** 2, axis=1)) + 1e-9
+    rms = np.sqrt(np.concatenate([np.zeros(0, "float32")] + [np.mean(tr[a:b].mean(axis=1).reshape(-1, hop) ** 2, axis=1)
+                                                             for a, b in spans(len(tr) // hop * hop)])) + 1e-9
     db = 20 * np.log10(rms)
     loud = np.where(db > np.median(db) - 35)[0]
     if not len(loud):
-        return a
-    a = a[loud[0] * hop: (loud[-1] + 1) * hop]
+        return tr
     body = rms[loud[0]: loud[-1] + 1]
-    return a * (.1 / float(np.median(body[body > np.median(body) / 4])))
+    tr.cut(int(loud[0]) * hop, int(loud[-1] + 1 - loud[0]) * hop, .1 / float(np.median(body[body > np.median(body) / 4])))
+    return tr
 
 
-def _loop(tr: np.ndarray, n: int, X: int) -> np.ndarray:
+def _loop(tr, n: int, X: int) -> Layer:
     """n mẫu từ đầu bản `tr`; hết bản thì nối lại từ đầu, chồng mờ X mẫu (chỉ khi một đoạn dài hơn cả bản)."""
-    res, got, pos = np.zeros((n, 2), dtype="float32"), 0, 0
-    while got < n:
-        take = min(n - got, len(tr) - pos)
-        res[got: got + take] += tr[pos: pos + take]
-        got += take
-        pos += take
-        if got < n:
-            back = min(X, got, len(tr))
-            ramp = np.linspace(0, 1, back, dtype="float32")[:, None]
-            res[got - back: got] = res[got - back: got] * (1 - ramp) + tr[:back] * ramp
-            pos = back
-    return res
+    size = len(tr)
+    back = min(X, size // 2)
+    step = size - back                       # lượt phát thứ j bắt đầu ở mẫu j * step
+    ramp = np.linspace(0, 1, back, dtype="float32")[:, None]
+
+    def read(a: int, b: int) -> np.ndarray:
+        res = np.zeros((b - a, 2), dtype="float32")
+        for j in range(max(0, (a - size) // step), (b - 1) // step + 1):
+            s = j * step
+            if j and s + back >= n:          # lượt trước đã phủ hết n mẫu
+                break
+            lo, hi = max(a, s), min(b, s + size)
+            if hi <= lo:
+                continue
+            x = tr[lo - s:hi - s]
+            if j and (k := min(hi, s + back) - lo) > 0:
+                r = ramp[lo - s:lo - s + k]
+                res[lo - a:lo - a + k] *= 1 - r
+                x = np.concatenate([x[:k] * r, x[k:]])
+            res[lo - a:hi - a] += x
+        return res
+
+    return Layer((n, 2), read)
 
 
 def music_bed(first: Path, series: str, starts: list[float], dur: float, root: Path,
-              pool: list[str] | None = None) -> tuple[np.ndarray, list[str]]:
+              pool: list[str] | None = None) -> tuple[Layer, list[str]]:
     """Nền nhạc dài `dur` giây, chỉ đổi bản ở các mốc `starts` (giây bắt đầu thẻ chương).
     `pool`: thứ tự bài riêng của video (hf_music.pool_for); không có thì dùng BGM_POOL của kênh."""
     names = pool or BGM_POOL.get(series) or []
     rel = next((n for n in names if Path(n).name == first.name), None)
     order = ([rel] + [n for n in names if n != rel]) if rel else [str(first)]
-    tracks = [_trimmed(root / n, dur + 10) for n in order]
+    tracks: dict[int, WavLayer] = {}
+
+    def track(k: int):                # giải mã khi cần: bài không phát tới thì không tốn đĩa
+        if k not in tracks:
+            tracks[k] = _trimmed(root / order[k], dur + 10)
+        return tracks[k]
+
     N, X = int(dur * SR), int(XFADE * SR)
     cuts = sorted({0.0, *[t for t in starts if XFADE < t < dur - XFADE]}) + [dur]
     runs, k, off = [], 0, 0          # [bản, mẫu bắt đầu, mẫu kết thúc]; mỗi lượt phát một bản từ đầu
     for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
         A, B = int(a * SR), int(b * SR)
-        if i and off + (B - A) > len(tracks[k]) and len(tracks) > 1:
-            k, off = (k + 1) % len(tracks), 0
+        if i and len(order) > 1 and off + (B - A) > len(track(k)):
+            k, off = (k + 1) % len(order), 0
         if runs and runs[-1][0] == k and runs[-1][2] == A:
             runs[-1][2] = B
         else:
             runs.append([k, A, B])
         off += B - A
-    out = np.zeros((N + X, 2), dtype="float32")
+    parts = []                       # (mẫu đầu, đoạn nhạc, vào mờ?, ra mờ?)
     for j, (k, A, B) in enumerate(runs):
+        last = j == len(runs) - 1
         s0 = A - (X // 2 if j else 0)
-        s1 = min(len(out), B + (X - X // 2 if j < len(runs) - 1 else 0))
-        seg = _loop(tracks[k], s1 - s0, X)
-        if j:
-            seg[:X] *= np.linspace(0, 1, X, dtype="float32")[:, None]
-        if j < len(runs) - 1:
-            seg[-X:] *= np.linspace(1, 0, X, dtype="float32")[:, None]
-        out[s0:s1] += seg
-    return out[:N], [Path(order[k]).name for k, _, _ in runs]
+        s1 = min(N + X, B + (0 if last else X - X // 2))
+        parts.append((s0, _loop(track(k), s1 - s0, X), j > 0, not last))
+    up, down = np.linspace(0, 1, X, dtype="float32"), np.linspace(1, 0, X, dtype="float32")
+
+    def read(a: int, b: int) -> np.ndarray:
+        out = np.zeros((b - a, 2), dtype="float32")
+        for s0, seg, fin, fout in parts:
+            add_faded(out, a, s0, seg, up if fin else None, down if fout else None)
+        return out
+
+    return Layer((N, 2), read), [Path(order[k]).name for k, _, _ in runs]
 
 
-def lufs(x: np.ndarray) -> float:
+def add_faded(out: np.ndarray, a: int, s0: int, seg, up: np.ndarray | None, down: np.ndarray | None) -> None:
+    """Cộng phần của `seg` (bắt đầu ở mẫu `s0` của bài) rơi vào khối `out` (bắt đầu ở mẫu `a`), nhân dốc đầu/cuối."""
+    lo, hi = max(a, s0), min(a + len(out), s0 + len(seg))
+    if hi <= lo:
+        return
+    x = seg[lo - s0:hi - s0]
+    if up is not None and lo - s0 < len(up):
+        r = up[lo - s0:hi - s0]
+        x[: len(r)] *= r[:, None]
+    tail = s0 + len(seg) - len(down) if down is not None else hi      # mẫu bắt đầu dốc ra
+    if hi > tail:
+        i = max(lo, tail)
+        x[i - lo:] *= down[i - tail:hi - tail, None]
+    out[lo - a:hi - a] += x
+
+
+def lufs(x) -> float:
     from hyperframes_bridge import integrated_lufs  # noqa: PLC0415
     with tempfile.TemporaryDirectory() as td:
         p = Path(td) / "x.wav"
-        sf.write(p, x, SR)
+        write_wav(p, x, "PCM_16")
         return integrated_lufs(p)
 
 
@@ -570,25 +624,62 @@ def reverb_ir(seed=3, decay=.38, predelay=.022) -> np.ndarray:
 DUCK_RELEASE_S = 1.5   # nhạc hồi sau giọng: .7 s cũ làm nhạc phồng ~3 dB trong khoảng nghỉ 0,46 s rồi tụt (PO 29/11)
 
 
-def envelope(x: np.ndarray, att=.06, rel=DUCK_RELEASE_S) -> np.ndarray:
-    """Đường bao giọng (0..1) để nén nhạc theo giọng: lên nhanh, xuống chậm."""
+def envelope_curve(x, att=.06, rel=DUCK_RELEASE_S) -> np.ndarray:
+    """Đường bao giọng (0..1) mỗi 10 ms để nén nhạc theo giọng: lên nhanh, xuống chậm."""
     hop = int(.01 * SR)
-    m = np.abs(x if x.ndim == 1 else x.mean(axis=1))
-    n = len(m) // hop
-    r = np.sqrt((m[: n * hop].reshape(n, hop) ** 2).mean(axis=1))
+    n = len(x) // hop
+    r = np.empty(n, dtype="float32")
+    for a, b in spans(n * hop):
+        m = np.abs(x[a:b] if x.ndim == 1 else x[a:b].mean(axis=1))
+        r[a // hop:b // hop] = np.sqrt((m.reshape(-1, hop) ** 2).mean(axis=1))
     r = r / (np.percentile(r[r > 0], 90) + 1e-9) if (r > 0).any() else r
     a, b = np.exp(-.01 / att), np.exp(-.01 / rel)
     e, out = 0.0, np.zeros(n)
     for i, v in enumerate(np.minimum(1, r * 2.5)):
         e = a * e + (1 - a) * v if v > e else b * e + (1 - b) * v
         out[i] = e
-    if not n:
-        return np.zeros(len(x))
-    rep = np.repeat(out, hop)
-    rem = len(x) - len(rep)
-    if rem > 0:
-        rep = np.pad(rep, (0, rem), mode="edge")
-    return rep[: len(x)]
+    return out
+
+
+def envelope(x, att=.06, rel=DUCK_RELEASE_S) -> Layer:
+    """`envelope_curve` trải ra từng mẫu của `x` (tính lười; phần lẻ cuối bài giữ giá trị cuối)."""
+    c = envelope_curve(x, att, rel)
+    return Layer((len(x),), lambda a, b: c[np.minimum(np.arange(a, b) // int(.01 * SR), len(c) - 1)] if len(c) else np.zeros(b - a))
+
+
+def load_voice(path: Path, n: int, lowpass: float | None) -> np.ndarray:
+    """Giọng mono float32 48 kHz dài đúng `n` mẫu. `lowpass`: cắt ù dưới 70 Hz và dải rè trên `lowpass` Hz (giọng TTS)."""
+    v = np.zeros(n, dtype="float32")
+    with sf.SoundFile(path) as f:
+        if f.samplerate == SR:
+            for a, b in spans(min(n, f.frames)):
+                x = f.read(b - a, dtype="float32", always_2d=True)
+                v[a:b] = x.mean(axis=1) if x.shape[1] > 1 else x[:, 0]
+        else:
+            from scipy.signal import resample_poly  # noqa: PLC0415
+            x = resample_poly(f.read(dtype="float32"), SR, f.samplerate).astype("float32")
+            x = x.mean(axis=1) if x.ndim == 2 else x
+            v[: len(x)] = x[:n]
+    if lowpass is not None:
+        hp, lp = _Filt("high", 70.0), _Filt("low", lowpass)
+        for a, b in spans(n):
+            v[a:b] = lp(hp(v[a:b]))
+    return v
+
+
+def voice_layer(v: np.ndarray, amount: float, seed: int, decay: float) -> Layer:
+    """Giọng stereo + vang phòng `amount` (0 = khô). Tích chập từng khối, lấy đủ đuôi vang của khối trước."""
+    ir = reverb_ir(seed, decay) if amount else None
+
+    def read(a: int, b: int) -> np.ndarray:
+        out = np.stack([v[a:b], v[a:b]], axis=1)
+        if ir is not None:
+            s = max(0, a - len(ir) + 1)
+            for c in range(2):
+                out[:, c] += fftconvolve(v[s:b], ir[:, c])[a - s:b - s] * amount
+        return out
+
+    return Layer((len(v), 2), read)
 
 
 def mix_long(lines: list[dict], series: str, voice_wav: Path, bgm: Path | None, duration: float,
@@ -598,29 +689,16 @@ def mix_long(lines: list[dict], series: str, voice_wav: Path, bgm: Path | None, 
         import hf_sound  # noqa: PLC0415
         return hf_sound.mix_long_c(lines, series, voice_wav, bgm, duration, spec, silence, out_wav, seed, pool)
     fs = series == "fs"
-    v, sr = sf.read(voice_wav, dtype="float32")
-    if sr != SR:
-        from scipy.signal import resample_poly  # noqa: PLC0415
-        v = resample_poly(v, SR, sr).astype("float32")
-    v = v.mean(axis=1) if v.ndim == 2 else v
     N = int(duration * SR)
-    v = np.pad(v, (0, max(0, N - len(v))))[:N]
-    if spec.get("voice_eq"):
-        # Giọng TTS 24 kHz có dải rè ở trên ~10 kHz và ù dưới 70 Hz: cắt bớt hai đầu cho sạch.
-        b, a = butter(2, 70 / (SR / 2), "high"); v = lfilter(b, a, v)
-        v = _lp(v, float(spec.get("voice_lp", 10500))).astype("float32")
-    L_v = lufs(v)
-    voice = _st(v)
-    if spec.get("reverb"):
-        ir = reverb_ir(seed, float(spec.get("reverb_decay", .38)))
-        wet = np.stack([fftconvolve(v, ir[:, c])[:N] for c in range(2)], axis=1)
-        voice = voice + wet * float(spec["reverb"])
+    v = load_voice(voice_wav, N, float(spec.get("voice_lp", 10500)) if spec.get("voice_eq") else None)
+    L_v, v_peak = lufs(v), peak(v)
+    voice = voice_layer(v, float(spec.get("reverb") or 0), seed, float(spec.get("reverb_decay", .38)))
     rng = np.random.default_rng(seed)
     by_id = {ln["sentence_id"]: ln for ln in lines}
-    t = np.arange(N) / SR
+    mf = spec.get("music_from")
 
     # Nhạc nền: vào từ câu `music_from`, nén theo giọng, tắt ở câu lặng / trước câu đỉnh.
-    music = np.zeros((N, 2), dtype="float32")
+    music, cut = None, []
     if bgm:
         starts = [float(ln["start"]) - .3 for ln in lines if ln.get("heading")]
         if spec.get("bgm_rotate", True) and starts:
@@ -629,38 +707,35 @@ def mix_long(lines: list[dict], series: str, voice_wav: Path, bgm: Path | None, 
         else:
             music, used = _decode(bgm, duration), [bgm.name]
         out_wav.with_suffix(".bgm.json").write_text(json.dumps(list(dict.fromkeys(used))), encoding="utf-8")
-        music *= _db(L_v - float(spec.get("music_gap", 15)) - lufs(music))
-        g = np.ones(N)
-        mf = spec.get("music_from")
-        if mf and mf in by_id:
-            m0 = float(by_id[mf]["start"]) - .2
-            g *= np.clip((t - m0) / 2.0, 0, 1)
+        g_music = _db(L_v - float(spec.get("music_gap", 15)) - lufs(music))
         cut = [(float(by_id[s]["start"]) - .15, float(by_id[s]["end"]) + .4) for s in silence if s in by_id]
         cut += [(float(by_id[s]["start"]) - 1.0, float(by_id[s]["end"]) + .3) for s in spec.get("drops") or [] if s in by_id]
-        for a, b in cut:
-            ramp = np.clip(np.minimum((a + .6 - t) / .6, (t - b) / 1.6), 0, 1)
-            g *= np.where((t > a) & (t < b + 1.6), ramp, 1)
         # Nén nhạc theo giọng: mặc định ~-6 dB khi đang có lời (`duck_db` chỉnh được). Cộng music_gap 15-18
         # -> nhạc nằm dưới giọng ~21-24 dB lúc có lời, đúng mức ticket 68 đề xuất (~-20 dB).
-        duck = 1 - (1 - _db(-float(spec.get("duck_db", 6)))) * envelope(v, rel=float(spec.get("duck_release", DUCK_RELEASE_S)))
+        depth = 1 - _db(-float(spec.get("duck_db", 6)))
+        env = envelope(v, rel=float(spec.get("duck_release", DUCK_RELEASE_S)))
+
+    def music_at(x0: int, x1: int) -> np.ndarray:
+        t = np.arange(x0, x1) / SR
+        g = np.ones(x1 - x0)
+        if mf and mf in by_id:
+            g *= np.clip((t - (float(by_id[mf]["start"]) - .2)) / 2.0, 0, 1)
+        for a, b in cut:
+            if a < t[-1] and t[0] < b + 1.6:
+                ramp = np.clip(np.minimum((a + .6 - t) / .6, (t - b) / 1.6), 0, 1)
+                g *= np.where((t > a) & (t < b + 1.6), ramp, 1)
         fade = np.clip((duration - t) / 2.0, 0, 1)
-        music *= (g * duck * fade)[:, None]
-        if spec.get("beats"):
-            import hf_ambience  # noqa: PLC0415
-            mg = hf_ambience.music_gain(lines, spec, duration)
-            if mg is not None:
-                music *= mg[:, None]
+        return music[x0:x1] * g_music * (g * (1 - depth * env[x0:x1]) * fade)[:, None]
 
     # Nền trầm cho đoạn mở trước khi nhạc vào.
-    p = Foley(seed)
-    drone = np.zeros(N)
-    mf = spec.get("music_from")
+    drone = np.zeros(0, dtype="float32")
     if mf and mf in by_id:
         end = float(by_id[mf]["start"]) + 1.0
-        d = p.drone(end + 2, root=(110.0 if fs else 73.42))[: N]
-        d *= np.clip((end + 1.5 - t[: len(d)]) / 2.5, 0, 1)
-        drone[: len(d)] = d
-        if np.abs(drone).max() > 0:
+        drone = np.empty(min(N, int((end + 2) * SR)), dtype="float32")
+        for a, b in spans(len(drone)):
+            drone[a:b] = (Foley.drone_at(a, b, 110.0 if fs else 73.42)
+                          * np.clip((end + 1.5 - np.arange(a, b) / SR) / 2.5, 0, 1))
+        if peak(drone) > 0:
             drone *= _db(L_v - float(spec.get("drone_gap", 24)) - lufs(drone[: int(end * SR)]))
 
     # Không khí nơi chốn theo khoảng câu / chương.
@@ -670,43 +745,49 @@ def mix_long(lines: list[dict], series: str, voice_wav: Path, bgm: Path | None, 
         amb_layer, _ = hf_ambience.layer(lines, spec, v, L_v, duration, seed=seed,
                                          music_gap=float(spec.get("music_gap", 15)), used_ids=sfx_ids)
     else:
-        amb = np.zeros(N)
+        amb = Store(N)
         for a in spec.get("amb") or []:
             s0 = float(by_id[a["from"]]["start"]) - .8 if a["from"] in by_id else 0.0
             s1 = float(by_id[a["to"]]["end"]) + 1.2 if a["to"] in by_id else duration
             s0, s1 = max(0.0, s0), min(duration, s1)
             seg = ambience(a["kind"], s1 - s0, rng)
             seg *= _db(L_v - float(a.get("gap", spec.get("amb_gap", 25))) - lufs(seg))
-            k = np.arange(len(seg)) / SR
-            seg *= np.clip(np.minimum(k / 1.5, (s1 - s0 - k) / 1.5), 0, 1)
-            i = int(s0 * SR); amb[i:i + len(seg)] += seg[: N - i]
-        amb_layer = _st(amb)
+            for x0, x1 in spans(len(seg)):
+                k = np.arange(x0, x1) / SR
+                amb.add(int(s0 * SR) + x0, seg[x0:x1] * np.clip(np.minimum(k / 1.5, (s1 - s0 - k) / 1.5), 0, 1))
+            del seg         # đoạn phủ cả bài ~0,8 GB: trả trước khi sinh đoạn sau
+        amb_layer = Layer((N, 2), lambda x0, x1: _st(amb[x0:x1]))
 
     sfx = build_sfx(lines, series, spec, silence, duration, seed)
+    music_gate = fx_gate = hs = None
     if spec.get("beats"):
         import hf_ambience  # noqa: PLC0415
-        gate = hf_ambience.fx_gate(lines, spec, duration)
-        if gate is not None:
-            drone *= gate[: len(drone)]
-            sfx *= gate[:, None]
-
-    pk = np.abs(sfx).max()
-    if pk > 0:
-        # .25 = đỉnh tiếng động dưới đỉnh giọng ~12 dB (ticket 68: SFX -12 dB so giọng, impact tối đa -6 -> .5).
-        sfx *= (np.abs(v).max() * float(spec.get("sfx_peak", .25))) / pk
-
-    out = voice + music + _st(drone) + amb_layer + sfx
+        music_gate = hf_ambience.music_gain(lines, spec, duration) if bgm else None
+        fx_gate = hf_ambience.fx_gate(lines, spec, duration)
+        hs = hf_ambience.hits(lines, spec, duration, v_peak, seed=seed)
+    # .25 = đỉnh tiếng động dưới đỉnh giọng ~12 dB (ticket 68: SFX -12 dB so giọng, impact tối đa -6 -> .5).
+    pk = peak(sfx if fx_gate is None else Layer((N, 2), lambda x0, x1: sfx[x0:x1] * fx_gate[x0:x1, None]))
+    g_sfx = v_peak * float(spec.get("sfx_peak", .25)) / pk if pk > 0 else 0.0
     realm = realm_layer(lines, spec, L_v, duration, seed)   # plan `realm_beds`; không có khoá -> None, như cũ
-    if realm is not None:
-        out += realm
-    if spec.get("beats"):
-        import hf_ambience  # noqa: PLC0415
-        hs = hf_ambience.hits(lines, spec, duration, np.abs(v).max(), seed=seed)
-        if hs is not None:
-            out += hs
 
-    out /= max(1.0, np.abs(out).max() / .98)
-    sf.write(out_wav, out.astype("float32"), SR, subtype="PCM_24")
+    bus, top = Store(N, 2), 0.0
+    for a, b in spans(N):
+        out = voice[a:b]
+        if music is not None:
+            out += music_at(a, b) if music_gate is None else music_at(a, b) * music_gate[a:b, None]
+        fx = sfx[a:b] * g_sfx
+        d = drone[a:b]
+        fx[: len(d)] += d[:, None]
+        out += fx if fx_gate is None else fx * fx_gate[a:b, None]
+        out += amb_layer[a:b]
+        for extra in (realm, hs):
+            if extra is not None:
+                out += extra[a:b]
+        top = max(top, float(np.abs(out).max()))
+        bus.add(a, out)
+    music = amb = amb_layer = sfx = realm = hs = extra = None     # trả file tạm của các lớp trước khi ghi bản cuối
+    scale = max(1.0, top / .98)
+    write_wav(out_wav, Layer((N, 2), lambda x0, x1: bus[x0:x1] / scale), "PCM_24")
     if spec.get("sfx_source"):
         write_sfx_used(out_wav, sfx_ids)
     return out_wav
@@ -841,7 +922,7 @@ def realm_segments(lines: list[dict], spec: dict, duration: float) -> list[tuple
     return out
 
 
-def realm_layer(lines: list[dict], spec: dict, voice_lufs: float, duration: float, seed: int = 11) -> np.ndarray | None:
+def realm_layer(lines: list[dict], spec: dict, voice_lufs: float, duration: float, seed: int = 11) -> Layer | None:
     """Lớp nền theo nhóm cõi (stereo float32) hoặc None khi plan không có `realm_beds`.
     Chuông bát ở thẻ chương MẶC ĐỊNH TẮT: events()/preset C đã gõ chuông (temple_bell BUD, gong FS) ở mọi tiêu đề
     chương; hai chuông chồng nhau nghe rối. `"bell": true` chỉ khi plan đã tắt chuông chương của kênh."""
@@ -852,7 +933,7 @@ def realm_layer(lines: list[dict], spec: dict, voice_lufs: float, duration: floa
     gap = float(beds.get("gap", 26))
     xf = float(beds.get("xfade", 2.5))
     N = int(duration * SR)
-    out = np.zeros(N, dtype="float32")
+    out = Store(N)
     rng = np.random.default_rng(seed + 7)
     for t0, t1, kind in realm_segments(lines, spec, duration):
         a, b = max(0.0, t0 - xf / 2), min(duration, t1 + xf / 2)
@@ -860,11 +941,12 @@ def realm_layer(lines: list[dict], spec: dict, voice_lufs: float, duration: floa
         probe = seg[: int(min(len(seg), 60 * SR))]
         if np.abs(probe).max() > 0:
             seg *= np.float32(_db(voice_lufs - gap - lufs(probe)))
-        k = np.arange(len(seg), dtype="float32") / SR
         fin = xf if a > 0 else .8
-        tail = (b - a - k) / max(xf, 1e-3) if b < duration else (b - a - k) / 2.0
-        seg *= np.sqrt(np.clip(np.minimum(k / max(fin, 1e-3), tail), 0, 1)).astype("float32")
-        i = int(a * SR); out[i:i + len(seg)] += seg[: N - i]
+        for x0, x1 in spans(len(seg)):
+            k = np.arange(x0, x1) / SR
+            tail = (b - a - k) / max(xf, 1e-3) if b < duration else (b - a - k) / 2.0
+            out.add(int(a * SR) + x0, seg[x0:x1] * np.sqrt(np.clip(np.minimum(k / max(fin, 1e-3), tail), 0, 1)))
+        del seg, probe      # nền phủ cả bài ~0,8 GB: trả trước khi sinh nền sau
     if beds.get("bell", False):
         p = Foley(seed + 3)
         bowl = _hp(p.bowl(f0=264.0, dur=7.0), 150)
@@ -872,10 +954,8 @@ def realm_layer(lines: list[dict], spec: dict, voice_lufs: float, duration: floa
         bowl = (bowl * _db(bell_db)).astype("float32")
         for ln in lines:
             if ln.get("heading"):
-                i = int(max(0.0, float(ln["start"]) - .05) * SR)
-                if i < N:
-                    out[i:i + len(bowl)] += bowl[: N - i]
-    return np.stack([out, out], axis=1)
+                out.add(int(max(0.0, float(ln["start"]) - .05) * SR), bowl)
+    return Layer((N, 2), lambda x0, x1: _st(out[x0:x1]))
 
 
 def write_sfx_used(out_wav: Path, ids: list[str]) -> None:
