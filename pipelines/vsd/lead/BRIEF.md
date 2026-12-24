@@ -162,6 +162,7 @@ Viết trong `/home/ubuntu/vsd-lead/work/long/<id>/` (id dạng `long_...`):
 ```
 
 - `chNN/spec.json` chỉ gồm `lines`, `webgl`, `tail`, `sfx_open`, `audio: {cues, hush}`; nhạc khai một lần ở `long.json` và chạy liền qua các chương. `chNN/scene.js` như bài explainer.
+- Người, đồ vật xuất hiện ở nhiều chương: để hàm vẽ trong `work/long/<id>/chung.js` (không import, không export, không khai lại tên đã có). Trong `scene.js` đặt một dòng `// @chung` ở chỗ cần, thường là ngay sau dòng `const g = st.g` trong `init`: nội dung `chung.js` được chèn vào đúng chỗ ấy khi soát, chụp thử và dựng. Đừng chép lại vào từng chương. Sửa `chung.js` thì mọi chương có dòng ấy phải dựng lại, nên chốt nó sớm.
 - `facts.md`: mỗi chương một mục `## chNN`, nguồn và đường dẫn. `soat.md`: mỗi chương một mục như vậy, thấy gì, đã sửa gì.
 - Khung ngang: `W` = 1920, `H` = 1080, dùng hai tên ấy thay số cứng. Chữ lớn trong x 60–1860, y 50–1030; phụ đề `st.captions(t)` ở y ≈ 950, chừa y 840–1010 cho nó; chữ nhỏ nhất 26 px. Khung rộng thì bày hai ba vật cạnh nhau, có tiền cảnh và hậu cảnh, đừng để một vật giữa khoảng trống.
 - Mỗi 5–8 giây có một thay đổi thấy được. Hai chương liền nhau khác cách nhìn (màu, góc, chất liệu). Chương đầu vào chuyện ngay, không chào hỏi.
