@@ -5,6 +5,8 @@ Một máy Oracle chạy bộ research `intel/` 24/7 cho 6 kênh (FS, BUD, VSD, 
 kiểm thuật toán; Lead vẫn đọc** (PO duyệt 14/12, #778): cổng merge và nhãn `intel-hold` ở `docs/intel/README.md`.
 Repo không ghi IP, khoá hay đường dẫn riêng của máy.
 
+Bộ quét `scripts/secret_scan.py` soát dữ liệu máy (đường dẫn, IP nội bộ, tài khoản) trong `docs/intel/` ở mức **chỉ cảnh báo**, không chặn PR (chủ kênh 24/12/2026). Thấy dòng `CẢNH BÁO` thì Lead mở đúng file:dòng để che.
+
 ## Đọc gì trước khi chọn đề
 
 | File (trên `main`) | Nội dung |
