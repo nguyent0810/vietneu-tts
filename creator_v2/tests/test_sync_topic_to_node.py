@@ -117,3 +117,18 @@ def test_phu_de_cung_co_so_bang_noi_dung():
     """Thu giọng lại chỉ đổi mốc giờ: captions.vi.srt giữ nguyên số byte."""
     assert sn._small_by_content("captions.vi.srt", 78687)
     assert not sn._small_by_content("final.mp4", 78687)
+
+
+def test_giong_cung_kich_thuoc_khac_noi_dung_van_gui(tmp_path, monkeypatch, capsys):
+    """voice.wav lớn hơn SMALL_FILE, thu lại ra đúng số byte cũ: vẫn phải nằm trong danh sách gửi."""
+    monkeypatch.setattr(sn, "SMALL_FILE", 4)
+    monkeypatch.setattr(sn, "REMOTE_DIR", "R")
+    files = []
+    for n, rel in (("voice.wav", "output/long/demo/ch02/voice.wav"), ("77.mp4", "output/long/demo/broll/77.mp4")):
+        p = tmp_path / n
+        p.write_bytes(b"giong moi")
+        files.append((p, rel))
+    monkeypatch.setattr(sn, "remote_sizes", lambda h, rels: {sn.rpath(r): p.stat().st_size for p, r in files})
+    monkeypatch.setattr(sn, "remote_hashes", lambda h, rels: {r: "0" * 64 for r in rels})
+    sn.push("mint", files, dry=True)
+    assert "cần gửi 1 " in capsys.readouterr().out      # giọng gửi lại; clip lớn cùng kích thước vẫn bỏ qua

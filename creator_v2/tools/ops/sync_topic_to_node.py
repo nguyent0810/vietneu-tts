@@ -5,7 +5,7 @@
 
 Chạy trên máy chính. Host lấy từ --host, rồi biến RENDER_NODE_HOST, mặc định "mint" (bí danh ssh). Thư mục repo trên máy
 phụ lấy từ RENDER_NODE_DIR (đường dẫn tương đối so với thư mục nhà, mặc định "vietneu-main/creator_v2").
-File cùng kích thước thì bỏ qua (file nhỏ < 1 MB còn so sha256). KHÔNG chép: thư mục credentials, .env, token, khoá API. state.sqlite chỉ chép
+File cùng kích thước thì bỏ qua (file nhỏ < 1 MB và voice.wav còn so sha256). KHÔNG chép: thư mục credentials, .env, token, khoá API. state.sqlite chỉ chép
 bản chụp (backup API) đã xoá session_uri.
 
 Tập file (xem docs/ops/render-node.md):
@@ -48,6 +48,7 @@ SKIP_OD = ("final.mp4", "final.commit", "final.run.json", "final_av.mp4", "final
 # Mẫu "t[0-9]*.jpg" chỉ là thumb ở gốc output/long/<topic>/; trong img/ nó là ảnh cảnh (key "t03" -> img/t03.jpg).
 THUMB_ONLY = ("t[0-9]*.jpg", "t[0-9]*.thumb.json")
 SMALL_FILE = 1_000_000   # dưới mức này so cả sha256 (dấu qa_*.ok, *.sheet.json, spec/ch json, html cùng kích thước nhưng khác nội dung)
+ALWAYS_HASH = {"voice.wav"}   # thu lại giọng có thể ra đúng số byte cũ (John Gotti ch02, ch09, 25/12/2026)
 DERIVED = ("mix.wav", "mixpad.wav", "music_level.wav", "sfx.wav", "voice_level.wav")   # `html`/`mix` dựng lại; 4 x 31 MB mỗi chương
 MEDIA_RE = re.compile(r"assets/long/([^/\"']+)/([A-Za-z0-9_./ -]+)")
 
@@ -210,7 +211,7 @@ def snapshot_state() -> Path:
 def push(host: str, files: list[tuple[Path, str]], dry: bool) -> None:
     sizes = remote_sizes(host, sorted({"/".join(rpath(r).split("/")[:5]) if r.count("/") > 1 else r for _, r in files})) if files else {}
     same = [(p, r) for p, r in files if sizes.get(rpath(r)) == p.stat().st_size]
-    small = [(p, r) for p, r in same if p.stat().st_size < SMALL_FILE]
+    small = [(p, r) for p, r in same if p.stat().st_size < SMALL_FILE or p.name in ALWAYS_HASH]
     rh = remote_hashes(host, [rpath(r) for _, r in small])
     changed = {r for p, r in small if rh.get(rpath(r)) != _sha(p)}
     todo = [(p, r) for p, r in files if (p, r) not in same or r in changed]
