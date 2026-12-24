@@ -1,0 +1,48 @@
+{
+ "_comment": "Thêm engine = thêm id. Không sửa id đã có bài dùng: khoá cache chỉ ghi id, sửa ruột là lẫn hai thứ tiếng. env = tên môi trường (thư mục cài + file khoá phụ thuộc), nhiều id dùng chung được. style = nhãn phong cách của mô hình (tu_nhien 16, tin_tuc 17, doc_truyen 18): 3.9.1 bỏ qua tham số style của infer, tiến trình đọc đặt thẳng vào mô hình lúc nạp.",
+ "vieneu-3.9.1-fp32": {
+  "env": "vieneu-3.9.1",
+  "python": "3.12",
+  "packages": {"vieneu": "3.9.1", "sea-g2p": "0.13.0", "onnxruntime": "1.32.0"},
+  "init": {"mode": "v3turbo", "backend": "onnx", "precision": "fp32"},
+  "style": "tu_nhien",
+  "models": [
+   {"repo": "pnnbao-ump/VieNeu-TTS-v3-Turbo", "commit": "b5daee790bf7f94da74232259b4d8388dd2b80a7",
+    "files": ["config.json", "denoiser.onnx", "onnx_update/config.json", "onnx_update/tokenizer.json", "onnx_update/vieneu_acoustic_cached.onnx",
+              "onnx_update/vieneu_backbone_shared.data", "onnx_update/vieneu_decode_step.onnx", "onnx_update/vieneu_prefill.onnx", "onnx_update/vieneu_v3_heads.npz"]},
+   {"repo": "OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX", "commit": "ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae",
+    "files": ["codec_browser_onnx_meta.json", "moss_audio_tokenizer_decode_full.onnx", "moss_audio_tokenizer_decode_shared.data",
+              "moss_audio_tokenizer_decode_step.onnx", "moss_audio_tokenizer_encode.data", "moss_audio_tokenizer_encode.onnx"]}
+  ]
+ },
+ "vieneu-3.9.1-fp32-doctruyen": {
+  "env": "vieneu-3.9.1",
+  "python": "3.12",
+  "packages": {"vieneu": "3.9.1", "sea-g2p": "0.13.0", "onnxruntime": "1.32.0"},
+  "init": {"mode": "v3turbo", "backend": "onnx", "precision": "fp32"},
+  "style": "doc_truyen",
+  "models": [
+   {"repo": "pnnbao-ump/VieNeu-TTS-v3-Turbo", "commit": "b5daee790bf7f94da74232259b4d8388dd2b80a7",
+    "files": ["config.json", "denoiser.onnx", "onnx_update/config.json", "onnx_update/tokenizer.json", "onnx_update/vieneu_acoustic_cached.onnx",
+              "onnx_update/vieneu_backbone_shared.data", "onnx_update/vieneu_decode_step.onnx", "onnx_update/vieneu_prefill.onnx", "onnx_update/vieneu_v3_heads.npz"]},
+   {"repo": "OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX", "commit": "ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae",
+    "files": ["codec_browser_onnx_meta.json", "moss_audio_tokenizer_decode_full.onnx", "moss_audio_tokenizer_decode_shared.data",
+              "moss_audio_tokenizer_decode_step.onnx", "moss_audio_tokenizer_encode.data", "moss_audio_tokenizer_encode.onnx"]}
+  ]
+ },
+ "vieneu-3.9.1-int8": {
+  "env": "vieneu-3.9.1",
+  "python": "3.12",
+  "packages": {"vieneu": "3.9.1", "sea-g2p": "0.13.0", "onnxruntime": "1.32.0"},
+  "init": {"mode": "v3turbo", "backend": "onnx", "precision": "int8"},
+  "style": "tu_nhien",
+  "models": [
+   {"repo": "pnnbao-ump/VieNeu-TTS-v3-Turbo", "commit": "b5daee790bf7f94da74232259b4d8388dd2b80a7",
+    "files": ["config.json", "denoiser.onnx", "onnx_int8/config.json", "onnx_int8/tokenizer.json", "onnx_int8/vieneu_acoustic_cached.onnx",
+              "onnx_int8/vieneu_backbone_shared.data", "onnx_int8/vieneu_decode_step.onnx", "onnx_int8/vieneu_prefill.onnx", "onnx_int8/vieneu_v3_heads.npz"]},
+   {"repo": "OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX", "commit": "ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae",
+    "files": ["codec_browser_onnx_meta.json", "moss_audio_tokenizer_decode_full.onnx", "moss_audio_tokenizer_decode_shared.data",
+              "moss_audio_tokenizer_decode_step.onnx", "moss_audio_tokenizer_encode.data", "moss_audio_tokenizer_encode.onnx"]}
+  ]
+ }
+}

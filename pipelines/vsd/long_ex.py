@@ -36,7 +36,7 @@ FPS = 30
 PIECE = 45                                                   # giây video một đoạn: máy 2 nhân vẽ 2D khoảng 8 phút, 3D khoảng 35 phút
 YIELD = 35 * 60                                              # n8n gọi render 30 phút/lần: có Short chờ thì nhường trọn một lượt gọi rồi mới chen
 FADE = 4                                                     # giây hai bài nhạc chồng mờ
-KEYS = {"id", "lane", "tieu_de", "mo_ta", "tu_khoa", "hashtags", "nguon", "nhac", "chuong", "phut"}
+KEYS = {"id", "lane", "tieu_de", "mo_ta", "tu_khoa", "hashtags", "nguon", "nhac", "chuong", "phut", "tts_engine"}
 STILL_WARN, BLANK_WARN, BLANK_FAIL, GAP_WARN = 6, .4, 3, 4   # giây: hình đứng yên, khung trống (nhắc / chặn), giọng lặng
 SMALL = 26                                                   # px: chữ nhỏ hơn thì xem trên điện thoại không đọc được
 
@@ -100,6 +100,7 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
     except (OSError, ValueError) as exc:
         return {}, [], [f"long.json: {exc}"]
     errs, parts = book_errors(rid, book), []
+    engine = book.get("tts_engine") if isinstance(book, dict) else None
     if errs:
         return book, [], errs
     for c in book["chuong"]:
@@ -112,8 +113,9 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
         if not isinstance(spec, dict):
             errs.append(f"{c['id']}: spec.json phải là một đối tượng")
             continue
-        spec = {**spec, "id": me, "lane": book["lane"], "loai": "chuong"}
-        bad = [*ngoai.spec_shape(spec, me), *ngoai.scene_errors(js)]
+        rieng = "tts_engine khai ở long.json, không khai trong chương: cả phim một bản đọc" if "tts_engine" in spec else ""
+        spec = {**spec, "id": me, "lane": book["lane"], "loai": "chuong", **({"tts_engine": engine} if engine else {})}
+        bad = [*([rieng] if rieng else []), *ngoai.spec_shape(spec, me), *ngoai.scene_errors(js)]
         dang = not bad                                       # spec sai dạng thì notes() không đọc tới
         if not bad and spec["audio"].get("bgm"):
             bad.append("nhạc khai ở long.json, không khai trong chương")
@@ -121,7 +123,7 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
             freeze(me, spec, js, P.JOBS / me / "soat")
             bad = B.spec_errors({**spec, "channel": "vsd", "scene": me})
         errs += [f"{c['id']}: {x}" for x in bad]
-        hinh = json.dumps([spec.get("lines"), spec.get("tail"), spec.get("webgl")], ensure_ascii=False)
+        hinh = json.dumps([spec.get("lines"), spec.get("tail"), spec.get("webgl"), *([engine] if engine else [])], ensure_ascii=False)   # đổi bản đọc là đổi mốc từ
         parts.append({**c, "cid": me, "spec": spec, "dang": dang, "js": js, "khoa": hashlib.sha256((hinh + js).encode()).hexdigest()})
     return book, parts, errs
 

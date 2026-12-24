@@ -1,0 +1,14 @@
+{
+ "_comment": "Cách đọc chung cho engine mới. text_overrides thay CHỮ trước khi chuẩn hoá, phân biệt hoa thường, khớp nguyên cụm: công cụ chính. Muốn đọc kiểu Anh thì viết <en>d n a</en>. phoneme_dict thay ÂM (IPA), chỉ cho chữ viết lại kiểu gì cũng đọc sai, phải có người nghe duyệt. Thêm hay sửa một mục chỉ làm đọc lại các câu có chữ đó.",
+ "text_overrides": {
+  "24/7": "hai mươi bốn trên bảy",
+  "P/E": "pê e",
+  "HPG": "hát pê gờ",
+  "FPT": "ép pê tê",
+  "VPBank": "vê pê banh",
+  "DNA": "<en>d n a</en>",
+  "SEC": "<en>s e c</en>",
+  "HIV": "hát i vê"
+ },
+ "phoneme_dict": {}
+}

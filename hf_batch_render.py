@@ -412,7 +412,7 @@ def runaway_segments(manifest_path: Path, script_lines: list[str]) -> list[int]:
 
 
 def render_tts(txt: Path, wav: Path, script_lines: list[str], voice: str = "Tuyen",
-              mode: str = "standard", device: str = "mps") -> bool:
+              mode: str = "standard", device: str = "mps", engine_id: str | None = None) -> bool:
     """TTS kèm thử lại khi phát hiện đọc lồng. Trả False nếu vẫn hỏng."""
     for attempt in range(1, MAX_TTS_ATTEMPTS + 1):
         for stale in (wav, wav.with_suffix(".json")):
@@ -420,7 +420,7 @@ def render_tts(txt: Path, wav: Path, script_lines: list[str], voice: str = "Tuye
         proc = subprocess.run(
             [str(VENV_PYTHON), str(TTS_HELPER), "--text-file", str(txt),
              "--voice", voice, "--mode", mode, "--device", device,
-             "--output-wav", str(wav)],
+             "--output-wav", str(wav), *(["--engine-id", engine_id] if engine_id else [])],
             cwd=PROJECT_ROOT, capture_output=True, text=True)
         manifest = wav.with_suffix(".json")
         if not manifest.is_file():

@@ -71,7 +71,7 @@ def test_doi_xu_ly_sau_cache_thi_phai_tang_phien_ban():
     consts = [V.FADE_S, V.LEVEL_TARGET_DB, V.LEVEL_MAX_DB, V.TAIL_GAP_S, V.TAIL_BLOB_S, V.SYL_MIN_S, V._BREAKS.pattern, V.CHAPTER_FRAME_SAMPLES,
               V.PACE_MAX, V.PACE_BASE_S, V.PACE_EXTRA_S, V.PACE_MIN_LINES, V.PACE_RETRIES, V.PACE_FLOOR]
     got = V.PROCESS_VERSION, hashlib.sha1((code + repr(consts)).encode()).hexdigest()[:12]
-    assert got == ("3", "dcc1ad130c9e"), "phần xử lý sau cache câu đã đổi: nếu tiếng ra khác thì tăng hf_voice.PROCESS_VERSION, rồi cập nhật mã ở đây"
+    assert got == ("3", "9e6e3ffee81a"), "phần xử lý sau cache câu đã đổi: nếu tiếng ra khác thì tăng hf_voice.PROCESS_VERSION, rồi cập nhật mã ở đây"
 
 
 def test_moc_cau_doi_thi_khoa_chuong_doi():

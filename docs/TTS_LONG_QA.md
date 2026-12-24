@@ -17,8 +17,19 @@ Tất cả mặc định **không đổi tiếng của video đã làm**, trừ 
 | `"level": true` | Chuẩn hoá RMS từng câu về -23 dBFS (tối đa ±4 dB) | Đổi âm lượng tương đối giữa các câu của video cũ khi dựng lại |
 | `"asr_check": true` hoặc `VIENEU_ASR_CHECK=1` | Nghe lại câu rủi ro bằng faster-whisper, cờ câu lệch | Tốn thời gian ASR, cần tải model |
 | `"asr_all": true` | ASR mọi câu thay vì chỉ câu rủi ro | Chậm hơn |
-| `VIENEU_MODEL_TAG=...` | Đưa tag vào khoá cache -> đọc lại toàn bộ khi đổi model | Mất cache một lần |
+| `VIENEU_MODEL_TAG=...` | Đưa tag vào khoá cache câu. Không dùng để đổi bản VieNeu, dùng `engine_id` | Mất cache một lần |
 | `VIENEU_RETTS_SUSPECT=1` | Đọc lại câu nghi lỗi đã đánh dấu `.suspect` trong cache | Tốn thời gian đọc lại |
+
+## Chọn bản VieNeu cho từng bài (`engine_id`)
+- Bài không ghi gì đọc bằng bản cũ 3.2.3, khoá cache và tiếng giữ nguyên. Bài đang dở, bài đã hẹn: không phải làm gì.
+- Muốn đọc bằng bản mới: plan Long ghi `"tts": {"engine_id": "vieneu-3.9.1-fp32"}`; spec Short / VSD ghi `"tts_engine": "vieneu-3.9.1-fp32"`. Danh sách ở `tts_core/engines.json`.
+- Cài một lần mỗi máy: `.venv/bin/python tools/tts_engine.py cai vieneu-3.9.1-fp32`. Kiểm, không cần mạng: thay `cai` bằng `kiem`.
+- Đổi id giữa chừng thì cả bài đọc lại. Đổi id về là dùng lại cache cũ ngay.
+- Chỉ câu engine `v3` đổi bản. Câu `standard` (Binh, Sơn, Tuyen) luôn là bản cũ; Short `standard` ghi `tts_engine` thì báo lỗi.
+- Phong cách đi theo id: `vieneu-3.9.1-fp32` đọc `tu_nhien` (bản chủ kênh đã nghe), `vieneu-3.9.1-fp32-doctruyen` đọc `doc_truyen`. Trường `style` trong plan không có tác dụng ở bản mới.
+- Cách đọc viết tắt, tên riêng: sửa `tts_core/readings.json`. Chỉ các câu có chữ đó phải đọc lại. Bản cũ không dùng bảng này.
+- Mặc định cho Long mới đặt ở `_long_narrator` trong `tts_ruleset.json`, không đặt ở hồ sơ kênh. Plan đã có giữ nguyên `tts` cũ.
+- Chưa cài, thiếu mô hình, máy đọc chết: dừng và báo lý do, không đọc thay bằng bản cũ.
 
 ## Cách thử
 1. `pytest tests/test_hf_asr_check.py tests/test_tts_normalization_consistency.py test_tts_lexicon.py test_hf_long_v2.py tests/test_long_script_lint.py`
