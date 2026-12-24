@@ -1229,7 +1229,8 @@ def tts_digest(lines: list[str], spec: dict, per_line: bool) -> str:
 
 
 def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = False,
-               allow_published: str | None = None, skip_plan_fields: str | None = None) -> tuple[bool, str]:
+               allow_published: str | None = None, skip_plan_fields: str | None = None,
+               reselect_stock: str | None = None) -> tuple[bool, str]:
     if (blocked := published_block(str(row.get("id") or ""), allow_published)):
         return False, blocked
     # #672: Long MỚI của FS/BUD phải đủ 5 trường plan trước khi render. Chỉ đọc row -- không đụng khoá chương/engine.
@@ -1359,10 +1360,15 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
             look = shotlist_look(sl_path)
             if look:   # look PR 2: tập bật vibe -> stock qua lọc vibe + lọc sáng/trời xanh (không có thì prepare như cũ)
                 stock_kw["look"] = look
+        from tools.long.stock_freeze import Freezer
         try:
-            row = prepare(row, avoid_ids, **stock_kw)
+            freezer = Freezer(out_dir, rid, reselect_stock)      # clip đã chọn ở lần chạy trước dùng lại, không hỏi mạng lần nữa
+            row = freezer.start(row)
+            row = freezer.finish(prepare(row, avoid_ids | freezer.avoid, on_pick=freezer.pick, **stock_kw))
         except (ValueError, OSError) as exc:
             return False, f"Pexels Long: {exc}"
+        for x in freezer.lines():
+            print(f"    {x}", flush=True)
         sidecar = stock_sidecar(row)
         if sidecar:
             (out_dir / f"{rid}.stock.json").write_text(json.dumps(sidecar, ensure_ascii=False), encoding="utf-8")
@@ -2979,7 +2985,17 @@ def main() -> int:
                     help="Render Long mới dù plan thiếu 5 trường (tools/ops/plan_fields.py, #672) -- PO cho, ghi lý do")
     ap.add_argument("--allow-published", default=None, metavar="LÝ_DO",
                     help="Cho render lại plan đã có trong sổ Long đã đăng (uploaded.json); bắt buộc ghi lý do")
+    ap.add_argument("--chon-lai-stock", default=None, metavar="het|CÂU,CÂU",
+                    help="Long: bỏ clip stock đã đóng băng (out/<id>.stock_frozen.json) của mọi câu hoặc các câu này, chọn clip khác")
     args = ap.parse_args()
+    if args.chon_lai_stock is not None:
+        from tools.long.stock_freeze import parse_reselect  # noqa: PLC0415
+        try:
+            parse_reselect(args.chon_lai_stock)
+        except ValueError as exc:
+            ap.error(str(exc))
+        if not args.only:
+            ap.error("--chon-lai-stock cần --only <id>")
     if args.allow_published is not None and not args.allow_published.strip():
         ap.error("--allow-published cần lý do không rỗng")
     from tools.ops import plan_fields  # noqa: PLC0415
@@ -3010,7 +3026,8 @@ def main() -> int:
         t0 = time.time()
         ok, note = (remix_audio(row, out_dir, args.allow_published) if args.remix_audio
                     else render_one(row, out_dir, args.quality, args.allow_lint_fail,
-                                    allow_published=args.allow_published, skip_plan_fields=skip_plan_fields))
+                                    allow_published=args.allow_published, skip_plan_fields=skip_plan_fields,
+                                    reselect_stock=args.chon_lai_stock))
         nfig = sum(1 for f in (row.get("figures") or {}).values() if f.get("type") != "none")
         mark = "✓" if ok else "✗"
         print(f"[{i}/{len(rows)}] {mark} {row['id']:8s} {row.get('style','?'):13s} "

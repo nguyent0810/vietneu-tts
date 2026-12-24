@@ -292,6 +292,10 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   FS .15 / BUD .20 (pdvideo ≤ .05), HF .25, chữ .09, reuse .20 (≤ 3 lần/ảnh, cách ≥ 8 câu, crop khác), sàn mềm AI .25
   (dưới sàn vẫn render + đăng, chỉ ghi `degraded`). Cùng file: registry nguồn AI + cap/ngày (chưa đo), giờ đặt lại 07:00,
   `PRIORITY`, `COMMUNITY_FIRST`, `BUD_CHAR_MAY_USE_MUSEUM`.
+- Sổ đóng băng stock (24/12): clip đã chọn ghi ngay vào `out/<id>.stock_frozen.json`; chạy lại dùng lại, không hỏi mạng, nên các chương đã
+  xong không render lại. Đổi query thì chỉ câu đó chọn mới. Bài cũ chưa có sổ thì tự dựng từ hồ sơ lần render trước. Runner in số shot giữ,
+  số shot đổi và các câu CẦN SOÁT LẠI. Xem trước: `tools/long/stock_freeze.py <id>`. Chủ động đổi clip:
+  `hf_batch_render.py … --only <id> --chon-lai-stock 12,40` (hoặc `het`); chạy lại lần sau thì bỏ cờ này.
 - Video stock nhiều nhà (03/12, PR 2): plan vẫn ghi `provider: "pexels"` (= làn stock); lúc render `pexels_long.prepare`
   xoay nhà theo `rebalance.stock_order` của shotlist (ghi khi `rebalance --write`; FS/BUD: Pixabay → Pexels → Coverr, BUD cổ:
   Pixabay → Coverr → Pexels). Shotlist cũ không có khoá này → chỉ Pexels, y như trước. Nhà 429/Cloudflare/401 nhường nhà kế;
