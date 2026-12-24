@@ -163,7 +163,7 @@ def machine_exempt(rule: str, match: re.Match[str]) -> bool:
 MACHINE_PATH_ALLOW: dict[str, str] = {
     # intel/report/pr.py gọi scan_blob làm cổng TRƯỚC push và cổng tự merge của bản tin: có phát hiện là dừng đẩy
     # hoặc giữ PR. Chừa docs/intel/ để nhóm luật này không thành một cổng mới trên đường đó (hành vi như trước #977).
-    # Muốn bật cho bản tin thì xoá dòng dưới và ghi thêm vào docs/ops/intel.md.
+    # Chủ kênh 24/12/2026: quét nhưng chỉ cảnh báo -> MACHINE_WARN_ONLY bên dưới; giữ dòng chừa này để scan_blob không chặn.
     "docs/intel/": "bản tin intel máy Oracle đẩy mỗi sáng: chữ lấy từ nguồn ngoài (tiêu đề, mô tả video), đã có cổng riêng ở intel/report/pr.py và intel/redact.py",
     "pipelines/vsd/": "nhóm VSD: đường dẫn của tài khoản dịch vụ trên máy chủ, Lead VSD sở hữu",
     "deploy/oracle/": "mẫu systemd/env cho máy chủ Oracle: tài khoản dịch vụ chung, không phải tên người",
@@ -180,6 +180,24 @@ MACHINE_PATH_ALLOW: dict[str, str] = {
 
 def machine_path_allowed(rel: str) -> bool:
     return rel.startswith(tuple(MACHINE_PATH_ALLOW))
+
+
+# Đường dẫn được chừa ở trên nhưng vẫn quét nhóm "dữ liệu máy" ở mức CẢNH BÁO: in ra file:dòng, không đổi mã thoát.
+MACHINE_WARN_ONLY = ("docs/intel/",)
+
+
+def machine_findings(rel: str, line: str, lineno: int) -> list[str]:
+    return [f"MACHINE[{name}] {rel}:{lineno}" for name, pattern in MACHINE_RULES
+            for match in pattern.finditer(line) if not machine_exempt(name, match)]
+
+
+def machine_warnings(rel: str, blob: bytes) -> list[str]:
+    """Phát hiện chỉ để báo, cho MACHINE_WARN_ONLY. Tách khỏi scan_blob vì intel/report/pr.py coi mọi kết quả của scan_blob là lý do dừng."""
+    if not rel.startswith(MACHINE_WARN_ONLY) or is_binary(blob):
+        return []
+    text = blob.decode("utf-8", errors="replace")
+    return [w for n, line in enumerate(text.splitlines(), start=1)
+            for w in machine_findings(rel, DATA_URI.sub("data:media;base64,<bỏ>", line), n)]
 
 # Áp lên ĐOẠN KHỚP (không phải cả dòng). Đoạn khớp mà chứa dấu hiệu này thì là
 # placeholder/đọc-từ-env, không phải secret thật.
@@ -287,11 +305,7 @@ def scan_blob(rel: str, blob: bytes) -> tuple[list[str], bool]:
                     continue
                 findings.append(f"SECRET[{name}] {rel}:{lineno}")
         if machine:
-            for name, pattern in MACHINE_RULES:
-                for match in pattern.finditer(line):
-                    if machine_exempt(name, match):
-                        continue
-                    findings.append(f"MACHINE[{name}] {rel}:{lineno}")
+            findings.extend(machine_findings(rel, line, lineno))
     return findings, False
 
 
@@ -304,6 +318,7 @@ def main() -> int:
         return 2
 
     findings: list[str] = []
+    warnings: list[str] = []
     unreadable: list[str] = []
     scanned = 0
     binary_scanned = 0
@@ -327,12 +342,19 @@ def main() -> int:
 
         file_findings, was_binary = scan_blob(rel, blob)
         findings.extend(file_findings)
+        warnings.extend(machine_warnings(rel, blob))
         scanned += 1
         if was_binary:
             binary_scanned += 1
 
     for f in findings:
         print(f)
+    for w in warnings:
+        print(f"CẢNH BÁO {w}")
+    if warnings:
+        print(f"CẢNH BÁO: {len(warnings)} chỗ giống dữ liệu máy trong bản tin intel; không chặn, Lead mở đúng file:dòng để xem.")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::warning title=Bản tin intel::{len(warnings)} chỗ giống dữ liệu máy, xem log bước quét (không chặn)")
 
     if unreadable:
         print("---")

@@ -139,6 +139,24 @@ def test_intel_bulletin_gate_is_unchanged_by_machine_rules() -> None:
     assert any("google_api_key" in f for f in scan(path, token))   # bí mật thật trong bản tin vẫn dừng đẩy
 
 
+def test_intel_bulletin_machine_data_only_warns(tmp_path, monkeypatch, capsys) -> None:
+    """Chủ kênh 24/12/2026: bản tin được quét dữ liệu máy nhưng chỉ cảnh báo, mã thoát vẫn 0 và không in giá trị khớp."""
+    rel = "docs/intel/daily/a.md"
+    machine = "\n".join(ln for _, ln in POSITIVES).encode("utf-8")
+    assert scanner.machine_warnings("docs/khac/a.md", machine) == []
+    f = tmp_path / rel
+    f.parent.mkdir(parents=True)
+    f.write_bytes(machine)
+    monkeypatch.setattr(scanner, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(scanner, "git_files", lambda staged: [rel])
+    monkeypatch.setattr(scanner.sys, "argv", ["secret_scan.py"])
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    assert scanner.main() == 0
+    out = capsys.readouterr().out
+    assert "CẢNH BÁO MACHINE[" in out and f"{rel}:1" in out and "::warning" in out and "CLEAN" in out
+    assert NAME not in out
+
+
 def test_machine_rules_do_not_run_on_binary_blob() -> None:
     blob = b"\x00\x01" + (DRIVE + "\\Users\\" + NAME + "\\x").encode("utf-8")
     findings, binary = scanner.scan_blob("a.bin", blob)
