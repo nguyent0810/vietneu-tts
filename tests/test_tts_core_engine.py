@@ -387,3 +387,98 @@ def test_moi_truong_rieng_va_offline(tmp_path, monkeypatch):
     C.python_of(E39).parent.mkdir(parents=True)
     C.python_of(E39).touch()
     assert T.install_commands(E39)[0][:3] == ["uv", "pip", "install"]                  # cài lại: không dựng lại venv
+
+
+# ---------------- tiếng cảm xúc ----------------
+def _dem(giay, cao):
+    return np.full(int(giay * V.SR), cao, "float32")
+
+
+class MayGia:
+    """Câu mồi có tiếng thở: lượt đầu dính liền lời, lượt sau tách sạch. Câu thường: 1 s lời."""
+    retries = 0
+    noi: list = []
+
+    def __init__(self, *a):
+        pass
+
+    def say(self, text, *a, **k):
+        self.noi.append(text)
+        if not text.startswith("["):
+            return _dem(.3 if len(text) < 6 else 1.0, .3), None
+        dinh = sum(x.startswith("[") for x in self.noi) == 1
+        return np.concatenate([_dem(.3, .09), _dem(.05 if dinh else .45, 0), _dem(1.0, .3)]), None
+
+
+@pytest.fixture
+def may_gia(tmp_path, monkeypatch):
+    MayGia.noi = []
+    monkeypatch.setattr(V, "Voices", MayGia)
+    monkeypatch.setattr(V, "CACHE", tmp_path / "c")
+    monkeypatch.setattr(V, "trim", lambda a, sr: a)
+    return MayGia
+
+
+@pytest.mark.parametrize("cau", ["Ba đêm rồi, bà không ngủ.", "Thôi.", "**Mái nhà dột**"])
+def test_tieng_tho_chen_truoc_cau_loi_giu_nguyen(cau, may_gia, tmp_path):
+    ls, spec = ["Bà ngồi bên bếp.", cau, "Trời sáng dần."], {**SPEC, "engine_id": E39, "pause_ctx": True}
+    khong = V.synth(ls, spec, tmp_path / "a.wav")["segments"]
+    may_gia.noi.clear()
+    m = V.synth(ls, {**spec, "cues": {"2": "thở dài"}}, tmp_path / "b.wav")
+    co = m["segments"]
+    assert may_gia.noi == [f"[thở dài] {V.CUE_CARRIER}"] * 2              # lời lấy từ cache, chỉ đọc tiếng thở; lượt dính liền bị bỏ
+    them = co[1]["s0"] - khong[1]["s0"]
+    assert .55 < them / V.SR < .8 and them % V.CHAPTER_FRAME_SAMPLES == 0
+    assert [s["s1"] - s["s0"] for s in co] == [s["s1"] - s["s0"] for s in khong] and co[2]["s0"] - khong[2]["s0"] == them
+    assert co[1]["cue"] == "thở dài" and co[1]["text"] == khong[1]["text"] and not m["tail_cut_lines"]
+    y = V.sf.read(tmp_path / "b.wav", dtype="float32")[0]
+    assert 0 < np.abs(y[co[1]["s0"] - them: co[1]["s0"]]).max() < .12     # đúng tiếng thở, không lẫn lời của câu mồi
+    may_gia.noi.clear()
+    V.synth(ls, {**spec, "cues": {"2": "thở dài"}}, tmp_path / "c.wav")
+    assert not may_gia.noi
+
+
+def test_tieng_tho_qua_nho_thi_doc_lai():
+    a = lambda cao: np.concatenate([_dem(.3, cao), _dem(.4, 0), _dem(1.0, .3)])  # noqa: E731
+    assert V.cut_cue(a(.02), V.SR) is None and .25 < len(V.cut_cue(a(.09), V.SR)) / V.SR < .45
+
+
+def test_khong_tach_duoc_tieng_tho_thi_bao(may_gia, tmp_path, monkeypatch):
+    monkeypatch.setattr(V, "cut_cue", lambda a, sr: None)
+    with pytest.raises(RuntimeError, match="câu 1.*thở dài"):
+        V.synth(["Thôi."], {**SPEC, "engine_id": E39, "cues": {"1": "thở dài"}}, tmp_path / "a.wav")
+
+
+@pytest.mark.parametrize("them", [{"cues": {"1": "khóc"}}, {"cues": {"1": "hắng giọng"}}, {"cues": {"9": "cười"}}, {"cues": {"x": "cười"}}, {"cues": {"01": "cười"}}, {"cues": {1: "cười"}},
+                                  {"cues": ["cười"]}, {"alt": {"cues": {"1": "cười"}}}, {"cues": {"1": "cười"}, "engine_id": None},
+                                  {"cues": {"1": "cười"}, "alt": {"voice": "Binh", "engine": "standard", "lines": [1]}}])
+def test_tieng_cam_xuc_ghi_sai_thi_dung(them):
+    with pytest.raises(ValueError, match="tts.cues"):
+        V.check_engine({**SPEC, "engine_id": E39, **them}, 2)
+
+
+def test_chen_cau_thi_tieng_tho_khong_nhay_sang_cau_khac(tmp_path):
+    import hf_batch_render as H
+    from tools.tts_sample import chapter_tts
+    p, row = tmp_path / "p.json", {"id": "x", "series": "bud", "script": ["Câu một.", "Bà khóc."], "tts": {**SPEC, "engine_id": E39, "cues": {"2": "thở dài"}}}
+    H.save_plan_rows(p, [row], channel="bud", legacy=False)
+    H.save_plan_rows(p, [{**row, "script": ["Câu mới.", *row["script"]]}], channel="bud", legacy=False)
+    assert not json.loads(p.read_text(encoding="utf-8"))[0]["tts"]["cues"]
+    # cue thêm tay vào plan đã có, không có vân tay nào
+    H.save_plan_rows(p, [{**row, "id": "z", "script": ["Câu một.", "Bà khóc.", "Trời sáng."], "tts": {**SPEC, "engine_id": E39}}], channel="bud", legacy=False)
+    d = json.loads(p.read_text(encoding="utf-8")); z = next(x for x in d if x["id"] == "z"); z["tts"]["cues"] = {"1": "cười", "2": "thở dài"}  # noqa: E702
+    p.write_text(json.dumps(d), encoding="utf-8")
+    H.save_plan_rows(p, [{**z, "script": ["Câu một.", "Câu chèn.", "Bà khóc.", "Trời sáng."]}], channel="bud", legacy=False)
+    assert next(x for x in json.loads(p.read_text(encoding="utf-8")) if x["id"] == "z")["tts"]["cues"] == {"1": "cười"}
+    cu = {"id": "y", "script": ["Câu một."], "tts": {**SPEC, "tempos": {"1": .9}, "_line_fingerprints": {"pauses": {}, "tempos": {}}}}
+    H._refresh_tts_line_fingerprints(cu)
+    assert "cues" not in cu["tts"]["_line_fingerprints"]                 # plan cũ không đổi dấu
+    assert chapter_tts({"cues": {"12": "thở dài", "5": "cười"}}, 10, 20)["cues"] == {"2": "thở dài"}
+    assert "cues" not in V.apply_long_narrator("bud", {**SPEC, "cues": {"2": "cười"}})
+
+
+def test_chu_i_trong_viet_tat_doc_la_ai():
+    """Chủ kênh nghe 25/12: 3.9.1 đọc FBI thành "ép bi i". Viết bằng chữ Việt thì mô hình đọc đúng."""
+    from tts_core.text import readings
+    bang = readings()["text_overrides"]
+    assert all("ai" in bang[k].split() and "<en>" not in bang[k] for k in ("FBI", "CIA", "API", "IBM", "IMF", "MRI"))

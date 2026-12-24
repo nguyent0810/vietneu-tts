@@ -18,7 +18,7 @@ Code trong repo: `hf_batch_render.py`, `tools/long/`, `tools/publish/upload_long
 - Lời đọc theo [chuẩn chung](../../../docs/script/audio-script.md), [Long chuẩn](../../../docs/script/profiles/long-standard.md)/[nhân vật](../../../docs/script/profiles/long-nhan-vat.md). Khung chương3–6 phút/câu34 tiếng cũ đã thay theo PO21–22/10; xem phụ lục075b. Bảng≥4 dòng nhiều cột dùng `ledger`; bảng2–3 dòng dùng `list`/`compare` để đọc rõ.
 - Plan: `"chapters": true` → `hf_batch_render` render từng chương (chạy lại được), nối hình, trộn tiếng
   một lần. `"tts"` (hf_voice, TTS từng câu) + `"sound"` (hf_foley, 4 lớp).
-  **Giọng kể Long MỚI (PO 16/11/2026): Thục Đoan** (v3, `doc_truyen`, tempo 0.961 ≈ 175 tiếng/phút) cho cả BUD và FS —
+  **Giọng kể Long MỚI (PO 25/12/2026): BUD Thiền Tâm Đức, FS Thái Sơn** (VieNeu 3.9.1, `engine_id`; tiếng thở dài: `tts.cues`, xem `docs/TTS_LONG_QA.md`) —
   `tts_ruleset.json` → `_long_narrator`, `tools/long_plan_build.py` tự đè lên tts của plan mẫu (bỏ `tempos`/`donor` của mẫu, giữ `alt` giọng trích kinh).
   Đoạn dưới là thiết lập CŨ, chỉ còn đúng cho plan đã render. **Preset C** (người dùng duyệt):
   BUD giọng `Binh` standard tempo 0.91, câu đỉnh 0.85–0.88 (`tempos`), câu kinh `Quang Sơn` v3 (`alt`),

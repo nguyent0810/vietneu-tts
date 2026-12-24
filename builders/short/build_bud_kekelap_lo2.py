@@ -580,7 +580,8 @@ def tts(c: dict, job: Path) -> dict | None:
     if not c["voice"]:
         return None
     import hf_voice  # noqa: PLC0415
-    spec = hf_voice.new_tts("bud", **hf_voice.long_narrator("bud"))
+    # Giọng của lô đã đăng, ghim tại đây: đổi giọng Long của kênh không được đổi tiếng bài dựng lại
+    spec = hf_voice.new_tts("bud", voice="Thục Đoan", engine="v3", style="doc_truyen")
     spec.update(tempo=VOICE_TEMPO, pause=1.1)
     lines = [c["voice"], c["note"]]
     wav = job / "voice.wav"

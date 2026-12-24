@@ -332,6 +332,7 @@ def save_plan_rows(plan_file: Path | str, rows: list[dict] | dict, channel: str 
                 # Row đã có trong plan: GIỮ NGUYÊN tts và sound cũ (không nâng lên D/C)
                 if "tts" in old_r:
                     r["tts"] = json.loads(json.dumps(old_r["tts"]))
+                    _drop_moved_cues(r, old_r.get("script") or [])
                     # Plan cũ chưa có vân tay thì giữ nguyên từng byte: thêm metadata vào tts
                     # sẽ đổi hash kịch bản -> xoá wav và đọc lại cả Long (05/11).
                     if isinstance(r["tts"], dict) and "_line_fingerprints" in r["tts"]:
@@ -361,6 +362,21 @@ def _tts_line_fingerprint(line: str) -> str:
     return hashlib.sha1(line.strip().encode("utf-8")).hexdigest()[:8]
 
 
+def _drop_moved_cues(row: dict, old_script: list[str]) -> None:
+    """Cue thường được thêm tay vào plan đã có, chưa có vân tay: so thẳng câu cũ với câu mới ở cùng số, khác thì bỏ và báo."""
+    tts = row.get("tts")
+    cues = tts.get("cues") if isinstance(tts, dict) else None
+    if not isinstance(cues, dict) or not cues:
+        return
+    new = row.get("script") or []
+    at = lambda ls, k: ls[int(k) - 1].strip() if str(k).isdigit() and 1 <= int(k) <= len(ls) else None  # noqa: E731
+    moved = [k for k in cues if at(old_script, k) is not None and at(old_script, k) != at(new, k)]
+    for k in moved:
+        del cues[k]
+    if moved:
+        print(f"CẢNH BÁO {row.get('id')}: bỏ tts.cues ở câu {', '.join(moved)} vì câu đã đổi, đặt lại nếu còn cần", file=sys.stderr)
+
+
 def _refresh_tts_line_fingerprints(row: dict) -> list[str]:
     """Gắn fingerprint cho khoá pauses/tempos và bỏ khoá đã trỏ nhầm câu."""
     tts = row.get("tts")
@@ -369,7 +385,9 @@ def _refresh_tts_line_fingerprints(row: dict) -> list[str]:
     script = row.get("script") or []
     fingerprints = tts.setdefault("_line_fingerprints", {})
     removed = []
-    for kind in ("pauses", "tempos"):
+    for kind in ("pauses", "tempos", "cues"):
+        if kind == "cues" and not tts.get(kind) and kind not in fingerprints:
+            continue                                        # plan cũ không có cues: thêm khoá rỗng cũng đổi dấu của cả bài
         kind_fp = fingerprints.setdefault(kind, {})
         values = tts.get(kind) or {}
         for key in list(values):

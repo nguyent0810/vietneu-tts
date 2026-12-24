@@ -88,7 +88,7 @@ def test_cli_runs_from_repo_root(tmp_path):
 
 
 def test_build_new_uses_channel_long_narrator(tmp_path):
-    """PO 16/11: Long BUD/FS mới đọc bằng Thục Đoan dù plan mẫu còn Binh/Thái Sơn; tempos theo câu của mẫu bị bỏ."""
+    """PO 25/12: Long mới đọc bằng VieNeu 3.9.1, BUD Thiền Tâm Đức, FS Thái Sơn, dù plan mẫu còn giọng cũ; tempos theo câu của mẫu bị bỏ."""
     script = tmp_path / "script.txt"
     script.write_text("**Chương Một**\nMở đầu.\nKết lại.\n", encoding="utf-8")
     for series, old in (("bud", {"voice": "Binh", "engine": "standard", "tempo": 0.91, "tempos": {"5": 0.85},
@@ -100,7 +100,7 @@ def test_build_new_uses_channel_long_narrator(tmp_path):
         out = tmp_path / f"{series}.json"
         long_plan_build.build_new(script, f"fx_{series}", series, base, out)
         tts = json.loads(out.read_text(encoding="utf-8"))[0]["tts"]
-        assert (tts["voice"], tts["engine"], tts["style"]) == ("Thục Đoan", "v3", "doc_truyen")
+        assert (tts["voice"], tts["engine"], tts["engine_id"]) == ({"bud": "Thiền Tâm Đức", "fs": "Thái Sơn"}[series], "v3", "vieneu-3.9.1-fp32")
         assert "tempos" not in tts and "donor" not in tts
         if series == "bud":
             assert tts["alt"]["voice"] == "Quang Sơn"   # giọng trích kinh giữ theo mẫu
