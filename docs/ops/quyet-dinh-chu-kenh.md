@@ -1,6 +1,6 @@
 # Sổ quyết định của chủ kênh (MIM, CK, CL)
 
-Cập nhật 22/12/2026. Tổng hợp từ memory của Lead, `creator_v2/CLAUDE.md`, `creator_v2/AGENTS.md` và các issue. Đây là bản đã lọc cho repo public: không tài khoản, đường dẫn máy, IP, khoá, số doanh thu.
+Cập nhật 23/12/2026. Tổng hợp từ memory của Lead, `creator_v2/CLAUDE.md`, `creator_v2/AGENTS.md` và các issue. Đây là bản đã lọc cho repo public: không tài khoản, đường dẫn máy, IP, khoá, số doanh thu.
 
 Cách đọc:
 - Mỗi dòng: ngày, quyết định, lý do ngắn. Ngày là ngày chủ kênh quyết định (dd/mm/2026).
@@ -52,6 +52,7 @@ Cách đọc:
 - 18/12: trước khi đề một đề, kiểm `upload_log` và các kết luận cũ của chủ kênh. Đổi đề đã duyệt (như Bugsy sang Bonnie) thì hỏi chủ kênh.
 - 21/12: Short không còn mốc thời lượng hay số từ cứng (bỏ 25–40 giây và 55–135 từ); Lead điều phối độ dài theo nội dung, chỉ giữ giới hạn 3 phút của YouTube Shorts. Long không rút ngắn: tăng tỷ lệ xem bằng chất lượng truyền tải và nội dung. CK dừng Long chứng khoán lý thuyết, dồn vào "cách một nghề kiếm tiền". CL thử Short "Điều X + vụ án có tên". Thử cả 5 cách tăng xem lại Short (`creator_v2/docs/pm/shorts-rewatch-research.md`), mỗi kênh một biến mỗi ngày. Số Studio lấy bằng `webauto studio collect`.
 - 18/11: độ dài Long theo câu chuyện, không cố định phút hay số chương (Vidocq 43 phút được duyệt); chỉ giữ sàn tối thiểu `floor.py`.
+- 23/12: bỏ sàn số chương của CL trong `floor.py` (trước là 10); các sàn âm tiết, ảnh, b-roll, loại cảnh giữ nguyên. Chủ kênh: "cái tôi cần là 1 câu chuyện đào sâu, nhiều lớp lang ý nghĩa, cách kể chuyện hay, lôi cuốn khán giả, bao nhiêu chương hay hồi k quan trọng".
 - 29/10 và 17/11: sàn kỹ thuật (giọng, nhịp, tài sản, cắt, chữ cụt, nguồn, lỗi render) áp mọi kênh. Không hạ ngưỡng để một video qua.
 - 05/11: một workflow cho cả ba kênh; luật riêng từng kênh là dữ liệu (ví dụ MIM chỉ nhận ảnh PD/CC0/CC BY).
 
@@ -199,6 +200,7 @@ Lời và chất lượng
 - 15/11 (#430): hedge dưới 8%, ba vai nghiên cứu/kể/soát. Nới tiếp ở 16/11 và 18/11 (chỉ giữ giới hạn cứng).
 - 17/11: chủ kênh xem CH00-CH01 mẫu trước khi viết tiếp; 21/11: cổng SS có bước chủ kênh xem mẫu CH00-CH01. Thay bằng 22/11 (tự hẹn lịch, không chờ).
 - 17/11 (cũ): giới hạn 40 từ một câu, cổng `craft.py` >45/>70 từ. Gỡ ở #480.
+- 10/2026: sàn 10 chương cho Long CL trong `floor.py` (rút từ sáu Long đã đăng). Bỏ 23/12 (số chương không quan trọng; các sàn khác giữ nguyên).
 - 01/12: chị Hạnh sống như thật trong lời, khai "hư cấu" một lần ở câu kết và nhãn trên hình. Thay bằng 06/12 cho video mới (không nhân vật hư cấu); video đã làm giữ nguyên.
 - 16/11 (cũ): thoại phỏng dựng cho người đã mất cần nhãn. Gộp vào 15/11 và 17/11.
 - 12/12: "không để Sonnet viết lời Long" (13/12 sau Sinaloa). Nới ở 16/12: Sonnet là người viết dự phòng sau agy máy chính và agy Mint.
