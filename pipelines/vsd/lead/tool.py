@@ -147,6 +147,18 @@ def _ex_state(p: Path) -> dict | None:
         return None
 
 
+def long_todo() -> list[str]:
+    """Chương Lead đã giao (work/long/<id>/GIAO.txt, vd "ch01 ch02") mà chưa có scene.js. Lead duyệt xong chương nào mới ghi thêm chương sau."""
+    out = []
+    for p in sorted((WORK / "long").glob("long_*/GIAO.txt")):
+        try:
+            want = dict.fromkeys(t for t in re.split(r"[\s,;]+", p.read_text(encoding="utf-8")) if CHAPTER.fullmatch(t))
+        except (OSError, ValueError):
+            continue
+        out += [f"{p.parent.name}/{c}" for c in want if not (p.parent / c / "scene.js").is_file()]
+    return out
+
+
 def explainer(now: datetime) -> dict:
     """Bài explainer và Long: việc đang dở, số Short đã nộp trong 24 giờ. Đọc file trạng thái do ex.py, long_ex.py ghi."""
     jobs = REPO / "hyperframes_short" / "jobs"
@@ -156,6 +168,7 @@ def explainer(now: datetime) -> dict:
     busy = of("cho_khoa", "dang_render")                    # Long dựng cả ngày và tự nhường Short: để riêng, không làm ngừng lịch làm Short
     return {"cho_nop": of("xong"), "hong": of("hong"), "dang_render": [i for i in busy if not i.startswith("long_")],
             "long_dang_render": [i for i in busy if i.startswith("long_")],
+            "long_cho_ve": long_todo(),
             "moc": sorted(f"{r.get('state')}:{r.get('id')}:{r.get('at')}" for r in rows if r.get("state") in ("xong", "hong")),
             "nop_24h": sum(1 for i in of("da_nop") if at[i] and now - at[i] < timedelta(hours=24))}
 

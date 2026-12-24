@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Nhịp 30 phút của agent điều phối VSD: đo bằng code, chỉ gọi Claude khi có việc.
 
-Có việc = có báo động khác lần trước, có đề mới trượt, sắp hết đề, hoặc quá 8 giờ chưa có lượt nào.
+Có việc = có báo động khác lần trước, có đề mới trượt, sắp hết đề, Lead giao chương Long, hoặc quá 8 giờ chưa có lượt nào.
 Giãn cách tối thiểu 2 giờ, tối đa 8 lượt/24 giờ. Báo động luôn được ghi ra `~/vsd-lead/BAO_DONG.md`, kể cả khi không gọi Claude.
 """
 from __future__ import annotations
@@ -46,6 +46,8 @@ def decide(st: dict, failed_ids: list[str], state: dict, now: datetime) -> str |
     if ex and not ex.get("dang_render") and ex.get("nop_24h", 0) < EX_DAY \
             and (not runs or now - max(runs) >= EX_GAP):
         return f"chưa đủ {EX_DAY} bài explainer trong 24 giờ"
+    if ex.get("long_cho_ve") and not ex.get("dang_render") and ex.get("nop_24h", 0) >= EX_DAY:    # Short đủ rồi mới tới Long
+        return "Lead đã giao chương Long chưa vẽ: " + ", ".join(ex["long_cho_ve"][:4])
     return "lượt định kỳ 8 giờ" if not runs or now - max(runs) >= HEARTBEAT else None
 
 
