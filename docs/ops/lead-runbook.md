@@ -241,6 +241,7 @@ Tra kho này trước khi tạo ảnh/clip mới. Danh mục ở git, file thậ
 - **Danh sách cấm cho tìm stock MIM/CK/CL (#984):** `pexels.py`, `coverr.py`, `pixabay.py` bỏ truy vấn và kết quả khớp mục của `library/media_blocklist.json` có phạm vi ĐÚNG tên kênh của topic (`mim`, `ck`, `cl`). Mục `all` do FS/BUD viết (cờ quốc gia, thuốc lá) không áp cho ba kênh. Hiện chưa có mục nào cho ba kênh nên chưa loại gì; thêm bằng `python tools/long/media_plan.py blocklist add cl "<cụm | id>" --why "..."` từ gốc repo. `ban.txt` của từng topic vẫn như cũ.
 - **Nhập lô mới:** xem tờ ảnh cả lô → `library/tools/pack_bot_batch.py <thư mục> --batch <lô> --prompts <csv> --out <đích> --tool grokbot|codex` (tên file `<kênh>_<số>.jpg`) → `assets.py shared-import` → chép lên `<gốc>/img/<lô>/` và kiểm sha → PR danh mục. Danh mục chưa commit thì kênh khác không thấy ảnh.
 - **Lô 22/12:** `grok20261222b` (1.400 ảnh: mim 600, ck 400, cl 400), `codex20261222` (40: cl 15, mim 12, ck 8, chung 5), `coldopen20261222` (19 video). Mô tả và cách dùng: #966.
+- **Lô 24/12:** `grokbud20261224` (1.945 ảnh tượng Phật và Bồ Tát cho kênh BUD, dọc 9:16, không chữ, đã soát từng ảnh). Nhãn gồm vị (`thich_ca`, `quan_am`, `a_di_da`...), góc (`nghieng_34`, `nhin_len`), khung (`canh_toan_than`, `canh_ban_than`), chất liệu và tông màu. Kéo về: `assets.py shared-pull --batch grokbud20261224 --pham-vi bud`.
 - **Bẫy:** `ssh` chạy trong job nền phải đóng stdin (`ssh -n` hoặc `stdin=DEVNULL`), không thì treo mãi mà không báo lỗi.
 
 ### 3.4 Hạn mức YouTube
