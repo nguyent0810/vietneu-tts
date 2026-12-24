@@ -81,6 +81,7 @@ Cách đọc:
 - CK (AGENTS.md): không tên ngân hàng, công ty chứng khoán, hãng xe, mã cổ phiếu; không "nên mua/bán"; số tự giả định ghi "VÍ DỤ GIẢ ĐỊNH"; mô tả có câu "Nội dung giáo dục, không phải tư vấn đầu tư."
 - 24/12: bốn Long CL đã hẹn lịch đọc sai tên (Ceaușescu, Frank Costello, Havana, Ned Kelly) được dựng lại và hẹn lịch lại cùng lúc, không cần chủ kênh duyệt thêm; chỉ áp cho bốn video này. Chủ kênh: "K cần a duyệt, e xong cứ render tiếp và publish schedule thôi".
 - 24/12 (tối): thêm John Gotti (30/12 20:00) vào nhóm được dựng lại và thay bản đúng giờ cũ, bản cũ giữ riêng tư, không xoá. Chủ kênh: "Ok đồng ý em". Peaky Blinders không nằm trong lời duyệt này.
+- 24/12 (tối): Long nào xong thì Lead hẹn lịch đăng rồi làm tiếp bài kế, không chờ hỏi; giữ bộ nhớ qua các lần nén ngữ cảnh; áp bản mới nhất của quy trình ở mọi giai đoạn. Chủ kênh: "Bài nào xong em cứ điều phối workflow schedule đăng lên rồi tiếp tục, k phải chờ hỏi anh, chú ý cẩn thận nếu nén context làm mất bộ nhớ e, ngoài ra thì nhớ áp dụng các latest của workflow trong mọi giai đoạn".
 
 ## 4. Hình, ảnh AI, nguồn
 
