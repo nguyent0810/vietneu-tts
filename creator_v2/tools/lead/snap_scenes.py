@@ -41,6 +41,17 @@ def problems(scene: dict) -> list[str]:
     return out
 
 
+# Ngoài khung chạy HyperFrames không ai ẩn clip hết giờ: video cuối chương nằm đè lên mọi cảnh trong ảnh chụp.
+SEEK_JS = """t => {
+  const x = Object.values(window.__timelines)[0]; x.pause(); x.seek(t, false);
+  for (const v of document.querySelectorAll('video.clip[data-start][data-duration]')) {
+    const a = parseFloat(v.dataset.start), on = t >= a && t < a + parseFloat(v.dataset.duration);
+    v.style.visibility = on ? '' : 'hidden';
+    if (on) v.currentTime = t - a + parseFloat(v.dataset.mediaStart || 0);
+  }
+}"""
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("topic")
@@ -76,7 +87,7 @@ def main(argv=None) -> int:
                     pg.wait_for_function("window.__timelines && Object.keys(window.__timelines).length", timeout=60000)
                     pg.wait_for_timeout(2500)
                     cur = ch
-                pg.evaluate("t=>{const x=Object.values(window.__timelines)[0];x.pause();x.seek(t,false)}", t)
+                pg.evaluate(SEEK_JS, t)
                 pg.wait_for_timeout(350)
                 shot = out / "_shot.png"
                 pg.screenshot(path=str(shot))
