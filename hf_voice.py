@@ -207,7 +207,7 @@ def mix_donor(preset: dict, donor_preset: dict) -> dict:
     return out
 
 
-CUES = ("thở dài", "cười", "hắng giọng")
+CUES = ("thở dài", "cười")             # "hắng giọng" của 3.9.1 hay dính vào chữ đầu câu mồi, tách ra lẫn lời: không nhận
 
 
 CUE_CARRIER = "Bà ngồi xuống bên bếp."   # câu mồi không có dấu ngắt: khoảng nghỉ duy nhất nằm giữa tiếng cảm xúc và lời
@@ -238,7 +238,7 @@ def cut_cue(a: np.ndarray, sr: int) -> np.ndarray | None:
 def cue_clip(cue: str, voice: str, style: str, spec: dict, idx: int, eng, make):
     """(tiếng cảm xúc đứng riêng, eng). Đọc riêng rồi chèn vào khoảng nghỉ trước câu: lời của câu giữ nguyên từng mẫu, nên cắt đuôi,
     soát tốc độ, phụ đề và cache câu không bị tiếng thở làm sai. Mỗi chỗ một hạt giống để hai lần thở không giống hệt nhau."""
-    key = hashlib.sha1(f"cue1|{cue}|{voice}|{idx}|{line_seed(spec, idx)}{tts_key.suffix(spec.get('engine_id'))}".encode()).hexdigest()[:20]
+    key = hashlib.sha1(f"cue2|{CUE_CARRIER}|{cue}|{voice}|{idx}|{line_seed(spec, idx)}{tts_key.suffix(spec.get('engine_id'))}".encode()).hexdigest()[:20]
     cp = CACHE / f"{key}.wav"
     if cp.exists():
         os.utime(cp)
@@ -248,7 +248,7 @@ def cue_clip(cue: str, voice: str, style: str, spec: dict, idx: int, eng, make):
         raw, _ = eng.say(f"[{cue}] {CUE_CARRIER}", voice, style, "v3", temperature=0.8, seed=(line_seed(spec, idx) or idx * 10) + 1000 * n)
         clip = cut_cue(raw if raw.ndim == 1 else raw.mean(axis=1), SR)
         if clip is not None:
-            clip = fade(clip.astype("float32"), SR)
+            clip = fade(clip.astype("float32") * min(1.0, 0.98 / float(np.abs(clip).max())), SR)
             sf.write(cp, clip, SR)
             return clip, eng
     raise RuntimeError(f"câu {idx}: {voice} đọc {CUE_TRIES} lần không tách được tiếng {cue!r}. Bỏ tts.cues của câu này hoặc đổi seed")

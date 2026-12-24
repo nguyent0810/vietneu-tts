@@ -449,7 +449,7 @@ def test_khong_tach_duoc_tieng_tho_thi_bao(may_gia, tmp_path, monkeypatch):
         V.synth(["Thôi."], {**SPEC, "engine_id": E39, "cues": {"1": "thở dài"}}, tmp_path / "a.wav")
 
 
-@pytest.mark.parametrize("them", [{"cues": {"1": "khóc"}}, {"cues": {"9": "cười"}}, {"cues": {"x": "cười"}}, {"cues": {"01": "cười"}}, {"cues": {1: "cười"}},
+@pytest.mark.parametrize("them", [{"cues": {"1": "khóc"}}, {"cues": {"1": "hắng giọng"}}, {"cues": {"9": "cười"}}, {"cues": {"x": "cười"}}, {"cues": {"01": "cười"}}, {"cues": {1: "cười"}},
                                   {"cues": ["cười"]}, {"alt": {"cues": {"1": "cười"}}}, {"cues": {"1": "cười"}, "engine_id": None},
                                   {"cues": {"1": "cười"}, "alt": {"voice": "Binh", "engine": "standard", "lines": [1]}}])
 def test_tieng_cam_xuc_ghi_sai_thi_dung(them):
@@ -464,6 +464,12 @@ def test_chen_cau_thi_tieng_tho_khong_nhay_sang_cau_khac(tmp_path):
     H.save_plan_rows(p, [row], channel="bud", legacy=False)
     H.save_plan_rows(p, [{**row, "script": ["Câu mới.", *row["script"]]}], channel="bud", legacy=False)
     assert not json.loads(p.read_text(encoding="utf-8"))[0]["tts"]["cues"]
+    # cue thêm tay vào plan đã có, không có vân tay nào
+    H.save_plan_rows(p, [{**row, "id": "z", "script": ["Câu một.", "Bà khóc.", "Trời sáng."], "tts": {**SPEC, "engine_id": E39}}], channel="bud", legacy=False)
+    d = json.loads(p.read_text(encoding="utf-8")); z = next(x for x in d if x["id"] == "z"); z["tts"]["cues"] = {"1": "cười", "2": "thở dài"}  # noqa: E702
+    p.write_text(json.dumps(d), encoding="utf-8")
+    H.save_plan_rows(p, [{**z, "script": ["Câu một.", "Câu chèn.", "Bà khóc.", "Trời sáng."]}], channel="bud", legacy=False)
+    assert next(x for x in json.loads(p.read_text(encoding="utf-8")) if x["id"] == "z")["tts"]["cues"] == {"1": "cười"}
     cu = {"id": "y", "script": ["Câu một."], "tts": {**SPEC, "tempos": {"1": .9}, "_line_fingerprints": {"pauses": {}, "tempos": {}}}}
     H._refresh_tts_line_fingerprints(cu)
     assert "cues" not in cu["tts"]["_line_fingerprints"]                 # plan cũ không đổi dấu
