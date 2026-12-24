@@ -32,6 +32,11 @@
       "Bash(/home/ubuntu/vsd-lead/tool.py ex-snap:*)",
       "Bash(/home/ubuntu/vsd-lead/tool.py ex-render:*)",
       "Bash(/home/ubuntu/vsd-lead/tool.py ex-submit:*)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py long-check:*)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py long-snap:*)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py long-render:*)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py long-status)",
+      "Bash(/home/ubuntu/vsd-lead/tool.py long-submit:*)",
       "WebSearch",
       "WebFetch"
     ],

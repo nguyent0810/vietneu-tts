@@ -14,7 +14,7 @@ import json
 import re
 from pathlib import Path
 
-MAX_SCENE, MAX_SPEC = 120_000, 20_000
+MAX_SCENE, MAX_SPEC = 120_000, 40_000
 IMPORTS = {f"../lib/{x}.js" for x in ("stage", "three3d", "viet3d", "viet2d")}
 SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging", "loai"}
 AUDIO_KEYS = {"bgm", "cues", "hush"}
@@ -67,7 +67,7 @@ def spec_shape(spec, rid: str) -> list[str]:
         e.append("webgl phải là true/false")
     if not isinstance(spec.get("lines"), list) or not spec["lines"] or not all(isinstance(x, str) and x.strip() for x in spec["lines"]):
         e.append("lines phải là danh sách câu")
-    if spec.get("loai", "explainer") not in ("explainer", "lap_vong"):
+    if spec.get("loai", "explainer") not in ("explainer", "lap_vong", "chuong"):
         e.append("loai là explainer (bỏ trống cũng được) hoặc lap_vong")
     low = .2 if spec.get("loai") == "lap_vong" else .8       # bài lặp vòng: câu cuối nối gần như liền vào câu đầu
     if not isinstance(spec.get("tail", 1.6), (int, float)) or not low <= spec.get("tail", 1.6) <= 3:

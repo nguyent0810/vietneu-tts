@@ -391,20 +391,26 @@ def wrap_ring(mix, dur: float) -> None:
     mix.bus[n:] = 0
 
 
-def mix_audio(job: Path, silent: Path, wav: Path, events, th, dur, out: Path, rid: str, audio: dict | None = None):
-    """Trộn lời + nhạc + tiếng động vào video câm. audio["loop_bed"]: bài phát lặp, nhạc khép vòng thay cho tắt dần 1,2 giây cuối."""
-    import hf_music, hf_sfx  # noqa: E401, PLC0415
-    audio = audio or {}
+def sfx_track(fx: Path, events, audio: dict, dur: float) -> None:
+    """Ghi rãnh tiếng động dài `dur`: events [(giây, tên, độ to)] + audio["cues"]; loop_bed thì đuôi vang vòng về đầu bài."""
+    import hf_sfx  # noqa: PLC0415
     loop = bool(audio.get("loop_bed"))
     mix = hf_sfx.Mix(dur + LOOP_RING if loop else dur, 11)
-    p = mix.p
-    make = {n: getattr(p, n) for n in SFX_NAMES}
+    make = {n: getattr(mix.p, n) for n in SFX_NAMES}
     for t, name, g in sorted(list(events) + [e for e in audio.get("cues", []) if 0 <= e[0] < dur]):
         mix.put(t, make[name](), g)
     if loop:
         wrap_ring(mix, dur)
-    fx = job / "sfx.wav"
     mix.write(fx, dur)
+
+
+def mix_audio(job: Path, silent: Path, wav: Path, events, th, dur, out: Path, rid: str, audio: dict | None = None):
+    """Trộn lời + nhạc + tiếng động vào video câm. audio["loop_bed"]: bài phát lặp, nhạc khép vòng thay cho tắt dần 1,2 giây cuối."""
+    import hf_music  # noqa: PLC0415
+    audio = audio or {}
+    loop = bool(audio.get("loop_bed"))
+    fx = job / "sfx.wav"
+    sfx_track(fx, events, audio, dur)
     series = audio.get("pool") or th.get("bgm", "fs")
     if audio.get("bgm"):
         bgm, gain = str(hf_music.short_bed(audio["bgm"], series, ROOT).relative_to(ROOT)), hf_music.SHORT_REF[series][1]

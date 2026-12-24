@@ -23,6 +23,13 @@
     tool.py ex-render <id>      render + QA ở nền, chờ tới lượt nếu máy đang render bài khác
     tool.py ex-status           các bài explainer: trạng thái, lỗi QA, tờ khung để soát
     tool.py ex-submit <id>      xếp bài đã render, đã soát (soat.md) vào hàng đăng
+
+  Long ngang vẽ bằng mã (file ở work/long/<id>/, id dạng long_..., mỗi chương một thư mục chNN):
+    tool.py long-check <id>     soát long.json và mọi chương, ước tổng thời lượng
+    tool.py long-snap <id> ch03 0,1.5   chụp thử một chương (mở chNN/snap/to.jpg)
+    tool.py long-render <id> [ch03]     dựng ở nền các chương còn thiếu rồi ghép; đứt thì gọi lại, làm tiếp
+    tool.py long-status         tiến độ từng chương, cảnh báo QA, tờ khung để soát
+    tool.py long-submit <id>    làm phiếu chờ Lead; Lead tải lên và hẹn giờ
 """
 from __future__ import annotations
 
@@ -141,11 +148,14 @@ def _ex_state(p: Path) -> dict | None:
 
 
 def explainer(now: datetime) -> dict:
-    """Bài explainer: việc đang dở và số đã nộp trong 24 giờ. Đọc file trạng thái do pipelines/vsd/ex.py ghi."""
-    rows = [r for p in sorted((REPO / "hyperframes_short" / "jobs").glob("ex_*/ex_state.json")) if (r := _ex_state(p))]
+    """Bài explainer và Long: việc đang dở, số Short đã nộp trong 24 giờ. Đọc file trạng thái do ex.py, long_ex.py ghi."""
+    jobs = REPO / "hyperframes_short" / "jobs"
+    rows = [r for p in sorted([*jobs.glob("ex_*/ex_state.json"), *jobs.glob("long_*/ex_state.json")]) if (r := _ex_state(p))]
     at = {r.get("id"): _dt(r.get("nop_luc")) for r in rows}
     of = lambda *s: [r.get("id") for r in rows if r.get("state") in s]  # noqa: E731
-    return {"cho_nop": of("xong"), "hong": of("hong"), "dang_render": of("cho_khoa", "dang_render"),
+    busy = of("cho_khoa", "dang_render")                    # Long dựng cả ngày và tự nhường Short: để riêng, không làm ngừng lịch làm Short
+    return {"cho_nop": of("xong"), "hong": of("hong"), "dang_render": [i for i in busy if not i.startswith("long_")],
+            "long_dang_render": [i for i in busy if i.startswith("long_")],
             "moc": sorted(f"{r.get('state')}:{r.get('id')}:{r.get('at')}" for r in rows if r.get("state") in ("xong", "hong")),
             "nop_24h": sum(1 for i in of("da_nop") if at[i] and now - at[i] < timedelta(hours=24))}
 
@@ -296,6 +306,7 @@ def run_step(step: str) -> int:
 
 
 EX_ID = re.compile(r"ex_[a-z0-9_]{3,40}")
+LONG_ID, CHAPTER, TIMES = re.compile(r"long_[a-z0-9_]{3,40}"), re.compile(r"ch\d\d"), re.compile(r"\d+(\.\d+)?(,\d+(\.\d+)?){0,11}")
 EX_NOW = {"ex-styles": "styles", "ex-check": "check", "ex-snap": "snap", "ex-status": "status", "ex-submit": "submit"}
 
 
@@ -306,22 +317,23 @@ def ex_env() -> dict[str, str]:
     return {**keep, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "VSD_LEAD_WORK": str(WORK)}
 
 
-def _ex(*args: str) -> int:
-    return subprocess.run([str(REPO / ".venv/bin/python"), "-m", "pipelines.vsd.ex", *args], cwd=REPO, env=ex_env()).returncode
+def _ex(*args: str, mod: str = "ex") -> int:
+    return subprocess.run([str(REPO / ".venv/bin/python"), "-m", f"pipelines.vsd.{mod}", *args], cwd=REPO, env=ex_env()).returncode
 
 
-def _ex_background(step: str, item_id: str) -> int:
+def _ex_background(step: str, item_id: str, *more: str, mod: str = "ex") -> int:
     """tts/render dài hơn một lệnh của Claude: chạy ở unit riêng, giới hạn bộ nhớ, ưu tiên thấp hơn việc của n8n."""
-    cmd = [str(REPO / ".venv/bin/python"), "-m", "pipelines.vsd.ex", step, item_id]
+    ho = mod.removesuffix("_ex")                             # ex hoặc long: tên unit, thư mục, lệnh xem trạng thái
+    cmd = [str(REPO / ".venv/bin/python"), "-m", f"pipelines.vsd.{mod}", step, item_id, *more]
     if shutil.which("systemd-run"):
         env = [f"--setenv={k}={v}" for k, v in ex_env().items() if k not in ("XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS")]
-        rc = subprocess.run(["systemd-run", "--user", "--collect", f"--unit=vsd-lead-ex-{step}", f"--working-directory={REPO}",
-                             "--property=MemoryMax=6G", "--property=Nice=5", "--property=RuntimeMaxSec=6h", *env, *cmd]).returncode
+        rc = subprocess.run(["systemd-run", "--user", "--collect", f"--unit=vsd-lead-{ho}-{step}", f"--working-directory={REPO}",
+                             "--property=MemoryMax=6G", "--property=Nice=5", f"--property=RuntimeMaxSec={'6h' if mod == 'ex' else '4d'}", *env, *cmd]).returncode
     else:                                                   # Mac: thử đường đi, không phải chỗ chạy thật
-        log = (WORK / "ex" / item_id / f"{step}.log").open("w", encoding="utf-8")
+        log = (WORK / ho / item_id / f"{step}.log").open("w", encoding="utf-8")
         subprocess.Popen(cmd, cwd=REPO, env=ex_env(), stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
         rc = 0
-    print(f"{step} {item_id}: " + ("đã chạy ở nền, xem ex-status" if rc == 0 else "không khởi động được (đang có bài khác chạy bước này?)"))
+    print(f"{step} {item_id}: " + (f"đã chạy ở nền, xem {ho}-status" if rc == 0 else "không khởi động được (đang có bài khác chạy bước này?)"))
     return rc
 
 
@@ -335,13 +347,28 @@ def ex(cmd: str, args: list[str]) -> int | None:
         return None
     if cmd in ("ex-check", "ex-render", "ex-submit") and len(args) == 1 and (note := refresh_channel()):
         print("LƯU Ý:", note)                               # bước ex-* không có token: nó so trùng với bản lưu mà lệnh này vừa làm mới
-    if cmd == "ex-snap" and len(args) == 2 and re.fullmatch(r"\d+(\.\d+)?(,\d+(\.\d+)?){0,11}", args[1]):
+    if cmd == "ex-snap" and len(args) == 2 and TIMES.fullmatch(args[1]):
         return _ex("snap", *args)
     if cmd in ("ex-check", "ex-submit") and len(args) == 1:
         rc = _ex(EX_NOW[cmd], args[0])
         return rc or (_ex_background("tts", args[0]) and 0 if cmd == "ex-check" else 0)
     if cmd == "ex-render" and len(args) == 1:
         return _ex("check", args[0]) or _ex_background("render", args[0])
+    return None
+
+
+def long(cmd: str, args: list[str]) -> int | None:
+    """None = sai cú pháp. Không lệnh nào ở đây tải lên hay hẹn giờ."""
+    if cmd == "long-status" and not args:
+        return _ex("status", mod="long_ex")
+    if not args or not LONG_ID.fullmatch(args[0]):
+        return None
+    if cmd in ("long-check", "long-submit") and len(args) == 1:
+        return _ex(cmd[5:], args[0], mod="long_ex")
+    if cmd == "long-snap" and len(args) == 3 and CHAPTER.fullmatch(args[1]) and TIMES.fullmatch(args[2]):
+        return _ex("snap", *args, mod="long_ex")
+    if cmd == "long-render" and (len(args) == 1 or len(args) == 2 and CHAPTER.fullmatch(args[1])):
+        return (len(args) == 1 and _ex("check", args[0], mod="long_ex")) or _ex_background("render", *args, mod="long_ex")
     return None
 
 
@@ -533,6 +560,8 @@ def main(argv: list[str]) -> int:
     if cmd == "run" and len(args) == 1 and args[0] in STEPS:
         return run_step(args[0])
     if cmd.startswith("ex-") and (rc := ex(cmd, args)) is not None:
+        return rc
+    if cmd.startswith("long-") and (rc := long(cmd, args)) is not None:
         return rc
     if cmd in ("hold", "release", "retry-upload") and len(args) == 1 and ITEM.fullmatch(args[0]):
         return {"hold": hold, "release": release, "retry-upload": retry_upload}[cmd](args[0])
