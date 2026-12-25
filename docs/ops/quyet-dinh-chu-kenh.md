@@ -56,7 +56,7 @@ Cách đọc:
 - 18/11: độ dài Long theo câu chuyện, không cố định phút hay số chương (Vidocq 43 phút được duyệt); chỉ giữ sàn tối thiểu `floor.py`.
 - 23/12: bỏ sàn số chương của CL trong `floor.py` (trước là 10); các sàn âm tiết, ảnh, b-roll, loại cảnh giữ nguyên. Chủ kênh: "cái tôi cần là 1 câu chuyện đào sâu, nhiều lớp lang ý nghĩa, cách kể chuyện hay, lôi cuốn khán giả, bao nhiêu chương hay hồi k quan trọng".
 - 29/10 và 17/11: sàn kỹ thuật (giọng, nhịp, tài sản, cắt, chữ cụt, nguồn, lỗi render) áp mọi kênh. Không hạ ngưỡng để một video qua.
-- 25/12: chủ kênh nghe mẫu VieNeu 3.9.1 của Anh Khôi (CL) và Ngọc Huyền (CK), nói "ok các giọng mới ổn đó". Long mới của CL và CK đọc bằng 3.9.1; Long đã thu giọng giữ bản cũ.
+- 25/12: chủ kênh nghe mẫu VieNeu 3.9.1 của Anh Khôi (CL) và Ngọc Huyền (CK), nói "ok các giọng mới ổn đó"; cùng ngày nghe mẫu Thanh Bình (MIM), nói "2 file Thanh Bình ổn nhé". Long mới của CL, CK và MIM đọc bằng 3.9.1; Long đã thu giọng giữ bản cũ.
 - 05/11: một workflow cho cả ba kênh; luật riêng từng kênh là dữ liệu (ví dụ MIM chỉ nhận ảnh PD/CC0/CC BY).
 
 ## 3. Lời và kể chuyện
