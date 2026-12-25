@@ -24,6 +24,8 @@ def build_parser():
     studio_related.add_parser(studio_sub)
     from . import studio_abtest
     studio_abtest.add_parser(studio_sub)
+    from . import studio_abresult
+    studio_abresult.add_parser(studio_sub)
     return ap
 
 
