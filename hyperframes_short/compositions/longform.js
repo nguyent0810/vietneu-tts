@@ -2804,6 +2804,18 @@
         : Math.min(66, Math.floor(640 / Math.max(1, per + 1)));
       if (v.big) box.classList.add("big");
       box.style.setProperty("--rh", rh + "px");
+      // "size": "xl" -> bảng cho người lớn tuổi: dòng tới 132 px, chữ tới 60 px, cả khối nằm giữa vùng trống trên phụ đề. Chữ tự lùi cho vừa cột dài nhất.
+      if (v.size === "xl") {
+        const head = cols.length ? 58 : 0, area = 650, top = 190, gap = 10;
+        const xh = Math.min(132, Math.floor((area - head - gap * per) / Math.max(1, per)));
+        const inner1 = (two ? (1920 - 160 - 44) / 2 : 1920 - 260) - 44, sum = W.reduce((a, b) => a + b, 0) || 1;
+        let fs = Math.min(60, xh * .6);
+        all.forEach((r) => (r.cells || []).forEach((c, k) => { fs = Math.min(fs, (inner1 * W[k] / sum - 14) / Math.max(1, String(c).length * (k ? .52 : .56))); }));
+        box.classList.add("xl");
+        box.style.setProperty("--rh", xh + "px");
+        box.style.setProperty("--fs", Math.floor(fs) + "px");
+        box.style.top = Math.round(top + (area - head - (xh + gap) * per) / 2) + "px";
+      }
       inner._lf = { box, rows, title: title(st, v.title, 150, 124) };
     },
     enter(tl, inner, ln, ctx) {

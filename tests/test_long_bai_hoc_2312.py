@@ -188,3 +188,11 @@ def test_bridge_giu_canh_toi_cau_cua_muc_cuoi():
     HB.apply_visuals(lines, {"1": spec}, {})
     assert [bool(x.get("visual") or x.get("visual_cont")) for x in lines] == [True, True, True, False]
     assert HB._studio_ats({"items": [{"at": {"at": 2, "word": "x"}}, {"at": 2.5}, {"at": True}, {"at": {"at": True}}], "sealAt": 9}) == [2]
+
+
+def test_bang_xl_chi_nhac_khi_o_qua_dai():
+    from tools.long.scene_warnings import ledger_clipped
+    b = {"type": "ledger", "size": "xl", "cols": ["TUỔI", "KIM LÂU", "HOANG ỐC"], "widths": [1.5, 1.2, 1.4], "rows": [{"at": 1, "cells": ["Bính Thân 1956 · 72", "không phạm", "Tam Địa Sát · xấu"]}]}
+    assert ledger_clipped(b) == []
+    b["rows"].append({"at": 2, "cells": ["Đinh Dậu", "một câu rất dài không ai đọc kịp trên điện thoại", "tốt"]})
+    assert ledger_clipped(b) == ["một câu rất dài không ai đọc kịp trên điện thoại"]

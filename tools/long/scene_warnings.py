@@ -88,6 +88,10 @@ def ledger_clipped(spec: dict) -> list[str]:
     if sum(ws) <= 0:
         return []
     two = len(rows) > 8
+    if spec.get("size") == "xl":                             # chữ tự lùi cho vừa ô, không bị cắt: chỉ nhắc ô dài tới mức kéo cả bảng xuống dưới 34 px
+        room = ((1920 - 160 - 44) / 2 if two else 1920 - 260) - 44
+        return [str(c) for r in rows for k, c in enumerate(r.get("cells") or [])
+                if k < len(ws) and (room * ws[k] / sum(ws) - 14) / max(1, len(str(c)) * (.52 if k else .56)) < 34]
     per = -(-len(rows) // 2) if two else len(rows)
     room = ((1920 - 220 - 44) / 2 if two else 1920 - 460) - 2 * (16 if big else 26) - 2
     rh = min(88, (620 - (50 if cols else 0) - 6 * (per - 1)) // max(1, per)) if big else min(66, 640 // (per + 1))

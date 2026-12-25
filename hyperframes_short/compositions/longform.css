@@ -439,6 +439,12 @@ body.wide #capzone .ck .cw.lit { opacity: 1; color: var(--accent); }
 .lf-led.two .lf-led-row .c { font-size: calc(var(--rh, 56px) * .42); }
 .lf-led.big .lf-led-row { padding: 0 16px; }
 .lf-led.big .lf-led-row.head .c { font-size: 24px; letter-spacing: .06em; }
+.lf-led.xl { left: 130px; right: 130px; }
+.lf-led.xl.two { left: 80px; right: 80px; }
+.lf-led.xl .lf-led-row { padding: 0 22px; margin-bottom: 10px; }
+.lf-led.xl .lf-led-row .c, .lf-led.xl.two .lf-led-row .c { font-size: var(--fs, 48px); font-weight: 700; }
+.lf-led.xl .lf-led-row.head { height: 48px; }
+.lf-led.xl .lf-led-row.head .c { font-size: 30px; letter-spacing: .04em; }
 
 /* ===== F: SS-tier — thẻ chữ động, cảnh bảo tàng, mở chương đặc trưng ===== */
 .kc { display: flex; align-items: center; justify-content: center; padding-bottom: 170px; overflow: hidden; }
@@ -526,7 +532,7 @@ body.wide #capzone .ck .cw.lit { opacity: 1; color: var(--accent); }
 .cd-dot { fill: var(--c); stroke: rgba(255, 255, 255, .7); stroke-width: 3; }
 .cd-dot.node { fill: rgb(var(--lf-shade)); stroke: var(--c); stroke-width: 7; stroke-dasharray: 10 6; }
 .cd-lab { fill: var(--lf-fg); font-weight: 800; font-size: 30px; text-anchor: middle; }
-.cd-chip { position: absolute; left: 1150px; top: 330px; width: 600px; padding: 26px 34px; border-left: 6px solid var(--accent);
+.cd-chip { position: absolute; left: 1240px; top: 330px; width: 600px; padding: 26px 34px; border-left: 6px solid var(--accent);
   background: rgba(var(--lf-shade), .78); opacity: 0; }
 .cd-chip b { display: block; font-weight: 800; font-size: 62px; color: var(--lf-fg); line-height: 1.05; }
 .cd-chip span { display: block; font-family: 'JetBrains Mono', monospace; font-size: 24px; letter-spacing: .14em; color: var(--accent); margin-top: 12px; }
