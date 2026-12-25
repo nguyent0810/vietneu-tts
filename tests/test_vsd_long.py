@@ -520,3 +520,15 @@ def test_im_nhac_lui_em_va_tro_lai_em(tmp_path):
     assert to(0, 1.4) > .34 and to(2.02, 2.98) < 1e-3 and to(5.02, 5.98) < 1e-3 and to(3.6, 4.4) > .34 and to(6.6, 8) > .34
     assert .1 < to(1.7, 1.8) < .25 and .1 < to(3.2, 3.3) < .25                # nhạc lui và trở lại dần
 
+
+
+@pytest.mark.parametrize("lang", [[3], [[0]], [["a", "x"]], 5, [[0, 99]]])
+def test_lang_sai_thi_check_bao_ro_khong_vang(box, capsys, lang):
+    p = box / "ch01" / "spec.json"
+    s = json.loads(p.read_text(encoding="utf-8"))
+    p.write_text(json.dumps({**s, "lang": lang}, ensure_ascii=False), encoding="utf-8")
+    assert L.main(["check", RID]) == 1 and "ch01: lang" in capsys.readouterr().out
+    khoa = [x["khoa"] for x in (p.write_text(json.dumps(s, ensure_ascii=False), encoding="utf-8"), L.load(RID))[1][1]]
+    p.write_text(json.dumps({**s, "lang": [[0, 2]]}, ensure_ascii=False), encoding="utf-8")
+    moi = [x["khoa"] for x in L.load(RID)[1]]
+    assert moi[0] != khoa[0] and moi[1:] == khoa[1:]

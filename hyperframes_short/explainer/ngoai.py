@@ -18,7 +18,7 @@ from tts_core import key as tts_key      # build.py đã đặt gốc repo vào 
 
 MAX_SCENE, MAX_SPEC = 120_000, 40_000
 IMPORTS = {f"../lib/{x}.js" for x in ("stage", "three3d", "viet3d", "viet2d")}
-SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging", "loai", "tts_engine"}
+SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging", "loai", "tts_engine", "lang"}
 AUDIO_KEYS = {"bgm", "cues", "hush"}
 BANNED = ("fetch XMLHttpRequest WebSocket EventSource Worker SharedWorker importScripts eval Function constructor prototype __proto__ "
           "globalThis window location history opener self frames document navigator localStorage sessionStorage indexedDB caches cookie crypto WebAssembly "
@@ -78,6 +78,9 @@ def spec_shape(spec, rid: str) -> list[str]:
     low = .2 if spec.get("loai") == "lap_vong" else .8       # bài lặp vòng: câu cuối nối gần như liền vào câu đầu
     if not isinstance(spec.get("tail", 1.6), (int, float)) or not low <= spec.get("tail", 1.6) <= 3:
         e.append(f"tail từ {low} tới 3 giây")
+    lang = spec.get("lang", [])
+    if not isinstance(lang, list) or not all(isinstance(x, list) and len(x) == 2 and type(x[0]) is int and type(x[1]) in (int, float) for x in lang):
+        e.append("lang có dạng [[14, 2]]: nghỉ thêm 2 giây sau câu 14")
     audio = spec.get("audio")
     if not isinstance(audio, dict) or set(audio) - AUDIO_KEYS or not isinstance(audio.get("cues", []), list) \
             or not all(isinstance(c, dict) and set(c) <= {"at", "sfx", "gain"} and isinstance(c.get("gain", 1), (int, float)) for c in audio.get("cues", [])):
