@@ -215,6 +215,13 @@ def _norm(text: str) -> str:
     return re.sub(r"[-_./:,;|]+", " ", str(text or "")).lower()
 
 
+def tag_reject(text: str, scope: str | None) -> str | None:
+    """Từ cấm đầu tiên của STOCK_TAG_REJECT[scope] có trong text (nguyên từ), hoặc None. Nhánh Pexels chỉ dùng với thế giới của tập
+    (bud_ancient): mô tả Pexels hay ghi "portrait", "model" cho cảnh vẫn dùng được."""
+    low = _norm(text)
+    return next((t for t in _rc().STOCK_TAG_REJECT.get(str(scope or "").lower(), ()) if re.search(rf"(?<![\w]){re.escape(_norm(t))}(?![\w])", low)), None)
+
+
 def acceptable(c: dict, channel: str | None, world: str | None, avoid_ids=()) -> str | None:
     """Lý do loại (None = nhận): thư viện chặn, rồi STOCK_TAG_REJECT all/kênh/thế giới (nguyên từ), rồi id đã dùng/bị cấm."""
     from tools.long import media_blocklist as MB  # noqa: PLC0415
@@ -223,11 +230,9 @@ def acceptable(c: dict, channel: str | None, world: str | None, avoid_ids=()) ->
     why = MB.caption_blocked(text, channel, world)
     if why:
         return f"thư viện chặn: {why}"
-    low = _norm(text)
     for scope in ("all", str(channel or "").lower(), str(world or "").lower()):
-        for term in RC.STOCK_TAG_REJECT.get(scope, ()) if scope else ():
-            if re.search(rf"(?<![\w]){re.escape(_norm(term))}(?![\w])", low):
-                return f"tag cấm ({scope}): {term}"
+        if (term := tag_reject(text, scope)):
+            return f"tag cấm ({scope}): {term}"
     provider = c.get("provider") or ""
     ref = f"{provider}:{c.get('id')}" if provider else str(c.get("id"))
     if ref in {str(x) for x in avoid_ids or ()} or ref in MB.ids(channel, world):
