@@ -77,7 +77,8 @@ def _em(text: str, bold: bool) -> float:
 
 def _xl_em(text: str) -> float:
     """Như xlEm trong longform.js: Be Vietnam Pro 700, ước dư."""
-    return sum(.27 if c.isspace() else .68 if c.isdigit() else .78 if c.isupper() else .65 if c.isalpha() else .5 for c in text)
+    return sum(.27 if c.isspace() else .92 if c in "mM—…%" else 1.08 if c in "Ww" else .72 if c.isdigit() else .84 if c.isupper()
+               else .69 if c.isalpha() else .72 if c in "–+=×-?&" else .55 for c in text)
 
 
 def _xl_small(rows: list[dict], cols: list, widths: list[float], n: int) -> list[str]:

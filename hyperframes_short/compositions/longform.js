@@ -2777,7 +2777,7 @@
   };
 
   // Bề rộng chữ (em) của Be Vietnam Pro 700, ước dư theo loại ký tự; scene_warnings._xl_em dùng cùng bảng số này.
-  const xlEm = (t) => [...t].reduce((a, c) => a + (/\s/.test(c) ? .27 : /\d/.test(c) ? .68 : /\p{Lu}/u.test(c) ? .78 : /\p{L}/u.test(c) ? .65 : .5), 0);
+  const xlEm = (t) => [...t].reduce((a, c) => a + (/\s/.test(c) ? .27 : "mM—…%".includes(c) ? .92 : "Ww".includes(c) ? 1.08 : /\d/.test(c) ? .72 : /\p{Lu}/u.test(c) ? .84 : /\p{L}/u.test(c) ? .69 : "–+=×-?&".includes(c) ? .72 : .55), 0);
 
   // ---- Bảng kê: nhiều dòng hiện dần theo lời (bảng tổng hợp 12 tuổi, đối chiếu) ----
   visuals.ledger = {

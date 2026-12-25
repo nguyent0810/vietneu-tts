@@ -206,6 +206,6 @@ def test_bang_xl_hai_ben_dung_cung_bang_be_rong_chu():
     """longform.js và scene_warnings cùng ước bề rộng: lệch nhau thì cảnh báo nói một đằng, hình cắt một nẻo."""
     import re
     js = (Path(__file__).resolve().parents[1] / "hyperframes_short/compositions/longform.js").read_text(encoding="utf-8")
-    so = lambda s: sorted(re.findall(r"\.\d+", s))  # noqa: E731
+    so = lambda s: sorted(re.findall(r"\d?\.\d+", s))  # noqa: E731
     py = (Path(__file__).resolve().parents[1] / "tools/long/scene_warnings.py").read_text(encoding="utf-8")
-    assert so(re.search(r"const xlEm = .*", js).group(0)) == so(re.search(r"return sum\(\.27.*", py).group(0)) != []
+    assert so(re.search(r"const xlEm = .*", js).group(0)) == so(re.search(r"return sum\(\.27.*?in text\)", py, re.S).group(0)) != []
