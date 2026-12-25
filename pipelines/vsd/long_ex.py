@@ -126,7 +126,7 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
             freeze(me, spec, js, P.JOBS / me / "soat")
             bad = B.spec_errors({**spec, "channel": "vsd", "scene": me})
         errs += [f"{c['id']}: {x}" for x in bad]
-        hinh = json.dumps([spec.get("lines"), spec.get("tail"), spec.get("webgl"), *([engine, lines_key([x.replace("**", "") for x in spec["lines"]])] if engine and dang else [])],
+        hinh = json.dumps([spec.get("lines"), spec.get("tail"), spec.get("webgl"), *([{"lang": spec["lang"]}] if spec.get("lang") else []), *([engine, lines_key([x.replace("**", "") for x in spec["lines"]])] if engine and dang else [])],
                           ensure_ascii=False)                # bản đọc hay cách đọc một chữ trong lời đổi là mốc từ đổi, chương phải dựng lại
         parts.append({**c, "cid": me, "spec": spec, "dang": dang, "js": js, "khoa": hashlib.sha256((hinh + js).encode()).hexdigest()})
     return book, parts, errs
@@ -150,7 +150,7 @@ def notes(rid: str, book: dict, parts: list[dict]) -> list[str]:
     out, total, good = [], 0.0, [p for p in parts if p["dang"]]
     for p in good:
         lines, me = p["spec"]["lines"], p["id"]
-        total += sum(len(x.split()) for x in lines) / 3.3 + p["spec"].get("tail", 1.4)      # 3,3 tiếng/giây: bài Short đã đăng, kể cả nghỉ
+        total += sum(len(x.split()) for x in lines) / 3.3 + p["spec"].get("tail", 1.4) + sum(B.rests(p["spec"]).values())      # 3,3 tiếng/giây: bài Short đã đăng, kể cả nghỉ
         out += [f"{me} câu {i}: kết bằng dấu phẩy" for i, x in enumerate(lines) if comma_ending(x)]
         out += [f"{me} câu {i}: {len(x.split())} tiếng, giọng đọc dễ hụt hơi" for i, x in enumerate(lines) if len(x.split()) > rules.WORDS_MAX]
         if ys := rules.late_years("\n".join(lines)):

@@ -129,6 +129,52 @@ def test_im_toi_het_chi_o_ve_cuoi_va_chi_cho_chuong_long():
     assert loi([[[0, 0], "het"]]) and loi([["het", [0, 1]]], loai="chuong") and loi([[[0, 0], "hết"]], loai="chuong")
 
 
+def test_lang_giua_chuong(tmp_path, monkeypatch):
+    """Khoảng lặng chèn vào chỗ nghỉ sẵn có: lời giữ nguyên từng mẫu, các câu sau lùi đúng số giây; đổi số giây không gọi lại máy đọc."""
+    import types
+    import numpy as np
+    import soundfile as sf
+    sr, doc = 8000, []
+    ls = ["Một câu.", "Hai câu.", "Ba câu."]
+    spec = {**copy.deepcopy(SPEC), "id": "t", "lines": ls, "loai": "chuong", "tail": 1.0, "audio": {}}
+    monkeypatch.setattr(B, "JOBS", tmp_path)
+    monkeypatch.setattr(B, "load", lambda rid: (spec, tmp_path))
+    monkeypatch.setattr(B, "timing_errors", lambda *a: [])
+    monkeypatch.setitem(sys.modules, "studio", types.SimpleNamespace(
+        short_tts_config=lambda s: {"mode": "a", "voice": "b"}, audio_opts=lambda *a: {}, line_words=lambda wav, segs, lines: [{"text": x, "start": g["start"], "end": g["end"], "words": []} for x, g in zip(lines, segs)]))
+
+    def doc_that(txt, wav, lines, **k):
+        doc.append(wav.name)
+        a = np.concatenate([np.r_[np.full(sr, .1 * (i + 1)), np.zeros(sr // 5)] for i in range(3)]).astype("float32")
+        sf.write(wav, a, sr, subtype="FLOAT")
+        wav.with_suffix(".json").write_text(json.dumps({"segments": [{"start": 1.2 * i, "end": 1.2 * i + 1} for i in range(3)]}))
+        return True
+    monkeypatch.setitem(sys.modules, "hf_batch_render", types.SimpleNamespace(render_tts=doc_that))
+    moc = lambda tm: [(x["start"], x["end"]) for x in tm["lines"]]  # noqa: E731
+    goc = moc(B.tts("t"))
+    assert goc == [(0, 1), (1.2, 2.2), (2.4, 3.4)] and doc == ["vo.wav"]
+    spec["lang"] = [[0, 2], [1, .5]]
+    assert not B.voiced("t") and moc(B.tts("t")) == [(0, 1), (3.2, 4.2), (4.9, 5.9)] and doc == ["vo.wav", "vo_doc.wav"] and B.voiced("t")
+    y, _ = sf.read(tmp_path / "vo.wav")
+    assert len(y) == int(6.1 * sr) and not y[int(1.02 * sr):int(3.18 * sr)].any()
+    assert np.allclose(y[int(3.2 * sr):int(4.2 * sr)], .2, atol=1e-3) and np.allclose(y[int(4.9 * sr):int(5.9 * sr)], .3, atol=1e-3)
+    (tmp_path / "vo_doc.wav").unlink()
+    assert moc(B.tts("t"))[1] == (3.2, 4.2) and len(doc) == 2                               # chụp thử: chỉ có vo.wav, vo.json
+    (tmp_path / "vo.json").unlink()
+    B.tts("t")
+    spec["lang"] = [[0, 1]]
+    n = len(doc)
+    assert moc(B.tts("t"))[1] == (2.2, 3.2) and len(doc) == n                               # đổi số giây: dùng lại bản đọc
+    assert B.estimate("t")["lines"][1]["start"] - B.estimate("t")["lines"][0]["end"] > 1
+
+
+@pytest.mark.parametrize("lang", [[[0, 9]], [[99, 1]], [["0", 1]], [[0, 1], [0, 2]], [[0]], [[True, 1]], [3]])
+def test_lang_sai_thi_bao(lang):
+    loi = lambda **k: [e for e in B.spec_errors({**copy.deepcopy(SPEC), "loai": "chuong", **k}) if e.startswith("lang")]  # noqa: E731
+    assert loi(lang=lang) and not loi(lang=[[0, 2]]) and not loi()
+    assert loi(lang=[[0, 2]], loai="explainer")                                             # Short không có chỗ lặng dài
+
+
 def test_giong_khac_cau_hinh_thi_chua_tinh_la_da_doc(tmp_path, monkeypatch):
     import types
     monkeypatch.setattr(B, "JOBS", tmp_path)

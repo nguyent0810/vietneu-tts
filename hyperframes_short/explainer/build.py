@@ -101,6 +101,28 @@ def length(spec: dict, end: float) -> float:
     return round(math.ceil(dur * 30 - 1e-6) / 30, 4) if is_loop(spec) or is_part(spec) else round(dur, 2)
 
 
+def rests(spec: dict) -> dict[int, float]:
+    """{câu: số giây lặng sau câu ấy}, khoá "lang" của chương Long: [[14, 2], [31, 4]]. Lặng sau câu cuối thì dùng tail."""
+    return {i: float(s) for i, s in spec.get("lang") or []}
+
+
+def insert_rests(raw: Path, man: dict, want: dict[int, float], out: Path) -> dict:
+    """Chép bản đọc `raw` sang `out`, chèn khoảng lặng vào giữa chỗ nghỉ sẵn có sau từng câu. Trả manifest đã dời mốc."""
+    import numpy as np
+    import soundfile as sf
+    a, sr = sf.read(raw, dtype="float32")
+    segs, parts, last, them = [dict(s) for s in man["segments"]], [], 0, 0.0
+    for i, s in enumerate(segs):
+        s["start"], s["end"] = round(s["start"] + them, 3), round(s["end"] + them, 3)
+        if i in want and i + 1 < len(segs):
+            cat = round((man["segments"][i]["end"] + man["segments"][i + 1]["start"]) / 2 * sr)
+            n = round(want[i] * sr)
+            parts += [a[last:cat], np.zeros((n, *a.shape[1:]), dtype="float32")]
+            last, them = cat, them + n / sr
+    sf.write(out, np.concatenate([*parts, a[last:]]), sr)
+    return {**man, "segments": segs, "_lang": sorted(want.items())}
+
+
 def marks(spec: dict) -> dict:
     """Khoá thêm của timing.json cho stage.js."""
     return {**({"ngoai": True} if HOME else {}), **({"loai": "lap_vong"} if is_loop(spec) else {}), **({"kho": "ngang"} if is_part(spec) else {})}
@@ -134,8 +156,13 @@ def spec_errors(spec: dict) -> list[str]:
     cues = [(c.get("at"), c.get("sfx")) for c in spec["audio"].get("cues") or []]
     e += [f"sfx lạ: {s}" for s in [s for _, s in cues] + [x[0] for x in spec.get("sfx_open") or []] if s not in SFX]
     # "het" ở vế cuối = im tới hết chương. Chỉ chương Long: nhạc của Short nối vòng, im tới hết là đứt vòng.
-    lang = [x for pair in spec["audio"].get("hush") or [] for i, x in enumerate(pair) if not (i == 1 and x == "het" and is_part(spec))]
-    for at in [at for at, _ in cues] + lang:
+    lang = spec.get("lang", [])
+    lang_errs = [x for x in lang if not (isinstance(x, list) and len(x) == 2 and type(x[0]) is int and 0 <= x[0] < len(lines) - 1
+                                                           and type(x[1]) in (int, float) and .3 <= x[1] <= 5)]
+    if lang and (not is_part(spec) or lang_errs or len(rests(spec)) != len(lang)):
+        e.append(f"lang (chỉ chương Long) có dạng [[câu, giây]], câu 0–{len(lines) - 2} mỗi câu một lần, giây .3–5: {lang_errs or lang}")
+    moc = [x for pair in spec["audio"].get("hush") or [] for i, x in enumerate(pair) if not (i == 1 and x == "het" and is_part(spec))]
+    for at in [at for at, _ in cues] + moc:
         if not valid_at(at, lines):
             e.append(f"mốc tiếng động hoặc khoảng lặng không có trong lời: {at}")
     for i, w, k in re.findall(r'st\.cue\((\d+), "([^"]+)"(?:, (\d+))?\)', js):
@@ -211,18 +238,23 @@ def tts(rid: str) -> dict:
     import hf_batch_render as R
     import studio as ST
     spec, job = load(rid)
-    wav, txt, man_p = job / "vo.wav", job / "vo.txt", job / "vo.json"
+    want = {} if voiced(rid) else rests(spec)                # bản đã chèn lặng dùng lại được: đừng đọc lại (chụp thử chỉ mang theo vo.wav, vo.json)
+    ten = "vo_doc" if want else "vo"                         # có khoảng lặng chèn thêm: giữ riêng bản đọc, đổi số giây không phải đọc lại
+    wav, txt, man_p = job / f"{ten}.wav", job / f"{ten}.txt", job / f"{ten}.json"
     lines = [x.replace("**", "") for x in spec["lines"]]
     man = json.loads(man_p.read_text(encoding="utf-8")) if man_p.exists() and wav.exists() else {}
     cfg = ST.short_tts_config(spec)
     voice = tts_key.identity(cfg, lines)
-    if man.get("_text") != lines or man.get("_tts") != voice:              # đổi lời hoặc đổi giọng đều đọc lại
+    if man.get("_text") != lines or man.get("_tts") != voice or (man.get("_lang") and not voiced(rid)):      # đổi lời hoặc đổi giọng đều đọc lại
         txt.write_text("\n".join(lines) + "\n", encoding="utf-8")
         if not R.render_tts(txt, wav, lines, **cfg):
             raise SystemExit("TTS hỏng")
         man = json.loads(man_p.read_text(encoding="utf-8"))
         man["_text"], man["_tts"] = lines, voice
         man_p.write_text(json.dumps(man, ensure_ascii=False), encoding="utf-8")
+    if want:
+        wav, man = job / "vo.wav", insert_rests(wav, man, want, job / "vo.wav")
+        (job / "vo.json").write_text(json.dumps(man, ensure_ascii=False), encoding="utf-8")
     words = ST.line_words(wav, man["segments"], lines)
     dur = length(spec, words[-1]["end"])
     timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": dur, "lines": words, **marks(spec)}
@@ -237,13 +269,13 @@ def estimate(rid: str) -> dict:
     """Mốc giây ƯỚC LƯỢNG khi chưa có giọng (0,24 s mỗi tiếng): đủ để chụp thử bố cục, không dùng để render."""
     spec, job = load(rid)
     t, words = 0.0, []
-    for text in (x.replace("**", "") for x in spec["lines"]):
+    for i, text in enumerate(x.replace("**", "") for x in spec["lines"]):
         ws, a = [], t
         for w in text.split():
             ws.append({"w": w, "t": round(t, 3), "d": .25})
             t += .24 + (.18 if w[-1] in ",.?!" else 0)
         words.append({"text": text, "start": round(a, 3), "end": round(t, 3), "words": ws})
-        t += .12
+        t += .12 + rests(spec).get(i, 0)
     timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": length(spec, t), "lines": words, "uoc_luong": True, **marks(spec)}
     write(job / "timing.json", json.dumps(timing, ensure_ascii=False, indent=1))
     return timing
@@ -257,7 +289,7 @@ def voiced(rid: str) -> bool:
     except (OSError, ValueError):
         return False
     lines = [x.replace("**", "") for x in spec["lines"]]
-    if not (job / "vo.wav").is_file() or man.get("_text") != lines:
+    if not (job / "vo.wav").is_file() or man.get("_text") != lines or [tuple(x) for x in man.get("_lang") or []] != sorted(rests(spec).items()):
         return False
     import studio as ST
     cfg = ST.short_tts_config(spec)
