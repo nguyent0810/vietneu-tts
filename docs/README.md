@@ -20,6 +20,4 @@ Tìm tài liệu theo việc đang làm. Cách dựng Long, Short, đóng gói n
 
 ## Lịch sử
 
-`research/`, `pm/`, `archive/` là ảnh chụp tại ngày ghi trong file: dùng làm bằng chứng, không làm hướng dẫn. Lệch với phần trên thì phần trên đúng.
-
-Tài liệu của dự án TTS gốc cũng nằm rời ở thư mục này (`CUSTOM_MODEL_USAGE.md`, `makefile_usage.md`).
+`research/`, `pm/`, `archive/` là ảnh chụp tại ngày ghi trong file: dùng làm bằng chứng, không làm hướng dẫn. Lệch với phần trên thì phần trên đúng. Tài liệu của dự án TTS gốc ở `archive/upstream/`.
