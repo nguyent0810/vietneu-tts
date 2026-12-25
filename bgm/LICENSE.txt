@@ -162,3 +162,15 @@ upload_long.py ghi nguồn ĐỦ mọi bài đã phát (render.json bgm_used). G
   Nguồn: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Lost%20Time.mp3
 - ossuary_1_a_beginning.mp3 (video Long/Short Phong Thuỷ, thêm 28/11) -- tên gốc "Ossuary 1 - A Beginning"
   Nguồn: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ossuary%201%20-%20A%20Beginning.mp3
+
+- kekelap_sen_01.wav (Short BUD "thẻ kệ lặp vòng" bud_kekelap_01, thêm 18/12) -- kênh tự soạn
+  Tự soạn bằng orch.py (creator_v2/motion/bgm), mẫu VSCO-2 CE CC0; dựng lại: builders/short/compose_bud_kekelap_sen.py
+  Rê ngũ cung, 96 BPM, 4 ô 4/4 = vòng 10,0 s; sáo + harp + pad mỏng. Ghi nguồn trong mô tả: "Nhạc: kênh tự soạn".
+
+- kekelap_mai_02.wav, kekelap_truc_03.wav, kekelap_cello_04.wav, kekelap_chuong_05.wav (Short BUD "thẻ kệ lặp vòng" lô 2
+  bud_kekelap_04..17, thêm 18/12) -- kênh tự soạn
+  Tự soạn bằng orch.py (creator_v2/motion/bgm), mẫu VSCO-2 CE CC0; chuông chùa tổng hợp bằng numpy (không mẫu);
+  dựng lại: builders/short/compose_bud_kekelap_bgm.py. Mỗi bài vòng tròn đúng 10,0 s, ngũ cung:
+    mai_02 Son ngũ cung 72 BPM, harp kiểu đàn tranh + glock (sáng); truc_03 Fa ngũ cung 3/4 90 BPM, sáo trầm + harp (sáng);
+    cello_04 La thứ ngũ cung 60 BPM, cello + harp trầm (tối); chuong_05 Mi thứ ngũ cung 72 BPM, chuông chùa + dây nền (tối).
+  Ghi nguồn trong mô tả: "Nhạc: kênh tự soạn".

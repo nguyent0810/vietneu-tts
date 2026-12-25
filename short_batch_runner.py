@@ -90,8 +90,8 @@ DEFAULT_TIME_SLOTS = [
 # Khung giờ RIÊNG cho Phong Thuỷ (khác DEFAULT_TIME_SLOTS ở trên, vốn dựa
 # trên phân tích traffic thật CỦA KÊNH PHẬT GIÁO -- không có căn cứ áp
 # dụng chéo sang kênh khác). 6h ICT/23:00 UTC dành riêng cho nội dung
-# lịch/hoàng đạo do hệ thống CŨ phụ trách, xem lich_hoang_dao_generator.py
-# docstring -- KHÔNG nằm trong danh sách này để tránh trùng nội dung.
+# lịch/hoàng đạo do bộ sinh lịch hoàng đạo CŨ (đã gỡ) phụ trách
+# -- KHÔNG nằm trong danh sách này để tránh trùng nội dung.
 #
 # Cập nhật sau khi phân tích thật YouTube Analytics 45 ngày (2026-08-20,
 # N=13-17 video/khung, views/ngày đã chuẩn hoá theo tuổi video + retention
@@ -191,7 +191,7 @@ def next_available_slot(registry: dict, time_slots: list[dict]) -> tuple[str, di
 
 # Quy tắc sản xuất chuẩn (2026-09-04): Short ĐẦU TIÊN đăng mỗi ngày trên
 # kênh Phong Thuỷ BẮT BUỘC là nội dung Lịch Hoàng Đạo của CHÍNH ngày đó
-# (xem lich_hoang_dao_generator.py) -- lịch âm/giờ tốt của "hôm nay" chỉ có
+# (bộ sinh cũ nay đã gỡ) -- lịch âm/giờ tốt của "hôm nay" chỉ có
 # giá trị nếu lên sớm nhất trong ngày, không thể xếp round-robin chung với
 # PHONG_THUY_TIME_SLOTS (dành cho nội dung KHÔNG gắn 1 ngày cụ thể, xem
 # comment ở PHONG_THUY_TIME_SLOTS). Slot cố định 23:00 UTC = 6h sáng ICT

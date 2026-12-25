@@ -22,15 +22,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GROK = ROOT / "output" / "cl_staging" / "grok"
-sys.path[:0] = [str(GROK), str(ROOT), str(ROOT / "output" / "cl_staging" / "long"), str(ROOT / "tools")]
+sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 
 from PIL import Image, ImageChops, ImageStat  # noqa: E402
 
 from fs_calendar import amlich as A  # noqa: E402
 from fs_calendar import canchi as K  # noqa: E402
 from fs_calendar import hoangdao_daily as H  # noqa: E402
-import build_fs_dot3_1123 as B  # noqa: E402  (khuôn HTML + render_one đã chạy ở dot3..dot6)
-import fs_mau_ngay as FMN  # noqa: E402
+from fs_calendar import mau as FMN  # noqa: E402
+from shortbuild import fs_bang as B  # noqa: E402  (khuôn HTML + render_one đã chạy ở dot3..dot6)
 
 FS = ROOT / "output" / "cl_staging" / "fs"
 OUT = FS / "out"
@@ -540,7 +540,7 @@ def render_trial(item: dict) -> None:
     pr = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True, timeout=1800)
     assert pr.returncode == 0 and silent.exists(), f"render lỗi {rid}: " + (pr.stdout + pr.stderr)[-800:]
     bgm = ROOT / "bgm" / item["bgm_file"]
-    vl, bl = B.P.measure_lufs(wav), B.P.measure_lufs(bgm)
+    vl, bl = B.measure_lufs(wav), B.measure_lufs(bgm)
     gain = 10 ** ((vl - 20.0 - bl) / 20.0)
     flt = (f"[1:a]apad[v];[2:a]volume={gain:.4f},afade=t=out:st={final_dur - 2.5:.2f}:d=2.5[m];"
            f"[v][m]amix=inputs=2:duration=first:normalize=0[a]")
@@ -562,7 +562,7 @@ def render_trial(item: dict) -> None:
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-ss", f"{tt:.2f}", "-vframes", "1",
                         str(RENDER_DIR / f"frame_{name}_1080_{rid}.png")], check=True)
     meta = {"id": rid, "style": item["style"], "day": item["day"], "slot": item["slot"], "duration_s": real, "audio_s": last_end,
-            "hold_diff": round(diff, 4), "lufs_mix": round(B.P.measure_lufs(mp4), 1), "ok": True,
+            "hold_diff": round(diff, 4), "lufs_mix": round(B.measure_lufs(mp4), 1), "ok": True,
             "rendered_at": dt.datetime.now().isoformat()}
     meta_file.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[{rid}] xong {real:.1f}s hold_diff={diff:.4f}", flush=True)

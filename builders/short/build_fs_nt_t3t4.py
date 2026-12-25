@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-sys.path[:0] = [str(HERE), str(ROOT / "output/cl_staging/grok/tools"), str(ROOT / "tools/publish")]
+sys.path[:0] = [str(HERE), str(ROOT / "tools/publish")]
 import build_fs_bang2 as M  # noqa: E402
 import loat07 as L  # noqa: E402  (khuôn tờ lịch tháng của các bài thắng; tự vá studio.compose để chèn post_css)
 

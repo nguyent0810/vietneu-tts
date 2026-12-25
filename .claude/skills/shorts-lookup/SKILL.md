@@ -34,12 +34,12 @@ $$\text{Short Thắng} = \text{Câu hỏi tìm kiếm / Hook tò mò} + \text{Ch
 
 | STT | Dạng | Thời lượng | Cấu trúc chuẩn | Nguồn & Kiểm |
 |:---:|:---|:---:|:---|:---|
-| 1 | **Bảng tự dò** | 10–15s | Hook câu hỏi tìm kiếm $\rightarrow$ Bảng dữ liệu toàn diện (ô/hàng tự giãn) $\rightarrow$ Khung cuối đứng $\ge 3\text{s}$ + CTA dừng hình để tra cứu | `tuvi_year`, `amlich`, `canchi` |
-| 2 | **Lời Phật 9 giây** | 9–12s | Ảnh tượng Phật thật chuyển động chậm (1.00 $\rightarrow$ 1.04) $\rightarrow$ Câu kinh hiện từng dòng theo giọng $\rightarrow$ Dẫn nguồn *"Pháp Cú, câu X"* $\rightarrow$ Khung cuối đứng $\ge 3\text{s}$ | `hf_sutta.py` (Kinh Pháp Cú) |
+| 1 | **Bảng tự dò** | 10–15s | Hook câu hỏi tìm kiếm $\rightarrow$ Bảng dữ liệu toàn diện (ô/hàng tự giãn) $\rightarrow$ Khung cuối đứng $\ge 3\text{s}$ + CTA dừng hình để tra cứu | `tuvi_year`, `amlich`, `canchi` (`fs_calendar/`) |
+| 2 | **Short BUD: v2 đa cảnh, thẻ kệ tượng lớn** (thay "Lời Phật 9 giây") | theo builder | Skill `shorts-studio` §4 mục 2 | `hf_sutta.py` |
 | 3 | **Nhân quả trong kinh** | 75–120s | Mở đầu bằng cảnh cao trào nhất ở câu 1 $\rightarrow$ Lùi lại kể diễn tiến $\rightarrow$ Cú lật nhân quả $\rightarrow$ 1 câu Phật dạy (kèm Pháp Cú liên quan) $\rightarrow$ Câu hỏi chiêm nghiệm | Chú giải Pháp Cú (Burlingame), Jātaka (Cowell); một câu khung "chú giải kể tiếp…" rồi kể liền (luật kể cho tai nghe) |
 | 4 | **Biểu tượng – trả lời nhanh** | 12–18s | Ảnh tượng/vật thật làm hero $\rightarrow$ Câu hỏi chi tiết lạ $\rightarrow$ Câu trả lời 1–2 dòng + chú thích spotlight/mũi tên chỉ vào chi tiết | Nhãn *"theo cách giải thích phổ biến"* |
 | 5 | **Chỉ tay / nhân tướng** | 8–12s | Hook tò mò tự kiểm (*"Bạn có đường tâm đạo này không?"*) $\rightarrow$ Sơ đồ bàn tay nét vàng + đèn quét soi vị trí $\rightarrow$ 2–3 thẻ lật giải nghĩa tham khảo | Nhãn tham khảo; không đoán thọ, không nói bệnh tật |
-| 6 | **"N con giáp tháng tới"** | 10–15s | Lưới 12 con giáp (gọi bằng tên chi Tý…Hợi) $\rightarrow$ N ô sáng theo tam hợp/lục hợp với chi tháng $\rightarrow$ Bảng phân tích ngắn, không hứa tiền | Code tính tam hợp/lục hợp từ `canchi.py`, khung *"theo truyền thống"* |
+| 6 | **"N con giáp tháng tới"** | 10–15s | Lưới 12 con giáp (gọi bằng tên chi Tý…Hợi) $\rightarrow$ N ô sáng theo tam hợp/lục hợp với chi tháng $\rightarrow$ Bảng phân tích ngắn, không hứa tiền | Code tính tam hợp/lục hợp từ `fs_calendar/canchi.py`, khung *"theo truyền thống"* |
 
 ---
 
@@ -64,7 +64,7 @@ Mỗi kênh có bộ nhận diện thị giác đặc trưng. Hai bài đăng li
 - **Phật Giáo (BUD)**:
   - Tông màu: Nâu trầm / vàng nghệ ấm cúng (`saffron`), tạo cảm giác tôn nghiêm, thanh tịnh.
   - Họa tiết: Bánh xe Pháp luân mờ, hoa sen nở đáy, ánh nến lung linh.
-  - **ẢNH THẬT tượng Phật (Luật 17)**: Dùng ảnh chụp tượng Phật thật, phù điêu, tranh cổ từ bảo tàng công cộng CC0 (CMA, Met, AIC) hoặc Wikimedia Commons. **Cấm vẽ mặt Đức Phật bằng code, hoạt hình, biếm họa.** Từ 23/10/2026 được dùng ảnh AI (ChatGPT, Flow) có mặt Đức Phật khi mặt không méo và trang nghiêm (docs/adr/0004). Ảnh trang nghiêm: không đè chữ lên mặt tượng, không cắt ngang đầu, phóng chậm 1.00 $\rightarrow$ 1.04.
+  - **ẢNH THẬT tượng Phật (Luật 17)**: Dùng ảnh chụp tượng Phật thật, phù điêu, tranh cổ từ bảo tàng công cộng CC0 (CMA, Met, AIC) hoặc Wikimedia Commons. **Cấm vẽ mặt Đức Phật bằng code, hoạt hình, biếm họa.** Từ 23/10/2026 được dùng ảnh AI (ChatGPT, Flow) có mặt Đức Phật khi mặt không méo và trang nghiêm. Ảnh trang nghiêm: không đè chữ lên mặt tượng, không cắt ngang đầu, phóng chậm 1.00 $\rightarrow$ 1.04.
 
 ---
 
@@ -164,7 +164,7 @@ Mọi short (FS và BUD) trước khi gửi Lead review phải vượt qua 6 c�
 
 - **Thợ**: Thực thi mã nguồn, dàn layout, trộn âm thanh, dựng tờ ảnh và chạy trọn vẹn bộ kiểm. Báo cáo bằng tiếng Việt $\le 300$ chữ vào `output/cl_staging/grok/reports/<tên task>.md`.
 - **Lead**: Review độc lập chất lượng hiển thị, đối chiếu số liệu nguồn, duyệt và thực hiện lệnh render/đăng video.
-- **Luật làm việc của Thợ**: Xem chi tiết 18 điều luật tại [worker_rules.md](file://references/worker_rules.md).
+- **Luật làm việc của Thợ**: Xem [worker_rules.md](file://references/worker_rules.md).
 
 ## Adapter câu đọc
 Theo [lõi §9](../../../docs/script/audio-script.md#9-adapter-và-mức-kiểm) và hồ sơ Short thắng; chọn profile dùng lại, không xin miễn từng lần. `pd_scenes`/chip theo shorts-studio; rào nguồn là gợi ý, giữ khung làm rõ nghĩa. Quy trình hình/mix/kiểm ở trên không đổi.

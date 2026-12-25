@@ -1,9 +1,9 @@
 """Bộ sinh short "ngày tốt theo việc".
 
-    .venv/bin/python output/cl_staging/grok/tools/ngaytot.py <việc> <tháng> <năm>
-    .venv/bin/python output/cl_staging/grok/tools/ngaytot.py <việc> <tháng> <năm> --render
-    .venv/bin/python output/cl_staging/grok/tools/ngaytot.py --de-xuat
-    .venv/bin/python output/cl_staging/grok/tools/ngaytot.py --lich
+    .venv/bin/python fs_calendar/ngaytot.py <việc> <tháng> <năm>
+    .venv/bin/python fs_calendar/ngaytot.py <việc> <tháng> <năm> --render
+    .venv/bin/python fs_calendar/ngaytot.py --de-xuat
+    .venv/bin/python fs_calendar/ngaytot.py --lich
 
 Tính bằng amlich.py + canchi.py. Không dùng vnlunar cho thần, trực, nạp âm.
 Mốc can chi ngày và tên thần theo output/cl_staging/grok/samples/01_hoangdao_v2_check.py
@@ -30,8 +30,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-if (ROOT / "output/cl_staging/long").is_dir():
-    sys.path.insert(0, str(ROOT / "output/cl_staging/long"))
 try:
     from . import amlich as A  # noqa: E402
     from . import canchi as K  # noqa: E402

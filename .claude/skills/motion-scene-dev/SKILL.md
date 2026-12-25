@@ -46,7 +46,7 @@ description: "Thêm hoặc sửa cảnh / hiệu ứng trong kho video dài (lon
 | Cùng mốc t ra hai khung khác nhau tuỳ thứ tự seek (10/11, clip gạch chéo `pencil`) | `fromTo` có thuộc tính CHỈ trong `from` (`attr.x`) -> GSAP lấy giá trị hiện tại lúc khởi tạo làm đích | mọi thuộc tính có mặt ở cả `from` lẫn `to`, hoặc đặt tĩnh lúc dựng và chỉ tween thứ thay đổi; kiểm bằng `hf_style_demo.py seekorder` |
 
 ## Thử
-1. `node --check longform.js`; test tĩnh trong `test_hf_longform.py` cho luật mới.
+1. `node --check longform.js`; test tĩnh trong `tests/test_hf_longform.py` cho luật mới.
 2. Thêm cảnh vào `hf_showreel.py`, render `HF_QA=1 HF_KEEP_HTML=1 python hf_showreel.py looks [c]`.
 3. `hf_qa` phải ĐẠT (WCAG AA ≥ 4.5:1, không lỗi bố cục/runtime); phát hiện cố ý thêm vào
    `hf_qa.ALLOW`.

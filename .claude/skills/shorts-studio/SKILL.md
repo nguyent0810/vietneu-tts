@@ -19,7 +19,7 @@ Hai đường dựng, chọn theo việc: (1) short sản xuất FS/BUD theo lô
 Mỗi video phải có một **"chữ ký" hình riêng**, không để 2 video kề nhau lặp lại cùng một phong cách hay hiệu ứng thị giác:
 - **Phong Thủy (FS)**: Nền chàm huyền bí hoặc đỏ son – vàng kim (`tet-poster`, `son-mai`), bát quái/Thái cực mờ sau bảng, dấu son niêm ấn, núi non thủy mặc. Biến chuyển qua la bàn Hậu Thiên xoay 3D, sơ đồ bàn tay chỉ tay nét vàng, hoặc dải hạt ngũ hành.
 - **Phật Giáo (BUD)**: Nền nâu trầm / vàng nghệ ấm cúng (`saffron`), hoa sen nở đáy, ánh nến lung linh.
-  - **ẢNH THẬT tượng Phật (Luật 17)**: Sử dụng ảnh thật tượng Phật, phù điêu, tranh cổ từ bảo tàng công cộng CC0 (CMA, Met, AIC) hoặc Wikimedia Commons. **Cấm vẽ mặt Đức Phật bằng code, hoạt hình, biếm họa.** Từ 23/10/2026 được dùng ảnh AI (ChatGPT, Flow) có mặt Đức Phật khi mặt không méo và trang nghiêm (docs/adr/0004). Sử dụng trang nghiêm: không đặt chữ đè lên mặt tượng, không cắt ngang đầu tượng, chuyển động máy chậm (scale 1.00 $\rightarrow$ 1.04).
+  - **ẢNH THẬT tượng Phật (Luật 17)**: Sử dụng ảnh thật tượng Phật, phù điêu, tranh cổ từ bảo tàng công cộng CC0 (CMA, Met, AIC) hoặc Wikimedia Commons. **Cấm vẽ mặt Đức Phật bằng code, hoạt hình, biếm họa.** Từ 23/10/2026 được dùng ảnh AI (ChatGPT, Flow) có mặt Đức Phật khi mặt không méo và trang nghiêm. Sử dụng trang nghiêm: không đặt chữ đè lên mặt tượng, không cắt ngang đầu tượng, chuyển động máy chậm (scale 1.00 $\rightarrow$ 1.04).
   - **KHÔNG in credit/ghi chú kỹ thuật lên hình (PO 04/11/2026)**: video phục vụ trải nghiệm người xem. Cấm dòng kiểu "Ảnh minh hoạ AI (ChatGPT qua GrokBot) · không phải tư liệu lịch sử", "ảnh Daderot, CC0", tên bảo tàng/giấy phép, tên công cụ, model, bot. Credit ảnh (kể cả CC BY-SA) chỉ ghi trong **mô tả** qua `media_credits` của packaging. Được giữ dòng nguồn kinh ngắn (vd "TƯƠNG ƯNG 4.18") vì là nội dung.
 
 ---
@@ -54,7 +54,7 @@ Toàn bộ bố cục dọc 9:16 phải tuân thủ nghiêm ngặt các mốc t�
 
 ### Dạng thắng (Tập trung sản xuất):
 1. **Bảng tự dò (10–15s)**: Hook tìm kiếm $\rightarrow$ Bảng tuổi/năm/chi/ngày $\rightarrow$ Khung cuối giữ $\ge 3\text{s}$ + CTA lưu/pause.
-2. **Lời Phật 9 giây (9–12s)**: Tượng Phật chậm (1.00 $\rightarrow$ 1.04) $\rightarrow$ Câu kinh hiện theo giọng $\rightarrow$ Nguồn Pháp Cú $\rightarrow$ Khung đứng $\ge 3\text{s}$.
+2. **Short BUD** (chủ kênh 12/12 và 22/12, thay "Lời Phật 9 giây"): v2 đa cảnh chuyển động, 30–45 giây (Tiền Thân 55–70 giây), tiêu đề ≤ 35 ký tự, dựng bằng `python -m shortbuild.bud_v2 build SPEC.json`; thẻ kệ tượng lớn lặp vòng: `docs/ops/lead-runbook-fs-bud-vsd.md` mục 7.3.
 3. **Nhân quả trong kinh (75–120s)**: Mở bằng cảnh cao trào nhất $\rightarrow$ Lùi lại kể $\rightarrow$ Cú lật nhân quả $\rightarrow$ 1 câu Phật dạy $\rightarrow$ Câu hỏi chiêm nghiệm.
 4. **Biểu tượng – trả lời nhanh (12–18s)**: Ảnh tượng/pháp khí hero $\rightarrow$ Câu hỏi chi tiết lạ $\rightarrow$ Trả lời 1–2 dòng + spotlight chỉ vào chi tiết.
 5. **Chỉ tay / nhân tướng (8–12s)**: Hook tự kiểm (*"Bạn có đường này không?"*) $\rightarrow$ Sơ đồ bàn tay nét vàng + đèn soi $\rightarrow$ Thẻ giải nghĩa tham khảo.
@@ -91,7 +91,7 @@ Lead đã cài sẵn các khối registry vào thư mục `hyperframes_short/com
 
 ## 6. Quy trình Đạo diễn & Dựng bài
 
-1. **Brief**: Kênh (FS/BUD), chủ đề, mục tiêu, luật kênh. Số liệu tính bằng code (`tuvi_year.py`, `canchi.py`, `amlich.py`), lời kinh đối chiếu `hf_sutta.py`.
+1. **Brief**: Kênh (FS/BUD), chủ đề, mục tiêu, luật kênh. Số liệu tính bằng code (`tuvi_year.py`, `canchi.py`, `amlich.py` trong `fs_calendar/`), lời kinh đối chiếu `hf_sutta.py`.
 2. **Kịch bản**: 6–8 câu (với dạng 30s) hoặc 1–3 câu (với dạng 9–15s). Câu 1 theo mục Hook 1 giây.
 3. **Beat sheet & Thiết bị**: Khung 0 đủ nghĩa; $\ge 3$ khung khác nhau; không lặp khung/trục liền kề; ảnh stock/tượng không để trơ trọi.
 4. **Theme**: Chọn theo kênh (`tet-poster`, `son-mai` cho FS; `saffron` cho BUD).
@@ -105,7 +105,7 @@ Lead đã cài sẵn các khối registry vào thư mục `hyperframes_short/com
    - **Giật khung trong cảnh** (17/11, lỗi Quét nhà): `--qa` có mp4 thì `tools/frame_jumps.py` đo mọi khung, bỏ quanh seam; thấy giật thì `qa.json` `jumps.ok=false` (`--strict` chặn). Tờ ảnh tĩnh không thấy loại lỗi này. Viết device mới: mọi tween cùng thuộc tính của cùng phần tử phải nối đuôi, không chồng giờ (xem `tour.js`, test `tests/test_studio_pan_tour.py`).
    - **Tràn chữ khi đã đứng yên** (16/12, lô 6 VSD "TỪ CH", "NGUYỄN HOÀ…"): `check` của HyperFrames chỉ xếp `canvas_overflow` mức info nên qa cũ vẫn ok. `--qa` nay chạy thêm `overflow_check` (mỗi 0,5 s + mốc cặp +0,12 s, kể cả lúc chuyển cảnh; tràn như nhau ở cả hai mốc mới tính) -> `qa.json` `overflow.ok=false` (`--strict` chặn). Soát job đã dựng: `studio.py overflow <id|spec.json>...`. Thiết bị chữ lớn/nhãn dùng `c.fitText` / `c.fitSeal` (hình bao sau xoay) / `c.fitSvgText` trong core.js — co theo `L.safeL..safeR` (60..1020), đo lại khi webfont nạp; cố ý tràn thì gắn `data-layout-allow-overflow`.
    - **Mở xem và mô tả thật từng ảnh (Luật 15 & 17)**: Nhìn tận mắt, mô tả thật những gì thấy vào báo cáo.
-   - Hook: `hook_lint.py` trên plan, exit 0 (cờ và danh sách từ trong `references/spec.md`).
+   - Hook: `.venv/bin/python library/tools/hook_lint.py <plan>`, exit 0 (cờ và danh sách từ trong `references/spec.md`).
    - **Cổng 3 giây đầu (#253)**: Tự động chạy trong `studio.py` (áp cho BUD, FS, VSD) kiểm tra:
      + Ảnh đầu tối: pixel trung bình xám < 50 luma.
      + Câu 1 chữ trần: cảnh mở chỉ có chữ trên nền trống (cần ảnh/clip/photo/split hoặc thêm img/bg/vid).

@@ -1,5 +1,5 @@
-"""Phản biện + tối ưu "hook" cho kịch bản Short (khác content_review.py --
-file đó kiểm tra AN TOÀN giáo lý cho Long, không đánh giá độ hấp dẫn).
+"""Phản biện + tối ưu "hook" cho kịch bản Short (khác bước
+kiểm AN TOÀN giáo lý cho Long, nay đã gỡ, vốn không đánh giá độ hấp dẫn).
 
 Short lấy nguyên văn từ file *_Short.txt của Content-Creator (mỗi tập 30
 đoạn "*** N") -- các đoạn này được viết như trích đoạn châm ngôn cho tập
@@ -42,7 +42,7 @@ trong văn xuôi -- ĐÂY LÀ CẢI THIỆN CHẤT LƯỢNG THẬT, không chỉ
 buộc giám khảo phải nêu RÕ "có đổi Ý GIÁO LÝ không" cho TỪNG phương án
 thay vì gộp chung trong 1 câu feedback tự do.
 
-Cùng trần cứng MAX_ROUNDS như content_seo.py/content_review.py -- không
+Cùng trần cứng MAX_ROUNDS như content_seo.py -- không
 lặp vô hạn; nếu sau MAX_ROUNDS vẫn chưa đạt ngưỡng điểm, trả về bản tốt
 nhất đã có kèm needs_human_review=True (đúng triết lý đã dùng cho Long:
 không tự ép PASS, để người thật quyết định)."""

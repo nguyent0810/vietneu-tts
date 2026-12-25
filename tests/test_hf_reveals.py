@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 CSS = ROOT / "hyperframes_short" / "compositions" / "base.css"
 ENGINE = ROOT / "hyperframes_short" / "compositions" / "engine.js"
 

@@ -1,6 +1,5 @@
 """Topic-bank dùng chung cho các Short generator theo kiến trúc "trích chủ đề
-1 lần / sinh nhiều lần" (educational_short_generator.py, storytelling_short_
-generator.py) -- đọc research draft trong SOURCES 1 lần, cache lại danh sách
+1 lần / sinh nhiều lần" (hai bộ gốc, kiến thức và kể chuyện FS, nay đã gỡ) -- đọc research draft trong SOURCES 1 lần, cache lại danh sách
 chủ đề + đoạn trích làm căn cứ fact-check, mỗi lần sinh Short chỉ lấy 1 chủ
 đề CHƯA DÙNG.
 
@@ -45,7 +44,7 @@ def _save_bank(bank_path: Path, bank: dict) -> None:
 
 
 def _validate_topics(topics, source_name: str) -> list[dict]:
-    """extract_fn() (mã của TỪNG generator, vd educational_short_generator.py::
+    """extract_fn() (mã của TỪNG generator, vd
     extract_topic_bank()) đọc result["topics"] và t["source_file"]=... trực
     tiếp không validate -- JSON hợp lệ nhưng THIẾU/SAI KIỂU (thiếu key
     "topics", 1 topic không phải dict, thiếu "title"...) sẽ raise

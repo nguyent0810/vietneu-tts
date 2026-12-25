@@ -130,7 +130,7 @@ def scan(usage_root=None):
             if line.lstrip().startswith(('"""','\'\'\'')):
                 doc=line.strip().strip('"\''); break
         add(rel,1,kind,stem.replace("_"," "),description=doc,key=stem)
-    for rel in ("output/cl_staging/long/canchi.py","output/cl_staging/long/amlich.py"):
+    for rel in ("fs_calendar/canchi.py","fs_calendar/amlich.py"):
         lines=read(rel)
         if lines: add(rel,1,"du_lieu_nguon",Path(rel).stem+" — dữ liệu lịch",description=next((x.strip().strip('"\'') for x in lines[:8] if x.strip()),""),key=Path(rel).stem)
 

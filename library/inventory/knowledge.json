@@ -168,7 +168,7 @@
       "loai": "du_lieu_nguon",
       "ten": "amlich — dữ liệu lịch",
       "nguon_su_that": [
-        "output/cl_staging/long/amlich.py:1"
+        "fs_calendar/amlich.py:1"
       ],
       "mo_ta_nguon": "Âm lịch Việt Nam (thuật toán Hồ Ngọc Đức, múi giờ +7) -- cài độc lập để ĐỐI CHIẾU với vnlunar trước khi đưa"
     },
@@ -335,7 +335,7 @@
       "loai": "du_lieu_nguon",
       "ten": "canchi — dữ liệu lịch",
       "nguon_su_that": [
-        "output/cl_staging/long/canchi.py:1"
+        "fs_calendar/canchi.py:1"
       ],
       "mo_ta_nguon": "Can chi, nạp âm, quan hệ với Thái Tuế -- tính bằng bảng chuẩn, KHÔNG gõ tay từng năm."
     },
@@ -1336,7 +1336,7 @@
       "nguon_su_that": [
         ".claude/skills/motion-scene-dev/SKILL.md:40"
       ],
-      "mo_ta_nguon": "1. `node --check longform.js`; test tĩnh trong `test_hf_longform.py` cho luật mới. 2. Thêm cảnh vào `hf_showreel.py`, render `HF_QA=1 HF_KEEP_HTML=1 python hf_showreel.py looks [c]`. 3. `hf_qa` phải ĐẠT (WCAG AA ≥ 4.5:1, không lỗi bố cục/runtime); phát hiện cố ý thêm vào `hf_qa.ALLOW`. 4. Rút khung ở đầu, giữa, cuối mỗi cảnh; NHÌN trước khi dùng cho video thật."
+      "mo_ta_nguon": "1. `node --check longform.js`; test tĩnh trong `tests/test_hf_longform.py` cho luật mới. 2. Thêm cảnh vào `hf_showreel.py`, render `HF_QA=1 HF_KEEP_HTML=1 python hf_showreel.py looks [c]`. 3. `hf_qa` phải ĐẠT (WCAG AA ≥ 4.5:1, không lỗi bố cục/runtime); phát hiện cố ý thêm vào `hf_qa.ALLOW`. 4. Rút khung ở đầu, giữa, cuối mỗi cảnh; NHÌN trước khi dùng cho video thật."
     },
     {
       "id": "motion_scene_dev_viet_canh_moi_cho_kho_video_dai",

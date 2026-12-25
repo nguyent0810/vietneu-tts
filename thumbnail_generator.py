@@ -11,7 +11,7 @@ trong môi trường vận hành thường xuyên, thêm phụ thuộc không c�
 dùng lại 1 ảnh/khung hình ĐÃ CÓ SẴN từ chính tập phim (khung hình đẹp nhất
 trong asset đã render, do người dùng chỉ định qua --background) làm nền,
 rồi phủ chữ tiêu đề IN ĐẬM qua PIL (font Be Vietnam Pro Bold -- đã glyph-
-check tiếng Việt đầy đủ, xem font_glyph_check.py) + dải nền tối bán trong
+check tiếng Việt đầy đủ) + dải nền tối bán trong
 suốt phía sau chữ để đảm bảo tương phản/đọc được dù ảnh nền sáng hay tối
 (chuẩn thực hành thumbnail YouTube phổ biến).
 
