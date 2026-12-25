@@ -77,6 +77,37 @@ def test_decide_gap_cap_and_triggers(mods):
     assert tick.decide(tok, [], {"runs": [ago(2)]}, NOW) and tick.decide(ok, [], {"runs": [ago(8)]}, NOW)
 
 
+def test_long_chapters_run_back_to_back_with_their_own_cap(mods):
+    _, tick = mods
+    ago = lambda h: (NOW - timedelta(hours=h)).isoformat()  # noqa: E731
+    st = lambda **k: {"alarms": [], "explainer": {"long_cho_ve": ["ch06", "ch07"], "nop_24h": 3, **k}}  # noqa: E731
+    moi = {"runs": [ago(.5)], "last_end": ago(.1)}
+    assert tick.decide(st(), [], moi, NOW) == tick.LONG_REASON + "ch06, ch07"                     # vừa xong 6 phút: vẽ tiếp, không nghỉ 2 giờ
+    assert "thiếu 2 bài explainer" in tick.decide(st(nop_24h=1), [], moi, NOW)
+    assert tick.decide(st(), [], {"runs": [ago(.5)], "last_end": ago(.05)}, NOW) is None          # mới xong 3 phút
+    assert tick.decide(st(dang_render=["ex_a"]), [], moi, NOW) is None
+    assert tick.decide(st(), [], {**moi, "long_ket": True}, NOW) is None                          # lượt trước kẹt: chờ đủ 2 giờ
+    assert tick.decide(st(), [], {"runs": [ago(3)], "last_end": ago(2.5), "long_ket": True}, NOW).startswith(tick.LONG_REASON)
+    day = [ago(1.4 * i + .5) for i in range(16)]
+    assert tick.decide(st(), [], {"runs": day, "long_runs": day}, NOW) is None or not tick.decide(st(), [], {"runs": day, "long_runs": day}, NOW).startswith(tick.LONG_REASON)
+    assert tick.decide({"alarms": ["SẮP HẾT ĐỀ: 0"], "explainer": {}}, [], {"runs": day, "long_runs": day, "last_end": ago(2.5)}, NOW) == "sắp hết đề"
+
+
+def test_long_run_without_progress_falls_back_to_slow_pace(mods, monkeypatch):
+    tool, tick = mods
+    _seed(tool, todo=30)
+    con = [["ch01", "ch02"], ["ch01", "ch02"], ["ch01", "ch02"], ["ch02"]]
+    monkeypatch.setattr(tool, "explainer", lambda now: {"long_cho_ve": con.pop(0), "nop_24h": 3})
+    monkeypatch.setattr(tick, "call_claude", lambda reason, st: 0)
+    monkeypatch.setattr(tick, "LONG_GAP", timedelta(0))
+    monkeypatch.setattr(tick, "MIN_GAP", timedelta(0))
+    ket = lambda: json.loads((tool.WORK.parent / "state.json").read_text())["long_ket"]  # noqa: E731
+    tick.main()
+    assert ket() is True                                                                          # vẽ cả lượt, danh sách y nguyên
+    tick.main()
+    assert ket() is False                                                                         # xong được một chương
+
+
 def test_publish_refuses_bad_name_dup_and_overwrite(mods, monkeypatch):
     tool, _ = mods
     calls = []
@@ -432,8 +463,8 @@ def test_long_chapters_assigned_by_lead_wake_the_agent(mods):
     assert ask(3) is None                                    # chưa giao: đủ Short trong ngày thì nghỉ như cũ
     (d / "GIAO.txt").write_text("ch01 ch01, ch010 ch01_cu\n", encoding="utf-8")
     assert tool.long_todo() == ["long_a/ch01"] and "long_a/ch01" in ask(3)
-    assert ask(1) is None and ask(*range(3, 11)) is None     # vẫn giữ giãn cách 2 giờ và trần 8 lượt
-    assert "chưa đủ 3 bài" in ask(6, nop_24h=1) and ask(3, nop_24h=1) is None and ask(3, dang_render=["ex_a"]) is None  # Short đi trước
+    assert "long_a/ch01" in ask(1) and ask(.05) is None        # còn chương thì vẽ tiếp ngay, không đợi 2 giờ
+    assert "thiếu 2 bài explainer" in ask(6, nop_24h=1) and ask(3, dang_render=["ex_a"]) is None      # Short thiếu thì nhắc xen vào, đang dựng Short thì chờ
     (d / "ch01" / "scene.js").write_text("x", encoding="utf-8")
     assert ask(3) is None                                    # vẽ xong thì chờ Lead duyệt
 
