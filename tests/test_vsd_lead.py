@@ -77,6 +77,42 @@ def test_decide_gap_cap_and_triggers(mods):
     assert tick.decide(tok, [], {"runs": [ago(2)]}, NOW) and tick.decide(ok, [], {"runs": [ago(8)]}, NOW)
 
 
+def test_lead_note_wakes_the_agent_once(mods, monkeypatch):
+    """25/12: Lead ghi góp ý lúc agent vừa nghỉ, hôm đó đã nộp đủ bài nên máy nằm im tới lượt 8 giờ."""
+    tool, tick = mods
+    ago = lambda h: (NOW - timedelta(hours=h)).isoformat()  # noqa: E731
+    st = lambda ghi: {"alarms": [], "lead_ghi": ago(ghi), "explainer": {"moc": [], "nop_24h": 3}}  # noqa: E731
+    nghi = {"runs": [ago(5)], "last_end": ago(4), "thuong_end": ago(4)}
+    assert "SO_TAY" in tick.decide(st(3.9), [], nghi, NOW)
+    assert tick.decide(st(4.1), [], nghi, NOW) is None                                            # agent tự ghi trong lượt
+    assert tick.decide(st(.5), [], {**nghi, "thuong_end": ago(1)}, NOW) is None                   # vẫn giữ giãn cách 2 giờ
+    day = [ago(2.9 * i + 2.5) for i in range(8)]
+    assert tick.decide(st(.5), [], {"runs": day, "last_end": ago(2.2), "thuong_end": ago(2.2)}, NOW) is None    # vẫn giữ trần 8 lượt
+
+    _seed(tool)
+    path, so_tay = tool.WORK.parent / "state.json", tool.WORK / "SO_TAY.md"
+    gio = lambda h: (datetime.now(timezone.utc) - timedelta(hours=h)).isoformat()  # noqa: E731
+    goi = []
+    monkeypatch.setattr(tick.tool, "status", lambda *a: {"now": "x", "alarms": [], "explainer": {"moc": [], "nop_24h": 3}})
+    path.write_text(json.dumps({"runs": [gio(5)], "last_end": gio(4), "thuong_end": gio(4)}))
+    so_tay.parent.mkdir(parents=True, exist_ok=True)
+    so_tay.write_text("góp ý")
+
+    def lui():                                   # như thể đã qua 2 giờ
+        s = json.loads(path.read_text())
+        path.write_text(json.dumps({**s, "runs": [gio(3)], "last_end": gio(2.5), "thuong_end": gio(2.5)}))
+
+    def call(rc):
+        return lambda reason, st: goi.append(reason) or rc
+    monkeypatch.setattr(tick, "call_claude", call(1))
+    assert tick.main() == 1 and len(goi) == 1
+    lui()
+    monkeypatch.setattr(tick, "call_claude", call(0))
+    assert tick.main() == 0 and len(goi) == 2    # lượt trước hỏng: góp ý vẫn chờ
+    lui()
+    assert tick.main() == 0 and len(goi) == 2    # đã xem: không gọi lại
+
+
 def test_long_chapters_fill_the_gaps_without_starving_the_channel(mods):
     _, tick = mods
     ago = lambda h: (NOW - timedelta(hours=h)).isoformat()  # noqa: E731

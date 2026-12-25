@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Nhịp 30 phút của agent điều phối VSD: đo bằng code, chỉ gọi Claude khi có việc.
 
-Có việc = có báo động khác lần trước, có đề mới trượt, sắp hết đề, Lead giao chương Long, hoặc quá 8 giờ chưa có lượt nào.
+Có việc = có báo động khác lần trước, có đề mới trượt, sắp hết đề, Lead ghi góp ý vào SO_TAY.md, Lead giao chương Long, hoặc quá 8 giờ chưa có lượt nào.
 Giãn cách tối thiểu 2 giờ, tối đa 8 lượt/24 giờ, để không gọi suông. Còn chương Long chờ vẽ thì chạy tiếp ngay, tối đa 16 lượt/24 giờ;
 lượt không xong được chương nào thì nghỉ 2 giờ. Việc của kênh và Short luôn được xét trước. Báo động luôn được ghi ra `~/vsd-lead/BAO_DONG.md`, kể cả khi không gọi Claude.
 """
@@ -57,6 +57,9 @@ def channel_work(st: dict, failed_ids: list[str], state: dict, runs: list[dateti
         return "báo động mới: " + ", ".join(kinds)
     if set(failed_ids) - set(state.get("failed", [])):
         return "có đề mới trượt"
+    ghi, xem = tool._dt(st.get("lead_ghi")), tool._dt(state.get("so_tay_xem") or state.get("thuong_end"))
+    if ghi and xem and ghi > xem:                # 25/12: góp ý phim Tết nằm chờ hơn 4 giờ vì hôm đó đã nộp đủ bài
+        return "Lead vừa ghi góp ý mới ở cuối SO_TAY.md"
     ex = st.get("explainer") or {}
     news = set(ex.get("moc", [])) - set(state.get("ex_seen", []))
     if any(m.startswith("xong:") for m in news):
@@ -73,6 +76,14 @@ def save(path: Path, text: str) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(text, encoding="utf-8")
     os.replace(tmp, path)
+
+
+def lead_ghi() -> str | None:
+    """Lần cuối SO_TAY.md được ghi. Agent tự ghi trong lượt thì mốc đó nằm trước lúc lượt kết thúc, nên không tự gọi lại mình."""
+    try:
+        return datetime.fromtimestamp((tool.WORK / "SO_TAY.md").stat().st_mtime, timezone.utc).isoformat()
+    except OSError:
+        return None
 
 
 def write_alarm(st: dict) -> None:
@@ -131,6 +142,9 @@ def main() -> int:
         except (OSError, ValueError):
             state = {}
         st, failed = tool.status(now), [f["id"] for f in tool.failed()]
+        st["lead_ghi"] = lead_ghi()
+        if state.get("thuong_end"):
+            state.setdefault("so_tay_xem", state["thuong_end"])     # sổ cũ chưa có khoá này: chốt mốc trước khi lượt mới (có thể hỏng) ghi đè
         write_alarm(st)
         reason, rc = decide(st, failed, state, now), 0
         ex_before = set(st.get("explainer", {}).get("moc", []))
@@ -156,6 +170,8 @@ def main() -> int:
                 state["long_nghi_toi"] = None if tien else (xong + MIN_GAP).isoformat()
         kinds = {a.split(":")[0] for a in st["alarms"]}
         xem = reason and not rc and not reason.startswith(LONG_REASON)      # lượt vẽ Long không tính là đã xử lý báo động hay bài mới
+        if xem:
+            state["so_tay_xem"] = state["last_end"]              # lượt hỏng thì không ghi: góp ý vẫn còn chờ, lượt sau gọi lại
         if not xem:                 # Claude chưa xem gì thêm
             told, told_failed = set(state.get("alarm_kinds", [])), set(state.get("failed", []))
         # Bài explainer: mỗi lần render xong/hỏng chỉ gọi một lượt; việc mới sinh trong lúc Claude chạy thì lượt sau gọi.
