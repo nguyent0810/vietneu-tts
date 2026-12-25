@@ -79,9 +79,9 @@ def test_bang_doc_vao_khoa_chi_o_cau_co_chu_do(monkeypatch):
     assert {"P/E", "HPG", "FPT", "VPBank", "DNA", "SEC", "HIV"} <= set(t["text_overrides"])
     assert not any(re.fullmatch(r"[\d/.-]+", k) for k in t["text_overrides"])                  # "24/7" cũng là ngày 24 tháng 7
     a, b = T.sound_key("P/E của HPG"), T.sound_key("Giữ lòng yên.")
-    assert b == "Giữ lòng yên." and "pê e" in a
+    assert b == "Giữ lòng yên.|" + T.SOUND_REV and "pê e" in a
     monkeypatch.setattr(T, "readings", lambda: {"text_overrides": {**t["text_overrides"], "HPG": "Hoà Phát"}, "phoneme_dict": {"chánh": "x"}})
-    assert T.sound_key("P/E của HPG") != a and T.sound_key("Giữ lòng yên.") == b and T.sound_key("Chánh niệm.") != "Chánh niệm."
+    assert T.sound_key("P/E của HPG") != a and T.sound_key("Giữ lòng yên.") == b and T.sound_key("Chánh niệm.") != "Chánh niệm.|" + T.SOUND_REV
 
 
 def test_khong_pha_the_en():

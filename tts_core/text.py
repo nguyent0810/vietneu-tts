@@ -93,13 +93,16 @@ def readings() -> dict[str, dict[str, str]]:
     return {k: data[k] for k in ("text_overrides", "phoneme_dict")}
 
 
+SOUND_REV = "im1"        # đổi cách máy đọc ra tiếng mà lời không đổi thì đổi nhãn này: im1 = mồi khung im lặng đầu câu
+
+
 def sound_key(text: str) -> str:
     """Những gì quyết định tiếng của `text` ở engine mới: chữ sau khi vá + các mục bảng đọc có mặt trong câu. Vào khoá cache,
     nên đổi luật vá hay đổi một mục chỉ làm đọc lại đúng những câu dính tới nó."""
     text, table = before_tts(text), readings()
     used = [[k, v] for k, v in table["text_overrides"].items() if k in text]
     used += [[k, v] for k, v in table["phoneme_dict"].items() if k.lower() in text.lower()]
-    return text + ("|" + json.dumps(used, ensure_ascii=False) if used else "")
+    return text + "|" + SOUND_REV + ("|" + json.dumps(used, ensure_ascii=False) if used else "")
 
 
 def lines_key(lines: list[str]) -> str:

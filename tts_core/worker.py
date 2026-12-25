@@ -13,6 +13,27 @@ from pathlib import Path
 import numpy as np
 
 
+# Một khung (80 ms) im lặng của bộ mã tiếng. Mô hình bắt chước chỗ bắt đầu của mẫu giọng: mẫu vào thẳng lời (Thái Sơn: 3/4 số câu,
+# Thục Đoan: 1/4) thì câu đọc ra mất phụ âm đầu, "Trời" thành "đời". Cho khung im này làm khung đầu thì câu nào cũng vào từ chỗ lặng.
+SILENT_FRAME = [482, 194, 670, 241, 909, 406, 417, 626, 171, 334, 923, 273, 870, 689, 272, 49]
+
+
+def prime_silence(eng) -> None:
+    """Khung đầu của mỗi lượt sinh là SILENT_FRAME. `hist` được tạo mới cho từng lượt (kể cả lượt đọc lại của thư viện) nên nhận ra lượt mới nhờ nó."""
+    if not hasattr(eng, "_acoustic_frame") or getattr(eng, "n_vq", None) != len(SILENT_FRAME):
+        raise RuntimeError("không mồi được khung im lặng: máy đọc không còn `_acoustic_frame` hoặc đổi số lớp mã")
+    raw, seen = eng._acoustic_frame, [None]
+
+    def frame(h, temperature, top_k, top_p, repetition_penalty, hist):
+        if hist is None:
+            raise RuntimeError("không mồi được khung im lặng: máy đọc không còn sổ chống lặp")
+        if hist is not seen[0]:
+            seen[0] = hist
+            return np.array(SILENT_FRAME, dtype=np.int64), False
+        return raw(h, temperature, top_k, top_p, repetition_penalty, hist)
+    eng._acoustic_frame = frame
+
+
 class Reader:
     def __init__(self, engine: dict):
         import importlib.metadata as md
@@ -30,6 +51,7 @@ class Reader:
         self.norm = PuncNormalizer(overrides=self.readings["text_overrides"])
         self.tts = Vieneu(**engine["init"])
         self.set_style(engine["style"])
+        prime_silence(self.tts.engine)
 
     def set_style(self, name: str) -> None:
         """3.9.1 bỏ qua `style` của infer nhưng mô hình vẫn có nhãn: đặt id mặc định của máy đọc. Đây là cửa sau, bản sau có thể

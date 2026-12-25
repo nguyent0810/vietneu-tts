@@ -238,7 +238,7 @@ def cut_cue(a: np.ndarray, sr: int) -> np.ndarray | None:
 def cue_clip(cue: str, voice: str, style: str, spec: dict, idx: int, eng, make):
     """(tiếng cảm xúc đứng riêng, eng). Đọc riêng rồi chèn vào khoảng nghỉ trước câu: lời của câu giữ nguyên từng mẫu, nên cắt đuôi,
     soát tốc độ, phụ đề và cache câu không bị tiếng thở làm sai. Mỗi chỗ một hạt giống để hai lần thở không giống hệt nhau."""
-    key = hashlib.sha1(f"cue2|{CUE_CARRIER}|{cue}|{voice}|{idx}|{line_seed(spec, idx)}{tts_key.suffix(spec.get('engine_id'))}".encode()).hexdigest()[:20]
+    key = hashlib.sha1(f"cue3|{CUE_CARRIER}|{cue}|{voice}|{idx}|{line_seed(spec, idx)}{tts_key.suffix(spec.get('engine_id'))}".encode()).hexdigest()[:20]
     cp = CACHE / f"{key}.wav"
     if cp.exists():
         os.utime(cp)
