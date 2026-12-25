@@ -144,7 +144,7 @@ Báo cáo: `docs/research/2026-12-21-audit-dieu-phoi.md`. Sửa xong mục nào 
 - Bảng tra 12 dòng (`ledger`): thêm `"big": true` để chữ khoảng 37 px, ô ghi ngắn. Mặc định 28 px quá nhỏ trên điện thoại.
 - Clip Gemini từ ảnh AI: dặn "no dust, no light trails", không thì sinh vệt sáng loằng ngoằng.
 - Ghép Long cần khoảng 7 GB; swap ăn thêm vài GB khi dựng lâu. Dọn trước: worktree của PR đã merge (`git worktree remove`, không `--force`), `hyperframes_short/jobs` cũ hơn 3 ngày.
-- Agent VSD trên Oracle tự làm Short vẽ bằng mã (id `ex_*`, lệnh `tool.py ex-*`, tối đa 3 bài/24 giờ). Góp ý cho nó thì ghi thêm vào `~/vsd-lead/work/SO_TAY.md` khi `vsd-lead.service` không chạy, bản vá đã xử lý chuyển sang `~/vsd-lead/patches_done/`.
+- Agent VSD trên Oracle tự làm Short vẽ bằng mã (id `ex_*`, lệnh `tool.py ex-*`, tối đa 3 bài/24 giờ). Góp ý cho nó thì mở tiêu đề mới `## Lead ghi, <ngày giờ UTC>: <ý chính>` ở cuối `~/vsd-lead/work/SO_TAY.md` khi `vsd-lead.service` không chạy, bản vá đã xử lý chuyển sang `~/vsd-lead/patches_done/`.
 - Brief agent con phải ghi thẳng lệnh cấm (`git stash`, `reset --hard`, checkout đè, rm, commit, push), không viết "cấm như trước": kho stash dùng chung giữa các worktree. Xem kết quả CI và merge là hai lượt lệnh riêng.
 - **Đổi chuẩn thì rà cả bài ĐANG HẸN** (chủ kênh 23/12): đổi kiểu thumbnail hay khuôn thì đổi luôn bài đã hẹn mà chưa phát; ảnh cũ giữ làm bản A trong A/B/C.
 - **Ngày hoàng đạo tính theo THÁNG ÂM trên mọi bài.** Riêng `fs_calendar/ngaytot.py` tính theo tháng tiết khí, nên lệch ở ngày quanh Lập xuân (4–5/2/2027): đối chiếu trước khi dùng số của nó.
