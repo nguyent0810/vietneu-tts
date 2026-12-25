@@ -123,6 +123,12 @@ def test_moc_sai_khong_lot_khong_crash(at):
     assert sum("mốc tiếng động" in e for e in B.spec_errors(s)) >= 1
 
 
+def test_im_toi_het_chi_o_ve_cuoi_va_chi_cho_chuong_long():
+    loi = lambda hush, **k: [e for e in B.spec_errors({**copy.deepcopy(SPEC), "audio": {"hush": hush}, **k}) if "khoảng lặng" in e]  # noqa: E731
+    assert not loi([[[0, 0], "het"]], loai="chuong")
+    assert loi([[[0, 0], "het"]]) and loi([["het", [0, 1]]], loai="chuong") and loi([[[0, 0], "hết"]], loai="chuong")
+
+
 def test_giong_khac_cau_hinh_thi_chua_tinh_la_da_doc(tmp_path, monkeypatch):
     import types
     monkeypatch.setattr(B, "JOBS", tmp_path)

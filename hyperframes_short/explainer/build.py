@@ -133,7 +133,9 @@ def spec_errors(spec: dict) -> list[str]:
         e.append("webgl trong spec không khớp cảnh (có dùng three3d.js hay không)")
     cues = [(c.get("at"), c.get("sfx")) for c in spec["audio"].get("cues") or []]
     e += [f"sfx lạ: {s}" for s in [s for _, s in cues] + [x[0] for x in spec.get("sfx_open") or []] if s not in SFX]
-    for at in [at for at, _ in cues] + [x for pair in spec["audio"].get("hush") or [] for x in pair]:
+    # "het" ở vế cuối = im tới hết chương. Chỉ chương Long: nhạc của Short nối vòng, im tới hết là đứt vòng.
+    lang = [x for pair in spec["audio"].get("hush") or [] for i, x in enumerate(pair) if not (i == 1 and x == "het" and is_part(spec))]
+    for at in [at for at, _ in cues] + lang:
         if not valid_at(at, lines):
             e.append(f"mốc tiếng động hoặc khoảng lặng không có trong lời: {at}")
     for i, w, k in re.findall(r'st\.cue\((\d+), "([^"]+)"(?:, (\d+))?\)', js):
