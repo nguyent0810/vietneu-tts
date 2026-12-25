@@ -444,7 +444,7 @@ body.wide #capzone .ck .cw.lit { opacity: 1; color: var(--accent); }
 .lf-led.xl .lf-led-row { padding: 0 22px; margin-bottom: 10px; }
 .lf-led.xl .lf-led-row .c, .lf-led.xl.two .lf-led-row .c { font-size: var(--fs, 48px); font-weight: 700; }
 .lf-led.xl .lf-led-row.head { height: 48px; }
-.lf-led.xl .lf-led-row.head .c { font-size: 30px; letter-spacing: .04em; }
+.lf-led.xl .lf-led-row.head .c { font-size: var(--hs, 30px); letter-spacing: .04em; }
 
 /* ===== F: SS-tier — thẻ chữ động, cảnh bảo tàng, mở chương đặc trưng ===== */
 .kc { display: flex; align-items: center; justify-content: center; padding-bottom: 170px; overflow: hidden; }

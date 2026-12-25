@@ -2776,6 +2776,9 @@
     },
   };
 
+  // Bề rộng chữ (em) của Be Vietnam Pro 700, ước dư theo loại ký tự; scene_warnings._xl_em dùng cùng bảng số này.
+  const xlEm = (t) => [...t].reduce((a, c) => a + (/\s/.test(c) ? .27 : /\d/.test(c) ? .68 : /\p{Lu}/u.test(c) ? .78 : /\p{L}/u.test(c) ? .65 : .5), 0);
+
   // ---- Bảng kê: nhiều dòng hiện dần theo lời (bảng tổng hợp 12 tuổi, đối chiếu) ----
   visuals.ledger = {
     build(inner, ln) {
@@ -2808,12 +2811,17 @@
       if (v.size === "xl") {
         const head = cols.length ? 58 : 0, area = 650, top = 190, gap = 10;
         const xh = Math.min(132, Math.floor((area - head - gap * per) / Math.max(1, per)));
-        const inner1 = (two ? (1920 - 160 - 44) / 2 : 1920 - 260) - 44, sum = W.reduce((a, b) => a + b, 0) || 1;
-        let fs = Math.min(60, xh * .6);
-        all.forEach((r) => (r.cells || []).forEach((c, k) => { fs = Math.min(fs, (inner1 * W[k] / sum - 14) / Math.max(1, String(c).length * (k ? .52 : .56))); }));
+        const n = Math.max(cols.length, 1, ...all.map((r) => (r.cells || []).length));
+        const w = Array.from({ length: n }, (_, k) => (W[k] > 0 ? W[k] : 1)), sum = w.reduce((a, b) => a + b, 0);
+        const room = (two ? (1920 - 160 - 44) / 2 : 1920 - 260) - 46, cell = (k) => room * w[k] / sum - 12;
+        let fs = Math.min(60, xh * .6), hs = 30;
+        all.forEach((r) => (r.cells || []).forEach((c, k) => { fs = Math.min(fs, cell(k) / Math.max(.6, xlEm(String(c)))); }));
+        cols.forEach((c, k) => { hs = Math.min(hs, cell(k) / Math.max(1, String(c).length * .66)); });
+        box.querySelectorAll(".lf-led-row").forEach((e) => { e.style.gridTemplateColumns = w.map((x) => `minmax(0, ${x}fr)`).join(" "); });
         box.classList.add("xl");
         box.style.setProperty("--rh", xh + "px");
         box.style.setProperty("--fs", Math.floor(fs) + "px");
+        box.style.setProperty("--hs", Math.floor(hs) + "px");
         box.style.top = Math.round(top + (area - head - (xh + gap) * per) / 2) + "px";
       }
       inner._lf = { box, rows, title: title(st, v.title, 150, 124) };

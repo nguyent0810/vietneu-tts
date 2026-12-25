@@ -100,6 +100,8 @@ Giao thợ viết cảnh mới bằng `prompt_mau.md`.
 Beat text ≤10% thời lượng. `tools/long_text_rotation.py` chọn có trí nhớ trên toàn Long trước khi tách chương, lưu `text_effects`: không lặp hiệu ứng ở hai beat chữ kế nhau; mỗi hiệu ứng ≤25% khi ≥4 beat. Chọn hiệu ứng hợp nghĩa trước trong phần quota còn lại; không tự ép mọi câu phủ định sang gạch bỏ. Dưới 4 beat hoặc ghi tay làm bất khả thi thì lint/runner cảnh báo `!! chữ lặp hiệu ứng`.
 Kho có sẵn: word rise/drop/type/sync/flip/wipe/zoom/slam; dissolve/rays/ripple/grow theo nghĩa; strike chỉ câu phá ngộ nhận và vẫn theo quota. Keycard dùng stamp/cascade/placard/lens + brush (giấy) hoặc gold (tối); nếu quota cần kiểu thứ sáu thì dùng word có sẵn. Quote xoay 5 variant, list xoay 3 variant có sẵn và giữ nội dung; nếu trần 25% không thể thỏa trong cùng host thì cảnh báo để Lead chọn lại cảnh. Không thêm hiệu ứng mới. `fx`/`preset`/`variant` ghi tay giữ nguyên; preset khóa QA tiếp tục opt-in. `kinetic_suggest` chỉ là gợi ý, không tính thành hiệu ứng đã chạy; keycard auto của plan cũ chưa render thì không suy ra tần suất biến thể.
 
+**Bảng `ledger` cỡ lớn (BUD/FS):** ghi `"size": "xl"` khi bảng ít dòng hoặc người xem lớn tuổi. Dòng tới 132 px, chữ tới 60 px, tự lùi cho vừa ô dài nhất, cả khối căn giữa khung. Hợp nhất tới 8 dòng; `media_plan check` nhắc ô kéo chữ xuống dưới 34 px.
+
 ## Chữ theo nhịp — 8 preset opt-in (`longform.js`, khóa `preset`)
 Renderer chỉ chạy khi visual **đúng host** có `"preset"`. Không có preset thì word/stat/quote/compare/ask đi đường cũ. Catalog vẫn `qa: khoa` — `scene_picker` không chọn các tên này làm `type`. `plan_enrich` ghi `kinetic_suggest` (opt-in, người viết xoá được), không tự chép `preset` vào visual.
 
@@ -281,7 +283,7 @@ Ghi chú tra cứu từ đợt nghiên cứu v5, không phải luật. Ý: khi l
 | `map` | Biên giới tự vẽ, tuyến (`routes`, `route`) vẽ dần giữa các ghim, ghim rơi xuống đúng `pins[].at`, `zoom` trôi theo thời gian cảnh | Ghim và tuyến theo toạ độ; nền là bản đồ nướng sẵn (`geo`) |
 | `bars` | (`variant`: columns/race/pictograph/versus, #876) Từng cột mọc (`scaleY`) đúng `items[].at`, nhãn số hiện sau 0,35 s, cột `acc` nhấn một lần | Có: `items:[{k, v, lbl, at}]`, `max`, `unit` |
 | `counter` | Số đếm từ `from` đến `to` giữa `at` và `until`, đáp sớm rồi trôi nhẹ | Có |
-| `ledger` | (`variant`: book/receipt/register/notebook, #876) `"size": "xl"` cho bảng người lớn tuổi hoặc bảng ít dòng: chữ tới 60 px, tự lùi cho vừa ô, căn giữa khung. Từng dòng hiện đúng `rows[].at`, giá trị cắt cứng sau 2 khung, dòng tổng bật lò xo một lần | Có |
+| `ledger` | (`variant`: book/receipt/register/notebook, #876) Từng dòng hiện đúng `rows[].at`, giá trị cắt cứng sau 2 khung, dòng tổng bật lò xo một lần | Có |
 | `timeline` | Trục chạy ngang, mỗi mốc hiện đúng `items[].at` | Có |
 | `units` | Lưới ô, các ô sáng lần lượt từ `litAt` ("k trên N") | Chỉ số ô sáng và tổng |
 | `dots` | Mỗi chấm một người, các nhóm đổi màu theo `groups[].at` | Có (`total`, `groups`) |

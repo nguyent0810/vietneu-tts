@@ -190,9 +190,22 @@ def test_bridge_giu_canh_toi_cau_cua_muc_cuoi():
     assert HB._studio_ats({"items": [{"at": {"at": 2, "word": "x"}}, {"at": 2.5}, {"at": True}, {"at": {"at": True}}], "sealAt": 9}) == [2]
 
 
-def test_bang_xl_chi_nhac_khi_o_qua_dai():
+def test_bang_xl_nhac_o_dai_dau_cot_dai_va_qua_nhieu_dong():
     from tools.long.scene_warnings import ledger_clipped
-    b = {"type": "ledger", "size": "xl", "cols": ["TUỔI", "KIM LÂU", "HOANG ỐC"], "widths": [1.5, 1.2, 1.4], "rows": [{"at": 1, "cells": ["Bính Thân 1956 · 72", "không phạm", "Tam Địa Sát · xấu"]}]}
-    assert ledger_clipped(b) == []
-    b["rows"].append({"at": 2, "cells": ["Đinh Dậu", "một câu rất dài không ai đọc kịp trên điện thoại", "tốt"]})
-    assert ledger_clipped(b) == ["một câu rất dài không ai đọc kịp trên điện thoại"]
+    b = lambda rows, cols=("TUỔI", "KIM LÂU", "HOANG ỐC"), w=(1.5, 1.2, 1.4): {"type": "ledger", "size": "xl", "cols": list(cols), "widths": list(w), "rows": [{"at": 1, "cells": list(r)} for r in rows]}  # noqa: E731
+    ngan = ("Bính Thân 1956 · 72", "không phạm", "Tam Địa Sát · xấu")
+    dai = "một câu rất dài không ai đọc kịp trên điện thoại"
+    assert ledger_clipped(b([ngan])) == [] == ledger_clipped(b([ngan], w=())) == ledger_clipped({"type": "ledger", "size": "xl", "rows": [{"cells": ["a", "b"]}]})
+    assert ledger_clipped(b([ngan, ("Đinh Dậu", dai, "tốt")])) == [dai]
+    assert ledger_clipped(b([("a", "b", "c", "d")], w=(1, 1, 0))) == []                                 # thừa ô, độ rộng 0: không vỡ
+    assert ledger_clipped(b([("1", "–", "–", "–")] * 12, ("THÁNG VÀ MÙNG MỘT ÂM LỊCH", "A", "B", "C"), (1, 1, 1, 1))) == ["THÁNG VÀ MÙNG MỘT ÂM LỊCH"]
+    assert "24 dòng" in ledger_clipped(b([ngan] * 24))
+
+
+def test_bang_xl_hai_ben_dung_cung_bang_be_rong_chu():
+    """longform.js và scene_warnings cùng ước bề rộng: lệch nhau thì cảnh báo nói một đằng, hình cắt một nẻo."""
+    import re
+    js = (Path(__file__).resolve().parents[1] / "hyperframes_short/compositions/longform.js").read_text(encoding="utf-8")
+    so = lambda s: sorted(re.findall(r"\.\d+", s))  # noqa: E731
+    py = (Path(__file__).resolve().parents[1] / "tools/long/scene_warnings.py").read_text(encoding="utf-8")
+    assert so(re.search(r"const xlEm = .*", js).group(0)) == so(re.search(r"return sum\(\.27.*", py).group(0)) != []

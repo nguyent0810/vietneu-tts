@@ -75,6 +75,25 @@ def _em(text: str, bold: bool) -> float:
     return w * (.95 if bold else .92)
 
 
+def _xl_em(text: str) -> float:
+    """Như xlEm trong longform.js: Be Vietnam Pro 700, ước dư."""
+    return sum(.27 if c.isspace() else .68 if c.isdigit() else .78 if c.isupper() else .65 if c.isalpha() else .5 for c in text)
+
+
+def _xl_small(rows: list[dict], cols: list, widths: list[float], n: int) -> list[str]:
+    """Bảng "size": "xl" tự lùi chữ nên không cắt; nhắc ô nào kéo chữ cả bảng xuống dưới 34 px, đầu cột nào xuống dưới 22 px, hay quá nhiều dòng."""
+    two = len(rows) > 8
+    per = max(1, -(-len(rows) // 2) if two else len(rows))
+    w = [widths[k] if k < len(widths) and widths[k] > 0 else 1 for k in range(n)]
+    room = ((1920 - 160 - 44) / 2 if two else 1920 - 260) - 46
+    cell = [room * x / sum(w) - 12 for x in w]
+    out = [str(c) for r in rows for k, c in enumerate(r.get("cells") or []) if cell[k] / max(.6, _xl_em(str(c))) < 34]
+    out += [str(c) for k, c in enumerate(cols) if cell[k] / max(1, len(str(c)) * .66) < 22]
+    if (650 - (58 if cols else 0) - 10 * per) // per * .6 < 34:
+        out.append(f"{len(rows)} dòng")
+    return out
+
+
 def ledger_clipped(spec: dict) -> list[str]:
     """Ô của bảng ledger có nguy cơ bị cắt "…": cùng phép tính bề rộng với visuals.ledger + .lf-led trong longform."""
     rows, cols, big = [r for r in spec.get("rows") or [] if isinstance(r, dict)], spec.get("cols") or [], bool(spec.get("big"))
@@ -85,13 +104,11 @@ def ledger_clipped(spec: dict) -> list[str]:
         ws = [float(w) for w in spec.get("widths") or [1] * n]
     except (TypeError, ValueError):
         return []
+    if spec.get("size") == "xl":
+        return _xl_small(rows, cols, ws, n)
     if sum(ws) <= 0:
         return []
     two = len(rows) > 8
-    if spec.get("size") == "xl":                             # chữ tự lùi cho vừa ô, không bị cắt: chỉ nhắc ô dài tới mức kéo cả bảng xuống dưới 34 px
-        room = ((1920 - 160 - 44) / 2 if two else 1920 - 260) - 44
-        return [str(c) for r in rows for k, c in enumerate(r.get("cells") or [])
-                if k < len(ws) and (room * ws[k] / sum(ws) - 14) / max(1, len(str(c)) * (.52 if k else .56)) < 34]
     per = -(-len(rows) // 2) if two else len(rows)
     room = ((1920 - 220 - 44) / 2 if two else 1920 - 460) - 2 * (16 if big else 26) - 2
     rh = min(88, (620 - (50 if cols else 0) - 6 * (per - 1)) // max(1, per)) if big else min(66, 640 // (per + 1))
