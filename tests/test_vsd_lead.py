@@ -77,6 +77,52 @@ def test_decide_gap_cap_and_triggers(mods):
     assert tick.decide(tok, [], {"runs": [ago(2)]}, NOW) and tick.decide(ok, [], {"runs": [ago(8)]}, NOW)
 
 
+def test_long_chapters_fill_the_gaps_without_starving_the_channel(mods):
+    _, tick = mods
+    ago = lambda h: (NOW - timedelta(hours=h)).isoformat()  # noqa: E731
+    st = lambda *al, **k: {"alarms": list(al), "explainer": {"long_cho_ve": ["ch06", "ch07"], "nop_24h": 3, **k}}  # noqa: E731
+    moi = {"runs": [ago(3), ago(.5)], "long_runs": [ago(.5)], "thuong_end": ago(2.5), "last_end": ago(.1)}
+    long = tick.LONG_REASON + "ch06, ch07"
+    assert tick.decide(st(), [], moi, NOW) == long                                                # vừa vẽ xong 6 phút: vẽ tiếp
+    assert tick.decide(st(), [], {**moi, "last_end": ago(.05)}, NOW) is None                      # mới xong 3 phút
+    assert "TOKEN" in tick.decide(st("TOKEN: x"), [], moi, NOW)                                   # báo động, đề trượt, bài mới đi trước Long
+    assert tick.decide(st(), ["f"], moi, NOW) == "có đề mới trượt" and "chờ soát" in tick.decide(st(moc=["xong:a:1"]), [], moi, NOW)
+    assert tick.decide(st("TOKEN: x"), [], {**moi, "runs": [ago(1.5), ago(.5)], "thuong_end": ago(1)}, NOW) == long     # chưa đủ 2 giờ từ lượt thường
+    assert tick.decide(st(nop_24h=0), [], moi, NOW) == long                                       # thiếu Short: 5 giờ một lượt, giữa chừng vẽ Long
+    assert "chưa đủ 3 bài" in tick.decide(st(nop_24h=0), [], {**moi, "runs": [ago(5.5), ago(.5)], "thuong_end": ago(5)}, NOW)
+    assert tick.decide(st(dang_render=["ex_a"]), [], moi, NOW) is None
+    assert tick.decide(st(), [], {**moi, "long_nghi_toi": ago(-1)}, NOW) is None and tick.decide(st(), [], {**moi, "long_nghi_toi": ago(.2)}, NOW) == long
+    day = [ago(1.4 * i + .5) for i in range(16)]
+    assert tick.decide(st(), [], {"runs": day, "long_runs": day}, NOW) is None                    # hết trần Long, lượt thường không bị tính theo
+    assert tick.decide(st("SẮP HẾT ĐỀ: 0"), [], {"runs": day, "long_runs": day}, NOW) == "sắp hết đề"
+    assert tick.decide(st(), [], {"runs": [ago(3)], "last_end": ago(2.5)}, NOW) == long           # sổ cũ chưa có khoá mới
+
+
+def test_long_run_outcomes(mods, monkeypatch):
+    """Có tiến triển thì đi tiếp dù lượt bị cắt; không có, hay chết giữa chừng, thì nghỉ. Lượt vẽ không nuốt báo động."""
+    tool, tick = mods
+    _seed(tool, todo=0)                                     # đang có báo động SẮP HẾT ĐỀ
+    con = {"v": ["ch01", "ch02"]}
+    monkeypatch.setattr(tool, "explainer", lambda now: {"long_cho_ve": list(con["v"]), "nop_24h": 3})
+    path = tool.WORK.parent / "state.json"
+    gio = lambda h: (datetime.now(timezone.utc) - timedelta(hours=h)).isoformat()  # noqa: E731
+
+    def chay(rc, sau):
+        path.write_text(json.dumps({"runs": [gio(1)], "thuong_end": gio(.5), "long_runs": [gio(9)]}))
+        con["v"] = ["ch01", "ch02"]
+
+        def call(reason, st):
+            assert reason.startswith(tick.LONG_REASON) and json.loads(path.read_text())["long_nghi_toi"] > gio(-2)   # ghi trước khi gọi: chết là nghỉ
+            con["v"] = sau
+            return rc
+        monkeypatch.setattr(tick, "call_claude", call)
+        tick.main()
+        return json.loads(path.read_text())
+    assert chay(124, ["ch02"])["long_nghi_toi"] is None and chay(0, [])["long_nghi_toi"] is None
+    ket = chay(0, ["ch01", "ch02"])
+    assert ket["long_nghi_toi"] > gio(-1.9) and ket["alarm_kinds"] == [] and "SẮP HẾT ĐỀ" not in ket["alarm_kinds"]
+
+
 def test_publish_refuses_bad_name_dup_and_overwrite(mods, monkeypatch):
     tool, _ = mods
     calls = []
@@ -432,9 +478,11 @@ def test_long_chapters_assigned_by_lead_wake_the_agent(mods):
     assert ask(3) is None                                    # chưa giao: đủ Short trong ngày thì nghỉ như cũ
     (d / "GIAO.txt").write_text("ch01 ch01, ch010 ch01_cu\n", encoding="utf-8")
     assert tool.long_todo() == ["long_a/ch01"] and "long_a/ch01" in ask(3)
-    assert ask(1) is None and ask(*range(3, 11)) is None     # vẫn giữ giãn cách 2 giờ và trần 8 lượt
-    assert "chưa đủ 3 bài" in ask(6, nop_24h=1) and ask(3, nop_24h=1) is None and ask(3, dang_render=["ex_a"]) is None  # Short đi trước
+    assert "long_a/ch01" in ask(1) and ask(.05) is None        # còn chương thì vẽ tiếp ngay, không đợi 2 giờ
+    assert "chưa đủ 3 bài" in ask(6, nop_24h=1) and ask(3, dang_render=["ex_a"]) is None      # thiếu Short thì Short đi trước
     (d / "ch01" / "scene.js").write_text("x", encoding="utf-8")
+    assert "long_a/ch01" in ask(3)                           # mới có cảnh, chưa có mục soát: có thể là file dở
+    (d / "soat.md").write_text("## ch01 Mở đầu\n\nĐạt.\n", encoding="utf-8")
     assert ask(3) is None                                    # vẽ xong thì chờ Lead duyệt
 
 

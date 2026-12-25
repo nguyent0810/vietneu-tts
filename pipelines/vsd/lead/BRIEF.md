@@ -149,7 +149,7 @@ Tiếng Việt, dưới 30 dòng: tình trạng (đăng được không, lịch 
 
 ## Long ngang vẽ bằng mã (chỉ làm khi Lead giao đề)
 
-Lead ghi các chương được làm vào `work/long/<id>/GIAO.txt`. Chỉ vẽ chương có tên trong đó; xong thì dừng, Lead duyệt nét rồi ghi thêm.
+Lead ghi các chương được làm vào `work/long/<id>/GIAO.txt`. Chỉ vẽ chương có tên trong đó. Vẽ lần lượt, xong hẳn chương này (có mục `## chNN` trong `soat.md`) mới sang chương sau; quá 100 phút thì không mở chương mới, lượt sau được gọi tiếp ngay. Hết danh sách thì dừng, Lead duyệt nét rồi ghi thêm.
 
 Video 1920×1080, 30–35 phút, 13–15 chương, mỗi chương một câu chuyện trọn. Cùng bộ vẽ, cùng luật cảnh với bài explainer. Long nhường máy cho Short: đang có Short chờ thì tự lùi lại. Cả phim dựng trên máy này hết nhiều giờ tới hơn một ngày; đừng ngồi chờ.
 

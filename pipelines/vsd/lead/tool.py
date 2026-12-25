@@ -148,14 +148,19 @@ def _ex_state(p: Path) -> dict | None:
 
 
 def long_todo() -> list[str]:
-    """Chương Lead đã giao (work/long/<id>/GIAO.txt, vd "ch01 ch02") mà chưa có scene.js. Lead duyệt xong chương nào mới ghi thêm chương sau."""
+    """Chương Lead đã giao (work/long/<id>/GIAO.txt, vd "ch01 ch02") mà chưa xong. Xong = có scene.js và có mục
+    `## chNN` trong soat.md: chỉ có scene.js thì có thể là file dở của lượt bị cắt. Lead duyệt xong chương nào mới ghi thêm chương sau."""
     out = []
     for p in sorted((WORK / "long").glob("long_*/GIAO.txt")):
         try:
             want = dict.fromkeys(t for t in re.split(r"[\s,;]+", p.read_text(encoding="utf-8")) if CHAPTER.fullmatch(t))
         except (OSError, ValueError):
             continue
-        out += [f"{p.parent.name}/{c}" for c in want if not (p.parent / c / "scene.js").is_file()]
+        try:
+            soat = (p.parent / "soat.md").read_text(encoding="utf-8")
+        except (OSError, ValueError):
+            soat = ""
+        out += [f"{p.parent.name}/{c}" for c in want if not ((p.parent / c / "scene.js").is_file() and re.search(rf"^#+ *{c}\b", soat, re.M))]
     return out
 
 
