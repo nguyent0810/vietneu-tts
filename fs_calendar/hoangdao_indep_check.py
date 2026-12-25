@@ -1,6 +1,6 @@
 """Đối chiếu ĐỘC LẬP lô hoàng đạo (không import amlich/canchi/ngaytot/hoangdao_daily).
 
-Dùng: python3 -I output/cl_staging/grok/tools/hoangdao_indep_check.py <plan_hd_week_*.json>
+Dùng: python3 -I fs_calendar/hoangdao_indep_check.py <plan_hd_week_*.json>
 
 Tính lại bằng công thức riêng: can chi ngày (JDN), ngày/tháng âm (trăng mới Meeus ch.49,
 giờ VN), tháng tiết (kinh độ Mặt Trời, Meeus ch.25 rút gọn), thần trực nhật theo tháng âm,

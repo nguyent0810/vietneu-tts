@@ -16,8 +16,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-
-sys.path.insert(0, str(ROOT / "output/cl_staging/long"))
 from fs_calendar import ngaytot as N  # noqa: E402
 import studio  # noqa: E402
 

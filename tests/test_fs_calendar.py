@@ -225,3 +225,53 @@ def test_yeartable_chi_label_safety():
         _check_yeartable_row_chi_safety("THÂN", "DƯ 1 · KIM LÂU", [1955, 1964, 1973, 1982, 1991, 2000, 2009], source_id="old_bug_repro")
 
 
+
+
+@pytest.mark.parametrize("duong, am", [
+    ((30, 1, 1789), (5, 1, 1789, 0)),    # mùng 5 Tết Kỷ Dậu: trận Ngọc Hồi, Đống Đa
+    ((16, 9, 1820), (10, 8, 1820, 0)),   # Nguyễn Du mất 10/8 Canh Thìn (baonghean.vn, audioguide.nguyendu.com.vn)
+    ((1, 7, 1822), (13, 5, 1822, 0)),    # Nguyễn Đình Chiểu sinh 13/5 Nhâm Ngọ (luatminhkhue.vn, luatduonggia.vn)
+    ((5, 7, 1885), (23, 5, 1885, 0)),    # Kinh đô Huế thất thủ 23/5 Ất Dậu (baophapluat.vn, lễ tế Đàn Âm Hồn)
+    ((31, 1, 1900), (1, 1, 1900, 0)),    # mùng 1 Canh Tý
+    ((24, 4, 1800), (1, 4, 1800, 0)),    # năm nhuận tháng 4: tháng nhuận (23/5) là tháng không có trung khí, kiểm bằng Meeus ở dưới
+])
+def test_moc_lich_su_truoc_1901(duong, am):
+    """Ngày âm do sử liệu/báo chí ghi (dòng 1800: tính độc lập), không lấy từ thuật toán. int() thay cho floor từng cho ra ngày âm "-23"."""
+    assert A.solar2lunar(*duong) == am
+    assert A.lunar2solar(*am) == duong
+
+
+def test_mung_1_khop_trang_moi_meeus_1800_1900():
+    """Mùng 1 của mọi tháng âm 1800-1900 so với trăng mới tính theo Meeus (hoangdao_indep_check, không dùng amlich).
+
+    Đúng một tháng lệch 1 ngày: sóc 02/1834 rơi sát nửa đêm giờ Việt Nam nên hai công thức làm tròn về hai phía.
+    """
+    from fs_calendar import hoangdao_indep_check as I
+    a, b = dt.date(1800, 1, 1), dt.date(1900, 12, 31)
+    soc = {d for d in (I.vn_date(I.newmoon_jd(k)) for k in range(-2480, -1215)) if a <= d <= b}
+    ngay = (a + dt.timedelta(i) for i in range((b - a).days + 1))
+    mung1 = {d for d in ngay if A.solar2lunar(d.day, d.month, d.year)[0] == 1}
+    assert len(mung1) == len(soc) == 1249
+    assert mung1 ^ soc == {dt.date(1834, 2, 8), dt.date(1834, 2, 9)}
+
+
+def test_thang_nhuan_1800_la_thang_khong_trung_khi():
+    """Neo mốc nhuận 1800 bằng kinh độ Mặt Trời của hoangdao_indep_check, không dùng amlich."""
+    from fs_calendar import hoangdao_indep_check as I
+    cung = lambda d: int(I.sun_lon(I.jdn(d) - 0.5 - 7 / 24) // 30)  # noqa: E731
+    dau = [dt.date(1800, 4, 24), dt.date(1800, 5, 23), dt.date(1800, 6, 22)]
+    assert cung(dau[0]) != cung(dau[1]) and cung(dau[1]) == cung(dau[2])
+    assert A.solar2lunar(23, 5, 1800) == (1, 4, 1800, 1)
+
+
+def test_ngay_hoang_dao_vuong_ky_khong_to_vang_tot():
+    """12/02/2027: hoàng đạo nhưng là mùng 7 Giêng (Tam Nương). Lịch phải tô loại riêng, không tô như ngày tốt trọn."""
+    from fs_calendar import mau
+    o = {c["date"]: c for c in mau.month_cells(dt.date(2027, 2, 1), dt.date(2027, 2, 28))}
+    x = o["2027-02-12"]
+    assert x["lunar_str"] == "7/1" and x["is_hoang"] and x["is_bad"] and x["cell_type"] == "gold-tn"
+    assert any(c["cell_type"] == "gold-good" for c in o.values())
+    for c in o.values():
+        assert (c["cell_type"] == "gold-good") == (c["is_hoang"] and not c["is_bad"])
+    for loc in (mau.viec_lon, mau.khai_truong, mau.thuan_loi):
+        assert not [c["date"] for c in mau.month_cells(dt.date(2027, 2, 1), dt.date(2027, 2, 28), special=loc) if c["is_bad"] and c["is_special"]]

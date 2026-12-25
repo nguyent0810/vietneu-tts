@@ -44,7 +44,7 @@ def side(r) -> int:
 
 
 def _render_long():
-    """render_one của dot3 với trần 38 s cho bài đọc lời (chỉ đổi hai hằng số, không sửa engine)."""
+    """render_one của shortbuild/fs_bang.py với trần 38 s cho bài đọc lời (chỉ đổi hai hằng số, không sửa engine)."""
     src = inspect.getsource(B.render_one)
     for a, b, n in (("16.0", "38.0", 2), ("13.0", "34.8", 1)):
         assert src.count(a) == n, (a, src.count(a))

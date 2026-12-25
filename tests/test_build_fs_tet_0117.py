@@ -1,5 +1,4 @@
-"""Hàm thuần của builders/short/build_fs_tet_0117.py (không mạng, không YouTube).
-Builder nạp khuôn từ output/cl_staging/grok (gitignored): thiếu thì bỏ qua sạch."""
+"""Hàm thuần của builders/short/build_fs_tet_0117.py (không mạng, không YouTube)."""
 import importlib.util
 import sys
 from pathlib import Path
@@ -7,20 +6,13 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(
-    not (ROOT / "output" / "cl_staging" / "grok" / "build_fs_dot3_1123.py").exists(),
-    reason="thiếu output/cl_staging/grok (dữ liệu gitignored)",
-)
 
 
 @pytest.fixture(scope="module")
 def tet():
     spec = importlib.util.spec_from_file_location("build_fs_tet_0117", ROOT / "builders" / "short" / "build_fs_tet_0117.py")
     mod = importlib.util.module_from_spec(spec)
-    try:
-        spec.loader.exec_module(mod)
-    except ImportError as exc:
-        pytest.skip(f"không nạp được builder: {exc}")
+    spec.loader.exec_module(mod)
     return mod
 
 
