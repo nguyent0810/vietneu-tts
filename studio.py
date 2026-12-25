@@ -340,7 +340,8 @@ def audio_opts(spec: dict, L: list[dict]) -> dict:
     pool: bộ nhạc hf_music.SHORT_POOL ("bud"|"fs"|"vsd"); mặc định kênh vsd -> "vsd", còn lại theo theme.
     bgm: tên file trong bgm/ để ghim một bài (vẫn qua short_bed cho cùng độ to); bgm_gain: hệ số tuyệt đối.
     loop_bed: true -> bài phát lặp: nhạc khép vòng, không tắt dần ở cuối (mix_audio).
-    cues: [{"at": mốc, "sfx": tên, "gain": .8}] tiếng động thêm; hush: [[mốc đầu, mốc cuối]] tắt nhạc nền (khoảng lặng)."""
+    cues: [{"at": mốc, "sfx": tên, "gain": .8}] tiếng động thêm; hush: [[mốc đầu, mốc cuối]] tắt nhạc nền (khoảng lặng);
+    mốc cuối "het" = tới hết bài, trả về vô cực: chỗ trộn phải tự cắt theo thời lượng."""
     import hf_music  # noqa: PLC0415
     a = copy.deepcopy(spec.get("audio") or {})
     if a.get("pool") is None:
@@ -363,7 +364,7 @@ def audio_opts(spec: dict, L: list[dict]) -> dict:
             raise SystemExit(f"[spec] audio.cues[{i}].sfx phải là một trong {SFX_NAMES}")
         cues.append((resolve(c["at"], L, f"audio.cues[{i}].at"), c["sfx"], float(c.get("gain", .8))))
     a["cues"] = cues
-    a["hush"] = [(resolve(x, L, f"audio.hush[{i}][0]"), resolve(y, L, f"audio.hush[{i}][1]")) for i, (x, y) in enumerate(a.get("hush") or [])]
+    a["hush"] = [(resolve(x, L, f"audio.hush[{i}][0]"), float("inf") if y == "het" else resolve(y, L, f"audio.hush[{i}][1]")) for i, (x, y) in enumerate(a.get("hush") or [])]
     for i, (x, y) in enumerate(a["hush"]):
         if not x < y:
             raise SystemExit(f"[spec] audio.hush[{i}]: mốc đầu ({x}s) phải trước mốc cuối ({y}s)")

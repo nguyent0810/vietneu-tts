@@ -37,6 +37,7 @@ CHUNG = re.compile(r"^[ \t]*// @chung[ \t]*$", re.M)
 FPS = 30
 PIECE = 45                                                   # giây video một đoạn: máy 2 nhân vẽ 2D khoảng 8 phút, 3D khoảng 35 phút
 YIELD = 35 * 60                                              # n8n gọi render 30 phút/lần: có Short chờ thì nhường trọn một lượt gọi rồi mới chen
+HUSH_EDGE = .5                                               # giây nhạc lui dần trước khoảng lặng và trở lại sau đó
 FADE = 4                                                     # giây hai bài nhạc chồng mờ
 KEYS = {"id", "lane", "tieu_de", "mo_ta", "tu_khoa", "hashtags", "nguon", "nhac", "chuong", "phut", "tts_engine"}
 STILL_WARN, BLANK_WARN, BLANK_FAIL, GAP_WARN = 6, .4, 3, 4   # giây: hình đứng yên, khung trống (nhắc / chặn), giọng lặng
@@ -331,7 +332,7 @@ def voice_track(p: dict) -> tuple[Path, list[tuple[float, float]], int]:
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(d / "vo.wav"), "-i", str(d / "sfx.wav"), "-filter_complex",
                     f"[0:a]aresample=48000,aformat=channel_layouts=stereo,apad[v];[1:a]aresample=48000,apad[s];[v][s]amix=inputs=2:normalize=0,atrim=end_sample={size}[a]",
                     "-map", "[a]", "-c:a", "pcm_s16le", str(out)], check=True)
-    return out, aud["hush"], n
+    return out, [(a, min(b, n / FPS)) for a, b in aud["hush"]], n          # im tới hết chương thì dừng ở đó, không lấn sang chương sau
 
 
 def seconds(p: Path) -> float:
@@ -352,6 +353,12 @@ def bed_filter(lens: list[float], dur: float) -> tuple[list[int], str]:
     return order, flt + f"[{last}]anull[m0];"
 
 
+def hush_filter(hush: list[tuple[float, float]]) -> str:
+    """Tắt nhạc trong từng khoảng, lui và trở lại trong HUSH_EDGE giây ở hai bên. Cắt gọn một mẫu thì nghe tiếng nhạc cụt."""
+    ke = "".join(f",volume='clip(max(({a:.3f}-t)/{HUSH_EDGE},(t-{b:.3f})/{HUSH_EDGE}),0,1)':eval=frame" for a, b in hush)
+    return ",asetnsamples=n=480:p=0" + ke if ke else ""                    # khung 10 ms: mặc định 21 ms thì bậc âm lượng nghe rõ
+
+
 def mix(book: dict, parts: list[dict], raw: Path) -> dict:
     """Ghép hình (chép luồng), trộn giọng + nhạc nền, chuẩn −16 LUFS."""
     import hf_music
@@ -370,7 +377,7 @@ def mix(book: dict, parts: list[dict], raw: Path) -> dict:
     beds = [hf_music.short_bed(x, "vsd", P.ROOT) for x in book["nhac"]]
     order, flt = bed_filter([seconds(b) for b in beds], dur)
     gain = hf_music.SHORT_REF["vsd"][1] * ST.theme("archive").get("bgm_scale", .8)          # cùng mức nhạc với Short
-    off = "".join(f",volume=enable='between(t,{a:.3f},{b:.3f})':volume=0" for a, b in hush)
+    off = hush_filter(hush)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice), *(x for k in order for x in ("-i", str(beds[k]))), "-filter_complex",
                     f"{flt}[m0]aresample=48000,volume={gain}{off},afade=t=in:d=1.5,afade=t=out:st={dur - 3:.3f}:d=3[m];[0:a][m]amix=inputs=2:duration=first:normalize=0[a]",
                     "-map", "[a]", "-c:a", "pcm_f32le", "-ar", "48000", "-ac", "2", str(mixed)], check=True)
