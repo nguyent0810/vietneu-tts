@@ -64,10 +64,11 @@ Hạt bay (bụi vàng nền chàm / cánh hoa nền giấy), vệt sáng ấm m
 bung ở thẻ chương, vệt sáng kính lướt qua panel.
 
 ## Short dọc BUD (silence, oilpaint, lightfield, inkwash, dustbeam)
+Khuôn cũ: Short BUD mới dựng theo skill `shorts-studio` §4 mục 2 (v2 đa cảnh, thẻ kệ tượng lớn). Phần dưới cho plan đang dùng các style này.
 Các style này nạp `longform.js` + `shortform.css` (đặt lại vị trí cho 1080x1920). Plan short
 (`output/cl_staging/bud/plan_b*.json`) thêm `visuals` như video dài, NHƯNG chỉ 5 loại:
 `word`, `quote`, `illus`, `stat`, `list` (bridge chặn loại khác). Chuyển cảnh + không khí
-vẫn là của style short. Công thức 5 câu: câu 1 hook = `word` (fx theo nghĩa) hoặc `stat`
+vẫn là của style short. Câu 1 hook = `word` (fx theo nghĩa) hoặc `stat`
 (số đếm chạm đích đúng lúc đọc); 2–3 ảnh; câu có lời kinh = `quote` + `source` (thẻ chỉ mang
 phần sau dấu hai chấm); câu kết = `illus` hoặc ảnh. `list` ≤ 4 mục, `until` nếu mục nằm ở
 câu sau. Không đặt `title` cho illus (đè dòng kicker).
@@ -133,7 +134,7 @@ lượng = câu 2, khi câu 2 là định nghĩa/thuật ngữ. Bài < 20 giây 
 - Câu 3–4: nội dung, thuật ngữ, lời kinh (quote `variant: "type"` + số kinh), mẹo thực tế.
 - Câu 5: trả lời đúng câu hỏi của tiêu đề, nối ý về câu 1 (vòng lặp `loop`).
 - Câu 6: hỏi lặng (`ask`, `silence: [6]`) mời bình luận.
-- BUD giữ 80–102 tiếng đọc (không tính câu hỏi lặng) ≈ 21–27 giây. FS dạng truyện dùng ngân sách v2 nếu phù hợp; FS tra cứu/lịch dùng profile `short_win_9_18`, đích thời lượng 10–16 giây, không áp floor tiếng. Căn cứ thử nghiệm FS trong brief 093: nhóm ≤16s median 2d 10.413 view (n=46), nhóm ≥23s 2.284 (n=16). Năm sinh dùng `word`, không dùng `stat` (stat in "1.990").
+- Short BUD mới không theo khuôn câu này (skill `shorts-studio` §4 mục 2). FS dạng truyện dùng ngân sách v2 nếu phù hợp; FS tra cứu/lịch dùng profile `short_win_9_18`, đích thời lượng 10–16 giây, không áp floor tiếng. Căn cứ thử nghiệm FS trong brief 093: nhóm ≤16s median 2d 10.413 view (n=46), nhóm ≥23s 2.284 (n=16). Năm sinh dùng `word`, không dùng `stat` (stat in "1.990").
 - Row thêm `insight` (câu trả lời một câu → dòng đầu mô tả + hashtag có dấu), `tags_vi` (tag có dấu),
   tuỳ chọn `hashtags`, `cta`. Uploader (tools/publish/upload_bud.py / tools/publish/upload_fs.py) tự dựng mô tả mới khi có `insight`.
 - Chủ đề: BUD ưu tiên lane `niem`/`doi` (đời thường, cảm xúc — xem hết 78%), `phap` thuần lý thuyết yếu nhất (58%,
@@ -154,8 +155,8 @@ lượng = câu 2, khi câu 2 là định nghĩa/thuật ngữ. Bài < 20 giây 
   sổ `output/cl_staging/<kênh>/bgm_shorts.json`, bản cắt cùng độ to bài chuẩn trong `chunks_cache/bgm_short/`); uploader
   ghi nguồn đúng bài từ render.json. Trước đó cả 240 short BUD / 113 short FS chung một bài.
 - Chọn chủ đề/góc: đọc `output/cl_staging/briefs/<kênh>.md` (hf_brief: short cao/thấp nhất kèm câu mở, giờ, độ dài; cầu ngoài).
-- Upload BUD/FS: `youtube_upload` giữ sổ `output/upload_log.json` (session trước byte đầu, đứt thì hỏi lại phiên, trần 24
-  upload/24 giờ/kênh -> `UploadPacingHold`); "đã upload" / `UploadInDoubt` -> kiểm kênh rồi `python youtube_upload.py --forget <file>`.
+- Upload BUD/FS: `youtube_upload` giữ sổ `output/upload_log.json` (session trước byte đầu, đứt thì hỏi lại phiên; trần 24 giờ
+  đang tắt, hằng số `GUARDED`); "đã upload" / `UploadInDoubt` -> kiểm kênh rồi `python youtube_upload.py --forget <file>`.
 - Trùng chủ đề: `python hf_novelty.py check <bud|fs> "Tiêu đề"` (so với ~1.700 video mỗi kênh, cả nguồn ngoài; làm mới bằng `hf_novelty.py refresh`). Guard v2 chặn; đã soát tay thấy khác thì ghi lý do vào `novelty_ok`.
 - Mẫu: `output/cl_staging/build_shorts_v2_1.py` (b44, f40), `build_shorts_v2_2.py` (b45, f41).
 

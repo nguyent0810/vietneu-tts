@@ -15,7 +15,7 @@
   "bang_chung_dung": [],
   "vi_du": [],
   "nguon_su_that": [
-    "output/cl_staging/long/amlich.py:1"
+    "fs_calendar/amlich.py:1"
   ],
   "alias": [],
   "da_dung": "co_san",
@@ -29,7 +29,7 @@
 ---
 ## Trích nguồn (tự động)
 
-Nguồn sự thật: `output/cl_staging/long/amlich.py:1`. Âm lịch Việt Nam (thuật toán Hồ Ngọc Đức, múi giờ +7) -- cài độc lập để ĐỐI CHIẾU với vnlunar trước khi đưa.
+Nguồn sự thật: `fs_calendar/amlich.py:1`. Âm lịch Việt Nam (thuật toán Hồ Ngọc Đức, múi giờ +7) -- cài độc lập để ĐỐI CHIẾU với vnlunar trước khi đưa.
 
 ## Mô tả
 

@@ -2,16 +2,16 @@
 
 Rút từ pilot "so sánh hai" 15/11/2026 (FS C1/C2, BUD chay-mặn, A Xà Thế): mỗi luật dưới đây là một lần render bị chặn.
   1. Dòng 1 là ảnh có máy quay (cine object) — luật mở đầu PO 15/11, lint `mo_hinh_tinh`.
-  2. Mọi câu trong ~135 giây đầu có ảnh riêng (cổng nhịp 120 giây: cảnh ≤ 4 giây); sau đó 2 câu một ảnh.
-  3. 40 giây đầu ≥ 8 hình khác nhau (cổng O3).
+  2. Mọi câu trong ~135 giây đầu có ảnh riêng (cổng nhịp 120 giây: `hf_batch_render.PACE_MAX_STATIC`); sau đó 2 câu một ảnh.
+  3. 40 giây đầu đủ `hf_batch_render.OPENING_GATE_MIN_IMAGES` hình khác nhau (cổng O3).
   4. Một ảnh dùng lại trong cùng chương phải khác khung cắt (bridge chặn trùng byte); hết khung cắt thì sang ảnh thay thế.
   5. Câu nằm trong sơ đồ (visual có `until`) không có ảnh; câu ngay sau sơ đồ phải có ảnh (không thì engine lấy chữ đầu câu làm tiêu đề).
   6. 120 giây đầu không thẻ chữ trên nền trống (`quote`, `word`); thẻ khác chỉ giữ đúng một câu.
   7. Ảnh để `layout: full` + `cine` xoay vòng: khung nhỏ (frame/split) tự in chữ đầu câu làm tiêu đề, ra chữ cụt.
 Thứ tự chọn ảnh mỗi câu: bảng chọn theo nghĩa `pick` (agent đọc kịch bản lập, xem `pick_prompt`) > từ khoá `kw_img` > ảnh của câu trước.
 
-    .venv/bin/python tools/long/media_map.py prompt --plan plan.json --id L_x --catalog asset_needs.json --prefix ax_ --out pick_in.md
-    .venv/bin/python tools/long/media_map.py apply --plan plan.json --id L_x --images-dir output/cl_staging/grokbot/lo/out \\
+    .venv/bin/python -m tools.long.media_map prompt --plan plan.json --id L_x --catalog asset_needs.json --prefix ax_ --out pick_in.md
+    .venv/bin/python -m tools.long.media_map apply --plan plan.json --id L_x --images-dir output/cl_staging/grokbot/lo/out \\
         --open ax_open --pick pick_L_x.json [--kw kw.json] [--alt alt.json]
 """
 from __future__ import annotations

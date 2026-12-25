@@ -10,6 +10,8 @@ Dành cho agent các kênh (MIM/CK/CL, FS, BUD, Văn Sử Địa) chạy trên m
 - Chế độ clip: lấy prompt từ hàng đợi markdown, tạo clip Veo 3.1 Lite 720p 8 giây (10 credit/clip), có sổ credit và trần 50 credit/ngày.
 - `tools/flow/daily_clips.sh`: chạy hàng đợi clip của hôm nay (dùng cho cron).
 
+Chọn công cụ clip: Long FS/BUD cần clip có khung đầu là ảnh của tập thì dùng `tools/long/flow_clips.sh` (Flow model Omni 1.2 qua `webauto`, có sẵn chuỗi dự phòng). `flowloop.py` cho clip chỉ có prompt chữ.
+
 ## 2. Điều kiện cần
 
 1. Chrome đăng nhập tài khoản Google **của đội mình**, tài khoản có Flow, đã tạo sẵn một project Flow.
