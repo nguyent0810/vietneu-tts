@@ -85,3 +85,8 @@ def test_patterns_warns_every_5_and_writes(tmp_path):
     text = f.read_text(encoding="utf-8")
     assert text.count(L.SEC_BEGIN) == 1 and "| V4 |" in text
     assert not L.patterns(d, "CK", docs=tmp_path)[0]
+
+
+def test_concluded_bo_qua_ban_da_huy():
+    tests = [{"video_id": str(i), "channel": "CL", "result": r} for i, r in enumerate(["win", "tie", "none", "cancelled", None])]
+    assert [t["result"] for t in L.concluded({"tests": tests}, "cl")] == ["win", "tie", "none"]
