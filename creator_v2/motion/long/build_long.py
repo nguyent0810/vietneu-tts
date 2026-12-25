@@ -101,6 +101,8 @@ VOICE_FX = ("highpass=f=70,equalizer=f=200:t=q:w=1:g=-2,equalizer=f=3200:t=q:w=1
             "acompressor=threshold=-20dB:ratio=3:attack=5:release=120:makeup=2")
 TAIL = 0.9          # giây thở cuối mỗi chương
 _engine = None
+TTS_ENGINE = None            # spec "tts_engine": id trong tts_core/engines.json; vắng = bản vieneu cũ, khoá cache không đổi
+TTS_TEMPERATURE = 0.8        # đúng thông số bản mẫu chủ kênh nghe và chọn 25/12/2026
 
 
 def paths(topic):
@@ -424,7 +426,7 @@ def mix_levels(topic, channel, spec=None):
 
 
 def load(topic):
-    global VOICE, QUOTE_VOICE, ASK_VOICE, VOICE2, VOICE2_RADIO
+    global VOICE, QUOTE_VOICE, ASK_VOICE, VOICE2, VOICE2_RADIO, TTS_ENGINE
     sd, od = paths(topic)
     spec = json.loads((sd / "spec.json").read_text(encoding="utf-8"))
     spec["channel"] = channel_table.resolve_long_channel(spec)
@@ -438,6 +440,7 @@ def load(topic):
     v2 = spec.get("voice2")
     VOICE2 = (v2.get("voice") or VOICE2_DEFAULT) if isinstance(v2, dict) else None
     VOICE2_RADIO = bool(v2.get("radio", True)) if isinstance(v2, dict) else True
+    TTS_ENGINE = _resolve_engine(spec)
     THEME["name"] = spec.get("theme", CHAN.get("theme", ""))
     BEAT2["on"] = bool(spec.get("beat2"))
     SAY.clear()
@@ -474,9 +477,46 @@ def line_pause(x):
 
 
 # ---------------- giọng đọc: cache THEO CÂU (sửa một câu không phải đọc lại cả chương) ----------------
+def _tts_core():
+    """Gói tts_core ở gốc repo (dùng chung với FS/BUD/VSD). Nối cuối sys.path để không che module cùng tên của creator_v2."""
+    root = str(ROOT.parent)
+    if root not in sys.path:
+        sys.path.append(root)
+    from tts_core import client, key, text
+    return client, key, text
+
+
+def _resolve_engine(spec: dict) -> str | None:
+    if not any(k in spec for k in ("tts_engine", "engine_id")):
+        return None
+    _, key, _ = _tts_core()
+    key.check_place(spec, "tts_engine", "spec.json của Long")
+    return key.resolve(spec.get("tts_engine"), legacy="vieneu-3.8.3")
+
+
+def _engine_suffix(text: str) -> str:
+    """Engine mới: id + cách đọc chung (readings.json) của chữ có trong câu. Bản cũ: rỗng, khoá cache y như trước."""
+    return f"|{TTS_ENGINE}|{_tts_core()[2].lines_key([text])}" if TTS_ENGINE else ""
+
+
 def _key(text: str, take: int = 0, voice: str = VOICE) -> str:
     """take 0 giữ đúng hash cũ (cache Yakuza còn dùng được); take k>0 là bản đọc lại khác của cùng câu."""
-    return hashlib.sha1((voice + "|" + text + (f"|t{take}" if take else "")).encode("utf-8")).hexdigest()[:16]
+    raw = voice + "|" + text + (f"|t{take}" if take else "") + _engine_suffix(text)
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def _infer(text: str, take: int, voice: str):
+    """Một câu -> mẫu âm 48 kHz. Engine mới hỏng thì dừng, không lùi về bản cũ: một bài lẫn hai bản tệ hơn bài dừng."""
+    global _engine
+    from factory import speak as SP
+    if TTS_ENGINE:
+        eng = _tts_core()[0].get(TTS_ENGINE)
+        if eng.sample_rate != SP.SAMPLE_RATE:
+            raise SystemExit(f"{TTS_ENGINE} ra {eng.sample_rate} Hz, xưởng cần {SP.SAMPLE_RATE} Hz")
+        return eng.infer(text, eng.get_preset_voice(voice), TTS_TEMPERATURE, seed=take + 1)   # mỗi bản một seed: đọc lại được y hệt
+    if _engine is None:
+        _engine = SP._load_engine()
+    return _engine.infer(text, voice=voice)     # vieneu 3.8.3: "Anh Khôi" là alias của "Thiện Minh" (cùng embedding)
 
 
 def line_voice(x) -> str:
@@ -510,16 +550,13 @@ def _wav_ok(p: Path) -> bool:
 def tts_line(text: str, cache: Path, take: int = 0, voice: str = VOICE):
     import numpy as np
     import soundfile as sf
-    global _engine
     p = cache / f"{_key(text, take, voice)}.wav"
     if p.exists() and not _wav_ok(p):
         print(f"  ! TTS cache dở/hỏng, đọc lại: {p.name}", flush=True)
     if not p.exists() or not _wav_ok(p):
         from factory import integrity, speak as SP
         integrity.require_speakable(text)    # trước engine VÀ trước cache: câu hỏng không được lưu lại
-        if _engine is None:
-            _engine = SP._load_engine()
-        a = _engine.infer(text, voice=voice)     # vieneu 3.8.3: "Anh Khôi" là alias của "Thiện Minh" (cùng embedding)
+        a = _infer(text, take, voice)
         cache.mkdir(parents=True, exist_ok=True)
         LO.sweep_temps(p)
         temp = LO.temp_path(p)
@@ -644,7 +681,7 @@ def lines_fingerprint(ch_lines, od: Path | None = None) -> str:
     for x in ch_lines:
         sp, v = spoken(line_text(x)), line_voice(x)
         is_dict = isinstance(x, dict)
-        rows.append([line_text(x), sp, v, round(float(line_pause(x)), 3),
+        rows.append([line_text(x), sp, v + _engine_suffix(sp), round(float(line_pause(x)), 3),
                      int(bool(is_dict and x.get("q") and (VOICE2_RADIO or not VOICE2))),
                      int(bool(is_dict and x.get("ask"))), int(picks.get(_key(sp, 0, v), 0))])
     raw = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
