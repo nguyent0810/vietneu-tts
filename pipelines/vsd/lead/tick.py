@@ -3,7 +3,7 @@
 
 Có việc = có báo động khác lần trước, có đề mới trượt, sắp hết đề, Lead giao chương Long, hoặc quá 8 giờ chưa có lượt nào.
 Giãn cách tối thiểu 2 giờ, tối đa 8 lượt/24 giờ, để không gọi suông. Còn chương Long chờ vẽ thì chạy tiếp ngay, tối đa 16 lượt/24 giờ;
-lượt hỏng hay lượt không vẽ được chương nào thì về lại giãn cách thường. Báo động luôn được ghi ra `~/vsd-lead/BAO_DONG.md`, kể cả khi không gọi Claude.
+lượt không xong được chương nào thì nghỉ 2 giờ. Việc của kênh và Short luôn được xét trước. Báo động luôn được ghi ra `~/vsd-lead/BAO_DONG.md`, kể cả khi không gọi Claude.
 """
 from __future__ import annotations
 
@@ -30,18 +30,26 @@ LONG_REASON = "Lead đã giao chương Long chưa vẽ: "
 
 
 def decide(st: dict, failed_ids: list[str], state: dict, now: datetime) -> str | None:
-    """Lý do gọi Claude, hoặc None."""
-    runs = [d for d in (tool._dt(r) for r in state.get("runs", [])) if d and now - d < timedelta(hours=24)]
+    """Lý do gọi Claude, hoặc None. Việc trông kênh và Short xét trước, theo giãn cách 2 giờ và trần 8 lượt; phần trống dành cho vẽ Long,
+    liền mạch và có trần riêng, nên hai bên không chiếm chỗ của nhau."""
+    day = lambda key: [d for d in (tool._dt(r) for r in state.get(key, [])) if d and now - d < timedelta(hours=24)]  # noqa: E731
+    runs, ve = day("runs"), day("long_runs")
+    thuong = [d for d in runs if d not in ve]
     end = tool._dt(state.get("last_end"))                    # một lượt dài tới 150 phút: nghỉ tính từ lúc nó KẾT THÚC
-    ex, todo = st.get("explainer") or {}, (st.get("explainer") or {}).get("long_cho_ve") or []
-    ve = [d for d in (tool._dt(r) for r in state.get("long_runs", [])) if d and now - d < timedelta(hours=24)]
-    if todo and len(ve) < LONG_MAX and not state.get("long_ket") and not ex.get("dang_render") \
-            and not any(now - d < LONG_GAP for d in [*runs, *([end] if end else [])]):
-        thieu = EX_DAY - ex.get("nop_24h", 0)
-        return LONG_REASON + ", ".join(todo[:4]) + (f". 24 giờ qua còn thiếu {thieu} bài explainer: xen vào sau mỗi 3 chương" if thieu > 0 else "")
-    runs = [d for d in runs if d not in ve]                  # lượt vẽ Long có trần riêng, không chiếm chỗ của lượt trông kênh
-    if len(runs) >= MAX_DAY or any(now - d < MIN_GAP for d in [*runs, *([end] if end else [])]):
+    if any(now - d < LONG_GAP for d in [*runs, *([end] if end else [])]):
         return None
+    het = tool._dt(state.get("thuong_end")) or (None if state.get("long_runs") else end)
+    if len(thuong) < MAX_DAY and not any(now - d < MIN_GAP for d in [*thuong, *([het] if het else [])]) \
+            and (why := channel_work(st, failed_ids, state, thuong, now)):
+        return why
+    ex = st.get("explainer") or {}
+    nghi = tool._dt(state.get("long_nghi_toi"))
+    if ex.get("long_cho_ve") and not ex.get("dang_render") and len(ve) < LONG_MAX and not (nghi and now < nghi):
+        return LONG_REASON + ", ".join(ex["long_cho_ve"][:4])
+    return "lượt định kỳ 8 giờ" if len(thuong) < MAX_DAY and (not runs or now - max(runs) >= HEARTBEAT) else None
+
+
+def channel_work(st: dict, failed_ids: list[str], state: dict, runs: list[datetime], now: datetime) -> str | None:
     if any(a.startswith("SẮP HẾT ĐỀ") for a in st["alarms"]):
         return "sắp hết đề"
     kinds = sorted({a.split(":")[0] for a in st["alarms"]})
@@ -49,6 +57,7 @@ def decide(st: dict, failed_ids: list[str], state: dict, now: datetime) -> str |
         return "báo động mới: " + ", ".join(kinds)
     if set(failed_ids) - set(state.get("failed", [])):
         return "có đề mới trượt"
+    ex = st.get("explainer") or {}
     news = set(ex.get("moc", [])) - set(state.get("ex_seen", []))
     if any(m.startswith("xong:") for m in news):
         return "bài explainer đã render xong, chờ soát và nộp"
@@ -57,9 +66,7 @@ def decide(st: dict, failed_ids: list[str], state: dict, now: datetime) -> str |
     if ex and not ex.get("dang_render") and ex.get("nop_24h", 0) < EX_DAY \
             and (not runs or now - max(runs) >= EX_GAP):
         return f"chưa đủ {EX_DAY} bài explainer trong 24 giờ"
-    if todo and not ex.get("dang_render") and ex.get("nop_24h", 0) >= EX_DAY and len(ve) < LONG_MAX:      # lượt trước kẹt: thử lại theo giãn cách thường
-        return LONG_REASON + ", ".join(todo[:4])
-    return "lượt định kỳ 8 giờ" if not runs or now - max(runs) >= HEARTBEAT else None
+    return None
 
 
 def save(path: Path, text: str) -> None:
@@ -130,24 +137,29 @@ def main() -> int:
         if reason:
             # Ghi lượt TRƯỚC khi gọi: máy tắt giữa chừng cũng không gọi dồn.
             state["runs"] = [*state.get("runs", []), now.isoformat()][-40:]
-            truoc = (st.get("explainer") or {}).get("long_cho_ve") or []
-            if reason.startswith(LONG_REASON):
+            ve, truoc = reason.startswith(LONG_REASON), set((st.get("explainer") or {}).get("long_cho_ve") or [])
+            if ve:
                 state["long_runs"] = [*state.get("long_runs", []), now.isoformat()][-40:]
+                state["long_nghi_toi"] = (now + timedelta(seconds=RUN_MAX)).isoformat()      # chết giữa lượt: không gọi lại ngay
             save(path, json.dumps(state, ensure_ascii=False))
             told = {a.split(":")[0] for a in st["alarms"]} | set(state.get("alarm_kinds", []))
             told_failed = set(failed) | set(state.get("failed", []))
             rc = call_claude(reason, st)
-            state["last_end"] = datetime.now(timezone.utc).isoformat()
+            xong = datetime.now(timezone.utc)
+            state["last_end"] = xong.isoformat()
+            if not ve:
+                state["thuong_end"] = state["last_end"]
             st, failed = tool.status(), [f["id"] for f in tool.failed()]
             write_alarm(st)
-            sau = (st.get("explainer") or {}).get("long_cho_ve") or []
-            if reason.startswith(LONG_REASON):               # hỏng, hoặc vẽ cả lượt mà danh sách y nguyên: đừng gọi dồn
-                state["long_ket"] = bool(rc) or (bool(sau) and not set(truoc) - set(sau))
+            if ve:                                           # có chương mới xong thì đi tiếp, kể cả khi lượt bị cắt vì hết giờ; không thì nghỉ 2 giờ
+                tien = truoc - set((st.get("explainer") or {}).get("long_cho_ve") or [])
+                state["long_nghi_toi"] = None if tien else (xong + MIN_GAP).isoformat()
         kinds = {a.split(":")[0] for a in st["alarms"]}
-        if not reason or rc:        # Claude chưa xem gì thêm
+        xem = reason and not rc and not reason.startswith(LONG_REASON)      # lượt vẽ Long không tính là đã xử lý báo động hay bài mới
+        if not xem:                 # Claude chưa xem gì thêm
             told, told_failed = set(state.get("alarm_kinds", [])), set(state.get("failed", []))
         # Bài explainer: mỗi lần render xong/hỏng chỉ gọi một lượt; việc mới sinh trong lúc Claude chạy thì lượt sau gọi.
-        ex_told = set(state.get("ex_seen", [])) | (ex_before if reason and not rc else set())
+        ex_told = set(state.get("ex_seen", [])) | (ex_before if xem else set())
         state["ex_seen"] = sorted(ex_told & set(st.get("explainer", {}).get("moc", [])))
         # Thứ đã hết thì quên để tái phát lại được gọi; thứ mới sinh TRONG lúc Claude chạy thì chưa tính là đã xem.
         state["alarm_kinds"], state["failed"] = sorted(kinds & told), sorted(set(failed) & told_failed)
