@@ -43,7 +43,7 @@ def install_commands(engine_id: str) -> list[list[str]]:
     venv = client.env_dir(engine_id) / "venv"
     return [*([] if py.is_file() else [["uv", "venv", "--no-config", "--python", eng["python"], str(venv)]]),
             ["uv", "pip", "install", "--no-config", "--python", str(py), "--require-hashes", "-r", str(LOCKS / f"{eng['env']}.txt")],
-            [str(py), "-I", "-c", FETCH, json.dumps(eng["models"])]]
+            [str(py), "-I", "-X", "utf8", "-c", FETCH, json.dumps(eng["models"])]]
 
 
 def install(engine_id: str) -> None:
