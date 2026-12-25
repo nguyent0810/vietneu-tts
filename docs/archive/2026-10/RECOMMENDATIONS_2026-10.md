@@ -1,7 +1,7 @@
 # Khuyến nghị tổng hợp cho hai kênh FS (Astro Việt Insights) và BUD (Phật giáo), 10/2026
 
 Người viết: Claude (Code), 16/10/2026. Dành cho agent Lead. **Tài liệu quyết định, không đổi code.**
-Cập nhật 16/10 theo file xuất Studio 28 ngày của cả hai kênh: [`DATA_ANALYSIS_2026-10.md`](DATA_ANALYSIS_2026-10.md) (R6, R6b, R7, R9, R10 đã đổi theo số liệu).
+Cập nhật 16/10 theo file xuất Studio 28 ngày của cả hai kênh: [`DATA_ANALYSIS_2026-10.md`](../../DATA_ANALYSIS_2026-10.md) (R6, R6b, R7, R9, R10 đã đổi theo số liệu).
 Gom từ: [`ANALYTICS_REVIEW_2026-10.md`](ANALYTICS_REVIEW_2026-10.md) (đối chiếu số liệu FS với code), [`SERIES_PROPOSAL_2027.md`](SERIES_PROPOSAL_2027.md) (chuỗi FS tới Tết 2027), phần chẩn đoán Kinh Dịch/Tài tinh/cung hoàng đạo (FS), phần đánh giá phân tích BUD, và dữ liệu thô tháng 7 trong `analytics_reviews/`.
 
 ## 0. Mức tin cậy của từng nguồn
@@ -9,7 +9,7 @@ Gom từ: [`ANALYTICS_REVIEW_2026-10.md`](ANALYTICS_REVIEW_2026-10.md) (đối c
 |---|---|---|
 | Code và hằng số trong repo | Cao | Đã đọc, có `file:dòng` |
 | Dữ liệu thô tháng 7 (`analytics_reviews/2026-07-27_daily_factory_raw`) | Cao nhưng cũ | Chỉ số view lũy kế, **không** có retention/"Shown in feed"; tuổi video khác nhau; mỗi kênh 18–20 video |
-| **File xuất Studio 28 ngày của FS và BUD** (theo video: view, giờ xem, đăng ký, hiển thị hình thu nhỏ) | **Cao** | Phân tích ở [`DATA_ANALYSIS_2026-10.md`](DATA_ANALYSIS_2026-10.md). **Ưu tiên số liệu ở đó** khi khác với các dòng dưới |
+| **File xuất Studio 28 ngày của FS và BUD** (theo video: view, giờ xem, đăng ký, hiển thị hình thu nhỏ) | **Cao** | Phân tích ở [`DATA_ANALYSIS_2026-10.md`](../../DATA_ANALYSIS_2026-10.md). **Ưu tiên số liệu ở đó** khi khác với các dòng dưới |
 | Số liệu tóm tắt FS 28 ngày (17/9–14/10) do người dùng dán | Trung bình | Đã được file Studio thay thế |
 | Số liệu BUD trong bản đánh giá của agent khác (30,1% ở lại, 97,2% feed, 2% tìm kiếm…) | Thấp–trung bình | "Ở lại xem" và nguồn lưu lượng vẫn chưa kiểm (file Studio không có) |
 | Chính sách YPP "inauthentic content" | Cao | [Trang trợ giúp chính thức](https://support.google.com/youtube/answer/1311392) |

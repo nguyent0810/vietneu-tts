@@ -11,7 +11,7 @@ import pytest
 
 import hf_pdvideo as P
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_parse_ref_ba_nguon():

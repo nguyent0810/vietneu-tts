@@ -1,6 +1,6 @@
 """
 Client sinh ảnh qua agy (Antigravity CLI) -- tool `generate_image` built-in
-(khác hẳn agy dùng cho content_seo.py/content_review.py/creative_director.py,
+(khác hẳn agy dùng cho content_seo.py/creative_director.py,
 vốn chỉ dùng agy cho TEXT). Đây là TẦNG 2 trong chuỗi fallback 3 tầng:
 Codex (hết token) -> agy (hết quota) -> ComfyUI (local, không quota) -- xem
 asset_generation.py.

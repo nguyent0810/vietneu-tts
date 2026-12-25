@@ -288,7 +288,7 @@ def test_scan_does_not_recurse_into_its_own_sidecar_files(tmp_path, monkeypatch)
 
 
 REAL_INCIDENT_FILE = (
-    Path(__file__).parent / "output" / "shorts" / "Hình Sự" / "LUATHS_AnTreo"
+    Path(__file__).resolve().parents[1] / "output" / "shorts" / "Hình Sự" / "LUATHS_AnTreo"
     / "01_short_render_v3_UNSAFE_broll_DO_NOT_USE.mp4"
 )
 

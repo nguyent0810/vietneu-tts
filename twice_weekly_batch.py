@@ -133,8 +133,8 @@ LONG_PLAYLIST_BY_CHANNEL = {
 # không còn thuần các tập Long nữa -- đã tách ra playlist riêng
 # "-- Video Ngắn" ngày 04/08, xem output/playlist_migration_20260804.json).
 # Short thường (auto_discover/manual_only) KHÔNG dùng field này -- những
-# Short đó đã có cơ chế gán playlist theo category riêng (xem
-# playlist_mapping.py cho ví dụ; generator mới cần playlist thì set thủ công
+# Short đó đã có cơ chế gán playlist theo category riêng
+# (generator mới cần playlist thì set thủ công
 # tương tự, ngoài phạm vi field channel-wide này).
 SHORT_EXTRACT_PLAYLIST_BY_CHANNEL = {
     "FS": None,

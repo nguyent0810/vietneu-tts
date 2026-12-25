@@ -207,9 +207,9 @@ def get_osascript_bin() -> str | None:
 # AGY (Antigravity CLI) KHÁC hẳn 5 binary trên: cố ý KHÔNG fail-closed ở đây
 # -- agy là optional/best-effort trong toàn pipeline (quota Google hạn chế,
 # mọi call site đã tự kiểm tra AGY_BIN.exists() và fallback sang Codex nếu
-# thiếu/hết quota, xem content_seo.py/content_review.py/director_bible.py/
+# thiếu/hết quota, xem content_seo.py/director_bible.py/
 # creative_director.py/agy_image_client.py). Trước đây hằng số này bị khai
-# báo LẶP LẠI y hệt ở cả 5 file đó -- gom về đây làm 1 nguồn duy nhất, giữ
+# báo LẶP LẠI y hệt ở từng file đó -- gom về đây làm 1 nguồn duy nhất, giữ
 # nguyên đúng hành vi "không có cũng không crash" cho caller tự quyết định.
 AGY_BIN = Path.home() / ".local" / "bin" / "agy"
 if AGY_BIN.exists():

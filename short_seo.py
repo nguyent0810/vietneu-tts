@@ -2,7 +2,7 @@
 Long, input là research brief + script master đầy đủ) -- Short chỉ có 1
 đoạn kịch bản ngắn (đã qua short_content_review.py) làm input, tiêu đề
 PHẢI ngắn hơn nhiều (khớp cách kênh đã đăng thủ công: câu khẳng định/câu
-hỏi ngắn, KHÔNG đánh số tập, xem short_content_planner.py's phân tích thật
+hỏi ngắn, KHÔNG đánh số tập, theo phân tích thật
 -- các short hiệu suất tốt đều không có số tập trong tiêu đề).
 
 BẮT BUỘC: mọi Short phải có hashtag #Shorts trong mô tả/tag để YouTube xếp

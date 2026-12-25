@@ -600,8 +600,8 @@ def batch_score_video_suitability(beats: list[Beat], bible: dict, chunk_size: in
 def batch_translate_visual_hints(
     beats: list[Beat], bible: dict, chunk_size: int = 80, context_label: str = "Phật giáo/tâm linh",
 ) -> dict[int, str]:
-    """1 vài lệnh gọi agy (Antigravity CLI, đã dùng cho content_seo.py/
-    content_review.py -- xem docstring 2 file đó), CHUNK nếu tập dài
+    """1 vài lệnh gọi agy (Antigravity CLI, đã dùng cho content_seo.py
+    -- xem docstring file đó), CHUNK nếu tập dài
     (không phải 1 lệnh/beat -- tránh tốn quota Google theo số lượng beat,
     giữ đúng nguyên tắc "1 lệnh/tập" đã dùng cho Director Bible, chỉ khác
     là chia nhỏ thành vài lệnh khi N lớn để tránh response quá dài/kém

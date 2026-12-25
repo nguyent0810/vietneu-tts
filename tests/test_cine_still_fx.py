@@ -1,8 +1,6 @@
 """Tests cho 024: Ảnh điện ảnh (cine still + 2.5D depth + FX + grade + transition_in) ở cold open Long."""
 from __future__ import annotations
 
-import importlib.util
-import json
 import subprocess
 from pathlib import Path
 
@@ -22,17 +20,6 @@ from hyperframes_bridge import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def _load_asset_gate():
-    gate_path = ROOT / "tools/long/asset_gate.py"
-    if not gate_path.exists():  # output/ nằm ngoài git: chỉ có trên máy staging
-        raise AssertionError("tools/long/asset_gate.py missing")
-    spec = importlib.util.spec_from_file_location("asset_gate", gate_path)
-    mod = importlib.util.module_from_spec(spec)
-    assert spec and spec.loader
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def test_parse_cine_none_preserves_old_plan():
@@ -117,20 +104,6 @@ def test_motion_layout_upgrades_to_depth_when_cine_depth_true():
     assert motion_layout("pinned", spec, tall=True) == "pinned"
     # Không khai cine -> giữ nguyên hành vi cũ
     assert motion_layout("full", {"kind": "local", "path": "a.png", "layout": "full"}, tall=False) == "full"
-
-
-def test_asset_gate_accepts_cine_stills_with_depth_and_fx(tmp_path: Path):
-    ag = _load_asset_gate()
-    assert ag.is_cold_cine({"cine": {"depth": True, "fx": ["fog"]}}, "a.png") is True
-    assert ag.is_cold_cine({"cine": {"depth": False, "fx": ["fog"]}}, "a.png") is False
-    assert ag.is_cold_cine({"cine": {"depth": True, "fx": []}}, "a.png") is False
-    assert ag.is_cold_cine({}, "clip.mp4") is True
-    assert ag.is_cold_cine({}, "still.png") is False
-
-    # Kiểm trực tiếp plan_P1_temiya.json
-    p1 = ROOT / "output/cl_staging/long/plan_P1_temiya.json"
-    if p1.exists():
-        assert ag.check(p1) == []
 
 
 def test_js_and_css_cine_contracts():

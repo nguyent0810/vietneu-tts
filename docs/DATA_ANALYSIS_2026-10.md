@@ -1,7 +1,7 @@
 # Phân tích số liệu Studio 28 ngày: FS và BUD (10/2026)
 
 Người viết: Claude (Code), 16/10/2026. Dành cho agent Lead. Chỉ tài liệu, không đổi code.
-Đây là phần **số liệu thật** thay cho các số "tóm tắt chưa kiểm" trong [`RECOMMENDATIONS_2026-10.md`](RECOMMENDATIONS_2026-10.md).
+Đây là phần **số liệu thật** thay cho các số "tóm tắt chưa kiểm" trong [`RECOMMENDATIONS_2026-10.md`](archive/2026-10/RECOMMENDATIONS_2026-10.md).
 
 ## 0. Dữ liệu và cách tính
 | Kênh | File xuất Studio (người dùng gửi) | Cửa sổ | Tổng (dòng Total) |
@@ -108,7 +108,7 @@ Short đăng 17/9–11/10 (127 video):
 
 ## 4. Khuyến nghị cập nhật theo số liệu
 **FS**
-1. **Tăng 2027 dạng "câu hỏi chung cả năm, đáp án là danh sách tuổi"** (Tam Tai, tuổi hợp, Kim Lâu, xông đất, sao hạn theo năm sinh). Theo `SERIES_PROPOSAL_2027.md` S1–S5; ưu tiên câu hỏi mà mọi người xem đều tự dò được tuổi mình.
+1. **Tăng 2027 dạng "câu hỏi chung cả năm, đáp án là danh sách tuổi"** (Tam Tai, tuổi hợp, Kim Lâu, xông đất, sao hạn theo năm sinh). Theo `archive/2026-10/SERIES_PROPOSAL_2027.md` S1–S5; ưu tiên câu hỏi mà mọi người xem đều tự dò được tuổi mình.
 2. **Hoàn tất chuỗi năm sinh + mệnh** (17/30 cặp nạp âm đã làm) và thêm góc 2027. Giữ **quan hệ con giáp** (APV cao nhất ngoài 2027).
 3. **Dừng** Kinh Dịch, Tử vi sao/cung, chiêm tinh phương Tây trong lịch thường. Kinh Dịch chỉ thử lại dạng "xin quẻ đầu năm" mùa Tết, tối đa 1 video/tuần. Can/Tài tinh chỉ giữ dạng theo năm sinh. **Thay khuyến nghị R6 cũ** (thử đóng gói lại 2 tuần): các nhóm này đã đủ mẫu.
 4. **Lịch ngày dd/mm → 1 video gộp theo tuần**; giảm mạnh "giải thích hoàng/hắc đạo".
@@ -122,7 +122,7 @@ Short đăng 17/9–11/10 (127 video):
 
 **Cả hai kênh**
 8. **Video dài: GIỮ 30+ phút, tập trung sửa 2 phút đầu và các mốc re-hook 25/50/75%.** Bỏ lý do "≥ 30 phút để có quảng cáo giữa" (quảng cáo giữa chỉ cần ≥ 8 phút; cả hai kênh CHƯA bật kiếm tiền). Theo định hướng của người dùng: Long ≥ 30 phút là để nội dung sinh động, phong phú, có chiều sâu; người dùng vẫn **ƯU TIÊN Long ≥ 30 phút**. Không dừng lên lịch video 30+ phút và không ưu tiên bản ngắn 6–15 phút. Thay vào đó, tập trung tối ưu 2 phút đầu và các mốc re-hook ở 25%, 50%, 75% để tăng giữ chân người xem; đo lường hiệu quả qua tập 1 FS (Sw0e7MEybxo, 16/10) và BUD (_CPkVkUOc50, 18/10).
-9. Giữ R1–R3 trong `RECOMMENDATIONS_2026-10.md` (dừng video lấp chỗ, quota theo lane, lưu metadata hook).
+9. Giữ R1–R3 trong `archive/2026-10/RECOMMENDATIONS_2026-10.md` (dừng video lấp chỗ, quota theo lane, lưu metadata hook).
 
 ## 5. Còn thiếu
 1. **BUD: "Stayed to watch" và "Engaged views" theo video** (xuất như FS) để kiểm ngưỡng ~45% và so các nhóm chủ đề. FS đã có (mục 2b).

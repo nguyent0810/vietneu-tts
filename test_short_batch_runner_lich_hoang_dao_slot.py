@@ -47,7 +47,7 @@ def test_invalid_calendar_date_returns_none_not_crash():
 
 
 def test_target_date_parsed_from_filename_matches_generator_naming():
-    # Khớp đúng lich_hoang_dao_generator.write_short_bundle_file():
+    # Khớp cách đặt tên file của bộ sinh lịch hoàng đạo cũ (đã gỡ):
     # ep_prefix = f"LICH{target_date.strftime('%Y%m%d')}"
     target = date(2026, 9, 10)
     episode = f"LICH{target.strftime('%Y%m%d')}_LichHoangDao"

@@ -1,5 +1,5 @@
 """Sinh nội dung Short "Án đã xử / Kiến thức luật hình sự" cho kênh Hình Sự
-(CL) -- mirror kiến trúc educational_short_generator.py (topic bank 2 giai
+(CL) -- mirror kiến trúc bộ sinh lời Short kiến thức FS cũ, đã gỡ (topic bank 2 giai
 đoạn + judge-panel dùng chung short_judge_panel_engine.py), căn cứ ở đây là
 research draft THẬT trong content_repo_clone/DOMAINS/CRIMINAL_LAW/SOURCES/
 (đã qua đối chiếu nguồn theo DOMAIN_GUIDE.md §3 Source Priority Hierarchy --

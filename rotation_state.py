@@ -2,8 +2,7 @@
 qua 1 danh sách cố định (mệnh Ngũ Hành, quẻ Bát Thuần, cung hoàng đạo...).
 
 BUG THẬT #1 (đã sửa trước đó) phát hiện qua Codex CLI review độc lập: bản
-gốc (element_color_short_generator.py/_next_element(), iching_short_
-generator.py/_next_quai(), western_zodiac_short_generator.py/_next_sign())
+gốc (các bộ sinh lời Short mệnh Ngũ Hành, quẻ, cung hoàng đạo; nay đã gỡ)
 ĐỀU ghi state ngay khi CHỌN mục tiếp theo, TRƯỚC KHI biết
 generate_verified_script() có PASS hay không -- nếu vòng sinh/chấm lỗi hết
 cả MAX_ITERATIONS lần (agy/Codex down, fact-check fail liên tục...), mục đó
