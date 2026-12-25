@@ -1,20 +1,20 @@
-# Gói agent BUD · 2026-12-24 (28 ngày)
-Đối thủ active: 486 video có r, 98 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
+# Gói agent BUD · 2026-12-25 (28 ngày)
+Đối thủ active: 519 video có r, 104 thắng (top 20%). Chỉ điều có ý nghĩa thống kê; lift = P(f|thắng)/P(f|tất cả), ci Wilson 90%.
 
 ## Việc nên làm
-- Ưu tiên đề quanh “2026 thầy thích”: nhóm thắng đối thủ có cụm này gấp 2.51× (n=36, q=0.0014). [topics[0]]
-- Đưa một con số cụ thể vào tiêu đề: lift 1.35 (CI 1.1–1.63, n=187). [title_patterns[0]]
-- Ưu tiên đề quanh “kinh vô lượng thọ lần”: nhóm thắng đối thủ có cụm này gấp 2.74× (n=15, q=0.071). [topics[1]]
+- Ưu tiên đề quanh “cô lưu tố vân”: nhóm thắng đối thủ có cụm này gấp 4.92× (n=8, q=4.9e-05). [topics[0]]
+- Đưa một con số cụ thể vào tiêu đề: lift 1.39 (CI 1.15–1.66, n=201). [title_patterns[0]]
+- Ưu tiên đề quanh “2026 thầy thích”: nhóm thắng đối thủ có cụm này gấp 2.58× (n=39, q=8.8e-05). [topics[1]]
 
 ## Cụm đề (Fisher một phía, BH q < 0,1, n ≥ 8)
-- “2026 thầy thích” lift 2.51 [1.82–3.14] q=0.0014 n=36 (18 thắng) · youtu.be/IwkUtYAcN8s, youtu.be/65vmLsoU2lo, youtu.be/LgFA88CuD9Y
-- “kinh vô lượng thọ lần” lift 2.74 [1.65–3.59] q=0.071 n=15 (8 thắng) · youtu.be/d4S9KcZOTQw, youtu.be/tm-G_cKgaG0, youtu.be/8ni2gvUhBlI
-- “bình an” lift 2.07 [1.37–2.73] q=0.071 n=32 (13 thắng) · youtu.be/N9Lg3j-Eh8E, youtu.be/KbLHLfsgbrY, youtu.be/dIIKYtPSuXg
+- “cô lưu tố vân” lift 4.92 [3.73–4.99] q=4.9e-05 n=8 (8 thắng) · youtu.be/d4S9KcZOTQw, youtu.be/tm-G_cKgaG0, youtu.be/8ni2gvUhBlI
+- “2026 thầy thích” lift 2.58 [1.92–3.19] q=8.8e-05 n=39 (20 thắng) · youtu.be/IwkUtYAcN8s, youtu.be/65vmLsoU2lo, youtu.be/LgFA88CuD9Y
+- “bình an” lift 1.97 [1.29–2.61] q=0.069 n=34 (13 thắng) · youtu.be/N9Lg3j-Eh8E, youtu.be/KbLHLfsgbrY, youtu.be/dIIKYtPSuXg
 
 ## Mẫu tiêu đề
-- có chữ số: lift 1.35 [1.1–1.63] q=0.015 n=187 (51 thắng) · ví dụ youtu.be/d4S9KcZOTQw
-- có từ VIẾT HOA ≥ 3 chữ: lift 1.26 [1.05–1.5] q=0.015 n=247 (63 thắng) · ví dụ youtu.be/d4S9KcZOTQw
-- có năm 19xx/20xx: lift 1.7 [1.25–2.17] q=0.015 n=68 (23 thắng) · ví dụ youtu.be/IwkUtYAcN8s
+- có chữ số: lift 1.39 [1.15–1.66] q=0.0037 n=201 (56 thắng) · ví dụ youtu.be/d4S9KcZOTQw
+- có năm 19xx/20xx: lift 1.79 [1.35–2.26] q=0.0037 n=73 (26 thắng) · ví dụ youtu.be/IwkUtYAcN8s
+- có từ VIẾT HOA ≥ 3 chữ: lift 1.27 [1.07–1.51] q=0.0037 n=265 (68 thắng) · ví dụ youtu.be/d4S9KcZOTQw
 
 ## Định dạng / giờ đăng (Mann–Whitney, BH q < 0,05, mỗi nhóm ≥ 10)
 - không có
