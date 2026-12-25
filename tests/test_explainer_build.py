@@ -165,6 +165,14 @@ def test_lang_giua_chuong(tmp_path, monkeypatch):
     spec["lang"] = [[0, 1]]
     n = len(doc)
     assert moc(B.tts("t"))[1] == (2.2, 3.2) and len(doc) == n                               # đổi số giây: dùng lại bản đọc
+    goc_replace, B_os = B.os.replace, B.os                                                   # ngắt ngay sau khi thay vo.wav, chưa kịp ghi sổ
+    monkeypatch.setattr(B_os, "replace", lambda x, y: (goc_replace(x, y), (_ for _ in ()).throw(KeyboardInterrupt()))[0] if str(y).endswith("vo.wav") else goc_replace(x, y))
+    spec["lang"] = [[0, 3]]
+    with pytest.raises(KeyboardInterrupt):
+        B.tts("t")
+    monkeypatch.setattr(B_os, "replace", goc_replace)
+    spec["lang"] = [[0, 1]]
+    assert not B.voiced("t") and moc(B.tts("t"))[1] == (2.2, 3.2) and len(sf.read(tmp_path / "vo.wav")[0]) == int(4.6 * sr)
     assert B.estimate("t")["lines"][1]["start"] - B.estimate("t")["lines"][0]["end"] > 1
 
 

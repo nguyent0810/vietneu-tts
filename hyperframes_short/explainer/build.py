@@ -253,8 +253,11 @@ def tts(rid: str) -> dict:
         man["_text"], man["_tts"] = lines, voice
         man_p.write_text(json.dumps(man, ensure_ascii=False), encoding="utf-8")
     if want:
-        wav, man = job / "vo.wav", insert_rests(wav, man, want, job / "vo.wav")
-        (job / "vo.json").write_text(json.dumps(man, ensure_ascii=False), encoding="utf-8")
+        (job / "vo.json").unlink(missing_ok=True)            # ngắt giữa chừng thì vo.wav không còn sổ, lần sau làm lại chứ không ghép nhầm mốc
+        tam, wav = job / ".vo_tam.wav", job / "vo.wav"
+        man = insert_rests(job / "vo_doc.wav", man, want, tam)
+        os.replace(tam, wav)
+        write(job / "vo.json", json.dumps(man, ensure_ascii=False))
     words = ST.line_words(wav, man["segments"], lines)
     dur = length(spec, words[-1]["end"])
     timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": dur, "lines": words, **marks(spec)}
