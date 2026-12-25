@@ -29,7 +29,7 @@ from pathlib import Path
 # DUY NHẤT cho mọi binary ngoài, xem docstring ở đó) -- re-export tên cũ
 # (_codex_subprocess_env) ở đây để KHÔNG phải sửa import ở nơi khác đã dùng
 # "from content_seo import CODEX_BIN, _codex_subprocess_env"
-# (content_review.py, codex_image_client.py).
+# (codex_image_client.py).
 from external_bin import AGY_BIN, CURSOR_AGENT_BIN, MissingBinaryError, get_codex_bin, node_subprocess_env as _codex_subprocess_env  # noqa: F401
 
 AGY_TIMEOUT_S = 120
@@ -93,7 +93,7 @@ def _extract_json(text: str) -> dict:
     if end is None:
         raise ContentSeoError(f"Không tìm thấy khối JSON {{...}} cân bằng dấu ngoặc trong phản hồi: {text[:300]}")
     candidate = text[start:end + 1]
-    # BUG THẬT phát hiện khi chạy twelve_gods_short_generator.py: agy/codex
+    # BUG THẬT phát hiện khi chạy bộ sinh lời Short 12 vị Thần (đã gỡ): agy/codex
     # đôi khi trả JSON hỏng thật sự (dấu ngoặc kép chưa đóng bên trong 1
     # script tiếng Việt, output bị cắt ngang...) -- json.loads() raise
     # JSONDecodeError thẳng, KHÔNG phải ContentSeoError, nên mọi caller có

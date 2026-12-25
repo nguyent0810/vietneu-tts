@@ -6,7 +6,7 @@ from pathlib import Path
 import hyperframes_bridge as HB
 import hf_batch_render as HBR
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 PLAN_DIR = ROOT.parents[1] / "cl_staging" / "long"
 FRAMED = set(HB.LAYOUT_FRAMED)
 PREF_CAMS = ("push_in", "pull_out", "dolly_parallax")

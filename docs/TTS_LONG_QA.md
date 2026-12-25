@@ -36,7 +36,7 @@ Giọng nào đổi, cách viết từ nước ngoài, quyền dùng giọng: `d
 - Chưa cài, thiếu mô hình, máy đọc chết: dừng và báo lý do, không đọc thay bằng bản cũ.
 
 ## Cách thử
-1. `pytest tests/test_hf_asr_check.py tests/test_tts_normalization_consistency.py test_tts_lexicon.py test_hf_long_v2.py tests/test_long_script_lint.py`
+1. `pytest tests/test_hf_asr_check.py tests/test_tts_normalization_consistency.py tests/test_tts_lexicon.py tests/test_hf_long_v2.py tests/test_long_script_lint.py`
 2. Dựng 1 video dài ngắn như thường. Xem `<id>.json`: `n_failed_qa`, `qa_failed_lines`; nghe các câu có `spoken`.
 3. Đo ASR trên wav đã có, không dựng lại gì:
    `pip install faster-whisper` rồi `python hf_asr_check.py output/.../<id>.wav --report-only` (thêm `--all` để kiểm mọi câu).

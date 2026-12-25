@@ -1,7 +1,7 @@
 """Lõi judge-panel dùng chung cho MỌI generator Short "sự thật tính toán
 được" (lịch hoàng đạo, 12 vị Thần, con giáp hợp/kỵ, màu mệnh Ngũ Hành...).
 
-Tách ra từ lich_hoang_dao_generator.py (bản gốc đã kiểm chứng thật: sửa từ
+Tách ra từ bộ sinh lịch hoàng đạo cũ, nay đã gỡ (bản gốc đã kiểm chứng thật: sửa từ
 thiết kế sequential-revise không hội tụ sang judge-panel 3 phương án +
 fact-check cứng, PASS ngay vòng 1 trên pilot thật) -- các generator MỚI chỉ
 cần cung cấp `facts` (dict bất kỳ, nguồn sự thật của riêng nó) + 2 prompt

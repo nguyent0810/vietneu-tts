@@ -1,7 +1,13 @@
 """Dùng chung cho tests/: bằng chứng giấy phép (hf_evidence) ghi snapshot vào thư mục tạm, không vào chunks_cache thật."""
+import sys
 from pathlib import Path
 
 import pytest
+
+# Test từ gốc repo dời vào đây (#1058) import thẳng module gốc: `pytest tests/test_x.py` chạy riêng vẫn phải thấy gốc repo.
+_ROOT = str(Path(__file__).resolve().parents[1])
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
 
 
 @pytest.fixture(autouse=True)

@@ -5,7 +5,7 @@ lỗi escape ký tự tiếng Việt qua shell arg), render audio + segments-jso
 Usage: .venv/bin/python _short_tts_render.py --text-file X --voice Y --output-wav Z
 
 HỖ TRỢ ĐÁNH DẤU TỪ QUAN TRỌNG: text đầu vào có thể chứa **từ** (agy đánh
-dấu lúc soạn kịch bản, xem lich_hoang_dao_generator.py/short_content_review.py).
+dấu lúc soạn kịch bản, xem short_content_review.py).
 TTS không được đọc dấu ** thành lời -- bóc marker TRƯỚC khi đưa vào
 render_text(), nhưng lưu lại VỊ TRÍ TỪ (chỉ số từ toàn cục trong text đã
 bóc marker) ra 1 file JSON đi kèm để render_short.py (venv khác, chạy sau)

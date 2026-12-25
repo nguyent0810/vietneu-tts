@@ -4,7 +4,7 @@ là thẻ chữ trên nền trơn, render vẫn báo "ok".
 """
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "hyperframes_short" / "compositions" / "engine.js"
 
 

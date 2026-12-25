@@ -14,7 +14,7 @@ HOLD_MAX_S = 22.0
 FS_ONLY = {'napam','hexagram','cuudieu','luoshu','compass','bagua','chiwheel','wheel','elements'}
 
 # Thành phố / điểm đã có toạ độ trong repo. Không tự đoán thêm.
-# Bồ Đề Đạo Tràng: test_hf_longform.py. Quảng Bình Quan: hf_geo_region.py.
+# Bồ Đề Đạo Tràng: tests/test_hf_longform.py. Quảng Bình Quan: hf_geo_region.py.
 CITIES = {
  'Hà Nội':(105.8342,21.0278,'Vietnam'),'Huế':(107.5909,16.4637,'Vietnam'),'Sài Gòn':(106.6297,10.8231,'Vietnam'),
  'Thành phố Hồ Chí Minh':(106.6297,10.8231,'Vietnam'),'Đà Nẵng':(108.2022,16.0544,'Vietnam'),'Hội An':(108.338,15.88,'Vietnam'),
