@@ -77,6 +77,51 @@ def test_decide_gap_cap_and_triggers(mods):
     assert tick.decide(tok, [], {"runs": [ago(2)]}, NOW) and tick.decide(ok, [], {"runs": [ago(8)]}, NOW)
 
 
+def test_lead_note_wakes_the_agent_once(mods, monkeypatch):
+    """25/12: Lead ghi góp ý lúc agent vừa nghỉ, hôm đó đã nộp đủ bài nên máy nằm im tới lượt 8 giờ."""
+    tool, tick = mods
+    ago = lambda h: (NOW - timedelta(hours=h)).isoformat()  # noqa: E731
+    st = {"alarms": [], "lead_ghi": "## Lead ghi, B", "explainer": {"moc": [], "nop_24h": 3}}
+    nghi = {"runs": [ago(5)], "last_end": ago(4), "thuong_end": ago(4), "lead_ghi_xem": "## Lead ghi, A"}
+    assert "SO_TAY" in tick.decide(st, [], nghi, NOW)
+    assert tick.decide(st, [], {**nghi, "lead_ghi_xem": "## Lead ghi, B"}, NOW) is None
+    assert tick.decide(st, [], {**nghi, "thuong_end": ago(1)}, NOW) is None                       # vẫn giữ giãn cách 2 giờ
+    assert tick.decide(st, [], {**nghi, "runs": [ago(2.9 * i + 2.5) for i in range(8)]}, NOW) is None    # và trần 8 lượt
+
+    _seed(tool)
+    path, so_tay = tool.WORK.parent / "state.json", tool.WORK / "SO_TAY.md"
+    gio = lambda h: (datetime.now(timezone.utc) - timedelta(hours=h)).isoformat()  # noqa: E731
+    long_cho, goi = [], []
+    monkeypatch.setattr(tick.tool, "status", lambda *a: {
+        "now": "x", "alarms": [], "explainer": {"moc": [], "nop_24h": 3, "long_cho_ve": list(long_cho)}})
+    so_tay.parent.mkdir(parents=True, exist_ok=True)
+    so_tay.write_text("## Lead ghi, A\n")
+    path.write_text("{}")                        # máy mới, chưa có sổ
+
+    def nhip(rc, them=""):                       # một nhịp, như thể đã qua hơn 2 giờ; `them` là chữ được ghi vào sổ giữa lượt
+        def call(reason, st):
+            goi.append(reason)
+            so_tay.write_text(so_tay.read_text() + them)
+            return rc
+        monkeypatch.setattr(tick, "call_claude", call)
+        n = len(goi)
+        tick.main()
+        s = json.loads(path.read_text())
+        s.update(runs=[gio(3)], last_end=gio(2.5), thuong_end=gio(2.5), long_nghi_toi=None)
+        path.write_text(json.dumps(s))
+        return goi[n:]
+    assert "SO_TAY" in nhip(1)[0] and "SO_TAY" in nhip(124)[0]      # lượt hỏng: góp ý vẫn chờ
+    assert "SO_TAY" in nhip(0, "## Lượt 23\nagent tự ghi\n")[0]
+    assert nhip(0) == []                                            # đã xem; agent tự ghi sổ không gọi lại chính nó
+    so_tay.write_text(so_tay.read_text() + "## Lead ghi, B\n")
+    assert "SO_TAY" in nhip(0, "## Lead ghi, C\n")[0]
+    assert "SO_TAY" in nhip(0)[0]                                   # Lead ghi C giữa lượt: vẫn được gọi
+    long_cho.append("ch01")
+    assert nhip(0, "agent ghi trong lượt vẽ\n")[0].startswith(tick.LONG_REASON)
+    long_cho.clear()
+    assert nhip(0) == []                                            # lượt vẽ Long không sinh góp ý giả
+
+
 def test_long_chapters_fill_the_gaps_without_starving_the_channel(mods):
     _, tick = mods
     ago = lambda h: (NOW - timedelta(hours=h)).isoformat()  # noqa: E731
