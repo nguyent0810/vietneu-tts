@@ -189,10 +189,12 @@ def _vibe_fetch(fn, vibe: bool):
 def fetch(kind, query, used, avoid_ids=(), channel=None, world=None):
     """`avoid_ids` (PR6, sổ cái hình): id Pexels 8 bài gần cùng kênh đã dùng -> coi như đã dùng, lấy kết quả kế.
     `channel`: thư viện chặn (library/media_blocklist.json, PO 02/12) — id bị cấm và kết quả có alt/đường dẫn chứa từ cấm bị bỏ."""
+    from hf_stockvideo import tag_reject
     from tools.long import media_blocklist as MB
     avoid = {str(x) for x in (avoid_ids or ())} | MB.ids(channel, world)
     def banned(entry):
-        return MB.caption_blocked(" ".join(str(entry.get(k) or "") for k in ("alt", "url", "page", "query_alt")), channel, world)
+        text = " ".join(str(entry.get(k) or "") for k in ("alt", "url", "page", "query_alt"))
+        return MB.caption_blocked(text, channel, world) or tag_reject(text, world)
     key = hashlib.sha256(f"pexels|{kind}|{query}".encode()).hexdigest()[:20]
     folder = stock_image.CACHE_DIR / "pexels_long"
     folder.mkdir(parents=True, exist_ok=True)

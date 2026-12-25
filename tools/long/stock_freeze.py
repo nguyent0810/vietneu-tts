@@ -312,7 +312,10 @@ class Freezer:
             return hf_stockvideo.acceptable({**src, "provider": prov}, channel, world)
         if aid in MB.ids(channel, world) or f"pexels:{aid}" in MB.ids(channel, world):
             return "id bị chặn"
-        return MB.caption_blocked(" ".join(str(src.get(k) or "") for k in ("alt", "url", "page", "query_alt")), channel, world)
+        text = " ".join(str(src.get(k) or "") for k in ("alt", "url", "page", "query_alt"))
+        if (why := MB.caption_blocked(text, channel, world)):
+            return why
+        return f"tag cấm ({world}): {term}" if (term := hf_stockvideo.tag_reject(text, world)) else None
 
     def _shun(self, src: dict) -> None:
         if src.get("id"):

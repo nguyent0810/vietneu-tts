@@ -323,3 +323,53 @@ def test_slow_video_max_h_none_giu_lenh_cu(monkeypatch):
     def norm(a, vf):
         return ["VF" if x == vf else Path(x).name if x.endswith(("in.mp4", "out.mp4")) else x for x in a]
     assert norm(seen[0], vf0) == norm(seen[1], vf1)                    # ngoài -vf, lệnh giữ nguyên
+
+
+def test_pexels_the_gioi_co_bo_clip_doi_nay(tmp_path, monkeypatch):
+    """bud_ancient: Pexels cũng theo STOCK_TAG_REJECT của thế giới, ở cả kết quả tìm mới lẫn bản đã cache; tập thường không đổi."""
+    env_f = tmp_path / ".env"
+    env_f.write_text("PEXELS_API_KEY=SECRET-a\n", encoding="utf-8")
+    monkeypatch.setattr(stock_image, "ENV_FILE", env_f)
+    monkeypatch.setattr(stock_image, "CACHE_DIR", tmp_path / "ba")
+    monkeypatch.setattr(asset_safety, "assert_asset_safe_for_assembly", lambda p: None)
+    monkeypatch.setattr(asset_safety, "write_asset_safety_record", lambda *a, **k: None)
+    monkeypatch.setattr(P, "has_visible_text", lambda p: False)
+    monkeypatch.setattr(P, "is_hdr", lambda p: False)
+    monkeypatch.setattr(P, "vibe_reject", lambda *a: False)
+    monkeypatch.setattr(P, "_slow_video", lambda d, dur, *a, **k: d)
+    bl = tmp_path / "bl.json"
+    bl.write_text(json.dumps({"entries": []}), encoding="utf-8")
+    monkeypatch.setenv("MEDIA_BLOCKLIST", str(bl))
+    vids = [{"id": i, "url": f"https://www.pexels.com/video/{slug}-{i}/", "duration": 10, "user": {"name": "A"},
+             "video_files": [{"file_type": "video/mp4", "width": 1920, "height": 1080, "link": f"https://cdn/{i}.mp4"}]}
+            for i, slug in ((1, "a-person-walking-on-the-road"), (2, "mist-over-the-forest"))]
+    monkeypatch.setattr(stock_image, "_get_json", lambda url, headers=None: {"videos": vids})
+
+    class R:
+        def __init__(self, b):
+            self.b = b
+
+        def read(self):
+            return self.b
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout=None: R(req.full_url.encode() * 900))
+    assert str(P.fetch("video", "mist", set(), channel="bud")[1]["id"]) == "1"
+    # clip 1 nay đã nằm trong cache của cùng câu truy vấn
+    assert str(P.fetch("video", "mist", set(), channel="bud", world="bud_ancient")[1]["id"]) == "2"
+
+
+def test_freezer_pexels_the_gioi_co(tmp_path, monkeypatch):
+    from tools.long.stock_freeze import Freezer
+    bl = tmp_path / "bl.json"
+    bl.write_text(json.dumps({"entries": []}), encoding="utf-8")
+    monkeypatch.setenv("MEDIA_BLOCKLIST", str(bl))
+    f = Freezer(tmp_path, "x")
+    src = {"provider": "pexels", "id": 1, "url": "https://www.pexels.com/video/a-person-walking-on-the-road-1/"}
+    assert "bud_ancient" in f._blocked(src, "bud", "bud_ancient")
+    assert f._blocked(src, "bud", None) is None
+    assert f._blocked({**src, "url": "https://www.pexels.com/video/mist-over-the-forest-2/"}, "bud", "bud_ancient") is None
