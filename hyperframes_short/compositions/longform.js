@@ -2776,6 +2776,9 @@
     },
   };
 
+  // Bề rộng chữ (em) của Be Vietnam Pro 700, ước dư theo loại ký tự; scene_warnings._xl_em dùng cùng bảng số này.
+  const xlEm = (t) => [...t].reduce((a, c) => a + (/\s/.test(c) ? .27 : "mM—…%".includes(c) ? .92 : "Ww".includes(c) ? 1.08 : /\d/.test(c) ? .72 : /\p{Lu}/u.test(c) ? .84 : /\p{L}/u.test(c) ? .69 : "–+=×-?&".includes(c) ? .72 : .55), 0);
+
   // ---- Bảng kê: nhiều dòng hiện dần theo lời (bảng tổng hợp 12 tuổi, đối chiếu) ----
   visuals.ledger = {
     build(inner, ln) {
@@ -2804,6 +2807,23 @@
         : Math.min(66, Math.floor(640 / Math.max(1, per + 1)));
       if (v.big) box.classList.add("big");
       box.style.setProperty("--rh", rh + "px");
+      // "size": "xl" -> bảng cho người lớn tuổi: dòng tới 132 px, chữ tới 60 px, cả khối nằm giữa vùng trống trên phụ đề. Chữ tự lùi cho vừa cột dài nhất.
+      if (v.size === "xl") {
+        const head = cols.length ? 58 : 0, area = 650, top = 190, gap = 10;
+        const xh = Math.min(132, Math.floor((area - head - gap * per) / Math.max(1, per)));
+        const n = Math.max(cols.length, 1, ...all.map((r) => (r.cells || []).length));
+        const w = Array.from({ length: n }, (_, k) => (W[k] > 0 ? W[k] : 1)), sum = w.reduce((a, b) => a + b, 0);
+        const room = (two ? (1920 - 160 - 44) / 2 : 1920 - 260) - 46, cell = (k) => room * w[k] / sum - 12;
+        let fs = Math.min(60, xh * .6), hs = 30;
+        all.forEach((r) => (r.cells || []).forEach((c, k) => { fs = Math.min(fs, cell(k) / Math.max(.6, xlEm(String(c)))); }));
+        cols.forEach((c, k) => { hs = Math.min(hs, cell(k) / Math.max(1, String(c).length * .66)); });
+        box.querySelectorAll(".lf-led-row").forEach((e) => { e.style.gridTemplateColumns = w.map((x) => `minmax(0, ${x}fr)`).join(" "); });
+        box.classList.add("xl");
+        box.style.setProperty("--rh", xh + "px");
+        box.style.setProperty("--fs", Math.floor(fs) + "px");
+        box.style.setProperty("--hs", Math.floor(hs) + "px");
+        box.style.top = Math.round(top + (area - head - (xh + gap) * per) / 2) + "px";
+      }
       inner._lf = { box, rows, title: title(st, v.title, 150, 124) };
     },
     enter(tl, inner, ln, ctx) {

@@ -75,6 +75,26 @@ def _em(text: str, bold: bool) -> float:
     return w * (.95 if bold else .92)
 
 
+def _xl_em(text: str) -> float:
+    """Như xlEm trong longform.js: Be Vietnam Pro 700, ước dư."""
+    return sum(.27 if c.isspace() else .92 if c in "mM—…%" else 1.08 if c in "Ww" else .72 if c.isdigit() else .84 if c.isupper()
+               else .69 if c.isalpha() else .72 if c in "–+=×-?&" else .55 for c in text)
+
+
+def _xl_small(rows: list[dict], cols: list, widths: list[float], n: int) -> list[str]:
+    """Bảng "size": "xl" tự lùi chữ nên không cắt; nhắc ô nào kéo chữ cả bảng xuống dưới 34 px, đầu cột nào xuống dưới 22 px, hay quá nhiều dòng."""
+    two = len(rows) > 8
+    per = max(1, -(-len(rows) // 2) if two else len(rows))
+    w = [widths[k] if k < len(widths) and widths[k] > 0 else 1 for k in range(n)]
+    room = ((1920 - 160 - 44) / 2 if two else 1920 - 260) - 46
+    cell = [room * x / sum(w) - 12 for x in w]
+    out = [str(c) for r in rows for k, c in enumerate(r.get("cells") or []) if cell[k] / max(.6, _xl_em(str(c))) < 34]
+    out += [str(c) for k, c in enumerate(cols) if cell[k] / max(1, len(str(c)) * .66) < 22]
+    if (650 - (58 if cols else 0) - 10 * per) // per * .6 < 34:
+        out.append(f"{len(rows)} dòng")
+    return out
+
+
 def ledger_clipped(spec: dict) -> list[str]:
     """Ô của bảng ledger có nguy cơ bị cắt "…": cùng phép tính bề rộng với visuals.ledger + .lf-led trong longform."""
     rows, cols, big = [r for r in spec.get("rows") or [] if isinstance(r, dict)], spec.get("cols") or [], bool(spec.get("big"))
@@ -85,6 +105,8 @@ def ledger_clipped(spec: dict) -> list[str]:
         ws = [float(w) for w in spec.get("widths") or [1] * n]
     except (TypeError, ValueError):
         return []
+    if spec.get("size") == "xl":
+        return _xl_small(rows, cols, ws, n)
     if sum(ws) <= 0:
         return []
     two = len(rows) > 8
