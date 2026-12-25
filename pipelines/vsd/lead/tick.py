@@ -57,8 +57,7 @@ def channel_work(st: dict, failed_ids: list[str], state: dict, runs: list[dateti
         return "báo động mới: " + ", ".join(kinds)
     if set(failed_ids) - set(state.get("failed", [])):
         return "có đề mới trượt"
-    ghi, xem = tool._dt(st.get("lead_ghi")), tool._dt(state.get("so_tay_xem") or state.get("thuong_end"))
-    if ghi and xem and ghi > xem:                # 25/12: góp ý phim Tết nằm chờ hơn 4 giờ vì hôm đó đã nộp đủ bài
+    if st.get("lead_ghi") and st["lead_ghi"] != state.get("lead_ghi_xem"):      # 25/12: góp ý phim Tết nằm chờ hơn 4 giờ vì hôm đó đã nộp đủ bài
         return "Lead vừa ghi góp ý mới ở cuối SO_TAY.md"
     ex = st.get("explainer") or {}
     news = set(ex.get("moc", [])) - set(state.get("ex_seen", []))
@@ -79,11 +78,12 @@ def save(path: Path, text: str) -> None:
 
 
 def lead_ghi() -> str | None:
-    """Lần cuối SO_TAY.md được ghi. Agent tự ghi trong lượt thì mốc đó nằm trước lúc lượt kết thúc, nên không tự gọi lại mình."""
+    """Tiêu đề `## Lead ghi, …` hoặc `## Lead giao, …` cuối cùng trong SO_TAY.md. Không dùng giờ sửa file: agent cũng ghi sổ này, nên sẽ tự gọi lặp."""
     try:
-        return datetime.fromtimestamp((tool.WORK / "SO_TAY.md").stat().st_mtime, timezone.utc).isoformat()
+        dong = (tool.WORK / "SO_TAY.md").read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return None
+    return next((d.strip() for d in reversed(dong) if d.startswith(("## Lead ghi", "## Lead giao"))), None)
 
 
 def write_alarm(st: dict) -> None:
@@ -142,9 +142,7 @@ def main() -> int:
         except (OSError, ValueError):
             state = {}
         st, failed = tool.status(now), [f["id"] for f in tool.failed()]
-        st["lead_ghi"] = lead_ghi()
-        if state.get("thuong_end"):
-            state.setdefault("so_tay_xem", state["thuong_end"])     # sổ cũ chưa có khoá này: chốt mốc trước khi lượt mới (có thể hỏng) ghi đè
+        ghi = st["lead_ghi"] = lead_ghi()                    # đo TRƯỚC khi gọi: Lead ghi thêm giữa lượt thì lượt sau vẫn được gọi
         write_alarm(st)
         reason, rc = decide(st, failed, state, now), 0
         ex_before = set(st.get("explainer", {}).get("moc", []))
@@ -171,7 +169,7 @@ def main() -> int:
         kinds = {a.split(":")[0] for a in st["alarms"]}
         xem = reason and not rc and not reason.startswith(LONG_REASON)      # lượt vẽ Long không tính là đã xử lý báo động hay bài mới
         if xem:
-            state["so_tay_xem"] = state["last_end"]              # lượt hỏng thì không ghi: góp ý vẫn còn chờ, lượt sau gọi lại
+            state["lead_ghi_xem"] = ghi                          # lượt hỏng thì không ghi: góp ý vẫn còn chờ, lượt sau gọi lại
         if not xem:                 # Claude chưa xem gì thêm
             told, told_failed = set(state.get("alarm_kinds", [])), set(state.get("failed", []))
         # Bài explainer: mỗi lần render xong/hỏng chỉ gọi một lượt; việc mới sinh trong lúc Claude chạy thì lượt sau gọi.

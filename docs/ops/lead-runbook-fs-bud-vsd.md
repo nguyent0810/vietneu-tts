@@ -55,7 +55,7 @@ Lead là **quản lý và đạo diễn**: chọn đề trong khung chủ kênh 
 - Chép vào `output/cl_staging/analytics/<ngày>/<kênh>/`, chạy `.venv/bin/python tools/ops/scorecard.py`, ghi ticket `output/cl_staging/grok/queue/000_wNN_performance_3kenh.md`.
 
 ### 3.2 Short VSD: agent trên Oracle làm chủ
-Chủ kênh 22/12/2026 giao một Claude trên Oracle làm Short VSD từ A đến Z (đề, soát hình, render, đăng, gỡ kẹt, đọc số), chỉ báo cáo Lead. Lead không làm thay. Mã và cách cài: `pipelines/vsd/lead/README.md`; đổi cách làm thì sửa `pipelines/vsd/lead/BRIEF.md` qua PR rồi cài lại. Ghi điều cần báo cho nó vào `~/vsd-lead/work/SO_TAY.md` trên Oracle, lúc `vsd-lead.service` không chạy. Lead vẫn giữ: báo chủ kênh cấp lại token, xin chủ kênh trước khi gỡ video, đưa bản vá lên repo.
+Chủ kênh 22/12/2026 giao một Claude trên Oracle làm Short VSD từ A đến Z (đề, soát hình, render, đăng, gỡ kẹt, đọc số), chỉ báo cáo Lead. Lead không làm thay. Mã và cách cài: `pipelines/vsd/lead/README.md`; đổi cách làm thì sửa `pipelines/vsd/lead/BRIEF.md` qua PR rồi cài lại. Ghi điều cần báo cho nó vào `~/vsd-lead/work/SO_TAY.md` trên Oracle, lúc `vsd-lead.service` không chạy; mỗi lần ghi mở một tiêu đề mới ở cuối sổ, dạng `## Lead ghi, <ngày giờ UTC>: <ý chính>`, vì `tick.py` nhìn tiêu đề đó để gọi agent ở lượt kế. Lead vẫn giữ: báo chủ kênh cấp lại token, xin chủ kênh trước khi gỡ video, đưa bản vá lên repo.
 
 ## 4. Một Long FS/BUD, từ đề tới đăng
 
