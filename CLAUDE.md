@@ -1,5 +1,7 @@
 # vietneu-tts
 
+Cần tài liệu mà chưa biết nằm đâu: mở `docs/README.md`.
+
 ## Agent skills
 
 ### Issue tracker

@@ -4,7 +4,7 @@ Từ 15/10/2026 bộ thiết bị và theme của Shorts Studio chạy được 
 TTS từng câu, foley, upload) mà không phải viết lại engine Long.
 
 ## Bật
-Trong một mục plan Long (`output/cl_staging/long/plan_long_wNN.json`, build_X.py viết ra):
+Trong một mục plan Long (`output/cl_staging/long/plan_<id>.json`, builder của tập viết ra):
 ```json
 { "style": "studio_long", "theme": "saffron", ... }
 ```

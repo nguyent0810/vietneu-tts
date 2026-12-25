@@ -33,7 +33,7 @@ Mọi công cụ hỗ trợ nằm trong `tools/long_packaging/`.
 ## 2. Nguyên tắc Tiêu đề & Thumbnail
 
 1. **Lời hứa:** theo [audio-script §4](../../../docs/script/audio-script.md#4-lời-hứa-và-tiến-triển); chỉ đúng câu trả trong script, công cụ khớp từ không thay đọc nghĩa.
-2. **Khuôn tên mỏ neo:**
+2. **Khuôn tên mỏ neo (BUD; Long FS theo L1 và docs/adr/0019 mục 5):**
    - Dạng: `[MỎ NEO VIẾT HOA] Ngoài Đời Thật: [Nhân vật / Vấn đề] — [Câu hỏi nghịch lý]?`
    - Ví dụ: `TRẠNG TRÌNH Ngoài Đời Thật: Ai Đã Viết Những Lời Sấm Mang Tên Ông?`
 3. **Thumbnail:**
@@ -51,7 +51,7 @@ Mọi công cụ hỗ trợ nằm trong `tools/long_packaging/`.
 flowchart TD
     A["1. Quét đối thủ (hf_trends)"] --> B["2. Viết 5 góc tiêu đề"]
     B --> C["3. Kiểm lời hứa (promise_check.py)"]
-    C --> D["4. Chọn 2 bản chung kết trình PO"]
+    C --> D["4. Lead chọn 2 bản chung kết"]
     D --> E["5. Chạy A/B Test & Compare"]
     E --> F["6. Ghi sổ A/B (ab_ledger.py)"]
     F --> G["7. Cập nhật luật sau 5–10 lần thử"]
@@ -70,7 +70,7 @@ flowchart TD
      .venv/bin/python tools/long_packaging/promise_check.py <plan.json> --only <id> --question "<câu hỏi>"
      ```
    - **Tín hiệu công cụ (CB):** Phần trả lời trong `script[]` đếm được $\ge 3$ câu. Nếu $< 3$ câu, công cụ báo `CẢNH BÁO: phần trả lời quá mỏng` $\rightarrow$ Đọc lại nghĩa; bổ sung/đổi câu hỏi khi lời chưa trả, không đệm câu cho đủ ba.
-4. **Chọn 2 bản vào chung kết để PO duyệt:** Lấy 2 phương án tốt nhất kèm thiết kế thumbnail tương ứng.
+4. **Lead chọn và duyệt 2 bản vào chung kết** (docs/adr/0021): lấy 2 phương án tốt nhất kèm thiết kế thumbnail tương ứng.
 5. **Chạy A/B/C bằng Test & Compare trên YouTube Studio, thử cả tiêu đề lẫn thumbnail theo cặp kiểu** (chủ kênh 17/12/2026, cùng cách CL ở skill creator-long, #899): mỗi video 3 cặp tiêu đề + thumbnail, mỗi cặp là một kiểu đã học (số, câu hỏi, trước/sau, nghịch lý, mỏ neo nhân vật...). Cặp A = tiêu đề + thumbnail đang chạy; cặp B, C mỗi cặp một kiểu, tiêu đề và thumbnail trong cặp cùng kiểu. Công cụ có sẵn ở `creator_v2/webauto/studio_abtest.py` (hồ sơ `studio` = FS, `studio_bud` = BUD; ô 1 luôn là bản đang chạy):
    ```bash
    cd creator_v2

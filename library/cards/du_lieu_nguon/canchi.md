@@ -15,7 +15,7 @@
   "bang_chung_dung": [],
   "vi_du": [],
   "nguon_su_that": [
-    "output/cl_staging/long/canchi.py:1"
+    "fs_calendar/canchi.py:1"
   ],
   "alias": [],
   "da_dung": "co_san",
@@ -29,7 +29,7 @@
 ---
 ## Trích nguồn (tự động)
 
-Nguồn sự thật: `output/cl_staging/long/canchi.py:1`. Can chi, nạp âm, quan hệ với Thái Tuế -- tính bằng bảng chuẩn, KHÔNG gõ tay từng năm.
+Nguồn sự thật: `fs_calendar/canchi.py:1`. Can chi, nạp âm, quan hệ với Thái Tuế -- tính bằng bảng chuẩn, KHÔNG gõ tay từng năm.
 
 ## Mô tả
 

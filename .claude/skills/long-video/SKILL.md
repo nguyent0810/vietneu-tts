@@ -11,10 +11,11 @@ Dữ liệu nằm ở `output/cl_staging/long/` (gitignored): `plan_*.json`, `ou
 Code trong repo: `hf_batch_render.py`, `tools/long/`, `tools/publish/upload_long.py`. Kho hiệu ứng: skill `motion-library`.
 
 ## 0. Bản trụ 30+ phút (từ 01/10/2026) — đọc trước
-> Mới hơn mục này (thắng khi lệch): Long ≥ 30 phút theo **khuôn nhân vật** "X Ngoài Đời Thật", 12–16 chương ~2 phút,
-> 2–3 câu hỏi hẹn chương (docs/adr/0001, skill long-script §0 và formats.md §7); luật giữ chân 21/10 (docs/adr/0002).
-- Mẫu: `output/cl_staging/long/build_B1.py` (Phật giáo) và `build_F1.py` + `canchi.py` (Phong Thuỷ):
-  kịch bản viết bằng Python (`say()/vis()/head()`), số liệu can chi / nạp âm / tuổi âm SINH bằng code.
+> Mới hơn mục này (thắng khi lệch): Long BUD ≥ 30 phút theo **khuôn nhân vật** "X Ngoài Đời Thật", 12–16 chương ~2 phút,
+> 2–3 câu hỏi hẹn chương (docs/adr/0001, skill long-script §0 và formats.md §7). Long FS: đề tra cứu theo tuổi/hạn, không
+> nhân vật, không cảnh có người (docs/adr/0019). Luật giữ chân 21/10 (docs/adr/0002).
+- Builder mỗi tập: `output/cl_staging/long/research/<id>/build_plan.py` gọi `tools/long_plan_build.py` (§4), mẫu là tập gần nhất
+  cùng kênh. Can chi / nạp âm / tuổi âm SINH bằng code trong `fs_calendar/`.
 - Lời đọc theo [chuẩn chung](../../../docs/script/audio-script.md), [Long chuẩn](../../../docs/script/profiles/long-standard.md)/[nhân vật](../../../docs/script/profiles/long-nhan-vat.md). Khung chương3–6 phút/câu34 tiếng cũ đã thay theo PO21–22/10; xem phụ lục075b. Bảng≥4 dòng nhiều cột dùng `ledger`; bảng2–3 dòng dùng `list`/`compare` để đọc rõ.
 - Plan: `"chapters": true` → `hf_batch_render` render từng chương (chạy lại được), nối hình, trộn tiếng
   một lần. `"tts"` (hf_voice, TTS từng câu) + `"sound"` (hf_foley, 4 lớp).
@@ -36,7 +37,7 @@ Code trong repo: `hf_batch_render.py`, `tools/long/`, `tools/publish/upload_long
 thêm visual `{"type": "studio", "device": ...}` (18 thiết bị khổ ngang). Xem skill `shorts-studio` -> `references/long.md`.
 
 ## 1. Chủ đề + nghiên cứu
-- **Bắt đầu từ báo cáo intel (Oracle, 10/12/2026)**: merge PR `intel/daily` trước, rồi đọc `docs/intel/latest/<kênh>.md`
+- **Bắt đầu từ báo cáo intel (Oracle tự merge mỗi sáng, `docs/ops/intel.md`)**: đọc `docs/intel/latest/<kênh>.md`
   ("Đề nóng" có cột #, "Đã có trên kênh", lịch 21 ngày) và mục "Đối thủ: 10 video bứt phá nhất 72 giờ" trong
   `docs/intel/daily/<YYYY>/<MM>/<YYYY-MM-DD>.md`. Thumbnail/tiêu đề đối thủ: FreshRSS, feed "Đối thủ <KÊNH> — 7 ngày"
   (thẻ `[×r]` = số lần vượt trung vị kênh đó). Đề chọn ngoài báo cáo vẫn được, nhưng `bằng chứng cầu` (long-script §1
@@ -44,8 +45,8 @@ thêm visual `{"type": "studio", "device": ...}` (18 thiết bị khổ ngang). 
 - **Chủ đề "neo" (06/10/2026)**: `python hf_trends.py bud fs` -> `briefs/<kênh>_trends.md` (Long đối thủ xếp theo view/ngày +
   gợi ý tìm kiếm cho nhân vật, địa danh, phim khán giả đã biết). Bài học CL: "Bến Thượng Hải ngoài đời thật" gấp 5 lần Long thường.
   Tránh mảng drama tin tức, tiên tri, hứa tiền bạc dù view cao: không hợp hồn kênh.
-- **Đọc bản tóm tắt tuần trước khi chọn chủ đề**: `output/cl_staging/briefs/<bud|fs>.md` (`python hf_brief.py`, tự chạy
-  thứ Hai trong daily batch). Gồm: Long so trung vị 8 tập trước + giữ chân 2% đầu; short xếp hạng engagedViews trong
+- **Đọc bản tóm tắt tuần trước khi chọn chủ đề**: `output/cl_staging/briefs/<bud|fs>.md` (chạy tay mỗi thứ Hai:
+  `python hf_brief.py`). Gồm: Long so trung vị 8 tập trước + giữ chân 2% đầu; short xếp hạng engagedViews trong
   tuần (cửa sổ 7 ngày PT, tuần sạch từ 05/10/2026); gợi ý tìm kiếm YouTube + video nhiều view/ngày trong ngách 30 ngày
   (đánh dấu "kênh đã có"). Chọn chủ đề có cầu ngoài + chưa trùng (`hf_novelty.py check`), ghi lý do chọn vào build.
 - BUD: chuỗi "Lời Phật dạy" (chữa lành) kéo sub; hành hương/giáo lý vào playlist
@@ -119,7 +120,7 @@ Plan Long mới cũng được ghi `"motion_policy": "v2"` (cùng chỗ, `_stamp
   CL/MIM/CK dựng bằng casewide: cùng sáu `type`, script chỉ được nhét vào HTML chương nào có cảnh ấy. `steps[].at` là số câu 1-based trong `lines` của chương. Một cảnh casewide vẫn 2,5–9 giây.
 - Cảnh giữ hình > 25 giây: runner CẢNH BÁO (chặn khi `"pacing": "strict"`); ghi lý do để tắt: `"slow_hold": {"<câu đầu cảnh>": "đọc nguyên văn bia"}`
   (ticket 65). Runner in p50/p90 giây/cảnh và nhịp phút đầu/phút cuối để tham chiếu.
-- **Gắn ảnh từng câu (từ 16/11): `tools/long/media_map.py`** thay cho script gắn ảnh riêng từng tập. Bước 1 `prompt` xuất danh mục ảnh + kịch bản đánh dấu `[ẢNH]` -> giao agent (Sonnet) chọn ảnh theo NGHĨA từng câu, ghi `pick_<id>.json` {"dòng": "ảnh"}. Bước 2 `apply` ghi `media` + làm sạch `visuals` theo 7 luật cổng render (dòng 1 cine object; mọi câu 135 giây đầu có ảnh; 40 giây đầu ≥ 8 hình; không trùng ảnh+khung cắt trong chương; câu trong sơ đồ không ảnh, câu sau sơ đồ có ảnh; 120 giây đầu không `quote`/`word`; ảnh `layout: full` + cine). Gắn theo từ khoá (regex) cho ra ảnh lệch nghĩa ở truyện dài (pilot A Xà Thế 15/11), chỉ dùng làm dự phòng `--kw`.
+- **Gắn ảnh từng câu (từ 16/11): `tools/long/media_map.py`** thay cho script gắn ảnh riêng từng tập. Bước 1 `prompt` xuất danh mục ảnh + kịch bản đánh dấu `[ẢNH]` -> giao agent (Sonnet) chọn ảnh theo NGHĨA từng câu, ghi `pick_<id>.json` {"dòng": "ảnh"}. Bước 2 `apply` ghi `media` + làm sạch `visuals` theo 7 luật cổng render (dòng 1 cine object; mọi câu 135 giây đầu có ảnh; 40 giây đầu đủ hình theo cổng O3 (§6); không trùng ảnh+khung cắt trong chương; câu trong sơ đồ không ảnh, câu sau sơ đồ có ảnh; 120 giây đầu không `quote`/`word`; ảnh `layout: full` + cine). Gắn theo từ khoá (regex) cho ra ảnh lệch nghĩa ở truyện dài (pilot A Xà Thế 15/11), chỉ dùng làm dự phòng `--kw`.
 - Ảnh local chỉ được nằm trong `output/cl_staging/long/research/ai_media/` hoặc `output/cl_staging/grokbot/`. Ảnh ở chỗ khác, ví dụ `plans_*/<id>/assets/img/`, thì bước dựng chương báo lỗi "media local phải là file trong…". Vì vậy ticket ảnh Long phải ghi thẳng ảnh vào `output/cl_staging/long/research/ai_media/<id>/` (Lead 12/11).
 - **Overlay ảnh (PO 16/11, ticket 072):** ảnh full không tự phủ chữ khoá, kể cả câu có `**cụm đánh dấu**`; cụm này chỉ tô màu trong phụ đề. Muốn nhấn ý, thêm cảnh beat text/kinetic riêng bằng visual có sẵn trong `motion-library`. Plan ghi `media[n].tag` mới hiện nhãn lower-third (tên + tuổi/chức danh), tối đa khoảng 2,5 giây; bỏ trống thì không có nhãn. `split`/`split_r` chỉ hiện cụm đánh dấu thật; câu không có cụm tự về `full` + camera. Ảnh `full` không có `cine`/`pan` tự nhận chuyển động xác định theo id ảnh; ảnh ngang ≥ 2:1 dùng `pan`, camera tự gán không lặp ở ảnh kế.
 - **10 giây đầu (PO 15/11):** dòng 1 dùng clip `.mp4` (Flow/stock), `pan` (pano), `cine` hoặc `layout: "depth"`; không chữ khoá, không thẻ chữ. Lint `mo_*` cảnh báo.
@@ -156,7 +157,7 @@ Builder gọi `library.tools.plan_enrich.enrich_long_plan(plan, "bud"|"fs")`, sa
 ## 4b. Tra kho trước khi tạo ảnh
 Ảnh AI thiếu ảnh thật phải lưu vào kho và lần sau tra trước khi tạo mới (`library/tools/assets.py`):
 1. `.venv/bin/python library/tools/assets.py find --pham-vi <bud|fs|chung> --tag "<chủ thể>" --kind img` — ảnh kênh trước, `chung` fallback.
-2. Không có mới tạo GrokBot (ChatGPT / Flow, luật 17 cho hình Đức Phật).
+2. Không có mới tạo bằng Codex CLI; dự phòng: `docs/ops/lead-runbook-fs-bud-vsd.md` mục 5 (hình Đức Phật theo luật 17).
 3. Ảnh đã soát (`LEAD_DA_XEM`) → `.venv/bin/python library/tools/assets.py add <file> --pham-vi <kênh|chung> --prompt "..." --tags ...`
 4. Dùng xong → `mark-used <asset_id> <video_id> <kênh> <YYYY-MM-DD>`; `find --exclude-used-days 7 --channel <kênh>` loại ảnh đã dùng 7 ngày trên kênh đó.
 
@@ -176,8 +177,9 @@ Builder gọi `library.tools.plan_enrich.enrich_long_plan(plan, "bud"|"fs")`, sa
   Câu 1 nên là clip hoặc pano; 40 giây đầu cần ít nhất một clip/pano hoặc visual có chuyển động riêng.
   Hiệu ứng chiều sâu (parallax 2.5D: `layout: depth`, `cine.depth`, `cine.cam: dolly_parallax`, `preset: parallax`, `layers`) đạt như pano (PO 21/11, miễn có chất nghệ thuật); ảnh tĩnh chỉ có push_in/zoom không đạt `mo_40s_an_tuong`.
 - Nguồn clip: tìm nguồn công cộng trước (`hf_pdvideo.py`, `hf_extmedia.py`, Commons) nếu đúng nội dung.
-  Không có thì dùng Flow image-to-video, **chỉ model Omni 1.2 Flash** (PO 20/11): chạy trong `creator_v2/`
-  `python -m webauto flow generate --mode video --model "Omni 1.2" --image <ảnh AI> ...`.
+  Không có thì dựng clip từ ảnh AI làm khung đầu: `tools/long/flow_clips.sh` (Gemini → Flow → Grok). Làn Flow của nó chạy
+  `webauto flow generate --mode video --model "Omni 1.2"` (PO 20/11). `tools/flow/flowloop.py` (Veo 3.1 Lite) là công cụ khác,
+  chỉ nhận prompt chữ: xem `docs/ops/flow.md` §1.
   Chọn độ dài 3–15 giây bằng thanh kéo trong Flow, theo nội dung; pano ảnh lia cũng đạt, không bắt buộc video.
 
 > **Không in credit lên hình (PO 04/11/2026):** không ghi "ảnh minh hoạ AI", tên công cụ/bot, tên tác giả ảnh, giấy phép lên video. Credit chỉ ở mô tả. Dòng nguồn kinh/sử ngắn là nội dung thì được giữ.
@@ -223,8 +225,9 @@ Id `L_<key>`: ảnh ở `research/ai_media/<key>/`, prompt `output/cl_staging/gr
    thiếu file, ảnh trùng hệt cùng chương).
 2. Sửa: `relink` (media trỏ sai thư mục) → `clean` (bỏ visual rác) → `clips` (gắn clip đã có) → `fill`
    (câu trống chỉ nhận ẢNH VẼ RIÊNG cho câu đó; không mượn ảnh câu khác). Thêm `--write` để ghi (giữ `.bak<giờ>`).
-3. Thiếu ảnh: `media_plan.py todo <id>` → `MUSE_THREAD_FILE=<thread> .venv/bin/python tools/long/muse_images.py
-   output/cl_staging/grokbot/grok_fill/todo_<key>.txt` (mỗi thread Muse một tiến trình). Clip:
+3. Thiếu ảnh: `media_plan.py todo <id>` ghi `output/cl_staging/grokbot/grok_fill/todo_<key>.txt`, mỗi dòng `<key>/ai_NN | prompt EN`.
+   Giao Codex CLI (dự phòng: runbook mục 5), lưu ảnh đúng tên vào `output/cl_staging/long/research/ai_media/<key>/ai_NN.png`.
+   Muse là dự phòng thêm: `MUSE_THREAD_FILE=<thread> .venv/bin/python tools/long/muse_images.py <file todo>`. Clip:
    `IDS="<id>" tools/long/flow_clips.sh`.
 4. `tools/long/render_long.sh <id>`: kiểm đĩa → `check` → render → lỗi là DỪNG (chỉ lỗi thoáng qua mới render lại
    1 lần, KHÔNG vá plan giữa các lần) → `qa_gate.py`.
@@ -288,9 +291,8 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   thiên nhiên) → pdvideo → pano ghép 2 ảnh cùng cảnh → parallax (chỉ khi tách lớp được). Câu 1 chỉ pano/parallax ảnh mở bài.
   `check` (plan đã cân lại) chặn mp4 trong ai_media mà `<clip>.src.json` không xác minh được (engine gemini/flow/grok +
   sha256 mp4 + khung đầu), mp4 đứng hình, mp4 chỉ phóng/lia cứng một ảnh (zoompan/Ken Burns).
-- Trần (chỉnh MỘT chỗ: `tools/long/rebalance_config.py`): Pexels FS .28 / BUD .25 / BUD cổ .22 (video ≤ .15), công cộng
-  FS .15 / BUD .20 (pdvideo ≤ .05), HF .25, chữ .09, reuse .20 (≤ 3 lần/ảnh, cách ≥ 8 câu, crop khác), sàn mềm AI .25
-  (dưới sàn vẫn render + đăng, chỉ ghi `degraded`). Cùng file: registry nguồn AI + cap/ngày (chưa đo), giờ đặt lại 07:00,
+- Trần theo loại và kênh (đọc và chỉnh MỘT chỗ: `tools/long/rebalance_config.py`): bộ đang dùng ở `CAPS_SET`, số ở `_CAPS`;
+  tái dùng `REUSE_MAX_USES`, `REUSE_MIN_GAP_LINES`; sàn mềm AI `AI_SOFT_FLOOR` (dưới sàn vẫn render + đăng, chỉ ghi `degraded`). Cùng file: registry nguồn AI + cap/ngày (chưa đo), giờ đặt lại 07:00,
   `PRIORITY`, `COMMUNITY_FIRST`, `BUD_CHAR_MAY_USE_MUSEUM`.
 - Sổ đóng băng stock (24/12): clip đã chọn ghi ngay vào `out/<id>.stock_frozen.json`; chạy lại dùng lại, không hỏi mạng, nên các chương đã
   xong không render lại. Đổi query thì chỉ câu đó chọn mới. Bài cũ chưa có sổ thì tự dựng từ hồ sơ lần render trước. Runner in số shot giữ,
@@ -301,8 +303,7 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   Pixabay → Coverr → Pexels). Shotlist cũ không có khoá này → chỉ Pexels, y như trước. Nhà 429/Cloudflare/401 nhường nhà kế;
   nhà thật ghi ở `stock_source.provider` và `<id>.stock.json`. Pixabay lọc AI, dọc, < 1920×1080, tag tôn giáo khác
   (`STOCK_TAG_REJECT`), cache phản hồi 24 h. **Coverr đang tắt** (`enabled: False`, chờ Coverr xác nhận dùng thương mại).
-  Thử tay: `python hf_stockvideo.py pixabay "misty mountain"` (chỉ in số đếm). Trần mới `proposed_1203` (video stock .22,
-  mỗi nhà ≤ .12, pdvideo FS .08) đã có sẵn, **chưa bật**: `CAPS_SET = "current"` tới khi PO duyệt.
+  Thử tay: `python hf_stockvideo.py pixabay "misty mountain"` (chỉ in số đếm).
 - Phim Lumière/Veyre Đông Dương: catalog tuyển tay `library/public_catalog/pd_films_indochine.json` (chỉ FS ESTAB/PLACE,
   đoạn ≤ 10 s, bản quét gốc); bản trích phim 2025 có `risk` được liệt kê nhưng không tự dùng. IA bộ `universal_newsreels` là PD.
 - Mô tả: render có `media_evidence` (bằng chứng giấy phép từ sidecar) in khối "Tư liệu hình ảnh:" mỗi dòng
@@ -390,5 +391,5 @@ Plan khai `"seo": {"keyword": "..."}` + tag đầu trùng keyword; keyword nằm
 mô tả và 3 câu đầu lời đọc. Tiêu đề > 60 ký tự, < 8 tag, > 5 hashtag chỉ cảnh báo.
 
 ## 9. Dọn
-Sau khi đăng: chuyển mp4/wav của video đã đăng, bản render cũ, bản xem thử vào một thư mục
-trong Thùng rác, đưa người dùng lệnh `rm -rf ~/.Trash/"<thư mục>"` — không tự xoá vĩnh viễn.
+Sau khi đăng: `python hf_cleanup.py` (xem trước) rồi `--apply` chuyển mp4/wav của video đã đăng vào Thùng rác. Đĩa thiếu thì
+Lead tự đổ Thùng rác: `docs/ops/lead-runbook-fs-bud-vsd.md` mục 1.
