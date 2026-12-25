@@ -2,7 +2,7 @@
 
 Mọi con số sinh bằng code (fs_calendar + facts Long đã soát), ghi ở output/cl_staging/fs/research/fs_bang_facts.json;
 không vnlunar. Quy tắc quan hệ chi dùng chung mọi bài (REL_RULE). Không sửa engine chung: khung hình, hoạ tiết và 9 thiết bị
-nằm trong file này; TTS + QA + render + trộn nhạc dùng lại render_one của build_fs_dot3_1123.
+nằm trong file này; TTS + QA + render + trộn nhạc dùng lại render_one của shortbuild/fs_bang.py.
 
     .venv/bin/python builders/short/build_fs_bang.py --plan-only
     .venv/bin/python builders/short/build_fs_bang.py --render [--only id,id] [--force]
@@ -312,7 +312,7 @@ def shell(t: dict, dur: float, segs: list[dict], css: str, body: str) -> str:
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=1080, height=1920" />
 <style>
-{B.P.font_css()}
+{B.font_css()}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; padding: 0; width: 1080px; height: 1920px; overflow: hidden; background: {c2}; font-family: "Be Vietnam Pro", sans-serif; }}
 #root {{ position: relative; width: 1080px; height: 1920px; overflow: hidden; background: radial-gradient(105% 70% at 50% 28%, {c0} 0%, {c1} 52%, {c2} 100%); }}

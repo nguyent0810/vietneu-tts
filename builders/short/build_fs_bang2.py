@@ -347,7 +347,7 @@ def shell(t: dict, dur: float, segs: list[dict], css: str, body: str) -> str:
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=1080, height=1920" />
 <style>
-{B.P.font_css()}
+{B.font_css()}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; padding: 0; width: 1080px; height: 1920px; overflow: hidden; background: {c2}; font-family: "Be Vietnam Pro", sans-serif; }}
 #root {{ position: relative; width: 1080px; height: 1920px; overflow: hidden; background: {t.get("bg") or f"radial-gradient(105% 70% at 46% 28%, {c0} 0%, {c1} 52%, {c2} 100%)"}; }}

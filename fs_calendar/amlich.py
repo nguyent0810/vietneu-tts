@@ -84,7 +84,7 @@ def sun_longitude(day_number):
 
 def lunar_month11(yy):
     off = jd_from_date(31, 12, yy) - 2415021
-    k = int(off / 29.530588853)
+    k = math.floor(off / 29.530588853)  # floor (bản gốc INT = floor): int() cắt về 0, sai mọi ngày trước 1900 (off âm)
     nm = new_moon_day(k)
     if sun_longitude(nm) >= 9:
         nm = new_moon_day(k - 1)
@@ -92,7 +92,7 @@ def lunar_month11(yy):
 
 
 def leap_month_offset(a11):
-    k = int((a11 - 2415021.076998695) / 29.530588853 + 0.5)
+    k = math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5)
     i = 1
     arc = sun_longitude(new_moon_day(k + i))
     while True:
@@ -106,7 +106,7 @@ def leap_month_offset(a11):
 
 def solar2lunar(dd, mm, yy):
     day_number = jd_from_date(dd, mm, yy)
-    k = int((day_number - 2415021.076998695) / 29.530588853)
+    k = math.floor((day_number - 2415021.076998695) / 29.530588853)
     month_start = new_moon_day(k + 1)
     if month_start > day_number:
         month_start = new_moon_day(k)
@@ -140,7 +140,7 @@ def lunar2solar(ld, lm, ly, leap=0):
         a11, b11 = lunar_month11(ly - 1), lunar_month11(ly)
     else:
         a11, b11 = lunar_month11(ly), lunar_month11(ly + 1)
-    k = int(0.5 + (a11 - 2415021.076998695) / 29.530588853)
+    k = math.floor(0.5 + (a11 - 2415021.076998695) / 29.530588853)
     off = lm - 11
     if off < 0:
         off += 12

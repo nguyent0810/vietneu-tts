@@ -32,7 +32,7 @@ B.BATCH = T.BATCH = "fs_nt_t3t4_v2"
 
 
 def _render_9s():
-    """render_one của dot3 với sàn 9 giây như bản gốc (chỉ đổi hằng số, không sửa engine)."""
+    """render_one của shortbuild/fs_bang.py với sàn 9 giây như bản gốc (chỉ đổi hằng số, không sửa engine)."""
     src = inspect.getsource(B.render_one)
     assert src.count("10.0") == 2, src.count("10.0")
     ns = B.__dict__.copy()
@@ -199,7 +199,7 @@ def html(it: dict, dur: float, segs: list[dict]) -> str:
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=1080, height=1920" />
 <style>
-{B.P.font_css()}
+{B.font_css()}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; padding: 0; width: 1080px; height: 1920px; overflow: hidden; background: {deep}; font-family: "Be Vietnam Pro", sans-serif; }}
 #root {{ position: relative; width: 1080px; height: 1920px; overflow: hidden; background: {deep}; }}

@@ -28,10 +28,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent if (HERE.parent / "studio.py").is_file() else Path.cwd()
 sys.path.insert(0, str(ROOT))
 from audio_script_rules import apply_fs_short_defaults
-if (ROOT / "output/cl_staging/long").is_dir():
-    sys.path.insert(0, str(ROOT / "output/cl_staging/long"))
-if (ROOT / "output/cl_staging/grok/tools").is_dir():
-    sys.path.insert(0, str(ROOT / "output/cl_staging/grok/tools"))
 
 try:
     from . import amlich as A  # noqa: E402
