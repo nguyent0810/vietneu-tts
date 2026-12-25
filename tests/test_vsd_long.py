@@ -502,13 +502,16 @@ def test_file_khong_co_duong_dan_may():
         assert not re.search("/" + "Users/|/" + "home/", (ROOT / f).read_text(encoding="utf-8"))
 
 
-def test_im_nhac_lui_em_va_im_toi_het_chuong(tmp_path):
-    """Nhạc giả là sóng đều: đo độ to trước, trong và quanh khoảng im."""
-    import numpy as np
-    import soundfile as sf
+def test_im_toi_het_la_vo_cuc_va_khong_co_khoang_im_thi_khong_them_filter():
     import studio as ST
     aud = ST.audio_opts({"channel": "vsd", "audio": {"hush": [[[0, 0.0], "het"]]}}, [{"start": 2.0, "end": 3.0, "words": []}])
-    assert aud["hush"] == [(2.0, float("inf"))]
+    assert aud["hush"] == [(2.0, float("inf"))] and L.hush_filter([]) == ""
+
+
+@can_ffmpeg
+def test_im_nhac_lui_em_va_tro_lai_em(tmp_path):
+    """Nhạc giả là sóng đều: đo độ to trước, trong và quanh khoảng im."""
+    import soundfile as sf
     sf.write(tmp_path / "n.wav", np.sin(np.arange(48000 * 8) * .05).astype("float32") * .5, 48000)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp_path / "n.wav"), "-af", "anull" + L.hush_filter([(2.0, 3.0), (5.0, 6.0)]), "-c:a", "pcm_f32le",
                     str(tmp_path / "r.wav")], check=True)
@@ -516,5 +519,4 @@ def test_im_nhac_lui_em_va_im_toi_het_chuong(tmp_path):
     to = lambda a, b: float(np.sqrt((y[int(a * sr):int(b * sr)] ** 2).mean()))  # noqa: E731
     assert to(0, 1.4) > .34 and to(2.02, 2.98) < 1e-3 and to(5.02, 5.98) < 1e-3 and to(3.6, 4.4) > .34 and to(6.6, 8) > .34
     assert .1 < to(1.7, 1.8) < .25 and .1 < to(3.2, 3.3) < .25                # nhạc lui và trở lại dần
-    assert L.hush_filter([]) == ""
 
