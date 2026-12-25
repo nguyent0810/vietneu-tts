@@ -482,3 +482,23 @@ def test_chu_i_trong_viet_tat_doc_la_ai():
     from tts_core.text import readings
     bang = readings()["text_overrides"]
     assert all("ai" in bang[k].split() and "<en>" not in bang[k] for k in ("FBI", "CIA", "API", "IBM", "IMF", "MRI"))
+
+
+def test_moi_luot_doc_bat_dau_bang_khung_im():
+    class May:
+        n_vq = 16
+
+        def _acoustic_frame(self, h, T, k, p, r, hist):
+            return np.full(16, h), h == 3
+    m = May()
+    W.prime_silence(m)
+    for _ in range(2):                                  # lượt đọc lại của thư viện cũng tạo sổ chống lặp mới
+        hist = object()
+        ra = [m._acoustic_frame(h, .8, 25, .95, 1.2, hist) for h in (1, 2, 3)]
+        assert ra[0][0].tolist() == W.SILENT_FRAME and ra[0][1] is False and [int(x[0][0]) for x in ra[1:]] == [2, 3] and ra[2][1]
+    with pytest.raises(RuntimeError, match="sổ chống lặp"):
+        m._acoustic_frame(1, .8, 25, .95, 1.0, None)
+    m2 = May()
+    m2.n_vq = 8
+    with pytest.raises(RuntimeError, match="khung im lặng"):
+        W.prime_silence(m2)
