@@ -217,7 +217,8 @@ DOCS = ROOT / "docs" / "pm"
 
 
 def concluded(data: dict, channel: str) -> list[dict]:
-    return [t for t in data["tests"] if t["channel"] == channel.upper() and t["result"]]
+    """Thử nghiệm đã có kết luận; `cancelled` (chưa từng chạy, hoặc bản cũ đã thay) không phải kết luận."""
+    return [t for t in data["tests"] if t["channel"] == channel.upper() and t["result"] in RESULTS]
 
 
 def patterns_section(data: dict, channel: str) -> str:

@@ -215,7 +215,7 @@ Chọn agent theo loại việc ở `creator_v2/docs/pm/model-routing.md`. Giao 
 | Wikimedia Commons | Ảnh lịch sử (nguồn đầu) | `python motion/long/commons_find.py` | Pexels... |
 | Internet Archive (Prelinger, Universal Newsreels), Met, LoC, NARA | Phim PD, ảnh | `python hf_pdvideo.py search "<q>" --src ia --n 10` | Stock tâm trạng |
 | Nhạc: thư viện, `gen`, `score` | Nền | `python motion/variety.py audit`; `output/long/<t>/chNN/music_level.json` | Soạn bằng `motion/bgm/gen.py` (17/12) |
-| Studio Test & Compare | A/B | `python -m webauto studio abtest studio_<kênh> <id> t2.jpg --go` (bỏ `--go` để chạy thử) | Không tự đặt tay |
+| Studio Test & Compare | A/B | `python -m webauto studio abtest studio_<kênh> <id> t2.jpg --go` (bỏ `--go` để chạy thử); đọc kết quả (chỉ đọc): `python -m webauto studio abresult studio_<kênh> --out kq.json -- <id> <id>`, rồi `ab_log.py record` | Không tự đặt tay |
 | Browsentic MCP | Trình duyệt Chrome của chủ kênh trên node Mint (Flow, Studio) | `browsentic_status` | Tạm dừng, báo chủ kênh |
 
 #### Sổ video (#975)

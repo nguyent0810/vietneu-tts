@@ -46,7 +46,7 @@ def test_blocked():
 
 def test_suggest_only_for_clear_results():
     s = ar.suggest_record("Io70QtQ1yP8", ar.parse_report(WIN_EN))
-    assert s == "python scripts/ab_log.py record --video Io70QtQ1yP8 --result win --winner t2 --share 61.5"
+    assert s == "python scripts/ab_log.py record --video=Io70QtQ1yP8 --result win --winner t2 --share 61.5"
     assert "--result tie" in ar.suggest_record("v", ar.parse_report(TIE_EN))
     assert "--result none" in ar.suggest_record("v", ar.parse_report(INCON))
     assert ar.suggest_record("v", ar.parse_report("Test running")) is None
@@ -97,3 +97,34 @@ def test_rejects_bad_ids():
         ar.run_abresult("studio_cl", ["short"], "k.json")
     with pytest.raises(ValueError):
         ar.run_abresult("../x", ["Io70QtQ1yP8"], "k.json")
+
+
+# --- Chữ thật đo trên Studio 25/12/2026 (tiêu đề đã rút gọn) ---
+def _bao_cao(dau, khoi, cuoi, nhan="Tỷ lệ thời gian xem"):
+    than = "".join(f"21:32\nTiêu đề bài 2 tới 40%\nTên kênh\n{so}\n{nhan}\n{duoi}" for so, duoi in khoi)
+    return f"Chỉ hình thu nhỏ\nBáo cáo Thử nghiệm A/B\n{dau}\n{than}{cuoi}\n"
+
+
+def test_do_that_co_nhanh_thang():
+    t = _bao_cao("Đã có hình tốt nhất!", [("27,6%", "Chọn hình này\n"), ("52%", "Hình tốt nhất\n"), ("20,4%", "Chọn hình này\n")],
+                 "Thử nghiệm đã kết thúc. Thời gian thử nghiệm: từ lúc 20:00")
+    assert ar.parse_report(t) == {"status": "winner", "winner": "t2", "shares": {"t1": 27.6, "t2": 52.0, "t3": 20.4}}
+
+
+def test_do_that_khong_du_luot_hien_thi():
+    vi = _bao_cao("Không đủ số lượt hiển thị để xác định lựa chọn tốt nhất", [("—", ""), ("—", "Chọn hình này\n"), ("—", "Chọn hình này\n")],
+                  "Thử nghiệm đã kết thúc.")
+    en = _bao_cao("Not enough impressions to declare a winner", [("—", ""), ("—", "Set this option\n")], "Test finished. Ran from",
+                  "Watch time share")
+    for t in (vi, en):
+        assert ar.parse_report(t) == {"status": "inconclusive", "winner": None, "shares": {}}
+
+
+def test_do_that_hop_thiet_lap_la_khong_co_thu_nghiem():
+    t = "Experiments\nA/B test\nTitle only\n2nd title and thumbnail are required\nBack\nSet test"
+    assert ar.parse_report(t)["status"] == "no_test"
+    assert ar.suggest_record("abcdefghijk", ar.parse_report(t)) is None
+
+
+def test_mau_mo_hop_dung_duoc():
+    assert ar.OPENED.search("Test running") and ar.OPENED.search("Start a new experiment?")
