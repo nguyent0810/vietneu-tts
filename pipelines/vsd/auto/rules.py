@@ -18,6 +18,8 @@ BLOCKED_TERMS = (
     "gac ma", "paracel", "spratly", "nam hai cuu doan",
     "parky", "bac ky cho", "nam ky an", "bac ky an", "dan mien nui moi ro", "moi ro", "nha que",
 )
+# Viết đủ dấu thì vô can, bỏ dấu mới trùng cụm chặn: "biển động" là sóng to, không phải "biển Đông".
+INNOCENT = re.compile(r"\bbiển\s+động\b", re.I)
 LEGEND_MARK = "tuong truyen"
 
 # ---- trần đo được của bản lời (MỘT nguồn: lint ở spec.draft_lint và lời giao viết agy.write_prompt cùng đọc ở đây)
@@ -47,6 +49,7 @@ def has_phrase(text: str, phrase: str) -> bool:
 
 
 def blocked_terms(text: str) -> list[str]:
+    text = INNOCENT.sub(" ", unicodedata.normalize("NFC", text or ""))
     return [t for t in BLOCKED_TERMS if has_phrase(text, t)]
 
 
