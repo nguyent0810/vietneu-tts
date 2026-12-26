@@ -153,6 +153,9 @@ def visual_covered(row: dict) -> set[int]:
     for k, v in (row.get("visuals") or {}).items():
         if str(k).isdigit() and isinstance(v, dict) and v.get("type"):
             out.update(visual_span(int(k), v))
+    for k, v in (row.get("media") or {}).items():            # cảnh explainer phủ trọn dải câu: đừng gắn ảnh vào giữa
+        if str(k).isdigit() and isinstance(v, dict) and v.get("kind") == "explainer":
+            out.update(range(int(k), int(v.get("until") or k) + 1))
     return out
 
 

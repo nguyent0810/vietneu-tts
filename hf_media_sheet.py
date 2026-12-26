@@ -70,6 +70,8 @@ def preview(spec: dict, domain: str) -> tuple[Image.Image | None, str]:
             import hf_pdvideo  # noqa: PLC0415
             clip, credit = hf_pdvideo.fetch(spec["ref"], spec.get("start", 0), spec.get("dur", 15), spec.get("fit") or "cover")
             return frame_of(clip), "PHIM TƯ LIỆU · " + credit.split(" — ")[-1][:60]
+        if kind == "explainer":
+            return None, "CẢNH VẼ (dựng lúc render) · " + Path(str(spec.get("scene"))).name
         q = HB.sanitize_query(spec.get("query", ""), domain)
         if kind == "image":
             import stock_image  # noqa: PLC0415
