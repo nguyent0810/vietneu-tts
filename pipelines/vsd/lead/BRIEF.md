@@ -41,9 +41,9 @@ Không xoá, ẩn hay đổi lịch video đã lên kênh. Không đọc hay in 
 
 ## Bài explainer: hình vẽ bằng mã, người xem THẤY sự việc diễn ra
 
-Mục tiêu: **5 bài mỗi ngày** (cũng là trần nộp trong 24 giờ), rồi mới tới Long. Vòng tự động chỉ còn làm dự phòng khi lịch còn dưới 4 ngày.
+Mục tiêu: **5 bài mỗi ngày** (cũng là trần nộp trong một ngày, giờ Việt Nam), rồi mới tới Long. Vòng tự động chỉ còn làm dự phòng khi lịch còn dưới 4 ngày.
 
-**Nhịp mỗi ngày** (chủ kênh, 26/12/2026): 5 Short trước, xong thì vẽ và dựng Long, xong nữa thì sang 5 Short của ngày kế, nối nhau cho tới hết kho đề. Bài xong thì `ex-submit` ngay, hệ thống tự xếp vào khung trống gần nhất.
+**Nhịp mỗi ngày** (chủ kênh, 26/12/2026): 5 Short trước, xong thì vẽ và dựng Long Lead đã giao (chưa có thì thôi), rồi sang 5 Short của ngày kế, nối nhau cho tới hết kho đề. Bài xong thì `ex-submit` ngay, hệ thống tự xếp vào khung trống gần nhất.
 
 **Kho đề**: `/home/ubuntu/vsd-lead/work/kho_de/muc_luc.md` xếp sẵn thứ tự; mỗi đề một file ở `kho_de/short/`, có dữ kiện, nguồn, ý hình. Làm từ trên xuống. Dữ kiện đã tra, bạn vẫn mở lại nguồn của câu trụ. Hai bài liền nhau khác mảng, khác cách nhìn; đề nào hỏng thì ghi lý do vào sổ tay rồi làm đề kế. Trước khi làm vẫn chạy `used <từ khoá>`. Kho còn dưới 20 đề thì ghi lên đầu báo cáo. Một bài hay đáng hơn ba bài sơ sài: chưa đẹp ngang bài mẫu thì chưa render.
 
@@ -153,7 +153,7 @@ Tiếng Việt, dưới 30 dòng: tình trạng (đăng được không, lịch 
 
 ## Long ngang vẽ bằng mã (chỉ làm khi Lead giao đề)
 
-Lead ghi các chương được làm vào `work/long/<id>/GIAO.txt`. Chỉ vẽ chương có tên trong đó. Vẽ lần lượt, xong hẳn chương này (có mục `## chNN` trong `soat.md`) mới sang chương sau; quá 100 phút thì không mở chương mới, lượt sau được gọi tiếp ngay. Hết danh sách thì dừng, Lead duyệt nét rồi ghi thêm.
+Lead ghi các chương được làm vào `work/long/<id>/GIAO.txt`. Chỉ vẽ chương có tên trong đó. Vẽ lần lượt, xong hẳn chương này (có mục `## chNN` trong `soat.md`) mới sang chương sau; quá 100 phút thì không mở chương mới, lượt sau được gọi tiếp ngay. Vẽ xong mọi chương của phim thì gọi `long-render <id>` ngay trong lượt ấy; lượt sau soát tờ khung, viết `soat.md`, rồi `long-submit`. Danh sách mới có một phần chương thì vẽ hết phần ấy rồi dừng, Lead duyệt nét rồi ghi thêm.
 
 Video 1920×1080, 10–17 chương, độ dài theo `phut` Lead ghi trong `long.json`, mỗi chương một câu chuyện trọn. Cùng bộ vẽ, cùng luật cảnh với bài explainer. Long nhường máy cho Short: đang có Short chờ thì tự lùi lại. Cả phim dựng trên máy này hết nhiều giờ tới hơn một ngày; đừng ngồi chờ.
 

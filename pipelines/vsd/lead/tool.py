@@ -164,8 +164,11 @@ def long_todo() -> list[str]:
     return out
 
 
+VN = timezone(timedelta(hours=7))
+
+
 def explainer(now: datetime) -> dict:
-    """Bài explainer và Long: việc đang dở, số Short đã nộp trong 24 giờ. Đọc file trạng thái do ex.py, long_ex.py ghi."""
+    """Bài explainer và Long: việc đang dở, số Short đã nộp trong ngày (giờ Việt Nam). Đọc file trạng thái do ex.py, long_ex.py ghi."""
     jobs = REPO / "hyperframes_short" / "jobs"
     rows = [r for p in sorted([*jobs.glob("ex_*/ex_state.json"), *jobs.glob("long_*/ex_state.json")]) if (r := _ex_state(p))]
     at = {r.get("id"): _dt(r.get("nop_luc")) for r in rows}
@@ -175,7 +178,7 @@ def explainer(now: datetime) -> dict:
             "long_dang_render": [i for i in busy if i.startswith("long_")],
             "long_cho_ve": long_todo(),
             "moc": sorted(f"{r.get('state')}:{r.get('id')}:{r.get('at')}" for r in rows if r.get("state") in ("xong", "hong")),
-            "nop_24h": sum(1 for i in of("da_nop") if at[i] and now - at[i] < timedelta(hours=24))}
+            "nop_hom_nay": sum(1 for i in of("da_nop") if at[i] and at[i].astimezone(VN).date() == now.astimezone(VN).date())}
 
 
 def failed() -> list[dict]:

@@ -222,7 +222,7 @@ def _put(rid, **kw):
     (lambda d: (d / "soat.md").unlink(), "thiếu soat.md"),
     (lambda d: (d / "soat.md").write_text("AB2CD " + "đẹp " * 80, encoding="utf-8"), "thiếu mã của 1 tờ"),
     (lambda d: (d / "soat.md").write_text("AB2CD EF3GH", encoding="utf-8"), "quá ngắn"),
-    (lambda d: [_put(f"ex_khac{i}", state="da_nop", nop_luc=E.now().isoformat()) for i in range(E.MAX_DAY)], "24 giờ"),
+    (lambda d: [_put(f"ex_khac{i}", state="da_nop", nop_luc=E.now().isoformat()) for i in range(E.MAX_DAY)], "trong ngày"),
     (lambda d: E.P._atomic_json(E.P.LEDGER, [{"id": RID}]), "id trùng"),
     (lambda d: E.mp4_path(RID).write_bytes(b"ban khac"), "không còn là bản đã render"),
     (lambda d: E.P._atomic_json(E.P.QUEUED / "hold_lead" / "rendered" / f"{RID}.json", {"id": RID}), "id trùng|hàng đợi"),
@@ -350,15 +350,15 @@ def test_tran_nam_bai_mot_ngay(done):
     """Đã nộp 4 bài vẫn nộp được bài thứ 5; trần cũ là 3."""
     for i in range(4):
         _put(f"ex_khac{i}", state="da_nop", nop_luc=E.now().isoformat())
-    assert E.submit(RID) == 0 and E.submitted_24h() == E.MAX_DAY == 5
+    assert E.submit(RID) == 0 and E.submitted_today() == E.MAX_DAY == 5
 
 
 def test_tran_ngay_va_so_kieu_nam_ngoai_cho_agent_ghi(done):
     for i in range(E.MAX_DAY):
         _put(f"ex_khac{i}", state="da_nop", nop_luc=E.now().isoformat())
     (E.WORK / "ex_so_kieu.json").write_text("[]")            # agent "xoá sổ" cũng không đổi được gì
-    assert E.submitted_24h() == E.MAX_DAY and E.WORK not in E.book().parents
-    with pytest.raises(SystemExit, match="24 giờ"):
+    assert E.submitted_today() == E.MAX_DAY and E.WORK not in E.book().parents
+    with pytest.raises(SystemExit, match="trong ngày"):
         E.submit(RID)
 
 
@@ -429,7 +429,7 @@ def test_hai_lenh_nop_song_song_khong_vuot_tran(done, monkeypatch):
         for i in range(E.MAX_DAY):
             _put(f"ex_khac{i}", state="da_nop", nop_luc=E.now().isoformat())
     monkeypatch.setattr(E.P, "qa_render", slow)
-    with pytest.raises(SystemExit, match="24 giờ"):
+    with pytest.raises(SystemExit, match="trong ngày"):
         E.submit(RID)
     assert not list(E.P.QUEUED.glob("rendered/*.json")) and E.state(RID)["state"] == "xong"
 
