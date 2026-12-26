@@ -20,12 +20,12 @@
   },
   {
    "age_h": 24,
-   "channel": "Pháp Âm Phật Đà",
-   "kenh": "bud",
-   "r": 23.36,
-   "title": "GIẢNG KINH VÔ LƯỢNG THỌ LẦN THỨ 2 tập 7- CÔ LƯU TỐ VÂN",
-   "video_id": "PQyzTJWUZ4c",
-   "views": 3916
+   "channel": "Tử Vi Tân Biên",
+   "kenh": "fs",
+   "r": 25.66,
+   "title": "Tử Vi Ngày Mai 26/12/2026 Lộc Trời Ban Tài Vận Khởi Sắc Cả Ngày, 1 Con Giáp Dần",
+   "video_id": "WXvnnMCEK5c",
+   "views": 2783
   },
   {
    "age_h": 24,
@@ -47,21 +47,12 @@
   },
   {
    "age_h": 24,
-   "channel": "VỰA TIN",
-   "kenh": "ck",
-   "r": 8.53,
-   "title": "Bơm 120.000 Tỷ Trước Tết, Sổ Tiết Kiệm Còn An Toàn?",
-   "video_id": "fsfbvtKRwZw",
-   "views": 95892
-  },
-  {
-   "age_h": 72,
-   "channel": "Tuyết Vân Phong Thủy",
-   "kenh": "fs",
-   "r": 6.5,
-   "title": "Tử Vi Tuổi Mậu Thân 1968 Nam Mạng Năm 2027, TIỀN TÀI KHỞI VƯỢNG, Cơ Hội Làm Ăn Lớn",
-   "video_id": "iaSTpawdt2E",
-   "views": 5535
+   "channel": "Nhật Kí Công Nghệ",
+   "kenh": "mim",
+   "r": 5.13,
+   "title": "Robot Bạn Đời Giá 33 Triệu Đồng Gây Chấn Động, Công Nghệ Khiến Ai Cũng Tò Mò!",
+   "video_id": "TDOZP0v0H5s",
+   "views": 2025
   },
   {
    "age_h": 24,
@@ -74,21 +65,30 @@
   },
   {
    "age_h": 24,
-   "channel": "Thầy Thích Pháp Hòa - Tu Viện Trúc Lâm",
-   "kenh": "bud",
-   "r": 4.44,
-   "title": "THẤM THÍA VÔ CÙNG - Gieo Khẩu Nghiệp Rồi Khổ Chính Mình Đăng Ngày 23/12/2026 | Thầy Thích Pháp Hòa",
-   "video_id": "aMsxOHN4FIg",
-   "views": 30014
+   "channel": "Tuyết Vân Phong Thủy",
+   "kenh": "fs",
+   "r": 4.74,
+   "title": "Cúng Giao Thừa 2027: TUYỆT ĐỐI ĐỪNG LÀM 3 Việc ĐẠI KỴ Này, Kẻo Tiền Vàng Đội Nón Ra Đi!",
+   "video_id": "kwskWcvNTJc",
+   "views": 3261
   },
   {
-   "age_h": 72,
-   "channel": "VỰA TIN",
-   "kenh": "ck",
-   "r": 4.25,
-   "title": "Chợ Bà Chiểu Từng Sầm Uất Bậc Nhất Sài Gòn: Vì Sao Nay Vắng Bóng Người Mua?",
-   "video_id": "KJ-Y3w656hs",
-   "views": 92115
+   "age_h": 24,
+   "channel": "Phật Pháp Bình An",
+   "kenh": "bud",
+   "r": 4.59,
+   "title": "Buông Bỏ Tham Sân Si Cho Đời Bớt Khổ: Nghe Lời Phật Dạy Để Tâm Bình Yên | Phật Pháp Bình An",
+   "video_id": "X9jV-wqCO7I",
+   "views": 3772
+  },
+  {
+   "age_h": 24,
+   "channel": "Giang Hồ Mật Lục 1 9 7 5",
+   "kenh": "cl",
+   "r": 4.46,
+   "title": "Phạm Văn Thêu – Hành Trình Phạm Tội Và Hồi Kết Của Một Tướng Cướp | Giang Hồ Mật Lục",
+   "video_id": "0u_QIwULuKw",
+   "views": 2018
   }
  ],
  "channels": {
@@ -115,6 +115,7 @@
      "novelty_status": "da_co",
      "own_links": [
       "https://youtu.be/EzxFf2KZHWw",
+      "https://youtu.be/Hw-VHMhHcrc",
       "https://youtu.be/afCX_vTn7jM"
      ],
      "score": 0.0,
@@ -122,7 +123,7 @@
     },
     {
      "components": {
-      "A": 0.0,
+      "A": 0.5152,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -273,9 +274,7 @@
      "confidence": "chưa có tín hiệu",
      "evidence": [],
      "fit": 1.0,
-     "flags": [
-      "qua đỉnh"
-     ],
+     "flags": [],
      "format_hint": "Long",
      "items": 1,
      "label": "Có Phải Mỗi Người Đều Có Phật Tánh? | Lời Phật Dạy và Hình Ảnh Từ Bi Của Vairochana Rinpoche",
@@ -325,34 +324,20 @@
       "W": 0.0
      },
      "confidence": "chưa có tín hiệu",
-     "evidence": [],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Long",
-     "items": 1,
-     "label": "Mùng 4 Âm Tụng Kinh Sám Hối Rất Linh Ứng Phật Hộ Trì Hết Bệnh Tiền Đến Như Nước Thịnh Vượng 3 Đời",
-     "novelty": 0.0,
-     "novelty_status": "da_co",
-     "own_links": [
-      "https://youtu.be/NNLdqnFxFs8"
+     "evidence": [
+      {
+       "age_h": 24,
+       "kind": "V",
+       "r": 0.39,
+       "title": "Nghiệp Không Tự Nhiên Mà Có Tất Cả Đều Do Mình Tích Lũy | Thầy Thích Pháp Hòa",
+       "url": "https://youtu.be/HCS_p9I0ZHs",
+       "views": 2232
+      }
      ],
-     "score": 0.0,
-     "topic_id": "591b7cb5a2ec"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "chưa có tín hiệu",
-     "evidence": [],
      "fit": 1.0,
-     "flags": [],
+     "flags": [
+      "qua đỉnh"
+     ],
      "format_hint": "Long",
      "items": 1,
      "label": "Nghiệp Không Tự Nhiên Mà Có Tất Cả Đều Do Mình Tích Lũy | Thầy Thích Pháp Hòa",
@@ -414,32 +399,6 @@
      "flags": [],
      "format_hint": "Long",
      "items": 1,
-     "label": "Nhân Quả Thảm Khốc QUẢ BÁO KẺ VÔ ƠN Sống ở Đời Luôn Có Nhân Quả Đừng Hòng Qua Mắt Trời Xanh",
-     "novelty": 0.0,
-     "novelty_status": "da_co",
-     "own_links": [
-      "https://youtu.be/q6yPeOX7ico",
-      "https://youtu.be/u_xA31mbByc"
-     ],
-     "score": 0.0,
-     "topic_id": "8dee2d4269cb"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "chưa có tín hiệu",
-     "evidence": [],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Long",
-     "items": 1,
      "label": "Năm Giới Của Người Tại Gia: Phật Dạy Đây Là Năm Món Quà Lớn Cho Cả Nhà",
      "novelty": 0.0,
      "novelty_status": "da_co",
@@ -477,7 +436,7 @@
     },
     {
      "components": {
-      "A": 0.4838,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -488,7 +447,9 @@
      "confidence": "chưa có tín hiệu",
      "evidence": [],
      "fit": 1.0,
-     "flags": [],
+     "flags": [
+      "qua đỉnh"
+     ],
      "format_hint": "Long",
      "items": 2,
      "label": "TẬP 439 - Tịnh Độ Đại Kinh Khoa Chú Giảng Lần Thứ 4🔵Pháp Sư Tịnh Không chủ giảng@SANH.TỬ.VIỆC.LỚN",
@@ -671,6 +632,76 @@
      ],
      "score": 0.0,
      "topic_id": "02456f281bb0"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.9561,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "kind": "S",
+       "new": false,
+       "phrase": "kinh phật chú đại bi",
+       "phrases": 5,
+       "rank": 1,
+       "seed": "kinh phật c"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 5,
+     "label": "kinh phật chú đại bi",
+     "novelty": 0.0,
+     "novelty_status": "da_co",
+     "own_links": [
+      "https://youtu.be/A1X9C7xE4yg",
+      "https://youtu.be/AEkKOaum4oQ",
+      "https://youtu.be/NNWWiimaUqA"
+     ],
+     "score": 0.0,
+     "topic_id": "ece0e20f02f0"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.4114,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "kind": "S",
+       "new": false,
+       "phrase": "kinh phật có chữ",
+       "phrases": 1,
+       "rank": 9,
+       "seed": "kinh phật c"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "kinh phật có chữ",
+     "novelty": 0.0,
+     "novelty_status": "da_co",
+     "own_links": [
+      "https://youtu.be/AEkKOaum4oQ"
+     ],
+     "score": 0.0,
+     "topic_id": "55d6fe26116a"
     }
    ],
    "blocked": {
@@ -731,9 +762,7 @@
       }
      ],
      "fit": 1.0,
-     "flags": [
-      "qua đỉnh"
-     ],
+     "flags": [],
      "format_hint": "Long",
      "items": 3,
      "label": "GIẢNG KINH VÔ LƯỢNG THỌ LẦN THỨ 2 - CÔ LƯU TỐ VÂN",
@@ -742,48 +771,6 @@
      "own_links": [],
      "score": 30.0,
      "topic_id": "cd39c72a2461"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.6465,
-      "T": 0.0,
-      "V": 0.4352,
-      "W": 0.0
-     },
-     "confidence": "vừa",
-     "evidence": [
-      {
-       "kind": "S",
-       "new": false,
-       "phrase": "lời phật dạy sám hối",
-       "phrases": 2,
-       "rank": 1,
-       "seed": "lời phật dạy s"
-      },
-      {
-       "age_h": 24,
-       "kind": "V",
-       "r": 2.71,
-       "title": "Sáng 18 Âm Tụng Kinh Sám Hối Phật Tổ Linh Ứng Hộ Trì Hết Bệnh Tai Qua Nạn Khỏi Tiền Vô Như Nước !",
-       "url": "https://youtu.be/Bexjz1DhTxs",
-       "views": 78049
-      }
-     ],
-     "fit": 1.0,
-     "flags": [
-      "qua đỉnh"
-     ],
-     "format_hint": "Long",
-     "items": 17,
-     "label": "lời phật dạy sám hối",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 29.22,
-     "topic_id": "ea9ed220dcf0"
     },
     {
      "components": {
@@ -1109,6 +1096,38 @@
     },
     {
      "components": {
+      "A": 0.5604,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.4885,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 72,
+       "kind": "V",
+       "r": 3.01,
+       "title": "Lời Phật Dạy: NGƯỜI CÓ TÂM KHÔNG SỢ NGHÈO – PHẬT DẠY: LẤY TỪ BI ĐỐI ĐÃI VỚI NGƯỜI - Nghe Rất Thấm",
+       "url": "https://youtu.be/iJTGLGEFXA4",
+       "views": 2544
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 1,
+     "label": "Lời Phật Dạy: NGƯỜI CÓ TÂM KHÔNG SỢ NGHÈO – PHẬT DẠY: LẤY TỪ BI ĐỐI ĐÃI VỚI NGƯỜI - Nghe Rất Thấm",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 20.26,
+     "topic_id": "ae271d67cf39"
+    },
+    {
+     "components": {
       "A": 0.0,
       "C": 0.0,
       "N": 0.0,
@@ -1138,38 +1157,6 @@
      "own_links": [],
      "score": 20.1,
      "topic_id": "3b71a8c3c7b3"
-    },
-    {
-     "components": {
-      "A": 0.4502,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.4885,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "age_h": 72,
-       "kind": "V",
-       "r": 3.01,
-       "title": "Lời Phật Dạy: NGƯỜI CÓ TÂM KHÔNG SỢ NGHÈO – PHẬT DẠY: LẤY TỪ BI ĐỐI ĐÃI VỚI NGƯỜI - Nghe Rất Thấm",
-       "url": "https://youtu.be/iJTGLGEFXA4",
-       "views": 2544
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Long",
-     "items": 1,
-     "label": "Lời Phật Dạy: NGƯỜI CÓ TÂM KHÔNG SỢ NGHÈO – PHẬT DẠY: LẤY TỪ BI ĐỐI ĐÃI VỚI NGƯỜI - Nghe Rất Thấm",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 19.16,
-     "topic_id": "ae271d67cf39"
     },
     {
      "components": {
@@ -1362,12 +1349,44 @@
      "own_links": [],
      "score": 17.66,
      "topic_id": "d96a5cf17764"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.6834,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "kind": "S",
+       "new": false,
+       "phrase": "lời phật dạy dalai lama",
+       "phrases": 2,
+       "rank": 4,
+       "seed": "lời phật dạy d"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "lời phật dạy dalai lama",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 17.08,
+     "topic_id": "1e5e2be91e89"
     }
    ],
-   "dropped_noise": 92,
-   "dropped_off_niche": 87,
+   "dropped_noise": 96,
+   "dropped_off_niche": 88,
    "error": false,
-   "hidden_duplicates": 1,
+   "hidden_duplicates": 2,
    "rising": [
     {
      "new28": true,
@@ -1378,7 +1397,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1390,7 +1409,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1402,7 +1421,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1414,7 +1433,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1426,7 +1445,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1438,7 +1457,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1450,7 +1469,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1462,7 +1481,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1474,7 +1493,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1486,7 +1505,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1498,7 +1517,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1510,7 +1529,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1522,7 +1541,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1534,7 +1553,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -1546,7 +1565,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     }
    ],
@@ -1617,7 +1636,7 @@
     },
     {
      "components": {
-      "A": 0.6749,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -1710,12 +1729,12 @@
     },
     {
      "components": {
-      "A": 0.0,
+      "A": 0.9497,
       "C": 0.0,
       "N": 0.0,
       "S": 0.9943,
       "T": 0.0,
-      "V": 0.1906,
+      "V": 0.3807,
       "W": 0.0
      },
      "confidence": "vừa",
@@ -1729,20 +1748,18 @@
        "seed": "lạm phát"
       },
       {
-       "age_h": 168,
+       "age_h": 24,
        "kind": "V",
-       "r": 1.63,
-       "title": "LẠM PHÁT CHỊU ẢNH HƯỞNG BỞI NHIỀU YẾU TÓ KHÁC NHAU #lamphat #CPI",
-       "url": "https://youtu.be/BFua86vkHF4",
-       "views": 5626
+       "r": 2.44,
+       "title": "TOÀN CẢNH KINH TẾ TÀI CHÍNH 2026: VIỆT NAM VÀ THẾ GIỚI",
+       "url": "https://youtu.be/f8rx_YOaDa8",
+       "views": 22744
       }
      ],
      "fit": 1.0,
-     "flags": [
-      "qua đỉnh"
-     ],
+     "flags": [],
      "format_hint": "Long",
-     "items": 18,
+     "items": 19,
      "label": "Lạm phát tăng 4,19%, nhập siêu thu hẹp còn 7,81 tỉ USD",
      "novelty": 0.0,
      "novelty_status": "da_co",
@@ -1812,7 +1829,9 @@
       }
      ],
      "fit": 1.0,
-     "flags": [],
+     "flags": [
+      "qua đỉnh"
+     ],
      "format_hint": "Long",
      "items": 3,
      "label": "Ngân Hàng Đua Nhau Tăng Lãi Suất Huy Động: Gửi Tiết Kiệm Ở Đâu Có Lợi Nhất?",
@@ -1828,7 +1847,7 @@
     },
     {
      "components": {
-      "A": 0.4056,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -1848,7 +1867,9 @@
       }
      ],
      "fit": 1.0,
-     "flags": [],
+     "flags": [
+      "qua đỉnh"
+     ],
      "format_hint": "Short",
      "items": 1,
      "label": "Sổ tiết kiệm đối thủ của người làm ăn",
@@ -1864,6 +1885,55 @@
     {
      "components": {
       "A": 0.0,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.677,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "vừa",
+     "evidence": [
+      {
+       "kind": "S",
+       "new": false,
+       "phrase": "tỷ giá đô la hôm nay",
+       "phrases": 3,
+       "rank": 4,
+       "seed": "tỷ giá"
+      },
+      {
+       "groups": 1,
+       "items": 2,
+       "kind": "N",
+       "title": "Giá USD hôm nay 25.12.2026: Tỷ giá trung tâm giảm nhiều ngày",
+       "url": "https://thanhnien.vn/gia-usd-hom-nay-25122026-ty-gia-trung-tam-giam-nhieu-ngay-185261225083018119.htm"
+      },
+      {
+       "age_h": 168,
+       "kind": "V",
+       "r": 0.65,
+       "title": "Xuất siêu 4,24 tỷ USD, vì sao đô la vẫn tăng? Dự báo tỷ giá cuối năm",
+       "url": "https://youtu.be/kvyI18rwwlY",
+       "views": 6052
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 6,
+     "label": "Tỷ giá lập kỷ lục: Việt Nam đang phải trả giá bao nhiêu để giữ ổn định?",
+     "novelty": 0.0,
+     "novelty_status": "da_co",
+     "own_links": [
+      "https://youtu.be/lrf0J1WfFjM"
+     ],
+     "score": 0.0,
+     "topic_id": "1faec85aa63c"
+    },
+    {
+     "components": {
+      "A": 0.9986,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -1991,21 +2061,21 @@
     },
     {
      "components": {
-      "A": 0.0,
+      "A": 0.0383,
       "C": 0.0,
-      "N": 0.3,
-      "S": 0.9977,
+      "N": 0.0,
+      "S": 0.9999,
       "T": 0.0,
       "V": 0.4868,
       "W": 0.0
      },
-     "confidence": "cao",
+     "confidence": "vừa",
      "evidence": [
       {
        "kind": "S",
        "new": false,
        "phrase": "tỷ giá ngoại tệ hôm nay",
-       "phrases": 16,
+       "phrases": 22,
        "rank": 1,
        "seed": "tỷ giá"
       },
@@ -2016,19 +2086,12 @@
        "title": "Tỷ giá lập kỷ lục: Việt Nam đang phải trả giá bao nhiêu để giữ ổn định?",
        "url": "https://youtu.be/OWlDlgjOi1E",
        "views": 16790
-      },
-      {
-       "groups": 1,
-       "items": 2,
-       "kind": "N",
-       "title": "Giá USD hôm nay 25.12.2026: Tỷ giá trung tâm giảm nhiều ngày",
-       "url": "https://thanhnien.vn/gia-usd-hom-nay-25122026-ty-gia-trung-tam-giam-nhieu-ngay-185261225083018119.htm"
       }
      ],
      "fit": 1.0,
      "flags": [],
      "format_hint": "Long",
-     "items": 21,
+     "items": 27,
      "label": "tỷ giá ngoại tệ hôm nay",
      "novelty": 0.0,
      "novelty_status": "da_co",
@@ -2042,9 +2105,9 @@
    "blocked": {
     "by_group": {
      "khuyến nghị mua bán": 9,
-     "mã cổ phiếu": 5
+     "mã cổ phiếu": 4
     },
-    "count": 14,
+    "count": 13,
     "examples": [
      {
       "kind": "V",
@@ -2119,7 +2182,9 @@
       }
      ],
      "fit": 1.0,
-     "flags": [],
+     "flags": [
+      "qua đỉnh"
+     ],
      "format_hint": "Long",
      "items": 2,
      "label": "GDP TĂNG CAO NHƯNG THU NHẬP NGƯỜI DÂN LẠI ĐI XUỐNG #GDP #lamphat",
@@ -2234,6 +2299,72 @@
       "A": 0.0,
       "C": 0.0,
       "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.7141,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 72,
+       "kind": "V",
+       "r": 4.76,
+       "title": "FED GIỮ LÃI SUẤT CAO ĐẾN 2028: TIỀN RẺ KHÓ TRỞ LẠI?",
+       "url": "https://youtu.be/62DMQTIwtMA",
+       "views": 2297
+      }
+     ],
+     "fit": 1.0,
+     "flags": [
+      "qua đỉnh"
+     ],
+     "format_hint": "Short",
+     "items": 1,
+     "label": "FED GIỮ LÃI SUẤT CAO ĐẾN 2028: TIỀN RẺ KHÓ TRỞ LẠI?",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 17.85,
+     "topic_id": "5f46d7853779"
+    },
+    {
+     "components": {
+      "A": 0.6932,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.3458,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 168,
+       "kind": "V",
+       "r": 2.27,
+       "title": "Ba Thời Kỳ Vàng: Một Quy Luật Tài Chính Tàn Khốc Đang Tái Diễn? | Bí Mật Kinh Doanh",
+       "url": "https://youtu.be/5w_Crhi2Wpk",
+       "views": 8332
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 9,
+     "label": "Luật Chơi Kinh Tế Thay Đổi Dữ Dội: Xu Hướng 2027 Sẽ Ra Sao? | Bí Mật Kinh Doanh",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 15.58,
+     "topic_id": "2c0554b7ff46"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
       "S": 0.9943,
       "T": 0.0,
       "V": 0.0,
@@ -2263,39 +2394,7 @@
     },
     {
      "components": {
-      "A": 0.0404,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.4631,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "age_h": 72,
-       "kind": "V",
-       "r": 2.87,
-       "title": "Điều gì khiến Phố Wall đảo chiều ngay sau quyết định tăng lãi suất của Fed?",
-       "url": "https://youtu.be/0YpIJv1J7Ds",
-       "views": 13722
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Long",
-     "items": 1,
-     "label": "Điều gì khiến Phố Wall đảo chiều ngay sau quyết định tăng lãi suất của Fed?",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 11.98,
-     "topic_id": "581ed5cab044"
-    },
-    {
-     "components": {
-      "A": 0.0,
+      "A": 0.155,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -2322,40 +2421,40 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 11.73,
+     "score": 13.28,
      "topic_id": "61df1972084d"
     },
     {
      "components": {
-      "A": 0.9661,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
       "T": 0.0,
-      "V": 0.0675,
+      "V": 0.4631,
       "W": 0.0
      },
      "confidence": "thấp",
      "evidence": [
       {
-       "age_h": 24,
+       "age_h": 72,
        "kind": "V",
-       "r": 1.21,
-       "title": "Làm ngay những điều này để Tự Do tài chính",
-       "url": "https://youtu.be/bBCwVb7OYGw",
-       "views": 2354
+       "r": 2.87,
+       "title": "Điều gì khiến Phố Wall đảo chiều ngay sau quyết định tăng lãi suất của Fed?",
+       "url": "https://youtu.be/0YpIJv1J7Ds",
+       "views": 13722
       }
      ],
      "fit": 1.0,
      "flags": [],
      "format_hint": "Long",
-     "items": 4,
-     "label": "Không Cần Giàu Có, Bạn Vẫn Có Thể Tự Do Tài Chính",
+     "items": 1,
+     "label": "Điều gì khiến Phố Wall đảo chiều ngay sau quyết định tăng lãi suất của Fed?",
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 11.35,
-     "topic_id": "ea94f20a3484"
+     "score": 11.58,
+     "topic_id": "581ed5cab044"
     },
     {
      "components": {
@@ -2551,6 +2650,70 @@
     },
     {
      "components": {
+      "A": 0.7955,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0675,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 24,
+       "kind": "V",
+       "r": 1.21,
+       "title": "Làm ngay những điều này để Tự Do tài chính",
+       "url": "https://youtu.be/bBCwVb7OYGw",
+       "views": 2354
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 4,
+     "label": "Không Cần Giàu Có, Bạn Vẫn Có Thể Tự Do Tài Chính",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.64,
+     "topic_id": "ea94f20a3484"
+    },
+    {
+     "components": {
+      "A": 0.6,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.1342,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 24,
+       "kind": "V",
+       "r": 1.43,
+       "title": "Giá vàng hôm nay ngày 16/12/2026 - giá vàng 9999, vàng sjc, vàng nhẫn 9999,...",
+       "url": "https://youtu.be/gRWMYgUOEZg",
+       "views": 102710
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 1,
+     "label": "Giá vàng hôm nay ngày 16/12/2026 - giá vàng 9999, vàng sjc, vàng nhẫn 9999,...",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 9.35,
+     "topic_id": "e5d01c1298b0"
+    },
+    {
+     "components": {
       "A": 0.0,
       "C": 0.0,
       "N": 0.3,
@@ -2563,7 +2726,7 @@
      "evidence": [
       {
        "groups": 1,
-       "items": 2,
+       "items": 5,
        "kind": "N",
        "title": "Người được gỡ tạm hoãn xuất cảnh, người vẫn chờ",
        "url": "https://thanhnien.vn/nguoi-duoc-go-tam-hoan-xuat-canh-nguoi-van-cho-185261224213825032.htm"
@@ -2572,7 +2735,7 @@
      "fit": 1.0,
      "flags": [],
      "format_hint": "chưa rõ",
-     "items": 2,
+     "items": 5,
      "label": "Bảo lãnh nợ cho người bị tạm hoãn xuất cảnh thế nào?",
      "novelty": 1.0,
      "novelty_status": "moi",
@@ -2594,121 +2757,28 @@
      "evidence": [
       {
        "groups": 1,
-       "items": 2,
-       "kind": "N",
-       "title": "Đề xuất thu thuế giá trị gia tăng từ 2027, xăng có thể tăng gần 2.000 đồng/lít",
-       "url": "https://thanhnien.vn/de-xuat-thu-thue-gia-tri-gia-tang-tu-2027-xang-co-the-tang-gan-2000-dong-lit-185261223165117905.htm"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "chưa rõ",
-     "items": 2,
-     "label": "Cùng một sản phẩm, nơi không chịu thuế giá trị gia tăng, nơi áp thuế 10%",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 9.0,
-     "topic_id": "814ab46aab8b"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.3,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "groups": 1,
        "items": 1,
        "kind": "N",
-       "title": "Giá vàng bật tăng",
-       "url": "https://thanhnien.vn/gia-vang-bat-tang-185261218082748831.htm"
+       "title": "Bộ Tài chính nói gì về việc giải thể doanh nghiệp kéo dài",
+       "url": "https://thanhnien.vn/bo-tai-chinh-noi-gi-ve-viec-giai-the-doanh-nghiep-keo-dai-185261226171915689.htm"
       }
      ],
      "fit": 1.0,
      "flags": [],
      "format_hint": "chưa rõ",
      "items": 1,
-     "label": "Giá vàng bật tăng",
+     "label": "Bộ Tài chính nói gì về đề xuất phát hành thêm vé số giá 50.000 đồng?",
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
      "score": 9.0,
-     "topic_id": "88235f77ca50"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.3,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "groups": 1,
-       "items": 1,
-       "kind": "N",
-       "title": "Giá vàng hôm nay 24.12.2026: Đứng yên, người mua lỗ ngay 4 triệu đồng",
-       "url": "https://thanhnien.vn/gia-vang-hom-nay-24122026-dung-yen-nguoi-mua-lo-ngay-4-trieu-dong-185261224080748396.htm"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "chưa rõ",
-     "items": 1,
-     "label": "Giá vàng hôm nay 10.12.2026: Đứng yên trên 136 triệu đồng một lượng",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 9.0,
-     "topic_id": "cbe647e8d247"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.3,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "groups": 1,
-       "items": 1,
-       "kind": "N",
-       "title": "Giá vàng hôm nay 25.12.2026: Vàng nhẫn PNJ thấp hơn các thương hiệu khác 5 triệu đồng/lượng",
-       "url": "https://thanhnien.vn/gia-vang-hom-nay-25122026-vang-nhan-pnj-thap-hon-cac-thuong-hieu-khac-5-trieu-dong-luong-185261225085701266.htm"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "chưa rõ",
-     "items": 1,
-     "label": "Giá vàng hôm nay 7.12.2026: Vàng trong nước đắt hơn thế giới lên 18 triệu đồng/lượng",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 9.0,
-     "topic_id": "0c95e82779db"
+     "topic_id": "d414331eb3b6"
     }
    ],
-   "dropped_noise": 49,
-   "dropped_off_niche": 534,
+   "dropped_noise": 52,
+   "dropped_off_niche": 517,
    "error": false,
-   "hidden_duplicates": 5,
+   "hidden_duplicates": 3,
    "rising": [
     {
      "new28": true,
@@ -2719,7 +2789,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -2731,7 +2801,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -2743,7 +2813,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -2755,7 +2825,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -2767,7 +2837,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -2779,7 +2849,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -2791,7 +2861,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -2803,7 +2873,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -2815,7 +2885,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     }
    ],
@@ -2825,7 +2895,7 @@
    "already_on_channel": [
     {
      "components": {
-      "A": 0.0,
+      "A": 0.846,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -2847,7 +2917,7 @@
      "fit": 1.0,
      "flags": [],
      "format_hint": "Long",
-     "items": 1,
+     "items": 2,
      "label": "Bác Sĩ Sát Hại Với Vợ Mới Cưới 5 Tháng: Bí Ẩn Bức Thư Tự Thú Và 8 Ngày Truy Bắt | Giang Hồ Ký",
      "novelty": 0.0,
      "novelty_status": "da_co",
@@ -2859,16 +2929,25 @@
     },
     {
      "components": {
-      "A": 0.0369,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
       "T": 0.0,
-      "V": 0.0,
+      "V": 0.1277,
       "W": 0.0
      },
-     "confidence": "chưa có tín hiệu",
-     "evidence": [],
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 72,
+       "kind": "V",
+       "r": 1.41,
+       "title": "Vua Vượt Ngục Khiến Nhà Tù Nào Cũng Lo Lắng Sợ Hãi",
+       "url": "https://youtu.be/6zqGzC0xQw0",
+       "views": 5945
+      }
+     ],
      "fit": 1.0,
      "flags": [],
      "format_hint": "Long",
@@ -2941,11 +3020,10 @@
      ],
      "fit": 1.0,
      "flags": [
-      "qua đỉnh",
-      "đã đông, không ai thắng"
+      "qua đỉnh"
      ],
      "format_hint": "Long",
-     "items": 22,
+     "items": 1,
      "label": "CUỘC TRUY LÙNG KẺ SÁT NHÂN BÍ ẨN NHẤT NƯỚC ANH NĂM 1982 | IAMHAMY",
      "novelty": 0.0,
      "novelty_status": "da_co",
@@ -3026,18 +3104,10 @@
       "S": 0.0,
       "T": 0.0,
       "V": 0.0,
-      "W": 0.5351
+      "W": 0.2011
      },
      "confidence": "vừa",
      "evidence": [
-      {
-       "article": "Văn phòng Cơ quan Cảnh sát điều tra Bộ Công an",
-       "kind": "W",
-       "project": "vi.wikipedia",
-       "ratio": 1.77,
-       "url": "https://vi.wikipedia.org/wiki/V%C4%83n_ph%C3%B2ng_C%C6%A1_quan_C%E1%BA%A3nh_s%C3%A1t_%C4%91i%E1%BB%81u_tra_B%E1%BB%99_C%C3%B4ng_an",
-       "views": 166
-      },
       {
        "groups": 1,
        "items": 1,
@@ -3046,12 +3116,20 @@
        "url": "https://thanhnien.vn/chuyen-bo-cong-an-dieu-tra-dau-hieu-hinh-su-lien-quan-cong-ty-hoan-cau-nha-trang-185261225211240017.htm"
       },
       {
-       "age_h": 24,
+       "article": "Cục Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.22,
+       "url": "https://vi.wikipedia.org/wiki/C%E1%BB%A5c_C%E1%BA%A3nh_s%C3%A1t_%C4%91i%E1%BB%81u_tra_t%E1%BB%99i_ph%E1%BA%A1m_v%E1%BB%81_tham_nh%C5%A9ng%2C_kinh_t%E1%BA%BF%2C_bu%C3%B4n_l%E1%BA%ADu",
+       "views": 180
+      },
+      {
+       "age_h": 72,
        "kind": "V",
-       "r": 0.87,
+       "r": 0.91,
        "title": "Kỳ Án Trung Quốc: Cuộc Gọi Cuối Lúc 18 Giờ 40 & Màn Kịch Che Mắt Cơ Quan Điều Tra",
        "url": "https://youtu.be/fUmipm8RX1A",
-       "views": 15838
+       "views": 22555
       }
      ],
      "fit": 1.0,
@@ -3059,7 +3137,7 @@
       "qua đỉnh"
      ],
      "format_hint": "Long",
-     "items": 3,
+     "items": 4,
      "label": "Cục Cảnh sát điều tra tội phạm về tham nhũng, kinh tế, buôn lậu",
      "novelty": 0.0,
      "novelty_status": "da_co",
@@ -3071,7 +3149,7 @@
     },
     {
      "components": {
-      "A": 0.0,
+      "A": 0.9791,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -3091,9 +3169,7 @@
       }
      ],
      "fit": 1.0,
-     "flags": [
-      "qua đỉnh"
-     ],
+     "flags": [],
      "format_hint": "Long",
      "items": 7,
      "label": "Giang Hồ Gốc Việt Tại Mỹ: Hồ Sơ Những Băng Đảng Khét Tiếng Ở Little Saigon",
@@ -3158,7 +3234,7 @@
     },
     {
      "components": {
-      "A": 0.5888,
+      "A": 0.9683,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -3258,6 +3334,35 @@
      ],
      "score": 0.0,
      "topic_id": "d3d607843030"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "chưa có tín hiệu",
+     "evidence": [],
+     "fit": 1.0,
+     "flags": [
+      "qua đỉnh"
+     ],
+     "format_hint": "Long",
+     "items": 1,
+     "label": "Kỳ Án Kẻ Sát Nhân Con Gái Khiến Cả Pháp Và Đức Chấn Động",
+     "novelty": 0.0,
+     "novelty_status": "da_co",
+     "own_links": [
+      "https://youtu.be/C7CHwmC2GHY",
+      "https://youtu.be/Iqeq52JyDvc",
+      "https://youtu.be/kBZz8tZfDuI"
+     ],
+     "score": 0.0,
+     "topic_id": "3ab575ab4a4b"
     },
     {
      "components": {
@@ -3381,7 +3486,7 @@
     },
     {
      "components": {
-      "A": 0.6456,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -3413,49 +3518,15 @@
      ],
      "score": 0.0,
      "topic_id": "4bdd51bb013a"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0963,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "age_h": 168,
-       "kind": "V",
-       "r": 1.3,
-       "title": "TÀI \"MỤN\" – Vụ Án Trộm Xe SH Và 24 Giờ Truy Bắt Kẻ Sát Hại 2 Hiệp Sĩ TP.HCM | Giang Hồ Ký",
-       "url": "https://youtu.be/kWAqQzE76TI",
-       "views": 77531
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Long",
-     "items": 1,
-     "label": "TÀI \"MỤN\" – Vụ Án Trộm Xe SH Và 24 Giờ Truy Bắt Kẻ Sát Hại 2 Hiệp Sĩ TP.HCM | Giang Hồ Ký",
-     "novelty": 0.0,
-     "novelty_status": "da_co",
-     "own_links": [
-      "https://youtu.be/HdEELx0HnBE"
-     ],
-     "score": 0.0,
-     "topic_id": "19d67e6317fe"
     }
    ],
    "blocked": {
     "by_group": {
      "nạn nhân còn sống": 4,
-     "vị thành niên": 14,
-     "vụ án đang tố tụng ở Việt Nam": 16
+     "vị thành niên": 15,
+     "vụ án đang tố tụng ở Việt Nam": 13
     },
-    "count": 34,
+    "count": 32,
     "examples": [
      {
       "kind": "V",
@@ -3478,7 +3549,7 @@
    "candidates": [
     {
      "components": {
-      "A": 0.6989,
+      "A": 0.7351,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -3505,7 +3576,7 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 29.99,
+     "score": 30.35,
      "topic_id": "f0b9d88e1e92"
     },
     {
@@ -3544,7 +3615,39 @@
     },
     {
      "components": {
-      "A": 0.343,
+      "A": 0.6583,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.7261,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 168,
+       "kind": "V",
+       "r": 4.89,
+       "title": "Tên Sát Nhân Gây Ám Ảnh Nhất Trong Lịch Sử Australia",
+       "url": "https://youtu.be/1u-LUH3xbHQ",
+       "views": 16853
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 8,
+     "label": "Tên Sát Nhân Gây Ám Ảnh Nhất Trong Lịch Sử Australia",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 28.37,
+     "topic_id": "2e2bdd1bd6bc"
+    },
+    {
+     "components": {
+      "A": 0.2145,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -3571,7 +3674,7 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 25.34,
+     "score": 24.06,
      "topic_id": "059e0046d363"
     },
     {
@@ -3630,11 +3733,9 @@
       }
      ],
      "fit": 1.0,
-     "flags": [
-      "qua đỉnh"
-     ],
+     "flags": [],
      "format_hint": "Long",
-     "items": 5,
+     "items": 8,
      "label": "Kỳ án quầy thịt \"đà điểu\" chấn động cả Vân Nam! #kyancothat #truecrime #shorts",
      "novelty": 1.0,
      "novelty_status": "moi",
@@ -3681,8 +3782,40 @@
       "N": 0.0,
       "S": 0.0,
       "T": 0.0,
+      "V": 0.6844,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 24,
+       "kind": "V",
+       "r": 4.46,
+       "title": "Phạm Văn Thêu – Hành Trình Phạm Tội Và Hồi Kết Của Một Tướng Cướp | Giang Hồ Mật Lục",
+       "url": "https://youtu.be/0u_QIwULuKw",
+       "views": 2018
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 1,
+     "label": "GÃ GIANG HỒ GỐC VIỆT GÂY THẢM ÁN 5 MẠNG NGƯỜI Ở BOSTON: FBI TRUY TÌM SUỐT 35 NĂM | Giang Hồ Mật Lục",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 20.53,
+     "topic_id": "61dccd749f72"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
       "V": 0.0,
-      "W": 0.9993
+      "W": 0.9933
      },
      "confidence": "thấp",
      "evidence": [
@@ -3690,9 +3823,9 @@
        "article": "Vụ án Vưu Hữu Chánh",
        "kind": "W",
        "project": "vi.wikipedia",
-       "ratio": 8.3,
+       "ratio": 6.0,
        "url": "https://vi.wikipedia.org/wiki/V%E1%BB%A5_%C3%A1n_V%C6%B0u_H%E1%BB%AFu_Ch%C3%A1nh",
-       "views": 249
+       "views": 183
       }
      ],
      "fit": 1.0,
@@ -3703,7 +3836,7 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 19.99,
+     "score": 19.87,
      "topic_id": "d519025784bf"
     },
     {
@@ -3760,7 +3893,9 @@
       }
      ],
      "fit": 1.0,
-     "flags": [],
+     "flags": [
+      "qua đỉnh"
+     ],
      "format_hint": "Long",
      "items": 5,
      "label": "Sát Hại Người Tình Hơn 21 Tuổi: Cái Kết Đau Lòng Vì Cơn Ghen Mù Quáng | Giang Hồ Ký",
@@ -3778,7 +3913,7 @@
       "S": 0.0,
       "T": 0.0,
       "V": 0.0,
-      "W": 0.9428
+      "W": 0.9617
      },
      "confidence": "thấp",
      "evidence": [
@@ -3786,9 +3921,9 @@
        "article": "Vụ án Thiên Linh Cái",
        "kind": "W",
        "project": "vi.wikipedia",
-       "ratio": 3.86,
+       "ratio": 4.26,
        "url": "https://vi.wikipedia.org/wiki/V%E1%BB%A5_%C3%A1n_Thi%C3%AAn_Linh_C%C3%A1i",
-       "views": 305
+       "views": 341
       }
      ],
      "fit": 1.0,
@@ -3799,12 +3934,12 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 18.86,
+     "score": 19.23,
      "topic_id": "eeb20be5e275"
     },
     {
      "components": {
-      "A": 0.0878,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -3831,40 +3966,8 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 18.7,
+     "score": 17.82,
      "topic_id": "28162ecb5044"
-    },
-    {
-     "components": {
-      "A": 0.4142,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.4463,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "age_h": 168,
-       "kind": "V",
-       "r": 2.77,
-       "title": "Vụ Án CAO TÀI NĂNG: Cặp Vợ Chồng Trí Thức Sát Hại Chủ Nợ Gây Rúng Động Hải Dương | Giang Hồ Ký",
-       "url": "https://youtu.be/J1YMF2D-OWc",
-       "views": 164942
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Long",
-     "items": 6,
-     "label": "Vụ Án CAO TÀI NĂNG: Cặp Vợ Chồng Trí Thức Sát Hại Chủ Nợ Gây Rúng Động Hải Dương | Giang Hồ Ký",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 17.53,
-     "topic_id": "9181ff07ed03"
     },
     {
      "components": {
@@ -4064,7 +4167,7 @@
     },
     {
      "components": {
-      "A": 0.0,
+      "A": 0.0161,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -4091,44 +4194,12 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 14.33,
+     "score": 14.49,
      "topic_id": "b6c8353e3eae"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.6927,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "kind": "S",
-       "new": false,
-       "phrase": "vụ án mã ngưu",
-       "phrases": 2,
-       "rank": 4,
-       "seed": "vụ án"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "chưa rõ",
-     "items": 2,
-     "label": "vụ án mã ngưu",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 13.85,
-     "topic_id": "398fc55d8fda"
     }
    ],
-   "dropped_noise": 28,
-   "dropped_off_niche": 324,
+   "dropped_noise": 32,
+   "dropped_off_niche": 322,
    "error": false,
    "hidden_duplicates": 0,
    "rising": [
@@ -4141,7 +4212,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -4153,7 +4224,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -4165,7 +4236,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -4177,7 +4248,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -4189,7 +4260,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     }
    ],
@@ -4233,7 +4304,7 @@
     },
     {
      "components": {
-      "A": 0.1875,
+      "A": 0.5466,
       "C": 0.0,
       "N": 0.0,
       "S": 1.0,
@@ -4277,7 +4348,7 @@
     },
     {
      "components": {
-      "A": 0.5033,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -4288,7 +4359,9 @@
      "confidence": "chưa có tín hiệu",
      "evidence": [],
      "fit": 1.0,
-     "flags": [],
+     "flags": [
+      "qua đỉnh"
+     ],
      "format_hint": "Long",
      "items": 1,
      "label": "8 Ngày Tốt Cưới Hỏi Tháng 11 Âm Lịch 2026: CƯỚI NGÀY ĐẠI CÁT, Vợ Chồng Hòa Hợp, Phúc Lộc Đủ Đầy!",
@@ -4340,7 +4413,7 @@
     },
     {
      "components": {
-      "A": 0.0,
+      "A": 0.2243,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -4376,7 +4449,7 @@
     },
     {
      "components": {
-      "A": 0.0,
+      "A": 0.1441,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -4407,6 +4480,33 @@
      ],
      "score": 0.0,
      "topic_id": "c66cdd6f083c"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "chưa có tín hiệu",
+     "evidence": [],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Short",
+     "items": 1,
+     "label": "Cách chọn kích thước bát hương và màu sắc hợp phong thủy để thờ cúng gặp nhiều may mắn tài lộc",
+     "novelty": 0.0,
+     "novelty_status": "da_co",
+     "own_links": [
+      "https://youtu.be/KnZAwV688xM",
+      "https://youtu.be/TY9leqazI5s",
+      "https://youtu.be/dNIz55iB5aM"
+     ],
+     "score": 0.0,
+     "topic_id": "dc49b8ad24a4"
     },
     {
      "components": {
@@ -4463,11 +4563,10 @@
      ],
      "fit": 1.0,
      "flags": [
-      "qua đỉnh",
       "đã đông, không ai thắng"
      ],
      "format_hint": "Short",
-     "items": 67,
+     "items": 68,
      "label": "Luận giải tử vi, bát trạch phong thủy, nhân tướng học | Cộng Đồng Phong Thủy Việt",
      "novelty": 0.0,
      "novelty_status": "da_co",
@@ -4569,7 +4668,7 @@
     },
     {
      "components": {
-      "A": 0.9612,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.9612,
@@ -4743,31 +4842,6 @@
      "evidence": [],
      "fit": 1.0,
      "flags": [],
-     "format_hint": "Short bảng",
-     "items": 1,
-     "label": "Tuổi Mão cảnh giác! Sau 2026, người bất ngờ rời đi ấy là ai Bí mật gì đang ẩn giấu",
-     "novelty": 0.0,
-     "novelty_status": "da_co",
-     "own_links": [
-      "https://youtu.be/7w0Qv_qOc2w"
-     ],
-     "score": 0.0,
-     "topic_id": "ba96b8b1779f"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "chưa có tín hiệu",
-     "evidence": [],
-     "fit": 1.0,
-     "flags": [],
      "format_hint": "Long",
      "items": 1,
      "label": "Tuổi Mùi 1955 Phải chăng tuổi 72 nắm giữ đáp án cuối cùng của vận mệnh",
@@ -4808,7 +4882,7 @@
     },
     {
      "components": {
-      "A": 0.707,
+      "A": 0.5396,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -4846,11 +4920,11 @@
    "blocked": {
     "by_group": {
      "doạ/xui rủi": 22,
-     "hứa tiền/làm giàu": 23,
+     "hứa tiền/làm giàu": 25,
      "người chết/tang": 1,
      "thiên tai": 2
     },
-    "count": 48,
+    "count": 50,
     "examples": [
      {
       "kind": "V",
@@ -4878,23 +4952,63 @@
    "candidates": [
     {
      "components": {
-      "A": 0.0,
+      "A": 0.7039,
       "C": 0.0,
       "N": 0.0,
-      "S": 0.8967,
+      "S": 0.9567,
       "T": 0.0,
-      "V": 0.9734,
+      "V": 0.7705,
       "W": 0.0
      },
      "confidence": "vừa",
      "evidence": [
       {
-       "age_h": 24,
+       "kind": "S",
+       "new": false,
+       "phrase": "tử vi kỷ dậu 2027",
+       "phrases": 4,
+       "rank": 3,
+       "seed": "tử vi 2027 d"
+      },
+      {
+       "age_h": 168,
        "kind": "V",
-       "r": 11.88,
-       "title": "Tử Vi Ngày Mai 12/12/2026 Lộc Trời Ban Tài Vận Khởi Sắc Cả Ngày, 2 Con Giáp Tý Tỵ",
-       "url": "https://youtu.be/jI8os9B9TqU",
-       "views": 2181
+       "r": 5.42,
+       "title": "Tử Vi Tuổi Kỷ Dậu 1969 Nữ Mạng Năm 2027, LỘC PHÁT LIÊN TỤC, Tiền Bạc Dư Giả",
+       "url": "https://youtu.be/YnbeoXtf7Bs",
+       "views": 6343
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Short bảng",
+     "items": 7,
+     "label": "tử vi tuổi kỷ dậu 2027",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 54.07,
+     "topic_id": "622e970f8e69"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.8967,
+      "T": 0.0,
+      "V": 0.9831,
+      "W": 0.0
+     },
+     "confidence": "vừa",
+     "evidence": [
+      {
+       "age_h": 72,
+       "kind": "V",
+       "r": 13.25,
+       "title": "Tử Vi Ngày Mai 24/12/2026 Thần Tài Gõ Cửa Trúng Lớn Đổi Đời, 2 Con Giáp Tý Tỵ",
+       "url": "https://youtu.be/dhxAG7lhD2E",
+       "views": 2051
       },
       {
        "kind": "S",
@@ -4910,12 +5024,12 @@
       "qua đỉnh"
      ],
      "format_hint": "Short bảng",
-     "items": 72,
+     "items": 70,
      "label": "Tử vi hàng ngày 1/12/2026 tuổi may mắn",
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 51.62,
+     "score": 51.91,
      "topic_id": "4a3153635101"
     },
     {
@@ -4950,7 +5064,7 @@
      "fit": 1.0,
      "flags": [],
      "format_hint": "Short bảng",
-     "items": 8,
+     "items": 9,
      "label": "Tử Vi Tuổi Bính Ngọ 1966 Nữ Mạng Năm 2027, KHỔ TẬN CAM LAI, Hậu Vận Sang Trang",
      "novelty": 1.0,
      "novelty_status": "moi",
@@ -4960,12 +5074,12 @@
     },
     {
      "components": {
-      "A": 0.8829,
+      "A": 0.3719,
       "C": 0.0,
       "N": 0.0,
       "S": 0.5253,
       "T": 0.0,
-      "V": 0.8403,
+      "V": 0.8439,
       "W": 0.0
      },
      "confidence": "vừa",
@@ -4973,10 +5087,10 @@
       {
        "age_h": 72,
        "kind": "V",
-       "r": 6.5,
+       "r": 6.57,
        "title": "Tử Vi Tuổi Mậu Thân 1968 Nam Mạng Năm 2027, TIỀN TÀI KHỞI VƯỢNG, Cơ Hội Làm Ăn Lớn",
        "url": "https://youtu.be/iaSTpawdt2E",
-       "views": 5535
+       "views": 5592
       },
       {
        "kind": "S",
@@ -4990,57 +5104,49 @@
      "fit": 1.0,
      "flags": [],
      "format_hint": "Short bảng",
-     "items": 5,
+     "items": 6,
      "label": "tử vi tuổi mậu thân 2027",
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 47.17,
+     "score": 42.17,
      "topic_id": "2fe1cba0fa62"
     },
     {
      "components": {
-      "A": 0.0,
+      "A": 0.9938,
       "C": 0.0,
       "N": 0.0,
-      "S": 0.9567,
+      "S": 0.0,
       "T": 0.0,
-      "V": 0.76,
+      "V": 0.9997,
       "W": 0.0
      },
-     "confidence": "vừa",
+     "confidence": "thấp",
      "evidence": [
       {
-       "kind": "S",
-       "new": false,
-       "phrase": "tử vi kỷ dậu 2027",
-       "phrases": 4,
-       "rank": 3,
-       "seed": "tử vi 2027 d"
-      },
-      {
-       "age_h": 168,
+       "age_h": 24,
        "kind": "V",
-       "r": 5.28,
-       "title": "Tử Vi Tuổi Kỷ Dậu 1969 Nam Mạng Năm 2027, THẦN TÀI DẪN LỐI, Tài Vận Rực Rỡ",
-       "url": "https://youtu.be/69hd2AGIUt0",
-       "views": 6448
+       "r": 25.66,
+       "title": "Tử Vi Ngày Mai 26/12/2026 Lộc Trời Ban Tài Vận Khởi Sắc Cả Ngày, 1 Con Giáp Dần",
+       "url": "https://youtu.be/WXvnnMCEK5c",
+       "views": 2783
       }
      ],
      "fit": 1.0,
      "flags": [],
      "format_hint": "Short bảng",
-     "items": 7,
-     "label": "tử vi tuổi kỷ dậu 2027",
+     "items": 8,
+     "label": "Tử Vi Ngày Mai 10/12/2026 Thần Tài Gõ Cửa Trúng Lớn Đổi Đời, 1 Con Giáp Dần",
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 46.72,
-     "topic_id": "622e970f8e69"
+     "score": 39.93,
+     "topic_id": "54566cee6f83"
     },
     {
      "components": {
-      "A": 0.9879,
+      "A": 0.9101,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -5067,72 +5173,8 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 39.86,
+     "score": 39.08,
      "topic_id": "56a3a9a9ff55"
-    },
-    {
-     "components": {
-      "A": 0.8125,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.9458,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "age_h": 24,
-       "kind": "V",
-       "r": 9.75,
-       "title": "Tử Vi Ngày Mai 22/12/2026 Hợp Vía Thần Tài Vận May Bùng Nổ, 2 Con Giáp Dần Tuất",
-       "url": "https://youtu.be/P-vgLwr_Ims",
-       "views": 2237
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Short bảng",
-     "items": 7,
-     "label": "Tử Vi Ngày Mới 28/11/2026 Liên Tiếp Gặp Vận May 5 Con Giáp Trúng Đậm Trả Hết Nợ 10 Ngày Tới",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 36.5,
-     "topic_id": "b9ed90d3b7d0"
-    },
-    {
-     "components": {
-      "A": 0.925,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.9838,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "kind": "S",
-       "new": false,
-       "phrase": "tử vi quý sửu 2027",
-       "phrases": 6,
-       "rank": 2,
-       "seed": "tử vi 2027 q"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Short bảng",
-     "items": 7,
-     "label": "tử vi tuổi quý sửu 2027",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 33.84,
-     "topic_id": "57b02e98e594"
     },
     {
      "components": {
@@ -5176,38 +5218,6 @@
     },
     {
      "components": {
-      "A": 0.7519,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.7966,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "age_h": 168,
-       "kind": "V",
-       "r": 5.78,
-       "title": "Dự báo ngày tốt xấu Chủ nhật ngày 6 tháng 12 và tài lộc của 12 con giáp cụ thể như sau",
-       "url": "https://youtu.be/OZlzUsOL2pI",
-       "views": 9393
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Short bảng",
-     "items": 21,
-     "label": "Dự báo ngày tốt xấu Chủ nhật ngày 6 tháng 12 và tài lộc của 12 con giáp cụ thể như sau",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 31.42,
-     "topic_id": "85499b9e5ae3"
-    },
-    {
-     "components": {
       "A": 0.0,
       "C": 0.0,
       "N": 0.0,
@@ -5236,9 +5246,7 @@
       }
      ],
      "fit": 1.0,
-     "flags": [
-      "qua đỉnh"
-     ],
+     "flags": [],
      "format_hint": "Short bảng",
      "items": 7,
      "label": "tử vi tuổi quý mão năm 2027",
@@ -5250,35 +5258,35 @@
     },
     {
      "components": {
-      "A": 0.7723,
+      "A": 0.6746,
       "C": 0.0,
       "N": 0.0,
-      "S": 0.9183,
+      "S": 0.0,
       "T": 0.0,
-      "V": 0.0,
+      "V": 0.7966,
       "W": 0.0
      },
      "confidence": "thấp",
      "evidence": [
       {
-       "kind": "S",
-       "new": false,
-       "phrase": "tử vi quý dậu 2027",
-       "phrases": 3,
-       "rank": 3,
-       "seed": "tử vi 2027 q"
+       "age_h": 168,
+       "kind": "V",
+       "r": 5.78,
+       "title": "Dự báo ngày tốt xấu Chủ nhật ngày 6 tháng 12 và tài lộc của 12 con giáp cụ thể như sau",
+       "url": "https://youtu.be/OZlzUsOL2pI",
+       "views": 9393
       }
      ],
      "fit": 1.0,
      "flags": [],
      "format_hint": "Short bảng",
-     "items": 6,
-     "label": "tử vi tuổi quý dậu 2027",
+     "items": 22,
+     "label": "Dự báo ngày tốt xấu Chủ nhật ngày 6 tháng 12 và tài lộc của 12 con giáp cụ thể như sau",
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 30.68,
-     "topic_id": "44cf13a00787"
+     "score": 30.64,
+     "topic_id": "85499b9e5ae3"
     },
     {
      "components": {
@@ -5538,7 +5546,9 @@
       }
      ],
      "fit": 1.0,
-     "flags": [],
+     "flags": [
+      "qua đỉnh"
+     ],
      "format_hint": "Short bảng",
      "items": 8,
      "label": "Tuổi Tân Dậu 1981 Nam: Sao Thổ Tú Chiếu Mệnh, Giữ Vững Vượt Hạn | Tử Vi 2027",
@@ -5579,10 +5589,74 @@
      "own_links": [],
      "score": 29.28,
      "topic_id": "c555deb7821f"
+    },
+    {
+     "components": {
+      "A": 0.6218,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.9183,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "kind": "S",
+       "new": false,
+       "phrase": "tử vi quý dậu 2027",
+       "phrases": 3,
+       "rank": 3,
+       "seed": "tử vi 2027 q"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Short bảng",
+     "items": 6,
+     "label": "tử vi tuổi quý dậu 2027",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 29.18,
+     "topic_id": "44cf13a00787"
+    },
+    {
+     "components": {
+      "A": 0.6991,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.8355,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "kind": "S",
+       "new": false,
+       "phrase": "tử vi tân mùi 2027",
+       "phrases": 3,
+       "rank": 2,
+       "seed": "tử vi 2027 m"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Short bảng",
+     "items": 4,
+     "label": "tử vi tuổi tân mùi 2027",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 27.88,
+     "topic_id": "f8d427309720"
     }
    ],
    "dropped_noise": 86,
-   "dropped_off_niche": 229,
+   "dropped_off_niche": 232,
    "error": false,
    "hidden_duplicates": 1,
    "rising": [
@@ -5595,7 +5669,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5607,7 +5681,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5619,7 +5693,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5631,7 +5705,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5643,7 +5717,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5655,7 +5729,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5667,7 +5741,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5679,7 +5753,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5691,7 +5765,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5703,7 +5777,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5715,7 +5789,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5727,19 +5801,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
-     "trend": ""
-    },
-    {
-     "new28": true,
-     "new7": true,
-     "own": "chưa",
-     "phrase": "phong thủy cát tường ngày 23 tây tháng 12",
-     "since": "2026-12-24",
-     "sources": [
-      "S"
-     ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5751,7 +5813,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -5763,7 +5825,19 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
+     "trend": ""
+    },
+    {
+     "new28": true,
+     "new7": true,
+     "own": "chưa",
+     "phrase": "tử vi tuổi đinh mão năm 2027",
+     "since": "2026-12-22",
+     "sources": [
+      "S"
+     ],
+     "tracked_days": 10,
      "trend": ""
     }
    ],
@@ -5843,9 +5917,7 @@
       }
      ],
      "fit": 1.0,
-     "flags": [
-      "qua đỉnh"
-     ],
+     "flags": [],
      "format_hint": "Long",
      "items": 17,
      "label": "trí tuệ nhân tạo ai",
@@ -5860,12 +5932,91 @@
     }
    ],
    "blocked": {
-    "by_group": {},
-    "count": 0,
-    "examples": []
+    "by_group": {
+     "tin đồn/chưa kiểm chứng": 1
+    },
+    "count": 1,
+    "examples": [
+     {
+      "kind": "N",
+      "reason": "tin đồn/chưa kiểm chứng: bê bối",
+      "title": "Những sự kiện công nghệ nổi bật trong năm 2026"
+     }
+    ]
    },
    "calendar": [],
    "candidates": [
+    {
+     "components": {
+      "A": 0.4614,
+      "C": 0.0,
+      "N": 0.3,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.7476,
+      "W": 0.0
+     },
+     "confidence": "vừa",
+     "evidence": [
+      {
+       "age_h": 24,
+       "kind": "V",
+       "r": 5.13,
+       "title": "Robot Bạn Đời Giá 33 Triệu Đồng Gây Chấn Động, Công Nghệ Khiến Ai Cũng Tò Mò!",
+       "url": "https://youtu.be/TDOZP0v0H5s",
+       "views": 2025
+      },
+      {
+       "groups": 1,
+       "items": 2,
+       "kind": "N",
+       "title": "Những công nghệ đột phá của smartphone Trung Quốc trong năm 2026",
+       "url": "https://thanhnien.vn/nhung-cong-nghe-dot-pha-cua-smartphone-trung-quoc-trong-nam-2026-1852612241714388.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 9,
+     "label": "Không Phải Người Nhưng Có Diện Mạo Y Hệt: Bước Đột Phá Công Nghệ Gây Chấn Động!",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 32.3,
+     "topic_id": "854569ed2220"
+    },
+    {
+     "components": {
+      "A": 0.6702,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.9995,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 24,
+       "kind": "V",
+       "r": 24.0,
+       "title": "Trung Quốc Chế Tạo Robot Bạn Đời Như Người Thật, Khiến Phái Nữ Không Khỏi Bức Xúc!",
+       "url": "https://youtu.be/h0AJAQINSqM",
+       "views": 13273
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 5,
+     "label": "Trung Quốc Chế Tạo Robot Bạn Đời Như Người Thật, Khiến Phái Nữ Không Khỏi Bức Xúc!",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 31.69,
+     "topic_id": "3fa485c01844"
+    },
     {
      "components": {
       "A": 0.0,
@@ -5920,7 +6071,9 @@
       }
      ],
      "fit": 1.0,
-     "flags": [],
+     "flags": [
+      "qua đỉnh"
+     ],
      "format_hint": "Long",
      "items": 1,
      "label": "Robot Nữ Nhật Bản Giống Người Thật Đến 98%, Khiến Robot Trung Quốc Cũng Bị Đặt Lên Bàn Cân!",
@@ -5929,6 +6082,68 @@
      "own_links": [],
      "score": 24.75,
      "topic_id": "b8e9965de161"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.7,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 2,
+       "items": 2,
+       "kind": "N",
+       "title": "Định hình tương lai AI với trọng tâm là niềm tin của người tiêu dùng",
+       "url": "https://genk.vn/dinh-hinh-tuong-lai-ai-voi-trong-tam-la-niem-tin-cua-nguoi-tieu-dung-165261226083324779.chn"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "Apple năm 2026: Đổi CEO, iPhone mới và cuộc đua AI định hình tương lai",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 21.0,
+     "topic_id": "ad1e5e9e07a4"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.7,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "groups": 2,
+       "items": 2,
+       "kind": "N",
+       "title": "Chatbot AI được đưa lên máy tính cầm tay Casio nhưng từ chối giải toán",
+       "url": "https://thanhnien.vn/chatbot-ai-duoc-dua-len-may-tinh-cam-tay-casio-nhung-tu-choi-giai-toan-185261224143832776.htm"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "Chatbot AI được đưa lên máy tính cầm tay Casio nhưng từ chối giải toán",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 21.0,
+     "topic_id": "01e3db451f77"
     },
     {
      "components": {
@@ -5974,55 +6189,6 @@
       "A": 0.0,
       "C": 0.0,
       "N": 0.3,
-      "S": 0.2015,
-      "T": 0.0,
-      "V": 0.9995,
-      "W": 0.0
-     },
-     "confidence": "cao",
-     "evidence": [
-      {
-       "age_h": 24,
-       "kind": "V",
-       "r": 24.0,
-       "title": "Trung Quốc Chế Tạo Robot Bạn Đời Như Người Thật, Khiến Phái Nữ Không Khỏi Bức Xúc!",
-       "url": "https://youtu.be/h0AJAQINSqM",
-       "views": 13273
-      },
-      {
-       "groups": 1,
-       "items": 1,
-       "kind": "N",
-       "title": "Những sản phẩm công nghệ gây thất vọng trong năm 2026",
-       "url": "https://thanhnien.vn/nhung-san-pham-cong-nghe-gay-that-vong-trong-nam-2026-185261224111133891.htm"
-      },
-      {
-       "kind": "S",
-       "new": true,
-       "phrase": "robot optimus",
-       "phrases": 1,
-       "rank": 9,
-       "seed": "robot"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [
-      "đã đông, không ai thắng"
-     ],
-     "format_hint": "Long",
-     "items": 22,
-     "label": "robot optimus",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 18.51,
-     "topic_id": "bf9b7e839226"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.3,
       "S": 0.0,
       "T": 0.0,
       "V": 0.3701,
@@ -6061,6 +6227,38 @@
     },
     {
      "components": {
+      "A": 0.6243,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.4678,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 72,
+       "kind": "V",
+       "r": 2.89,
+       "title": "Robot Bạn Đời Trung Quốc Nhận 13.361 Đơn Đặt Hàng, Sự Thật Về Người Mua Gây Bất Ngờ!",
+       "url": "https://youtu.be/1yVQ7eOvctY",
+       "views": 2353
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 1,
+     "label": "Robot Bạn Đời Trung Quốc Nhận 13.361 Đơn Đặt Hàng, Sự Thật Về Người Mua Gây Bất Ngờ!",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 17.94,
+     "topic_id": "fae477d5a5ec"
+    },
+    {
+     "components": {
       "A": 0.0,
       "C": 0.0,
       "N": 0.0,
@@ -6093,6 +6291,38 @@
     },
     {
      "components": {
+      "A": 0.9994,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.1964,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "age_h": 24,
+       "kind": "V",
+       "r": 1.66,
+       "title": "LiDAR Vs Camera AI: Đâu Mới Là \"Đôi Mắt\" Thực Sự Của Kỷ Nguyên Xe Tự Lái Và Robot?",
+       "url": "https://youtu.be/a5B-JFjCtrM",
+       "views": 11490
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "Long",
+     "items": 3,
+     "label": "Không Ai Cầm Lái, Xe Vẫn Chạy: Xe Tự Lái Mỹ Và Trung Quốc Làm Thế Nào?",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 14.9,
+     "topic_id": "bd401241807a"
+    },
+    {
+     "components": {
       "A": 0.0,
       "C": 0.0,
       "N": 0.0,
@@ -6114,8 +6344,8 @@
      ],
      "fit": 1.0,
      "flags": [],
-     "format_hint": "chưa rõ",
-     "items": 7,
+     "format_hint": "Long",
+     "items": 8,
      "label": "chip bán dẫn là gì",
      "novelty": 1.0,
      "novelty_status": "moi",
@@ -6145,7 +6375,9 @@
       }
      ],
      "fit": 1.0,
-     "flags": [],
+     "flags": [
+      "qua đỉnh"
+     ],
      "format_hint": "Short",
      "items": 2,
      "label": "Tất cả về iOS 27.3 chính thức: Siri AI đã có tiếng Việt #shorts",
@@ -6162,7 +6394,7 @@
       "N": 0.0,
       "S": 0.0,
       "T": 0.0,
-      "V": 0.5056,
+      "V": 0.5107,
       "W": 0.0
      },
      "confidence": "thấp",
@@ -6170,10 +6402,10 @@
       {
        "age_h": 72,
        "kind": "V",
-       "r": 3.11,
+       "r": 3.14,
        "title": "What's new in ChatGPT for Financial Services",
        "url": "https://youtu.be/3Zat8CbqKqw",
-       "views": 271987
+       "views": 274727
       }
      ],
      "fit": 1.0,
@@ -6186,7 +6418,7 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 12.64,
+     "score": 12.77,
      "topic_id": "e9ed8dd9e2fa"
     },
     {
@@ -6220,38 +6452,6 @@
      "own_links": [],
      "score": 12.41,
      "topic_id": "4ee45339b7e8"
-    },
-    {
-     "components": {
-      "A": 0.0504,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.4678,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "age_h": 72,
-       "kind": "V",
-       "r": 2.89,
-       "title": "Robot Bạn Đời Trung Quốc Nhận 13.361 Đơn Đặt Hàng, Sự Thật Về Người Mua Gây Bất Ngờ!",
-       "url": "https://youtu.be/1yVQ7eOvctY",
-       "views": 2353
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Long",
-     "items": 1,
-     "label": "Robot Bạn Đời Trung Quốc Nhận 13.361 Đơn Đặt Hàng, Sự Thật Về Người Mua Gây Bất Ngờ!",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 12.2,
-     "topic_id": "fae477d5a5ec"
     },
     {
      "components": {
@@ -6412,134 +6612,10 @@
      "own_links": [],
      "score": 9.34,
      "topic_id": "88827eceacc0"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.3,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "groups": 1,
-       "items": 1,
-       "kind": "N",
-       "title": "One Session or Many? Comparing How LLM Agents Search Code for Specification Violations",
-       "url": "https://arxiv.org/abs/2612.37939"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "chưa rõ",
-     "items": 1,
-     "label": "\"You're Right, Let Me Fix It\": How LLM Agents Damage Correct Work When Falsely Accused",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 9.0,
-     "topic_id": "10440cc85e41"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.3,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "groups": 1,
-       "items": 1,
-       "kind": "N",
-       "title": "(Why) Are AI Models Dishonest?",
-       "url": "https://arxiv.org/abs/2612.37768"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "chưa rõ",
-     "items": 1,
-     "label": "(Why) Are AI Models Dishonest?",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 9.0,
-     "topic_id": "4a143efe0741"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.3,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "groups": 1,
-       "items": 1,
-       "kind": "N",
-       "title": "A Comparison of Human and AI-Generated Formalisations of Hochster's Theorem",
-       "url": "https://arxiv.org/abs/2612.40714"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "chưa rõ",
-     "items": 1,
-     "label": "A Comparison of Human and AI-Generated Formalisations of Hochster's Theorem",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 9.0,
-     "topic_id": "6d0ac557484f"
-    },
-    {
-     "components": {
-      "A": 0.0,
-      "C": 0.0,
-      "N": 0.3,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.0,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "groups": 1,
-       "items": 4,
-       "kind": "N",
-       "title": "A$^{4}$: Tree-Based Adaptive Action Anticipation and Allocation for LLM Agent Evolution",
-       "url": "https://arxiv.org/abs/2612.40763"
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "chưa rõ",
-     "items": 4,
-     "label": "A Survey for LLM Agent Trajectory Analysis: From Failure Attribution to Enhancement",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 9.0,
-     "topic_id": "140b2b22a372"
     }
    ],
-   "dropped_noise": 4,
-   "dropped_off_niche": 812,
+   "dropped_noise": 7,
+   "dropped_off_niche": 542,
    "error": false,
    "hidden_duplicates": 0,
    "rising": [
@@ -6552,7 +6628,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -6564,7 +6640,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -6576,7 +6652,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -6588,7 +6664,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -6600,7 +6676,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -6612,7 +6688,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -6624,7 +6700,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -6636,7 +6712,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -6648,7 +6724,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -6660,7 +6736,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -6672,7 +6748,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     }
    ],
@@ -6713,7 +6789,7 @@
       "S": 0.0,
       "T": 0.0,
       "V": 0.0,
-      "W": 0.1779
+      "W": 0.5964
      },
      "confidence": "thấp",
      "evidence": [
@@ -6721,9 +6797,9 @@
        "article": "Hoàng thành Thăng Long",
        "kind": "W",
        "project": "vi.wikipedia",
-       "ratio": 1.2,
+       "ratio": 1.91,
        "url": "https://vi.wikipedia.org/wiki/Ho%C3%A0ng_th%C3%A0nh_Th%C4%83ng_Long",
-       "views": 116
+       "views": 185
       }
      ],
      "fit": 1.0,
@@ -6739,6 +6815,74 @@
      ],
      "score": 0.0,
      "topic_id": "07cdc83f4435"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0997
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Kinh thành Huế",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.11,
+       "url": "https://vi.wikipedia.org/wiki/Kinh_th%C3%A0nh_Hu%E1%BA%BF",
+       "views": 121
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Kinh thành Huế",
+     "novelty": 0.0,
+     "novelty_status": "da_co",
+     "own_links": [
+      "https://youtu.be/tuosZc92hJo"
+     ],
+     "score": 0.0,
+     "topic_id": "e077ff103c2d"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.0,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0866
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "article": "Quang Trung",
+       "kind": "W",
+       "project": "vi.wikipedia",
+       "ratio": 1.09,
+       "url": "https://vi.wikipedia.org/wiki/Quang_Trung",
+       "views": 295
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 1,
+     "label": "Quang Trung",
+     "novelty": 0.0,
+     "novelty_status": "da_co",
+     "own_links": [
+      "https://youtu.be/nWSXH2jKtV4"
+     ],
+     "score": 0.0,
+     "topic_id": "4fbb9a4351fc"
     },
     {
      "components": {
@@ -6879,10 +7023,10 @@
    "blocked": {
     "by_group": {
      "chính trị/bầu cử": 4,
-     "lịch sử sau 1858": 25,
+     "lịch sử sau 1858": 26,
      "tranh chấp lãnh thổ": 3
     },
-    "count": 32,
+    "count": 33,
     "examples": [
      {
       "kind": "V",
@@ -6891,13 +7035,13 @@
      },
      {
       "kind": "V",
-      "reason": "tranh chấp lãnh thổ: thác bản giốc",
-      "title": "Vì Sao Thác Bản Giốc Nằm Trên Hai Nước? Cột Mốc 836 Và Đường Biên Năm 1999"
+      "reason": "lịch sử sau 1858: 1975",
+      "title": "Zelensky Xin Rời Ghế: Lịch Sử 1975 Sắp Tái Diễn | Lịch Sử Quân Sự"
      },
      {
       "kind": "V",
-      "reason": "chính trị/bầu cử: quốc hội",
-      "title": "Thụy Điển Kêu Tận Quốc hội: VIN GREEN SM Phá Giá Thì Trường Bản xứ | Lịch Sử Quân Sự"
+      "reason": "tranh chấp lãnh thổ: thác bản giốc",
+      "title": "Vì Sao Thác Bản Giốc Nằm Trên Hai Nước? Cột Mốc 836 Và Đường Biên Năm 1999"
      }
     ]
    },
@@ -6905,7 +7049,7 @@
    "candidates": [
     {
      "components": {
-      "A": 0.9808,
+      "A": 0.9752,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
@@ -6932,7 +7076,7 @@
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 39.81,
+     "score": 39.75,
      "topic_id": "f03a2e216893"
     },
     {
@@ -7031,7 +7175,7 @@
      "fit": 1.0,
      "flags": [],
      "format_hint": "Long",
-     "items": 119,
+     "items": 120,
      "label": "học địa lý việt nam",
      "novelty": 1.0,
      "novelty_status": "moi",
@@ -7137,67 +7281,35 @@
     },
     {
      "components": {
-      "A": 0.2126,
-      "C": 0.0,
-      "N": 0.0,
-      "S": 0.0,
-      "T": 0.0,
-      "V": 0.5186,
-      "W": 0.0
-     },
-     "confidence": "thấp",
-     "evidence": [
-      {
-       "age_h": 72,
-       "kind": "V",
-       "r": 3.19,
-       "title": "HOÀNG ĐẾ QUA ĐỜI, HẬU CUNG ĐƯỢC XỬ LÝ NHƯ THẾ NÀO?",
-       "url": "https://youtu.be/acjRVBjzbwE",
-       "views": 48042
-      }
-     ],
-     "fit": 1.0,
-     "flags": [],
-     "format_hint": "Long",
-     "items": 1,
-     "label": "HOÀNG ĐẾ QUA ĐỜI, HẬU CUNG ĐƯỢC XỬ LÝ NHƯ THẾ NÀO?",
-     "novelty": 1.0,
-     "novelty_status": "moi",
-     "own_links": [],
-     "score": 17.68,
-     "topic_id": "414e961005a9"
-    },
-    {
-     "components": {
       "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
       "T": 0.0,
       "V": 0.0,
-      "W": 0.8691
+      "W": 0.8545
      },
      "confidence": "thấp",
      "evidence": [
       {
-       "article": "Ngân hàng Nhà nước Việt Nam",
+       "article": "Lịch sử đạo Cao Đài",
        "kind": "W",
        "project": "vi.wikipedia",
-       "ratio": 3.03,
-       "url": "https://vi.wikipedia.org/wiki/Ng%C3%A2n_h%C3%A0ng_Nh%C3%A0_n%C6%B0%E1%BB%9Bc_Vi%E1%BB%87t_Nam",
-       "views": 361
+       "ratio": 2.93,
+       "url": "https://vi.wikipedia.org/wiki/L%E1%BB%8Bch_s%E1%BB%AD_%C4%91%E1%BA%A1o_Cao_%C4%90%C3%A0i",
+       "views": 101
       }
      ],
      "fit": 1.0,
      "flags": [],
      "format_hint": "chưa rõ",
      "items": 1,
-     "label": "Ngân hàng Nhà nước Việt Nam",
+     "label": "Lịch sử đạo Cao Đài",
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 17.38,
-     "topic_id": "119af6a99cc9"
+     "score": 17.09,
+     "topic_id": "875f759f65e4"
     },
     {
      "components": {
@@ -7361,35 +7473,35 @@
     },
     {
      "components": {
-      "A": 0.3446,
+      "A": 0.0,
       "C": 0.0,
       "N": 0.0,
       "S": 0.0,
       "T": 0.0,
-      "V": 0.3902,
+      "V": 0.5186,
       "W": 0.0
      },
      "confidence": "thấp",
      "evidence": [
       {
-       "age_h": 168,
+       "age_h": 72,
        "kind": "V",
-       "r": 2.48,
-       "title": "NHỮNG NƠI KHÓ SỐNG NHẤT LẠI LÀ ĐIỂM ĐẾN ĐẸP NHẤT VIỆT NAM | Ghiền Địa Lý",
-       "url": "https://youtu.be/MyvMs8O-Jz0",
-       "views": 25475
+       "r": 3.19,
+       "title": "HOÀNG ĐẾ QUA ĐỜI, HẬU CUNG ĐƯỢC XỬ LÝ NHƯ THẾ NÀO?",
+       "url": "https://youtu.be/acjRVBjzbwE",
+       "views": 48042
       }
      ],
      "fit": 1.0,
      "flags": [],
      "format_hint": "Long",
      "items": 1,
-     "label": "NHỮNG NƠI KHÓ SỐNG NHẤT LẠI LÀ ĐIỂM ĐẾN ĐẸP NHẤT VIỆT NAM | Ghiền Địa Lý",
+     "label": "HOÀNG ĐẾ QUA ĐỜI, HẬU CUNG ĐƯỢC XỬ LÝ NHƯ THẾ NÀO?",
      "novelty": 1.0,
      "novelty_status": "moi",
      "own_links": [],
-     "score": 15.15,
-     "topic_id": "1d0165eb1b5c"
+     "score": 15.56,
+     "topic_id": "414e961005a9"
     },
     {
      "components": {
@@ -7550,12 +7662,44 @@
      "own_links": [],
      "score": 13.51,
      "topic_id": "192ea169ef3b"
+    },
+    {
+     "components": {
+      "A": 0.0,
+      "C": 0.0,
+      "N": 0.0,
+      "S": 0.6688,
+      "T": 0.0,
+      "V": 0.0,
+      "W": 0.0
+     },
+     "confidence": "thấp",
+     "evidence": [
+      {
+       "kind": "S",
+       "new": false,
+       "phrase": "lịch sử ngoại truyện nhà lê",
+       "phrases": 2,
+       "rank": 7,
+       "seed": "lịch sử nhà lê"
+      }
+     ],
+     "fit": 1.0,
+     "flags": [],
+     "format_hint": "chưa rõ",
+     "items": 2,
+     "label": "lịch sử ngoại truyện nhà lê",
+     "novelty": 1.0,
+     "novelty_status": "moi",
+     "own_links": [],
+     "score": 13.38,
+     "topic_id": "cac4abb7848a"
     }
    ],
    "dropped_noise": 8,
-   "dropped_off_niche": 141,
+   "dropped_off_niche": 140,
    "error": false,
-   "hidden_duplicates": 2,
+   "hidden_duplicates": 7,
    "rising": [
     {
      "new28": true,
@@ -7578,7 +7722,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -7590,7 +7734,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -7614,7 +7758,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -7626,7 +7770,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -7638,19 +7782,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
-     "trend": ""
-    },
-    {
-     "new28": true,
-     "new7": true,
-     "own": "chưa",
-     "phrase": "bản đồ việt nam 3d",
-     "since": "2026-12-24",
-     "sources": [
-      "S"
-     ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -7662,7 +7794,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -7674,7 +7806,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -7686,7 +7818,7 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     },
     {
@@ -7698,16 +7830,16 @@
      "sources": [
       "S"
      ],
-     "tracked_days": 9,
+     "tracked_days": 10,
      "trend": ""
     }
    ],
-   "rising_hidden": 0
+   "rising_hidden": 1
   }
  },
  "date": "2026-12-26",
  "free_tier": {
-  "data_api": 1025,
+  "data_api": 927,
   "data_api_cap": 8000,
   "halted": {
    "trends_rising": "rate_limited"
@@ -7716,7 +7848,7 @@
   "suggest": 300,
   "trends": 1
  },
- "generated_at": "2026-12-25T20:19:19Z",
+ "generated_at": "2026-12-26T14:24:16Z",
  "niche_scan": {
   "channels": {
    "bud": [
@@ -7898,57 +8030,57 @@
   "daily_cap": 8000,
   "estimate_per_day": 3690,
   "estimate_target": 4000,
-  "used_today_pt": 1025
+  "used_today_pt": 927
  },
  "schema_version": 1,
  "sources": [
   {
-   "finished_at": "2026-12-25T20:19:19Z",
+   "finished_at": "2026-12-26T14:24:16Z",
    "note": "",
    "source": "calendar",
    "status": "ok"
   },
   {
-   "finished_at": "2026-12-25T20:19:19Z",
+   "finished_at": "2026-12-26T14:24:16Z",
    "note": "",
    "source": "gtrends",
    "status": "ok"
   },
   {
-   "finished_at": "2026-12-25T20:19:19Z",
+   "finished_at": "2026-12-26T14:24:16Z",
    "note": "partial",
    "source": "news",
    "status": "ok"
   },
   {
-   "finished_at": "2026-12-25T20:19:19Z",
+   "finished_at": "2026-12-26T14:24:16Z",
    "note": "not_modified",
    "source": "niche_scan",
    "status": "ok"
   },
   {
-   "finished_at": "2026-12-25T20:19:19Z",
+   "finished_at": "2026-12-26T14:24:16Z",
    "note": "",
    "source": "suggest",
    "status": "ok"
   },
   {
-   "finished_at": "2026-12-25T20:19:19Z",
+   "finished_at": "2026-12-26T14:24:16Z",
    "note": "rate_limited",
    "source": "trends_rising",
    "status": "skipped"
   },
   {
-   "finished_at": "2026-12-25T20:19:19Z",
+   "finished_at": "2026-12-26T14:24:16Z",
    "note": "",
    "source": "wiki",
    "status": "ok"
   },
   {
-   "finished_at": "2026-12-25T20:19:19Z",
-   "note": "",
+   "finished_at": "2026-12-26T14:24:16Z",
+   "note": "http_error",
    "source": "yt_api",
-   "status": "ok"
+   "status": "failed"
   }
  ],
  "weights_version": "plan-1204-v0"
