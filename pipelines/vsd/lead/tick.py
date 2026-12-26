@@ -2,7 +2,8 @@
 """Nhịp 30 phút của agent điều phối VSD: đo bằng code, chỉ gọi Claude khi có việc.
 
 Có việc = có báo động khác lần trước, có đề mới trượt, sắp hết đề, Lead ghi góp ý vào SO_TAY.md, Lead giao chương Long, hoặc quá 8 giờ chưa có lượt nào.
-Giãn cách tối thiểu 2 giờ, tối đa 8 lượt/24 giờ, để không gọi suông. Còn chương Long chờ vẽ thì chạy tiếp ngay, tối đa 16 lượt/24 giờ;
+Nhịp mỗi ngày (chủ kênh 26/12/2026): đủ 5 Short trước, rồi tới Long. Còn thiếu Short thì gọi liền nhau, lượt nào không ra thêm bài thì nghỉ 2 giờ.
+Đủ Short rồi thì giãn cách tối thiểu 2 giờ; tổng tối đa 12 lượt/24 giờ, để không gọi suông. Còn chương Long chờ vẽ thì chạy tiếp ngay, tối đa 16 lượt/24 giờ;
 lượt không xong được chương nào thì nghỉ 2 giờ. Việc của kênh và Short luôn được xét trước. Báo động luôn được ghi ra `~/vsd-lead/BAO_DONG.md`, kể cả khi không gọi Claude.
 """
 from __future__ import annotations
@@ -20,8 +21,9 @@ import tool  # noqa: E402
 
 HOME = Path(__file__).resolve().parent
 MODEL = os.environ.get("VSD_LEAD_MODEL", "claude-opus-5-6")
-MIN_GAP, MAX_DAY, HEARTBEAT = timedelta(hours=2), 8, timedelta(hours=8)
-EX_DAY, EX_GAP = 3, timedelta(hours=5)       # mục tiêu 3 bài explainer mỗi ngày; giãn cách khi gọi chỉ để bắt đầu bài mới
+MIN_GAP, MAX_DAY, HEARTBEAT = timedelta(hours=2), 12, timedelta(hours=8)
+CHUA = 3                                     # số lượt chừa lại cho báo động, góp ý của Lead và bài chờ soát
+EX_DAY = 5                                   # mục tiêu Short explainer mỗi ngày, bằng trần nộp MAX_DAY ở ex.py
 LONG_GAP, LONG_MAX = timedelta(minutes=5), 16     # vẽ Long: nghỉ đủ để ghi file, trần riêng để không ăn hết hạn mức Claude
 RUN_MAX = 9000                               # giây một lượt: viết + soát một cảnh 60–90 phút, cộng phần việc thường
 
@@ -29,8 +31,20 @@ RUN_MAX = 9000                               # giây một lượt: viết + so�
 LONG_REASON = "Lead đã giao chương Long chưa vẽ: "
 
 
+def thieu_short(ex: dict) -> bool:
+    """Chưa nộp đủ Short của ngày. Đang render thì chờ, chưa gọi."""
+    return bool(ex) and not ex.get("dang_render") and ex.get("nop_hom_nay", 0) < EX_DAY
+
+
+def goi_lien(ex: dict, state: dict, now: datetime) -> bool:
+    """Short được gọi liền, không đợi 2 giờ: có bài vừa dựng xong chưa ai soát, hoặc còn thiếu bài. Lượt trước hỏng (hết lượt Claude, bị cắt) thì không."""
+    nghi = lambda k: bool((d := tool._dt(state.get(k))) and now < d)  # noqa: E731
+    moi = any(m.startswith("xong:") for m in set(ex.get("moc", [])) - set(state.get("ex_seen", [])))
+    return not nghi("loi_nghi_toi") and (moi or (thieu_short(ex) and not nghi("short_nghi_toi")))
+
+
 def decide(st: dict, failed_ids: list[str], state: dict, now: datetime) -> str | None:
-    """Lý do gọi Claude, hoặc None. Việc trông kênh và Short xét trước, theo giãn cách 2 giờ và trần 8 lượt; phần trống dành cho vẽ Long,
+    """Lý do gọi Claude, hoặc None. Việc trông kênh và Short xét trước; đủ Short (hoặc Short đang nghỉ) thì phần trống dành cho vẽ Long,
     liền mạch và có trần riêng, nên hai bên không chiếm chỗ của nhau."""
     day = lambda key: [d for d in (tool._dt(r) for r in state.get(key, [])) if d and now - d < timedelta(hours=24)]  # noqa: E731
     runs, ve = day("runs"), day("long_runs")
@@ -39,10 +53,11 @@ def decide(st: dict, failed_ids: list[str], state: dict, now: datetime) -> str |
     if any(now - d < LONG_GAP for d in [*runs, *([end] if end else [])]):
         return None
     het = tool._dt(state.get("thuong_end")) or (None if state.get("long_runs") else end)
-    if len(thuong) < MAX_DAY and not any(now - d < MIN_GAP for d in [*thuong, *([het] if het else [])]) \
+    ex = st.get("explainer") or {}
+    gap = LONG_GAP if goi_lien(ex, state, now) else MIN_GAP
+    if len(thuong) < MAX_DAY and not any(now - d < gap for d in [*thuong, *([het] if het else [])]) \
             and (why := channel_work(st, failed_ids, state, thuong, now)):
         return why
-    ex = st.get("explainer") or {}
     nghi = tool._dt(state.get("long_nghi_toi"))
     if ex.get("long_cho_ve") and not ex.get("dang_render") and len(ve) < LONG_MAX and not (nghi and now < nghi):
         return LONG_REASON + ", ".join(ex["long_cho_ve"][:4])
@@ -65,9 +80,9 @@ def channel_work(st: dict, failed_ids: list[str], state: dict, runs: list[dateti
         return "bài explainer đã render xong, chờ soát và nộp"
     if news:
         return "bài explainer render hỏng hoặc QA trượt"
-    if ex and not ex.get("dang_render") and ex.get("nop_24h", 0) < EX_DAY \
-            and (not runs or now - max(runs) >= EX_GAP):
-        return f"chưa đủ {EX_DAY} bài explainer trong 24 giờ"
+    nghi = tool._dt(state.get("short_nghi_toi"))
+    if thieu_short(ex) and not (nghi and now < nghi) and len(runs) < MAX_DAY - CHUA:
+        return f"chưa đủ {EX_DAY} bài explainer hôm nay"
     return None
 
 
@@ -153,6 +168,8 @@ def main() -> int:
             if ve:
                 state["long_runs"] = [*state.get("long_runs", []), now.isoformat()][-40:]
                 state["long_nghi_toi"] = (now + timedelta(seconds=RUN_MAX)).isoformat()      # chết giữa lượt: không gọi lại ngay
+            else:
+                state["short_nghi_toi"] = state["loi_nghi_toi"] = (now + timedelta(seconds=RUN_MAX)).isoformat()
             save(path, json.dumps(state, ensure_ascii=False))
             told = {a.split(":")[0] for a in st["alarms"]} | set(state.get("alarm_kinds", []))
             told_failed = set(failed) | set(state.get("failed", []))
@@ -161,11 +178,17 @@ def main() -> int:
             state["last_end"] = xong.isoformat()
             if not ve:
                 state["thuong_end"] = state["last_end"]
+            nop = (st.get("explainer") or {}).get("nop_hom_nay", 0)
             st, failed = tool.status(), [f["id"] for f in tool.failed()]
             write_alarm(st)
             if ve:                                           # có chương mới xong thì đi tiếp, kể cả khi lượt bị cắt vì hết giờ; không thì nghỉ 2 giờ
                 tien = truoc - set((st.get("explainer") or {}).get("long_cho_ve") or [])
                 state["long_nghi_toi"] = None if tien else (xong + MIN_GAP).isoformat()
+            else:                                            # lượt không ra thêm Short nào thì nghỉ 2 giờ, nhường chỗ cho Long. Đang render hay QA hỏng chưa phải là ra bài;
+                ex = st.get("explainer") or {}               # render xong đẹp thì `goi_lien` vẫn gọi ngay
+                them = any(m.startswith("xong:") for m in set(ex.get("moc", [])) - ex_before) or ex.get("nop_hom_nay", 0) > nop
+                state["short_nghi_toi"] = None if them else (xong + MIN_GAP).isoformat()
+                state["loi_nghi_toi"] = (xong + MIN_GAP).isoformat() if rc else None
         kinds = {a.split(":")[0] for a in st["alarms"]}
         xem = reason and not rc and not reason.startswith(LONG_REASON)      # lượt vẽ Long không tính là đã xử lý báo động hay bài mới
         if xem:

@@ -51,7 +51,7 @@ ngoai = B.near("ngoai")
 WORK = Path(os.environ.get("VSD_LEAD_WORK", Path.home() / "vsd-lead" / "work"))
 STYLES = Path(__file__).resolve().parent / "lead" / "ex_styles.json"
 RID = re.compile(r"ex_[a-z0-9_]{3,40}")
-MAX_DAY = int(os.environ.get("VSD_EX_MAX_DAY", "3"))         # số bài nộp tối đa trong 24 giờ
+MAX_DAY = int(os.environ.get("VSD_EX_MAX_DAY", "5"))         # số bài nộp tối đa trong một ngày, giờ Việt Nam
 MAX_SNAP = 12
 WAIT_SLOT = 3 * 3600                                         # chờ khoá render của pipeline tối đa chừng này
 RENDER_MAX = 2 * 3600
@@ -98,10 +98,17 @@ def used_styles() -> list[dict]:
     return [*json.loads(STYLES.read_text(encoding="utf-8"))["da_dung"], *P._json(book(), [])]
 
 
-def submitted_24h() -> int:
-    """Đếm từ trạng thái của tool ở jobs/, cùng nguồn với tool.py explainer()."""
+def submitted_today() -> int:
+    """Số bài đã nộp trong ngày, giờ Việt Nam: nhịp 5 Short là của một ngày, cửa sổ trượt 24 giờ làm ngày sau trễ dần. Đếm từ trạng thái của tool ở jobs/, cùng nguồn với tool.py explainer()."""
     rows = [P._json(p, {}) for p in P.JOBS.glob("ex_*/ex_state.json")]
-    return sum(1 for r in rows if r.get("state") == "da_nop" and P._recent(r.get("nop_luc"), now()))
+    return sum(1 for r in rows if r.get("state") == "da_nop" and _ngay_vn(r.get("nop_luc")) == _ngay_vn(now().isoformat()))
+
+
+def _ngay_vn(iso: str | None):
+    try:
+        return datetime.fromisoformat(iso).astimezone(timezone(timedelta(hours=7))).date()
+    except (TypeError, ValueError):
+        return None
 
 
 PATIENCE = 3.0                                               # giây chờ khoá: lệnh xem trạng thái chỉ giữ trong chớp mắt
@@ -653,8 +660,8 @@ def _submit(rid: str) -> int:
     with P.queue_lock():                                     # đếm trần, xếp hàng, ghi sổ trong một khoá: hai lệnh nộp song song không vượt trần
         if in_line(rid):
             raise SystemExit("bài đã ở trong hàng đợi hoặc đã đăng")
-        if (day := submitted_24h()) >= MAX_DAY:
-            raise SystemExit(f"đã nộp {day} bài explainer trong 24 giờ (trần {MAX_DAY}): để lượt sau")
+        if (day := submitted_today()) >= MAX_DAY:
+            raise SystemExit(f"đã nộp {day} bài explainer trong ngày (trần {MAX_DAY}, tính theo giờ Việt Nam): để ngày mai")
         P._atomic_json(P.QUEUED / "rendered" / f"{rid}.json", item)
         put(rid, state="da_nop", nop_luc=now().isoformat(timespec="seconds"))
         P._atomic_json(book(), [*P._json(book(), []), {"style": spec["style"], "id": rid, "title": pk["title"], "at": now().isoformat(timespec="seconds")}])

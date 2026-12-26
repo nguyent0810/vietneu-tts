@@ -542,7 +542,7 @@ def test_gioi_han_hang_doi(cfg):
     cfg.ledger.write_text(json.dumps([{"id": "old", "publish_at": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()}]))
     fake = FakeLLM()
     code, res = loop.step(cfg, deps(fake))
-    assert code == "throttled" and res["cap"] == 50 and fake.calls == []
+    assert code == "throttled" and res["cap"] == cfg.max_days_ahead * cfg.slots_per_day == 20 and fake.calls == []
 
 
 # ---------------------------------------------------------------- luật tất định trên chữ trên hình
