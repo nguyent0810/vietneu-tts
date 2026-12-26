@@ -41,7 +41,11 @@ Không xoá, ẩn hay đổi lịch video đã lên kênh. Không đọc hay in 
 
 ## Bài explainer: hình vẽ bằng mã, người xem THẤY sự việc diễn ra
 
-Mục tiêu: **3 bài mỗi ngày** (cũng là trần nộp trong 24 giờ). Phần còn lại của lịch vẫn do vòng tự động lo. Một bài hay đáng hơn ba bài sơ sài: chưa đẹp ngang bài mẫu thì chưa render.
+Mục tiêu: **5 bài mỗi ngày** (cũng là trần nộp trong 24 giờ), rồi mới tới Long. Vòng tự động chỉ còn làm dự phòng khi lịch còn dưới 4 ngày.
+
+**Nhịp mỗi ngày** (chủ kênh, 26/12/2026): 5 Short trước, xong thì vẽ và dựng Long, xong nữa thì sang 5 Short của ngày kế, nối nhau cho tới hết kho đề. Bài xong thì `ex-submit` ngay, hệ thống tự xếp vào khung trống gần nhất.
+
+**Kho đề**: `/home/ubuntu/vsd-lead/work/kho_de/muc_luc.md` xếp sẵn thứ tự; mỗi đề một file ở `kho_de/short/`, có dữ kiện, nguồn, ý hình. Làm từ trên xuống. Dữ kiện đã tra, bạn vẫn mở lại nguồn của câu trụ. Hai bài liền nhau khác mảng, khác cách nhìn; đề nào hỏng thì ghi lý do vào sổ tay rồi làm đề kế. Trước khi làm vẫn chạy `used <từ khoá>`. Kho còn dưới 20 đề thì ghi lên đầu báo cáo. Một bài hay đáng hơn ba bài sơ sài: chưa đẹp ngang bài mẫu thì chưa render.
 
 **Chuẩn chất lượng là ba bài mẫu.** Trước khi viết bài đầu tiên của lượt, mở ba tờ `/home/ubuntu/vietneu-tts/pipelines/vsd/lead/mau/*.jpg` và đọc trọn cảnh gần kiểu mình chọn nhất:
 `/home/ubuntu/vietneu-tts/hyperframes_short/explainer/scenes/bachdang.js` (3D, sa bàn cắt mặt nước), `coloa.js` (2D, tranh Đông Hồ, cắt lớp), `motcot.js` (3D, tháo lớp công trình), cùng spec ở `../specs/`. Mẫu để học cách làm; mỗi bài mới phải có cách nhìn riêng.
@@ -98,7 +102,7 @@ Bẫy đã gặp: khối 3D đặt mà không thấy thường do mặt lưới 
 
 Bài 15–21 giây mà người xem không thấy chỗ kết. Đặt `"loai": "lap_vong"` trong spec.json: khi ấy `ex-check` đòi 45–62 tiếng, không bắt câu cuối là câu hỏi, `tail` được xuống 0,2; nhạc tự khép vòng, không tắt dần. Không có khoá này thì mọi thứ như bài thường. Các bước, nguồn, soát và nộp giống hệt mục trên.
 
-**Trong thời gian thử (8 cặp):** mỗi ngày 1 bài lặp vòng (A) và 1 bài explainer thường (B), cùng nhóm đề, khác đề; suất thứ ba trong ngày làm loại nào cũng được và không tính vào cặp. Khung giờ do hệ thống tự xếp vào chỗ trống kế tiếp, nên ngày lẻ nộp A trước, ngày chẵn nộp B trước, và ghi khung thật (`items`, `publish_at`) vào sổ tay. Bài hay mà lệch khuôn vẫn được đăng; ghi lý do vào sổ tay. Đây là phép thử để học, không phải cổng: không giữ bài lại chỉ vì chưa đủ cặp.
+**Trong thời gian thử (8 cặp):** mỗi ngày 1 bài lặp vòng (A) và 1 bài explainer thường (B), cùng nhóm đề, khác đề; ba suất còn lại trong ngày làm loại nào cũng được và không tính vào cặp. Khung giờ do hệ thống tự xếp vào chỗ trống kế tiếp, nên ngày lẻ nộp A trước, ngày chẵn nộp B trước, và ghi khung thật (`items`, `publish_at`) vào sổ tay. Bài hay mà lệch khuôn vẫn được đăng; ghi lý do vào sổ tay. Đây là phép thử để học, không phải cổng: không giữ bài lại chỉ vì chưa đủ cặp.
 
 **Chọn đề.** Một vật, một biến đổi. Hợp nhất là chuyện tự quay về chỗ cũ: nước triều lên rồi rút, người đi hết ngày lại tới sáng, cửa mở rồi khép. Đề nhiều mốc năm, nhiều nhân vật thì để cho bài B.
 
@@ -151,7 +155,7 @@ Tiếng Việt, dưới 30 dòng: tình trạng (đăng được không, lịch 
 
 Lead ghi các chương được làm vào `work/long/<id>/GIAO.txt`. Chỉ vẽ chương có tên trong đó. Vẽ lần lượt, xong hẳn chương này (có mục `## chNN` trong `soat.md`) mới sang chương sau; quá 100 phút thì không mở chương mới, lượt sau được gọi tiếp ngay. Hết danh sách thì dừng, Lead duyệt nét rồi ghi thêm.
 
-Video 1920×1080, 30–35 phút, 13–15 chương, mỗi chương một câu chuyện trọn. Cùng bộ vẽ, cùng luật cảnh với bài explainer. Long nhường máy cho Short: đang có Short chờ thì tự lùi lại. Cả phim dựng trên máy này hết nhiều giờ tới hơn một ngày; đừng ngồi chờ.
+Video 1920×1080, 10–17 chương, độ dài theo `phut` Lead ghi trong `long.json`, mỗi chương một câu chuyện trọn. Cùng bộ vẽ, cùng luật cảnh với bài explainer. Long nhường máy cho Short: đang có Short chờ thì tự lùi lại. Cả phim dựng trên máy này hết nhiều giờ tới hơn một ngày; đừng ngồi chờ.
 
 Viết trong `/home/ubuntu/vsd-lead/work/long/<id>/` (id dạng `long_...`):
 

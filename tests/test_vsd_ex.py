@@ -346,11 +346,11 @@ def test_khong_render_lai_bai_dang_xep_hang(done):
         E.tts(RID)
 
 
-def test_tran_ba_bai_mot_ngay(done):
-    """Đã nộp 2 bài vẫn nộp được bài thứ 3; trần cũ là 2."""
-    for i in range(2):
+def test_tran_nam_bai_mot_ngay(done):
+    """Đã nộp 4 bài vẫn nộp được bài thứ 5; trần cũ là 3."""
+    for i in range(4):
         _put(f"ex_khac{i}", state="da_nop", nop_luc=E.now().isoformat())
-    assert E.submit(RID) == 0 and E.submitted_24h() == E.MAX_DAY == 3
+    assert E.submit(RID) == 0 and E.submitted_24h() == E.MAX_DAY == 5
 
 
 def test_tran_ngay_va_so_kieu_nam_ngoai_cho_agent_ghi(done):

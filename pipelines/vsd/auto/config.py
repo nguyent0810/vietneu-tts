@@ -139,7 +139,7 @@ def load() -> Config:
         agy_quota_cooldown_min=_int("VSD_AGY_QUOTA_COOLDOWN_MIN", 120),
         agy_error_cooldown_min=_int("VSD_AGY_ERROR_COOLDOWN_MIN", 30),
         max_defers=_int("VSD_AUTOLOOP_MAX_DEFERS", 6),
-        max_days_ahead=_int("VSD_AUTOLOOP_MAX_DAYS_AHEAD", 10),
+        max_days_ahead=_int("VSD_AUTOLOOP_MAX_DAYS_AHEAD", 4),
         slots_per_day=max(1, len(slots)),
         low_topics=_int("VSD_AUTOLOOP_LOW_TOPICS", 14),
         notify_every_h=_int("VSD_AUTOLOOP_NOTIFY_EVERY_H", 6),

@@ -132,7 +132,7 @@ Khung đăng: `VSD_PUBLISH_SLOTS_UTC` của autoloop (file `autoloop.env`) PHẢ
 `output/cl_staging/vsd/specs/` (đúng chỗ `check_layout.sh` đọc), không đổi qua env.
 
 Không chạy trước lịch quá xa: số mục trong `queue/{ready,rendering,rendered,uploading}` cộng số video đã hẹn giờ trong tương
-lai (`uploaded.json`) đạt `VSD_AUTOLOOP_MAX_DAYS_AHEAD` × số khung/ngày (mặc định 10 × 5 = 50) thì lượt trả `throttled`.
+lai (`uploaded.json`) đạt `VSD_AUTOLOOP_MAX_DAYS_AHEAD` × số khung/ngày (mặc định 4 × 5 = 20: vòng này chỉ làm dự phòng, lịch chính là bài explainer) thì lượt trả `throttled`.
 
 ## File chủ đề
 
