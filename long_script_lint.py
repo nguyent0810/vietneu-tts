@@ -510,7 +510,7 @@ def _media_moves(m) -> bool:
     if not isinstance(m, dict):
         return False
     src = " ".join(str(m.get(k, "")) for k in ("path", "url", "file", "src")).lower().strip()
-    if any(w.endswith(VIDEO_EXT) for w in src.split()) or m.get("kind") in ("clip", "video", "pexels_video", "flow"):
+    if any(w.endswith(VIDEO_EXT) for w in src.split()) or m.get("kind") in ("clip", "video", "pexels_video", "flow", "explainer"):
         return True
     return any(m.get(k) for k in ("pan", "camera", "layers", "cine")) or m.get("layout") == "depth"
 

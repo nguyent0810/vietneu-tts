@@ -726,6 +726,11 @@ def remix_audio(row: dict, out_dir: Path, allow_published: str | None = None) ->
     đổi nhạc/âm lượng mất vài giây thay vì render lại 10 phút."""
     if (blocked := published_block(str(row.get("id") or ""), allow_published)):   # ghi đè <id>.mp4: cùng cổng với render_one
         return False, blocked
+    from tools.long import scene_clip  # noqa: PLC0415
+    try:
+        row = scene_clip.declare(row, need_file=False)      # tiếng động của cảnh explainer nằm trong media
+    except ValueError as exc:
+        return False, str(exc)
     if row.get("chapters"):        # video dài: đường cũ (mux_audio + bgm) sẽ làm mất lớp không khí/tiếng động
         fresh = mark_rebuild(row["id"], out_dir, allow_published)
         return _unmark_if_idle(row["id"], out_dir, fresh, remix_long(row, out_dir))
@@ -787,7 +792,8 @@ def bare_lines(row: dict) -> list[int]:
     media = row.get("media") or {}
     HB.apply_visuals(lines, row.get("visuals") or {}, media)
     import hf_pace_profile as HPP  # noqa: PLC0415
-    holds = HB.media_holds(lines, {int(k) for k in media}, listen_from=HPP.listen_from_row(row))
+    scenes = {k: v for k, v in media.items() if isinstance(v, dict) and v.get("kind") == "explainer"}
+    holds = HB.media_holds(lines, {int(k) for k in media}, media_specs=scenes, listen_from=HPP.listen_from_row(row))
     held = {k for i, j in holds.items() for k in range(i + 1, j + 1)}
     return [i + 1 for i, ln in enumerate(lines)
             if not ln.get("visual") and not ln.get("visual_cont") and str(i + 1) not in media
@@ -1271,6 +1277,11 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
         empty, missing = visual_empty(spec)
         if empty:
             return False, f"visual_rong: câu {sid} ({spec.get('type') if isinstance(spec, dict) else 'không rõ loại'}) thiếu {', '.join(missing)}"
+    from tools.long import scene_clip  # noqa: PLC0415
+    try:
+        row = scene_clip.declare(row)                       # cảnh explainer (#1069); plan không khai -> nguyên row
+    except ValueError as exc:
+        return False, str(exc)
     if (_is_long_row(row) and row.get("series") in {"fs", "bud"}
             and (row.get("text_rotation") or "media_mix" in row)):  # review 537: không đổi plan cũ đã render
         from tools.long_text_rotation import prepare
@@ -1371,6 +1382,10 @@ def render_one(row: dict, out_dir: Path, quality: str, allow_lint_fail: bool = F
     if not wav.exists() and not render_tts(txt, wav, lines, voice_for(row["series"])):
         return False, "TTS hỏng sau nhiều lần thử"
     stamp.write_text(digest + "\n", encoding="utf-8")
+    try:
+        row = scene_clip.render(row, out_dir, wav)
+    except ValueError as exc:
+        return False, str(exc)
 
     bgm, gain = pick_bgm(row, wav)
     if _is_long_row(row) and row.get("series") in {"fs", "bud"}:
@@ -1606,7 +1621,8 @@ def chapter_spans(lines: list[str], segs: list[dict], total: float,
 # Nhãn báo cáo nhịp hình theo loại media (resolve_media mặc định kind "video" = stock), để đo tỉ lệ
 # tư liệu thật / stock / ảnh AI. Kind lạ vẫn gộp "ảnh/clip".
 MEDIA_LABEL = {**dict.fromkeys(("commons", "museum", "ext", "openverse", "pdvideo"), "tư liệu"),
-               **dict.fromkeys(("image", "video"), "stock"), "local": "ảnh AI", "asset": "sơ đồ vẽ sẵn"}
+               **dict.fromkeys(("image", "video"), "stock"), "local": "ảnh AI", "asset": "sơ đồ vẽ sẵn",
+               "explainer": "cảnh cơ chế"}
 PHOTO_LABELS = ("ảnh/clip", *sorted(set(MEDIA_LABEL.values())))
 
 
@@ -1765,7 +1781,7 @@ def visual_mix_scenes(row: dict, segs: list[dict] | None = None) -> list[dict]:
             elif source_kind in {"commons", "museum", "ext", "openverse", "pdvideo"}:
                 scene["source"] = "commons_museum"
             else:
-                scene["source"] = "data_graphic" if source_kind == "asset" else "other"
+                scene["source"] = "data_graphic" if source_kind in {"asset", "explainer"} else "other"
         else:
             scene["source"] = "text" if kind in TEXT_KINDS else "chapter" if line.get("heading") else "data_graphic"
         if scenes and token == previous_token and kind == scenes[-1]["kind"]:

@@ -99,6 +99,22 @@ Cổng nhịp đo từng shot bằng timing TTS thật; ngưỡng ở bảng **C
 Preview kỹ thuật: `hyperframes_bridge.render(..., opts={"prepare_only": True})` chỉ sinh
 HTML/variables, không gọi renderer; dùng ảnh local đã duyệt và so khung trước/sau cut.
 
+**Cảnh explainer vẽ bằng mã (#1069):** một vật biến đổi đúng theo lời, cho câu giảng cơ chế hoặc cách tính. Khai trong
+`media`: khoá là câu đầu, `until` là câu cuối (trong cùng chương; các câu ấy không khai ảnh hay sơ đồ khác):
+```json
+"media": {"36": {"kind": "explainer", "scene": "creator_v2/data/long/<bài>/canh/tamtai.js", "until": 47,
+  "sfx": [{"at": 46, "word": "Mùi", "s": "chime", "gain": 0.4}]}}
+```
+- `scene` (đường dẫn từ gốc repo) cùng khuôn `hyperframes_short/explainer/scenes/*.js`, khung 1920x1080, xuất `init(st)`.
+  Câu 0 trong cảnh là câu đầu của dải: `st.cue(0, "từ")`. Đổi dải câu thì sửa lại số câu trong cảnh.
+- Runner tự dựng sau khi có giọng (`tools/long/scene_clip.py`): mốc từ lấy từ wav thật, mp4 câm ở
+  `out/<id>_chapters/canh_<khoá>/`, chỉ dựng lại khi cảnh, lời hoặc giọng đổi. Phụ đề của cảnh tự tắt, chỉ còn phụ đề Long.
+- Chừa đáy (y > 885, x 300–1620) cho phụ đề và góc trái trên (tới x 620, y 130) cho nhãn kênh; chữ từ 26 px. Runner in
+  `!! cảnh câu N` khi chữ phạm, không chặn.
+- Nửa dưới khung bị lớp tối của bố cục `full` phủ (đậm dần từ y ~585): chữ chính đặt phía trên. Clip mờ vào 0,55 s,
+  nên đặt ngay sau thẻ chương thì có khoảng 0,3 s nền tối; muốn liền thì để một ảnh ở câu trước.
+- `sfx` ghi như `sound.fx` (`at` là số câu của cả bài); đi qua lớp trộn của Long nên chịu cùng giới hạn mật độ tiếng.
+
 - Dựng plan Long mới từ script/base: `python tools/long_plan_build.py --script <txt> --id <id> --series bud|fs --base <plan.json> --out <plan.json>`.
 - Có thể truyền `--tables <marker_visuals.json>` để gắn bảng/list theo đúng ghi chú marker trong kịch bản.
 - Bộ số liệu series `tuổi × tháng âm`: `.venv/bin/python tools/fs_month_tuoi.py <chi> --year <năm âm> --month <tháng âm> --out-dir <dir>` tạo `t<tháng>_<chi>_facts.json` và `t<tháng>_<chi>_tables.json`.

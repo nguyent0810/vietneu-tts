@@ -39,7 +39,7 @@ def media_motion_kind(spec, *, video_ext=VIDEO_EXT) -> str | None:
         return None
     kind = str(spec.get("kind") or "").lower()
     refs = (spec.get(k) for k in ("path", "url", "file", "src", "ref"))
-    if kind in {"clip", "video", "pexels_video", "flow", "pdvideo"} or any(
+    if kind in {"clip", "video", "pexels_video", "flow", "pdvideo", "explainer"} or any(
         os.path.splitext(urlsplit(str(ref)).path)[1].lower() in video_ext for ref in refs if ref
     ):
         return "video"

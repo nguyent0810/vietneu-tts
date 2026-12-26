@@ -1576,6 +1576,15 @@ def resolve_media(media: dict, sentence_id: int, stem: str,
             local = HF_ASSETS / f"{stem}_s{sentence_id}.jpg"
             _frame_local_image(src, local, media.get("crop"), landscape=orientation == "landscape")
         return local, name, credit, ""
+    if kind == "explainer":
+        # Cảnh vẽ bằng mã, hf_batch_render đã dựng thành mp4 câm theo giọng (tools/long/scene_clip.py).
+        src = PROJECT_ROOT / (media.get("path") or "")
+        if not src.is_file():
+            raise HyperFramesError(f"câu {sentence_id}: cảnh explainer chưa dựng -- render qua hf_batch_render.py")
+        HF_ASSETS.mkdir(parents=True, exist_ok=True)
+        local = HF_ASSETS / f"{stem}_s{sentence_id}.mp4"
+        shutil.copy2(src, local)
+        return local, Path(media.get("scene") or src).name, "", ""
     if kind == "museum":
         # Hiện vật bảo tàng mở (The Met / AIC / Cleveland), CHỈ CC0 -- hf_museum kiểm giấy phép.
         import hf_museum  # noqa: PLC0415
@@ -2082,7 +2091,7 @@ def _layout_is_clip(spec: dict) -> bool:
     kind = (spec.get("kind") or "video").lower()
     if kind == "local":  # local có thể là clip (.mp4/.mov/.webm): cine chỉ dành cho ảnh tĩnh
         return Path(str(spec.get("path") or "")).suffix.lower() in (".mp4", ".mov", ".webm", ".m4v")
-    return kind in ("video", "pdvideo")
+    return kind in ("video", "pdvideo", "explainer")
 
 
 def _layout_handwritten_layout(spec: dict) -> bool:
@@ -2794,6 +2803,9 @@ def media_holds(
         if sid not in media_ids:
             continue
         spec = media_specs.get(str(sid)) or media_specs.get(sid) or {}
+        if isinstance(spec, dict) and spec.get("kind") == "explainer":   # cảnh dựng đúng bằng dải câu: giữ trọn dải, không hơn
+            holds[i] = max(i, min(n, int(spec.get("until") or sid)) - 1)
+            continue
         pan = parse_pan(spec.get("pan"), where=f"câu {sid}") if isinstance(spec, dict) else None
 
         min_k = i
@@ -3309,6 +3321,8 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
             line["media"]["tag"] = tag
         if asset.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
             line["media"]["src"] = f"assets/{asset.name}"     # skin studio_long: nền / ô ảnh cho thẻ chữ khoá kế sau
+        if spec.get("kind") == "explainer":   # máy quay nằm trong cảnh: khoá Ken Burns, phóng to là cắt mất chữ ở mép
+            spec = {**spec, "shots": [{"at": sid, "preset": "slow_zoom", "scale_from": 1, "scale_to": 1, "pan": 0}]}
         copy_motion(line["media"], spec, iw, ih)
         if cine is not None:
             line["media"]["cine"] = cine

@@ -557,6 +557,9 @@ def enrich_stock(row, channel, spans, scene_descriptions=None, *, project_root=N
         ats = [int(x["at"]) for field in ("items", "steps", "pins", "rows", "notes", "bars")
                for x in spec.get(field, []) if isinstance(x, dict) and str(x.get("at", "")).isdigit()]
         occupied.update(range(int(key), int(spec.get("until") or max([int(key), *ats])) + 1))
+    for key, spec in media.items():                          # cảnh explainer giữ trọn dải câu của nó
+        if str(key).isdigit() and isinstance(spec, dict) and spec.get("kind") == "explainer":
+            occupied.update(range(int(key), int(spec.get("until") or key) + 1))
     candidates = []
     role_of = {}
     rebal_lines = set()
