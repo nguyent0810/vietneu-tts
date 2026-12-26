@@ -728,7 +728,7 @@ def remix_audio(row: dict, out_dir: Path, allow_published: str | None = None) ->
         return False, blocked
     from tools.long import scene_clip  # noqa: PLC0415
     try:
-        row = scene_clip.declare(row)                       # tiếng động của cảnh explainer nằm trong media
+        row = scene_clip.declare(row, need_file=False)      # tiếng động của cảnh explainer nằm trong media
     except ValueError as exc:
         return False, str(exc)
     if row.get("chapters"):        # video dài: đường cũ (mux_audio + bgm) sẽ làm mất lớp không khí/tiếng động

@@ -1,5 +1,6 @@
 """Cảnh explainer chèn vào Long như một clip (tools/long/scene_clip.py, #1069)."""
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -113,13 +114,45 @@ def test_render_caches_by_scene_and_voice(row, tmp_path, shots, capsys):
     _wav(wav, _segs())
     out = S.render(S.declare(row), tmp_path, wav)
     spec = out["media"]["2"]
-    assert spec["path"].endswith("thu_chapters/canh002/canh.mp4") and spec["sig"]
+    assert Path(spec["path"]).parent.parent.name == "thu_chapters" and spec["sig"]
     assert "20px" in capsys.readouterr().out                               # sổ chữ in thành cảnh báo, không chặn
-    job = tmp_path / "thu_chapters" / "canh002"
+    job = Path(spec["path"]).parent
     assert "LongStage.prototype.captions" in (job / "scene.js").read_text(encoding="utf-8")
     assert S.render(S.declare(row), tmp_path, wav)["media"]["2"] == spec and len(shots) == 1
+    (job / "texts.json").unlink()                                          # sổ chữ mất: dựng lại, không làm dừng cả lô
+    assert S.render(S.declare(row), tmp_path, wav)["media"]["2"] == spec and len(shots) == 2
     (tmp_path / "canh.js").write_text("export async function init(st) { return () => {}; }", encoding="utf-8")
-    assert S.render(S.declare(row), tmp_path, wav)["media"]["2"]["sig"] != spec["sig"] and len(shots) == 2
+    assert S.render(S.declare(row), tmp_path, wav)["media"]["2"]["sig"] != spec["sig"] and len(shots) == 3
+
+
+def test_extra_line_before_the_scene_keeps_the_clip(row, tmp_path, shots):
+    wav, later = tmp_path / "thu.wav", tmp_path / "sau.wav"
+    segs = _segs()
+    _wav(wav, segs)
+    first = S.render(S.declare(row), tmp_path, wav)["media"]["2"]
+    first_seg, step = segs[0], segs[1]["s0"] - segs[0]["s0"]
+    moved = [first_seg] + [{**x, "s0": x["s0"] + step, "s1": x["s1"] + step, "start": (x["s0"] + step) / SR,
+                            "end": (x["s1"] + step) / SR} for x in segs]
+    _wav(later, moved)
+    spec = {**row["media"]["2"], "until": 5, "sfx": []}
+    out = S.render(S.declare({**row, "script": [SCRIPT[0], *SCRIPT], "media": {"3": spec}}), tmp_path, later)["media"]["3"]
+    assert (out["path"], out["sig"]) == (first["path"], first["sig"]) and len(shots) == 1
+
+
+def test_stock_mix_stays_out_of_the_scene():
+    from tools.long_media_mix import enrich_stock
+    script = ["Mở bài một câu dài vừa phải thôi nhé."] + [f"Dòng sông và núi rừng trong mưa đêm số {i} chảy mãi." for i in range(2, 30)]
+    scene = {"kind": "explainer", "scene": "s.js", "until": 22}
+    plan = {"id": "x", "series": "fs", "lane": "long", "style": "studio_long", "script": script, "visuals": {},
+            "media_mix": {"stock_video_share": .4, "stock_image_share": .4}, "media": {"16": dict(scene)}}
+    beats = [{"b": 1, "role": "BREATH", "source": "pexels", "lines": [16, 17]}, {"b": 2, "role": "PLACE", "source": "pexels", "lines": [19, 20]}]
+    enrich_stock(plan, "fs", [(i * 8., i * 8. + 7.5) for i in range(len(script))], {}, beats=beats, bible={})
+    assert plan["media"]["16"] == scene and not any(str(k) in plan["media"] for k in range(17, 23))
+
+
+def test_remix_does_not_need_the_scene_file(row):
+    row["media"]["2"]["scene"] = "da/doi/cho.js"
+    assert S.declare(row, need_file=False)["sound"]["fx"]
 
 
 def test_failed_capture_leaves_no_stale_clip(row, tmp_path, monkeypatch):
@@ -131,7 +164,7 @@ def test_failed_capture_leaves_no_stale_clip(row, tmp_path, monkeypatch):
     monkeypatch.setattr(S, "capture", boom)
     with pytest.raises(ValueError, match="cảnh câu 2.*Tuất"):
         S.render(S.declare(row), tmp_path, wav)
-    assert not (tmp_path / "thu_chapters" / "canh002" / "khoa.txt").exists()
+    assert not list(tmp_path.rglob("khoa.txt"))
 
 
 def test_scene_holds_exactly_its_range():

@@ -108,7 +108,7 @@ HTML/variables, không gọi renderer; dùng ảnh local đã duyệt và so khu
 - `scene` (đường dẫn từ gốc repo) cùng khuôn `hyperframes_short/explainer/scenes/*.js`, khung 1920x1080, xuất `init(st)`.
   Câu 0 trong cảnh là câu đầu của dải: `st.cue(0, "từ")`. Đổi dải câu thì sửa lại số câu trong cảnh.
 - Runner tự dựng sau khi có giọng (`tools/long/scene_clip.py`): mốc từ lấy từ wav thật, mp4 câm ở
-  `out/<id>_chapters/canh<câu>/`, chỉ dựng lại khi cảnh, lời hoặc giọng đổi. Phụ đề của cảnh tự tắt, chỉ còn phụ đề Long.
+  `out/<id>_chapters/canh_<khoá>/`, chỉ dựng lại khi cảnh, lời hoặc giọng đổi. Phụ đề của cảnh tự tắt, chỉ còn phụ đề Long.
 - Chừa đáy (y > 885, x 300–1620) cho phụ đề và góc trái trên (tới x 620, y 130) cho nhãn kênh; chữ từ 26 px. Runner in
   `!! cảnh câu N` khi chữ phạm, không chặn.
 - Nửa dưới khung bị lớp tối của bố cục `full` phủ (đậm dần từ y ~585): chữ chính đặt phía trên. Clip mờ vào 0,55 s,

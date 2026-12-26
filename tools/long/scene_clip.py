@@ -18,6 +18,7 @@ import math
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,7 +40,7 @@ def scene_file(spec: dict) -> Path:
     return ROOT / str(spec.get("scene") or "")
 
 
-def declare(row: dict) -> dict:
+def declare(row: dict, need_file: bool = True) -> dict:
     """Kiểm khai báo, đặt bố cục tràn khung, chuyển `sfx` của cảnh sang `sound.fx` của Long. Khai sai -> ValueError."""
     if not scenes(row):
         return row
@@ -48,7 +49,7 @@ def declare(row: dict) -> dict:
     script, media, visuals = row.get("script") or [], row["media"], row.get("visuals") or {}
     for a, spec in sorted(scenes(row).items()):
         b = spec["until"] = int(spec.get("until") or a)
-        if not scene_file(spec).is_file():
+        if need_file and not scene_file(spec).is_file():
             raise ValueError(f"cảnh câu {a}: không thấy file {spec.get('scene')!r}")
         if not 1 <= a <= b <= len(script):
             raise ValueError(f"cảnh câu {a}: until={b} ngoài kịch bản ({len(script)} câu)")
@@ -90,7 +91,7 @@ def timing(script: list[str], segs: list[dict], a: int, b: int, total: float, wa
         lines.append({"text": text.replace("**", ""), "start": seg["start"], "end": seg["end"],
                       "words": [{"w": w["w"], "t": round(w["t"], 3), "d": round(w["d"], 3)} for w in words]})
     frames = math.ceil(((after - s0) / sr + TAIL) * FPS)
-    return {"id": f"cau{a}", "scene": f"cau{a}", "fps": FPS, "duration": round(frames / FPS, 4), "lines": lines, "ngoai": True, "kho": "ngang"}
+    return {"id": "canh", "scene": "canh", "fps": FPS, "duration": round(frames / FPS, 4), "lines": lines, "ngoai": True, "kho": "ngang"}
 
 
 def text_warnings(texts: dict[str, list]) -> list[str]:
@@ -111,8 +112,10 @@ def text_warnings(texts: dict[str, list]) -> list[str]:
 
 def _key(js: str, tm: dict) -> str:
     h = hashlib.sha1(js.encode() + json.dumps(tm, ensure_ascii=False, sort_keys=True).encode())
-    for f in [*sorted((EXPLAINER / "lib").glob("*.js")), EXPLAINER / "index.html", EXPLAINER / "capture.py"]:
-        h.update(f.read_bytes())
+    shared = sorted((EXPLAINER / "scenes").glob("*.js")) if "scenes/" in js else []
+    for f in [*sorted((EXPLAINER / "lib").glob("*.js")), *shared, *(EXPLAINER / n for n in ("index.html", "capture.py", "cdp.py"))]:
+        if f.is_file():
+            h.update(f.read_bytes())
     return h.hexdigest()
 
 
@@ -131,12 +134,15 @@ def render(row: dict, out_dir: Path, wav: Path) -> dict:
     row = copy.deepcopy(row)
     man = json.loads(wav.with_suffix(".json").read_text(encoding="utf-8"))
     for a, spec in sorted(scenes(row).items()):
-        job = out_dir / f"{row['id']}_chapters" / f"canh{a:03d}"      # cùng thư mục chương: hf_cleanup dọn chung
-        job.mkdir(parents=True, exist_ok=True)
-        tm = timing(row["script"], man["segments"], a, spec["until"], float(man["duration_s"]), wav, job)
+        with tempfile.TemporaryDirectory() as tmp:
+            tm = timing(row["script"], man["segments"], a, spec["until"], float(man["duration_s"]), wav, Path(tmp))
         js = scene_file(spec).read_text(encoding="utf-8") + MUTE
-        key, mp4, stamp = _key(js, tm), job / "canh.mp4", job / "khoa.txt"
-        if not (mp4.is_file() and stamp.is_file() and stamp.read_text(encoding="utf-8") == key):
+        key = _key(js, tm)
+        # Thư mục theo nội dung, không theo số câu: thêm câu ở chương trước không làm dựng lại cảnh và chương này.
+        job = out_dir / f"{row['id']}_chapters" / f"canh_{key[:12]}"  # cùng thư mục chương: hf_cleanup dọn chung
+        job.mkdir(parents=True, exist_ok=True)
+        mp4, stamp, book = job / "canh.mp4", job / "khoa.txt", job / "texts.json"
+        if not (mp4.is_file() and book.is_file() and stamp.is_file() and stamp.read_text(encoding="utf-8") == key):
             stamp.unlink(missing_ok=True)
             (job / "scene.js").write_text(js, encoding="utf-8")
             (job / "timing.json").write_text(json.dumps(tm, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -147,7 +153,7 @@ def render(row: dict, out_dir: Path, wav: Path) -> dict:
             os.replace(job / "tam.mp4", mp4)
             stamp.write_text(key, encoding="utf-8")
             print(f"    cảnh câu {a}-{spec['until']}: dựng {tm['duration']:.1f}s", flush=True)
-        for w in text_warnings(json.loads((job / "texts.json").read_text(encoding="utf-8"))):
+        for w in text_warnings(json.loads(book.read_text(encoding="utf-8"))):
             print(f"    !! cảnh câu {a}: {w}", flush=True)
         spec.update(path=str(mp4), sig=key[:16])
     return row
