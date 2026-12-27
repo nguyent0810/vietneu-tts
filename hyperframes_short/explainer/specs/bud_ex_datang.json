@@ -1,0 +1,69 @@
+{
+ "id": "bud_ex_datang",
+ "channel": "bud",
+ "lane": "ke_lap_vong",
+ "scene": "datang",
+ "webgl": false,
+ "loai": "the_ke",
+ "giay": 10.4,
+ "moc": [
+  0.4,
+  2.2,
+  4.4,
+  7
+ ],
+ "lines": [
+  "Như đá tảng kiên cố,",
+  "không gió nào dao động,",
+  "cũng vậy, giữa khen chê,",
+  "người trí không dao động."
+ ],
+ "sfx_open": [
+  [
+   "bowl",
+   0.5
+  ]
+ ],
+ "audio": {
+  "bgm": "healing.mp3",
+  "cues": [
+   {
+    "at": [
+     2,
+     0
+    ],
+    "sfx": "chime",
+    "gain": 0.35
+   },
+   {
+    "at": [
+     3,
+     0
+    ],
+    "sfx": "bowl",
+    "gain": 0.45
+   }
+  ]
+ },
+ "packaging": {
+  "title": "Như đá tảng, gió nào lay được",
+  "insight": "Gió thổi bao nhiêu, đá tảng vẫn nằm yên. Lời khen, lời chê đi ngang đời mình cũng như gió ấy.",
+  "hashtags": [
+   "#Shorts",
+   "#phậtpháp",
+   "#phápcú"
+  ],
+  "tags": [
+   "phap cu 81",
+   "loi phat day",
+   "khen che"
+  ],
+  "tags_vi": [
+   "Kinh Pháp Cú",
+   "lời Phật dạy",
+   "giữa khen chê"
+  ],
+  "cta": "Hôm nay có lời nào bạn muốn để gió cuốn đi?",
+  "source": "Nguồn: Kinh Pháp Cú, kệ 81, phẩm Hiền Trí, bản dịch của Hòa thượng Thích Minh Châu."
+ }
+}

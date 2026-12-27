@@ -1,0 +1,106 @@
+{
+ "id": "fs_ex_tamtai",
+ "channel": "fs",
+ "lane": "tuoi",
+ "scene": "tamtai",
+ "webgl": false,
+ "loai": "lap_vong",
+ "tts_engine": "vieneu-3.9.1-fp32",
+ "voice_name": "Thái Sơn",
+ "bang": {
+  "tam_tai": {
+   "tu": 2025
+  }
+ },
+ "lines": [
+  "Bạn tuổi gì? Tìm tên chi của mình ở vòng trong.",
+  "Cung ngoài cùng màu là ba năm Tam Tai của bạn.",
+  "Thân, Tý, Thìn gặp Dần, Mão, Thìn. Hợi, Mão, Mùi gặp Tỵ, Ngọ, Mùi.",
+  "Mười hai chi chia bốn nhóm, mỗi nhóm giữ ba năm liền.",
+  "Qua ba năm ấy là nhẹ."
+ ],
+ "tail": 0.5,
+ "sfx_open": [
+  [
+   "bowl",
+   0.5
+  ]
+ ],
+ "audio": {
+  "bgm": "mesmerize.mp3",
+  "cues": [
+   {
+    "at": [
+     1,
+     "cùng"
+    ],
+    "sfx": "chime",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     2,
+     "gặp"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     2,
+     "gặp",
+     2
+    ],
+    "sfx": "woodblock",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     3,
+     "bốn"
+    ],
+    "sfx": "tick",
+    "gain": 0.6
+   },
+   {
+    "at": [
+     3,
+     "giữ"
+    ],
+    "sfx": "chime",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     4,
+     "nhẹ"
+    ],
+    "sfx": "bell",
+    "gain": 0.5
+   }
+  ]
+ },
+ "packaging": {
+  "title": "Tam Tai của bạn rơi vào ba năm nào? Đủ 12 tuổi",
+  "insight": "Tam Tai tính theo nhóm tam hợp, mỗi nhóm ba năm liền: Thân, Tý, Thìn gặp năm Dần, Mão, Thìn; Tỵ, Dậu, Sửu gặp năm Hợi, Tý, Sửu; Dần, Ngọ, Tuất gặp năm Thân, Dậu, Tuất; Hợi, Mão, Mùi gặp năm Tỵ, Ngọ, Mùi. Năm 2027 Đinh Mùi là năm cuối của tuổi Hợi, Mão, Mùi.",
+  "hashtags": [
+   "#Shorts",
+   "#tamtai",
+   "#12congiap",
+   "#tuvi"
+  ],
+  "tags": [
+   "tam tai",
+   "tam tai 2027",
+   "12 con giap",
+   "tuoi nao tam tai"
+  ],
+  "tags_vi": [
+   "Tam Tai",
+   "Tam Tai 2027",
+   "ba năm Tam Tai",
+   "12 con giáp"
+  ],
+  "cta": "Ba năm của bạn là những năm nào?"
+ }
+}

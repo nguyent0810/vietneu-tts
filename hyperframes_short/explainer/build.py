@@ -135,7 +135,30 @@ def kim_lau(nam: int, tu: int, den: int) -> dict:
     return {"nam": nam, "can_chi": TY.year_row(tu, nam)["can_chi"], "o": o}
 
 
-BANG = {"kim_lau": kim_lau}                                 # khoá "bang" của spec: {"kim_lau": {tham số}} -> cảnh đọc ở st.tm.bang.kim_lau
+def tam_tai(tu: int) -> dict:
+    """Tam Tai đủ mười hai chi: mỗi nhóm tam hợp và ba năm liền của nhóm; năm dương lấy trong mười hai năm kể từ `tu`."""
+    from fs_calendar import canchi as K
+    from fs_calendar import tuvi_year as TY
+    nam = {TY.chi_of(y): y for y in range(tu, tu + 12)}
+    return {"nhom": [{"tuoi": list(n), "nam": [{"chi": c, "i": K.CHI.index(c), "nam": nam[c]} for c in ba]} for n, ba in TY.TAM_TAI.items()]}
+
+
+def can_so(tu: int) -> dict:
+    """Số cuối năm sinh -> Can, kèm ba năm sinh kể từ `tu` (năm tròn chục); vi_du là ba năm có số cuối 0."""
+    from fs_calendar import canchi as K
+    return {"so": [{"can": K.can_chi(tu + d)[0], "nam": [tu + d + 10 * k for k in range(3)]} for d in range(10)],
+            "vi_du": [{"nam": tu + 10 * k, "can_chi": " ".join(K.can_chi(tu + 10 * k))} for k in range(3)]}
+
+
+def hop_xung() -> dict:
+    """Sáu hàng lục hợp, xếp sao cho chi xung nằm đối qua tâm bảng: trải vòng mười hai chi từ Ngọ, Mùi xuống Sửu, Tý."""
+    from fs_calendar import canchi as K
+    doi = lambda cap, c: next(b if a == c else a for a, b in cap if c in (a, b))  # noqa: E731
+    o = lambda c: {"chi": c, "xung": doi(K.LUC_XUNG, c)}  # noqa: E731
+    return {"hang": [[o(c), o(doi(K.LUC_HOP, c))] for c in ("Ngọ", "Tỵ", "Thìn", "Mão", "Dần", "Sửu")]}
+
+
+BANG = {"kim_lau": kim_lau, "tam_tai": tam_tai, "can_so": can_so, "hop_xung": hop_xung}                                 # khoá "bang" của spec: {"kim_lau": {tham số}} -> cảnh đọc ở st.tm.bang.kim_lau
 
 
 def rests(spec: dict) -> dict[int, float]:

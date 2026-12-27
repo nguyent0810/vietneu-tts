@@ -1,0 +1,99 @@
+{
+ "id": "bud_ex_mamcom",
+ "channel": "bud",
+ "lane": "kinh_vi_du",
+ "scene": "mamcom",
+ "webgl": false,
+ "loai": "hoi_lat",
+ "tts_engine": "vieneu-3.9.1-fp32",
+ "voice_name": "Thiền Tâm Đức",
+ "lines": [
+  "Dọn mâm cơm đãi khách, khách không ăn, mâm ấy về ai?",
+  "Kinh kể, có người mắng Đức Phật thậm tệ.",
+  "Ngài không giận, chỉ hỏi ông câu ấy.",
+  "Ông đáp: thì vẫn là của tôi.",
+  "Lời mắng cũng vậy. Mình không nhận, nó ở lại với người mang tới.",
+  "Hôm nay có lời nào, bạn không cần nhận?"
+ ],
+ "tail": 1.3,
+ "sfx_open": [
+  [
+   "tick",
+   0.4
+  ]
+ ],
+ "audio": {
+  "bgm": "peace_of_mind.mp3",
+  "cues": [
+   {
+    "at": [
+     0,
+     "ăn"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     1,
+     "mắng"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.6
+   },
+   {
+    "at": [
+     2,
+     0
+    ],
+    "sfx": "bowl",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     3,
+     "vẫn"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     4,
+     "không"
+    ],
+    "sfx": "bell",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     5,
+     0
+    ],
+    "sfx": "bowl",
+    "gain": 0.4
+   }
+  ]
+ },
+ "packaging": {
+  "title": "Khách không ăn, mâm cơm ấy về ai?",
+  "insight": "Có người tới mắng Đức Phật. Ngài hỏi: dọn cơm mà khách không nhận thì cơm về ai? Lời mắng cũng vậy, mình không nhận thì nó vẫn là của người mang tới.",
+  "hashtags": [
+   "#Shorts",
+   "#phậtpháp",
+   "#lờiphậtdạy"
+  ],
+  "tags": [
+   "tuong ung bo 7.2",
+   "bi mang",
+   "loi phat day"
+  ],
+  "tags_vi": [
+   "Tương Ưng Bộ",
+   "bị mắng",
+   "lời Phật dạy"
+  ],
+  "cta": "Có lời nào bạn đã nhận mà giờ muốn trả lại?",
+  "source": "Nguồn: Tương Ưng Bộ 7.2 (Phỉ Báng), đối chiếu bản dịch Hòa thượng Thích Minh Châu và bản Anh của Bhikkhu Sujato trên SuttaCentral. Lời đọc kể gọn theo ý kinh."
+ }
+}

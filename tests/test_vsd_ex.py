@@ -108,7 +108,10 @@ def test_lint_ma_canh(box, ma, loi):
 
 
 def test_ba_canh_mau_qua_lint():
-    for p in (SRC / "scenes").glob("*.js"):
+    # cảnh FS, BUD nằm trong repo, dùng thêm lib/kenh2d.js: không đi qua lint của cảnh ngoài repo
+    ten = [json.loads(p.read_text(encoding="utf-8"))["scene"] for p in (SRC / "specs").glob("vsd_*.json")]
+    assert len(ten) >= 3
+    for p in (SRC / "scenes" / f"{t}.js" for t in ten):
         assert E.ngoai.scene_errors(p.read_text(encoding="utf-8")) == [], p.name
 
 

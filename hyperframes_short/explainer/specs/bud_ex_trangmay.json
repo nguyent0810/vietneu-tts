@@ -1,0 +1,69 @@
+{
+ "id": "bud_ex_trangmay",
+ "channel": "bud",
+ "lane": "ke_lap_vong",
+ "scene": "trangmay",
+ "webgl": false,
+ "loai": "the_ke",
+ "giay": 10.4,
+ "moc": [
+  0.3,
+  1.8,
+  3.8,
+  5.8
+ ],
+ "lines": [
+  "Ai sống trước buông lung,",
+  "sau sống không phóng dật,",
+  "chói sáng rực đời này,",
+  "như trăng thoát mây che."
+ ],
+ "sfx_open": [
+  [
+   "bowl",
+   0.5
+  ]
+ ],
+ "audio": {
+  "bgm": "starry.mp3",
+  "cues": [
+   {
+    "at": [
+     2,
+     0
+    ],
+    "sfx": "chime",
+    "gain": 0.35
+   },
+   {
+    "at": [
+     3,
+     0
+    ],
+    "sfx": "bowl",
+    "gain": 0.45
+   }
+  ]
+ },
+ "packaging": {
+  "title": "Như trăng thoát mây che",
+  "insight": "Trước kia lỡ buông mình, nay biết giữ mình lại, thì đời vẫn sáng như vầng trăng vừa ra khỏi mây. Không bao giờ là muộn.",
+  "hashtags": [
+   "#Shorts",
+   "#phậtpháp",
+   "#phápcú"
+  ],
+  "tags": [
+   "phap cu 172",
+   "loi phat day",
+   "trang thoat may"
+  ],
+  "tags_vi": [
+   "Kinh Pháp Cú",
+   "lời Phật dạy",
+   "trăng thoát mây"
+  ],
+  "cta": "Điều gì bạn muốn bắt đầu lại từ hôm nay?",
+  "source": "Nguồn: Kinh Pháp Cú, kệ 172, phẩm Thế Gian, bản dịch của Hòa thượng Thích Minh Châu."
+ }
+}
