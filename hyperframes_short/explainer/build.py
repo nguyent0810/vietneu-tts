@@ -11,6 +11,7 @@ Trình duyệt: HYPERFRAMES_BROWSER_PATH -> Chrome của Mac -> pipelines/vsd/br
 số tiến trình tự chọn theo số nhân CPU; --cpu ép vẽ không GPU, --workers ép số tiến trình.
 --light: bỏ khử răng cưa, bóng đổ 1024 (cảnh 3D không GPU nhanh hơn, mép hơi gai).
 Giọng, chuẩn âm lượng, kho nhạc lấy nguyên từ studio.py; ở đây chỉ thay phần vẽ hình.
+Kênh khác (channel: fs, bud) dựng cùng đường: mp4 ở output/cl_staging/<kênh>/explainer/, nhạc theo bộ của kênh; ghi hàng plan bằng tools/short/explainer_row.py.
 """
 from __future__ import annotations
 
@@ -56,6 +57,8 @@ SFX = ("bell", "bowl", "chime", "gong", "woodblock", "tick", "whoosh", "brush", 
 WORDS, SECONDS = (90, 130), (30, 45)
 LOOP_WORDS, LOOP_SECONDS = (45, 62), (15, 21)              # spec loai = "lap_vong": hết bài là về đúng khung 0
 PART_WORDS, PART_SECONDS = (10, 1500), (5, 600)            # spec loai = "chuong": một chương của Long, khung ngang (pipelines/vsd/long_ex.py)
+CARD_WORDS, CARD_SECONDS = (8, 60), (9, 12)                # spec loai = "the_ke": thẻ kệ sống, không lời đọc, lặp vòng; giây lấy từ khoá giay, moc
+FLIP_WORDS, FLIP_SECONDS = (50, 75), (17, 25)              # spec loai = "hoi_lat": hỏi, thấy, lật; có lời, có kết
 CHU_TO, CHU_NHO = 24, 56                                   # trần ký tự trên hình: chữ lớn / dòng chú thích nhỏ
 
 
@@ -82,8 +85,12 @@ def valid_at(at, lines: list[str]) -> bool:
     return len(at) == 2 and num(at[1], int, float) and 0 <= at[1] <= 1
 
 
+def is_card(spec: dict) -> bool:
+    return spec.get("loai") == "the_ke"
+
+
 def is_loop(spec: dict) -> bool:
-    return spec.get("loai") == "lap_vong"
+    return spec.get("loai") == "lap_vong" or is_card(spec)
 
 
 def is_part(spec: dict) -> bool:
@@ -92,13 +99,43 @@ def is_part(spec: dict) -> bool:
 
 def limits(spec: dict) -> tuple[tuple[int, int], tuple[int, int]]:
     """(số tiếng, số giây) cho phép."""
-    return (LOOP_WORDS, LOOP_SECONDS) if is_loop(spec) else (PART_WORDS, PART_SECONDS) if is_part(spec) else (WORDS, SECONDS)
+    return {"lap_vong": (LOOP_WORDS, LOOP_SECONDS), "chuong": (PART_WORDS, PART_SECONDS), "the_ke": (CARD_WORDS, CARD_SECONDS),
+            "hoi_lat": (FLIP_WORDS, FLIP_SECONDS)}.get(spec.get("loai"), (WORDS, SECONDS))
 
 
 def length(spec: dict, end: float) -> float:
     """Độ dài video = hết lời + tail. Bài lặp vòng và chương Long làm tròn LÊN đúng số khung để tiếng và hình cùng khép một chỗ."""
     dur = end + spec.get("tail", .3 if is_loop(spec) else 1.4)
     return round(math.ceil(dur * 30 - 1e-6) / 30, 4) if is_loop(spec) or is_part(spec) else round(dur, 2)
+
+
+def out_dir(spec: dict) -> Path:
+    """Chỗ để mp4 của bài: mỗi kênh một thư mục."""
+    return (OUT if spec["channel"] == "vsd" else ROOT / "output" / "cl_staging" / spec["channel"] / "explainer") / spec["id"]
+
+
+def audio_plan(spec: dict, L: list[dict]) -> dict:
+    """studio.audio_opts, cộng hai điều riêng của làn này: nhạc theo bộ của kênh (studio chỉ tự chọn cho VSD), bài lặp thì nhạc khép vòng."""
+    import hf_music
+    import studio as ST
+    aud = ST.audio_opts(spec, L)
+    if not aud.get("pool") and spec["channel"] in hf_music.SHORT_POOL:
+        aud["pool"] = spec["channel"]
+    if is_loop(spec):
+        aud["loop_bed"] = True
+    return aud
+
+
+def kim_lau(nam: int, tu: int, den: int) -> dict:
+    """Bảng Kim Lâu của năm `nam` cho người sinh từ `tu` tới `den`: chín ô theo số dư, tính bằng fs_calendar."""
+    from fs_calendar import tuvi_year as TY
+    o = [{"du": d, "ten": (TY.KIM_LAU.get(d) or "").removeprefix("Kim Lâu "), "nam": []} for d in (1, 2, 3, 4, 5, 6, 7, 8, 0)]
+    for y in range(tu, den + 1):
+        o[(TY.tuoi(y, nam) - 1) % 9]["nam"].append(y)
+    return {"nam": nam, "can_chi": TY.year_row(tu, nam)["can_chi"], "o": o}
+
+
+BANG = {"kim_lau": kim_lau}                                 # khoá "bang" của spec: {"kim_lau": {tham số}} -> cảnh đọc ở st.tm.bang.kim_lau
 
 
 def rests(spec: dict) -> dict[int, float]:
@@ -125,7 +162,8 @@ def insert_rests(raw: Path, man: dict, want: dict[int, float], out: Path) -> dic
 
 def marks(spec: dict) -> dict:
     """Khoá thêm của timing.json cho stage.js."""
-    return {**({"ngoai": True} if HOME else {}), **({"loai": "lap_vong"} if is_loop(spec) else {}), **({"kho": "ngang"} if is_part(spec) else {})}
+    return {**({"ngoai": True} if HOME else {}), **({"loai": "lap_vong"} if is_loop(spec) else {}), **({"kho": "ngang"} if is_part(spec) else {}),
+            **({"bang": {k: BANG[k](**v) for k, v in spec["bang"].items()}} if spec.get("bang") else {})}
 
 
 def scene_file(spec: dict) -> Path:
@@ -151,6 +189,12 @@ def spec_errors(spec: dict) -> list[str]:
     js = js_p.read_text(encoding="utf-8")
     if "export async function init" not in js:
         e.append("cảnh không xuất init()")
+    if is_card(spec):
+        moc, giay = spec.get("moc"), spec.get("giay")
+        if not (type(giay) in (int, float) and isinstance(moc, list) and len(moc) == len(lines) and all(type(x) in (int, float) for x in moc)
+                and all(a < b for a, b in zip(moc, [*moc[1:], giay])) and moc[0] >= 0):
+            e.append("the_ke cần giay (độ dài) và moc: giây bắt đầu của từng dòng, tăng dần, trước giay")
+    e += [f"bang lạ: {k}" for k in spec.get("bang") or {} if k not in BANG]
     if spec["webgl"] != ("three3d.js" in js):
         e.append("webgl trong spec không khớp cảnh (có dùng three3d.js hay không)")
     cues = [(c.get("at"), c.get("sfx")) for c in spec["audio"].get("cues") or []]
@@ -234,10 +278,32 @@ def write(p: Path, text: str) -> None:
     os.replace(tmp, p)
 
 
+def card(rid: str) -> dict:
+    """Thẻ kệ: không đọc lời. Mốc từng chữ rải đều giữa hai moc của spec; vo.wav là khoảng lặng để trộn chung đường với bài có lời."""
+    import wave
+    spec, job = load(rid)
+    dur, lines = math.ceil(spec["giay"] * 30 - 1e-6) / 30, []
+    for text, a, b in zip(spec["lines"], spec["moc"], [*spec["moc"][1:], dur]):
+        ws = text.replace("**", "").split()
+        step = (b - a) / len(ws)
+        lines.append({"text": " ".join(ws), "start": a, "end": round(b, 3), "words": [{"w": w, "t": round(a + i * step, 3), "d": round(step, 3)} for i, w in enumerate(ws)]})
+    timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": round(dur, 4), "lines": lines, **marks(spec)}
+    audio_plan(spec, lines)
+    with wave.open(str(job / "vo.wav"), "wb") as f:
+        f.setparams((1, 2, 48000, 0, "NONE", ""))
+        f.writeframes(bytes(2 * round(dur * 48000)))
+    write(job / "timing.json", json.dumps(timing, ensure_ascii=False, indent=1))
+    print(f"{rid}: {timing['duration']}s, không lời đọc")
+    stop_if(timing_errors(timing, spec), rid)
+    return timing
+
+
 def tts(rid: str) -> dict:
     import hf_batch_render as R
     import studio as ST
     spec, job = load(rid)
+    if is_card(spec):
+        return card(rid)
     want = {} if voiced(rid) else rests(spec)                # bản đã chèn lặng dùng lại được: đừng đọc lại (chụp thử chỉ mang theo vo.wav, vo.json)
     ten = "vo_doc" if want else "vo"                         # có khoảng lặng chèn thêm: giữ riêng bản đọc, đổi số giây không phải đọc lại
     wav, txt, man_p = job / f"{ten}.wav", job / f"{ten}.txt", job / f"{ten}.json"
@@ -261,7 +327,7 @@ def tts(rid: str) -> dict:
     words = ST.line_words(wav, man["segments"], lines)
     dur = length(spec, words[-1]["end"])
     timing = {"id": rid, "scene": spec["scene"], "fps": 30, "duration": dur, "lines": words, **marks(spec)}
-    ST.audio_opts(spec, words)                               # nhạc, tiếng động, khoảng lặng sai thì hỏng ngay ở đây, không phải sau khi chụp xong
+    audio_plan(spec, words)                                  # nhạc, tiếng động, khoảng lặng sai thì hỏng ngay ở đây, không phải sau khi chụp xong
     write(job / "timing.json", json.dumps(timing, ensure_ascii=False, indent=1))
     print(f"{rid}: {dur}s, {sum(len(x.split()) for x in lines)} chữ")
     stop_if(timing_errors(timing, spec), rid)
@@ -271,6 +337,8 @@ def tts(rid: str) -> dict:
 def estimate(rid: str) -> dict:
     """Mốc giây ƯỚC LƯỢNG khi chưa có giọng (0,24 s mỗi tiếng): đủ để chụp thử bố cục, không dùng để render."""
     spec, job = load(rid)
+    if is_card(spec):
+        return card(rid)
     t, words = 0.0, []
     for i, text in enumerate(x.replace("**", "") for x in spec["lines"]):
         ws, a = [], t
@@ -331,16 +399,14 @@ def render(rid: str, flags: list[str], out: Path | None = None) -> dict:
     silent = job / "silent.mp4"
     capture(rid, "render", "--out", str(silent), *flags)
     t2 = time.perf_counter()
-    out = out or OUT / rid / f"{rid}.mp4"
-    aud = ST.audio_opts(spec, timing["lines"])
-    if is_loop(spec):
-        aud["loop_bed"] = True
+    out = out or out_dir(spec) / f"{rid}.mp4"
+    aud = audio_plan(spec, timing["lines"])
     bgm, gain = ST.mix_audio(job, silent, job / "vo.wav", [(0.0, n, g) for n, g in spec.get("sfx_open", [])],
                              ST.theme(spec.get("audio_theme", "archive")), timing["duration"], out, rid, aud)
     sec = {"tts_s": round(t1 - t0, 1), "chup_s": round(t2 - t1, 1), "tron_tieng_s": round(time.perf_counter() - t2, 1), "tong_s": round(time.perf_counter() - t0, 1)}
     cap = json.loads((job / "capture.json").read_text(encoding="utf-8"))
     out.with_suffix(".render.json").write_text(json.dumps(
-        {"ok": True, "duration_s": timing["duration"], "style": "explainer:" + spec["scene"], "bgm": bgm, "bgm_gain": gain, "capture": cap, "seconds": sec},
+        {"ok": True, "duration_s": timing["duration"], "style": "explainer:" + spec["scene"], "script": [x["text"] for x in timing["lines"]], "bgm": bgm, "bgm_gain": gain, "capture": cap, "seconds": sec},
         ensure_ascii=False, indent=1), encoding="utf-8")
     print("->", out)
     return {**cap, **sec, "tong_per_video_s": round(sec["tong_s"] / timing["duration"], 1)}

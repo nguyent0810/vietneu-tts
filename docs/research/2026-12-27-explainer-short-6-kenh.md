@@ -339,3 +339,4 @@ Chưa làm và điểm còn yếu: mốc giây là ước lượng 0,24 giây m�
 - Đã đối chiếu SuttaCentral: Pháp Cú 336 có ví giọt nước rơi khỏi lá sen; Tăng Chi Bộ 6.55 có ví dây đàn căng, chùng, vừa. Bản dịch tiếng Việt dùng trên hình vẫn phải ghi đúng nguồn trước khi đăng.
 - Sửa trước khi dùng cảnh mẫu: phụ đề hai dòng của `fs_kimlau` đè lên hàng ô cuối; cây đàn của `bud_daydan` vẽ lại; bảng năm sinh lấy từ `fs_calendar`.
 - Đề VSD "Vì sao nước mình cong hình chữ S?" để lại: chạm chuyện mở đất, dễ kéo sang tranh cãi lãnh thổ. Chọn đề khác cho phép thử K4.
+- Đã làm (#1077): bản chạy được của ba cảnh mẫu nằm ở `hyperframes_short/explainer/scenes/{kimlau,lasen,daydan}.js` và `specs/{fs_ex_kimlau,bud_ex_lasen,bud_ex_daydan}.json`, ba chỗ trên đã sửa. Hàng plan: `python -m tools.short.explainer_row <id> --day --slot`. File trong `explainer-short/` giữ làm bản nghiên cứu.

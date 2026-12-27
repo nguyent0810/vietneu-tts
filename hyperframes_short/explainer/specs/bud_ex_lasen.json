@@ -1,0 +1,69 @@
+{
+ "id": "bud_ex_lasen",
+ "channel": "bud",
+ "lane": "ke_lap_vong",
+ "scene": "lasen",
+ "webgl": false,
+ "loai": "the_ke",
+ "giay": 10.4,
+ "moc": [
+  0.3,
+  1.3,
+  3.1,
+  5.8
+ ],
+ "lines": [
+  "Ai sống trong đời này,",
+  "ái dục được hàng phục,",
+  "sầu rơi khỏi người ấy,",
+  "như giọt nước lá sen."
+ ],
+ "sfx_open": [
+  [
+   "bowl",
+   0.5
+  ]
+ ],
+ "audio": {
+  "bgm": "that_zen_moment.mp3",
+  "cues": [
+   {
+    "at": [
+     1,
+     0
+    ],
+    "sfx": "woodblock",
+    "gain": 0.25
+   },
+   {
+    "at": [
+     3,
+     0.15
+    ],
+    "sfx": "chime",
+    "gain": 0.5
+   }
+  ]
+ },
+ "packaging": {
+  "title": "Sầu rơi như giọt nước lá sen",
+  "insight": "Giọt nước đậu trên lá sen rồi lăn đi, lá không giữ lại gì. Người buông được lòng tham ái, nỗi sầu cũng rơi khỏi mình như thế.",
+  "hashtags": [
+   "#Shorts",
+   "#phậtpháp",
+   "#phápcú"
+  ],
+  "tags": [
+   "phap cu 336",
+   "loi phat day",
+   "giot nuoc la sen"
+  ],
+  "tags_vi": [
+   "Kinh Pháp Cú",
+   "lời Phật dạy",
+   "giọt nước lá sen"
+  ],
+  "cta": "Hôm nay bạn muốn để điều gì rơi xuống?",
+  "source": "Nguồn: Kinh Pháp Cú, kệ 336, phẩm Tham Ái, bản dịch của Hòa thượng Thích Minh Châu."
+ }
+}

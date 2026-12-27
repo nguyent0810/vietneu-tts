@@ -1,0 +1,113 @@
+{
+ "id": "bud_ex_daydan",
+ "channel": "bud",
+ "lane": "kinh_vi_du",
+ "scene": "daydan",
+ "webgl": false,
+ "loai": "hoi_lat",
+ "tts_engine": "vieneu-3.9.1-fp32",
+ "voice_name": "Thiền Tâm Đức",
+ "lines": [
+  "Dây đàn căng quá, gảy có ra tiếng hay không?",
+  "Còn chùng quá thì sao?",
+  "Kinh kể Đức Phật từng hỏi thầy Sona như vậy.",
+  "Thầy vốn giỏi đàn, đang tu ép mình tới kiệt sức.",
+  "Không căng, không chùng, dây mới lên tiếng.",
+  "Việc bạn đang cố, dây đang căng hay đang chùng?"
+ ],
+ "tail": 1.3,
+ "sfx_open": [
+  [
+   "tick",
+   0.5
+  ]
+ ],
+ "audio": {
+  "bgm": "meditation_impromptu_02.mp3",
+  "hush": [
+   [
+    [
+     0,
+     "không"
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  ],
+  "cues": [
+   {
+    "at": [
+     0,
+     "không"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.8
+   },
+   {
+    "at": [
+     1,
+     "thì"
+    ],
+    "sfx": "tick",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     2,
+     0
+    ],
+    "sfx": "bowl",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     4,
+     "lên"
+    ],
+    "sfx": "bell",
+    "gain": 0.7
+   },
+   {
+    "at": [
+     5,
+     "căng"
+    ],
+    "sfx": "tick",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     5,
+     "chùng"
+    ],
+    "sfx": "tick",
+    "gain": 0.4
+   }
+  ]
+ },
+ "packaging": {
+  "title": "Dây đàn căng quá, gảy có ra tiếng không?",
+  "insight": "Trong kinh, Đức Phật hỏi thầy Sona, vốn giỏi đàn, rằng dây căng quá hay chùng quá thì đàn có hay không. Tu tập cũng vậy: gắng quá thì xao động, lơi quá thì biếng nhác, giữ cho vừa.",
+  "hashtags": [
+   "#Shorts",
+   "#phậtpháp",
+   "#lờiphậtdạy"
+  ],
+  "tags": [
+   "kinh sona",
+   "day dan",
+   "trung dao",
+   "loi phat day"
+  ],
+  "tags_vi": [
+   "kinh Sona",
+   "dây đàn",
+   "trung đạo",
+   "lời Phật dạy"
+  ],
+  "cta": "Dây đàn của bạn hôm nay đang căng hay đang chùng?",
+  "source": "Nguồn: Tăng Chi Bộ 6.55, kinh Sona. Lời đọc kể gọn theo ý kinh."
+ }
+}

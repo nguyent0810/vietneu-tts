@@ -112,7 +112,7 @@ def short_tts_config(spec: dict) -> dict:
         tts_key.check_place(spec["tts"], None, "spec.tts")
     engine = {"engine_id": eid} if (eid := tts_key.resolve(spec.get("tts_engine"))) else {}
     if not isinstance(configured, dict):
-        return {"mode": "standard", "voice": spec.get("voice_name") or
+        return {"mode": "v3turbo" if engine else "standard", "voice": spec.get("voice_name") or      # bản VieNeu mới chỉ có v3turbo
                 R.voice_for(spec.get("voice_series", spec["channel"])), "device": "mps", **engine}
     mode = spec.get("tts_mode", configured.get("mode", "standard"))
     voice = spec.get("voice") if isinstance(spec.get("voice"), str) else None
