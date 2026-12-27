@@ -1,0 +1,13 @@
+{
+ "kenh": "fs",
+ "khuon": "K1 bảng sống (lặp vòng)",
+ "gan_voi": "đề fs_23 \"Tự tính Kim Lâu: tuổi mụ chia 9 dư mấy?\" trong danh sách đề 23/12. Lời dưới đây là lời MẪU; phép chia chín và bốn số dư 1, 3, 6, 8 khớp lời đã duyệt của Long Kim Lâu, nhưng bảng năm sinh do cảnh tự tính (tuổi mụ = 2028 trừ năm sinh): trước khi dùng phải đối chiếu fs_calendar và ghi chú người sinh trước Tết",
+ "loai": "lap_vong",
+ "tail": 0.5,
+ "lines": [
+  "Năm hai không hai bảy, năm sinh của bạn nằm ở ô nào?",
+  "Bốn ô khảm vàng là Kim Lâu: dư một, ba, sáu, tám.",
+  "Vì sao lại là dư? Lấy tuổi mụ chia chín, hết chín ô thì quay về ô một.",
+  "Sinh chín mươi, tuổi mụ ba tám: bốn vòng, dư hai. Không phạm."
+ ]
+}
