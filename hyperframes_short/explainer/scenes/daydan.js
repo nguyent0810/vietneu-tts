@@ -1,5 +1,5 @@
 // BUD · Short "Dây đàn căng quá, gảy có ra tiếng không?" (kinh Sona) · khuôn K3 "hỏi, thấy, lật".
-// Một vật suốt bài: một sợi dây trên cây đàn cổ thân quả lê (dáng đàn tì bà trên phù điêu Gandhara), nhìn thẳng mặt đàn. Căng quá thì đứt, chùng quá thì câm, vừa đủ thì ngân.
+// Một vật suốt bài: một sợi dây trên cây đàn cổ thân quả lê (dáng đàn tì bà trên phù điêu Gandhara), nhìn thẳng mặt đàn. Căng quá hay chùng quá đều không vang, vừa đủ thì ngân (Tăng Chi Bộ 6.55: kinh không nói dây đứt).
 // Không vẽ Đức Phật, không vẽ thầy Sona: chỉ có cây đàn dưới ánh đèn dầu và lá bồ đề. Giây 0 dây đã rung và trục đang vặn.
 import { clamp, lerp, lin, smooth, io, outCubic, outBack, pulse, rng, mk, W, H } from "../lib/stage.js";
 export const fonts = ["Playfair Display"];
@@ -76,14 +76,14 @@ export async function init(st) {
   const g = st.g, NEN = nen(), DAN = dan(), R = rng(5);
   const LA = Array.from({ length: 6 }, (_, i) => [170 + i * 140 + R() * 40, (i * .618 + .1) % 1, .75 + R() * .5, R() * TAU, .6 + R() * .8]);
   const T = { dut: st.cue(0, "tiếng"), chung: st.cue(1), gay: st.cue(1, "thì"), kinh: st.cue(2, "Đức"), thay: st.cue(3), ep: st.cue(3, "ép"), khong: st.cue(4), vua: st.cue(4, "dây"), len: st.cue(4, "lên"), hoi: st.cue(5), cang2: st.cue(5, "căng"), chung2: st.cue(5, "chùng") };
-  // độ căng 0 (chùng) … .5 (vừa) … 1 (sắp đứt): một đường duy nhất cho trục vặn, dây và kim chỉ
+  // độ căng 0 (chùng) … .5 (vừa) … 1 (căng hết mức): một đường duy nhất cho trục vặn, dây và kim chỉ
   const cang = t => t < T.dut ? lerp(.86, 1, lin(0, T.dut, t)) : t < T.chung ? 1 : t < T.kinh ? lerp(.02, .06, lin(T.chung, T.kinh, t)) : t < T.thay ? lerp(.06, .5, io(T.kinh, T.kinh + .9, t))
     : t < T.khong ? lerp(.5, .96, io(T.ep - .3, T.khong - .1, t)) : t < T.hoi ? lerp(.96, .5, io(T.khong, T.vua, t)) : .5 + .34 * pulse(T.cang2 - .2, T.cang2 + .7, t, .3) - .36 * pulse(T.chung2 - .2, T.chung2 + .8, t, .3);
-  const dayDut = t => t >= T.dut && t < T.chung;
   const diem = (t, u) => {                                    // một điểm trên dây, u từ 0 tới 1
     const k = cang(t), vong = Math.max(0, .5 - k) * 2, x = AX + DAI * u, ngan = smooth(T.len, T.len + .25, t) * Math.exp(-Math.max(0, t - T.len) * .55) * (t < T.hoi + 2 ? 1 : 0);
     let y = Y + vong * vong * 130 * 4 * u * (1 - u);
     y += Math.sin(u * Math.PI) * Math.sin(t * 60) * (k > .8 ? 2.5 + (k - .8) * 26 : 0);                       // căng quá: rung nhỏ, gắt
+    if (t >= T.dut && t < T.chung) y += Math.sin(u * Math.PI) * 30 * Math.exp(-(t - T.dut) * 9) * Math.cos((t - T.dut) * 70);      // gảy dây căng: giật một cái rồi cứng lại
     y += Math.sin(u * Math.PI * 2 + t * 3.2) * vong * 14;                                                    // chùng: lượn lờ
     if (t >= T.gay && t < T.kinh) y += Math.sin(u * Math.PI) * 46 * Math.exp(-(t - T.gay) * 4) * Math.cos((t - T.gay) * 9);   // gảy dây chùng: phập phều rồi tắt
     y += Math.sin(u * Math.PI) * Math.sin(t * 44) * 34 * ngan;                                               // vừa đủ: ngân dài
@@ -100,13 +100,12 @@ export async function init(st) {
     g.save(); g.strokeStyle = "#FAE8BE"; g.lineWidth = 4; g.lineCap = "round"; g.beginPath(); g.moveTo(TRUC[0] + 2, TRUC[1] + 14); g.lineTo(AX, Y); g.stroke(); g.restore();
     // ---- dây ----
     g.save(); g.lineCap = "round"; g.lineJoin = "round"; g.shadowColor = nong > 0 ? THAN : "#FFE2A6"; g.shadowBlur = 10 + 26 * nong; g.strokeStyle = nong > 0 ? `rgb(${lerp(250, 240, nong) | 0},${lerp(232, 120, nong) | 0},${lerp(190, 80, nong) | 0})` : "#FAE8BE"; g.lineWidth = 5;
-    if (dayDut(t)) { const d = t - T.dut, co = outCubic(0, .5, d);
-      for (const [x0, huong] of [[AX, 1], [BX, -1]]) { g.strokeStyle = "#FAE8BE"; g.shadowColor = "#FFE2A6"; g.shadowBlur = 10; g.beginPath(); g.moveTo(x0, Y); for (let i = 1; i <= 24; i++) { const u = i / 24, dai = DAI * .5 * (1 - .52 * co), xo = huong * dai * u, quan = co * u * u * (2.6 + Math.sin(d * 5 + u * 3) * .5); g.lineTo(x0 + xo * Math.cos(quan * .9) , Y - Math.sin(quan) * dai * u * .62 * huong * (huong > 0 ? 1 : -1) + co * u * u * 70); } g.stroke(); }
-      const no = lin(0, .45, d); if (no < 1) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.globalAlpha = 1 - no; g.strokeStyle = "#FFF3D0"; g.lineWidth = 4; g.beginPath(); g.moveTo(534 + Math.cos(a) * (20 + no * 60), Y + Math.sin(a) * (20 + no * 60)); g.lineTo(534 + Math.cos(a) * (40 + no * 150), Y + Math.sin(a) * (40 + no * 150)); g.stroke(); } }
-    else { g.beginPath(); for (let i = 0; i <= 80; i++) { const [x, y] = diem(t, i / 80); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+    g.beginPath(); for (let i = 0; i <= 80; i++) { const [x, y] = diem(t, i / 80); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
     g.restore();
     // ---- tiếng: vòng âm toả ra khi dây vừa đủ được gảy ----
     for (let i = 0; i < 4; i++) { const q = lin(T.len + i * .42, T.len + i * .42 + 2.1, t); if (q <= 0 || q >= 1 || t > T.hoi + 1.2) continue; g.save(); g.globalAlpha = (1 - q) ** 1.4 * .8; g.strokeStyle = NGHE; g.lineWidth = 5 - 3 * q; g.beginPath(); g.ellipse(534, Y, 90 + q * 420, 50 + q * 330, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.restore(); }
+    // ---- không vang: vòng âm vừa ló ra đã co lại, tắt ngay (dây căng màu than, dây chùng màu xám) ----
+    for (const [t0, mau] of [[T.dut, THAN], [T.gay, "#9DB6B4"]]) for (let i = 0; i < 2; i++) { const q = lin(t0 + i * .1, t0 + i * .1 + .75, t); if (q <= 0 || q >= 1) continue; const r = Math.sin(q * Math.PI) * (1 - i * .35); g.save(); g.globalAlpha = (1 - q) * .85; g.strokeStyle = mau; g.lineWidth = 6 * (1 - q) + 1; g.beginPath(); g.ellipse(534, Y, 40 + r * 120, 22 + r * 84, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); g.restore(); }
     // ---- thước độ căng dưới cần đàn ----
     const tx = 190, tw = 620, ty = Y + 318, kim = tx + tw * clamp(k);
     g.save(); const q = g.createLinearGradient(tx, 0, tx + tw, 0); q.addColorStop(0, "rgba(120,150,150,.75)"); q.addColorStop(.5, NGHE); q.addColorStop(1, THAN); g.fillStyle = q; g.beginPath(); g.roundRect(tx, ty, tw, 12, 6); g.fill();
@@ -116,7 +115,7 @@ export async function init(st) {
     st.type("căng", tx + tw, ty + 66, { size: 40, weight: 700, color: THAN, a: k > .75 ? 1 : .5 });
     // ---- chữ lớn: mỗi lúc một cụm ----
     const cum = (s, a, b, mau = NGA) => { const al = pulse(a, b, t, .25); if (al > 0) st.type(s, 500, 500 + (1 - outCubic(a, a + .4, t)) * 24, { size: 124, font: PF, weight: 700, color: mau, a: al }); };
-    cum("CĂNG QUÁ?", -1, T.dut + .1); cum("ĐỨT.", T.dut + .12, T.chung, THAN); cum("CHÙNG QUÁ?", T.chung, T.gay + .1); cum("CÂM.", T.gay + .12, T.kinh + .1, "#9DB6B4");
+    cum("CĂNG QUÁ?", -1, T.dut + .1); cum("KHÔNG VANG.", T.dut + .12, T.chung, THAN); cum("CHÙNG QUÁ?", T.chung, T.gay + .1); cum("KHÔNG GẢY ĐƯỢC.", T.gay + .12, T.kinh + .1, "#9DB6B4");
     cum("ÉP MÌNH", T.ep - .1, T.khong, THAN); cum("VỪA ĐỦ", T.vua, T.hoi - .1, NGHE); cum("CÒN BẠN?", T.hoi + .1, st.dur + 1);
     st.type("MỘT LỜI VÍ TRONG KINH", 500, 300, { size: 30, weight: 700, color: NGHE, track: 7, a: .9 });
     const nguon = smooth(T.kinh + .1, T.kinh + .5, t);

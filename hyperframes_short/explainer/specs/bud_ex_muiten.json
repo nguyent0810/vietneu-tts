@@ -1,0 +1,91 @@
+{
+ "id": "bud_ex_muiten",
+ "channel": "bud",
+ "lane": "kinh_vi_du",
+ "scene": "muiten",
+ "webgl": false,
+ "loai": "hoi_lat",
+ "tts_engine": "vieneu-3.9.1-fp32",
+ "voice_name": "Thiền Tâm Đức",
+ "lines": [
+  "Trúng một mũi tên, sao ta lại đau hai lần?",
+  "Kinh kể: mũi tên đầu là cái đau của thân.",
+  "Mũi thứ hai là cái đau của tâm: sầu muộn, than khóc, chống lại cơn đau.",
+  "Người hiểu ra vẫn đau, nhưng chỉ một mũi.",
+  "Mũi còn lại, ta có thể đặt xuống.",
+  "Lúc này, bạn đang mang mũi thứ mấy?"
+ ],
+ "tail": 1.3,
+ "sfx_open": [
+  [
+   "tick",
+   0.4
+  ]
+ ],
+ "audio": {
+  "bgm": "calmant.mp3",
+  "cues": [
+   {
+    "at": [
+     1,
+     0
+    ],
+    "sfx": "bowl",
+    "gain": 0.45
+   },
+   {
+    "at": [
+     2,
+     "thứ"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.8
+   },
+   {
+    "at": [
+     3,
+     "một"
+    ],
+    "sfx": "bell",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     4,
+     "đặt"
+    ],
+    "sfx": "chime",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     5,
+     0
+    ],
+    "sfx": "bowl",
+    "gain": 0.4
+   }
+  ]
+ },
+ "packaging": {
+  "title": "Trúng một mũi tên, sao đau hai lần?",
+  "insight": "Kinh Mũi Tên ví cái đau của thân như mũi tên thứ nhất, nỗi sầu muộn và chống cự trong tâm như mũi thứ hai. Người hiểu ra vẫn đau, nhưng chỉ đau một mũi.",
+  "hashtags": [
+   "#Shorts",
+   "#phậtpháp",
+   "#lờiphậtdạy"
+  ],
+  "tags": [
+   "mui ten thu hai",
+   "tuong ung bo 36.6",
+   "loi phat day"
+  ],
+  "tags_vi": [
+   "mũi tên thứ hai",
+   "kinh Mũi Tên",
+   "lời Phật dạy"
+  ],
+  "cta": "Bạn đang mang mũi tên thứ mấy?",
+  "source": "Nguồn: Tương Ưng Bộ 36.6 (Với Mũi Tên), đối chiếu bản dịch Hòa thượng Thích Minh Châu và bản Anh của Bhikkhu Sujato trên SuttaCentral. Lời đọc kể gọn theo ý kinh."
+ }
+}

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from fs_calendar import canchi as K
 from fs_calendar import tuvi_year as TY
 from tools.short import explainer_row as XR
 from tools.short import frozen_plan as FP
@@ -126,7 +127,53 @@ def test_loi_doc_kim_lau_khop_bang():
 
 
 def test_bang_la_thi_bao():
-    assert "bang lạ: tam_tai" in B.spec_errors({**spec(KL), "bang": {"tam_tai": {}}})
+    assert "bang lạ: sao_han" in B.spec_errors({**spec(KL), "bang": {"sao_han": {}}})
+
+
+def test_bang_tam_tai_khop_fs_calendar():
+    """Đủ 12 tuổi, bốn cung ba năm liền ghép kín 12 năm; từng tuổi, từng năm khớp year_row."""
+    nhom = B.marks(spec("fs_ex_tamtai"))["bang"]["tam_tai"]["nhom"]
+    assert sorted(c for n in nhom for c in n["tuoi"]) == sorted(K.CHI) and sorted(x["i"] for n in nhom for x in n["nam"]) == list(range(12))
+    for n in nhom:
+        i = [x["i"] for x in n["nam"]]
+        assert [(i[0] + k) % 12 for k in range(3)] == i and all(K.CHI[x["i"]] == x["chi"] == TY.chi_of(x["nam"]) for x in n["nam"])
+        for y in (y for y in range(1970, 1982) if TY.chi_of(y) in n["tuoi"]):
+            assert {at for at in range(2025, 2037) if TY.year_row(y, at)["tam_tai"]} == {x["nam"] for x in n["nam"]}
+    loi = {tuple(n["tuoi"]): [x["chi"] for x in n["nam"]] for n in nhom}                     # hai nhóm được đọc thành lời
+    assert loi["Thân", "Tý", "Thìn"] == ["Dần", "Mão", "Thìn"] and loi["Hợi", "Mão", "Mùi"] == ["Tỵ", "Ngọ", "Mùi"]
+
+
+def test_bang_can_so_khop_fs_calendar():
+    b = B.marks(spec("fs_ex_canso"))["bang"]["can_so"]
+    for d, v in enumerate(b["so"]):
+        assert all(y % 10 == d for y in v["nam"]) and {K.can_chi(y)[0] for y in range(1900 + d, 2030, 10)} == {v["can"]}
+    assert [b["so"][d]["can"] for d in (0, 1, 4)] == ["Canh", "Tân", "Giáp"]
+    assert [(v["nam"], v["can_chi"]) for v in b["vi_du"]] == [(1980, "Canh Thân"), (1990, "Canh Ngọ"), (2000, "Canh Thìn")]
+
+
+def test_bang_hop_xung_khop_fs_calendar():
+    """Cùng hàng là lục hợp; chi đối qua tâm bảng là lục xung: đúng thứ hình vẽ và lời đọc nói."""
+    from fs_calendar import batrach as BT
+    h = B.marks(spec("fs_ex_hopxung"))["bang"]["hop_xung"]["hang"]
+    assert sorted(o["chi"] for r in h for o in r) == sorted(K.CHI)
+    for i, r in enumerate(h):
+        assert BT.chi_rel(r[0]["chi"], r[1]["chi"]) == "lục hợp"
+        for c in (0, 1):
+            assert r[c]["xung"] == h[5 - i][1 - c]["chi"] and BT.chi_rel(r[c]["chi"], r[c]["xung"]) == "lục xung"
+    assert all(tuple(sorted(p)) in {tuple(sorted(x)) for x in K.LUC_HOP} for p in (("Ngọ", "Mùi"), ("Tý", "Sửu")))
+    assert all(tuple(sorted(p)) in {tuple(sorted(x)) for x in K.LUC_XUNG} for p in (("Ngọ", "Tý"), ("Mão", "Dậu")))
+
+
+LO1 = [p.stem for p in sorted((EX / "specs").glob("*.json")) if not p.stem.startswith("vsd_")]
+
+
+@pytest.mark.parametrize("rid", LO1)
+def test_dong_goi_du_de_len_plan(rid):
+    s = spec(rid)
+    r = XR.row(s, "2027-01-15", "14:00")
+    assert len(r["title"]) <= 100 and "http" not in json.dumps(r) and s["audio"]["bgm"]
+    if s["channel"] == "bud":
+        assert r["source"].startswith("Nguồn:") and not {c["sfx"] for c in s["audio"]["cues"]} & {"drum", "drum_roll", "whoosh"}
 
 
 # ---------------- hàng plan ----------------

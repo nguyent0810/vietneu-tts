@@ -1,0 +1,119 @@
+{
+ "id": "fs_ex_canso",
+ "channel": "fs",
+ "lane": "tuoi",
+ "scene": "canso",
+ "webgl": false,
+ "loai": "lap_vong",
+ "tts_engine": "vieneu-3.9.1-fp32",
+ "voice_name": "Thái Sơn",
+ "bang": {
+  "can_so": {
+   "tu": 1980
+  }
+ },
+ "lines": [
+  "Nhìn số cuối năm sinh là biết bạn thuộc Can gì.",
+  "Số không là Canh, số một là Tân, số bốn là Giáp.",
+  "Vì sao chỉ cần số cuối? Có mười Can, cứ mười năm lại quay về một lần.",
+  "Tám mươi, chín mươi, hai nghìn: cả ba đều là Canh."
+ ],
+ "tail": 0.5,
+ "sfx_open": [
+  [
+   "bowl",
+   0.5
+  ]
+ ],
+ "audio": {
+  "bgm": "kalimba_relaxation_music.mp3",
+  "cues": [
+   {
+    "at": [
+     1,
+     "không"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.6
+   },
+   {
+    "at": [
+     1,
+     "một"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.6
+   },
+   {
+    "at": [
+     1,
+     "bốn"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.6
+   },
+   {
+    "at": [
+     2,
+     "quay"
+    ],
+    "sfx": "chime",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     3,
+     "tám"
+    ],
+    "sfx": "tick",
+    "gain": 0.7
+   },
+   {
+    "at": [
+     3,
+     "chín"
+    ],
+    "sfx": "tick",
+    "gain": 0.7
+   },
+   {
+    "at": [
+     3,
+     "hai"
+    ],
+    "sfx": "tick",
+    "gain": 0.7
+   },
+   {
+    "at": [
+     3,
+     "canh"
+    ],
+    "sfx": "bell",
+    "gain": 0.5
+   }
+  ]
+ },
+ "packaging": {
+  "title": "Số cuối năm sinh cho biết bạn là Can gì",
+  "insight": "Mười Thiên Can lặp lại đúng mười năm một lần nên chỉ cần nhìn số cuối năm sinh: 0 Canh, 1 Tân, 2 Nhâm, 3 Quý, 4 Giáp, 5 Ất, 6 Bính, 7 Đinh, 8 Mậu, 9 Kỷ. Sinh trước Tết thì tính theo năm âm trước.",
+  "hashtags": [
+   "#Shorts",
+   "#thiencan",
+   "#canchi",
+   "#tuvi"
+  ],
+  "tags": [
+   "thien can",
+   "so cuoi nam sinh",
+   "can chi",
+   "nam sinh can gi"
+  ],
+  "tags_vi": [
+   "Thiên Can",
+   "số cuối năm sinh",
+   "can chi năm sinh"
+  ],
+  "cta": "Số cuối của bạn là mấy, thuộc Can gì?"
+ }
+}

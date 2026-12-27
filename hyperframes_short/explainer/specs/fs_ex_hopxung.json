@@ -1,0 +1,118 @@
+{
+ "id": "fs_ex_hopxung",
+ "channel": "fs",
+ "lane": "tuoi",
+ "scene": "hopxung",
+ "webgl": false,
+ "loai": "lap_vong",
+ "tts_engine": "vieneu-3.9.1-fp32",
+ "voice_name": "Thái Sơn",
+ "bang": {
+  "hop_xung": {}
+ },
+ "lines": [
+  "Tìm tuổi của bạn trong mười hai chi này nhé.",
+  "Chi nằm ngang hàng là hợp: Ngọ với Mùi, Tý với Sửu.",
+  "Chi nằm chéo qua tâm là xung: Ngọ với Tý, Mão với Dậu.",
+  "Vì sao gọi là xung? Hai chi đứng đối đầu trên vòng mười hai, nên mỗi bên nhường một bước."
+ ],
+ "tail": 0.5,
+ "sfx_open": [
+  [
+   "bowl",
+   0.5
+  ]
+ ],
+ "audio": {
+  "bgm": "senbazuru.mp3",
+  "cues": [
+   {
+    "at": [
+     1,
+     "ngang"
+    ],
+    "sfx": "chime",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     1,
+     "ngọ"
+    ],
+    "sfx": "tick",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     1,
+     "tý"
+    ],
+    "sfx": "tick",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     2,
+     "chéo"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.6
+   },
+   {
+    "at": [
+     2,
+     "ngọ"
+    ],
+    "sfx": "tick",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     2,
+     "mão"
+    ],
+    "sfx": "tick",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     3,
+     "đối"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     3,
+     "nhường"
+    ],
+    "sfx": "bell",
+    "gain": 0.5
+   }
+  ]
+ },
+ "packaging": {
+  "title": "Bảng hợp xung 12 chi: tuổi bạn hợp ai, xung ai?",
+  "insight": "Sáu cặp lục hợp: Tý Sửu, Dần Hợi, Mão Tuất, Thìn Dậu, Tỵ Thân, Ngọ Mùi. Sáu cặp lục xung: Tý Ngọ, Sửu Mùi, Dần Thân, Mão Dậu, Thìn Tuất, Tỵ Hợi. Xung là đứng đối nhau trên vòng mười hai chi, biết để nhường nhau.",
+  "hashtags": [
+   "#Shorts",
+   "#luchop",
+   "#lucxung",
+   "#12congiap"
+  ],
+  "tags": [
+   "luc hop",
+   "luc xung",
+   "12 con giap",
+   "tuoi hop tuoi xung"
+  ],
+  "tags_vi": [
+   "lục hợp",
+   "lục xung",
+   "tuổi hợp tuổi xung",
+   "12 con giáp"
+  ],
+  "cta": "Trong nhà bạn có cặp nào nằm ngang hàng?"
+ }
+}
