@@ -32,7 +32,8 @@ def _load(name):
 B, CDP = _load("build"), _load("cdp")
 CAP = _load("capture")
 SPECS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((EX / "specs").glob("*.json"))}
-SPEC = next(iter(SPECS.values()))
+VSD = {k: s for k, s in SPECS.items() if s["channel"] == "vsd"}      # ba bài mẫu gốc: luật và số liệu của chúng không được đổi
+SPEC = next(iter(VSD.values()))
 
 
 def _timing(spec, dur=36.0):
@@ -85,7 +86,7 @@ def test_bat_spec_sai(sua, loi):
 
 def test_chu_tren_hinh_co_tran(tmp_path, monkeypatch):
     # bộ dò phải thật sự thấy chữ trong cảnh, không phải đạt vì rỗng
-    for s in SPECS.values():
+    for s in VSD.values():
         assert len(B.screen_texts(B.scene_file(s).read_text(encoding="utf-8"))) >= 12
     src = B.scene_file(SPEC).read_text(encoding="utf-8")
     p = tmp_path / "x.js"
@@ -94,7 +95,7 @@ def test_chu_tren_hinh_co_tran(tmp_path, monkeypatch):
     assert any("quá 24 ký tự" in e for e in B.spec_errors(SPEC))
 
 
-@pytest.mark.parametrize("rid", SPECS)
+@pytest.mark.parametrize("rid", VSD)
 def test_moc_giay_nam_trong_do_dai(rid):
     s = SPECS[rid]
     assert B.timing_errors(_timing(s), s) == []

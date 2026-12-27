@@ -1,0 +1,138 @@
+{
+ "id": "fs_ex_kimlau",
+ "channel": "fs",
+ "lane": "tuoi",
+ "scene": "kimlau",
+ "webgl": false,
+ "loai": "lap_vong",
+ "tts_engine": "vieneu-3.9.1-fp32",
+ "voice_name": "Thái Sơn",
+ "bang": {
+  "kim_lau": {
+   "nam": 2027,
+   "tu": 1970,
+   "den": 2005
+  }
+ },
+ "lines": [
+  "Năm hai không hai bảy, năm sinh của bạn nằm ở ô nào?",
+  "Bốn ô khảm vàng là Kim Lâu: dư một, ba, sáu, tám.",
+  "Vì sao lại là dư? Lấy tuổi mụ chia chín, hết chín ô thì quay về ô một.",
+  "Sinh chín mươi, tuổi mụ ba tám: bốn vòng, dư hai. Không phạm."
+ ],
+ "tail": 0.5,
+ "sfx_open": [
+  [
+   "bowl",
+   0.5
+  ]
+ ],
+ "audio": {
+  "bgm": "eastern_thought.mp3",
+  "cues": [
+   {
+    "at": [
+     1,
+     "một"
+    ],
+    "sfx": "chime",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     1,
+     "ba"
+    ],
+    "sfx": "chime",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     1,
+     "sáu"
+    ],
+    "sfx": "chime",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     1,
+     "tám"
+    ],
+    "sfx": "chime",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     2,
+     "lấy"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.5
+   },
+   {
+    "at": [
+     2,
+     "quay"
+    ],
+    "sfx": "whoosh",
+    "gain": 0.4
+   },
+   {
+    "at": [
+     3,
+     "bốn"
+    ],
+    "sfx": "tick",
+    "gain": 0.6
+   },
+   {
+    "at": [
+     3,
+     "vòng"
+    ],
+    "sfx": "tick",
+    "gain": 0.6
+   },
+   {
+    "at": [
+     3,
+     "dư"
+    ],
+    "sfx": "woodblock",
+    "gain": 0.6
+   },
+   {
+    "at": [
+     3,
+     "không"
+    ],
+    "sfx": "bell",
+    "gain": 0.5
+   }
+  ]
+ },
+ "packaging": {
+  "title": "Kim Lâu 2027: năm sinh của bạn nằm ở ô nào?",
+  "insight": "Lấy tuổi mụ năm Đinh Mùi 2027 chia cho 9: dư 1, 3, 6 hoặc 8 là phạm Kim Lâu, các số dư còn lại thì không. Bảng gồm 36 năm sinh từ 1970 đến 2005; sinh trước Tết thì tính theo năm âm trước.",
+  "hashtags": [
+   "#Shorts",
+   "#kimlau",
+   "#kimlau2027",
+   "#tuvi"
+  ],
+  "tags": [
+   "kim lau 2027",
+   "cach tinh kim lau",
+   "tuoi mu chia 9",
+   "dinh mui 2027"
+  ],
+  "tags_vi": [
+   "Kim Lâu 2027",
+   "cách tính Kim Lâu",
+   "tuổi mụ chia 9",
+   "năm Đinh Mùi 2027"
+  ],
+  "cta": "Năm sinh của bạn nằm ở ô dư mấy?"
+ }
+}
