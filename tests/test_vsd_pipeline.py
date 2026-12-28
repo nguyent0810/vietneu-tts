@@ -229,3 +229,25 @@ def test_reconcile_drops_cache_before_rescanning(monkeypatch):
     p._reconcile_intents("creds")
     assert seen == [False]                                   # quét thật, và lúc quét không còn cache để dừng sớm
     assert [r["id"] for r in p._json(p._remote_cache_path(), {})["rows"]] == ["moi"]
+
+
+@pytest.mark.parametrize("noi_nho", ["cache", "so_luu"])
+def test_quet_kenh_giu_bai_hen_gio_da_biet(monkeypatch, noi_nho):
+    """28/12: playlist bỏ sót bài private hẹn giờ, search.list dừng sớm vì ID ấy "đã biết" -> bài biến khỏi kết quả,
+    khung giờ của nó bị coi là trống và một Short khác được hẹn trùng 18:00."""
+    import hf_coverage
+    import youtube_catalog
+    path = p._remote_cache_path() if noi_nho == "cache" else p.channel_book_path()
+    p._atomic_json(path, {"at": "2026-12-26T00:00:00+00:00", "rows": [{"id": "cu"}, {"id": "da_xoa"}]})
+    known_seen = {}
+    monkeypatch.setattr(hf_coverage, "discover_ids", lambda c: ({"moi"}, True, 1))
+    monkeypatch.setattr(hf_coverage, "discover_ids_deep", lambda c, known=None: known_seen.update(k=set(known)) or {"moi"})
+
+    def fake_get(creds, url, params):
+        hoi = set(params["id"].split(","))
+        return {"items": [{"id": i, "snippet": {}, "status": {"privacyStatus": "private", "publishAt": "2026-12-29T11:00:00Z"}}
+                          for i in sorted(hoi - {"da_xoa"})]}      # videos.list không trả video đã xoá
+    monkeypatch.setattr(youtube_catalog, "_get", fake_get)
+    assert [r["id"] for r in p.list_channel_uploads("creds")] == ["cu", "moi"]
+    # sổ lưu không được làm lượt quét sâu dừng sớm (chốt chống đăng trùng của force=True)
+    assert ("cu" in known_seen["k"]) == (noi_nho == "cache")

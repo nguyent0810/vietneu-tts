@@ -375,7 +375,10 @@ def list_channel_uploads(credentials: str) -> list[dict]:
     # -> search.list dừng sau 2 trang không có ID mới, thay vì quét trọn kênh mỗi lần.
     known = set(ids) | {e["video_id"] for e in upload_ledger() if e.get("video_id")}
     known |= {r["id"] for r in (_json(_remote_cache_path(), {}).get("rows") or []) if r.get("id")}
-    ids |= hf_coverage.discover_ids_deep(credentials, known=known)
+    # Trả về CẢ các ID đã biết: search.list dừng sớm nên bài cũ playlist bỏ sót chỉ còn nhớ ở đây; thiếu nó là khung giờ của
+    # nó bị coi là trống. Sổ lưu không vào `known` để force=True vẫn quét sâu. Bài đã xoá thì videos.list tự bỏ qua.
+    ids = ids | hf_coverage.discover_ids_deep(credentials, known=known) | known
+    ids |= {r["id"] for r in (_json(channel_book_path(), {}).get("rows") or []) if r.get("id")}
     rows = []
     ordered = sorted(ids)
     for offset in range(0, len(ordered), 50):
