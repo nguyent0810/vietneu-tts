@@ -231,6 +231,11 @@ def pieces(n: int) -> list[tuple[int, int]]:
     return list(zip(cut, [*cut[1:], n]))
 
 
+def ranh_gioi(tm: dict) -> list[float]:
+    """Mốc sát trước đầu mỗi câu: cảnh hay vào sớm vài phần trăm giây, lúc ấy t − đầu câu là số âm và mảng dễ trả undefined."""
+    return sorted({round(ln["start"] - x, 2) for ln in tm["lines"] for x in (.03, .08) if ln["start"] >= x})
+
+
 def join_video(files: list[Path], out: Path) -> None:
     lst = out.with_suffix(".txt")
     lst.write_text("".join(f"file '{f}'\n" for f in files), encoding="utf-8")
@@ -252,6 +257,9 @@ def render_part(rid: str, p: dict, name: str) -> dict:
         box.mkdir(parents=True)
         B.write(box / "khoa", key)
     cuts = pieces(round(tm["duration"] * FPS))
+    if (thu := ranh_gioi(tm)) and not any(box.glob("*.mp4")):    # chưa có đoạn nào của đúng bản này: lỗi JS ở chỗ đổi cảnh lộ ra trước khi tốn giờ dựng
+        with turn(rid, f"{name}: thử chỗ đổi cảnh"):
+            B.capture(p["cid"], "snap", "--at", ",".join(map(str, thu)), *E.flags(p["spec"]))
     for i, (a, z) in enumerate(cuts):
         out = box / f"{i:03d}.mp4"
         if out.is_file():

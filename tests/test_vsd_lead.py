@@ -307,6 +307,17 @@ def test_embedded_snippets_compile_and_hide_error_text(mods, monkeypatch, tmp_pa
         assert "str(e)" not in src
 
 
+def test_stats_in_moi_bai_mot_dong_bai_moi_len_dau(mods, monkeypatch, capsys):
+    from pipelines.vsd import kenh
+    tool, _ = mods
+    bai = [{"id": i, "loai": "A", "giay": 30, "published": d, "views": 5, "engagedViews": e, "avp": e and 81.6, "giay_xem_tb": e, "title": "x"}
+           for i, d, e in (("ex_cu", "2026-12-01T04:00:00Z", 3), ("ex_moi", "2026-12-28T04:00:00Z", None))]
+    monkeypatch.setattr(kenh, "stats", lambda creds: {"analytics": "có", "canh_bao": [], "bai": bai})
+    monkeypatch.setenv("VSD_CREDS", "x")
+    exec(tool.STATS, {})
+    assert capsys.readouterr().out.splitlines()[2:] == ["2026-12-28T04:00|A|30|5||||ex_moi", "2026-12-01T04:00|A|30|5|3|82|3|ex_cu"]
+
+
 def test_new_trouble_during_run_is_not_marked_seen(mods, monkeypatch):
     tool, tick = mods
     _seed(tool, todo=0)
