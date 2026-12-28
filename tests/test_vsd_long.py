@@ -98,7 +98,10 @@ def may(box, monkeypatch):
         return tm
 
     def chup(cid, *a):
-        assert giu[0] and a[0] == "render"
+        assert giu[0] and a[0] in ("render", "snap")
+        if a[0] == "snap":
+            viec.append(("thử", cid, a[a.index("--at") + 1]))
+            return
         viec.append(("chụp", cid, a[a.index("--frames") + 1]))
         Path(a[a.index("--out") + 1]).write_text("x")
         (P.JOBS / cid / "texts.json").write_text(json.dumps({a[2].split(":")[0]: []}))
@@ -243,12 +246,29 @@ def test_dut_giua_chuong_thi_lam_tiep_tu_doan_do(box, may, monkeypatch):
     assert sum(v[0] == "chụp" and v[1].endswith("ch01") for v in may) == 3                      # đoạn đầu không chụp lại
 
 
+def test_loi_o_cho_doi_canh_lo_ra_truoc_khi_dung(box, may, monkeypatch):
+    """Cảnh vào sớm hơn đầu câu: chụp thử sát trước mỗi câu, hỏng thì dừng ngay, chưa tốn đoạn nào."""
+    that = B.capture
+    assert L.ranh_gioi({"lines": [{"start": 0}, {"start": 42.82}]}) == [42.74, 42.79] and L.ranh_gioi({"lines": []}) == []
+
+    def gay(cid, *a):
+        if a[0] == "snap":
+            raise SystemExit("B[j] is not a function")
+        that(cid, *a)
+    monkeypatch.setattr(B, "capture", gay)
+    assert L.render(RID, "ch01") == 1 and "B[j]" in E.state(RID)["reason"] and not chup(may)
+    monkeypatch.setattr(B, "capture", that)
+    assert L.render(RID, "ch01") == 0
+    ten = [v[0] for v in may if v[0] in ("thử", "chụp")]
+    assert ten[0] == "thử" and ten.count("thử") == 1 and ten.count("chụp") >= 1
+
+
 def test_bo_ve_doi_giua_chuong_thi_chup_lai_chuong_do(box, may, monkeypatch):
     khoa = ["a"]
     monkeypatch.setattr(L, "lib_key", lambda: khoa[0])
     monkeypatch.setattr(L, "pieces", lambda n: [(0, 60), (60, n)])
     that = B.capture
-    monkeypatch.setattr(B, "capture", lambda *a: that(*a) if "0:60" in a else (_ for _ in ()).throw(SystemExit("đứt")))
+    monkeypatch.setattr(B, "capture", lambda *a: that(*a) if "0:60" in a or "snap" in a else (_ for _ in ()).throw(SystemExit("đứt")))
     assert L.render(RID, "ch01") == 1
     khoa[0] = "b"
     monkeypatch.setattr(B, "capture", that)

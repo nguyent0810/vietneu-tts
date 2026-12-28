@@ -488,9 +488,15 @@ sys.exit(3 if hit else 0)
 """
 
 STATS = """
-import json, os
+import os
 from pipelines.vsd import kenh
-print(json.dumps(kenh.stats(os.environ["VSD_CREDS"]), ensure_ascii=False, indent=1))
+d = kenh.stats(os.environ["VSD_CREDS"])
+print("analytics:", d["analytics"], "| canh_bao:", d["canh_bao"])
+cot = ("published", "loai", "giay", "views", "engagedViews", "avp", "giay_xem_tb", "id")
+print("|".join(cot))
+for b in sorted(d["bai"], key=lambda b: b["published"], reverse=True):      # mỗi bài một dòng: kết quả dài quá 30 KB thì agent không đọc được
+    b = {**b, "published": b["published"][:16], "avp": None if b["avp"] is None else round(b["avp"])}
+    print("|".join("" if b[k] is None else str(b[k]) for k in cot))
 """
 
 SCAN = """
