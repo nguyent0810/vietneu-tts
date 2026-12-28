@@ -376,3 +376,19 @@ def test_main_video_logs_fail_and_continues(tmp_path, monkeypatch, capsys):
     assert "FAIL clip01" in out and "OK clip02" in out and "OK clip01" not in out
     st = Path(c["status"]).read_text(encoding="utf-8")
     assert "DONE video (1 FAIL: clip01)" in st
+
+
+def test_new_project_flag_and_env():
+    c = fl.load_config(env={"FLOW_LIB": "/tmp/fl"}, argv=["--video", "--queue", "q.md", "--new-project"], today="2026-12-10")
+    assert c["new_project"] and fl.validate_config(c) == []
+    c = fl.load_config(env={"FLOW_LIB": "/tmp/fl", "FLOW_NEW_PROJECT": "1"}, argv=["--video", "--queue", "q.md"], today="2026-12-10")
+    assert c["new_project"] and fl.validate_config(c) == []
+    assert not cfg(argv=["--probe"])["new_project"]
+    c = fl.load_config(env={"FLOW_LIB": "/tmp/fl", "FLOW_NEW_PROJECT": "0"}, argv=["--video", "--queue", "q.md"], today="2026-12-10")
+    assert not c["new_project"] and any("FLOW_PROJECT_URL" in e for e in fl.validate_config(c))
+
+
+def test_project_url_from_info():
+    info = '{"document":{"url":"https://flow.google.com/project/abc-123?x=1","title":"t"}}'
+    assert fl.project_url_from_info(info) == "https://flow.google.com/project/abc-123"
+    assert fl.project_url_from_info('{"document":{"url":"https://flow.google.com/"}}') == ""
