@@ -12,12 +12,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 from pathlib import Path
 
 from tts_core import key as tts_key      # build.py đã đặt gốc repo vào sys.path
 
 MAX_SCENE, MAX_SPEC = 120_000, 40_000
-IMPORTS = {f"../lib/{x}.js" for x in ("stage", "three3d", "viet3d", "viet2d")}
+MAX_BANDO, MAX_BANDO_ALL = 2_000_000, 25_000_000             # ảnh nền bản đồ của Long: một ảnh, cả gói
+IMPORTS = {f"../lib/{x}.js" for x in ("stage", "three3d", "viet3d", "viet2d", "bando")}
 SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging", "loai", "tts_engine", "lang"}
 AUDIO_KEYS = {"bgm", "cues", "hush"}
 BANNED = ("fetch XMLHttpRequest WebSocket EventSource Worker SharedWorker importScripts eval Function constructor prototype __proto__ "
@@ -104,6 +106,43 @@ def load(home: Path, rid: str) -> tuple[dict, str]:
     if bad:
         raise ValueError(" | ".join(bad))
     return {**spec, "channel": "vsd", "scene": rid}, js
+
+
+def bando_files(home: Path) -> list[Path]:
+    """Gói bản đồ của một Long: <home>/bando/bando.json và các ảnh JPEG ghi trong đó. Sai dạng hay quá cỡ thì ném ValueError."""
+    d = Path(home) / "bando"
+    so = json.loads(read(d / "bando.json", 400_000))
+    try:
+        ten = sorted({str(a["tep"]) for a in so["anh"].values()})
+    except (AttributeError, KeyError, TypeError):
+        raise ValueError("bando.json sai dạng: cần anh: {tên: {tep: ...}}") from None
+    fs = [d / "bando.json"]
+    for x in ten:
+        f = d / x
+        if not re.fullmatch(r"[a-z0-9_]{1,40}\.jpg", f.name) or f.parent != d or f.is_symlink() or not f.is_file() or f.stat().st_size > MAX_BANDO:
+            raise ValueError(f"ảnh bản đồ hỏng tên, thiếu hoặc quá {MAX_BANDO // 1_000_000} MB: {x}")
+        with f.open("rb") as h:
+            if h.read(3) != b"\xff\xd8\xff":
+                raise ValueError(f"ảnh bản đồ phải là JPEG: {f.name}")
+        fs.append(f)
+    if sum(f.stat().st_size for f in fs) > MAX_BANDO_ALL:
+        raise ValueError(f"gói bản đồ quá {MAX_BANDO_ALL // 1_000_000} MB")
+    return fs
+
+
+def bando_key(home: Path) -> str:
+    return hashlib.sha256(b"".join(f.name.encode() + f.read_bytes() for f in bando_files(home))).hexdigest()
+
+
+def bando_copy(home: Path, job: Path, key: str) -> None:
+    """Chép gói bản đồ vào job/bando để máy chủ cục bộ đưa ra. Bản chép phải đúng bản đã soát (key), không thì ném ValueError."""
+    dst = Path(job) / "bando"
+    shutil.rmtree(dst, ignore_errors=True)
+    dst.mkdir(parents=True)
+    for f in bando_files(home):
+        shutil.copyfile(f, dst / f.name)
+    if bando_key(job) != key:
+        raise ValueError("gói bản đồ vừa bị đổi trong lúc chép, chạy lại")
 
 
 def sha(home: Path, rid: str) -> dict:

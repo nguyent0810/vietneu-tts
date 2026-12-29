@@ -106,6 +106,7 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
     engine = book.get("tts_engine") if isinstance(book, dict) else None
     if errs:
         return book, [], errs
+    goi_bando = ""
     for c in book["chuong"]:
         d, me = home(rid) / c["id"], cid(rid, c["id"])
         try:
@@ -120,6 +121,12 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
         spec = {**spec, "id": me, "lane": book["lane"], "loai": "chuong", **({"tts_engine": engine} if engine else {})}
         bad = [*([rieng] if rieng else []), *ngoai.spec_shape(spec, me), *ngoai.scene_errors(js)]
         dang = not bad                                       # spec sai dạng thì notes() không đọc tới
+        bando = ""                                           # mã băm gói bản đồ: đổi ảnh hay toạ độ thì chương có bản đồ phải dựng lại
+        if "../lib/bando.js" in js:
+            try:
+                bando = goi_bando = goi_bando or ngoai.bando_key(home(rid))
+            except (OSError, ValueError) as exc:
+                bad.append(f"bando: {exc}")
         if not bad and spec["audio"].get("bgm"):
             bad.append("nhạc khai ở long.json, không khai trong chương")
         if not bad:
@@ -128,7 +135,7 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
         errs += [f"{c['id']}: {x}" for x in bad]
         hinh = json.dumps([spec.get("lines"), spec.get("tail"), spec.get("webgl"), *([{"lang": spec["lang"]}] if spec.get("lang") else []), *([engine, lines_key([x.replace("**", "") for x in spec["lines"]])] if engine and dang else [])],
                           ensure_ascii=False)                # bản đọc hay cách đọc một chữ trong lời đổi là mốc từ đổi, chương phải dựng lại
-        parts.append({**c, "cid": me, "spec": spec, "dang": dang, "js": js, "khoa": hashlib.sha256((hinh + js).encode()).hexdigest()})
+        parts.append({**c, "cid": me, "spec": spec, "dang": dang, "js": js, "bando": bando, "khoa": hashlib.sha256((hinh + js + bando).encode()).hexdigest()})
     return book, parts, errs
 
 
@@ -141,7 +148,7 @@ def freeze(me: str, spec: dict, js: str, root: Path) -> None:
 
 
 def digest(book: dict, parts: list[dict]) -> str:
-    return hashlib.sha256(json.dumps([book, [[p["spec"], p["js"]] for p in parts]], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([book, [[p["spec"], p["js"], *([p["bando"]] if p["bando"] else [])] for p in parts]], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
 def notes(rid: str, book: dict, parts: list[dict]) -> list[str]:
@@ -247,6 +254,8 @@ def render_part(rid: str, p: dict, name: str) -> dict:
     d, t0 = P.JOBS / p["cid"], time.monotonic()
     B.JOBS = P.JOBS
     freeze(p["cid"], p["spec"], p["js"], d / "src")
+    if p["bando"]:
+        ngoai.bando_copy(home(rid), d, p["bando"])
     (d / "xong.json").unlink(missing_ok=True)                # từ đây file của chương bị ghi đè: đứt giữa chừng rồi trả lời về bản cũ cũng phải dựng lại
     with turn(rid, f"{name}: đọc lời"):
         tm = B.tts(p["cid"])
@@ -453,6 +462,8 @@ def snap(rid: str, ch: str, at: str) -> int:
         B.JOBS = P.JOBS / me / "thu"
         freeze(me, p["spec"], p["js"], B.JOBS / "src")
         (B.JOBS / me).mkdir(parents=True, exist_ok=True)
+        if p["bando"]:
+            ngoai.bando_copy(home(rid), B.JOBS / me, p["bando"])
         for f in ("vo.wav", "vo.json"):
             if (P.JOBS / me / f).is_file():
                 shutil.copyfile(P.JOBS / me / f, B.JOBS / me / f)

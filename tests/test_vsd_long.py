@@ -122,6 +122,55 @@ def chup(viec):
     return [v[1][-4:] for v in viec if v[0] == "chụp"]
 
 
+# ---------------- gói bản đồ ----------------
+JPG = b"\xff\xd8\xff" + b"anh"
+
+
+@pytest.fixture
+def bando(box):
+    """ch02 dùng bản đồ, hai chương kia thì không."""
+    d = box / "bando"
+    d.mkdir()
+    (d / "cua.jpg").write_bytes(JPG)
+    (d / "bando.json").write_text(json.dumps({"anh": {"cua": {"tep": "cua.jpg"}}}), encoding="utf-8")
+    f = box / "ch02" / "scene.js"
+    f.write_text('import { napBanDo } from "../lib/bando.js";\n' + CANH, encoding="utf-8")
+    return d
+
+
+def test_doi_anh_ban_do_thi_chi_chuong_dung_ban_do_dung_lai(box, bando, may):
+    assert L.render(RID) == 0
+    assert (P.JOBS / f"{RID}_ch02" / "bando" / "cua.jpg").read_bytes() == JPG and not (P.JOBS / f"{RID}_ch01" / "bando").exists()
+    dau = L.digest(*L.load(RID)[:2])
+    may.clear()
+    (bando / "cua.jpg").write_bytes(JPG + b"moi")
+    assert L.digest(*L.load(RID)[:2]) != dau                 # phiếu cũ không còn khớp
+    assert L.render(RID) == 0
+    assert set(chup(may)) == {"ch02"} and (P.JOBS / f"{RID}_ch02" / "bando" / "cua.jpg").read_bytes() == JPG + b"moi"
+
+
+@pytest.mark.parametrize("hong, loi", [
+    (lambda d: (d / "cua.jpg").unlink(), "thiếu"),
+    (lambda d: (d / "cua.jpg").write_bytes(b"GIF89a"), "JPEG"),
+    (lambda d: (d / "cua.jpg").write_bytes(JPG + b"0" * 2_000_001), "quá 2 MB"),
+    (lambda d: (d / "bando.json").write_text('{"anh": {"a": {"tep": "../../long.json"}}}'), "hỏng tên"),
+    (lambda d: (d / "bando.json").write_text('{"anh": ["cua.jpg"]}'), "sai dạng"),
+    (lambda d: (d / "bando.json").write_text('[]'), "sai dạng"),
+    (lambda d: ((d / "that.bin").write_bytes(JPG), (d / "cua.jpg").unlink(), (d / "cua.jpg").symlink_to(d / "that.bin")), "hỏng tên"),
+])
+def test_goi_ban_do_hong_thi_bao_dung_chuong(box, bando, hong, loi):
+    hong(bando)
+    errs = L.load(RID)[2]
+    assert len(errs) == 1 and errs[0].startswith("ch02: bando:") and loi in errs[0]
+
+
+def test_goi_ban_do_doi_giua_luc_chep_thi_dung(bando, box, tmp_path):
+    key = L.ngoai.bando_key(box)
+    (bando / "cua.jpg").write_bytes(JPG + b"khac")
+    with pytest.raises(ValueError, match="vừa bị đổi"):
+        L.ngoai.bando_copy(box, tmp_path / "job", key)
+
+
 # ---------------- soát ----------------
 def test_bai_hop_le_va_uoc_thoi_luong(box):
     book, parts, errs = L.check(RID)
