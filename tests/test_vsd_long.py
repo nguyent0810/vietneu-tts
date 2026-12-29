@@ -359,7 +359,16 @@ def test_qa_nhac_canh_chi_con_nen_co_van(monkeypatch):
     assert (f[50:60].std(axis=(1, 2)) > 8).all()
     warn, bad = L.part_qa(None, {}, 20)
     assert bad == [] and warn == ["gần như chỉ còn nền từ giây 10.0, dài 2.0 s"]
-    f[54:60, 20:60, 40:90] = 200                                      # còn 0,8 giây: bỏ qua
+    f[54] = 40                                                        # một khung phẳng 0,2 giây xen giữa không cắt đôi đoạn
+    assert L.part_qa(None, {}, 20) == (["gần như chỉ còn nền từ giây 10.0, dài 2.0 s"], [])
+    f[54:60] = 40                                                     # khung phẳng dài: chỉ phép khung trống báo
+    assert L.part_qa(None, {}, 20) == (["khung trống ở giây 10.8, dài 1.2 s"], [])
+    f[50:70] = 40
+    assert L.part_qa(None, {}, 20) == ([], ["khung trống ở giây 10.0, dài 4.0 s"])
+    f[50:70] = goc + rng.normal(0, 6, (20, 108, 192))                 # chỉ còn nền 4 giây: vẫn chỉ nhắc, không chặn
+    f[50:70, 88:96, 60:130] = 250
+    assert L.part_qa(None, {}, 20) == (["gần như chỉ còn nền từ giây 10.0, dài 4.0 s"], [])
+    f[54:70, 20:60, 40:90] = 200                                      # còn 0,8 giây: bỏ qua
     assert L.part_qa(None, {}, 20) == ([], [])
 
 

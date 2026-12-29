@@ -302,14 +302,15 @@ def part_qa(mp4: Path, texts: dict, dur: float) -> tuple[list[str], list[str]]:
     warn, bad = [], []
     if abs(len(f) / fps - dur) > 1:
         bad.append(f"hình dài {len(f) / fps:.1f} s, tiếng dài {dur:.1f} s: dựng lại")
-    flat = f.std(axis=(1, 2)) < 8
-    blank = runs(flat, fps, BLANK_WARN)
+    blank = runs(f.std(axis=(1, 2)) < 8, fps, BLANK_WARN)
     (bad if any(n >= BLANK_FAIL for _, n in blank) else warn).extend(f"khung trống ở giây {a}, dài {n} s" for a, n in blank)
     # Nền có vân, tối dần ra góc vẫn lệch hơn 8: làm mờ vân rồi đếm nét mạnh, bỏ vùng phụ đề.
     # Đo 29/12/2026 trên 4 phim (78 phút): chỉ còn nền ra 0–0,005, khung có hình ra từ 0,02, không nhắc nhầm lần nào.
     soft = f[:, :80].reshape(len(f), 20, 4, 48, 4).mean(axis=(2, 4), dtype="float32")
     bare = (np.abs(np.diff(soft, axis=2)) > 12).mean(axis=(1, 2)) < .01
-    warn += [f"gần như chỉ còn nền từ giây {a}, dài {n} s" for a, n in runs(bare & ~flat, fps, BARE_WARN)]
+    for a, n in blank:                                       # đoạn đã báo khung trống thì không báo lần nữa
+        bare[round(a * fps):round((a + n) * fps)] = False
+    warn += [f"gần như chỉ còn nền từ giây {a}, dài {n} s" for a, n in runs(bare, fps, BARE_WARN)]
     pic = np.r_[0:84, 101:108]                               # y 840–1010 là phụ đề
     still = runs(np.abs(np.diff(f[:, pic], axis=0)).mean(axis=(1, 2)) < E.STILL, fps, STILL_WARN)
     warn += [f"hình đứng yên từ giây {a}, dài {n} s" for a, n in still]
