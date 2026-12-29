@@ -110,25 +110,29 @@ def load(home: Path, rid: str) -> tuple[dict, str]:
     return {**spec, "channel": "vsd", "scene": rid}, js
 
 
-def _doc(p: Path, limit: int) -> bytes:
+def _doc(d: Path, ten: str, limit: int, dfd: int | None) -> bytes:
     """Đọc một lần, không theo liên kết, không quá limit byte: thứ được soát đúng là thứ được chép."""
-    if p.is_symlink() or p.parent.is_symlink():
-        raise ValueError(f"không nhận liên kết: {p.name}")
-    fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
-    with os.fdopen(fd, "rb") as h:
+    if dfd is None and (d / ten).is_symlink():
+        raise ValueError(f"không nhận liên kết: {ten}")
+    co = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(d / ten, co) if dfd is None else os.open(ten, co, dir_fd=dfd), "rb") as h:
         if not stat.S_ISREG(os.fstat(h.fileno()).st_mode):
-            raise ValueError(f"không phải file thường: {p.name}")
+            raise ValueError(f"không phải file thường: {ten}")
         b = h.read(limit + 1)
     if len(b) > limit:
-        raise ValueError(f"{p.name} quá {limit // 1000} KB")
+        raise ValueError(f"{ten} quá {limit // 1000} KB")
     return b
 
 
 def bando_doc(home: Path) -> dict[str, bytes]:
     """Gói bản đồ của một Long: <home>/bando/bando.json và các ảnh JPEG ghi trong đó. Sai dạng hay quá cỡ thì ném ValueError."""
-    d = Path(home) / "bando"
+    d, dfd = Path(home) / "bando", None
     try:
-        goi = {"bando.json": _doc(d / "bando.json", MAX_BANDO_SO)}
+        if d.is_symlink():
+            raise ValueError("không nhận liên kết: bando")
+        if os.open in os.supports_dir_fd:                    # giữ đúng thư mục đã mở: tráo bando/ giữa chừng cũng không đi ra ngoài
+            dfd = os.open(d, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        goi = {"bando.json": _doc(d, "bando.json", MAX_BANDO_SO, dfd)}
         so = json.loads(goi["bando.json"])
         try:
             ten = [a["tep"] for a in so["anh"].values()]
@@ -139,13 +143,16 @@ def bando_doc(home: Path) -> dict[str, bytes]:
             if not isinstance(x, str) or not re.fullmatch(r"[a-z0-9_]{1,40}\.jpg", x):
                 raise ValueError(f"tên ảnh bản đồ phải là a-z 0-9 _ và .jpg: {x}")
             if x not in goi:
-                goi[x] = _doc(d / x, MAX_BANDO)
+                goi[x] = _doc(d, x, MAX_BANDO, dfd)
                 if not goi[x].startswith(b"\xff\xd8\xff"):
                     raise ValueError(f"ảnh bản đồ phải là JPEG: {x}")
                 if sum(map(len, goi.values())) > MAX_BANDO_ALL:
                     raise ValueError(f"gói bản đồ quá {MAX_BANDO_ALL // 1_000_000} MB")
     except OSError as exc:
         raise ValueError(f"không đọc được gói bản đồ: {type(exc).__name__} {Path(exc.filename or '').name}") from None
+    finally:
+        if dfd is not None:
+            os.close(dfd)
     return goi
 
 

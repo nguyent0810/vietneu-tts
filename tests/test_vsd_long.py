@@ -159,7 +159,7 @@ def test_doi_anh_ban_do_thi_chi_chuong_dung_ban_do_dung_lai(box, bando, may):
     (lambda d: (d / "bando.json").write_text('{"anh": '), "bando:"),
     (lambda d: (d / "bando.json").write_text('{"anh": ["cua.jpg"]}'), "sai dạng"),
     (lambda d: (d / "bando.json").write_text('[]'), "sai dạng"),
-    (lambda d: ((d / "that.bin").write_bytes(JPG), (d / "cua.jpg").unlink(), (d / "cua.jpg").symlink_to(d / "that.bin")), "liên kết"),
+    (lambda d: ((d / "that.bin").write_bytes(JPG), (d / "cua.jpg").unlink(), (d / "cua.jpg").symlink_to(d / "that.bin")), "không đọc được"),
     (lambda d: (d.rename(d.parent / "that"), d.symlink_to(d.parent / "that")), "liên kết"),
 ])
 def test_goi_ban_do_hong_thi_bao_dung_chuong(box, bando, hong, loi):
@@ -599,6 +599,8 @@ for (const ten of Object.keys(canh({}))) { const [, a] = await moi(), [, b] = aw
   if (log.filter(q => q[0] === "save").length !== log.filter(q => q[0] === "restore").length) throw new Error(ten + ": save/restore lệch"); }
 const [st, bd] = await moi(); let loi = ""; try { bd.nen({ tam: [108, 16], rong: 9 }, { anh: ["xa"], man: { anh: "khong", k: .5 } }); } catch (e) { loi = e.message; } if (!loi.includes('chưa nạp ảnh "khong"')) throw new Error("báo lỗi: " + loi);
 const dem = c => { log.length = 0; bd.nen(c, { anh: ["xa", "gan"] }); return log.filter(x => x[0] === "drawImage").length; }; if (dem({ tam: [108, 16], rong: 15, huong: 0 }) !== 1 || dem({ tam: [108, 16], rong: 19, huong: 45 }) !== 2) throw new Error("bỏ lớp xa sai lúc");
+bd.nen({ tam: "pho", rong: 30, nghieng: 35 }, { anh: ["xa"] }); for (const la of [15.7, 15.55, 15.5, 14, 10]) { const y = bd.px([108.02, la])[1]; if (!(y > S.H)) throw new Error("điểm sau máy bay bị lật lên khung: " + la + " " + y); }
+for (const m of [99.99999999999999, 999.9999999999999, 10, 7]) { st.boxes = []; bd.v.s = 250 / m; bd.thuocKm(1); if (/NaN/.test(JSON.stringify(st.boxes)) || !st.boxes.length) throw new Error("thước km hỏng ở " + m); }
 st.boxes = []; bd.nen({ tam: [112, 13], rong: 1500 }, { anh: ["rong"] }); if (!["Hoàng Sa", "Trường Sa"].every(x => JSON.stringify(st.boxes).includes(x))) throw new Error("khung rộng thiếu quần đảo");
 console.log("ok");
 """
