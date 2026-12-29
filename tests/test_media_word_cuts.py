@@ -158,13 +158,13 @@ def test_byte_duplicate_cut_rejected_in_bridge(tmp_path, monkeypatch):
 def test_real_engine_camera_tweens_never_overlap_or_cross_the_next_shot(short_shots, cam):
     import os
     import subprocess
-    nodes = sorted((Path.home() / ".nvm/versions/node").glob("v22.*/bin/node"))
+    nodes = [n for v in ("22", "26") for n in sorted((Path.home() / ".nvm/versions/node").glob(f"v{v}.*/bin/node"))]
     modules = list((Path.home() / ".npm/_npx").glob("*/node_modules/linkedom"))
     local_dom = Path(HB.__file__).parent / "output/079_media_word_cuts/node/node_modules/linkedom"
     if local_dom.is_dir():
         modules.append(local_dom)
     if not nodes or not modules:
-        pytest.skip("Node 22 + cached HyperFrames DOM dependency required")
+        pytest.skip("Node 26 or 22 + cached HyperFrames DOM dependency required")
     row, segs = sample()
     if short_shots:
         segs[0]["end"] = 12

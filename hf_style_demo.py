@@ -142,7 +142,7 @@ def cmd_regress(other_comp: Path, out_dir: Path) -> int:
 
 
 def _hf_cmd(proj: Path, args: str) -> str:
-    return ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1 || exit 97; '
+    return ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1 || exit 97; '
             f'cd {proj.as_posix()!r} && npx --yes hyperframes@0.8.75 {args}')
 
 

@@ -56,7 +56,7 @@ PROJECT_ROOT = Path(__file__).parent
 REPO_ROOT = _find_repo_root(PROJECT_ROOT)
 HF_PROJECT = PROJECT_ROOT / "hyperframes_short"
 HF_ASSETS = HF_PROJECT / "assets"
-NODE_MAJOR = "22"
+NODE_MAJORS = ("26", "22")   # HyperFrames cần Node >= 22; máy nào chưa có 26 thì lùi về 22
 DEFAULT_TIMEOUT_S = 900
 RENDER_TIMEOUT_X_DEFAULT = 6.0
 
@@ -3494,7 +3494,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
         return only
     silent_out = output.with_name(output.stem + "_silent.mp4")
     cmd = (f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; '
-           f'nvm use {NODE_MAJOR} >/dev/null 2>&1 || exit 97; ')
+           + ' || '.join(f'nvm use {v} >/dev/null 2>&1' for v in NODE_MAJORS) + ' || exit 97; ')
     browser_path = os.environ.get("HYPERFRAMES_BROWSER_PATH")
     if browser_path:
         cmd += f'export HYPERFRAMES_BROWSER_PATH={shlex.quote(browser_path)}; '
@@ -3508,7 +3508,7 @@ def render(script: Path, wav: Path, series: str, output: Path, *, badge: str = "
     proc = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True, timeout=timeout)
     tail = ((proc.stdout or "") + (proc.stderr or ""))[-2500:]
     if proc.returncode == 97:
-        raise HyperFramesError("Không tìm thấy Node 22 qua nvm (HyperFrames yêu cầu Node >= 22).")
+        raise HyperFramesError("Không tìm thấy Node 26 hoặc 22 qua nvm (HyperFrames yêu cầu Node >= 22).")
     if proc.returncode != 0 or not silent_out.is_file():
         raise HyperFramesError(f"hyperframes render lỗi (exit {proc.returncode}):\n{tail}")
     # HF_KEEP_HTML=1 giữ lại HTML + variables đã bake để mở bằng trình duyệt

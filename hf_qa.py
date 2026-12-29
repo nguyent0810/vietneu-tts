@@ -80,7 +80,7 @@ def run(comp_path: Path, vars_path: Path | None = None, times: list[float] | Non
     proj = _long_project(comp_path, vars_path)
     at = f" --at {','.join(f'{t:.2f}' for t in times)}" if times else (f" --samples {samples}" if samples else "")
     at += "" if contrast else " --no-contrast"
-    cmd = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1 || exit 97; '
+    cmd = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1 || exit 97; '
            f'cd {proj.as_posix()!r} && npx --yes hyperframes@0.8.75 check . --json --timeout 20000{at}')
     res = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True, timeout=1800)
     out = res.stdout.strip()
@@ -320,7 +320,7 @@ def long_variants(comp_path: Path, vars_path: Path) -> dict:
     try:
         spec_path.write_text(json.dumps({"url": f"http://127.0.0.1:{server.server_address[1]}/index.html",
                                          "variables": variables, "out": str(out_path)}, ensure_ascii=False), encoding="utf-8")
-        cmd = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1 || exit 97; '
+        cmd = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1 || exit 97; '
                f'PUPPETEER_CORE={_puppeteer_core()!r} CHROME_PATH={_chrome_path()!r} node {probe.as_posix()!r} {spec_path.as_posix()!r}')
         res = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True, timeout=300)
         if res.returncode != 0 or not out_path.is_file():
@@ -349,7 +349,7 @@ def _standalone_project(comp_path: Path, tag: str, src: str | None = None) -> Pa
 
 
 def _hf_json(proj: Path, args: str, timeout: int = 600) -> dict:
-    cmd = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1 || exit 97; '
+    cmd = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1 || exit 97; '
            f'cd {proj.as_posix()!r} && npx --yes hyperframes@0.8.75 {args}')
     res = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True, timeout=timeout)
     out = res.stdout.strip()
@@ -1492,7 +1492,7 @@ def measure_scenes(index_html: Path, vars_path: Path, *, compositions: Path | No
     try:
         cmd = (
             'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; '
-            'nvm use 22 >/dev/null 2>&1 || exit 97; '
+            'nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1 || exit 97; '
             f'PUPPETEER_CORE={_puppeteer_core()!r} CHROME_PATH={_chrome_path()!r} '
             f'node {probe.as_posix()!r} {spec_path.as_posix()!r}'
         )

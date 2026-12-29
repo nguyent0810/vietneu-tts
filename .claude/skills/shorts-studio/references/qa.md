@@ -7,8 +7,8 @@
 Mọi video short trước khi báo hoàn thành và gửi Lead review phải vượt qua đầy đủ các bước kiểm tra tự động và thẩm định hình ảnh trực quan:
 
 ```bash
-# Thiết lập môi trường Node 22
-export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"; nvm use 22
+# Thiết lập môi trường Node 26 (hoặc 22)
+export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"; nvm use 26 || nvm use 22
 cd hyperframes_short/jobs/<id>
 ```
 

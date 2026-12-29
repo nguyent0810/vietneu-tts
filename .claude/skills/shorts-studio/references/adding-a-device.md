@@ -1,6 +1,6 @@
 # Thêm thiết bị mới
 
-1. Tìm có sẵn: `npx hyperframes@0.8.75 catalog --query "<động tác, tiếng Anh>" --json` (Node 22). Có -> port logic (đọc nguồn read-only, không `add` vào repo
+1. Tìm có sẵn: `npx hyperframes@0.8.75 catalog --query "<động tác, tiếng Anh>" --json` (Node 26, hoặc 22). Có -> port logic (đọc nguồn read-only, không `add` vào repo
    nếu chỉ lấy ý). Không -> đọc rule/blueprint liên quan trong `/hyperframes-animation`.
 2. File `hyperframes_short/studio/devices/<nhóm>.js`:
 ```js

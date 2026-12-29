@@ -342,7 +342,7 @@ Không dùng lại `grokbot/d25_*.sh`, `d25_fix*.py`, `auto_publish.sh` (vá c�
   (`HF_CAPTURE_PARALLEL_STREAM`) — không tốn đĩa, ~4–5 phút.
 - `HF_QA=1` chạy `hyperframes check` trước render (WCAG, bố cục) → `<id>.qa.json`; tốn thêm
   ~2 phút. Sửa nhỏ thì chạy lại riêng mốc lỗi: sửa `chunks_cache/qa/<id>/index.html`, rồi
-  `npx hyperframes@0.8.75 check . --json --at <t1>,<t2>` trong thư mục đó (Node 22).
+  `npx hyperframes@0.8.75 check . --json --at <t1>,<t2>` trong thư mục đó (Node 26, hoặc 22).
 - **Cổng QA sau render (bắt buộc, 28/11)**: `.venv/bin/python tools/long/qa_gate.py <id>` quét khung trống cả video
   (≥ 1 s khung đặc → LỖI), lint plan (`visual_vun`, `visual_rong` → LỖI), tràn chữ (17/12: bridge đo trước render, giữa
   mỗi cảnh có chữ + 85% sơ đồ nhiều câu + mỗi 30 s, cùng bộ đo Short #887 `hf_qa.overflow_errors`; kết quả ở `render.json`

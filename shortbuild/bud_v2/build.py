@@ -168,7 +168,7 @@ def compose(spec: dict, tl: dict, hf_dir: Path) -> Path:
 
 def render(comp: Path, hf_dir: Path, silent: Path, timeout: int = 2400) -> None:
     silent = Path(silent).resolve()
-    cmd = (f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1; '
+    cmd = (f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1; '
            f'cd {shlex.quote(str(Path(hf_dir).resolve()))} && npx --yes {HF_VERSION} render . '
            f'-c {shlex.quote("compositions/" + comp.name)} --output {shlex.quote(str(silent))} '
            f'--quality looks --fps 30 --quiet')

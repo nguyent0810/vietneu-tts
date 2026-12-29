@@ -39,17 +39,17 @@ def test_khong_do_duoc_khong_tinh_la_dat(monkeypatch):
         hf_qa.gate_contrast(Path("x.html"))
 
 
-# ---- chạy thật hyperframes check (cần Node 22 qua nvm) ----
+# ---- chạy thật hyperframes check (cần Node 26 hoặc 22 qua nvm) ----
 
-def _node22() -> bool:
+def _node_ok() -> bool:
     if not shutil.which("bash"):
         return False
-    r = subprocess.run(["/bin/bash", "-lc", 'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1 && nvm which 22'],
+    r = subprocess.run(["/bin/bash", "-lc", 'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1 && { nvm which 26 || nvm which 22; }'],
                        capture_output=True, text=True)
     return r.returncode == 0
 
 
-needs_node22 = pytest.mark.skipif(not _node22(), reason="cần Node 22 qua nvm cho hyperframes check")
+needs_node = pytest.mark.skipif(not _node_ok(), reason="cần Node 26 hoặc 22 qua nvm cho hyperframes check")
 
 SUBFOOT_CSS = ("#subfoot { position: absolute; left: 50px; right: 50px; bottom: 120px; text-align: center; color: var(--gold2);"
                " font-weight: 800; font-size: 30px; letter-spacing: .05em; text-shadow: 0 2px 8px rgba(0,0,0,.6); }")
@@ -68,18 +68,18 @@ def _comp(tmp_path: Path, name: str, theme: str, extra_css: str = "") -> Path:
     return p
 
 
-@needs_node22
+@needs_node
 def test_e2e_nen_nga_bi_chan(tmp_path):
     issues = hf_qa.gate_contrast(_comp(tmp_path, "ctr_ivory", "ivory"))
     assert any("#subfoot" in ln for ln in issues), issues
 
 
-@needs_node22
+@needs_node
 def test_e2e_nen_do_dat(tmp_path):
     assert hf_qa.gate_contrast(_comp(tmp_path, "ctr_red", "red")) == []
 
 
-@needs_node22
+@needs_node
 def test_e2e_font_du_phong_khong_chan_phep_do(tmp_path):
     # thẻ tượng BUD có font dự phòng Noto Serif CJK SC không khai @font-face -> lint lỗi, check bỏ phần đo nếu không vá
     css = ' #title { font-family: "Be Vietnam Pro", "Noto Serif CJK SC", serif; }'

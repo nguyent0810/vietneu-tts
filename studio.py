@@ -38,7 +38,7 @@ from tts_core import key as tts_key  # noqa: E402
 HF = ROOT / "hyperframes_short"
 ST = HF / "studio"
 JOBS = HF / "jobs"
-NODE = 'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1; export PRODUCER_BROWSER_GPU_MODE=hardware; '
+NODE = 'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1; export PRODUCER_BROWSER_GPU_MODE=hardware; '
 HFV = "hyperframes@0.8.75"
 
 # metadata thiết bị (khớp `meta` trong studio/devices/*.js) -- dùng cho luật đa dạng

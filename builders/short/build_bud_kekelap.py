@@ -44,7 +44,7 @@ PKG = BUD / "packaging"
 PLAN = BUD / "plan_kekelap.json"
 MUSIC = ROOT / "chunks_cache" / "bgm_short" / "bud"
 HFV = "hyperframes@0.8.75"
-NODE = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1; '
+NODE = ('export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1; '
         'export PRODUCER_BROWSER_GPU_MODE=hardware; ')
 W, H, FPS = 1080, 1920, 30
 TARGET_LUFS, TARGET_TP = -14.0, -1.0      # khớp cổng short_loudness
