@@ -11,7 +11,7 @@ export PRODUCER_PAGE_NAVIGATION_TIMEOUT_MS=${PRODUCER_PAGE_NAVIGATION_TIMEOUT_MS
 # chết dưới systemd NoNewPrivileges (vsd-autoloop.service); browser.py ưu tiên Chromium của Playwright.
 b=$(.venv/bin/python pipelines/vsd/browser.py path 2>/dev/null)
 [ -n "$b" ] && export HYPERFRAMES_BROWSER_PATH="$b"
-source ~/.nvm/nvm.sh >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1
+source ~/.nvm/nvm.sh >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1
 SUMMARY="$PWD/pipelines/vsd/layout_summary.py"
 for id in "$@"; do
   .venv/bin/python studio.py build output/cl_staging/vsd/specs/$id.json --no-ledger > /tmp/chk_$id.log 2>&1 || { echo "$id BUILD_FAIL $(tail -2 /tmp/chk_$id.log)"; continue; }

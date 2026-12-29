@@ -915,7 +915,7 @@ def render(target_date: dt.date | str, out_dir: Path | str | None = None, prefix
 
     silent_mp4 = out_dir / f"{rid}_silent.mp4"
     cmd = (
-        f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1; '
+        f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1; '
         f'cd "{HF}" && npx --yes hyperframes@0.8.75 render . -c compositions/{comp_file.name} --output "{silent_mp4}" --quality looks --fps 30 --quiet'
     )
     p = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True, timeout=1800)

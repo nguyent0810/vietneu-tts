@@ -76,7 +76,7 @@ transition, ambient }` rồi gọi `HF.build()`.
 ## Yêu cầu môi trường
 
 - **Node >= 22** (cài qua nvm; Node mặc định của máy vẫn là 20, launchd
-  không bị ảnh hưởng). Bridge tự `nvm use 22` trong shell con.
+  không bị ảnh hưởng). Bridge tự `nvm use 26` (máy chưa có thì `nvm use 22` trong shell con.
 - `ffmpeg` (đã có sẵn cho pipeline hiện tại).
 - Thư mục `hyperframes_short/assets/` và các file `.render_*`/`.vars_*` là
   rác tạm, đã nằm trong `.gitignore` của thư mục đó.

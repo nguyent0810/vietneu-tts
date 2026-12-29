@@ -57,17 +57,17 @@ def test_vet_sang_yeartable_duoc_danh_dau_tran_co_chu_dich():
     assert shines and all("data-layout-allow-overflow" in s for s in shines), shines
 
 
-# ---- chạy thật hyperframes check (cần Node 22 qua nvm, ~6 giây mỗi bài) ----
+# ---- chạy thật hyperframes check (cần Node 26 hoặc 22 qua nvm, ~6 giây mỗi bài) ----
 
-def _node22() -> bool:
+def _node_ok() -> bool:
     if not shutil.which("bash"):
         return False
-    r = subprocess.run(["/bin/bash", "-lc", 'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1 && nvm which 22'],
+    r = subprocess.run(["/bin/bash", "-lc", 'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1 && { nvm which 26 || nvm which 22; }'],
                        capture_output=True, text=True)
     return r.returncode == 0
 
 
-needs_node22 = pytest.mark.skipif(not _node22(), reason="cần Node 22 qua nvm cho hyperframes check")
+needs_node = pytest.mark.skipif(not _node_ok(), reason="cần Node 26 hoặc 22 qua nvm cho hyperframes check")
 
 ROWS = [("TỴ", "XUNG THÁNG HỢI", [1953, 1965, 1977, 1989, 2001]),
         ("THÂN", "HẠI", [1956, 1968, 1980, 1992, 2004]),
@@ -90,19 +90,19 @@ def _comp(tmp_path: Path, name: str, title_html: str, css: str = "") -> Path:
     return p
 
 
-@needs_node22
+@needs_node
 def test_e2e_bat_tieu_de_vang_tran(tmp_path):
     p = _comp(tmp_path, "ovf_title", '<span class="l s">THÁNG 10 ÂM CÓ 9 NGÀY</span><span class="l gold">DÂN GIAN HAY KIÊNG</span>', CSS_5COT_VUA)
     issues = hf_qa.gate_overflow(p, samples=3)
     assert any("span.l.gold" in ln for ln in issues), issues
 
 
-@needs_node22
+@needs_node
 def test_e2e_bat_luoi_5_cot_tran(tmp_path):
     issues = hf_qa.gate_overflow(_comp(tmp_path, "ovf_grid", TITLE_OK, CSS_5COT_TRAN), samples=3)
     assert any("span.y" in ln or "div.years" in ln for ln in issues), issues
 
 
-@needs_node22
+@needs_node
 def test_e2e_ban_da_sua_dat(tmp_path):
     assert hf_qa.gate_overflow(_comp(tmp_path, "ovf_ok", TITLE_OK, CSS_5COT_VUA), samples=3) == []

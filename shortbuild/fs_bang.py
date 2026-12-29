@@ -1302,7 +1302,7 @@ def render_one(item: dict) -> None:
     mp4.unlink(missing_ok=True)
 
     cmd = (
-        f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1; '
+        f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1; '
         f'cd "{HF}" && npx --yes hyperframes@0.8.75 render . -c compositions/{comp} --output "{silent}" '
         f"--quality looks --fps 30 --quiet"
     )

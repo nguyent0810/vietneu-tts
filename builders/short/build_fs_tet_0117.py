@@ -534,7 +534,7 @@ def render_trial(item: dict) -> None:
         print(f"[{rid}] QA {flag}: " + next((ln for ln in r.stdout.splitlines() if "ĐẠT" in ln), "ĐẠT"), flush=True)
     silent = RENDER_DIR / f"{rid}_silent.mp4"
     silent.unlink(missing_ok=True)
-    cmd = (f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 22 >/dev/null 2>&1; '
+    cmd = (f'export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use 26 >/dev/null 2>&1 || nvm use 22 >/dev/null 2>&1; '
            f'cd "{B.HF}" && npx --yes hyperframes@0.8.75 render . -c compositions/{comp} --output "{silent}" '
            f"--quality looks --fps 30 --quiet")
     pr = subprocess.run(["/bin/bash", "-lc", cmd], capture_output=True, text=True, timeout=1800)
