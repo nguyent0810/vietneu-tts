@@ -124,6 +124,7 @@ def chup(viec):
 
 # ---------------- gói bản đồ ----------------
 JPG = b"\xff\xd8\xff" + b"anh"
+NUOC = {"dat": [], "dao": []}
 
 
 @pytest.fixture
@@ -132,7 +133,7 @@ def bando(box):
     d = box / "bando"
     d.mkdir()
     (d / "cua.jpg").write_bytes(JPG)
-    (d / "bando.json").write_text(json.dumps({"anh": {"cua": {"tep": "cua.jpg"}}}), encoding="utf-8")
+    (d / "bando.json").write_text(json.dumps({"anh": {"cua": {"tep": "cua.jpg"}}, "nuoc": NUOC}), encoding="utf-8")
     f = box / "ch02" / "scene.js"
     f.write_text('import { napBanDo } from "../lib/bando.js";\n' + CANH, encoding="utf-8")
     return d
@@ -150,13 +151,16 @@ def test_doi_anh_ban_do_thi_chi_chuong_dung_ban_do_dung_lai(box, bando, may):
 
 
 @pytest.mark.parametrize("hong, loi", [
-    (lambda d: (d / "cua.jpg").unlink(), "thiếu"),
+    (lambda d: (d / "cua.jpg").unlink(), "không đọc được"),
     (lambda d: (d / "cua.jpg").write_bytes(b"GIF89a"), "JPEG"),
-    (lambda d: (d / "cua.jpg").write_bytes(JPG + b"0" * 2_000_001), "quá 2 MB"),
-    (lambda d: (d / "bando.json").write_text('{"anh": {"a": {"tep": "../../long.json"}}}'), "hỏng tên"),
+    (lambda d: (d / "cua.jpg").write_bytes(JPG + b"0" * 2_000_001), "quá 2000 KB"),
+    *[(lambda d, x=x: (d / "bando.json").write_text(json.dumps({"anh": {"a": {"tep": x}}, "nuoc": NUOC})), "tên ảnh") for x in ("../../long.json", "./cua.jpg", "cua.jpg/", ["cua.jpg"], None)],
+    (lambda d: (d / "bando.json").write_text('{"anh": {"a": {"tep": "cua.jpg"}}}'), "sai dạng"),
+    (lambda d: (d / "bando.json").write_text('{"anh": '), "bando:"),
     (lambda d: (d / "bando.json").write_text('{"anh": ["cua.jpg"]}'), "sai dạng"),
     (lambda d: (d / "bando.json").write_text('[]'), "sai dạng"),
-    (lambda d: ((d / "that.bin").write_bytes(JPG), (d / "cua.jpg").unlink(), (d / "cua.jpg").symlink_to(d / "that.bin")), "hỏng tên"),
+    (lambda d: ((d / "that.bin").write_bytes(JPG), (d / "cua.jpg").unlink(), (d / "cua.jpg").symlink_to(d / "that.bin")), "liên kết"),
+    (lambda d: (d.rename(d.parent / "that"), d.symlink_to(d.parent / "that")), "liên kết"),
 ])
 def test_goi_ban_do_hong_thi_bao_dung_chuong(box, bando, hong, loi):
     hong(bando)
@@ -164,11 +168,32 @@ def test_goi_ban_do_hong_thi_bao_dung_chuong(box, bando, hong, loi):
     assert len(errs) == 1 and errs[0].startswith("ch02: bando:") and loi in errs[0]
 
 
-def test_goi_ban_do_doi_giua_luc_chep_thi_dung(bando, box, tmp_path):
-    key = L.ngoai.bando_key(box)
+def test_goi_ban_do_qua_nang_ca_goi(box, bando, monkeypatch):
+    monkeypatch.setattr(L.ngoai, "MAX_BANDO_ALL", 50)
+    assert "gói bản đồ quá" in L.load(RID)[2][0]
+
+
+def test_goi_ban_do_doi_sau_khi_soat_thi_dung_va_khong_de_sot(bando, box, tmp_path):
+    job, key = tmp_path / "job", L.ngoai.bando_key(L.ngoai.bando_doc(box))
+    L.ngoai.bando_copy(box, job, key)
+    assert (job / "bando" / "cua.jpg").read_bytes() == JPG
     (bando / "cua.jpg").write_bytes(JPG + b"khac")
     with pytest.raises(ValueError, match="vừa bị đổi"):
-        L.ngoai.bando_copy(box, tmp_path / "job", key)
+        L.ngoai.bando_copy(box, job, key)
+    assert not (job / "bando").exists()
+
+
+def test_chuong_thoi_dung_ban_do_thi_don_goi_cu(box, bando, may):
+    assert L.render(RID) == 0
+    (box / "ch02" / "scene.js").write_text(CANH, encoding="utf-8")
+    assert L.render(RID) == 0 and not (P.JOBS / f"{RID}_ch02" / "bando").exists()
+
+
+def test_phim_khong_ban_do_giu_nguyen_ma_phieu_cu(box):
+    import hashlib
+    book, parts, _ = L.load(RID)
+    cu = hashlib.sha256(json.dumps([book, [[p["spec"], p["js"]] for p in parts]], ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    assert L.digest(book, parts) == cu
 
 
 # ---------------- soát ----------------
@@ -553,6 +578,40 @@ def test_stage_hai_kho_va_ham_ve_moi_chay_that(tmp_path, hoi, rong):
     (tmp_path / "t.mjs").write_text(NODE, encoding="utf-8")
     r = subprocess.run(["node", str(tmp_path / "t.mjs"), hoi, str(rong)], capture_output=True, text=True, encoding="utf-8")
     assert r.stdout.strip() == "ok 10", r.stderr
+
+
+NODE_BANDO = NODE.split("const S = await import")[0].replace("/Gradient$/.test(k) ? () => ({ addColorStop() {} })", "/Gradient$/.test(k) ? () => ({ addColorStop(x) { if (!(x >= 0 && x <= 1)) throw new Error(`mốc màu ${x}`); } })") + """
+globalThis.Image = class { naturalWidth = 4000; naturalHeight = 600; async decode() {} };
+const so = { nhom: { a: [108, 16], b: [112, 15] }, anh: { xa: { tep: "xa.jpg", nhom: "a", hop: [-200, -90, 200, 90], mem: 30 }, gan: { tep: "gan.jpg", nhom: "a", hop: [-10, -10, 10, 10] }, moi: { tep: "moi.jpg", nhom: "a", hop: [-50, -50, 50, 50], mem: 2 }, rong: { tep: "rong.jpg", nhom: "b", hop: [-3000, -2000, 3000, 2000], mem: 9 } },
+  vien: { song: { kin: false, ds: [[[107.9, 15.9], [108, 16], [108.1, 16.05]]] }, ho: { kin: true, ds: [[[107.99, 15.99], [108.01, 15.99], [108, 16.01]]] } }, nhan: { pho: [108, 16], bien: [108.05, 16.02] },
+  nuoc: { dat: [[[105, 10], [107, 16], [105, 22]]], dao: [{ ten: "Hoàng Sa", nhan: [112, 16.5], diem: [[112.3, 16.8]] }, { ten: "Trường Sa", nhan: [113.5, 10], diem: [[114, 10.2]] }] } };
+globalThis.fetch = async () => ({ json: async () => so });
+const S = await import("./stage.mjs"), { napBanDo } = await import("./bando.mjs");
+const moi = async () => { const st = new S.Stage({ duration: 10, lines: [{ text: "", words: [{ w: "một", t: 0, d: .5 }] }] }, []); return [st, await napBanDo(st, ["xa", "gan", "moi", "rong"])]; };
+const canh = bd => ({ phang: t => bd.nen(bd.may(t, [{ t: 0, tam: "pho", rong: 60 }, { t: 5, tam: "bien", rong: 8 }]), { anh: ["xa", "gan"] }),
+  nghieng: t => bd.nen(bd.may(t, [{ t: 0, tam: "pho", rong: 60, nghieng: 5, huong: 80 }, { t: 5, tam: "bien", rong: 8, nghieng: 35 }]), { anh: ["xa", "gan"], toi: .2, xam: .3 }),
+  keo: t => bd.nen({ tam: [108, 16], rong: 30, nghieng: 35, huong: 20 }, { anh: ["xa"], man: { anh: "moi", k: t / 5, huong: [0, 2] } }), doi: t => { bd.nen({ tam: [112, 15], rong: 1500, nghieng: 0, huong: 0 }, { anh: ["rong"], khung: [0, 0, 954, 1080] }); bd.thuocKm(1); },
+  net: t => { bd.nen({ tam: [108, 16], rong: 30, nghieng: 0, huong: 0 }, { anh: ["xa"] }); bd.vien("song", t / 5, { dut: true, t }); bd.vien("ho", 1, { to: "#fff" }); bd.vong("pho", 2, 1); bd.dong("song", t - 3, 1); bd.chay("song", t / 5); bd.ghim("pho", 1, t - 3);
+    bd.nhan("Phố", "pho", 1, { phu: "một dòng phụ dài hơn hẳn chữ chính ở trên" }); bd.thuoc("pho", "bien", 1); bd.nam("năm 1973", 1); bd.nuoc(1, t - 3, { o: "pho", chu: "Hội An" }); bd.vien(bd.noi("song", "song", .5), 1); } });
+const log2 = (f, t) => { log.length = 0; f(t); for (const x of log) if (x[0] === "arc" && !(x[3] >= 0)) throw new Error("bán kính âm " + x); return JSON.stringify(log); };
+for (const ten of Object.keys(canh({}))) { const [, a] = await moi(), [, b] = await moi(), x = canh(a), y = canh(b); y.nghieng(4.9); y.keo(2);                    // b đã vẽ khung khác trước đó, như một tiến trình chụp đoạn khác
+  const m = log2(x[ten], 1.3); if (m.length < 40 || /NaN|undefined|null/.test(m)) throw new Error(ten + " vẽ hỏng: " + m.slice(0, 300)); if (log2(y[ten], 1.3) !== m) throw new Error(ten + ": khung phụ thuộc thứ tự vẽ");
+  if (log.filter(q => q[0] === "save").length !== log.filter(q => q[0] === "restore").length) throw new Error(ten + ": save/restore lệch"); }
+const [st, bd] = await moi(); let loi = ""; try { bd.nen({ tam: [108, 16], rong: 9 }, { anh: ["xa"], man: { anh: "khong", k: .5 } }); } catch (e) { loi = e.message; } if (!loi.includes('chưa nạp ảnh "khong"')) throw new Error("báo lỗi: " + loi);
+const dem = c => { log.length = 0; bd.nen(c, { anh: ["xa", "gan"] }); return log.filter(x => x[0] === "drawImage").length; }; if (dem({ tam: [108, 16], rong: 15, huong: 0 }) !== 1 || dem({ tam: [108, 16], rong: 19, huong: 45 }) !== 2) throw new Error("bỏ lớp xa sai lúc");
+st.boxes = []; bd.nen({ tam: [112, 13], rong: 1500 }, { anh: ["rong"] }); if (!["Hoàng Sa", "Trường Sa"].every(x => JSON.stringify(st.boxes).includes(x))) throw new Error("khung rộng thiếu quần đảo");
+console.log("ok");
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="máy không có node")
+def test_ban_do_ve_tat_dinh_va_khong_loi_o_ria(tmp_path):
+    lib = E.EXPLAINER / "lib"
+    shutil.copy(lib / "stage.js", tmp_path / "stage.mjs")
+    (tmp_path / "bando.mjs").write_text((lib / "bando.js").read_text(encoding="utf-8").replace('"./stage.js"', '"./stage.mjs"'), encoding="utf-8")
+    (tmp_path / "t.mjs").write_text(NODE_BANDO, encoding="utf-8")
+    r = subprocess.run(["node", str(tmp_path / "t.mjs"), "?ngang=1"], capture_output=True, text=True, encoding="utf-8")
+    assert r.stdout.strip() == "ok", r.stderr[-1500:]
 
 
 # ---------------- nộp ----------------

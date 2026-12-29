@@ -82,7 +82,7 @@ Mục tiêu: **5 bài mỗi ngày** (cũng là trần nộp trong một ngày, g
 
 Xuất `export const fonts = ["Playfair Display"];` và `export async function init(st) { ...dựng sẵn...; return t => { ...vẽ khung của giây t... }; }`. Mọi thứ là hàm thuần của `t`: vẽ lại giây 12 lúc nào cũng ra đúng khung ấy.
 
-- Chỉ import từ `../lib/stage.js`, `../lib/viet2d.js`, `../lib/three3d.js`, `../lib/viet3d.js`. Bị cấm: mạng, `window`, `document`, `Date`, `Math.random` (dùng `rng(seed)`), `eval`, hẹn giờ, `fillText` (dùng `st.type`). Khung canvas phụ: `mk(rộng, cao)`.
+- Chỉ import từ `../lib/stage.js`, `../lib/viet2d.js`, `../lib/three3d.js`, `../lib/viet3d.js`, `../lib/bando.js` (bản đồ thật, chỉ phim dài). Bị cấm: mạng, `window`, `document`, `Date`, `Math.random` (dùng `rng(seed)`), `eval`, hẹn giờ, `fillText` (dùng `st.type`). Khung canvas phụ: `mk(rộng, cao)`.
 - Font có dấu: Playfair Display, Old Standard TT, Spectral, Newsreader, Be Vietnam Pro.
 - Khung 1080×1920. Chữ lớn trong x 24–1056, y 84–1574; bên phải x > 960 dưới y 1000 là cột nút. Phụ đề `st.captions(t)` nằm ở y ≈ 1440. Mỗi lúc một cụm chữ lớn, tối đa 24 ký tự.
 - Gắn chuyển động vào lời: `st.cue(câu, "từ")` trả giây của từ ấy; `st.cue(câu)` là đầu câu; `st.dur` là độ dài.
@@ -91,6 +91,7 @@ Xuất `export const fonts = ["Playfair Display"];` và `export async function i
 |---|---|
 | `stage.js` | `W H clamp lerp lin smooth io outBack outCubic pulse rng noise fbm camAt mk`; trên `st`: `g` (canvas 2D), `cue`, `type(chữ, x, y, {size, font, color, a, stroke...})`, `tag(chữ, xĐích, yĐích, xChữ, yChữ, k)`, `captions`, `shade`, `finish`; cho bài lặp vòng: `p(t)`, `vong(t, số vòng)`, `ve(t, giây)`, `khep(giá trị, giá trị lúc mở, t, giây)` |
 | `viet2d.js` | `DH` (màu tranh), `giayDiep` giấy điệp, `hinh(g, đường SVG, màu)` mảng màu + nét khắc, `nhaSan cau cumTre thuyenDS chimLac` (ảnh vẽ sẵn để drawImage), `ganhDat` người gánh, `tho(g, x, y, cỡ, dáng, pha, hướng, màu áo)` người thợ (dáng `day xuc chay ngua dung`), `voi(g, x, y, cỡ, pha)`, `chi` tay chân theo dãy điểm, `rua`, `diem` diềm trống đồng, `tuong` tường thành theo đường; `cong` `deu` đường cong qua dãy điểm, chia lại cách đều; `rong(g, điểm, bề rộng, t)` rồng thời Lý; `matTien(st, "太平興寶")` vẽ sẵn mặt tiền trong init rồi `tien(g, x, y, r, góc, mặt trước, mặt sau)` đồng tiền xoay; `soi` sợi chỉ, `thung` dây thừng theo dãy điểm; `roiBong(g, x, y, cỡ, {k, a, tay})` người rối bóng, `the` thẻ tre, `vienSang(ảnh)` viền sáng; `ngua(g, x, y, cỡ, pha, phi 0–1, t)` ngựa có người cưỡi; `song(g, x, y, cỡ, t, {day})` con sóng thuỷ ba; `tamChu(st, "VIỆT", {phu})` vẽ sẵn tấm chữ sơn son rồi `tam(g, tấm, x, y, cỡ, góc, lật)` |
+| `bando.js` | CHỈ cho phim dài có thư mục `bando/` do Lead giao kèm: `await napBanDo(st, ["tên ảnh"])` rồi `may nen vien dong chay ghim vong nhan thuoc thuocKm nam nuoc noi px`. Đọc `bando/DUNG_THE_NAO.md` của phim, luôn dùng chế độ `--tep`; đừng tự thêm ảnh hay sửa `bando.json` |
 | `three3d.js` | `THREE world Kit swarm canvasTex waveNormal col noise fbm`; `Kit` gộp khối: `box cyl ball cone rod grid mesh`; `world` có `sun hemi shoot px` |
 | `viet3d.js` | `SAC` (màu), `nguoi co thuyenTran thuyenNguyen coc bui sulVet nuiDa maiDao vienNgoi rongNoc laSen hoaSen thap cauCong gianHanhLang` |
 

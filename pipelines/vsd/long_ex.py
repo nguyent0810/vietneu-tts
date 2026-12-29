@@ -124,8 +124,8 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
         bando = ""                                           # mã băm gói bản đồ: đổi ảnh hay toạ độ thì chương có bản đồ phải dựng lại
         if "../lib/bando.js" in js:
             try:
-                bando = goi_bando = goi_bando or ngoai.bando_key(home(rid))
-            except (OSError, ValueError) as exc:
+                bando = goi_bando = goi_bando or ngoai.bando_key(ngoai.bando_doc(home(rid)))
+            except ValueError as exc:
                 bad.append(f"bando: {exc}")
         if not bad and spec["audio"].get("bgm"):
             bad.append("nhạc khai ở long.json, không khai trong chương")
@@ -254,8 +254,7 @@ def render_part(rid: str, p: dict, name: str) -> dict:
     d, t0 = P.JOBS / p["cid"], time.monotonic()
     B.JOBS = P.JOBS
     freeze(p["cid"], p["spec"], p["js"], d / "src")
-    if p["bando"]:
-        ngoai.bando_copy(home(rid), d, p["bando"])
+    ngoai.bando_copy(home(rid), d, p["bando"])
     (d / "xong.json").unlink(missing_ok=True)                # từ đây file của chương bị ghi đè: đứt giữa chừng rồi trả lời về bản cũ cũng phải dựng lại
     with turn(rid, f"{name}: đọc lời"):
         tm = B.tts(p["cid"])
@@ -462,8 +461,7 @@ def snap(rid: str, ch: str, at: str) -> int:
         B.JOBS = P.JOBS / me / "thu"
         freeze(me, p["spec"], p["js"], B.JOBS / "src")
         (B.JOBS / me).mkdir(parents=True, exist_ok=True)
-        if p["bando"]:
-            ngoai.bando_copy(home(rid), B.JOBS / me, p["bando"])
+        ngoai.bando_copy(home(rid), B.JOBS / me, p["bando"])
         for f in ("vo.wav", "vo.json"):
             if (P.JOBS / me / f).is_file():
                 shutil.copyfile(P.JOBS / me / f, B.JOBS / me / f)
