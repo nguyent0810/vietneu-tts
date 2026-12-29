@@ -40,7 +40,7 @@ YIELD = 35 * 60                                              # n8n gọi render 
 HUSH_EDGE = .5                                               # giây nhạc lui dần trước khoảng lặng và trở lại sau đó
 FADE = 4                                                     # giây hai bài nhạc chồng mờ
 KEYS = {"id", "lane", "tieu_de", "mo_ta", "tu_khoa", "hashtags", "nguon", "nhac", "chuong", "phut", "tts_engine"}
-STILL_WARN, BLANK_WARN, BLANK_FAIL, GAP_WARN = 6, .4, 3, 4   # giây: hình đứng yên, khung trống (nhắc / chặn), giọng lặng
+STILL_WARN, BLANK_WARN, BLANK_FAIL, BARE_WARN, GAP_WARN = 6, .4, 3, 1.5, 4   # giây: hình đứng yên, khung trống (nhắc / chặn), chỉ còn nền, giọng lặng
 SMALL = 26                                                   # px: chữ nhỏ hơn thì xem trên điện thoại không đọc được
 
 
@@ -304,6 +304,13 @@ def part_qa(mp4: Path, texts: dict, dur: float) -> tuple[list[str], list[str]]:
         bad.append(f"hình dài {len(f) / fps:.1f} s, tiếng dài {dur:.1f} s: dựng lại")
     blank = runs(f.std(axis=(1, 2)) < 8, fps, BLANK_WARN)
     (bad if any(n >= BLANK_FAIL for _, n in blank) else warn).extend(f"khung trống ở giây {a}, dài {n} s" for a, n in blank)
+    # Nền có vân, tối dần ra góc vẫn lệch hơn 8: làm mờ vân rồi đếm nét mạnh, bỏ vùng phụ đề.
+    # Đo 29/12/2026 trên 4 phim (78 phút): chỉ còn nền ra 0–0,005, khung có hình ra từ 0,02, không nhắc nhầm lần nào.
+    soft = f[:, :80].reshape(len(f), 20, 4, 48, 4).mean(axis=(2, 4), dtype="float32")
+    bare = (np.abs(np.diff(soft, axis=2)) > 12).mean(axis=(1, 2)) < .01
+    for a, n in blank:                                       # đoạn đã báo khung trống thì không báo lần nữa
+        bare[round(a * fps):round((a + n) * fps)] = False
+    warn += [f"gần như chỉ còn nền từ giây {a}, dài {n} s" for a, n in runs(bare, fps, BARE_WARN)]
     pic = np.r_[0:84, 101:108]                               # y 840–1010 là phụ đề
     still = runs(np.abs(np.diff(f[:, pic], axis=0)).mean(axis=(1, 2)) < E.STILL, fps, STILL_WARN)
     warn += [f"hình đứng yên từ giây {a}, dài {n} s" for a, n in still]
