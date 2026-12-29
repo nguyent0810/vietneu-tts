@@ -274,6 +274,11 @@ BAD = ["/job/../mat.txt", "/job/%2e%2e/mat.txt", "/job//etc/passwd", "/job/../..
 def test_may_chu_chi_doc_file_trong_ba_goc(job):
     assert CAP.local_file("/job/timing.json?x=1", job) == (job / "timing.json").resolve()
     assert CAP.local_file("/index.html", job) == EX / "index.html"
+    (job / "bando").mkdir()
+    for f in ("cua.jpg", "bando.json", "khac.html"):
+        (job / "bando" / f).write_text("x")
+    assert CAP.local_file("/job/bando/cua.jpg", job) and CAP.local_file("/job/bando/bando.json", job)
+    assert not any(CAP.local_file(f"/job/bando/{f}", job) for f in ("khac.html", "x/cua.jpg", "%2e%2e/scene.js", ""))
     assert CAP.local_file("/fonts/faces.json", job) == EX.parent / "studio" / "fonts" / "faces.json"
     for p in BAD:
         assert CAP.local_file(p, job) is None, p

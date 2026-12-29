@@ -43,6 +43,7 @@ mp = multiprocessing.get_context("spawn")
 
 
 JOB_FILES = {"timing.json", "scene.js"}                    # thứ duy nhất trong job mà trang cần
+BANDO = re.compile(r"bando/[a-z0-9_]{1,40}\.(?:jpg|json)")  # ảnh nền bản đồ và toạ độ của chương Long (ngoai.bando_copy đã soát)
 OURS = ("lib", "scenes", "vendor")                         # thư mục của bộ dựng mà trang được đọc
 
 
@@ -63,7 +64,7 @@ def local_file(path: str, job: Path) -> Path | None:
         return None
     if p == "index.html":
         base, rest = HERE, p
-    elif top == "job" and rest in JOB_FILES:
+    elif top == "job" and (rest in JOB_FILES or BANDO.fullmatch(rest)):
         base = job
     elif top == "fonts" and rest:
         base = FONTS

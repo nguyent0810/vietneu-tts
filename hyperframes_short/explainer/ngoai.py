@@ -11,13 +11,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import shutil
+import stat
 from pathlib import Path
 
 from tts_core import key as tts_key      # build.py đã đặt gốc repo vào sys.path
 
 MAX_SCENE, MAX_SPEC = 120_000, 40_000
-IMPORTS = {f"../lib/{x}.js" for x in ("stage", "three3d", "viet3d", "viet2d")}
+MAX_BANDO_SO, MAX_BANDO, MAX_BANDO_ALL = 400_000, 2_000_000, 25_000_000   # gói bản đồ của Long: bando.json, một ảnh, cả gói
+IMPORTS = {f"../lib/{x}.js" for x in ("stage", "three3d", "viet3d", "viet2d", "bando")}
 SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging", "loai", "tts_engine", "lang"}
 AUDIO_KEYS = {"bgm", "cues", "hush"}
 BANNED = ("fetch XMLHttpRequest WebSocket EventSource Worker SharedWorker importScripts eval Function constructor prototype __proto__ "
@@ -104,6 +108,73 @@ def load(home: Path, rid: str) -> tuple[dict, str]:
     if bad:
         raise ValueError(" | ".join(bad))
     return {**spec, "channel": "vsd", "scene": rid}, js
+
+
+def _doc(d: Path, ten: str, limit: int, dfd: int | None) -> bytes:
+    """Đọc một lần, không theo liên kết, không quá limit byte: thứ được soát đúng là thứ được chép."""
+    if dfd is None and (d / ten).is_symlink():
+        raise ValueError(f"không nhận liên kết: {ten}")
+    co = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(d / ten, co) if dfd is None else os.open(ten, co, dir_fd=dfd), "rb") as h:
+        if not stat.S_ISREG(os.fstat(h.fileno()).st_mode):
+            raise ValueError(f"không phải file thường: {ten}")
+        b = h.read(limit + 1)
+    if len(b) > limit:
+        raise ValueError(f"{ten} quá {limit // 1000} KB")
+    return b
+
+
+def bando_doc(home: Path) -> dict[str, bytes]:
+    """Gói bản đồ của một Long: <home>/bando/bando.json và các ảnh JPEG ghi trong đó. Sai dạng hay quá cỡ thì ném ValueError."""
+    d, dfd = Path(home) / "bando", None
+    try:
+        if d.is_symlink():
+            raise ValueError("không nhận liên kết: bando")
+        if os.open in os.supports_dir_fd:                    # giữ đúng thư mục đã mở: tráo bando/ giữa chừng cũng không đi ra ngoài
+            dfd = os.open(d, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        goi = {"bando.json": _doc(d, "bando.json", MAX_BANDO_SO, dfd)}
+        so = json.loads(goi["bando.json"])
+        try:
+            ten = [a["tep"] for a in so["anh"].values()]
+            so["nuoc"]["dat"], so["nuoc"]["dao"]
+        except (AttributeError, KeyError, TypeError):
+            raise ValueError("bando.json sai dạng: cần anh: {tên: {tep: ...}} và nuoc: {dat, dao}") from None
+        for x in ten:
+            if not isinstance(x, str) or not re.fullmatch(r"[a-z0-9_]{1,40}\.jpg", x):
+                raise ValueError(f"tên ảnh bản đồ phải là a-z 0-9 _ và .jpg: {x}")
+            if x not in goi:
+                goi[x] = _doc(d, x, MAX_BANDO, dfd)
+                if not goi[x].startswith(b"\xff\xd8\xff"):
+                    raise ValueError(f"ảnh bản đồ phải là JPEG: {x}")
+                if sum(map(len, goi.values())) > MAX_BANDO_ALL:
+                    raise ValueError(f"gói bản đồ quá {MAX_BANDO_ALL // 1_000_000} MB")
+    except OSError as exc:
+        raise ValueError(f"không đọc được gói bản đồ: {type(exc).__name__} {Path(exc.filename or '').name}") from None
+    finally:
+        if dfd is not None:
+            os.close(dfd)
+    return goi
+
+
+def bando_key(goi: dict[str, bytes]) -> str:
+    h = hashlib.sha256()
+    for x in sorted(goi):
+        h.update(f"{x}:{len(goi[x])}:".encode() + goi[x])
+    return h.hexdigest()
+
+
+def bando_copy(home: Path, job: Path, key: str) -> None:
+    """Đặt gói bản đồ vào job/bando để máy chủ cục bộ đưa ra. key là mã băm lúc soát; rỗng (chương không dùng bản đồ) thì chỉ dọn gói cũ."""
+    dst = Path(job) / "bando"
+    shutil.rmtree(dst, ignore_errors=True)
+    if not key:
+        return
+    goi = bando_doc(home)
+    if bando_key(goi) != key:
+        raise ValueError("gói bản đồ vừa bị đổi sau khi soát, chạy lại")
+    dst.mkdir(parents=True)
+    for x, b in goi.items():
+        (dst / x).write_bytes(b)
 
 
 def sha(home: Path, rid: str) -> dict:
