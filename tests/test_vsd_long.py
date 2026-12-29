@@ -346,6 +346,23 @@ def test_qa_canh_bao_la_chinh_chi_chan_khi_hong(monkeypatch):
     assert "hình dài 40.0 s, tiếng dài 60.0 s" in " ".join(L.part_qa(None, {}, 60)[1])
 
 
+def test_qa_nhac_canh_chi_con_nen_co_van(monkeypatch):
+    rng = np.random.default_rng(1)
+    goc = 90 - np.abs(np.arange(192) - 96) * .4                       # nền sẫm dần ra hai bên, có vân
+    f = goc + rng.normal(0, 6, (100, 108, 192)).astype("float32")     # 20 giây
+    f[:, 88:96, 60:130] = 250                                         # phụ đề
+    nen = f[50:60, 20:60, 40:90].copy()
+    f[:, 20:60, 40:90] = 200                                          # hình
+    monkeypatch.setattr(E, "frames", lambda *a: f)
+    assert L.part_qa(None, {}, 20) == ([], [])
+    f[50:60, 20:60, 40:90] = nen                                      # mất hình 2 giây
+    assert (f[50:60].std(axis=(1, 2)) > 8).all()
+    warn, bad = L.part_qa(None, {}, 20)
+    assert bad == [] and warn == ["gần như chỉ còn nền từ giây 10.0, dài 2.0 s"]
+    f[54:60, 20:60, 40:90] = 200                                      # còn 0,8 giây: bỏ qua
+    assert L.part_qa(None, {}, 20) == ([], [])
+
+
 @pytest.mark.parametrize("dur", [100, 240, 2100])
 def test_nhac_chay_lien_du_dai_va_chong_mo(dur):
     lens = [236.0, 120.0]
