@@ -29,3 +29,13 @@ Cảnh nền vẽ bằng mã (canvas 2D), không chữ, không mặt người, k
 | CL | `cl-den-ban`, `cl-hem-dem-dong-a` | bàn hồ sơ: quãng giữa phim nửa trái gần đen; con hẻm mang kiến trúc Nhật, chỉ hợp đề Nhật |
 | MIM | `mim-chip-lop`, `mim-may-chu-den` | hành lang máy chủ sáng gắt ở giữa khung, tránh đặt chữ giữa |
 | CK | `ck-dong-tien-nhanh` | tiền hao dần qua từng nhánh |
+
+## Lô `nen2d20261230b` (20 tệp, 12 giây lặp liền mạch, 30 fps, không tiếng)
+
+Cùng cách làm và cùng thông số với lô trên. Mỗi cảnh có bản ngang và bản dọc. File: `<gốc kho>/video/nen2d20261230b/`.
+
+| phạm vi | cảnh | ghi chú khi dùng |
+|---|---|---|
+| CL | `cl-song-suong`, `cl-cua-tu-dong`, `cl-ban-toa-trong`, `cl-soi-day-manh-moi` | thuyền ra khỏi khung khoảng 1/3 vòng; cửa tù mở rồi khép; bản ngang chừa chữ bên trái |
+| MIM | `mim-cong-tac-nano`, `mim-goi-tin`, `mim-man-hinh-khoa`, `mim-khoa-mat-khau` | hai cảnh đầu chỉ trống phần trên bên trái |
+| CK | `ck-hoa-don-dai`, `ck-can-hai-dia` | hoá đơn nền sáng, chữ phủ phải tối màu; cân thăng bằng ở giây 8–10 |
