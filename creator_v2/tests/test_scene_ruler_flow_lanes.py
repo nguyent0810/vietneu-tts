@@ -55,7 +55,8 @@ def test_js_syntax():
 def test_css_only_added():
     """Luật CSS của ba cảnh mới chỉ nhắm class riêng (.rl- .fl- .ln-): không đổi khung Long cũ."""
     css = (ENGINE / "casewide.css").read_text(encoding="utf-8")
-    tail = css[css.index("/* ---------- ruler / flow / lanes"):]
+    tail = css[css.index("/* ---------- ruler / flow / lanes"):css.index('/* ================= LOOK "collage"')]
+    assert ".rl-" in tail and ".fl-" in tail and ".ln-" in tail
     tail = re.sub(r"/\*.*?\*/", "", tail, flags=re.S)
     for selector in re.findall(r"([^{}]+)\{", tail):
         assert all(re.match(r"(\.th-\w+ )?\.(rl|fl|ln)-", s.strip()) for s in selector.split(",")), selector

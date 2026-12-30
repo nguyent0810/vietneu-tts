@@ -738,6 +738,73 @@ html, body { width:1920px; height:1080px; overflow:hidden; background:#060505; }
 .docp img { position:absolute; }
 .dochl { position:absolute; background:rgba(255,214,64,.38); mix-blend-mode:multiply; border-radius:4px; transform-origin:0 50%; opacity:0; box-shadow:0 0 0 3px rgba(255,190,40,.55); }
 
+/* ---------- ruler / flow / lanes: ba cảnh ghi tay, chỉ class riêng .rl- .fl- .ln- ---------- */
+.rl-ring { fill:none; stroke:var(--dim); stroke-width:2; opacity:.16; }
+.rl-ray { stroke:var(--gold); stroke-width:4; stroke-linecap:round; }
+.rl-body { fill:var(--rl, var(--dim)); stroke:rgba(255,255,255,.75); stroke-width:3; }
+.rl-body.rl-wall { fill-opacity:.62; }
+.rl-mark { fill:none; stroke:rgba(0,0,0,.42); stroke-width:4; stroke-linecap:round; }
+.rl-cloud { fill-opacity:.38; }
+.rl-lead { fill:none; stroke:#f4efe4; stroke-width:3; stroke-dasharray:8 8; }
+.rl-brk { fill:none; stroke:var(--red); stroke-width:6; }
+.rl-tick { stroke:var(--dim); stroke-width:4; }
+.rl-tl { fill:var(--dim); font-family:'JetBrains Mono',monospace; font-size:26px; }
+.rl-mk { fill:var(--red); }
+.rl-title { position:absolute; left:110px; top:92px; font-family:var(--serif),serif; font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; text-shadow:0 4px 18px #000; }
+.rl-note { position:absolute; left:110px; top:862px; font-size:28px; line-height:1.4; letter-spacing:.04em; color:#c4bdae; white-space:nowrap; }
+.rl-lab { position:absolute; left:820px; width:800px; top:716px; text-align:center; text-shadow:0 3px 14px #000; }
+.rl-lab .nm { font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; }
+.rl-lab .val { font-size:48px; font-weight:800; line-height:1.3; color:var(--red); white-space:nowrap; }
+.rl-lab .sub { font-size:30px; line-height:1.3; color:#e6dccb; }
+.rl-prev { position:absolute; right:1060px; padding:14px 24px; background:rgba(0,0,0,.78); border-right:6px solid var(--dim); text-align:right; white-space:nowrap; }
+.rl-prev b { display:block; font-size:40px; line-height:1.3; color:#fff; }
+.rl-prev span { display:block; font-size:30px; line-height:1.3; color:#d9d2c4; }
+.rl-ratio { position:absolute; left:820px; width:800px; top:158px; text-align:center; font-size:38px; line-height:1.3; color:#fff; white-space:nowrap; text-shadow:0 0 12px #000, 0 2px 8px #000; }
+.rl-ratio b { font-size:54px; color:var(--gold); }
+.fl-src { fill:#ece6d8; }
+.fl-band { fill:var(--dim); fill-opacity:.82; }
+.fl-band.fl-alt { fill-opacity:.62; }
+.fl-band.fl-acc { fill:var(--red); fill-opacity:1; }
+.fl-glow { fill:none; stroke:var(--red); stroke-width:30; stroke-linejoin:round; }
+.fl-run { fill:none; stroke:var(--gold); stroke-opacity:.7; stroke-linecap:round; }
+.fl-run.fl-acc { stroke:#fff; stroke-opacity:.85; }
+.fl-title { position:absolute; left:110px; top:88px; font-family:var(--serif),serif; font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; text-shadow:0 4px 18px #000; }
+.fl-from { position:absolute; left:80px; width:400px; text-align:right; text-shadow:0 3px 14px #000; }
+.fl-from .nm { font-weight:800; line-height:1.3; color:#fff; white-space:nowrap; }
+.fl-from .val { font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; }
+.fl-to { position:absolute; left:1262px; width:620px; text-shadow:0 3px 14px #000; }
+.fl-to .nm { font-weight:800; line-height:1.28; color:#fff; white-space:nowrap; }
+.fl-to .val { font-size:50px; font-weight:900; line-height:1.26; color:#e6dccb; white-space:nowrap; transform-origin:0 50%; }
+.fl-to .val small { font-size:30px; font-weight:700; margin-left:18px; color:#c4bdae; }
+.fl-to .val i { font-style:normal; font-size:28px; font-weight:600; margin-left:18px; color:#c4bdae; }
+.fl-to.fl-acc .val { font-size:74px; color:var(--red); }
+.fl-note { position:absolute; left:110px; top:872px; font-size:28px; line-height:1.4; color:#c4bdae; white-space:nowrap; }
+.ln-ghost { fill:none; stroke:var(--dim); stroke-width:4; stroke-dasharray:4 14; stroke-linecap:round; opacity:.45; }
+.ln-line { fill:none; stroke-width:12; stroke-linecap:round; }
+.ln-line.ln-a { stroke:var(--red); }
+.ln-line.ln-b { stroke:#ece6d8; }
+.ln-dot { stroke:#0a0908; stroke-width:5; }
+.ln-dot.ln-a { fill:var(--red); }
+.ln-dot.ln-b { fill:#ece6d8; }
+.ln-lead { fill:none; stroke:var(--dim); stroke-width:2; }
+.ln-axis { stroke:var(--dim); stroke-width:4; stroke-linecap:round; }
+.ln-brk { fill:none; stroke:var(--gold); stroke-width:6; stroke-linecap:round; }
+.ln-tick { fill:#c4bdae; font-family:'JetBrains Mono',monospace; font-size:30px; }
+.ln-head { stroke:var(--gold); stroke-width:3; opacity:.6; }
+.ln-burst { fill:none; stroke:var(--gold); stroke-width:6; }
+.ln-core { fill:var(--gold); stroke:#fff; stroke-width:5; }
+.ln-title { position:absolute; left:110px; top:88px; font-family:var(--serif),serif; font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; text-shadow:0 4px 18px #000; }
+.ln-clock { position:absolute; right:110px; top:80px; font-size:64px; font-weight:800; line-height:1.3; color:var(--gold); white-space:nowrap; }
+.ln-name { position:absolute; left:80px; width:260px; margin-top:-.7em; text-align:right; font-weight:900; line-height:1.4; white-space:nowrap; }
+.ln-name.ln-a { color:var(--red); }
+.ln-name.ln-b { color:#ece6d8; }
+.ln-ev { position:absolute; text-align:center; text-shadow:0 3px 12px #000; }
+.ln-ev b { display:block; font-size:40px; line-height:1.3; white-space:nowrap; }
+.ln-ev.ln-a b { color:var(--red); }
+.ln-ev.ln-b b { color:#ece6d8; }
+.ln-ev span { display:block; font-size:32px; font-weight:700; line-height:1.28; color:#fff; }
+.ln-meet { position:absolute; width:600px; top:510px; text-align:right; font-weight:900; line-height:1.3; color:var(--gold); white-space:nowrap; text-shadow:0 0 18px #000, 0 3px 10px #000; }
+
 /* ================= LOOK "collage" (spec "look": "collage") — giải thích cắt dán giấy, kiểu Vox =================
    Chỉ tác dụng khi casewide.js thêm class lk-collage vào #root (C.look.name === "collage"); look khác không đổi một dòng.
    Kỹ thuật: giấy xé = feTurbulence + feDisplacementMap trên lớp giấy RỖNG (nội dung không bị méo); halftone = radial-gradient;
@@ -852,70 +919,3 @@ html, body { width:1920px; height:1080px; overflow:hidden; background:#060505; }
 .cjstrip { filter:drop-shadow(4px 6px 5px rgba(40,28,10,.4)); }
 .cjnum { position:absolute; font-family:var(--serif),serif; font-weight:900; line-height:1; color:var(--ink); text-align:center; }
 .cjlbl { position:absolute; white-space:nowrap; font-family:'JetBrains Mono'; font-weight:700; letter-spacing:.2em; background:var(--ink); color:#f6f0df; padding:6px 16px; }
-
-/* ---------- ruler / flow / lanes: ba cảnh ghi tay, chỉ class riêng .rl- .fl- .ln- ---------- */
-.rl-ring { fill:none; stroke:var(--dim); stroke-width:2; opacity:.16; }
-.rl-ray { stroke:var(--gold); stroke-width:4; stroke-linecap:round; }
-.rl-body { fill:var(--rl, var(--dim)); stroke:rgba(255,255,255,.75); stroke-width:3; }
-.rl-body.rl-wall { fill-opacity:.62; }
-.rl-mark { fill:none; stroke:rgba(0,0,0,.42); stroke-width:4; stroke-linecap:round; }
-.rl-cloud { fill-opacity:.38; }
-.rl-lead { fill:none; stroke:#f4efe4; stroke-width:3; stroke-dasharray:8 8; }
-.rl-brk { fill:none; stroke:var(--red); stroke-width:6; }
-.rl-tick { stroke:var(--dim); stroke-width:4; }
-.rl-tl { fill:var(--dim); font-family:'JetBrains Mono',monospace; font-size:26px; }
-.rl-mk { fill:var(--red); }
-.rl-title { position:absolute; left:110px; top:92px; font-family:var(--serif),serif; font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; text-shadow:0 4px 18px #000; }
-.rl-note { position:absolute; left:110px; top:862px; font-size:28px; line-height:1.4; letter-spacing:.04em; color:#c4bdae; white-space:nowrap; }
-.rl-lab { position:absolute; left:820px; width:800px; top:716px; text-align:center; text-shadow:0 3px 14px #000; }
-.rl-lab .nm { font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; }
-.rl-lab .val { font-size:48px; font-weight:800; line-height:1.3; color:var(--red); white-space:nowrap; }
-.rl-lab .sub { font-size:30px; line-height:1.3; color:#e6dccb; }
-.rl-prev { position:absolute; right:1060px; padding:14px 24px; background:rgba(0,0,0,.78); border-right:6px solid var(--dim); text-align:right; white-space:nowrap; }
-.rl-prev b { display:block; font-size:40px; line-height:1.3; color:#fff; }
-.rl-prev span { display:block; font-size:30px; line-height:1.3; color:#d9d2c4; }
-.rl-ratio { position:absolute; left:820px; width:800px; top:158px; text-align:center; font-size:38px; line-height:1.3; color:#fff; white-space:nowrap; text-shadow:0 0 12px #000, 0 2px 8px #000; }
-.rl-ratio b { font-size:54px; color:var(--gold); }
-.fl-src { fill:#ece6d8; }
-.fl-band { fill:var(--dim); fill-opacity:.82; }
-.fl-band.fl-alt { fill-opacity:.62; }
-.fl-band.fl-acc { fill:var(--red); fill-opacity:1; }
-.fl-glow { fill:none; stroke:var(--red); stroke-width:30; stroke-linejoin:round; }
-.fl-run { fill:none; stroke:var(--gold); stroke-opacity:.7; stroke-linecap:round; }
-.fl-run.fl-acc { stroke:#fff; stroke-opacity:.85; }
-.fl-title { position:absolute; left:110px; top:88px; font-family:var(--serif),serif; font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; text-shadow:0 4px 18px #000; }
-.fl-from { position:absolute; left:80px; width:400px; text-align:right; text-shadow:0 3px 14px #000; }
-.fl-from .nm { font-weight:800; line-height:1.3; color:#fff; white-space:nowrap; }
-.fl-from .val { font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; }
-.fl-to { position:absolute; left:1262px; width:620px; text-shadow:0 3px 14px #000; }
-.fl-to .nm { font-weight:800; line-height:1.28; color:#fff; white-space:nowrap; }
-.fl-to .val { font-size:50px; font-weight:900; line-height:1.26; color:#e6dccb; white-space:nowrap; transform-origin:0 50%; }
-.fl-to .val small { font-size:30px; font-weight:700; margin-left:18px; color:#c4bdae; }
-.fl-to .val i { font-style:normal; font-size:28px; font-weight:600; margin-left:18px; color:#c4bdae; }
-.fl-to.fl-acc .val { font-size:74px; color:var(--red); }
-.fl-note { position:absolute; left:110px; top:872px; font-size:28px; line-height:1.4; color:#c4bdae; white-space:nowrap; }
-.ln-ghost { fill:none; stroke:var(--dim); stroke-width:4; stroke-dasharray:4 14; stroke-linecap:round; opacity:.45; }
-.ln-line { fill:none; stroke-width:12; stroke-linecap:round; }
-.ln-line.ln-a { stroke:var(--red); }
-.ln-line.ln-b { stroke:#ece6d8; }
-.ln-dot { stroke:#0a0908; stroke-width:5; }
-.ln-dot.ln-a { fill:var(--red); }
-.ln-dot.ln-b { fill:#ece6d8; }
-.ln-lead { fill:none; stroke:var(--dim); stroke-width:2; }
-.ln-axis { stroke:var(--dim); stroke-width:4; stroke-linecap:round; }
-.ln-brk { fill:none; stroke:var(--gold); stroke-width:6; stroke-linecap:round; }
-.ln-tick { fill:#c4bdae; font-family:'JetBrains Mono',monospace; font-size:30px; }
-.ln-head { stroke:var(--gold); stroke-width:3; opacity:.6; }
-.ln-burst { fill:none; stroke:var(--gold); stroke-width:6; }
-.ln-core { fill:var(--gold); stroke:#fff; stroke-width:5; }
-.ln-title { position:absolute; left:110px; top:88px; font-family:var(--serif),serif; font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; text-shadow:0 4px 18px #000; }
-.ln-clock { position:absolute; right:110px; top:80px; font-size:64px; font-weight:800; line-height:1.3; color:var(--gold); white-space:nowrap; }
-.ln-name { position:absolute; left:80px; width:260px; margin-top:-.7em; text-align:right; font-weight:900; line-height:1.4; white-space:nowrap; }
-.ln-name.ln-a { color:var(--red); }
-.ln-name.ln-b { color:#ece6d8; }
-.ln-ev { position:absolute; text-align:center; text-shadow:0 3px 12px #000; }
-.ln-ev b { display:block; font-size:40px; line-height:1.3; white-space:nowrap; }
-.ln-ev.ln-a b { color:var(--red); }
-.ln-ev.ln-b b { color:#ece6d8; }
-.ln-ev span { display:block; font-size:32px; font-weight:700; line-height:1.28; color:#fff; }
-.ln-meet { position:absolute; width:600px; top:510px; text-align:right; font-weight:900; line-height:1.3; color:var(--gold); white-space:nowrap; text-shadow:0 0 18px #000, 0 3px 10px #000; }
