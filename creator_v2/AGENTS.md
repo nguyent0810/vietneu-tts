@@ -33,7 +33,7 @@ Vai trò:
   - Long MIM/CK dùng ảnh AI: giữ `credit: false`, không in nhãn "ẢNH MINH HỌA" trên khung, và không nhắc AI trong mô tả (chủ kênh giữ quyết định 26/10, chọn lại 05/11); nhãn của ảnh thật, clip và mọi hành vi CL giữ nguyên.
 - **Mô tả công khai** (`spec.youtube.*`, `description`) không được chứa: `<`, `>`, "CẦN", "cần kiểm", "WebFetch", "factcheck", "data/long", "tìm kiếm", "agent". Ghi chú làm việc để trong `sources_internal`.
 - **CK:**
-  - Không nêu tên ngân hàng thương mại, công ty chứng khoán, hãng xe hay mã cổ phiếu.
+  - Chỉ nêu tên công ty thật khi có nguồn báo chí hoặc tòa án (chủ kênh 31/12/2026); không logo, không mã cổ phiếu.
   - Không nói "nên mua/bán".
   - Số tự giả định phải ghi "VÍ DỤ GIẢ ĐỊNH".
   - Mô tả có câu "Nội dung giáo dục, không phải tư vấn đầu tư."
