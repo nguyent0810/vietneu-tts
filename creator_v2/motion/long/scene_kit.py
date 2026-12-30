@@ -420,6 +420,49 @@ def waterfall(start, steps, end=None, at=None, **k) -> dict:
     return d
 
 
+# ---------------------------------------------------------------- đồ hoạ kể chuyện (ghi tay): ruler, flow, lanes
+def _checked(d: dict, problems) -> dict:
+    """Số liệu sai thì báo ngay lúc viết cảnh (cùng luật với scene_params, engine)."""
+    bad = problems(d)
+    if bad:
+        raise ValueError(f"{d['type']}: " + "; ".join(bad))
+    return d
+
+
+def ruler(steps, unit="", direction="in", at=None, title=None, note=None, dim=None, **k) -> dict:
+    """Thang phóng đại liên tục: steps = [(tên, v, at)] hoặc [{t, v, at, img?, shape?, s?}]; `direction` "in" (v nhỏ dần) / "out" (lớn dần);
+    `dim="area"` khi v là diện tích hay số tiền vẽ thành ô (cạnh = căn bậc hai). shape: circle/square/rod/cell/virus/atom."""
+    from scene_params import ruler_problems
+    out = [dict(q) if isinstance(q, dict) else {"t": q[0], "v": q[1], "at": q[2]} for q in steps]
+    d: dict = {"type": "ruler", "dir": direction, "steps": out}
+    _put(d, unit=unit or None, at=at, title=title, note=note, dim=dim)
+    d.update(k)
+    return _checked(d, ruler_problems)
+
+
+def flow(source, out, unit="", at=None, title=None, note=None, **k) -> dict:
+    """Dòng tiền chia nhánh: source = (tên, số, at), out = [(tên, số, at)] hoặc [{t, v, at, acc?, s?}] (2-6 nhánh, tổng phải bằng nguồn);
+    `acc=True` cho nhánh cần nổi hẳn lên. Số suy ra từ tỉ lệ thì ghi ở `note` ("tính từ báo cáo")."""
+    from scene_params import flow_problems
+    node = lambda q: dict(q) if isinstance(q, dict) else {"t": q[0], "v": q[1], "at": q[2]}  # noqa: E731
+    d: dict = {"type": "flow", "source": node(source), "out": [node(q) for q in out]}
+    _put(d, unit=unit or None, at=at, title=title, note=note)
+    d.update(k)
+    return _checked(d, flow_problems)
+
+
+def lanes(clock, a, b, at=None, title=None, breaks=None, meet_at=None, meet_x=None, meet_text=None, **k) -> dict:
+    """Hai tuyến, một đồng hồ: clock = (từ, đến); a, b = (tên tuyến, [(mốc, chữ, at)]) mỗi tuyến 1-4 sự kiện. Mốc "1955", "3/1955", "28/3/1955".
+    Trục đúng tỉ lệ; `breaks=[(từ, đến)]` cắt đoạn trống (có vẽ dấu ngắt); `meet_at` = lúc hai tuyến chụm (tại `meet_x`, mặc định cuối trục)."""
+    from scene_params import lanes_problems
+    lane = lambda q: {"t": q[0], "ev": [dict(e) if isinstance(e, dict) else {"x": e[0], "text": e[1], "at": e[2]} for e in q[1]]}  # noqa: E731
+    d: dict = {"type": "lanes", "clock": {"from": clock[0], "to": clock[1]}, "a": lane(a), "b": lane(b)}
+    meet = _put({}, x=meet_x, text=meet_text)
+    _put(d, at=at, title=title, breaks=[list(q) for q in breaks] if breaks else None, meetAt=meet_at, meet=meet or None)
+    d.update(k)
+    return _checked(d, lanes_problems)
+
+
 # ---------------------------------------------------------------- style #258 (chỉ khi spec ghi tên; ~3 cảnh mỗi Long, không liền nhau)
 def style(name: str, at=None, **k) -> dict:
     """Cảnh điểm nhấn #258 theo tên: woodcut, papercut, oneline, film16, blueprint, pencil (khoá riêng từng kiểu: xem motion-library)."""
