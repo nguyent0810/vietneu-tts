@@ -149,6 +149,8 @@ def visual_mix_scenes(chapters, *, timings=None, spec=None) -> list[dict]:
             # Kinetic/slam/quote/question remain full-screen text treatments
             # with decorative media beds. Only explicit overlays, or
             # date/counter with media, are exempt from the text budget.
+            if kind == "question" and scene.get("variant") == "guess":
+                kind = "quiz"   # #901: bảng lựa chọn + đếm nhịp + lật đáp án là đồ hoạ, không phải thẻ chữ
             video = scene.get("vid") or (kind == "broll" and scene.get("pd"))
             if (scene.get("overlay") or kind in {"date", "counter"}) and (refs or video):
                 kind = "broll" if video else "photo"

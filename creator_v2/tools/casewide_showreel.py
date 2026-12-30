@@ -36,7 +36,7 @@ RECENT_N = 10
 # Khoá mốc thời gian: giá trị số (hoặc danh sách số) là giây TƯƠNG ĐỐI so với đầu cảnh, tool cộng t0 khi dựng.
 AT_KEYS = {"at", "showAt", "hlAt", "sealAt", "strikeAt", "truthAt", "titleAt", "dayAt", "groupAt", "countAt", "until", "drawAt", "litAt",
            "signAt", "endAt", "hitAt", "startAt", "statAt", "fwdAt", "backAt", "chipAt", "readAt", "sumAt", "zeroAt", "typeAt", "labelAt",
-           "panelAt", "textAt", "meetAt", "pushAt", "headAt", "burnAt", "modulesAt", "modulesUntil", "rowAt", "flips", "voiceAt", "voiceEnd", "crashAt"}
+           "panelAt", "textAt", "answerAt", "meetAt", "pushAt", "headAt", "burnAt", "modulesAt", "modulesUntil", "rowAt", "flips", "voiceAt", "voiceEnd", "crashAt"}
 
 # Nhóm hiển thị trên tờ tổng và theme dựng (chart.js chỉ bật khi theme "chart"; lab.js cho MIM).
 GROUPS = [("nen", "Nền: chương, ảnh, chữ lớn, thẻ nguồn"), ("du-lieu", "Số liệu và so sánh"), ("tu-lieu", "Tư liệu, hiện vật, bản đồ"),
@@ -136,6 +136,8 @@ WHEN = {
     ("question", "dossier"): "phiếu thẩm vấn, dấu CHƯA CÓ LỜI ĐÁP", ("question", "ghost"): "chữ đè nền ảnh mờ, dấu ? lớn",
     ("slam", "punch"): "mặc định cũ: cú đập", ("slam", "ink"): "con dấu đóng xuống giấy",
     ("slam", "news"): "tít báo cắt từng chữ", ("slam", "banner"): "băng đỏ nghiêng, chữ đập lên",
+    ("photo", "draw"): "đóng băng rồi vẽ đè: khoanh, mũi tên, làm tối, nhãn, thước, số (ghi tay)",
+    ("question", "guess"): "đoán trước lật sau: 2-4 lựa chọn + đếm nhịp, đáp án lật ở answerAt (ghi tay)",
     ("bars", "gap"): "2 đường cùng mốc rồi tách nhau (chỉ số), ghi tay; CK lạm phát/lãi kép",
     ("map", "flow"): "tuyến có đầu mũi tên + chấm chạy dọc + bộ đếm mốc (arrows, packets, clock), ghi tay",
     ("org", "packets"): "sơ đồ có gói tin sáng chạy dọc các đường nối (packets), ghi tay",
@@ -209,6 +211,13 @@ def sample_catalog():
         ("photo", "layout=triptych", {"layout": "triptych", "imgs": [pic, "port", "wide"], "tone": "color"}),
         ("photo", "fx=rain+frame", {"img": pic, "cam": "pull_out", "fx": "rain", "frame": True, "tone": "sepia"}),
         ("photo", "reveal=circle", {"img": pic, "reveal": "circle", "focus": [0.5, 0.45], "tone": "color"}),
+        ("photo", "draw", {"img": pic, "tone": "color", "draw": [
+            {"k": "dim", "others": 0.55, "at": 0.8}, {"k": "circle", "x": 0.5, "y": 0.42, "r": 0.1, "at": 0.8, "label": "Người cầm đầu"},
+            {"k": "arrow", "from": [0.12, 0.7], "to": [0.38, 0.5], "at": 2.0, "label": "Hướng này"},
+            {"k": "number", "n": 1, "x": 0.72, "y": 0.3, "at": 3.0, "label": "Tiền hàng"},
+            {"k": "ruler", "from": [0.62, 0.66], "to": [0.9, 0.66], "text": "300 mm", "at": 4.0}]}),
+        ("question", "guess", {"variant": "guess", "text": "Bán 100 đồng thuốc, lãi ròng mấy đồng?", "options": ["23 đồng", "10 đồng", "Chưa tới 3"],
+                               "answer": 2, "count": 3, "answerAt": 5.0}),
         ("bars", "gap", {"variant": "gap", "title": "TIỀN LƯƠNG VÀ GIÁ NHÀ", "unit": "CHỈ SỐ · 2015 = 100", "base": 100, "yearA": "2015", "yearB": "2025", "max": 320,
                          "items": [{"k": "GIÁ NHÀ", "v": 310, "at": 2.6, "acc": True}, {"k": "LƯƠNG", "v": 150, "at": 2.4}]}),
         ("map", "flow", {"geo": "main", "arrows": True, "packets": True, "t1": 5.0, "pins": [{"name": "HÀ NỘI", "at": 0.6}, {"name": "ĐÀ NẴNG", "at": 1.6}, {"name": "SÀI GÒN", "at": 2.6}],
