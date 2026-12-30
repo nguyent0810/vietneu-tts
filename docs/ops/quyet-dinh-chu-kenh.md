@@ -12,6 +12,8 @@ Cách đọc:
 
 ## 1. Nhịp đăng: Long, Short, lịch
 
+- 30/12: chủ kênh duyệt năm đề xuất từ bản phân tích ba kênh (`creator_v2/docs/pm/tickets/2026-12-30-fable-phan-tich-sau-3kenh.md`). Nhịp: mỗi kênh tối đa 3 Long mỗi tuần, trong đó một bài đầu tư lớn (đề, tiêu đề, bìa, 60 giây đầu); Long đã dựng thì giãn lịch, không bỏ. Thay "CL 1 Long mỗi ngày" (04/12) và "phủ kín mọi ô" (28/11). Lý do: ở CL giờ xem mỗi Long giảm từ khoảng 70 (lứa tháng 10) xuống dưới 6 (lứa tháng 12) khi số bài tăng từ 9 lên 25. Xét lại sau 4 tuần.
+- 30/12: hai Long Tết của CK (tiền lì xì mới, lon bia) dời từ 08 và 11/01 sang sau 20/01/2027.
 - 22/12: hướng Short từ lô 03/01/2027, dựa trên số của 766 Short. CL mỗi ngày: một bài luật Việt Nam hỏi người xem, một bài lừa đảo hoặc vượt ngục, một chuyện ma; không làm mafia/băng đảng ở Short. MIM: hai bài "Vì sao [đồ quen]" và một mẹo đối chứng. CK: chỉ tiền của chính người xem. Tránh khung 13:30 (sáu Short CK đã dời sang 21:00). Đo lại khoảng 10/01/2027.
 - 18/12 (D1-D4 của #929): repo giữ public; Lead tự merge PR chỉ sửa skill/runbook khi CI xanh; thay đổi có tính luật hỏi chủ kênh. Lý do: bất kỳ agent nào cũng phải nối việc được chỉ từ repo.
 - 22/11, giữ nguyên tới nay: Long render xong, qua đủ cổng và QA khung hình thì Lead tự chọn giờ và hẹn lịch ngay, không chờ chủ kênh xem. Luôn upload private kèm `publishAt`, không bao giờ public ngay. Lý do: chủ kênh muốn tốc độ (13/11 và 22/11).
@@ -35,6 +37,9 @@ Cách đọc:
 
 ## 2. Nội dung, ngách, kênh
 
+- 30/12, CL: Long quay về thế giới ngầm và kỳ án châu Á gắn phim người Việt biết, kể theo số phận nhân vật; ngừng làm thêm mafia Mỹ sau các bài đã dựng. Thu hẹp hướng 11/12.
+- 30/12, MIM: mở lại mạch chuyện lớn của AI và chip ("đầu tư lớn hơn"); hai bài kế là Siri AI tiếng Việt và phần nối của bài chip. Thay phần "bỏ người đấu máy" của 11/12.
+- 30/12: "nghiên cứu repo explainer video xem 133 cách dựng áp dụng vào 3 kênh ntn để hiệu quả, k thay workflow cũ nhưng cải thiện": mượn cách dựng thành biến thể cảnh trong engine hiện có, không đổi quy trình.
 - 11/12 (CL): ngách băng đảng, hội kín, xã hội đen (YouTube xếp CL cạnh nhóm này; từ khoá tìm: ms13, cartel, mafia, Tam Hoàng, Illuminati...). Tạm dừng đề cung đình nhà Thanh. Lý do: dữ liệu nguồn truy cập 90 ngày.
 - 04/12 (CL): đề ưu tiên nhân vật Trung/Hoa ngữ, phim ảnh. Đóng gói mới cho video CL mới: TÊN IN HOA + "Ngoài Đời Thật" + câu hỏi trong 40 ký tự đầu. Không đụng video cũ; tên kênh giữ nguyên.
 - 18/12 (CL): CL Năm Cam đã đăng và thất bại, không đề xuất lại chuỗi Năm Cam đánh số. Thử Bonnie và Clyde làm Long thử (sửa theo tai nghe, nhân vật đi trước, câu "giá như", chuỗi phân cảnh). "Chuỗi Tam Hoàng" chưa bao giờ là chuỗi đánh số: chỉ 2 Long và 4 Short.
@@ -115,6 +120,7 @@ Cách đọc:
 
 ## 5. Đóng gói và A/B
 
+- 30/12: được đổi tiêu đề và bìa của Long đã hẹn mà chưa công khai, đối chiếu factcheck từng bài; chủ kênh: "Đúng, tăng chất drama lên". Long đã công khai vẫn giữ tiêu đề (13/11) trừ khi hỏi lại.
 - 22/12: bộ kiểu chữ thumbnail mới (highlight, gạch chân, chữ nghiêng, chữ đâm ra...). Lead tự chọn màu và kiểu hợp từng kênh, và đưa vào A/B/C ngay: A kiểu đang chạy, B và C kiểu mới; áp cả cho Long đã hẹn lịch mà bài thử chưa chạy. Chưa có số chứng minh kiểu mới hơn.
 - 15/11: tiêu đề ≤ 60 ký tự; mọi khẳng định có nguồn; nói "sử không ghi", không nói "không hề".
 - 10/11 (CL): thumbnail Long có mặt lớn chiếm khoảng 2/3 khung, tối đa 4 chữ, kèm nhãn tên. Chữ thumbnail chỉ dựng bằng `motion/long/thumb.py` (HTML), không vẽ chữ bằng AI; soi `tN_small.jpg`.
