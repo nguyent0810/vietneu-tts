@@ -18,3 +18,14 @@ Cảnh "hook" 15 giây viết chung chung để dùng lại: không gắn nhân 
 | VSD | vsd_v01–vsd_v03 | bản đồ cổ bừng sáng, đoàn người trên đèo, sách cổ lật trong gió |
 
 Gợi ý dùng (kinh nghiệm, không phải luật): mở đầu Long trước câu móc, thẻ chuyển chương, nền khung đầu Short. Một video không mở đầu hai Long liền nhau cùng kênh; xoay bản phụ (`_1`, `_b`). Bản gốc tải từ Flow, hậu kỳ theo quy trình sẵn có của từng kênh.
+
+## Lô `nen2d20261230` (16 tệp, 12 giây lặp liền mạch, 30 fps, không tiếng)
+
+Cảnh nền vẽ bằng mã (canvas 2D), không chữ, không mặt người, không dùng tư liệu bên ngoài. Mỗi cảnh có bản ngang 1920x1080 và bản dọc 1080x1920. File: `<gốc kho>/video/nen2d20261230/<id>.mp4`.
+
+| phạm vi | cảnh | ghi chú khi dùng |
+|---|---|---|
+| chung | `chung-bui-anh-sang` (ấm, lạnh, trung tính) | nền chữ, thẻ chương |
+| CL | `cl-den-ban`, `cl-hem-dem-dong-a` | bàn hồ sơ: quãng giữa phim nửa trái gần đen; con hẻm mang kiến trúc Nhật, chỉ hợp đề Nhật |
+| MIM | `mim-chip-lop`, `mim-may-chu-den` | hành lang máy chủ sáng gắt ở giữa khung, tránh đặt chữ giữa |
+| CK | `ck-dong-tien-nhanh` | tiền hao dần qua từng nhánh |
