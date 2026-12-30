@@ -103,6 +103,7 @@ SCENE_KEYS: dict[str, set[str]] = {
     "stat": {"value", "suffix", "prefix", "dec", "ring", "of", "label", "sub", "until", "labelAt"},
     "list": {"title", "items", "how"},
     "doc": {"img", "moves", "marks"},
+    "ruler": {"steps", "unit", "dir", "dim", "title", "note"},
     # Bộ style #258 (hf_styles.js gọi HF_LONG.visuals.<style>). Khoá đúng spec longform_styles.js.
     "woodcut": {"text", "motif", "value", "tone", "steps", "suggested", "role", "words", "until", "sid"},
     "papercut": {"scene", "time", "text", "sub", "steps", "suggested", "role", "words", "until", "sid"},
@@ -186,6 +187,8 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
         for k, mv in enumerate(scene.get("moves") or []):
             if not (isinstance(mv, dict) and _is_number(mv.get("x")) and _is_number(mv.get("y")) and _is_anchor(mv.get("at"))):
                 errors.append(_issue(ch, index, scene, f"moves[{k}] cần x, y (0..1) và at"))
+    if scene.get("type") == "ruler":
+        errors.extend(_issue(ch, index, scene, m) for m in ruler_problems(scene))
     if scene.get("type") == "desk":   # #674 P7
         items = scene.get("items")
         if not (isinstance(items, list) and 1 <= len(items) <= 5 and all(isinstance(q, dict) and isinstance(q.get("img"), str) for q in items)):
@@ -209,6 +212,34 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
     if ("label" in scene and scene.get("type") not in {"counter", "calendar", "seismo", "stat"}
             and not isinstance(scene["label"], dict)):
         errors.append(_issue(ch, index, scene, "label phải là object {k, v, s, at}; nhãn quote hiển thị dùng lbl hoặc dy"))
+
+
+RULER_SHAPES = {"circle", "square", "rod", "cell", "virus", "atom"}
+# Đồ hoạ nhiều bậc chạy theo lời (ruler): giữ lâu như pano, không autosplit (tách sẽ chạy lại hoạt cảnh).
+LONG_GRAPHIC_TYPES = frozenset({"ruler"})
+MAX_GRAPHIC_S = 20.0
+
+
+def ruler_problems(scene: dict[str, Any]) -> list[str]:
+    steps = scene.get("steps")
+    if not (isinstance(steps, list) and 2 <= len(steps) <= 7 and all(isinstance(q, dict) for q in steps)):
+        return ["ruler cần steps: 2-7 bậc dạng {t, v, at, img?, shape?}"]
+    out: list[str] = []
+    if scene.get("dir", "in") not in ("in", "out"):
+        out.append('dir phải là "in" (lao vào, v nhỏ dần) hoặc "out" (lùi ra, v lớn dần)')
+    if scene.get("dim", "length") not in ("length", "area"):
+        out.append('dim phải là "length" hoặc "area"')
+    for k, q in enumerate(steps):
+        if not (isinstance(q.get("t"), str) and _is_number(q.get("v")) and q["v"] > 0 and _is_anchor(q.get("at"))):
+            out.append(f"steps[{k}] cần t (chữ), v (số dương) và at")
+        if "shape" in q and q["shape"] not in RULER_SHAPES:
+            out.append(f"steps[{k}].shape phải là một trong {sorted(RULER_SHAPES)}")
+    values = [q.get("v") for q in steps]
+    if all(_is_number(v) for v in values):
+        up = scene.get("dir") == "out"
+        if any((b <= a) if up else (b >= a) for a, b in zip(values, values[1:])):
+            out.append(f"v phải {'lớn' if up else 'nhỏ'} dần theo steps")
+    return out
 
 
 def _validate_cine(ch: str, index: int, scene: dict[str, Any], errors: list[str]) -> None:
@@ -301,6 +332,8 @@ def _validate_duration(ch: str, index: int, scene: dict[str, Any], errors: list[
     minimum = MIN_SHOT_S
     if scene.get("type") == "pano":
         minimum, maximum = MIN_PANO_S, MAX_PANO_S
+    elif scene.get("type") in LONG_GRAPHIC_TYPES:
+        maximum = MAX_GRAPHIC_S
     elif scene.get("type") not in NON_CARD_TYPES:
         maximum = MAX_CARD_S
     if duration < minimum or duration > maximum:

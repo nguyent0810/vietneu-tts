@@ -111,3 +111,9 @@ Xem thử: `python tools/casewide_showreel.py --only bars,map`. Khoá mới ph�
 - `s.punch` (mốc nhịp, giây, trên photo/slam/kinetic/counter/quote): `camPunch` đẩy nhanh vào đúng nhịp rồi hạ cánh mềm + rung nhỏ. Mặc định tắt; ảnh mạnh thì để yên (dao-dien-hinh-anh 1.2).
 - Cảnh mới `explode` (Long casewide.js và Short casefile.js, SVG 2.5D, không three.js): `layers: [{t, s?, at, acc?}]` từ trên xuống, `explodeAt`. Hợp cấu tạo/gói phí nhiều tầng. Short xem thử: `python motion/stier/variant_preview.py <thư mục>`.
 - hf_qa: cảnh báo `text_collision` (chữ chồng chữ > 32% hộp nhỏ hơn) và `frozen_scene` (khung giữa và cuối y hệt) gắn `advisory`: không bao giờ thành lỗi ở `--strict`.
+
+## Đồ hoạ kể chuyện ghi tay: `ruler`, `flow`, `lanes` (casewide.js, Long)
+
+Mặc định không ai chèn; viết bằng `scene_kit` trong `gen_scenes.py`. `visual_mix` tính là đồ hoạ dữ liệu; được giữ tới 20 s, không autosplit (đừng đặt `bg`/`vid` chỉ để trang trí: nền đã đủ). Xem thử: `python tools/casewide_showreel.py --only ruler`.
+
+- `ruler(steps, unit, direction, title, note, dim)`: con số không hình dung nổi. `steps` 2-7 bậc `(tên, v, at)` hoặc `{t, v, at, s?, img?, shape?}` (circle/square/rod/cell/virus/atom); `"in"` = v nhỏ dần (lao vào), `"out"` = lớn dần (lùi ra). Bậc trước luôn đứng bên trái làm thước, đúng tỉ lệ; `dim="area"` khi vẽ số tiền thành ô. Cách nhau ít nhất ~2 s để máy kịp đi. Số phải có nguồn; hình khối là minh hoạ thì ghi ở `note`.

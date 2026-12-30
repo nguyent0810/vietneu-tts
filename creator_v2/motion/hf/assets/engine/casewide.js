@@ -2767,6 +2767,98 @@
     common(s, d);
   };
 
+  /* ---------- ruler: thang phóng đại liên tục (ghi tay) ----------
+     {unit?, dir?: "in"|"out", dim?: "length"|"area", title?, note?, steps:[{t, v, at, s?, img?, shape?: circle|square|rod|cell|virus|atom}]}
+     Một "máy" duy nhất: m(t) = cỡ (đơn vị thật) đang lấp khung, đổi theo log nên lao vào / lùi ra đều tay. Mọi vật vẽ cùng tỉ lệ P/m
+     nên hai bậc liền nhau đúng tỉ lệ, bậc trước luôn đứng bên trái làm thước; chữ nằm ở lớp DOM, không phóng theo. Mọi thứ là hàm của t.
+     sfx: mỗi steps[k>0].at -> whoosh + thud */
+  const rlNum = (v) => nvn(v, Math.min(4, (String(v).split(".")[1] || "").length));
+  const rlShort = (v) => v >= 1e9 ? nvn(v / 1e9) + " tỷ" : v >= 1e6 ? nvn(v / 1e6) + " triệu" : rlNum(v);
+  B.ruler = (s, d) => {
+    bg(s, d, 0.86);
+    const st = s.steps || [], n = st.length, out = s.dir === "out", unit = s.unit ? " " + s.unit : "";
+    if (n < 2 || n > 7) throw new Error("ruler: cần 2-7 bậc, có " + n);
+    st.forEach((q, k) => { if (!(q.v > 0) || (k && (out ? q.v <= st[k - 1].v : q.v >= st[k - 1].v))) throw new Error("ruler: v phải dương và " + (out ? "lớn dần" : "nhỏ dần")); });
+    const size = st.map((q) => (s.dim === "area" ? Math.sqrt(q.v) : q.v));
+    const P = 440, FX = 1220, FY = 455, GAP = 0.24, X = [0];
+    for (let k = 1; k < n; k++) X.push(X[k - 1] + size[k - 1] / 2 + GAP * Math.min(size[k - 1], size[k]) + size[k] / 2);
+    // lịch máy: tới bậc k lúc arr[k] (ngay sau mốc đọc), bắt đầu đi sớm hơn move[k] giây
+    const arr = [s.t0], move = [0];
+    for (let k = 1; k < n; k++) { const a = st[k].at + 0.35, dur = Math.min(1.5, Math.max(0.6, (st[k].at - st[k - 1].at) * 0.6));
+      arr.push(Math.max(arr[k - 1] + 0.45, a)); move.push(Math.min(dur, arr[k] - arr[k - 1] - 0.15)); }
+    const io = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const state = (t) => { let k = 0; while (k < n - 1 && t >= arr[k + 1]) k++;
+      if (k === n - 1) return { a: k, b: k, u: 0, m: size[k], cx: X[k] };
+      const u = io((t - (arr[k + 1] - move[k + 1])) / move[k + 1]), m = Math.exp(Math.log(size[k]) + (Math.log(size[k + 1]) - Math.log(size[k])) * u);
+      return { a: k, b: k + 1, u, m, cx: X[k + 1] - (X[k + 1] - X[k]) * (m - size[k + 1]) / (size[k] - size[k + 1]) }; };
+    const drift = (t) => Math.log10(state(t).m);
+    const svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d);
+    // đường hầm: vòng đồng tâm nở ra khi lao vào (co lại khi lùi ra) + vệt tốc độ
+    const rings = Array.from({ length: 7 }, () => sv("circle", { cx: FX, cy: FY, class: "rl-ring" }, svg));
+    const rays = Array.from({ length: 34 }, () => sv("line", { class: "rl-ray" }, svg));
+    const gObj = sv("g", {}, svg);
+    const unitShape = (q, g) => {
+      const sh = q.img ? "img" : q.shape || "circle";
+      if (sh === "img") { sv("image", { href: IM(q.img).src, x: -50, y: -50, width: 100, height: 100, preserveAspectRatio: "xMidYMid meet" }, g); return; }
+      const add = (tag, at, cls) => sv(tag, { ...at, class: cls || "rl-body", "vector-effect": "non-scaling-stroke" }, g);
+      if (sh === "square") add("rect", { x: -50, y: -50, width: 100, height: 100, rx: 5 });
+      else if (sh === "rod") { add("rect", { x: -50, y: -62, width: 100, height: 114, rx: 8 }); [-22, 4, 27].forEach((x) => add("line", { x1: x, y1: -58, x2: x + 6, y2: 48 }, "rl-mark")); }
+      else if (sh === "cell") { add("circle", { r: 50 }); add("ellipse", { rx: 24, ry: 20 }, "rl-mark"); }
+      else if (sh === "virus") { for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+          add("circle", { cx: c * 46, cy: sn * 46, r: 4 }); } add("circle", { r: 43 }); add("circle", { r: 20 }, "rl-mark"); }
+      else if (sh === "atom") { add("circle", { r: 50 }, "rl-body rl-cloud"); [30, -30, 90].forEach((r) => add("ellipse", { rx: 46, ry: 17, transform: `rotate(${r})` }, "rl-mark")); add("circle", { r: 11 }); }
+      else add("circle", { r: 50 });
+    };
+    const objs = st.map((q) => { const g = sv("g", {}, gObj); unitShape(q, g); return { g, wall: sv("rect", { class: "rl-body rl-wall", y: -10, height: H + 20 }, gObj) }; });
+    const lead = sv("path", { class: "rl-lead" }, svg), br = sv("path", { class: "rl-brk" }, svg);
+    // thước log bên phải: vạch mỗi lần gấp mười trượt theo máy
+    const e0 = Math.floor(Math.log10(Math.min(...size))) - 1, e1 = Math.ceil(Math.log10(Math.max(...size))) + 1;
+    const ticks = []; if (s.dim !== "area") for (let e = e0; e <= e1; e++) { const g = sv("g", {}, svg); sv("line", { x1: 1800, x2: 1840, y1: 0, y2: 0, class: "rl-tick" }, g);
+      const tx = sv("text", { x: 1788, y: 8, class: "rl-tl", "text-anchor": "end" }, g); tx.textContent = (e < 0 ? nvn(Math.pow(10, e), -e) : rlShort(Math.pow(10, e))) + unit; ticks.push({ g, e }); }
+    if (ticks.length) sv("path", { d: `M1858 ${FY} l26 -15 v30 Z`, class: "rl-mk" }, svg);
+    if (s.title) { const t = el("div", "rl-title", esc(s.title), d); t.style.fontSize = px(fsz(s.title, 56, 1300, 0.66)); }
+    if (s.note) el("div", "rl-note mono", esc(s.note), d);
+    const labs = st.map((q, k) => { const e = el("div", "rl-lab", null, d), nm = el("div", "nm", esc(q.t), e); nm.style.fontSize = px(fsz(q.t, 60, 760, 0.62));
+      el("div", "val mono", esc(rlNum(q.v) + unit), e); if (q.s) el("div", "sub", esc(q.s), e);
+      const prev = el("div", "rl-prev", `<b>${esc(q.t)}</b><span class="mono">${esc(rlNum(q.v) + unit)}</span>`, d);
+      let ratio = null; if (k) { const r = Math.max(q.v, st[k - 1].v) / Math.min(q.v, st[k - 1].v), rt = r >= 1000 ? rlShort(Math.round(r)) : r >= 10 ? nvn(r) : nvn(r, 1).replace(/,0$/, "");
+        ratio = el("div", "rl-ratio", `${out ? "lớn hơn" : "nhỏ hơn"} <b>${rt}</b> lần`, d); }
+      return { e, prev, ratio }; });
+    const t0 = Math.max(0, s.t0 - 0.3), t1 = s.t1 + 0.3, clock = { t: t0 };
+    const set = (node, o) => { node.style.opacity = o.toFixed(3); node.style.visibility = o > 0.005 ? "visible" : "hidden"; };
+    const upd = () => {
+      const t = clock.t, q = state(t), sc = P / q.m, focus = q.a === q.b ? q.a : q.u < 0.5 ? q.a : q.b;
+      const settle = q.a === q.b ? 1 : Math.max(0, q.u < 0.5 ? 1 - q.u * 4 : (q.u - 0.75) * 4);
+      const speed = Math.abs(drift(t) - drift(t - 0.05)) / 0.05, lg = Math.log10(q.m), ph = ((((out ? 1 : -1) * lg * 2) % 1) + 1) % 1;
+      rings.forEach((c, i) => c.setAttribute("r", (46 * Math.pow(10, (i + ph) / 4.2)).toFixed(1)));
+      rays.forEach((l, i) => { const a = i * 2.39996, c = Math.cos(a), sn = Math.sin(a), r = 320 + ((((out ? 1 : -1) * lg * 700 + i * 137) % 760) + 760) % 760, len = 40 + Math.min(260, speed * 130);
+        l.setAttribute("x1", (FX + c * r).toFixed(1)); l.setAttribute("y1", (FY + sn * r).toFixed(1)); l.setAttribute("x2", (FX + c * (r + len)).toFixed(1)); l.setAttribute("y2", (FY + sn * (r + len)).toFixed(1));
+        l.style.opacity = Math.min(0.75, speed * 0.3).toFixed(3); });
+      let prevX = 0, prevD = 0;
+      objs.forEach((o, k) => { const D = size[k] * sc, x = FX + (X[k] - q.cx) * sc, isWall = D > 5000;
+        const near = Math.max(0, 1 - Math.abs(Math.log(size[k] / q.m)) / Math.abs(Math.log(size[k] / size[k ? k - 1 : 1])));
+        const fill = `color-mix(in srgb, var(--red) ${Math.round(near * 100)}%, var(--dim))`;
+        const vis = D >= 1.5 && x + D / 2 > -20 && x - D / 2 < W + 20;   // bậc ngoài khung hay bé hơn điểm ảnh: ẩn
+        o.g.style.display = vis && !isWall ? "" : "none"; o.wall.style.display = vis && isWall ? "" : "none";
+        if (vis && !isWall) { o.g.setAttribute("transform", `translate(${x.toFixed(2)} ${FY}) scale(${(D / 100).toFixed(5)})`); o.g.style.setProperty("--rl", fill); }
+        if (vis && isWall) { const right = Math.min(W + 20, x + D / 2), left = Math.max(-20, x - D / 2); o.wall.setAttribute("x", left.toFixed(1)); o.wall.setAttribute("width", Math.max(0, right - left).toFixed(1)); o.wall.style.setProperty("--rl", fill); }
+        if (k === focus - 1) { prevX = x; prevD = D; } });
+      labs.forEach((l, k) => { const on = k === focus ? settle : 0; set(l.e, on);
+        set(l.prev, k === focus - 1 ? settle : 0); if (l.ratio) set(l.ratio, on); });
+      // bậc trước bé quá (lùi ra hàng nghìn lần): chỉ còn là chấm -> kéo đường chỉ từ nhãn tới đúng chỗ nó đứng
+      const tiny = focus > 0 && prevD < 90;
+      lead.setAttribute("d", tiny ? `M860 ${FY - 120} L${prevX.toFixed(1)} ${FY - Math.max(8, prevD / 2) - 4} M${(prevX - 9).toFixed(1)} ${FY} a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0` : "");
+      lead.style.opacity = settle.toFixed(3);
+      labs.forEach((l) => { l.prev.style.top = px(tiny ? FY - 210 : FY - 80); });
+      br.setAttribute("d", `M${FX - P / 2} ${FY + P / 2 + 14} v22 h${P} v-22`); br.style.opacity = settle.toFixed(3);
+      ticks.forEach((k) => { const y = FY - (k.e - lg) * 150; k.g.setAttribute("transform", `translate(0 ${y.toFixed(1)})`); k.g.style.opacity = y > 140 && y < 800 ? "1" : "0"; });
+    };
+    upd(); tl.fromTo(clock, { t: t0 }, { t: t1, duration: t1 - t0, ease: "none", onUpdate: upd, immediateRender: false }, t0);
+    st.forEach((q, k) => { if (k) tl.fromTo(d, { scale: 1.018 }, { scale: 1, duration: 0.45, ease: "power3.out", immediateRender: false }, arr[k]); });   // nhịp chạm đích
+    common(s, d);
+  };
+  /* ---------- hết ruler ---------- */
+
   // ---------- dựng cảnh ----------
   C.scenes.forEach((s, i) => {
     const d = el("div", "scene", null, stage); show(d, s.t0, s.t1 + fxDiveOver(s), s.type === "question" ? 0.12 : s.fade ?? 0.3);

@@ -175,7 +175,7 @@ def apply(scenes: list[dict], lines: list[dict], dur: float, A: Callable) -> tup
         typ = s.get("type")
         media = typ in MEDIA
         limit = SP.MAX_SHOT_S if (media or typ in PLAIN_HOLD) else SP.MAX_CARD_S
-        if typ in ("pano", "endcard") or b <= a or b - a <= limit:
+        if typ in ("pano", "endcard") or typ in SP.LONG_GRAPHIC_TYPES or b <= a or b - a <= limit:
             out.append(s); continue
         cuts = cut_points(lines, a, b)
         if not cuts or (not media and _hold_part(s, a, cuts[0], 0) is None):

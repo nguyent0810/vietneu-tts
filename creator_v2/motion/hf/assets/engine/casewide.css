@@ -852,3 +852,27 @@ html, body { width:1920px; height:1080px; overflow:hidden; background:#060505; }
 .cjstrip { filter:drop-shadow(4px 6px 5px rgba(40,28,10,.4)); }
 .cjnum { position:absolute; font-family:var(--serif),serif; font-weight:900; line-height:1; color:var(--ink); text-align:center; }
 .cjlbl { position:absolute; white-space:nowrap; font-family:'JetBrains Mono'; font-weight:700; letter-spacing:.2em; background:var(--ink); color:#f6f0df; padding:6px 16px; }
+
+/* ---------- ruler / flow / lanes: ba cảnh ghi tay, chỉ class riêng .rl- .fl- .ln- ---------- */
+.rl-ring { fill:none; stroke:var(--dim); stroke-width:2; opacity:.16; }
+.rl-ray { stroke:var(--gold); stroke-width:4; stroke-linecap:round; }
+.rl-body { fill:var(--rl, var(--dim)); stroke:rgba(255,255,255,.75); stroke-width:3; }
+.rl-body.rl-wall { fill-opacity:.62; }
+.rl-mark { fill:none; stroke:rgba(0,0,0,.42); stroke-width:4; stroke-linecap:round; }
+.rl-cloud { fill-opacity:.38; }
+.rl-lead { fill:none; stroke:#f4efe4; stroke-width:3; stroke-dasharray:8 8; }
+.rl-brk { fill:none; stroke:var(--red); stroke-width:6; }
+.rl-tick { stroke:var(--dim); stroke-width:4; }
+.rl-tl { fill:var(--dim); font-family:'JetBrains Mono',monospace; font-size:26px; }
+.rl-mk { fill:var(--red); }
+.rl-title { position:absolute; left:110px; top:92px; font-family:var(--serif),serif; font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; text-shadow:0 4px 18px #000; }
+.rl-note { position:absolute; left:110px; top:862px; font-size:28px; line-height:1.4; letter-spacing:.04em; color:#c4bdae; white-space:nowrap; }
+.rl-lab { position:absolute; left:820px; width:800px; top:716px; text-align:center; text-shadow:0 3px 14px #000; }
+.rl-lab .nm { font-weight:900; line-height:1.3; color:#fff; white-space:nowrap; }
+.rl-lab .val { font-size:48px; font-weight:800; line-height:1.3; color:var(--red); white-space:nowrap; }
+.rl-lab .sub { font-size:30px; line-height:1.3; color:#e6dccb; }
+.rl-prev { position:absolute; right:1060px; padding:14px 24px; background:rgba(0,0,0,.78); border-right:6px solid var(--dim); text-align:right; white-space:nowrap; }
+.rl-prev b { display:block; font-size:40px; line-height:1.3; color:#fff; }
+.rl-prev span { display:block; font-size:30px; line-height:1.3; color:#d9d2c4; }
+.rl-ratio { position:absolute; left:820px; width:800px; top:158px; text-align:center; font-size:38px; line-height:1.3; color:#fff; white-space:nowrap; text-shadow:0 0 12px #000, 0 2px 8px #000; }
+.rl-ratio b { font-size:54px; color:var(--gold); }

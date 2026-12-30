@@ -388,6 +388,10 @@ def build(case: dict, dst: Path) -> None:
             n = min(40, L)
             for k in range(n):
                 M.put(s["at"] + (k / n) * s["typeDur"], M.key(), 0.3, ((k % 5) - 2) * 0.08)
+        elif ty == "ruler":   # casewide.js B.ruler: máy đi và chạm bậc theo steps[k].at
+            for q in s["steps"][1:]:
+                M.put(q["at"] - 0.55, M.whoosh(0.9), 0.3)
+                M.put(q["at"] + 0.35, M.thud(0.35), 0.35)
         elif ty == "org":
             for q in s["nodes"]:
                 M.put(q["at"], M.tick(2800, 0.04), 0.45)

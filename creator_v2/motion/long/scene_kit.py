@@ -420,6 +420,26 @@ def waterfall(start, steps, end=None, at=None, **k) -> dict:
     return d
 
 
+# ---------------------------------------------------------------- đồ hoạ kể chuyện (ghi tay): ruler
+def _checked(d: dict, problems) -> dict:
+    """Số liệu sai thì báo ngay lúc viết cảnh (cùng luật với scene_params, engine)."""
+    bad = problems(d)
+    if bad:
+        raise ValueError(f"{d['type']}: " + "; ".join(bad))
+    return d
+
+
+def ruler(steps, unit="", direction="in", at=None, title=None, note=None, dim=None, **k) -> dict:
+    """Thang phóng đại liên tục: steps = [(tên, v, at)] hoặc [{t, v, at, img?, shape?, s?}]; `direction` "in" (v nhỏ dần) / "out" (lớn dần);
+    `dim="area"` khi v là diện tích hay số tiền vẽ thành ô (cạnh = căn bậc hai). shape: circle/square/rod/cell/virus/atom."""
+    from scene_params import ruler_problems
+    out = [dict(q) if isinstance(q, dict) else {"t": q[0], "v": q[1], "at": q[2]} for q in steps]
+    d: dict = {"type": "ruler", "dir": direction, "steps": out}
+    _put(d, unit=unit or None, at=at, title=title, note=note, dim=dim)
+    d.update(k)
+    return _checked(d, ruler_problems)
+
+
 # ---------------------------------------------------------------- style #258 (chỉ khi spec ghi tên; ~3 cảnh mỗi Long, không liền nhau)
 def style(name: str, at=None, **k) -> dict:
     """Cảnh điểm nhấn #258 theo tên: woodcut, papercut, oneline, film16, blueprint, pencil (khoá riêng từng kiểu: xem motion-library)."""

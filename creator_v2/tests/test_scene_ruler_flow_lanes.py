@@ -1,0 +1,100 @@
+"""Ba loại cảnh ghi tay ruler | flow | lanes (cách dựng 2, 3, 5 của ticket explainer 30/12): tham số, kit, engine, gói phụ trợ.
+Chỉ thêm: Long cũ không có các type này nên khung không đổi (test_*_only_added)."""
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "motion" / "long"), str(ROOT)]
+import autosplit  # noqa: E402
+import build_long as b  # noqa: E402
+import floor  # noqa: E402
+import scene_kit as kit  # noqa: E402
+import scene_params as sp  # noqa: E402
+from tools import casewide_showreel as sr  # noqa: E402
+from tools import visual_mix  # noqa: E402
+
+ENGINE = Path(__file__).resolve().parents[1] / "motion" / "hf" / "assets" / "engine"
+JS = (ENGINE / "casewide.js").read_text(encoding="utf-8")
+
+
+def block(name: str) -> str:
+    start = JS.index(f"/* ---------- {name}:")
+    return JS[start:JS.index(f"/* ---------- hết {name} ---------- */")]
+
+
+def common_checks(name: str, scene: dict):
+    assert name in sp.SCENE_KEYS
+    assert kit.check([scene], {"a": {}}) in ([], ["spec.imgs: ảnh 'a' không có cảnh nào dùng"])
+    # chỉ ghi tay: không vào vòng xoay biến thể, Long cũ không bị chèn
+    assert name not in b.SCENE_VARIANTS
+    src = block(name)
+    assert f"B.{name} = " in src and JS.count(f"B.{name} = ") == 1
+    assert "Math.random" not in src and "Date." not in src and "rnd()" not in src
+    # đồ hoạ dữ liệu, không tính là thẻ chữ
+    m = visual_mix.measure(floor.visual_mix_scenes([("ch00", {"lines": ["một hai ba bốn năm sáu bảy tám"], "scenes": [scene]})]))
+    assert m["text_seconds"] == 0
+    assert name in b.FRAME_TYPES
+    assert any(t == name for t, _, _ in sr.sample_catalog()) and sr.group_of(name) == "du-lieu"
+    # cảnh đồ hoạ nhiều bậc được giữ tới 20 s và không bị autosplit chạy lại hoạt cảnh
+    long_one = dict(scene, t0=0.0, t1=18.0)
+    assert not [e for e in sp.validate_topic([("x", [long_one])], None)["errors"] if "thời lượng" in e]
+    out, counts = autosplit.apply([dict(scene, at=0, bg="a")], [], 18.0, lambda v: v)
+    assert len(out) == 1 and not counts
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="cần node")
+def test_js_syntax():
+    assert subprocess.run(["node", "--check", str(ENGINE / "casewide.js")], capture_output=True).returncode == 0
+
+
+def test_css_only_added():
+    """Luật CSS của ba cảnh mới chỉ nhắm class riêng (.rl- .fl- .ln-): không đổi khung Long cũ."""
+    css = (ENGINE / "casewide.css").read_text(encoding="utf-8")
+    tail = css[css.index("/* ---------- ruler / flow / lanes"):]
+    tail = re.sub(r"/\*.*?\*/", "", tail, flags=re.S)
+    for selector in re.findall(r"([^{}]+)\{", tail):
+        assert all(re.match(r"(\.th-\w+ )?\.(rl|fl|ln)-", s.strip()) for s in selector.split(",")), selector
+
+
+# ---------------- ruler ----------------
+def ruler_scene(**k):
+    return kit.ruler([("Sợi tóc", 80000, 0.5), ("Hồng cầu", 7000, 3.0), ("Nguyên tử", 0.2, 6.0)], unit="nm", **k)
+
+
+def test_ruler_contract():
+    s = ruler_scene(note="minh hoạ")
+    assert s["type"] == "ruler" and s["dir"] == "in" and s["steps"][1] == {"t": "Hồng cầu", "v": 7000, "at": 3.0}
+    common_checks("ruler", s)
+
+
+def test_ruler_image_step_is_tracked():
+    s = kit.ruler([{"t": "A", "v": 10, "at": 0.5, "img": "a"}, {"t": "B", "v": 1, "at": 2.0, "shape": "virus"}])
+    assert kit.check([s], {"a": {}}) == []
+    assert kit.check([s], {})   # ảnh chưa khai báo -> lỗi
+
+
+@pytest.mark.parametrize("steps,direction", [
+    ([("A", 1, 0.5)], "in"),                       # một bậc
+    ([("A", 1, 0.5), ("B", 10, 2.0)], "in"),       # in: phải nhỏ dần
+    ([("A", 10, 0.5), ("B", 1, 2.0)], "out"),      # out: phải lớn dần
+    ([("A", 10, 0.5), ("B", 0, 2.0)], "in"),       # v > 0
+])
+def test_ruler_rejects(steps, direction):
+    with pytest.raises(ValueError):
+        kit.ruler(steps, direction=direction)
+    bad = {"type": "ruler", "dir": direction, "steps": [{"t": t, "v": v, "at": a} for t, v, a in steps]}
+    assert kit.check([bad])
+
+
+def test_ruler_rejects_unknown_shape():
+    s = ruler_scene()
+    s["steps"][0]["shape"] = "blob"
+    assert kit.check([s])
+
+
+# ---------------- hết ruler ----------------
