@@ -478,6 +478,20 @@ def build(case: dict, dst: Path) -> None:
                 M.put(q["at"], M.slap(), 0.6, ((q.get("x", 960) - 960) / 960) * 0.5)
         if ty == "quote" and s.get("radio"):
             M.put(s["voiceAt"] - 0.3, M.static(s["voiceEnd"] - s["voiceAt"] + 0.6), 0.12)
+        if ty == "photo":   # #901 nét vẽ: bút dạ sột soạt; nhãn/số: tick
+            for q in s.get("draw") or []:
+                if q["k"] in ("circle", "arrow", "ruler"):
+                    M.put(q["at"], M.scratch(0.4), 0.45)
+                elif q["k"] in ("label", "number"):
+                    M.put(q["at"], M.tick(2800, 0.04), 0.45)
+        if ty == "question" and s.get("variant") == "guess":   # #901: mỗi nhịp đếm một tick, lật đáp án một tiếng thud
+            n, end = s.get("count", 3), s.get("answerAt")
+            start = s.get("countAt", end - n if end is not None else T0 + 1.2)
+            step = (end - start) / n if end is not None else 1.0
+            for k in range(n):
+                M.put(start + k * step, M.tick(2200 + 120 * k, 0.05), 0.5)
+            if end is not None:
+                M.put(end, M.thud(0.5), 0.6)
         for q in s.get("sfx") or []:          # tiếng đặt tay: [{"k": "gavel"|"bell"|"heart"|…, "at": mốc, "gain": 0.6}]
             if q["k"] not in NoirMix.CUES:
                 raise ValueError(f"sfx lạ: {q['k']}")

@@ -461,6 +461,40 @@ def pencil(scene, title=None, sub=None, notes=None, **k) -> dict:
     return style("pencil", scene=scene, **_put({}, title=title, sub=sub, notes=notes), **k)
 
 
+# ---------------------------------------------------------------- #901 vẽ đè lên ảnh: photo("anh", draw=[mark_circle(...), ...])
+# Toạ độ x, y, from, to theo tỉ lệ ẢNH (0..1); r theo bề rộng ảnh. Chỉ khoanh người thật khi nguồn ghi rõ vị trí.
+def mark_circle(x, y, r, at, label=None, **k) -> dict:
+    return _put({"k": "circle", "x": x, "y": y, "r": r, "at": at}, label=label, **k)
+
+
+def mark_arrow(frm, to, at, label=None, **k) -> dict:
+    return _put({"k": "arrow", "from": list(frm), "to": list(to), "at": at}, label=label, **k)
+
+
+def mark_dim(at, others=0.55, **k) -> dict:
+    """Làm tối phần còn lại (others = độ tối), chừa sáng các nét circle/number của cảnh."""
+    return {"k": "dim", "others": others, "at": at, **k}
+
+
+def mark_label(x, y, text, at) -> dict:
+    return {"k": "label", "x": x, "y": y, "text": text, "at": at}
+
+
+def mark_ruler(frm, to, text, at) -> dict:
+    """Thước đo trên ảnh (số đo phải có nguồn). Khác với loại cảnh `ruler`."""
+    return {"k": "ruler", "from": list(frm), "to": list(to), "text": text, "at": at}
+
+
+def mark_number(n, x, y, at, label=None) -> dict:
+    return _put({"k": "number", "n": n, "x": x, "y": y, "at": at}, label=label)
+
+
+def guess(text, options, answer, answer_at=None, count=3, pool="night", at=None, **k) -> dict:
+    """Đoán trước, lật sau: `answer` đếm từ 0. Không có answer_at thì phải có cảnh guess sau (cùng text) lật đáp án."""
+    d = question(text, at=at, pool=pool, variant="guess", options=list(options), answer=answer, count=count, **k)
+    return _put(d, answerAt=answer_at)
+
+
 # ---------------------------------------------------------------- soát
 def check(scenes: Sequence[dict], imgs: dict | None = None, theme: str | None = None) -> list[str]:
     """Soát khoá và kiểu giá trị bằng scene_params (không render): trả danh sách lỗi, rỗng = ổn."""

@@ -175,6 +175,8 @@ def apply(scenes: list[dict], lines: list[dict], dur: float, A: Callable) -> tup
         typ = s.get("type")
         media = typ in MEDIA
         limit = SP.MAX_SHOT_S if (media or typ in PLAIN_HOLD) else SP.MAX_CARD_S
+        if s.get("draw") or (typ == "question" and s.get("variant") == "guess"):   # #901: tách là mất nét / lật đáp án sai chỗ
+            out.append(s); continue
         if typ in ("pano", "endcard") or b <= a or b - a <= limit:
             out.append(s); continue
         cuts = cut_points(lines, a, b)
@@ -201,6 +203,8 @@ _ANCHOR_KEYS = _MOVABLE_LISTS + _MOVABLE_DICTS + ("side",)
 
 def _carry(src: dict, dst: dict) -> bool:
     """Chuyển mốc chữ/nhãn (kin, circles, reveal, zoom, label, tag, stamp, side) từ cảnh bị gộp sang cảnh nhận. False nếu trùng khoá dict."""
+    if src.get("draw"):   # #901: nét vẽ thuộc về đúng ảnh của nó, không chuyển sang cảnh khác
+        return False
     for k in _MOVABLE_DICTS:
         if k in src and k in dst:
             return False

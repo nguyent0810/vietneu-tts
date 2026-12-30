@@ -53,6 +53,7 @@ BLD.ANCHORS |= {"sumAt", "zeroAt", "titleAt", "hAt", "countAt", "hitAt", "typeAt
                 "chipAt", "medianAt", "hlAt", "colorAt", "strikeAt",
                 "modulesAt", "modulesUntil", "scanAt", "okAt", "crashAt", "tickAt", "selAt", "rowAt",
                 "truthAt", "sealAt", "litAt"}   # lab.js qr/flap (12/10/2026)      # mốc riêng của cảnh video dài (breadth/basket theme chart; strikeAt: fx strike)
+BLD.ANCHORS |= {"answerAt"}   # #901: question variant guess
 BLD.ANCHOR_LISTS |= {"flips", "readAt"}
 import floor  # noqa: E402
 import ai_remap  # noqa: E402  (khe AI hết hạn mức -> ảnh stk, data/long/<t>/ai_remap.json)

@@ -128,6 +128,7 @@
     }
     const svg = sv("svg", { width: iw, height: ih }, holder); svg.style.cssText = "position:absolute;left:0;top:0;overflow:visible";
     (s.circles || []).forEach((c) => circleMark(svg, c.x * iw, c.y * ih, (c.r || 60) * 0.7, c.at));
+    if (s.draw) drawMarks(s, holder, { x: 0, y: 0, w: iw, h: ih }, { l: 0, t: 0, r: iw, b: ih });
     tl.set(wrap, { opacity: 0 }, 0);
     tl.fromTo(wrap, { opacity: 0, scale: 1.12, rotation: rot - 5 }, { opacity: 1, scale: 1, rotation: rot, duration: 0.42, ease: stepEase("back.out(1.5)", 0.42), immediateRender: false }, s.t0);
     tl.to(wrap, { scale: 1.035, duration: Math.max(0.2, dur - 0.5), ease: "none" }, s.t0 + 0.45);   // trôi chậm: máy quay đẩy nhẹ
@@ -346,7 +347,7 @@
     Object.assign(bk.style, { width: px(m.w * kb), height: px(m.h * kb), left: px(W / 2 - m.w * kb / 2), top: px(H / 2 - m.h * kb / 2), filter: "blur(30px) brightness(.34) saturate(.7)" });
     const dim = el("div", "veil", null, d); dim.style.background = "rgba(5,4,4,.35)";
     const hasText = !!(s.kin && s.kin.length), P = 14;
-    const tilt = s.layout === "tilt" && Array.isArray(s.tilt);
+    const tilt = s.layout === "tilt" && Array.isArray(s.tilt) && !s.draw;   // có nét vẽ: hiện trọn ảnh trong khung, không trượt
     const k = tilt ? 620 / m.w : Math.min((hasText ? 720 : 1300) / m.w, 760 / m.h), iw = m.w * k, ih = m.h * k, cx = hasText ? 1400 : W / 2, cy = 515;
     const wh = tilt ? Math.min(ih, 760) : ih;   // chiều cao cửa sổ nhìn ảnh (tilt: ảnh cao hơn cửa sổ)
     const fr = el("div", "phframe", null, d); Object.assign(fr.style, { left: px(cx - iw / 2 - P), top: px(cy - wh / 2 - P), width: px(iw + 2 * P), height: px(wh + 2 * P) });
@@ -361,7 +362,8 @@
     if (tilt) { const span = Math.max(0, ih - wh), y0 = -s.tilt[0] * span, y1 = -s.tilt[1] * span;
       tl.fromTo(host, { y: y0 }, { y: y1, duration: Math.max(0.4, dur - 0.55), ease: "sine.inOut", immediateRender: false }, s.t0 + 0.4); }
     else tl.to(fr, { scale: 1.04, duration: Math.max(0.2, dur - 0.55), ease: "none" }, s.t0 + 0.5);
-    if (s.cam && CAM[s.cam] && !tilt) camTween(im, s.cam, s.t0 - 0.15, dur);
+    if (s.draw) drawFramed(s, host, im, svg, iw, ih, dur);   // ảnh + nét cùng một lớp máy quay
+    else if (s.cam && CAM[s.cam] && !tilt) camTween(im, s.cam, s.t0 - 0.15, dur);
     tl.fromTo(bk, { scale: 1.0 }, { scale: 1.08, duration: dur, ease: "none", immediateRender: false }, s.t0 - 0.15);
     cineFx(s.fx, d, s.t0 - 0.15, dur, "ph" + s.t0);
     if (hasText) { const box = el("div", "abs", null, d); Object.assign(box.style, { left: 0, top: 0, width: px(cx - iw / 2 - 60), height: px(H) }); kinetic(s.kin, box, "l", (cx - iw / 2 - 260) * 0.8); }   // 0.8: chữ hoa đậm (M, O, N) rộng hơn ước lượng, không để khung ảnh che chữ
@@ -392,6 +394,128 @@
     common(s, d);
   };
 
+  /* ---- draw: đóng băng rồi vẽ đè (#901, s.draw, ghi tay; không khai thì không dòng nào chạy) -------------------------
+     Nét nằm TRONG cùng lớp biến đổi với ảnh (toạ độ 0..1 theo ảnh) nên không lệch khi máy chạy hay ảnh cắt khung. Máy chạy tới mốc
+     nét đầu tiên rồi đứng yên. Nét = bút dạ: đường run tay, đầu cuối không khớp, lộ dần theo t; PRNG có hạt riêng (cineRng).
+     sfx (sfx_long.py): circle/arrow/ruler -> sột soạt ở at; label/number -> tick */
+  const drawHold = (s, dur) => Math.min(dur, Math.max(0.6, Math.min(...s.draw.map((q) => q.at)) - (s.t0 - 0.15)));
+  // vùng (toạ độ lớp) còn thấy trên khung `box` sau phép biến đổi cuối {scale, x, y} quanh gốc (ox, oy)
+  const drawSeen = (box, end, ox, oy) => { const k = end.scale ?? 1, inv = (v, o, d) => o + (v - d - o) / k;
+    return { l: inv(box.l, ox, end.x || 0), r: inv(box.r, ox, end.x || 0), t: inv(box.t, oy, end.y || 0), b: inv(box.b, oy, end.y || 0) }; };
+  const drawClip = (v, x, y, w, h) => ({ l: Math.max(0, v.l - x), t: Math.max(0, v.t - y), r: Math.min(w, v.r - x), b: Math.min(h, v.b - y) });
+  const drawCover = (s, holder, im, under, g) => {
+    const { il, it, iw, ih, dur } = g, mdur = drawHold(s, dur), at = s.t0 - 0.15;
+    const wide = s.layout === "wide" && Array.isArray(s.glide);
+    let from = g.from, to = g.to, left = il;
+    if (wide) {   // ảnh siêu rộng: lia tới chỗ các nét rồi đứng
+      const xs = s.draw.flatMap((q) => [q.x, q.from && q.from[0], q.to && q.to[0]]).filter((v) => typeof v === "number");
+      left = xs.length ? Math.min(0, Math.max(W - iw, W / 2 - (Math.min(...xs) + Math.max(...xs)) / 2 * iw)) : s.glide[1];
+      from = to = { scale: 1 };
+      tl.fromTo(im, { left: s.glide[0] }, { left, duration: mdur, ease: "power2.out", immediateRender: false }, at);
+      tl.fromTo(under, { x: s.glide[0] - il }, { x: left - il, duration: mdur, ease: "power2.out", immediateRender: false }, at);
+    } else {
+      if (s.cam && CAM[s.cam]) [from, to] = CAM[s.cam];
+      tl.fromTo(holder, from, { ...to, duration: mdur, ease: "power2.out", immediateRender: false }, at);
+    }
+    const free = s.zoom || s.reveal;   // zoom đổi khung theo ý người viết: không soát điểm bị cắt
+    const seen = (box) => drawClip(drawSeen(box, to, g.ox, g.oy), left, it, iw, ih);
+    const safe = seen({ l: 48, t: 48, r: W - 48, b: s.label ? 750 : 900 });   // chừa phụ đề (y 930) và nhãn góc dưới
+    const lay = drawMarks(s, holder, { x: left, y: it, w: iw, h: ih }, safe, free ? null : seen({ l: 0, t: 0, r: W, b: H }));
+    if (wide) tl.fromTo(lay, { x: s.glide[0] - left }, { x: 0, duration: mdur, ease: "power2.out", immediateRender: false }, at);
+  };
+  const drawFramed = (s, host, im, under, iw, ih, dur) => {
+    const cam = el("div", "abs", null, host); Object.assign(cam.style, { left: 0, top: 0, width: px(iw), height: px(ih) });
+    cam.appendChild(im); cam.appendChild(under);
+    let end = { scale: 1 };
+    if (s.cam && CAM[s.cam]) { end = CAM[s.cam][1]; tl.fromTo(cam, CAM[s.cam][0], { ...end, duration: drawHold(s, dur), ease: "power2.out", immediateRender: false }, s.t0 - 0.15); }
+    const seen = drawClip(drawSeen({ l: 0, t: 0, r: iw, b: ih }, end, iw / 2, ih / 2), 0, 0, iw, ih);
+    drawMarks(s, cam, { x: 0, y: 0, w: iw, h: ih }, { l: seen.l + 12, t: seen.t + 12, r: seen.r - 12, b: seen.b - 12 }, seen);
+  };
+  let drawN = 0;
+  // img = vị trí ảnh trong `host`; safe = vùng đặt nhãn, seen = vùng còn thấy (toạ độ px của ẢNH)
+  const drawMarks = (s, host, img, safe, seen) => {
+    const { w, h } = img, lay = el("div", "abs", null, host); Object.assign(lay.style, { left: px(img.x), top: px(img.y), width: px(w), height: px(h) });
+    const svg = sv("svg", { width: w, height: h, viewBox: `0 0 ${w} ${h}` }, lay); svg.style.cssText = "position:absolute;left:0;top:0;overflow:visible";
+    const P = (p) => [p[0] * w, p[1] * h], clamp = (v, a, b) => (b < a ? (a + b) / 2 : Math.min(b, Math.max(a, v)));
+    const need = (x, y) => { if (seen && (x < seen.l - 2 || x > seen.r + 2 || y < seen.t - 2 || y > seen.b + 2))
+      throw new Error(`draw: điểm (${(x / w).toFixed(2)}, ${(y / h).toFixed(2)}) của ảnh ${s.img} bị cắt khỏi khung; đổi focus/cam hoặc đặt "frame": true`); };
+    const appear = (n, at) => { tl.set(n, { opacity: 0 }, 0); tl.set(n, { opacity: 1 }, at); };
+    const smooth = (pts) => "M" + pts[0].join(" ") + pts.slice(1, -1).map((p, i) => ` Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${((p[0] + pts[i + 2][0]) / 2).toFixed(1)} ${((p[1] + pts[i + 2][1]) / 2).toFixed(1)}`).join("") + " L" + pts[pts.length - 1].join(" ");
+    // một nét bút: viền tối (đọc được trên mọi ảnh) + mực màu nhấn + vệt đầu bút mảnh lệch nhẹ
+    const stroke = (make, width, at, dur, key) => {
+      const r = cineRng("draw" + s.img + key), a = make(r, 1), b = make(r, 0.6);
+      [[a, "rgba(0,0,0,.5)", width + 7, 1], [a, "var(--red)", width, 1], [b, "var(--red)", width * 0.45, 0.8]].forEach(([pts, color, sw, op]) => {
+        const p = sv("path", { d: smooth(pts), stroke: color, "stroke-width": sw, "stroke-opacity": op, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+        appear(p, at); draw(p, at, dur, "power1.inOut"); });
+    };
+    const ring = (cx, cy, rx, ry) => (r, amp) => { const a0 = -2.3 + r() * 0.5, p1 = r() * 6.28, p2 = r() * 6.28, tilt = -0.09 + r() * 0.05, N = 44, sweep = 6.283 + 0.62;
+      return Array.from({ length: N + 1 }, (_, i) => { const u = i / N, a = a0 + sweep * u, k = 1 + (u - 0.45) * 0.085 + amp * (0.028 * Math.sin(2 * a + p1) + 0.016 * Math.sin(3 * a + p2));
+        const x = Math.cos(a) * rx * k, y = Math.sin(a) * ry * k; return [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)]; }); };
+    const line = (p0, p1, bend, jit) => (r, amp) => { const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, ph = r() * 6.28, N = 18;
+      return Array.from({ length: N + 1 }, (_, i) => { const u = i / N, off = bend * L * 4 * u * (1 - u) + amp * jit * Math.sin(u * 7 + ph) * Math.sin(Math.PI * u);
+        return [p0[0] + dx * u + nx * off, p0[1] + dy * u + ny * off]; }); };
+    // thẻ chữ: rộng ước lượng theo số ký tự, co tới 40px rồi mới ngắt 2 dòng; không overflow hidden nên dấu tiếng Việt không bị cắt
+    const plate = (text, x, y, at, place) => {
+      const room = Math.max(240, safe.r - safe.l), chars = [...String(text).normalize("NFC")].length;
+      const fs = Math.max(room < 600 ? 34 : 40, Math.min(52, Math.floor((room - 44) / (chars * 0.6)))), one = chars * fs * 0.6 + 44;
+      const tw = Math.min(room, one), th = Math.ceil(one / room) * fs * 1.36 + 20;
+      const [left, top] = place(tw, th);
+      const box = el("div", "abs", null, lay); Object.assign(box.style, { left: px(clamp(left, safe.l, safe.r - tw)), top: px(clamp(top, safe.t, safe.b - th)), width: px(tw), display: "flex", justifyContent: "center" });
+      const n = el("div", "", esc(text), box);
+      Object.assign(n.style, { flex: "none", maxWidth: one > room ? px(tw) : "none", padding: "8px 22px 12px", fontFamily: "var(--sans), sans-serif", fontWeight: 800, fontSize: px(fs), lineHeight: "1.36", textAlign: "center",
+        whiteSpace: one > room ? "normal" : "nowrap", color: "#fff", background: "rgba(10,9,9,.84)", borderBottom: "6px solid var(--red)", borderRadius: "6px", boxShadow: "0 8px 26px rgba(0,0,0,.55)" });
+      tl.set(n, { opacity: 0 }, 0);
+      tl.fromTo(n, { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.28, ease: "back.out(2)", immediateRender: false }, at);
+    };
+    const NR = 40, hole = (q) => q.k === "number" ? [q.x * w, q.y * h, NR * 1.7, NR * 1.7, q.at] : [q.x * w, q.y * h, q.r * w * 1.12, (q.ry ? q.ry * h : q.r * w * 0.92) * 1.12, q.at];
+    // lớp tối vẽ trước để nằm dưới mọi nét
+    s.draw.filter((q) => q.k === "dim").forEach((q) => {
+      const id = "drawdim" + (drawN++), defs = sv("defs", {}, svg), blur = sv("filter", { id: id + "b", x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs);
+      sv("feGaussianBlur", { stdDeviation: 14 }, blur);
+      const mask = sv("mask", { id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: w, height: h }, defs); sv("rect", { x: 0, y: 0, width: w, height: h, fill: "#fff" }, mask);
+      const holes = q.r != null && q.x != null ? [hole({ ...q, k: "circle" })] : s.draw.filter((o) => o.k === "circle" || o.k === "number").map(hole);
+      holes.forEach(([x, y, rx, ry, at]) => { const e = sv("ellipse", { cx: x, cy: y, rx, ry, fill: "#000", filter: `url(#${id}b)` }, mask);
+        if (at > q.at) { tl.set(e, { opacity: 0 }, 0); tl.fromTo(e, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none", immediateRender: false }, at); } });
+      const shade = sv("rect", { x: 0, y: 0, width: w, height: h, fill: "#000", mask: `url(#${id})` }, svg);
+      tl.set(shade, { opacity: 0 }, 0);
+      tl.fromTo(shade, { opacity: 0 }, { opacity: q.others ?? 0.55, duration: 0.45, ease: "none", immediateRender: false }, q.at);
+    });
+    s.draw.forEach((q, i) => {
+      if (q.k === "circle") {
+        const cx = q.x * w, cy = q.y * h, rx = q.r * w, ry = q.ry ? q.ry * h : rx * 0.92; need(cx, cy);
+        stroke(ring(cx, cy, rx, ry), Math.min(13, Math.max(8, rx / 10)), q.at, 0.6, i);
+        if (q.label) plate(q.label, cx, cy, q.at + 0.45, (tw, th) => [cx - tw / 2, cy + ry + 30 + th <= safe.b ? cy + ry + 30 : cy - ry - 30 - th]);
+      } else if (q.k === "arrow") {
+        const a = P(q.from), b = P(q.to), bend = q.bend ?? 0.12, len = Math.hypot(b[0] - a[0], b[1] - a[1]); need(b[0], b[1]);
+        stroke(line(a, b, bend, 4), 11, q.at, 0.5, i);
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan(4 * bend), head = Math.min(58, Math.max(26, len * 0.28));   // tiếp tuyến ở mũi
+        [-0.52, 0.5].forEach((d, k) => stroke(line(b, [b[0] - head * Math.cos(ang + d), b[1] - head * Math.sin(ang + d)], 0, 1.5), 11, q.at + 0.46 + k * 0.08, 0.14, i + "h" + k));
+        if (q.label) plate(q.label, a[0], a[1], q.at + 0.1, (tw, th) => { const low = a[1] > b[1];   // nhãn ở đuôi tên: phía xa mũi, hết chỗ thì sang bên rồi mới phía kia
+          const spots = [[a[0] - tw / 2, low ? a[1] + 18 : a[1] - th - 18], [a[0] > b[0] ? a[0] + 18 : a[0] - tw - 18, a[1] - th / 2], [a[0] - tw / 2, low ? a[1] - th - 18 : a[1] + 18]];
+          return spots.find(([x, y]) => x >= safe.l && x + tw <= safe.r && y >= safe.t && y + th <= safe.b) || spots[0]; });
+      } else if (q.k === "ruler") {
+        const a = P(q.from), b = P(q.to), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L; need(a[0], a[1]); need(b[0], b[1]);
+        stroke(line(a, b, 0, 2), 9, q.at, 0.55, i);
+        for (let k = 0; k <= 10; k++) { const end = k === 0 || k === 10, half = end ? 30 : k === 5 ? 20 : 11, c = [a[0] + dx * k / 10, a[1] + dy * k / 10];
+          stroke(line([c[0] - nx * half, c[1] - ny * half], [c[0] + nx * half, c[1] + ny * half], 0, 1), end ? 9 : 5, q.at + 0.55 * k / 10, 0.14, i + "t" + k); }
+        const mx = a[0] + dx / 2, my = a[1] + dy / 2;
+        plate(q.text, mx, my, q.at + 0.5, (tw, th) => Math.abs(dx) >= Math.abs(dy) ? [mx - tw / 2, my - th - 40] : [mx + 44, my - th / 2]);
+      } else if (q.k === "number") {
+        const cx = q.x * w, cy = q.y * h; need(cx, cy);
+        const dot = sv("circle", { cx, cy, r: NR - 4, fill: "rgba(10,9,9,.86)" }, svg); appear(dot, q.at);
+        stroke(ring(cx, cy, NR, NR), 8, q.at, 0.35, i);
+        const t = sv("text", { x: cx, y: cy + 17, "text-anchor": "middle", fill: "#fff", "font-size": 48, "font-weight": 900, "font-family": "Be Vietnam Pro, sans-serif" }, svg);
+        t.textContent = String(q.n); appear(t, q.at + 0.12);
+        if (q.label) plate(q.label, cx, cy, q.at + 0.25, (tw, th) => [cx + NR + 22 + tw <= safe.r ? cx + NR + 22 : cx - NR - 22 - tw, cy - th / 2]);
+      } else if (q.k === "label") {
+        const x = q.x * w, y = q.y * h; need(x, y);
+        plate(q.text, x, y, q.at, (tw, th) => [x - tw / 2, y - th / 2]);
+      }
+    });
+    return lay;
+  };
+  /* ---- hết draw ---- */
+
   B.photo = (s, d) => {
     if (s.layout === "triptych") return photoTriptych(s, d);
     const m = IM(s.img), fx = (s.focus || [0.5, 0.4])[0], fy = (s.focus || [0.5, 0.4])[1];
@@ -411,7 +535,8 @@
     const zc = s.zmax ?? 0.12;   // #532: 4:3..3:2 zoom <= 6% (zmax); mặc định giữ nguyên 1.12 / 1.14
     const from = mv === "out" ? { scale: s.zmax != null ? 1 + zc : 1.14 } : mv === "pan" ? { scale: 1 + zc, x: 60 } : { scale: 1.0 };
     const to = mv === "out" ? { scale: 1.0 } : mv === "pan" ? { scale: 1 + zc, x: -60 } : { scale: 1 + zc };
-    if (s.layout === "wide" && Array.isArray(s.glide)) {   // #532: ảnh siêu rộng: lia ngang chậm về phía tiêu điểm (không zoom)
+    if (s.draw) drawCover(s, holder, im, svg, { il, it, iw, ih, ox: il + fx * iw, oy: it + fy * ih, from, to, dur });   // #901: máy đứng lại rồi mới vẽ
+    else if (s.layout === "wide" && Array.isArray(s.glide)) {   // #532: ảnh siêu rộng: lia ngang chậm về phía tiêu điểm (không zoom)
       tl.fromTo(im, { left: s.glide[0] }, { left: s.glide[1], duration: dur, ease: "sine.inOut", immediateRender: false }, s.t0 - 0.15);
       tl.fromTo(svg, { x: s.glide[0] - il }, { x: s.glide[1] - il, duration: dur, ease: "sine.inOut", immediateRender: false }, s.t0 - 0.15); }
     else if (s.cam && CAM[s.cam]) camTween(holder, s.cam, s.t0 - 0.15, dur);   // cam (tuỳ chọn) thay move/pan cố định
@@ -1068,6 +1193,55 @@
     tl.fromTo(q, { opacity: 0, scale: 1.3 }, { opacity: 0.9, scale: 1, duration: 0.8, ease: "power3.out", immediateRender: false }, s.t0 + 0.1);
     tl.fromTo(a, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", immediateRender: false }, s.t0 + 0.35);
     common(s, d); };
+
+  // question (d) guess (#901, ghi tay): câu hỏi + 2-4 lựa chọn + đếm nhịp thấy được; đáp án CHỈ lật ở answerAt (không có thì không lật).
+  // sfx: mỗi nhịp đếm -> tick, answerAt -> thud
+  const inkOnRed = () => { const h = getComputedStyle(ROOT).getPropertyValue("--red").trim(), n = parseInt(h.slice(1), 16);
+    return h[0] === "#" && (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255 > 0.5 ? "#14110f" : "#fff"; };
+  QV.guess = (s, d) => { bg(s, d, 0.84);
+    const ls = qLines(s.text, 36), fs = Math.min(80, fsz(longest(ls), 80, 1600, 0.58 * KWS)), lh = Math.round(fs * 1.32), qy = 120;
+    const q = abs("", ls.map(esc).join("<br/>"), d, { left: "100px", width: "1720px", top: px(qy), textAlign: "center", fontFamily: "var(--serif)", fontWeight: 900, fontSize: px(fs), lineHeight: px(lh), color: "#fff", textShadow: "0 4px 24px rgba(0,0,0,.9)", opacity: 0 });
+    tl.fromTo(q, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
+    const n = s.options.length, count = s.count ?? 3, at = s.answerAt, start = s.countAt ?? (at != null ? at - count : s.t0 + 1.2), step = at != null ? (at - start) / count : 1;
+    const top = qy + ls.length * lh + 46, rowH = Math.min(132, Math.floor((900 - top - 26 * (n - 1)) / n)), ink = inkOnRed();
+    s.options.forEach((text, i) => {
+      const y = top + i * (rowH + 26), ofs = Math.min(60, Math.round(rowH * 0.46), fsz(text, 60, 1040, 0.6));
+      const row = abs("", "", d, { left: "180px", top: px(y), width: "1300px", height: px(rowH), borderRadius: "14px", background: "rgba(14,13,14,.86)", boxShadow: "0 0 0 3px rgba(255,255,255,.3)", opacity: 0 });
+      const hit = i === s.answer && at != null;
+      const lit = hit ? abs("", "", row, { left: 0, top: 0, width: "100%", height: "100%", borderRadius: "14px", background: "var(--red)", opacity: 0 }) : null;
+      const badge = abs("", "ABCD"[i], row, { left: "22px", top: px((rowH - 84) / 2), width: "84px", height: "84px", borderRadius: "50%", background: "var(--red)", color: ink, textAlign: "center", fontSize: "46px", fontWeight: 900, lineHeight: "84px" });
+      const t = abs("", esc(text), row, { left: "140px", right: "110px", top: px((rowH - ofs * 1.4) / 2), fontSize: px(ofs), lineHeight: "1.4", fontWeight: 800, color: "#fff", whiteSpace: "nowrap" });
+      tl.fromTo(row, { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out", immediateRender: false }, s.t0 + 0.4 + i * 0.14);
+      if (at == null) return;
+      if (!hit) { tl.to(row, { opacity: 0.3, duration: 0.3 }, at); return; }
+      tl.fromTo(lit, { opacity: 0 }, { opacity: 1, duration: 0.18, ease: "none", immediateRender: false }, at);
+      tl.set(t, { color: ink }, at); tl.set(badge, { background: "#14110f", color: "#fff" }, at);
+      tl.fromTo(row, { scale: 1 }, { scale: 1.05, duration: 0.3, ease: "back.out(3)", immediateRender: false }, at);
+      const svg = sv("svg", { width: 90, height: 90, viewBox: "0 0 90 90" }, row); svg.style.cssText = `position:absolute;right:20px;top:${(rowH - 90) / 2}px`;
+      const tick = sv("path", { d: "M14 48 Q28 58 37 70 Q52 38 78 20", stroke: ink, "stroke-width": 12, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+      tl.set(tick, { opacity: 0 }, 0); tl.set(tick, { opacity: 1 }, at + 0.08); draw(tick, at + 0.08, 0.3);
+    });
+    // đồng hồ đếm nhịp: vòng cạn dần, số đổi theo nhịp, mỗi nhịp một chấm tắt
+    const cy = top + (n * rowH + 26 * (n - 1)) / 2;
+    const clock = abs("", "", d, { left: "1550px", top: px(cy - 130), width: "240px", height: "290px", opacity: 0 });
+    const svg = sv("svg", { width: 240, height: 240 }, clock);
+    sv("circle", { cx: 120, cy: 120, r: 100, fill: "rgba(14,13,14,.86)", stroke: "rgba(255,255,255,.22)", "stroke-width": 16 }, svg);
+    const arc = sv("circle", { cx: 120, cy: 120, r: 100, fill: "none", stroke: "var(--red)", "stroke-width": 16, transform: "rotate(-90 120 120)", "stroke-dasharray": 2 * Math.PI * 100, "stroke-dashoffset": 0 }, svg);
+    tl.fromTo(clock, { opacity: 0 }, { opacity: 1, duration: 0.25, immediateRender: false }, s.t0 + 0.6);
+    tl.fromTo(arc, { strokeDashoffset: 0 }, { strokeDashoffset: 2 * Math.PI * 100, duration: count * step, ease: "none", immediateRender: false }, start);
+    for (let k = 0; k < count; k++) {
+      const num = abs("", String(count - k), clock, { left: 0, top: "52px", width: "240px", textAlign: "center", fontSize: "110px", lineHeight: "136px", fontWeight: 900, color: "#fff", opacity: k ? 0 : 1 });
+      if (k) { tl.set(num, { opacity: 0 }, 0); tl.set(num, { opacity: 1 }, start + k * step); }
+      tl.fromTo(num, { scale: 1.45 }, { scale: 1, duration: 0.28, ease: "power3.out", immediateRender: false }, start + k * step);
+      tl.set(num, { opacity: 0 }, start + (k + 1) * step);
+      const dot = abs("", "", clock, { left: px(120 - (count * 34 - 12) / 2 + k * 34), top: "260px", width: "22px", height: "22px", borderRadius: "50%", background: "var(--red)" });
+      tl.set(dot, { opacity: 1 }, 0); tl.set(dot, { opacity: 0.22 }, start + (k + 1) * step);
+    }
+    const end = abs("", at != null ? "!" : "?", clock, { left: 0, top: "52px", width: "240px", textAlign: "center", fontSize: "110px", lineHeight: "136px", fontWeight: 900, color: "var(--red)", opacity: 0 });
+    tl.set(end, { opacity: 0 }, 0); tl.set(end, { opacity: 1 }, start + count * step);
+    common(s, d); };
+  /* ---- hết guess ---- */
+
 
   const slSub = (s, d, y) => { if (s.sub) { const sb = el("div", "dsub", esc(s.sub), d); sb.style.top = px(y); tl.to(sb, { opacity: 1, duration: 0.3 }, s.at + 0.3); } };
   const slHit = (s) => Math.max(s.at - 0.13, s.t0 + 0.35);   // bắt đầu rơi; chạm lúc +0.18

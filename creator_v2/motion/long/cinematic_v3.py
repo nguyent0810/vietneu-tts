@@ -162,7 +162,7 @@ def depth_candidates(scenes: list, imgs: dict) -> list[int]:
         meta = imgs.get(s["img"])
         if not meta or meta.get("w", 0) / max(1, meta.get("h", 1)) < 1.25 or s.get("frame"):
             continue
-        if s.get("reveal") or s.get("zoom") or s.get("circles"):
+        if s.get("reveal") or s.get("zoom") or s.get("circles") or s.get("draw"):
             continue
         out.append(i)
     return out

@@ -112,6 +112,13 @@ SCENE_KEYS: dict[str, set[str]] = {
     "pencil": {"scene", "title", "sub", "notes", "steps", "suggested", "role", "words", "until", "sid"},
 }
 
+# #901: photo + draw (nét vẽ đè trên ảnh) và question variant "guess" (đoán trước, lật sau). Ghi tay, mặc định tắt.
+SCENE_KEYS["photo"] |= {"draw"}
+SCENE_KEYS["question"] |= {"options", "answer", "answerAt", "count", "countAt"}
+# khoá bắt buộc của từng nét (ngoài "k" và "at"): toạ độ 0..1 theo ẢNH
+DRAW_KINDS = {"circle": ("x", "y", "r"), "arrow": ("from", "to"), "dim": (), "label": ("x", "y", "text"),
+              "ruler": ("from", "to", "text"), "number": ("x", "y", "n")}
+
 # casewide.css: #caps starts at 930px (1004px in noir); ledger starts at
 # y=150 with 46px/54px vertical padding, title ~= 72px plus its 18px margin,
 # and rows at the listed line-height.  Count includes ``total``.
@@ -211,6 +218,96 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
         errors.append(_issue(ch, index, scene, "label phải là object {k, v, s, at}; nhãn quote hiển thị dùng lbl hoặc dy"))
 
 
+def _is_guess(scene: dict[str, Any]) -> bool:
+    return scene.get("type") == "question" and scene.get("variant") == "guess"
+
+
+def _ratio(v: Any) -> bool:
+    return _is_number(v) and 0 <= v <= 1
+
+
+def _in_scene(scene: dict[str, Any], at: Any) -> bool:
+    """Mốc đã đổi ra giây phải nằm trong cảnh; mốc chưa đổi ([dòng, "từ"]) thì chưa soi."""
+    if not (_is_number(at) and _is_number(scene.get("t0")) and _is_number(scene.get("t1"))):
+        return True
+    return scene["t0"] - 0.01 <= at <= scene["t1"] - 0.3
+
+
+def _validate_draw(ch: str, index: int, scene: dict[str, Any], errors: list[str]) -> None:
+    if scene.get("type") != "photo" or "draw" not in scene:
+        return
+    bad = lambda text: errors.append(_issue(ch, index, scene, text))
+    marks = scene["draw"]
+    if not (isinstance(marks, list) and 1 <= len(marks) <= 8 and all(isinstance(q, dict) for q in marks)):
+        bad("draw phải là danh sách 1-8 nét dạng {k, at, ...}")
+        return
+    if scene.get("layout") in ("triptych", "parallax") or scene.get("depth"):
+        bad("draw không đi cùng layout triptych/parallax hay depth (nét sẽ lệch khỏi ảnh)")
+    if scene.get("kin"):
+        bad("draw không đi cùng kin (chữ lớn đè lên nét vẽ); dùng nét k=label")
+    for k, q in enumerate(marks):
+        kind = q.get("k")
+        if kind not in DRAW_KINDS:
+            bad(f"draw[{k}].k phải là một trong {sorted(DRAW_KINDS)}")
+            continue
+        missing = [x for x in DRAW_KINDS[kind] + ("at",) if q.get(x) in (None, "")]
+        if missing:
+            bad(f"draw[{k}] ({kind}) thiếu {', '.join(missing)}")
+            continue
+        for key in ("x", "y"):
+            if key in q and not _ratio(q[key]):
+                bad(f"draw[{k}].{key} phải là số trong [0, 1] (tỉ lệ theo ảnh)")
+        for key in ("from", "to"):
+            if key in q and not (isinstance(q[key], (list, tuple)) and len(q[key]) == 2 and all(_ratio(v) for v in q[key])):
+                bad(f"draw[{k}].{key} phải là [x, y] trong [0, 1]")
+        for key in ("r", "ry"):
+            if key in q and not (_is_number(q[key]) and 0 < q[key] <= 0.5):
+                bad(f"draw[{k}].{key} phải là số trong (0, 0.5]")
+        if kind == "dim":
+            if "others" in q and not (_is_number(q["others"]) and 0 < q["others"] <= 0.85):
+                bad(f"draw[{k}].others (độ tối của phần còn lại) phải trong (0, 0.85]")
+            if not ("x" in q and "y" in q and "r" in q) and not any(o.get("k") in ("circle", "number") for o in marks):
+                bad(f"draw[{k}] dim cần x, y, r hoặc một nét circle/number làm vùng sáng")
+        if not _in_scene(scene, q["at"]):
+            bad(f"draw[{k}].at = {q['at']} ngoài cảnh (phải kết thúc trước cảnh ít nhất 0,3 s)")
+
+
+def _validate_guess(ch: str, index: int, scene: dict[str, Any], errors: list[str]) -> None:
+    if not _is_guess(scene):
+        return
+    bad = lambda text: errors.append(_issue(ch, index, scene, text))
+    opts = scene.get("options")
+    if not (isinstance(opts, list) and 2 <= len(opts) <= 4 and all(isinstance(o, str) and o.strip() for o in opts)):
+        bad("guess cần options: 2-4 chuỗi")
+        return
+    answer = scene.get("answer")
+    if not (isinstance(answer, int) and not isinstance(answer, bool) and 0 <= answer < len(opts)):
+        bad("guess cần answer là chỉ số lựa chọn đúng, đếm từ 0")
+    count = scene.get("count", 3)
+    if not (isinstance(count, int) and not isinstance(count, bool) and 2 <= count <= 5):
+        bad("count (số nhịp đếm) phải là số nguyên 2-5")
+        return
+    t0, t1, at = scene.get("t0"), scene.get("t1"), scene.get("answerAt")
+    if _is_number(at) and _is_number(t0) and _is_number(t1):
+        start = scene.get("countAt", at - count)
+        if at > t1 - 1.0:
+            bad(f"answerAt = {at} quá sát cuối cảnh: đáp án cần đứng ít nhất 1 s")
+        if _is_number(start) and (start < t0 + 0.9 or at - start < count * 0.5):
+            bad(f"không đủ chỗ đếm {count} nhịp trước answerAt (đếm từ {start:.2f}, cảnh bắt đầu {t0:.2f}; lựa chọn cần 0,9 s để hiện)")
+
+
+def _guess_unrevealed(ch: str, scenes: list) -> list[str]:
+    """Đã khai đáp án thì phải lật: tại cảnh đó (answerAt) hoặc ở một cảnh guess SAU trong cùng chương, cùng text, có answerAt."""
+    out = []
+    for i, s in enumerate(scenes):
+        if not (isinstance(s, dict) and _is_guess(s)) or s.get("answerAt") is not None:
+            continue
+        if not any(isinstance(q, dict) and _is_guess(q) and q.get("text") == s.get("text") and q.get("answerAt") is not None
+                   and q.get("answer") == s.get("answer") and q.get("options") == s.get("options") for q in scenes[i + 1:]):
+            out.append(_issue(ch, i, s, "khai đáp án mà không lật: thêm answerAt, hoặc một cảnh guess sau cùng text/options/answer có answerAt"))
+    return out
+
+
 def _validate_cine(ch: str, index: int, scene: dict[str, Any], errors: list[str]) -> None:
     """cam / fx / transition_in (photo, pano), stops (pano), route (map). Không khai thì không soi gì."""
     typ = scene.get("type")
@@ -301,7 +398,7 @@ def _validate_duration(ch: str, index: int, scene: dict[str, Any], errors: list[
     minimum = MIN_SHOT_S
     if scene.get("type") == "pano":
         minimum, maximum = MIN_PANO_S, MAX_PANO_S
-    elif scene.get("type") not in NON_CARD_TYPES:
+    elif scene.get("type") not in NON_CARD_TYPES or scene.get("draw") or _is_guess(scene):   # #901: nét vẽ / đoán cần giữ để đọc
         maximum = MAX_CARD_S
     if duration < minimum or duration > maximum:
         errors.append(_issue(ch, index, scene, f"thời lượng {duration:.2f}s ngoài [{minimum:.1f}s, {maximum:.1f}s]"))
@@ -339,6 +436,8 @@ def validate_topic(
                         if key not in allowed:
                             errors.append(_issue(ch, index, scene, f"key {key!r} không được engine đọc"))
                 _validate_types(ch, index, scene, errors)
+                _validate_draw(ch, index, scene, errors)
+                _validate_guess(ch, index, scene, errors)
                 _validate_kinetic(ch, index, scene, errors)
                 _validate_duration(ch, index, scene, errors)
                 _validate_cine(ch, index, scene, errors)
@@ -349,6 +448,8 @@ def validate_topic(
                 for key in dict.fromkeys(refs):
                     if key not in imgs:
                         errors.append(_issue(ch, index, scene, f"ảnh {key!r} chưa khai báo trong spec.imgs"))
+        if check_scenes:
+            errors.extend(_guess_unrevealed(ch, scenes))
     declared = set((imgs or {}).keys())
     for key in (sorted(declared - set(uses)) if check_unused else []):   # chạy từng phần chương: không kết luận 'không dùng'
         errors.append(f"spec.imgs: ảnh {key!r} không có cảnh nào dùng")
