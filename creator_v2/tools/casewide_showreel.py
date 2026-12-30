@@ -36,7 +36,7 @@ RECENT_N = 10
 # Khoá mốc thời gian: giá trị số (hoặc danh sách số) là giây TƯƠNG ĐỐI so với đầu cảnh, tool cộng t0 khi dựng.
 AT_KEYS = {"at", "showAt", "hlAt", "sealAt", "strikeAt", "truthAt", "titleAt", "dayAt", "groupAt", "countAt", "until", "drawAt", "litAt",
            "signAt", "endAt", "hitAt", "startAt", "statAt", "fwdAt", "backAt", "chipAt", "readAt", "sumAt", "zeroAt", "typeAt", "labelAt",
-           "panelAt", "textAt", "pushAt", "headAt", "burnAt", "modulesAt", "modulesUntil", "rowAt", "flips", "voiceAt", "voiceEnd", "crashAt"}
+           "panelAt", "textAt", "meetAt", "pushAt", "headAt", "burnAt", "modulesAt", "modulesUntil", "rowAt", "flips", "voiceAt", "voiceEnd", "crashAt"}
 
 # Nhóm hiển thị trên tờ tổng và theme dựng (chart.js chỉ bật khi theme "chart"; lab.js cho MIM).
 GROUPS = [("nen", "Nền: chương, ảnh, chữ lớn, thẻ nguồn"), ("du-lieu", "Số liệu và so sánh"), ("tu-lieu", "Tư liệu, hiện vật, bản đồ"),
@@ -66,6 +66,7 @@ TYPE_INFO = {
     "calendar": ("du-lieu", "bóc lịch ngày tháng chạy tới một ngày"),
     "ruler": ("du-lieu", "con số không ai hình dung nổi: lao vào / lùi ra qua các bậc, bậc trước làm thước"),
     "flow": ("du-lieu", "một khoản tiền tách nhánh, ai giữ bao nhiêu (độ rộng = số tiền)"),
+    "lanes": ("du-lieu", "cùng lúc đó: hai tuyến trên một đồng hồ, chụm vào nhau hoặc chênh nhiều năm"),
     "file": ("tu-lieu", "hồ sơ vụ án / thẻ nhân vật có ảnh và dòng thông tin"),
     "print": ("tu-lieu", "ảnh in lệch kèm cột chữ bên cạnh"),
     "evidence": ("tu-lieu", "ảnh tang vật có chú thích chỉ vào"),
@@ -228,6 +229,9 @@ def sample_catalog():
             {"t": "Virus", "v": 100, "at": 2.8, "shape": "virus"}, {"t": "Nguyên tử silicon", "v": 0.2, "at": 4.4, "shape": "atom"}]}),
         ("flow", None, {"title": "100 ĐỒNG BẠN TRẢ", "unit": "đồng", "note": "ví dụ giả định", "source": {"t": "Bạn trả", "v": 100, "at": 0.3}, "out": [
             {"t": "Tiền nhập hàng", "v": 76.6, "at": 1.2}, {"t": "Chi phí và thuế", "v": 20.8, "at": 2.4}, {"t": "Lãi sau thuế", "v": 2.6, "at": 3.6, "acc": True}]}),
+        ("lanes", None, {"title": "HAI CON ĐƯỜNG", "clock": {"from": "2011", "to": "2027"}, "meetAt": 5.0, "meet": {"x": "9/2026", "text": "Gặp nhau"},
+                         "a": {"t": "Siri", "ev": [{"x": "2011", "text": "Ra mắt", "at": 0.5}, {"x": "2018", "text": "Cột mốc giả định", "at": 1.6}]},
+                         "b": {"t": "Tiếng Việt", "ev": [{"x": "2015", "text": "Ví dụ", "at": 1.0}, {"x": "9/2026", "text": "Có tiếng Việt", "at": 3.6}]}}),
         ("split", None, {"title": "HAI DÒNG KHÁC NHAU", "a": {"img": pic, "label": "VẾ THỨ NHẤT", "at": 0.8}, "b": {"img": "port", "label": "VẾ THỨ HAI", "at": 1.6}, "sign": "≠", "signAt": 2.0}),
         ("dots", None, {"total": 7, "cols": 7, "title": "SÁNG 14.02 · BẢY NGƯỜI CÓ MẶT", "groups": [
             {"from": 0, "n": 5, "cls": "red", "label": "5 NGƯỜI THUỘC BĂNG A", "at": 1.0}, {"from": 5, "n": 1, "cls": "hollow", "label": "MỘT THỢ MÁY", "at": 2.0},

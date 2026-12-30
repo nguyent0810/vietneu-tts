@@ -89,7 +89,7 @@ def gate(topic: str, min_syl: int) -> tuple[list[str], list[str], dict]:
     # không quá 2 thẻ chữ liền nhau, biểu đồ đầu tiên của CH00 phải neo vào câu 0-2.
     spec0 = json.loads((d / "spec.json").read_text(encoding="utf-8")) if (d / "spec.json").exists() else {}
     if spec0.get("chart_rules"):
-        CHART = {"bars", "counter", "units", "race", "dots", "candles", "breadth", "basket", "book", "waterfall", "heat", "stack", "calendar", "ruler", "flow"}
+        CHART = {"bars", "counter", "units", "race", "dots", "candles", "breadth", "basket", "book", "waterfall", "heat", "stack", "calendar", "ruler", "flow", "lanes"}
         TEXT = {"kinetic", "question", "slam", "myth", "quote"}
         allb = []
         for f in chs:

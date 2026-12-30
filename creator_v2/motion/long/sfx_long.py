@@ -399,6 +399,14 @@ def build(case: dict, dst: Path) -> None:
                 M.put(q["at"] + 0.55, M.tick(2400, 0.04), 0.4, 0.3)
                 if q.get("acc"):
                     M.put(q["at"] + 0.7, M.boom(1.4, 60, 36), 0.45)
+        elif ty == "lanes":   # casewide.js B.lanes: mỗi sự kiện một nhịp, gặp nhau thì nhấn mạnh
+            for side, pan in (("a", -0.3), ("b", 0.3)):
+                for q in s[side]["ev"]:
+                    M.put(q["at"], M.tick(2400, 0.04), 0.45, pan)
+                    M.put(q["at"], M.thud(0.3), 0.3, pan)
+            if s.get("meetAt") is not None:
+                M.put(s["meetAt"] - 0.9, M.whoosh(0.9), 0.35)
+                M.put(s["meetAt"], M.boom(1.8, 58, 32), 0.7)
         elif ty == "org":
             for q in s["nodes"]:
                 M.put(q["at"], M.tick(2800, 0.04), 0.45)

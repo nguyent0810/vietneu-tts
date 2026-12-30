@@ -136,3 +136,62 @@ def test_flow_engine_guards_sum_and_reuses_dots():
 
 
 # ---------------- hết flow ----------------
+
+
+# ---------------- lanes ----------------
+def lanes_scene(**k):
+    return kit.lanes(("2011", "2027"), ("Siri", [("2011", "Ra mắt", 0.5), ("2015", "Thêm 10 tiếng", 2.0)]),
+                     ("Tiếng Việt", [("9/2026", "iOS 27.3", 4.0)]), meet_at=6.0, **k)
+
+
+def test_lanes_contract():
+    s = lanes_scene(title="Hai tuyến", meet_text="Gặp nhau")
+    assert s["type"] == "lanes" and s["clock"] == {"from": "2011", "to": "2027"} and s["meetAt"] == 6.0
+    assert s["a"]["ev"][0] == {"x": "2011", "text": "Ra mắt", "at": 0.5}
+    s2 = kit.lanes(("2011", "2027"), ("A", [("2011", "a", 0.5)]), ("B", [("2026", "b", 1.0)]))
+    assert kit.check([s2]) == []
+    common_checks("lanes", s2)
+
+
+def test_lanes_meet_anchor_resolved():
+    assert "meetAt" in b.BLD.ANCHORS
+    assert b.resolve({"meetAt": [2, "gặp"]}, lambda v: 7.5) == {"meetAt": 7.5}
+
+
+@pytest.mark.parametrize("date,value", [("1955", 1955.0), ("7/1955", 1955.5), ("1955-07", 1955.5)])
+def test_lanes_date_formats(date, value):
+    assert abs(sp.lane_year(date) - value) < 0.01
+
+
+def test_lanes_day_dates_and_bad_dates():
+    assert sp.lane_year("28/3/1955") < sp.lane_year("29/3/1955") < sp.lane_year("4/1955")
+    for bad in ("", "tháng ba", "13/1955", None):
+        assert sp.lane_year(bad) is None
+
+
+@pytest.mark.parametrize("change", [
+    {"clock": {"from": "2026", "to": "2011"}},
+    {"a": {"t": "A", "ev": []}},
+    {"a": {"t": "A", "ev": [{"x": "2012", "text": "x", "at": 1}] * 5}},          # quá 4 sự kiện mỗi tuyến
+    {"a": {"t": "A", "ev": [{"x": "1999", "text": "x", "at": 1}]}},              # ngoài trục
+    {"breaks": [["2014", "2020"]]},                                              # sự kiện 2015 nằm trong đoạn ngắt
+    {"breaks": [["2020", "2040"]]},                                              # ngắt ngoài trục
+    {"meet": {"x": "2012"}},                                                     # sự kiện sau điểm gặp
+])
+def test_lanes_rejects(change):
+    s = lanes_scene()
+    s.update(change)
+    assert kit.check([s])
+
+
+def test_lanes_kit_raises_and_break_ok():
+    with pytest.raises(ValueError):
+        kit.lanes(("2011", "2026"), ("A", []), ("B", [("2020", "b", 1.0)]))
+    assert kit.check([lanes_scene(breaks=[("2016", "2024")])]) == []
+
+
+def test_lanes_engine_draws_break_mark():
+    assert "ln-brk" in block("lanes")
+
+
+# ---------------- hết lanes ----------------

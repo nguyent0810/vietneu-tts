@@ -2927,6 +2927,90 @@
   };
   /* ---------- hết flow ---------- */
 
+  /* ---------- lanes: hai tuyến, một đồng hồ (ghi tay) ----------
+     {title?, clock:{from, to}, a:{t, ev:[{x, text, at}]}, b:{...}, breaks?:[[from, to]], meetAt?, meet?:{x?, text?}}
+     x/from/to: "1955", "3/1955", "28/3/1955" hoặc "1955-03-28". Trục đúng tỉ lệ thời gian; đoạn trong `breaks` bị cắt và vẽ dấu ngắt.
+     Một kim đồng hồ quét trục: hai tuyến cùng mọc tới mốc đang kể, tại meetAt chụm vào điểm gặp. Mọi vị trí là hàm của t.
+     sfx: mỗi ev.at -> tick + thud; meetAt -> boom */
+  const lnYear = (v) => {
+    const m = /^\s*(?:(?:(\d{1,2})\/)?(\d{1,2})\/)?(\d{3,4})\s*$/.exec(String(v)), iso = /^\s*(\d{4})-(\d{1,2})(?:-(\d{1,2}))?\s*$/.exec(String(v));
+    const p = m ? { y: +m[3], mo: m[2] ? +m[2] : null, day: m[1] ? +m[1] : null } : iso ? { y: +iso[1], mo: +iso[2], day: iso[3] ? +iso[3] : null } : null;
+    if (!p || (p.mo != null && (p.mo < 1 || p.mo > 12)) || (p.day != null && (p.day < 1 || p.day > 31))) throw new Error("lanes: mốc thời gian không đọc được: " + v);
+    return { v: p.y + ((p.mo || 1) - 1) / 12 + ((p.day || 1) - 1) / 372, prec: p.day ? 2 : p.mo ? 1 : 0, text: p.day ? `${p.day}/${p.mo}/${p.y}` : p.mo ? `${p.mo}/${p.y}` : `${p.y}` };
+  };
+  B.lanes = (s, d) => {
+    bg(s, d, 0.86);
+    const from = lnYear(s.clock.from), to = lnYear(s.clock.to), X0 = 420, X1 = 1680, BW = 76, YA = 392, YB = 628, YM = 510, AX = 858, BEND = 230;
+    const cuts = (s.breaks || []).map(([a, b]) => [lnYear(a).v, lnYear(b).v]).sort((p, q) => p[0] - q[0]);
+    const span = to.v - from.v - cuts.reduce((n, c) => n + c[1] - c[0], 0), unit = (X1 - X0 - cuts.length * BW) / span;
+    if (!(span > 0)) throw new Error("lanes: clock.to phải sau clock.from");
+    const xOf = (v) => { let x = X0, last = from.v; for (const [a, b] of cuts) { if (v <= a) break; x += (a - last) * unit + BW * Math.min(1, (v - a) / (b - a)); last = b; if (v < b) return x; } return x + (v - last) * unit; };
+    const vOf = (x) => { let px0 = X0, last = from.v; for (const [a, b] of cuts) { const xa = px0 + (a - last) * unit; if (x <= xa) return last + (x - px0) / unit; if (x < xa + BW) return a + ((x - xa) / BW) * (b - a); px0 = xa + BW; last = b; } return last + (x - px0) / unit; };
+    const lanes = [s.a, s.b].map((L) => ({ t: L.t, ev: (L.ev || []).map((e) => ({ ...e, d: lnYear(e.x) })).sort((p, q) => p.d.v - q.d.v) }));
+    lanes.forEach((L) => { if (!L.ev.length || L.ev.length > 4) throw new Error("lanes: mỗi tuyến 1-4 sự kiện"); });
+    const meets = s.meetAt != null, mv = s.meet && s.meet.x ? lnYear(s.meet.x) : to, xm = xOf(mv.v);
+    const evs = lanes.flatMap((L) => L.ev), prec = Math.max(from.prec, to.prec, ...evs.map((e) => e.d.prec));
+    const fmt = (v) => { const y = Math.floor(v + 1e-9), f = (v - y) * 12, mo = Math.floor(f + 1e-6), day = Math.min(31, Math.floor((f - mo) * 31 + 1e-6) + 1);
+      return prec === 2 ? `${day}/${mo + 1}/${y}` : prec === 1 ? `${mo + 1}/${y}` : `${y}`; };
+    const laneY = (y0, x) => { if (!meets || x <= xm - BEND) return y0; const q = Math.min(1, (x - (xm - BEND)) / BEND); let lo = 0, hi = 1;   // x(u) của đoạn cong tăng đơn điệu
+      for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2, f = 1.5 * u * (1 - u) * (1 - u) + 1.5 * u * u * (1 - u) + u * u * u; if (f < q) lo = u; else hi = u; }
+      const u = (lo + hi) / 2; return y0 + (YM - y0) * u * u * (3 - 2 * u); };
+    const linePath = (y0) => !meets ? `M360 ${y0} L${X1} ${y0}` : `M360 ${y0} L${xm - BEND} ${y0} C${xm - BEND / 2} ${y0} ${xm - BEND / 2} ${YM} ${xm} ${YM}`;
+    const svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d), defs = sv("defs", {}, svg), uid = "ln" + Math.round(s.t0 * 1000);
+    const cp = sv("clipPath", { id: uid }, defs), cr = sv("rect", { x: 0, y: 0, width: 360, height: H }, cp), grow = sv("g", { "clip-path": `url(#${uid})` }, svg);
+    if (s.title) { const t = el("div", "ln-title", esc(s.title), d); t.style.fontSize = px(fsz(s.title, 52, 1150, 0.66)); }
+    const clockEl = el("div", "ln-clock mono", esc(from.text), d);
+    // trục thời gian + vạch năm/tháng + dấu ngắt
+    let start = X0; const segs = []; cuts.forEach(([a, b]) => { const xa = xOf(a); segs.push([start, xa]); start = xOf(b); sv("path", { d: `M${xa + 14} ${AX + 20} l16 -40 M${xa + BW - 30} ${AX + 20} l16 -40`, class: "ln-brk" }, svg); }); segs.push([start, X1]);
+    segs.forEach(([a, b]) => sv("line", { x1: a, x2: b, y1: AX, y2: AX, class: "ln-axis" }, svg));
+    const monthly = span < 2.5, steps = monthly ? [1, 2, 3, 6].map((m) => m / 12) : [1, 2, 5, 10, 20, 25, 50, 100, 200, 500], step = steps.find((v) => unit * v >= 130) || steps[steps.length - 1];
+    for (let v = Math.ceil(from.v / step - 1e-6) * step; v <= to.v + 1e-6; v += step) { if (cuts.some(([a, b]) => v > a && v < b)) continue; const x = xOf(v);
+      sv("line", { x1: x, x2: x, y1: AX - 8, y2: AX + 8, class: "ln-axis" }, svg); const tx = sv("text", { x, y: AX + 40, class: "ln-tick", "text-anchor": "middle" }, svg);
+      tx.textContent = monthly ? `${Math.floor((v % 1) * 12 + 1e-4) + 1}/${Math.floor(v + 1e-6)}` : String(Math.round(v)); }
+    const head = sv("line", { x1: 0, x2: 0, y1: YA - 16, y2: AX, class: "ln-head" }, svg);
+    lanes.forEach((L, i) => {
+      const y0 = i ? YB : YA, cls = i ? " ln-b" : " ln-a";
+      svg.insertBefore(sv("path", { d: linePath(y0), class: "ln-ghost" }), grow);   // tuyến mờ nằm DƯỚI tuyến đã đi
+      sv("path", { d: linePath(y0), class: "ln-line" + cls }, grow);
+      const name = el("div", "ln-name" + cls, esc(L.t), d); name.style.top = px(y0); name.style.fontSize = px(Math.max(30, fsz(L.t, 42, 260, 0.6)));
+      // nhãn không chồng: xếp theo trục x rồi đẩy ra đủ khoảng, nối về chấm bằng đường chỉ
+      const WL = 300, lo = 360 + WL / 2, hi = 1880 - WL / 2, cx = L.ev.map((e) => Math.min(hi, Math.max(lo, xOf(e.d.v))));
+      for (let k = 1; k < cx.length; k++) cx[k] = Math.max(cx[k], cx[k - 1] + WL + 14);
+      for (let k = cx.length - 1; k >= 0; k--) cx[k] = Math.min(cx[k], k === cx.length - 1 ? hi : cx[k + 1] - WL - 14);
+      L.ev.forEach((e, k) => { const x = xOf(e.d.v), y = laneY(y0, x), ly = i ? YB + 62 : YA - 62;
+        const g = sv("g", {}, svg); sv("path", { d: `M${x} ${y} L${cx[k]} ${ly}`, class: "ln-lead" }, g);
+        const dot = sv("circle", { cx: x, cy: y, r: 15, class: "ln-dot" + cls }, g);
+        const lb = el("div", "ln-ev" + cls, `<b class="mono">${esc(e.d.text)}</b><span>${esc(e.text)}</span>`, d);
+        lb.style.left = px(cx[k] - WL / 2); lb.style.width = px(WL); if (i) lb.style.top = px(ly + 4); else lb.style.bottom = px(H - ly + 4);
+        tl.set([g, lb], { opacity: 0 }, 0);
+        tl.fromTo(g, { opacity: 0 }, { opacity: 1, duration: 0.25, immediateRender: false }, e.at);
+        tl.fromTo(dot, { scale: 2.6, svgOrigin: `${x} ${y}` }, { scale: 1, svgOrigin: `${x} ${y}`, duration: 0.45, ease: "back.out(2)", immediateRender: false }, e.at);
+        tl.fromTo(lb, { opacity: 0, y: i ? 18 : -18 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out", immediateRender: false }, e.at); });
+    });
+    // một đồng hồ: kim đi tới mốc đúng lúc mốc được đọc (khoá theo thời gian đọc, có thể lùi lại nếu lời kể lùi)
+    const keys = evs.map((e) => ({ t: e.at, x: xOf(e.d.v) })); if (meets) keys.push({ t: s.meetAt, x: xm });
+    keys.sort((p, q) => p.t - q.t); keys.unshift({ t: Math.max(0, s.t0), x: X0 });
+    const io = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
+    const at = (t) => { let k = 0; while (k < keys.length - 1 && t >= keys[k + 1].t) k++; if (k === keys.length - 1) return { x: keys[k].x, far: Math.max(...keys.map((q) => q.x)) };
+      const a = keys[k], b = keys[k + 1], lead = Math.min(1.1, b.t - a.t), x = a.x + (b.x - a.x) * io((t - (b.t - lead)) / Math.max(0.01, lead));
+      return { x, far: Math.max(x, ...keys.slice(0, k + 1).map((q) => q.x)) }; };
+    const t0 = Math.max(0, s.t0), t1 = s.t1 + 0.3, clock = { t: t0 };
+    const upd = () => { const q = at(clock.t); cr.setAttribute("width", q.far.toFixed(1)); head.setAttribute("x1", q.x.toFixed(1)); head.setAttribute("x2", q.x.toFixed(1)); clockEl.textContent = fmt(vOf(q.x)); };
+    upd(); tl.fromTo(clock, { t: t0 }, { t: t1, duration: t1 - t0, ease: "none", onUpdate: upd, immediateRender: false }, t0);
+    if (meets) {   // nhịp gặp nhau: vòng nổ, điểm sáng, chữ chốt
+      const rings = [0, 1].map((i) => sv("circle", { cx: xm, cy: YM, r: 20, class: "ln-burst", opacity: 0 }, svg)), core = sv("circle", { cx: xm, cy: YM, r: 24, class: "ln-core" }, svg);
+      tl.set(core, { opacity: 0 }, 0); tl.set(core, { opacity: 1 }, s.meetAt);
+      tl.fromTo(core, { scale: 3, svgOrigin: `${xm} ${YM}` }, { scale: 1, svgOrigin: `${xm} ${YM}`, duration: 0.5, ease: "back.out(2.4)", immediateRender: false }, s.meetAt);
+      rings.forEach((r, i) => tl.fromTo(r, { attr: { r: 24 }, opacity: 1 }, { attr: { r: 190 + i * 70 }, opacity: 0, duration: 0.9, ease: "power2.out", immediateRender: false }, s.meetAt + i * 0.18));
+      flash(s.meetAt, 0.22);
+      if (s.meet && s.meet.text) { const m = el("div", "ln-meet", esc(s.meet.text), d), right = Math.max(1000, xm - BEND - 20);
+        m.style.left = px(right - 600); m.style.fontSize = px(fsz(s.meet.text, 60, 600, 0.62)); tl.set(m, { opacity: 0 }, 0);
+        tl.fromTo(m, { opacity: 0, scale: 1.4, yPercent: -50 }, { opacity: 1, scale: 1, yPercent: -50, duration: 0.4, ease: "power3.out", immediateRender: false }, s.meetAt + 0.1); }
+    }
+    common(s, d);
+  };
+  /* ---------- hết lanes ---------- */
+
   // ---------- dựng cảnh ----------
   C.scenes.forEach((s, i) => {
     const d = el("div", "scene", null, stage); show(d, s.t0, s.t1 + fxDiveOver(s), s.type === "question" ? 0.12 : s.fade ?? 0.3);

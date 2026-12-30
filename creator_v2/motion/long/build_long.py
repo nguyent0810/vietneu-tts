@@ -51,6 +51,7 @@ from build import Anchors, resolve, norm  # noqa: E402  (cùng cú pháp mốc v
 
 BLD.ANCHORS |= {"sumAt", "zeroAt", "titleAt", "hAt", "countAt", "hitAt", "typeAt", "burnAt", "decodeAt", "endAt", "voiceAt", "voiceEnd", "startAt", "statAt", "fwdAt", "backAt", "drawAt",
                 "chipAt", "medianAt", "hlAt", "colorAt", "strikeAt",
+                "meetAt",   # cảnh lanes
                 "modulesAt", "modulesUntil", "scanAt", "okAt", "crashAt", "tickAt", "selAt", "rowAt",
                 "truthAt", "sealAt", "litAt"}   # lab.js qr/flap (12/10/2026)      # mốc riêng của cảnh video dài (breadth/basket theme chart; strikeAt: fx strike)
 BLD.ANCHOR_LISTS |= {"flips", "readAt"}
@@ -1230,6 +1231,7 @@ FRAME_TYPES = {"chapter", "brand", "endcard", "question", "quote", "ledger", "ba
                "desk",   # #674 P7: mặt bàn dựng ngay từ đầu cảnh
                "ruler",   # đồ hoạ dựng khung và bậc đầu ngay từ đầu cảnh
                "flow",
+               "lanes",
                *STYLE_VISUAL_TYPES}   # style: khung đầy từ build(); 3 tên trước style: lab.js (khung ≤ t0+0.2)
 _NOT_START = {"t0", "t1", "until", "voiceEnd", "endAt", "typeDur", "burnDur", "dur"}
 _DATA_LISTS = {"dots", "rects", "vals", "bars", "candles", "ohlc", "series", "cells", "keys"}     # mảng số liệu biểu đồ, không phải mốc

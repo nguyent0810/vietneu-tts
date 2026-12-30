@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -105,6 +106,7 @@ SCENE_KEYS: dict[str, set[str]] = {
     "doc": {"img", "moves", "marks"},
     "ruler": {"steps", "unit", "dir", "dim", "title", "note"},
     "flow": {"title", "unit", "note", "source", "out"},
+    "lanes": {"title", "clock", "a", "b", "breaks", "meetAt", "meet"},
     # Bộ style #258 (hf_styles.js gọi HF_LONG.visuals.<style>). Khoá đúng spec longform_styles.js.
     "woodcut": {"text", "motif", "value", "tone", "steps", "suggested", "role", "words", "until", "sid"},
     "papercut": {"scene", "time", "text", "sub", "steps", "suggested", "role", "words", "until", "sid"},
@@ -188,6 +190,8 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
         for k, mv in enumerate(scene.get("moves") or []):
             if not (isinstance(mv, dict) and _is_number(mv.get("x")) and _is_number(mv.get("y")) and _is_anchor(mv.get("at"))):
                 errors.append(_issue(ch, index, scene, f"moves[{k}] cần x, y (0..1) và at"))
+    if scene.get("type") == "lanes":
+        errors.extend(_issue(ch, index, scene, m) for m in lanes_problems(scene))
     if scene.get("type") == "flow":
         errors.extend(_issue(ch, index, scene, m) for m in flow_problems(scene))
     if scene.get("type") == "ruler":
@@ -219,7 +223,7 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
 
 RULER_SHAPES = {"circle", "square", "rod", "cell", "virus", "atom"}
 # Đồ hoạ nhiều bậc chạy theo lời (ruler): giữ lâu như pano, không autosplit (tách sẽ chạy lại hoạt cảnh).
-LONG_GRAPHIC_TYPES = frozenset({"ruler", "flow"})
+LONG_GRAPHIC_TYPES = frozenset({"ruler", "flow", "lanes"})
 MAX_GRAPHIC_S = 20.0
 
 
@@ -258,6 +262,63 @@ def flow_problems(scene: dict[str, Any]) -> list[str]:
         if abs(total - source["v"]) > source["v"] * 0.001:
             bad.append(f"tổng nhánh {total:g} không khớp nguồn {source['v']:g}")
     return bad
+
+
+def lane_year(value: Any) -> float | None:
+    """Mốc của lanes thành năm thập phân: "1955", "3/1955", "28/3/1955", "1955-03-28"; sai dạng -> None (cùng phép tính với casewide.js)."""
+    text = str(value or "").strip()
+    m = re.fullmatch(r"(?:(?:(\d{1,2})/)?(\d{1,2})/)?(\d{3,4})", text)
+    iso = re.fullmatch(r"(\d{4})-(\d{1,2})(?:-(\d{1,2}))?", text)
+    if m:
+        day, month, year = m.groups()
+    elif iso:
+        year, month, day = iso.groups()
+    else:
+        return None
+    if (month and not 1 <= int(month) <= 12) or (day and not 1 <= int(day) <= 31):
+        return None
+    return int(year) + (int(month or 1) - 1) / 12 + (int(day or 1) - 1) / 372
+
+
+def lanes_problems(scene: dict[str, Any]) -> list[str]:
+    clock = scene.get("clock")
+    lo, hi = (lane_year(clock.get("from")), lane_year(clock.get("to"))) if isinstance(clock, dict) else (None, None)
+    if lo is None or hi is None or hi <= lo:
+        return ["lanes cần clock: {from, to} đọc được và to sau from"]
+    out: list[str] = []
+    cuts: list[tuple[float, float]] = []
+    for pair in scene.get("breaks") or []:
+        ends = [lane_year(v) for v in pair] if isinstance(pair, (list, tuple)) and len(pair) == 2 else [None]
+        if None in ends or not lo < ends[0] < ends[1] < hi:
+            out.append(f"breaks {pair!r} phải là [from, to] nằm trong trục")
+        else:
+            cuts.append((ends[0], ends[1]))
+    if any(b[0] < a[1] for a, b in zip(sorted(cuts), sorted(cuts)[1:])):
+        out.append("breaks chồng nhau")
+    meet = scene.get("meet") or {}
+    end = lane_year(meet["x"]) if meet.get("x") else hi
+    if end is None or not lo < end <= hi:
+        out.append("meet.x phải nằm trong trục")
+        end = hi
+    if "meetAt" in scene and not _is_anchor(scene["meetAt"]):
+        out.append("meetAt thiếu mốc neo")
+    for side in ("a", "b"):
+        lane = scene.get(side)
+        events = lane.get("ev") if isinstance(lane, dict) else None
+        if not (isinstance(events, list) and 1 <= len(events) <= 4 and isinstance(lane.get("t"), str)):
+            out.append(f"{side} cần {{t, ev}} với 1-4 sự kiện")
+            continue
+        for k, e in enumerate(events):
+            x = lane_year(e.get("x")) if isinstance(e, dict) else None
+            if x is None or not isinstance(e.get("text"), str) or not _is_anchor(e.get("at")):
+                out.append(f"{side}.ev[{k}] cần x (mốc thời gian), text và at")
+            elif not lo <= x <= hi:
+                out.append(f"{side}.ev[{k}] x={e['x']} nằm ngoài trục")
+            elif any(a < x < b for a, b in cuts):
+                out.append(f"{side}.ev[{k}] x={e['x']} rơi vào đoạn ngắt trục")
+            elif ("meetAt" in scene or meet) and x > end:
+                out.append(f"{side}.ev[{k}] x={e['x']} nằm sau điểm gặp")
+    return out
 
 
 def _validate_cine(ch: str, index: int, scene: dict[str, Any], errors: list[str]) -> None:
