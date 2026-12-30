@@ -39,3 +39,14 @@ Cùng cách làm và cùng thông số với lô trên. Mỗi cảnh có bản n
 | CL | `cl-song-suong`, `cl-cua-tu-dong`, `cl-ban-toa-trong`, `cl-soi-day-manh-moi` | thuyền ra khỏi khung khoảng 1/3 vòng; cửa tù mở rồi khép; bản ngang chừa chữ bên trái |
 | MIM | `mim-cong-tac-nano`, `mim-goi-tin`, `mim-man-hinh-khoa`, `mim-khoa-mat-khau` | hai cảnh đầu chỉ trống phần trên bên trái |
 | CK | `ck-hoa-don-dai`, `ck-can-hai-dia` | hoá đơn nền sáng, chữ phủ phải tối màu; cân thăng bằng ở giây 8–10 |
+
+## Lô `nen2d20261230c` (42 tệp, 12 giây lặp liền mạch, 30 fps, không tiếng)
+
+Cùng cách làm và cùng thông số với hai lô trên. Mỗi cảnh có bản ngang và bản dọc. File: `<gốc kho>/video/nen2d20261230c/`. Cảnh có `_v2` thay bản cũ cùng tên ở lô đầu.
+
+| phạm vi | cảnh | ghi chú khi dùng |
+|---|---|---|
+| chung | `chung-muc-loang`, `chung-song-am` | mực phủ kín quanh giây 6, hợp chuyển cảnh; sóng âm có lúc phẳng |
+| CL | `cl-pho-hoa-kieu`, `cl-hem-sai-gon-xua`, `cl-dam-dong-bong`, `cl-dau-van-tay`, `cl-den-ban_v2`, `cl-den-tran-lac`, `cl-mua-cua-kinh` | đề Việt Nam hoặc phố người Hoa dùng hai cảnh đầu; vân tay do mã tạo, không phải của ai |
+| MIM | `mim-ban-ve-xanh`, `mim-chip-mat-tren_v2`, `mim-mang-no-ron`, `mim-may-chu-den_v2`, `mim-wafer-xoay` | bản ngang chừa chữ bên trái, trừ hành lang máy chủ |
+| CK | `ck-ghe-trong-xe`, `ck-giay-ke-o`, `ck-ke-hang-voi`, `ck-lich-xe-to`, `ck-quan-ca-phe-ngay`, `ck-xo-thung`, `ck-xu-roi-cot` | giấy kẻ và lịch nền sáng, chữ phủ phải tối màu; lịch đứng yên khoảng 3 giây cuối |
