@@ -54,6 +54,8 @@
   };
   const stage = $("#stage");
   const B = {};
+  // Cảnh đầu (t0 = 0) là khung người xem thấy trên feed: số ở đó đứng ngay ở giá trị cuối, không chạy (tránh "7%" thay cho 8%).
+  const opening = (s) => s.t0 <= 0.001;
 
   /* ---------- hero: khung tranh/ảnh in + tiêu đề + gạch + băng dán + vỡ dải + khép vòng ----------
      sfx: strike -> scratch; tape.at -> thud nhẹ; shatter.at -> whoosh(-0.62) + boom(+0.05); loop -> pad */
@@ -124,8 +126,9 @@
       const seq = []; for (let k = 0; k < 9; k++) seq.push((fin + 1 + k * 3) % 10); seq.push(fin);
       seq.forEach((v) => { const e = el("div", null, String(v), r); e.style.fontSize = px(fz); }); groups[groups.length - 1].push(r);
     });
-    tl.set(row, { opacity: 0 }, 0); tl.to(row, { opacity: 1, duration: 0.15 }, s.groupAt[0] - 0.1);
-    groups.filter((g) => g.length).forEach((g, gi) => g.forEach((r, j) => tl.fromTo(r, { y: 0 }, { y: -9 * 176, duration: 0.55, ease: "power3.out", immediateRender: false }, s.groupAt[gi] - 0.05 + j * 0.07)));
+    if (opening(s)) groups.forEach((g) => g.forEach((r) => gsap.set(r, { y: -9 * 176 })));
+    else { tl.set(row, { opacity: 0 }, 0); tl.to(row, { opacity: 1, duration: 0.15 }, s.groupAt[0] - 0.1); }
+    if (!opening(s)) groups.filter((g) => g.length).forEach((g, gi) => g.forEach((r, j) => tl.fromTo(r, { y: 0 }, { y: -9 * 176, duration: 0.55, ease: "power3.out", immediateRender: false }, s.groupAt[gi] - 0.05 + j * 0.07)));
     if (s.sub) { const sb = el("div", "dsub mono", esc(s.sub.text), d); if (s.top) sb.style.top = px(s.top + 260); tl.to(sb, { opacity: 1, duration: 0.3 }, s.sub.at); }
     if (s.stamp) { const st = el("div", "stamp", esc(s.stamp.text), d); st.style.fontSize = px(fsz(s.stamp.text, 104, 760, 0.72)); st.style.left = px(150); st.style.top = px((s.top || 640) + 400); stamp(st, s.stamp.at, -9); }
   };
@@ -195,10 +198,10 @@
     const dp = s.dec ?? Math.max(...[s.to, s.from || 0].map((n) => (String(n).split(".")[1] || "").length));
     const vn = (n) => { const [a, b] = Number(n).toFixed(dp).split("."); return (s.year ? a : a.replace(/\B(?=(\d{3})+(?!\d))/g, ".")) + (b ? "," + b : ""); };   // "year": true -> 1996, không chấm nghìn (26/10/2026: Short Turing hiện "1.996")
     const str = cpre(s) + vn(s.to) + (s.suffix || ""), fs = fsz(str, 300, 1000, /[MWmw]/.test(str) ? 0.72 : 0.66);   // chữ có M/W rộng hơn hẳn: "500 NĂM" từng chạm hai mép khung (14/10/2026)
-    const ct = el("div", "count", esc(cpre(s) + vn(s.from || 0) + (s.suffix || "")), d); ct.style.fontSize = px(fs); if (s.top) ct.style.top = px(s.top);
+    const ct = el("div", "count", esc(cpre(s) + vn(opening(s) ? s.to : s.from || 0) + (s.suffix || "")), d); ct.style.fontSize = px(fs); if (s.top) ct.style.top = px(s.top);
     const top = (s.top || 360) + fs + 20;
     const o = { v: s.from || 0 };
-    tl.to(o, { v: s.to, duration: Math.max(0.2, s.until - s.at), ease: "power2.out", onUpdate: () => { ct.textContent = cpre(s) + vn(o.v) + (s.suffix || ""); } }, s.at);
+    if (!opening(s)) tl.to(o, { v: s.to, duration: Math.max(0.2, s.until - s.at), ease: "power2.out", onUpdate: () => { ct.textContent = cpre(s) + vn(o.v) + (s.suffix || ""); } }, s.at);
     if (s.label) { const lb = el("div", "countlbl", esc(s.label), d); lb.style.top = px(top); lb.style.fontSize = px(fsz(s.label, 52, 980, 0.9));
       tl.fromTo(lb, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out", immediateRender: false }, s.labelAt ?? s.until - 0.1); }
     if (s.sub) { const sb = el("div", "countsub mono", esc(s.sub.text), d); sb.style.top = px(top + 90); sb.style.fontSize = px(fsz(s.sub.text, 30, 980, 0.86)); tl.to(sb, { opacity: 1, duration: 0.3 }, s.sub.at); }
@@ -889,8 +892,9 @@
       r.forEach((ch) => { const sep = !/\d/.test(ch), w = fz * wOf(ch), tile = el("div", null, esc(ch), row);
         Object.assign(tile.style, { width: px(w), height: px(rh), lineHeight: px(rh), textAlign: "center", fontFamily: "'Playfair Display',serif", fontWeight: 900, fontSize: px(fz), color: sep ? "var(--red)" : "#fff", opacity: 0, textShadow: "0 18px 40px rgba(0,0,0,.7)" });
         const t = s.at + span * (k / Math.max(1, n - 1)) * 0.85; k++;
+        if (opening(s)) { tile.style.opacity = 1; return; }
         tl.set(tile, { opacity: 1 }, t); tl.fromTo(tile, { y: -820 }, { y: 0, duration: 0.55, ease: "bounce.out", immediateRender: false }, t); }); });
-    if (sz) { const u = sabs("countlbl", esc(sz.trim()), d, { top: px(top + rows.length * rh + 6), fontSize: px(fsz(sz, 84, 980, 0.8)), opacity: 0 }); tl.fromTo(u, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, immediateRender: false }, s.until - 0.1); }
+    if (sz) { const u = sabs("countlbl", esc(sz.trim()), d, { top: px(top + rows.length * rh + 6), fontSize: px(fsz(sz, 84, 980, 0.8)), opacity: opening(s) ? 1 : 0 }); if (!opening(s)) tl.fromTo(u, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, immediateRender: false }, s.until - 0.1); }
     svCapt(s, d, top + rows.length * rh + (sz ? 110 : 30)); };
 
   // counter (b) ring: vòng tròn tiến trình, số đếm ở giữa; % thì vòng điền đúng tỉ lệ, còn lại điền đầy
@@ -899,10 +903,11 @@
     const g = sv("svg", { width: 900, height: 900, viewBox: "0 0 900 900", style: "position:absolute;left:0;top:0;transform:rotate(-90deg)" }, holder);
     sv("circle", { cx: 450, cy: 450, r: R, fill: "none", stroke: "rgba(255,255,255,.12)", "stroke-width": SW }, g);
     const arc = sv("circle", { cx: 450, cy: 450, r: R, fill: "none", stroke: "var(--red)", "stroke-width": SW, "stroke-linecap": "round", "stroke-dasharray": C0, "stroke-dashoffset": C0 }, g);
-    const fs = Math.min(230, fsz(str, 230, 560, /[MWmw]/.test(str) ? 0.74 : 0.66)), ct = sabs("count", esc(svPre(s) + f(s.from || 0) + (s.suffix || "")), holder, { left: "0", right: "0", top: px(450 - fs * 0.5), fontSize: px(fs) });
+    const fs = Math.min(230, fsz(str, 230, 560, /[MWmw]/.test(str) ? 0.74 : 0.66)), ct = sabs("count", esc(svPre(s) + f(opening(s) ? s.to : s.from || 0) + (s.suffix || "")), holder, { left: "0", right: "0", top: px(450 - fs * 0.5), fontSize: px(fs) });
     tl.fromTo(holder, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out", immediateRender: false }, s.t0 + 0.05);
     const o = { p: 0 };
-    tl.to(o, { p: 1, duration: Math.max(0.2, s.until - s.at), ease: "power2.out", onUpdate: () => { ct.textContent = svPre(s) + f((s.from || 0) + (s.to - (s.from || 0)) * o.p) + (s.suffix || ""); arc.setAttribute("stroke-dashoffset", C0 * (1 - frac * o.p)); } }, s.at);
+    if (opening(s)) arc.setAttribute("stroke-dashoffset", C0 * (1 - frac));
+    else tl.to(o, { p: 1, duration: Math.max(0.2, s.until - s.at), ease: "power2.out", onUpdate: () => { ct.textContent = svPre(s) + f((s.from || 0) + (s.to - (s.from || 0)) * o.p) + (s.suffix || ""); arc.setAttribute("stroke-dashoffset", C0 * (1 - frac * o.p)); } }, s.at);
     svCapt(s, d, 1210); };
 
   // counter (c) odometer: mỗi chữ số là một cuộn 0-9 lăn dừng ở số đúng, lần lượt từ trái sang phải
@@ -916,8 +921,9 @@
       seq.forEach((v) => { const e = el("div", null, String(v), reel); e.style.cssText = `height:${ch}px;line-height:${ch}px;text-align:center;font-family:'Playfair Display',serif;font-weight:900;font-size:${fz}px;color:#f4f1ea`; });
       el("div", null, null, win).style.cssText = `position:absolute;left:0;right:0;top:50%;height:3px;background:rgba(0,0,0,.65)`;
       const t = s.at + span * 0.55 * (k / Math.max(1, dig)); k++;
-      tl.fromTo(reel, { y: 0 }, { y: -9 * ch, duration: Math.max(0.3, s.until - t), ease: "power3.out", immediateRender: false }, t); });
-    if (s.suffix && !svInl(s)) { const u = sabs("countlbl", esc(s.suffix.trim()), d, { top: px(720 + ch / 2 + 40), fontSize: px(fsz(s.suffix, 96, 980, 0.8)), opacity: 0 }); tl.fromTo(u, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, immediateRender: false }, s.until - 0.1); }
+      if (opening(s)) gsap.set(reel, { y: -9 * ch });
+      else tl.fromTo(reel, { y: 0 }, { y: -9 * ch, duration: Math.max(0.3, s.until - t), ease: "power3.out", immediateRender: false }, t); });
+    if (s.suffix && !svInl(s)) { const u = sabs("countlbl", esc(s.suffix.trim()), d, { top: px(720 + ch / 2 + 40), fontSize: px(fsz(s.suffix, 96, 980, 0.8)), opacity: opening(s) ? 1 : 0 }); if (!opening(s)) tl.fromTo(u, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, immediateRender: false }, s.until - 0.1); }
     svCapt(s, d, 720 + ch / 2 + (s.suffix && !svInl(s) ? 190 : 60)); };
 
   // ----- date: dùng chung -----
@@ -938,11 +944,11 @@
 
   // date (a) tearcal: mỗi nhóm số là một xấp lịch, các trang cũ bị xé bay đi, trang cuối là ngày đúng; các xấp xếp hàng/xuống dòng giữa khung
   SV.date.tearcal = (s, d) => { dtBg(s, d); dtDayS(s, d, 250);
-    const parts = dtP(s), M = 3, dig = parts.filter((p) => p.dig), maxL = Math.max(...dig.map((p) => p.txt.length)), fz = Math.min(200, Math.floor((900 - 56) / (maxL * 0.62))), ph = Math.round(fz * 1.1 + 76);
+    const parts = dtP(s), M = opening(s) ? 0 : 3, dig = parts.filter((p) => p.dig), maxL = Math.max(...dig.map((p) => p.txt.length)), fz = Math.min(200, Math.floor((900 - 56) / (maxL * 0.62))), ph = Math.round(fz * 1.1 + 76);
     const row = sabs("", "", d, { left: "40px", right: "40px", top: "290px", height: "900px", display: "flex", flexWrap: "wrap", justifyContent: "center", alignContent: "center", alignItems: "center", gap: "30px 22px" });
     parts.forEach((p) => {
       if (!p.dig) { const e = el("div", null, /\s/.test(p.txt) ? "" : esc(p.txt), row); e.style.cssText = `font-family:'Playfair Display',serif;font-weight:900;font-size:${Math.round(fz * (/\p{L}/u.test(p.txt) ? 0.26 : 0.4))}px;color:var(--red);opacity:0;white-space:nowrap`;
-        if (/\s/.test(p.txt)) { e.style.display = "none"; return; } tl.set(e, { opacity: 1 }, Math.max(s.t0 + 0.02, p.t - 0.6)); return; }
+        if (/\s/.test(p.txt)) { e.style.display = "none"; return; } if (opening(s)) { e.style.opacity = 1; return; } tl.set(e, { opacity: 1 }, Math.max(s.t0 + 0.02, p.t - 0.6)); return; }
       const L = p.txt.length, v = parseInt(p.txt, 10), pw = Math.round(L * fz * 0.62 + 56), up = v - M >= 1, pad = el("div", null, null, row); pad.style.cssText = `position:relative;width:${pw}px;height:${ph}px;opacity:0`;
       [10, 5].forEach((o) => sabs("", "", pad, { left: px(o * 0.6), top: px(o), width: px(pw), height: px(ph), borderRadius: "12px", background: o === 10 ? "#cfc4ab" : "#ddd2b9", boxShadow: "0 18px 36px rgba(0,0,0,.45)" }));
       const pgs = [];
@@ -953,7 +959,8 @@
         sabs("", esc(txt), pg, { left: "0", right: "0", top: "52px", height: px(ph - 52), lineHeight: px(ph - 52) , textAlign: "center", fontFamily: "'Playfair Display',serif", fontWeight: 900, fontSize: px(fz), color: "var(--ink)" });
         pgs[j] = pg; }
       const tA = Math.max(s.t0 + 0.02, p.t - 0.72), dt = Math.max(0.08, (p.t - 0.12 - (tA + 0.2)) / M);
-      tl.fromTo(pad, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out", immediateRender: false }, tA);
+      if (opening(s)) pad.style.opacity = 1;
+      else tl.fromTo(pad, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out", immediateRender: false }, tA);
       for (let j = 0; j < M; j++) { tl.set(pgs[j], { transformPerspective: 1400, transformOrigin: "50% 0%" }, 0);
         tl.to(pgs[j], { rotationX: -105, y: -30, rotation: (j % 2 ? 5 : -5), opacity: 0, duration: 0.28, ease: "power2.in" }, tA + 0.2 + j * dt); }
       tl.fromTo(pgs[M], { y: 0 }, { y: 5, duration: 0.08, yoyo: true, repeat: 1, ease: "power1.out", immediateRender: false }, p.t); });
@@ -998,12 +1005,12 @@
     const y0 = Math.round(SH / 2 - rows.length * lh / 2 + 20), uls = [], order = [];
     rows.forEach((r, ri) => { const x0 = (SW - r.length * cwd) / 2, ty = y0 + ri * lh;
       r.forEach((c, i) => { const e = sabs("", c.ch === " " ? "&nbsp;" : esc(c.ch), sheet, { left: px(x0 + i * cwd), top: px(ty), width: px(cwd), textAlign: "center", fontFamily: "'JetBrains Mono',monospace", fontWeight: 700, fontSize: px(fz), lineHeight: "1.2", color: "var(--ink)", textShadow: "1px 1px 0 rgba(27,23,20,.28), 0 0 2px rgba(27,23,20,.4)", opacity: 0 });
-        tl.set(e, { opacity: 1 }, c.t); order.push({ t: c.t, x: x0 + (i + 1) * cwd, y: ty }); });
+        if (opening(s)) e.style.opacity = 1; else tl.set(e, { opacity: 1 }, c.t); order.push({ t: c.t, x: x0 + (i + 1) * cwd, y: ty }); });
       const ul = sabs("", "", sheet, { left: px(x0 - 10), width: px(r.length * cwd + 20), top: px(ty + fz * 1.15), height: "6px", background: "var(--red)", transformOrigin: "0 50%", transform: "scaleX(0)" }); uls.push(ul); });
     const caret = sabs("", "", sheet, { top: px(y0 + fz * 0.12), width: px(Math.max(6, cwd * 0.7)), height: px(fz * 0.95), background: "var(--ink)", opacity: 0 });
     order.sort((a, b) => a.t - b.t); const tEnd = order[order.length - 1].t;
-    tl.set(caret, { opacity: 0.85, left: px(order[0].x - cwd), top: px(order[0].y + fz * 0.12) }, order[0].t - 0.1);
-    order.forEach((o) => tl.set(caret, { left: px(o.x), top: px(o.y + fz * 0.12) }, o.t)); tl.set(caret, { opacity: 0 }, tEnd + 0.7);
+    if (!opening(s)) { tl.set(caret, { opacity: 0.85, left: px(order[0].x - cwd), top: px(order[0].y + fz * 0.12) }, order[0].t - 0.1);
+    order.forEach((o) => tl.set(caret, { left: px(o.x), top: px(o.y + fz * 0.12) }, o.t)); tl.set(caret, { opacity: 0 }, tEnd + 0.7); }
     tl.fromTo(sheet, { opacity: 0, y: 50 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out", immediateRender: false }, Math.max(s.t0 + 0.02, order[0].t - 0.6));
     uls.forEach((u) => tl.to(u, { scaleX: 1, duration: 0.3, ease: "power2.out" }, tEnd + 0.1));
     dtTail(s, d, SY + SH + 50, SY + SH + 100); };
@@ -1296,6 +1303,10 @@
     const d = el("div", "scene", null, stage); show(d, s.t0, s.t1 + fxDiveOver(s), s.type === "question" ? 0.06 : 0.1);
     if (i && C.scenes[i - 1].type === "zoom") tl.fromTo(d, { scale: 1.3 }, { scale: 1, duration: 0.7, ease: "power3.out", immediateRender: false }, s.t0);   // #733: cảnh sau cú lao xuyên ảnh bung từ lớn về 1
     if (!B[s.type]) throw new Error("loại cảnh lạ: " + s.type);
+    if ((s.type === "photo" || s.type === "crowd") && s.label != null) {   // {text, at}; chuỗi = hiện từ đầu cảnh
+      if (typeof s.label === "string") s.label = { text: s.label, at: s.t0 + 0.25 };
+      if (!s.label.text) delete s.label;
+    }
     if (s.vid) {   // nền video: đẩy máy chậm + màn che (chữ phía trên vẫn đọc rõ); thẻ <video> do build.py nướng sẵn
       const v = document.getElementById(s.vid) || (window.__HF_CHECK ? el("div", "clip bv", null, document.getElementById("root")) : null); if (!v) throw new Error("thiếu video " + s.vid);   // __HF_CHECK: bản sao cho `hyperframes check` (BUD v2) -- trình kiểm tách thẻ video
       if (s.win) {   // cửa sổ video (12/10/2026): hình chiếm nửa trên, chữ/số nằm dưới -- hình và chữ cùng lúc, không che nhau
