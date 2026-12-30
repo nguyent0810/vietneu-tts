@@ -149,6 +149,7 @@ Chỉ chạy khi spec ghi đúng khoá; Short cũ không đổi byte.
 - Cảnh `zone3`: vùng trên (y 0..880) ảnh đổi 2–3 s mỗi ảnh một đường máy chậm, vùng giữa (880..1250) chữ 2–4 từ theo mốc từng từ của giọng (số và từ trong `acc` nhấn màu), vùng dưới nền chuyển động tự làm. Tham số: `shots[{img, at?, focus?}]` (không `at` thì chia đều; `every` giây một ảnh, xoay vòng), `bg` = `tunnel` | `grid3d` | `mapdrift` | `waves`, `period` (giây một chu kỳ nền), `maxWords`. Cảnh này thay phụ đề đáy trong thời gian cảnh.
 - Cảnh `loopcard` + `"micro": true` trong spec (lời 8–45 từ): khung chữ 4–6 dòng (`lines` + `question` cuối), nền tràn khung khép vòng (chu kỳ chia đúng thời lượng, hết cảnh mọi dòng về trạng thái đầu). Dòng là chuỗi hoặc `{text, at}`; `*từ*` nhấn màu.
 - `"hold_end": 2.5` (0,5–5 giây): khung cuối đứng yên tuyệt đối, video dài thêm đúng từng ấy (không giọng); mọi chuyển động dừng ở cuối phần có giọng.
+- `"caps": "cum"`: phụ đề chia theo nghĩa (không để lẻ một chữ, không cắt đôi con số hay từ ghép), tối đa 2 dòng trong x 40–902; chữ giữ nguyên văn (`motion/hf/assets/engine/chu/`). Bỏ trường này thì phụ đề như cũ (cụm tối đa 4 từ).
 - Nền chỉ vẽ bằng code (SVG, một tween tiến trình + onUpdate), không clip hay gameplay. Xem thử: `python motion/stier/zone3_preview.py <thư mục>` (khung + mp4 mẫu, không TTS).
 
 ## Theme `gridcard` và style sheet (11/12/2026, #727)

@@ -1395,19 +1395,33 @@
   for (let k = 0; k < Math.ceil(DUR * 2); k++) tl.set("#grain", { opacity: 0.08 + ((k * 37) % 7) / 100 }, k * 0.5);
   $("#kicker .t").innerHTML = esc(C.kicker) + `<small>${esc(C.sub || "")}</small>`;
 
-  // ---------- phụ đề: cụm 2–4 từ, một màu nhấn ----------
+  // ---------- phụ đề: cụm 2–4 từ, một màu nhấn (spec "caps": "cum" -> cụm theo nghĩa, tối đa 2 dòng, chu/chia.js) ----------
   const ACC = new Set((C.acc || []).map(norm));
   const caps = $("#caps"), chunks = [], ALLW = C.lines.flatMap((ln) => ln.words);
-  C.lines.forEach((ln) => { let cur = []; ln.words.forEach((w, k) => { cur.push(w);
+  const CUM = C.caps === "cum", rows = [], starts = [];
+  if (CUM) {
+    caps.classList.add("cum");
+    const CH = window.CHIA.tao({ ghep: window.TU_GHEP });
+    C.lines.forEach((ln) => CH.cum(ln.words, { so: false }).forEach((q) => { const c = q.dong.flat(); rows.push(q.dong); chunks.push(c);
+      // mốc giọng có thể lùi nhẹ: mốc hiện cụm phải tăng dần, nếu không cụm trước bị tắt trước khi bật (đứng mãi trên hình)
+      starts.push(Math.max(c[0].t - 0.06, starts.length ? starts[starts.length - 1] + 0.1 : -Infinity)); }));
+  } else C.lines.forEach((ln) => { let cur = []; ln.words.forEach((w, k) => { cur.push(w);
     if (/[.,…?!:;]$/.test(w.w) || cur.length >= 4 || k === ln.words.length - 1) { chunks.push(cur); cur = []; } }); });
+  // bề rộng ước lượng (em) của một dòng: tất định, không đo DOM lúc font chưa tải
+  const UP = /gridcard/.test(TH.cls || ""), em = (row) => row.reduce((a, w) => a + 0.24 + [...w.w.replace(/["“”]/g, "")].reduce((s, ch) => { const x = UP ? ch.toUpperCase() : ch;
+    return s + (/[\s.,:;!'|ilìíỉĩịIÌÍỈĨỊ]/.test(x) ? 0.32 : /[mwMW—%]/.test(x) ? 0.92 : /\p{Lu}/u.test(x) ? 0.72 : 0.6); }, 0), 0);
   chunks.forEach((c, n) => { const box = el("div", "cap", null, caps);
-    c.forEach((w) => { const clean = w.w.replace(/["“”]/g, ""), acc = ACC.has(norm(w.w)) || /\d/.test(w.w);
-      const sp = el("span", "cw" + (acc ? " acc" : ""), esc(clean), box); tl.to(sp, { opacity: 1, duration: 0.08 }, w.t);
+    let host = box, row = null;
+    if (CUM) { const base = UP ? 52 : 62, wide = Math.max(...rows[n].map(em)) * base * (UP ? 1.42 : 1); if (wide > 850) box.style.fontSize = Math.floor((base * 850) / wide) + "px"; }
+    c.forEach((w) => {
+      if (CUM) { const r = rows[n].find((h) => h.includes(w)); if (r !== row) { row = r; host = el("div", "cl", null, box); } }
+      const clean = w.w.replace(/["“”]/g, ""), acc = ACC.has(norm(w.w)) || /\d/.test(w.w);
+      const sp = el("span", "cw" + (acc ? " acc" : ""), esc(clean), host); tl.to(sp, { opacity: 1, duration: 0.08 }, w.t);
       if (TH.karaoke && !acc) { tl.set(sp, { color: C.accent }, w.t); const nx = ALLW[ALLW.indexOf(w) + 1]; tl.set(sp, { color: "#f4f7fb" }, nx ? nx.t : w.t + 0.4); }
       // Beat Text MIM: từ nhấn (không phải số) nảy nhẹ ĐÚNG lúc được đọc -- chỉ transform, <=0.12s (Grok: to hơn là
       // kiểu "Hormozi bounce" engine tránh, và cắt dòng 62px).
       if (TH.pop && ACC.has(norm(w.w))) tl.fromTo(sp, { scale: 1 }, { scale: 1.06, duration: 0.06, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, w.t); });
-    const t0 = c[0].t - 0.06, nx = chunks[n + 1], t1 = nx ? nx[0].t - 0.06 : DUR;
+    const nx = chunks[n + 1], t0 = CUM ? starts[n] : c[0].t - 0.06, t1 = !nx ? DUR : CUM ? starts[n + 1] : nx[0].t - 0.06;
     tl.set(box, { opacity: 1 }, t0); tl.set(box, { opacity: 0 }, t1); });
   { const hid = []; C.scenes.filter((s) => s.type === "question" || s.type === "zone3" || s.type === "loopcard" || (s.type === "quote" && s.mode === "karaoke") || s.loop).forEach((s) => { const l = hid[hid.length - 1]; if (l && s.t0 - l[1] < 0.02) l[1] = s.t1; else hid.push([s.t0, s.t1]); });   // gộp các cảnh ẩn phụ đề liền nhau (nếu không, mốc hiện lại của cảnh trước đè mốc ẩn của cảnh sau: phụ đề đáy lọt vào zone3)
     hid.forEach(([a, b]) => { tl.set("#caps", { opacity: 0 }, a - 0.01); tl.set("#caps", { opacity: 1 }, b); }); }
