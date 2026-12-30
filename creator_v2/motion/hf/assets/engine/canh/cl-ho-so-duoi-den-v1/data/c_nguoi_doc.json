@@ -1,0 +1,35 @@
+{
+ "kho": "doc",
+ "dai": 7.5,
+ "da": "am",
+ "anh": {
+  "src": "",
+  "giu_cho": "nguoi",
+  "mat": [
+   0.5,
+   0.38
+  ]
+ },
+ "ten": {
+  "chu": "Frank Morris",
+  "at": 1.4
+ },
+ "dong": [
+  {
+   "chu": "Nhà tù Alcatraz",
+   "at": 2.6
+  },
+  {
+   "chu": "Vượt ngục 11/6/1962",
+   "at": 3.7
+  }
+ ],
+ "chi_tiet": {
+  "x": 0.5,
+  "y": 0.38,
+  "r": 0.26,
+  "at": 5,
+  "chu": "Sống hay chết:\nchưa rõ"
+ },
+ "ghi_cong": "Ô ẢNH GIỮ CHỖ"
+}

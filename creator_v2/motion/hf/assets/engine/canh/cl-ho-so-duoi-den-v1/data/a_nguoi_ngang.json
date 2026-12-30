@@ -1,0 +1,39 @@
+{
+ "dai": 12,
+ "lech": "trai",
+ "da": "am",
+ "anh": {
+  "src": "",
+  "giu_cho": "nguoi",
+  "mat": [
+   0.5,
+   0.38
+  ]
+ },
+ "ten": {
+  "chu": "Khun Sa",
+  "at": 1.3
+ },
+ "dong": [
+  {
+   "chu": "Thủ lĩnh vũ trang, Tam Giác Vàng",
+   "at": 2.7
+  },
+  {
+   "chu": "Tên khai sinh: Trương Kỳ Phu",
+   "at": 4.5
+  },
+  {
+   "chu": "Mất năm 2007",
+   "at": 6.1
+  }
+ ],
+ "chi_tiet": {
+  "x": 0.5,
+  "y": 0.38,
+  "r": 0.24,
+  "at": 7.6,
+  "chu": "“Khun Sa” là cái tên\nông tự chọn"
+ },
+ "ghi_cong": "Ô ẢNH GIỮ CHỖ · thay bằng Khun Sa 1974.jpg, Satharn Pairaoh, CC BY-SA 3.0"
+}

@@ -1,0 +1,71 @@
+{
+ "kho": "doc",
+ "dai": 10,
+ "da": "xanh",
+ "khoi": [
+  {
+   "id": "quet",
+   "ten": "Mã vạch",
+   "hinh": "ma_vach",
+   "x": 270,
+   "y": 560,
+   "at": 0.4,
+   "w": 330,
+   "h": 310
+  },
+  {
+   "id": "so",
+   "ten": "Dãy số",
+   "hinh": "day_so",
+   "so": "893",
+   "x": 700,
+   "y": 560,
+   "w": 330,
+   "h": 310
+  },
+  {
+   "id": "gia",
+   "ten": "Giá hiện ra",
+   "hinh": "gia",
+   "x": 700,
+   "y": 1000,
+   "w": 330,
+   "h": 310
+  },
+  {
+   "id": "xuong",
+   "ten": "Nơi sản xuất",
+   "hinh": "nha_may",
+   "x": 270,
+   "y": 1000,
+   "ghi": "mã không nói điều này",
+   "ghi_at": 7.2,
+   "ghi_rong": 560,
+   "w": 330,
+   "h": 310
+  }
+ ],
+ "day": [
+  {
+   "tu": "quet",
+   "toi": "so",
+   "at": 1.2
+  },
+  {
+   "tu": "so",
+   "toi": "gia",
+   "at": 3
+  },
+  {
+   "tu": "so",
+   "toi": "xuong",
+   "at": 5.4,
+   "tac": true
+  }
+ ],
+ "nguon": "Nguồn: PolitiFact, 23/4/2020",
+ "cau_hoi": {
+  "chu": "893 = hàng Việt Nam?",
+  "het": 5.2
+ }
+}

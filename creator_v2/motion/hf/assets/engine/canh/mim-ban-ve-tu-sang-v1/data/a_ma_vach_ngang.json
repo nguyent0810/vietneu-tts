@@ -1,0 +1,93 @@
+{
+ "dai": 14,
+ "da": "xanh",
+ "khoi": [
+  {
+   "id": "quet",
+   "ten": "Mã vạch",
+   "hinh": "ma_vach",
+   "x": 300,
+   "y": 420,
+   "at": 0.8,
+   "w": 320
+  },
+  {
+   "id": "so",
+   "ten": "Dãy số",
+   "hinh": "day_so",
+   "so": "893",
+   "x": 750,
+   "y": 420,
+   "ghi": "mã do tổ chức ở Việt Nam cấp",
+   "ghi_at": 3.2,
+   "ghi_ben": "tren",
+   "ghi_rong": 760,
+   "w": 320
+  },
+  {
+   "id": "kho",
+   "ten": "Kho giá",
+   "hinh": "kho_so",
+   "x": 1200,
+   "y": 420,
+   "w": 320
+  },
+  {
+   "id": "gia",
+   "ten": "Giá hiện ra",
+   "hinh": "gia",
+   "x": 1650,
+   "y": 420,
+   "w": 320
+  },
+  {
+   "id": "xuong",
+   "ten": "Nơi sản xuất",
+   "hinh": "nha_may",
+   "x": 1200,
+   "y": 790,
+   "h": 240,
+   "w": 320,
+   "ghi": "mã không nói\nđiều này",
+   "ghi_at": 9.9,
+   "ghi_ben": "phai"
+  }
+ ],
+ "day": [
+  {
+   "tu": "quet",
+   "toi": "so",
+   "at": 1.8
+  },
+  {
+   "tu": "so",
+   "toi": "kho",
+   "at": 4.6
+  },
+  {
+   "tu": "kho",
+   "toi": "gia",
+   "at": 6
+  },
+  {
+   "tu": "so",
+   "toi": "xuong",
+   "at": 8.4,
+   "keo": 1.1,
+   "tac": true
+  }
+ ],
+ "nhin": [
+  {
+   "at": 8.1,
+   "khoi": "xuong",
+   "gan": 0.08,
+   "phong": 1.03
+  }
+ ],
+ "nguon": "Nguồn: PolitiFact, 23/4/2020",
+ "cau_hoi": {
+  "chu": "893 = hàng làm\nở Việt Nam?",
+  "het": 8.6
+ }
+}

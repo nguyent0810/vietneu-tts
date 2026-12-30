@@ -66,6 +66,7 @@ TYPE_INFO = {
     "calendar": ("du-lieu", "bóc lịch ngày tháng chạy tới một ngày"),
     "ruler": ("du-lieu", "con số không ai hình dung nổi: lao vào / lùi ra qua các bậc, bậc trước làm thước"),
     "flow": ("du-lieu", "một khoản tiền tách nhánh, ai giữ bao nhiêu (độ rộng = số tiền)"),
+    "canvas": ("du-lieu", "cảnh canvas nhận dữ liệu: tờ tiền cắt phần (CK), hồ sơ dưới đèn (CL, cần ảnh), bản vẽ tự sáng (MIM)"),
     "lanes": ("du-lieu", "cùng lúc đó: hai tuyến trên một đồng hồ, chụm vào nhau hoặc chênh nhiều năm"),
     "file": ("tu-lieu", "hồ sơ vụ án / thẻ nhân vật có ảnh và dòng thông tin"),
     "print": ("tu-lieu", "ảnh in lệch kèm cột chữ bên cạnh"),
@@ -238,6 +239,8 @@ def sample_catalog():
             {"t": "Virus", "v": 100, "at": 2.8, "shape": "virus"}, {"t": "Nguyên tử silicon", "v": 0.2, "at": 4.4, "shape": "atom"}]}),
         ("flow", None, {"title": "100 ĐỒNG BẠN TRẢ", "unit": "đồng", "note": "ví dụ giả định", "source": {"t": "Bạn trả", "v": 100, "at": 0.3}, "out": [
             {"t": "Tiền nhập hàng", "v": 76.6, "at": 1.2}, {"t": "Chi phí và thuế", "v": 20.8, "at": 2.4}, {"t": "Lãi sau thuế", "v": 2.6, "at": 3.6, "acc": True}]}),
+        ("canvas", None, {"canh": "ck-to-tien-cat-phan-v1", "data": {"dai": SEC, "gia_dinh": "VÍ DỤ GIẢ ĐỊNH", "tong": {"so": 100, "nhan": "100 đồng", "ten": "Công ty bỏ ra", "don_vi": " đồng"},
+                          "phan": [{"ten": "không tới tay bạn", "nhan": "29,5", "so": 29.5, "at": 2.0}], "con_lai": {"so": 70.5, "nhan": "70,5 đồng", "ten": "bạn cầm được", "at": 4.0}}}),
         ("lanes", None, {"title": "HAI CON ĐƯỜNG", "clock": {"from": "2011", "to": "2027"}, "meetAt": 5.0, "meet": {"x": "9/2026", "text": "Gặp nhau"},
                          "a": {"t": "Siri", "ev": [{"x": "2011", "text": "Ra mắt", "at": 0.5}, {"x": "2018", "text": "Cột mốc giả định", "at": 1.6}]},
                          "b": {"t": "Tiếng Việt", "ev": [{"x": "2015", "text": "Ví dụ", "at": 1.0}, {"x": "9/2026", "text": "Có tiếng Việt", "at": 3.6}]}}),
@@ -384,7 +387,7 @@ def build_pages(items, look_name, hf: Path):
                 "cv3": {"hud": {"hold": 4.5}, "bar": BL.cinematic_v3.LETTERBOX_BAR}}
         dj = hf / "assets" / "long" / "_showreel" / f"{pid}.js"
         dj.write_text("window.CASE = " + json.dumps(case, ensure_ascii=False) + ";\n", encoding="utf-8")
-        html = BL.html_for(styled, False, stype == "desk").replace("{fonts}", BL.variety.fonts_url(None)).replace("{data}", f"assets/long/_showreel/{pid}.js") \
+        html = BL.html_for(styled, False, stype == "desk", BL.canvas_scene.used([sc])).replace("{fonts}", BL.variety.fonts_url(None)).replace("{data}", f"assets/long/_showreel/{pid}.js") \
             .replace("{dur}", f"{SEC:.3f}").replace("{title}", "Showreel casewide #876").replace("{videos}", "")
         hp = hf / f"_showreel_{pid}.html"
         hp.write_text(html, encoding="utf-8")

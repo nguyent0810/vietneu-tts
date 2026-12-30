@@ -1,0 +1,40 @@
+{
+ "dai": 14,
+ "lech": "phai",
+ "da": "giay",
+ "gia_dinh": "VÍ DỤ GIẢ ĐỊNH · LƯƠNG GỘP 40 TRIỆU, 0 NGƯỜI PHỤ THUỘC",
+ "tong": {
+  "so": 48.6,
+  "nhan": "48,6 triệu",
+  "ten": "Công ty chi cho bạn mỗi tháng",
+  "don_vi": " triệu"
+ },
+ "phan": [
+  {
+   "ten": "công ty đóng",
+   "nhan": "8,6",
+   "so": 8.6,
+   "at": 3,
+   "con": "lương gộp của bạn"
+  },
+  {
+   "ten": "bảo hiểm bạn đóng",
+   "nhan": "4,2",
+   "so": 4.2,
+   "at": 5.5
+  },
+  {
+   "ten": "thuế",
+   "nhan": "1,53",
+   "so": 1.53,
+   "at": 7.8
+  }
+ ],
+ "con_lai": {
+  "so": 34.27,
+  "nhan": "34,27 triệu",
+  "ten": "thứ bạn thật sự cầm",
+  "at": 10
+ },
+ "nguon": "Biểu thuế Luật 109/2025/QH15 · Luật BHXH 2024 · Luật Việc làm 2025"
+}

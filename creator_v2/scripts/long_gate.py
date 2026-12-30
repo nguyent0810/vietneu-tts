@@ -101,13 +101,13 @@ def gate(topic: str, min_syl: int) -> tuple[list[str], list[str], dict]:
                 if run == 3:
                     err.append(f"{f.stem}: 3 thẻ chữ liền nhau (tới cảnh {s.get('type')} at={s.get('at')}) -- chen một biểu đồ hoặc ảnh")
             if f.stem == "ch00":
-                first = next((s for s in body if s.get("type") in CHART), None)
+                first = next((s for s in body if s.get("type") in CHART or s.get("canh") == "ck-to-tien-cat-phan-v1"), None)
                 at = first.get("at") if first else None
                 ln = at if isinstance(at, int) else (at[0] if isinstance(at, list) and at and isinstance(at[0], int) else None)
                 if first is None or ln is None or ln > 2:
                     err.append(f"ch00: biểu đồ đầu tiên phải neo vào câu 0-2 (đang là {at}) -- luật 'biểu đồ trước giây 15'")
         nb = max(1, len(allb))
-        pc = sum(s.get("type") in CHART for s in allb) / nb
+        pc = sum(s.get("type") in CHART or s.get("canh") == "ck-to-tien-cat-phan-v1" for s in allb) / nb
         pt = sum(s.get("type") in TEXT for s in allb) / nb
         if pc < 0.35:
             err.append(f"biểu đồ chỉ {pc:.0%} số cảnh (cần >= 35%)")

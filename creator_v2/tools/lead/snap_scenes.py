@@ -86,6 +86,7 @@ def main(argv=None) -> int:
                     pg.goto(tmp.as_uri(), wait_until="domcontentloaded")
                     pg.wait_for_function("window.__timelines && Object.keys(window.__timelines).length", timeout=60000)
                     pg.wait_for_timeout(2500)
+                    pg.evaluate("() => Promise.race([Promise.all(Object.values((window.__hf || {}).buildReady || {})), new Promise(r => setTimeout(r, 30000))])")
                     cur = ch
                 pg.evaluate(SEEK_JS, t)
                 pg.wait_for_timeout(350)
