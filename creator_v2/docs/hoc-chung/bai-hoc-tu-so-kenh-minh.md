@@ -2,7 +2,7 @@
 
 Tài liệu cho Lead và agent của cả sáu kênh. Đợt học trước (06/12) kết luận rằng đọc thêm tài liệu gần như hết tác dụng; phần còn lại phải học từ số của chính kênh. Bài này ghi lại những gì nhóm MIM/CK/CL học được khi làm việc đó, cách đo để nhóm khác tự làm lại trên kênh mình, và những điều còn là giả thuyết.
 
-**Bản công khai: không chứa lượt xem, CTR, giờ xem, sub của kênh ta.** Mọi so sánh viết bằng tỷ lệ ("gấp ba lần trung vị kênh"). Số của kênh khác là số công khai trên YouTube, đọc ngày 30/12/2026. Bản đầy đủ có số nằm ở tài liệu nội bộ của nhóm (bài 23 trong `docs/pm/youtube-mastery/`, không commit).
+**Bản công khai: không chứa lượt xem, CTR, giờ xem, tỷ lệ giữ chân, sub của kênh ta.** Mọi so sánh viết bằng tỷ lệ ("gấp ba lần trung vị kênh"). Số của kênh khác là số công khai trên YouTube, đọc ngày 30/12/2026. Bản đầy đủ có số nằm ở tài liệu nội bộ của nhóm (bài 23 trong `docs/pm/youtube-mastery/`, không commit).
 
 Sổ luật chọn đề đi kèm: [luat-chon-de.md](luat-chon-de.md).
 
@@ -50,7 +50,7 @@ Một mốc nên nhớ: trên cả ba kênh, **khoảng một trên sáu Long đ
 
 **Dữ liệu và giới hạn.** 49 đường giữ chân, chỉ có ở các Long khá hơn mức thường của kênh. Mỗi đường có 100 điểm, mỗi điểm là 1% thời lượng, tức 15–40 giây với Long dài; nói "rời ở giây thứ mấy" chỉ chính xác tới một bước như vậy. Khoảng một phần ba số đường có từ 10% giờ xem đến từ đường link ngoài; lượt xem kiểu này xem rất lâu và làm phần đuôi cao giả, nên phải trừ ra trước khi so. Ghép được 47 đường với kịch bản; mốc giờ thật có ở 11 Long, còn lại ước theo số ký tự.
 
-**Kết luận 1 [ĐO, n = 49]: khoảng bốn phần mười người xem rời trước giây 60, một nửa rời trước phút thứ 2.** Mười giây đầu gần như phẳng, đoạn rơi dốc nhất là giây 10 đến 35, sau đó thoải dần. Ba kênh gần như nhau. So với video YouTube cùng độ dài (chỉ số so sánh của YouTube, 0,5 là mức giữa), Long của ta đứng dưới mức giữa suốt bài, không riêng phần mở.
+**Kết luận 1 [ĐO, n = 49]: chỗ rơi dốc nhất nằm ngay trong phút đầu.** Mười giây đầu gần như phẳng, đoạn rơi dốc nhất là giây 10 đến 35, sau đó thoải dần. Ba kênh gần như nhau.
 
 **Kết luận 2 [ĐO, n = 49]: giữ chân phút đầu không đi cùng lượt xem.** Tương quan hạng giữa "còn lại ở giây 60" và lượt xem là 0,02. Các Long trúng lớn có phần mở bình thường. Ba lát cắt khác (từng kênh, chỉ Long không dính link ngoài, mốc 2 phút) không lát nào cho ra liên hệ rõ. [SUY] Thứ quyết định lượt xem nằm trước khi người ta bấm: đề tài và bìa. Sửa phần mở có lợi cho giờ xem, đừng mong nó kéo lượt hiển thị.
 
@@ -66,7 +66,7 @@ Một mốc nên nhớ: trên cả ba kênh, **khoảng một trên sáu Long đ
 | Độ dài tiêu đề; có dấu hỏi hay không | Không khác trên cả ba kênh |
 | Thời lượng video | Không đi cùng lượt xem (tương quan −0,24 đến 0,03) |
 
-**Giả thuyết yếu [ĐO nhưng nhỏ].** Nói thứ ghi trên tiêu đề trong 15 giây đầu đi cùng với giữ chân giây 60 cao hơn khoảng năm điểm phần trăm (n = 29 và 18); tới phút thứ 2 thì hết chênh. Đọc bằng mắt, các phần mở kém nhất hay bắt đầu bằng một chuyện khác với thứ tiêu đề hứa; các phần mở tốt nhất đặt người xem vào một cảnh quen của chính họ rồi tới đề trong 15–20 giây. Người đọc đã biết số trước khi đọc nên dễ thấy điều mình muốn thấy: coi là giả thuyết.
+**Giả thuyết yếu [ĐO nhưng nhỏ].** Nói thứ ghi trên tiêu đề trong 15 giây đầu đi cùng với giữ chân giây 60 cao hơn một chút (n = 29 và 18); tới phút thứ 2 thì hết chênh. Đọc bằng mắt, các phần mở kém nhất hay bắt đầu bằng một chuyện khác với thứ tiêu đề hứa; các phần mở tốt nhất đặt người xem vào một cảnh quen của chính họ rồi tới đề trong 15–20 giây. Người đọc đã biết số trước khi đọc nên dễ thấy điều mình muốn thấy: coi là giả thuyết.
 
 **Cách áp dụng.** Khi duyệt kịch bản: (1) thứ ghi trên tiêu đề được nói ở giây thứ mấy; (2) câu đầu tiên sau cảnh mở có trả một phần câu hỏi vừa đặt không, hay lùi ngay về ngày sinh, quê quán, bối cảnh. Điều thứ hai không trái với cách kể theo số phận nhân vật; nó là chuyện thứ tự.
 
@@ -175,5 +175,5 @@ Nguồn: báo cáo intel tháng 12 (video dài của kênh khác đạt từ 3 l
 - **Dự đoán 28 ngày:** chưa dòng nào tới hạn.
 - **Giữ chân theo loại cảnh:** một điểm trên đường dài hơn một cảnh nhiều lần, khó tách.
 - **Long dưới mức thường:** không có đường giữ chân; mọi kết luận ở mục 2 là về các Long khá.
-- **Ba dòng dự đoán đã tới hạn không chấm được** vì video không có số trong dữ liệu; cần người có quyền kênh xem lại.
+- **Ba dòng dự đoán đã tới hạn không chấm được** vì video chưa có số trong dữ liệu.
 - **FS, BUD, VSD:** đợt này không có số của ba kênh đó. Các phép đo ở mục 1 và 2 làm lại được trên kênh nào có dữ liệu cùng cấu trúc.
