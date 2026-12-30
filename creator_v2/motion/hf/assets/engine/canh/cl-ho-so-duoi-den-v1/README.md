@@ -1,5 +1,9 @@
 # CL · Hồ sơ dưới ngọn đèn
 
+## Bản 1.1 (API giữ nguyên)
+- Câu ở đoạn khoanh có vùng tối riêng phía sau, đọc được cả khi nằm trên phần sáng của ảnh.
+- Dòng ghi công nằm trên y 890.
+
 Bàn hồ sơ trong đêm. Đèn rọi tấm ảnh trước, dời sang tờ hồ sơ theo lời, cuối cùng quay về chi tiết gây nghi vấn.
 
 | Tham số | Ý nghĩa |

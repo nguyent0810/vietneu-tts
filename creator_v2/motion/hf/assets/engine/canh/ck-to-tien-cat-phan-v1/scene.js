@@ -29,7 +29,7 @@
     const m = DA[D.da || "giay"], tong = D.phan.reduce((s, p) => s + p.so, 0) + D.con_lai.so; if (Math.abs(tong - D.tong.so) > D.tong.so * .002) throw new Error(`tổng các phần ${tong} khác tổng ${D.tong.so}`);
     const phai = D.lech !== "trai", bo = D.phan.reduce((s, p) => s + p.so, 0);
     // khung tờ phiếu. Ngang: cột bị cắt nằm một bên; dọc: dải bị cắt nằm trên
-    const K = doc ? { x: 70, y: 545, w: 800, h: 810 } : { x: phai ? 150 : 330, y: 252, w: 1440, h: 572 }, O = []; let d = 0;
+    const K = doc ? { x: 70, y: 545, w: 800, h: 810 } : { x: phai ? 150 : 330, y: 252, w: 1440, h: 552 }, O = []; let d = 0;
     for (const p of D.phan) { const k = p.so / bo; if (doc) { const h = K.h * bo / tong; O.push({ p, x: K.x + K.w * d, y: K.y, w: K.w * k, h }); } else { const w = K.w * bo / tong; O.push({ p, x: phai ? K.x + K.w - w : K.x, y: K.y + K.h * d, w, h: K.h * k }); } d += k; }
     const con = doc ? { x: K.x, y: K.y + K.h * bo / tong, w: K.w, h: K.h * D.con_lai.so / tong } : { x: phai ? K.x : K.x + K.w * bo / tong, y: K.y, w: K.w * D.con_lai.so / tong, h: K.h };
     // mặt tờ phiếu vẽ sẵn: vân sóng trừu tượng, không giống tiền thật nào
@@ -39,10 +39,10 @@
     q.strokeStyle = "rgba(90,52,0,.5)"; q.lineWidth = 3; q.strokeRect(20, 20, K.w - 40, K.h - 40); q.lineWidth = 1.5; q.strokeRect(30, 30, K.w - 60, K.h - 60);
     // phần bị cắt đổi sang màu nguội: vẽ sẵn từng miếng
     O.forEach((o, i) => { const c = mk(o.w, o.h), a = c.getContext("2d"); a.drawImage(TO, K.x - o.x, K.y - o.y); a.globalCompositeOperation = "saturation"; a.fillStyle = "#888"; a.fillRect(0, 0, o.w, o.h); a.globalCompositeOperation = "source-over"; a.globalAlpha = .84; a.fillStyle = m.phan[i % 6]; a.fillRect(0, 0, o.w, o.h); o.c = c; });
-    const NEN = mk(W, H), n = NEN.getContext("2d"), v = n.createRadialGradient(W * .4, H * .32, 80, W * .5, H * .5, Math.hypot(W, H) * .62); v.addColorStop(0, m.nen[0]); v.addColorStop(1, m.nen[1]); n.fillStyle = v; n.fillRect(0, 0, W, H); n.strokeStyle = m.ke; n.lineWidth = 1.5; n.beginPath(); for (let x = 24; x < W; x += 48) { n.moveTo(x, 0); n.lineTo(x, H); } for (let y = 24; y < H; y += 48) { n.moveTo(0, y); n.lineTo(W, y); } n.stroke();
+    const NEN = mk(W, H), n = NEN.getContext("2d"), v = n.createLinearGradient(0, 0, W, 0); v.addColorStop(0, m.nen[0]); v.addColorStop(.45, m.nen[0]); v.addColorStop(1, m.nen[1]); /* chỉ đổi màu theo chiều ngang: mép trên, mép dưới để engine tự làm tối */ n.fillStyle = v; n.fillRect(0, 0, W, H); n.strokeStyle = m.ke; n.lineWidth = 1.5; n.beginPath(); for (let x = 24; x < W; x += 48) { n.moveTo(x, 0); n.lineTo(x, H); } for (let y = 24; y < H; y += 48) { n.moveTo(0, y); n.lineTo(W, y); } n.stroke();
     const le = D.tong.le ?? 2, dv = D.tong.don_vi || "", so = v => String(+v.toFixed(le)).replace(".", ",").replace(/^\d+/, x => x.replace(/\B(?=(\d{3})+$)/g, ".")) + dv; let cl = D.tong.so; const MUC = [[-9, D.tong.nhan, D.tong.ten], ...D.phan.map(p => [p.at, so(cl = +(cl - p.so).toFixed(6)), p.con || "còn lại"])]; MUC[MUC.length - 1] = [D.phan.at(-1).at, "?", D.con_lai.ten]; const cuoi = D.con_lai.at, HO = doc ? 26 : 30, ten = s => s.split("\n");
     // máy quay: mở đầu áp sát cho tờ phiếu lấp khung, lùi dần theo từng nhát cắt
-    const c0 = D.phan[0].at, z0 = doc ? 1.13 : 1.16, MAY = [[0, K.x + K.w / 2, K.y + K.h / 2 - (doc ? 40 : 20), z0], [Math.max(.1, c0 - .5), K.x + K.w / 2, K.y + K.h / 2 - (doc ? 40 : 20), z0 * 1.025], [c0 + .7, W / 2, H / 2, 1], [cuoi, W / 2, H / 2, 1.0], [D.dai, lerp(W / 2, con.x + con.w / 2, .06), lerp(H / 2, con.y + con.h / 2, .04), 1.008]];
+    const c0 = D.phan[0].at, z0 = doc ? 1.08 : 1.16, MAY = [[0, K.x + K.w / 2, K.y + K.h / 2 - (doc ? 40 : 20), z0], [Math.max(.1, c0 - .5), K.x + K.w / 2, K.y + K.h / 2 - (doc ? 40 : 20), z0 * 1.025], [c0 + .7, W / 2, H / 2, 1], [cuoi, W / 2, H / 2, 1.0], [D.dai, lerp(W / 2, con.x + con.w / 2, .06), lerp(H / 2, con.y + con.h / 2, .04), 1.008]];
     const ve = (g, t) => {
       g.drawImage(NEN, 0, 0); const [cx, cy, z] = noi(MAY, t); g.save(); g.translate(W / 2, H / 2); g.scale(z, z); g.translate(-cx, -cy);
       const nhan = io(cuoi - .1, cuoi + .6, t);
@@ -50,6 +50,8 @@
       const l = smooth(c0, c0 + .8, t); if (l > 0) { g.save(); g.globalAlpha = l; g.strokeStyle = m.vien; g.lineWidth = 4; g.setLineDash([16, 13]); g.strokeRect(K.x, K.y, K.w, K.h); g.restore(); }
       // phần còn dính lại = tờ phiếu trừ các miếng đã rời
       g.save(); g.beginPath(); g.rect(con.x, con.y, con.w, con.h); O.forEach(o => { if (t < o.p.at) g.rect(o.x, o.y, o.w + .5, o.h + .5); }); g.save(); g.shadowColor = m.bong; g.shadowBlur = 34 + nhan * 26; g.shadowOffsetY = 18 + nhan * 14; g.fillStyle = m.to[1]; g.fill(); g.restore(); for (let i = 5; i > 0; i--) { g.save(); g.translate(i * 2.6, i * 3.2); g.fillStyle = i % 2 ? "#b57f12" : "#f3cf6a"; g.fill(); g.restore(); } g.clip(); g.drawImage(TO, K.x, K.y);
+      // trước nhát cắt đầu: ánh sáng trôi chậm qua mặt giấy, để mấy giây đầu không đứng hình
+      if (t < c0) { const x = lerp(K.x - 420, K.x + K.w + 120, lin(0, c0, t)), s = g.createLinearGradient(x, 0, x + 420, 150); s.addColorStop(0, "rgba(255,255,255,0)"); s.addColorStop(.5, "rgba(255,252,228,.34)"); s.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = s; g.fillRect(K.x, K.y, K.w, K.h); }
       // vệt sáng lướt qua phần còn lại khi chốt
       if (nhan > 0 && t < cuoi + 1.6) { const x = lerp(con.x - 500, con.x + con.w + 300, lin(cuoi, cuoi + 1.3, t)), s = g.createLinearGradient(x, 0, x + 340, 130); s.addColorStop(0, "rgba(255,255,255,0)"); s.addColorStop(.5, "rgba(255,255,240,.55)"); s.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = s; g.fillRect(con.x, con.y, con.w, con.h); } g.restore();
       // các miếng: lưỡi cắt chạy trước 0,35 giây, rồi miếng rời ra, nghiêng nhẹ
@@ -68,8 +70,8 @@
       if (t > cuoi - .05) { const k = outBack(cuoi - .05, cuoi + .35, t, 1.6), y = con.y + con.h * (doc ? .53 : .5), a = lin(cuoi - .05, cuoi + .1, t); g.save(); g.translate(con.x + 56, y); g.scale(lerp(.9, 1, k), lerp(.9, 1, k)); chu(g, D.con_lai.nhan, 0, sizeC * .3, { z: sizeC * 1.06, w: 900, m: "#2a1a02", to: con.w - 110, a, gian: -sizeC * .035 }); chu(g, D.con_lai.ten, 6, sizeC * .3 + (doc ? 88 : 96), { z: doc ? 54 : 62, m: "#4a3208", to: con.w - 120, a }); g.restore(); }
       g.restore();
       // đầu khung: tổng luôn còn đó để so; nhãn giả định; nguồn
-      const dk = smooth(c0 + .3, c0 + .8, t), x0 = doc ? 70 : 150; if (D.gia_dinh) chu(g, D.gia_dinh, x0, doc ? 285 : 124, { z: doc ? 34 : 32, m: m.mo, gian: 1.5, to: doc ? 800 : 1500 }); chu(g, `${D.tong.ten}: ${D.tong.nhan}`, x0, doc ? 354 : 192, { z: doc ? 46 : 46, w: 900, m: m.chu, to: doc ? 800 : 1500, a: dk });
-      if (D.nguon) chu(g, D.nguon, x0, doc ? 1404 : 914, { z: 33, m: m.chu, to: doc ? 800 : 1500, a: dk }); phuHat(g, W, H, .5);
+      const dk = smooth(c0 + .3, c0 + .8, t), x0 = doc ? 70 : 150; if (D.gia_dinh) chu(g, D.gia_dinh, x0, doc ? 285 : 146, { z: doc ? 34 : 32, m: m.mo, gian: 1.5, to: doc ? 800 : 1500 }); chu(g, `${D.tong.ten}: ${D.tong.nhan}`, x0, doc ? 354 : 208, { z: doc ? 46 : 46, w: 900, m: m.chu, to: doc ? 800 : 1500, a: dk });
+      if (D.nguon) chu(g, D.nguon, x0, doc ? 1404 : 880, { z: 33, m: m.chu, to: doc ? 800 : 1500, a: dk }); phuHat(g, W, H, .5);
     }; ve.tieng = [...D.phan.flatMap(p => [[p.at - .36, "keo", .7], [p.at + .08, "giay", .5]]), [cuoi, "chot", 1]]; return ve;
   }
   // ---- cách dùng: const c = await CANH[ten].tao(data); host.append(c.canvas); CANH.gan(tl, c, t0) hoặc c.seek(giây) ----
