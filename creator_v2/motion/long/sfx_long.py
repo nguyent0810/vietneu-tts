@@ -388,6 +388,25 @@ def build(case: dict, dst: Path) -> None:
             n = min(40, L)
             for k in range(n):
                 M.put(s["at"] + (k / n) * s["typeDur"], M.key(), 0.3, ((k % 5) - 2) * 0.08)
+        elif ty == "ruler":   # casewide.js B.ruler: máy đi và chạm bậc theo steps[k].at
+            for q in s["steps"][1:]:
+                M.put(q["at"] - 0.55, M.whoosh(0.9), 0.3)
+                M.put(q["at"] + 0.35, M.thud(0.35), 0.35)
+        elif ty == "flow":    # casewide.js B.flow: nguồn hiện, rồi từng nhánh tách ra
+            M.put(s["source"]["at"], M.thud(0.4), 0.45)
+            for q in s["out"]:
+                M.put(q["at"], M.whoosh(0.6), 0.22, 0.2)
+                M.put(q["at"] + 0.55, M.tick(2400, 0.04), 0.4, 0.3)
+                if q.get("acc"):
+                    M.put(q["at"] + 0.7, M.boom(1.4, 60, 36), 0.45)
+        elif ty == "lanes":   # casewide.js B.lanes: mỗi sự kiện một nhịp, gặp nhau thì nhấn mạnh
+            for side, pan in (("a", -0.3), ("b", 0.3)):
+                for q in s[side]["ev"]:
+                    M.put(q["at"], M.tick(2400, 0.04), 0.45, pan)
+                    M.put(q["at"], M.thud(0.3), 0.3, pan)
+            if s.get("meetAt") is not None:
+                M.put(s["meetAt"] - 0.9, M.whoosh(0.9), 0.35)
+                M.put(s["meetAt"], M.boom(1.8, 58, 32), 0.7)
         elif ty == "org":
             for q in s["nodes"]:
                 M.put(q["at"], M.tick(2800, 0.04), 0.45)

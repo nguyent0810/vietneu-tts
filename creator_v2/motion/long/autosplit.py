@@ -177,7 +177,7 @@ def apply(scenes: list[dict], lines: list[dict], dur: float, A: Callable) -> tup
         limit = SP.MAX_SHOT_S if (media or typ in PLAIN_HOLD) else SP.MAX_CARD_S
         if s.get("draw") or (typ == "question" and s.get("variant") == "guess"):   # #901: tách là mất nét / lật đáp án sai chỗ
             out.append(s); continue
-        if typ in ("pano", "endcard") or b <= a or b - a <= limit:
+        if typ in ("pano", "endcard") or typ in SP.LONG_GRAPHIC_TYPES or b <= a or b - a <= limit:
             out.append(s); continue
         cuts = cut_points(lines, a, b)
         if not cuts or (not media and _hold_part(s, a, cuts[0], 0) is None):

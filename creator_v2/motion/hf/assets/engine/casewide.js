@@ -2941,6 +2941,252 @@
     common(s, d);
   };
 
+  /* ---------- ruler: thang phóng đại liên tục (ghi tay) ----------
+     {unit?, dir?: "in"|"out", dim?: "length"|"area", title?, note?, steps:[{t, v, at, s?, img?, shape?: circle|square|rod|cell|virus|atom}]}
+     Một "máy" duy nhất: m(t) = cỡ (đơn vị thật) đang lấp khung, đổi theo log nên lao vào / lùi ra đều tay. Mọi vật vẽ cùng tỉ lệ P/m
+     nên hai bậc liền nhau đúng tỉ lệ, bậc trước luôn đứng bên trái làm thước; chữ nằm ở lớp DOM, không phóng theo. Mọi thứ là hàm của t.
+     sfx: mỗi steps[k>0].at -> whoosh + thud */
+  const rlNum = (v) => nvn(v, Math.min(4, (String(v).split(".")[1] || "").length));
+  const rlShort = (v) => v >= 1e9 ? nvn(v / 1e9) + " tỷ" : v >= 1e6 ? nvn(v / 1e6) + " triệu" : rlNum(v);
+  B.ruler = (s, d) => {
+    bg(s, d, 0.86);
+    const st = s.steps || [], n = st.length, out = s.dir === "out", unit = s.unit ? " " + s.unit : "";
+    if (n < 2 || n > 7) throw new Error("ruler: cần 2-7 bậc, có " + n);
+    st.forEach((q, k) => { if (!(q.v > 0) || (k && (out ? q.v <= st[k - 1].v : q.v >= st[k - 1].v))) throw new Error("ruler: v phải dương và " + (out ? "lớn dần" : "nhỏ dần")); });
+    if (st.some((q) => !String(q.t || "").trim())) throw new Error("ruler: mỗi bậc cần tên (t)");
+    const size = st.map((q) => (s.dim === "area" ? Math.sqrt(q.v) : q.v));
+    const P = 440, FX = 1220, FY = 455, GAP = 0.24, X = [0];
+    for (let k = 1; k < n; k++) X.push(X[k - 1] + size[k - 1] / 2 + GAP * Math.min(size[k - 1], size[k]) + size[k] / 2);
+    // lịch máy: tới bậc k lúc arr[k] (ngay sau mốc đọc), bắt đầu đi sớm hơn move[k] giây
+    const arr = [s.t0], move = [0];
+    for (let k = 1; k < n; k++) { const a = st[k].at + 0.35, dur = Math.min(1.5, Math.max(0.6, (st[k].at - st[k - 1].at) * 0.6));
+      arr.push(Math.max(arr[k - 1] + 0.45, a)); move.push(Math.min(dur, arr[k] - arr[k - 1] - 0.15)); }
+    const io = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const state = (t) => { let k = 0; while (k < n - 1 && t >= arr[k + 1]) k++;
+      if (k === n - 1) return { a: k, b: k, u: 0, m: size[k], cx: X[k] };
+      const u = io((t - (arr[k + 1] - move[k + 1])) / move[k + 1]), m = Math.exp(Math.log(size[k]) + (Math.log(size[k + 1]) - Math.log(size[k])) * u);
+      return { a: k, b: k + 1, u, m, cx: X[k + 1] - (X[k + 1] - X[k]) * (m - size[k + 1]) / (size[k] - size[k + 1]) }; };
+    const drift = (t) => Math.log10(state(t).m);
+    const svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d);
+    // đường hầm: vòng đồng tâm nở ra khi lao vào (co lại khi lùi ra) + vệt tốc độ
+    const rings = Array.from({ length: 7 }, () => sv("circle", { cx: FX, cy: FY, class: "rl-ring" }, svg));
+    const rays = Array.from({ length: 34 }, () => sv("line", { class: "rl-ray" }, svg));
+    const gObj = sv("g", {}, svg);
+    const unitShape = (q, g) => {
+      const sh = q.img ? "img" : q.shape || "circle";
+      if (sh === "img") { sv("image", { href: IM(q.img).src, x: -50, y: -50, width: 100, height: 100, preserveAspectRatio: "xMidYMid meet" }, g); return; }
+      const add = (tag, at, cls) => sv(tag, { ...at, class: cls || "rl-body", "vector-effect": "non-scaling-stroke" }, g);
+      if (sh === "square") add("rect", { x: -50, y: -50, width: 100, height: 100, rx: 5 });
+      else if (sh === "rod") { add("rect", { x: -50, y: -62, width: 100, height: 114, rx: 8 }); [-22, 4, 27].forEach((x) => add("line", { x1: x, y1: -58, x2: x + 6, y2: 48 }, "rl-mark")); }
+      else if (sh === "cell") { add("circle", { r: 50 }); add("ellipse", { rx: 24, ry: 20 }, "rl-mark"); }
+      else if (sh === "virus") { for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+          add("circle", { cx: c * 46, cy: sn * 46, r: 4 }); } add("circle", { r: 43 }); add("circle", { r: 20 }, "rl-mark"); }
+      else if (sh === "atom") { add("circle", { r: 50 }, "rl-body rl-cloud"); [30, -30, 90].forEach((r) => add("ellipse", { rx: 46, ry: 17, transform: `rotate(${r})` }, "rl-mark")); add("circle", { r: 11 }); }
+      else add("circle", { r: 50 });
+    };
+    const objs = st.map((q) => { const g = sv("g", {}, gObj); unitShape(q, g); return { g, wall: sv("rect", { class: "rl-body rl-wall", y: -10, height: H + 20 }, gObj) }; });
+    const lead = sv("path", { class: "rl-lead" }, svg), br = sv("path", { class: "rl-brk" }, svg);
+    // thước log bên phải: vạch mỗi lần gấp mười trượt theo máy
+    const e0 = Math.floor(Math.log10(Math.min(...size))) - 1, e1 = Math.ceil(Math.log10(Math.max(...size))) + 1;
+    const ticks = []; if (s.dim !== "area") for (let e = e0; e <= e1; e++) { const g = sv("g", {}, svg); sv("line", { x1: 1800, x2: 1840, y1: 0, y2: 0, class: "rl-tick" }, g);
+      const tx = sv("text", { x: 1788, y: 8, class: "rl-tl", "text-anchor": "end" }, g); tx.textContent = (e < 0 ? nvn(Math.pow(10, e), -e) : rlShort(Math.pow(10, e))) + unit; ticks.push({ g, e }); }
+    if (ticks.length) sv("path", { d: `M1858 ${FY} l26 -15 v30 Z`, class: "rl-mk" }, svg);
+    if (s.title) { const t = el("div", "rl-title", esc(s.title), d); t.style.fontSize = px(fsz(s.title, 56, 1300, 0.66)); }
+    if (s.note) el("div", "rl-note mono", esc(s.note), d);
+    const labs = st.map((q, k) => { const e = el("div", "rl-lab", null, d), nm = el("div", "nm", esc(q.t), e); nm.style.fontSize = px(fsz(q.t, 60, 760, 0.62));
+      el("div", "val mono", esc(rlNum(q.v) + unit), e); if (q.s) el("div", "sub", esc(q.s), e);
+      const prev = el("div", "rl-prev", `<b>${esc(q.t)}</b><span class="mono">${esc(rlNum(q.v) + unit)}</span>`, d);
+      let ratio = null; if (k) { const r = Math.max(q.v, st[k - 1].v) / Math.min(q.v, st[k - 1].v), rt = r >= 1000 ? rlShort(Math.round(r)) : r >= 10 ? nvn(r) : nvn(r, 1).replace(/,0$/, "");
+        ratio = el("div", "rl-ratio", `${out ? "lớn hơn" : "nhỏ hơn"} <b>${rt}</b> lần`, d); }
+      return { e, prev, ratio }; });
+    const t0 = Math.max(0, s.t0 - 0.3), t1 = s.t1 + 0.3, clock = { t: t0 };
+    const set = (node, o) => { node.style.opacity = o.toFixed(3); node.style.visibility = o > 0.005 ? "visible" : "hidden"; };
+    const upd = () => {
+      const t = clock.t, q = state(t), sc = P / q.m, focus = q.a === q.b ? q.a : q.u < 0.5 ? q.a : q.b;
+      const settle = q.a === q.b ? 1 : Math.max(0, q.u < 0.5 ? 1 - q.u * 4 : (q.u - 0.75) * 4);
+      const speed = Math.abs(drift(t) - drift(t - 0.05)) / 0.05, lg = Math.log10(q.m), ph = ((((out ? 1 : -1) * lg * 2) % 1) + 1) % 1;
+      rings.forEach((c, i) => c.setAttribute("r", (46 * Math.pow(10, (i + ph) / 4.2)).toFixed(1)));
+      rays.forEach((l, i) => { const a = i * 2.39996, c = Math.cos(a), sn = Math.sin(a), r = 320 + ((((out ? 1 : -1) * lg * 700 + i * 137) % 760) + 760) % 760, len = 40 + Math.min(260, speed * 130);
+        l.setAttribute("x1", (FX + c * r).toFixed(1)); l.setAttribute("y1", (FY + sn * r).toFixed(1)); l.setAttribute("x2", (FX + c * (r + len)).toFixed(1)); l.setAttribute("y2", (FY + sn * (r + len)).toFixed(1));
+        l.style.opacity = Math.min(0.75, speed * 0.3).toFixed(3); });
+      let prevX = 0, prevD = 0;
+      objs.forEach((o, k) => { const D = size[k] * sc, x = FX + (X[k] - q.cx) * sc, isWall = D > 5000;
+        const near = Math.max(0, 1 - Math.abs(Math.log(size[k] / q.m)) / Math.abs(Math.log(size[k] / size[k ? k - 1 : 1])));
+        const fill = `color-mix(in srgb, var(--red) ${Math.round(near * 100)}%, var(--dim))`;
+        const vis = D >= 1.5 && x + D / 2 > -20 && x - D / 2 < W + 20;   // bậc ngoài khung hay bé hơn điểm ảnh: ẩn
+        o.g.style.display = vis && !isWall ? "" : "none"; o.wall.style.display = vis && isWall ? "" : "none";
+        if (vis && !isWall) { o.g.setAttribute("transform", `translate(${x.toFixed(2)} ${FY}) scale(${(D / 100).toFixed(5)})`); o.g.style.setProperty("--rl", fill); }
+        if (vis && isWall) { const right = Math.min(W + 20, x + D / 2), left = Math.max(-20, x - D / 2); o.wall.setAttribute("x", left.toFixed(1)); o.wall.setAttribute("width", Math.max(0, right - left).toFixed(1)); o.wall.style.setProperty("--rl", fill); }
+        if (k === focus - 1) { prevX = x; prevD = D; } });
+      labs.forEach((l, k) => { const on = k === focus ? settle : 0; set(l.e, on);
+        set(l.prev, k === focus - 1 ? settle : 0); if (l.ratio) set(l.ratio, on); });
+      // bậc trước bé quá (lùi ra hàng nghìn lần): chỉ còn là chấm -> kéo đường chỉ từ nhãn tới đúng chỗ nó đứng
+      const tiny = focus > 0 && prevD < 90;
+      lead.setAttribute("d", tiny ? `M860 ${FY - 120} L${prevX.toFixed(1)} ${FY - Math.max(8, prevD / 2) - 4} M${(prevX - 9).toFixed(1)} ${FY} a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0` : "");
+      lead.style.opacity = settle.toFixed(3);
+      labs.forEach((l) => { l.prev.style.top = px(tiny ? FY - 210 : FY - 80); });
+      br.setAttribute("d", `M${FX - P / 2} ${FY + P / 2 + 14} v22 h${P} v-22`); br.style.opacity = settle.toFixed(3);
+      ticks.forEach((k) => { const y = FY - (k.e - lg) * 150; k.g.setAttribute("transform", `translate(0 ${y.toFixed(1)})`); k.g.style.opacity = y > 140 && y < 800 ? "1" : "0"; });
+    };
+    upd(); tl.fromTo(clock, { t: t0 }, { t: t1, duration: t1 - t0, ease: "none", onUpdate: upd, immediateRender: false }, t0);
+    st.forEach((q, k) => { if (k) tl.fromTo(d, { scale: 1.018 }, { scale: 1, duration: 0.45, ease: "power3.out", immediateRender: false }, arr[k]); });   // nhịp chạm đích
+    common(s, d);
+  };
+  /* ---------- hết ruler ---------- */
+
+  /* ---------- flow: dòng tiền chia nhánh, độ rộng dải = số tiền (ghi tay) ----------
+     {title?, unit?, note?, source:{t, v, at}, out:[{t, v, at, acc?, s?}]} : 2-6 nhánh, tổng nhánh phải bằng nguồn.
+     Dải mảnh được vẽ tối thiểu FL_MIN px (có ghi chú) và luôn ghi số. Tiền "chảy": vạch sáng trượt + flowDots, đều tính theo t.
+     sfx: source.at -> thud; mỗi out.at -> whoosh + tick; nhánh acc -> boom nhẹ */
+  B.flow = (s, d) => {
+    bg(s, d, 0.86);
+    const src = s.source || {}, br = s.out || [], n = br.length, unit = s.unit ? " " + s.unit : "";
+    if (n < 2 || n > 6) throw new Error("flow: cần 2-6 nhánh, có " + n);
+    const sum = br.reduce((a, q) => a + q.v, 0);
+    if (!(src.v > 0) || br.some((q) => !(q.v > 0)) || Math.abs(sum - src.v) > src.v * 0.001) throw new Error("flow: tổng nhánh " + sum + " khác nguồn " + src.v);
+    const FL_MIN = 10, num = (v) => nvn(v, Math.min(3, (String(v).split(".")[1] || "").length));
+    const widths = (T) => { const fixed = new Set(); let w;
+      for (;;) { const rest = br.reduce((a, q, k) => a + (fixed.has(k) ? 0 : q.v), 0), room = T - fixed.size * FL_MIN;
+        w = br.map((q, k) => (fixed.has(k) ? FL_MIN : (q.v / rest) * room));
+        const low = w.findIndex((x, k) => !fixed.has(k) && x < FL_MIN); if (low < 0) return { w, clamped: fixed.size > 0 }; fixed.add(low); } };
+    const slotMin = br.map((q) => (q.acc ? 144 : n > 4 ? 108 : 124)), CY = 520, AREA = 700, GAP = 12;
+    let T = 540, W0 = widths(T), slot = W0.w.map((w, k) => Math.max(w, slotMin[k]));
+    while (T > 200 && slot.reduce((a, b) => a + b, GAP * (n - 1)) > AREA) { T -= 20; W0 = widths(T); slot = W0.w.map((w, k) => Math.max(w, slotMin[k])); }
+    const x0 = 556, x1 = 1210, xm = (x0 + x1) / 2, total = slot.reduce((a, b) => a + b, GAP * (n - 1));
+    let ya = CY - T / 2, yb = CY - total / 2;
+    const svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d), defs = sv("defs", {}, svg), uid = "fl" + Math.round(s.t0 * 1000);
+    if (s.title) { const t = el("div", "fl-title", esc(s.title), d); t.style.fontSize = px(fsz(s.title, 58, 1500, 0.66));
+      tl.fromTo(t, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, immediateRender: false }, s.t0 + 0.05); }
+    const sAt = src.at ?? s.t0 + 0.2;
+    const bar = sv("rect", { x: x0 - 56, y: CY - T / 2, width: 56, height: T, rx: 6, class: "fl-src" }, svg);
+    tl.fromTo(bar, { scaleY: 0, svgOrigin: `${x0 - 28} ${CY}` }, { scaleY: 1, svgOrigin: `${x0 - 28} ${CY}`, duration: 0.5, ease: "power3.out", immediateRender: false }, sAt);
+    tl.set(bar, { opacity: 0 }, 0); tl.set(bar, { opacity: 1 }, sAt);
+    const sl = el("div", "fl-from", null, d), sn = el("div", "nm", esc(src.t || ""), sl); sn.style.fontSize = px(Math.max(30, fsz(src.t || " ", 46, 380, 0.58)));
+    const sval = num(src.v) + unit; el("div", "val", esc(sval), sl).style.fontSize = px(fsz(sval, 84, 390, 0.62));
+    sl.style.top = px(CY); tl.set(sl, { opacity: 0 }, 0);
+    tl.fromTo(sl, { opacity: 0, x: -30, yPercent: -50 }, { opacity: 1, x: 0, yPercent: -50, duration: 0.45, ease: "power3.out", immediateRender: false }, sAt);
+    const groups = [], labels = [], accK = br.findIndex((q) => q.acc);
+    br.forEach((q, k) => {
+      const w = W0.w[k], a0 = ya, a1 = ya + w, mid = yb + slot[k] / 2, b0 = mid - w / 2, b1 = mid + w / 2, at = q.at, ac = (a0 + a1) / 2;
+      ya = a1; yb += slot[k] + GAP;
+      const curve = (p, r) => `M${x0} ${p} C${xm} ${p} ${xm} ${r} ${x1} ${r}`;
+      const cp = sv("clipPath", { id: uid + "_" + k }, defs), cr = sv("rect", { x: x0, y: 0, width: 0, height: H }, cp);
+      const g = sv("g", { "clip-path": `url(#${uid}_${k})` }, svg);
+      const area = `${curve(a0, b0)} L${x1} ${b1} C${xm} ${b1} ${xm} ${a1} ${x0} ${a1} Z`;
+      if (q.acc) { const glow = sv("path", { d: area, class: "fl-glow" }, g);
+        tl.fromTo(glow, { opacity: 0 }, { opacity: 0.7, duration: 0.3, immediateRender: false }, at + 0.7); tl.to(glow, { opacity: 0.42, duration: 0.5 }, at + 1.0); tl.set(glow, { opacity: 0 }, 0); }
+      sv("path", { d: area, class: "fl-band" + (q.acc ? " fl-acc" : k % 2 ? " fl-alt" : "") }, g);
+      const dur = Math.max(1, s.t1 - at), lanes = Math.max(1, Math.min(9, Math.floor(w / 30)));   // dòng hạt vàng chảy về đích
+      for (let j = 0; j < lanes; j++) { const off = ((j + 0.5) / lanes - 0.5) * w * 0.84, ph = (j * 37) % 58;
+        const ln = sv("path", { d: curve(ac + off, mid + off), class: "fl-run" + (q.acc ? " fl-acc" : ""), "stroke-width": Math.max(5, Math.min(10, w * 0.45)), "stroke-dasharray": "1 57" }, g);
+        tl.fromTo(ln, { strokeDashoffset: ph }, { strokeDashoffset: ph - 170 * dur, duration: dur, ease: "none", immediateRender: false }, at); }
+      const spine = sv("path", { d: curve(ac, mid), fill: "none" }, g);
+      flowDots(g, spine, at + 0.7, dur - 0.7, 1.7);
+      const end = sv("rect", { x: x1, y: b0, width: 26, height: w, rx: Math.min(6, w / 2), class: "fl-band" + (q.acc ? " fl-acc" : "") }, svg);
+      tl.set(end, { opacity: 0 }, 0); tl.set(end, { opacity: 1 }, at + 0.7);
+      tl.fromTo(cr, { attr: { width: 0 } }, { attr: { width: x1 - x0 + 2 }, duration: 0.75, ease: "power2.inOut", immediateRender: false }, at);
+      const lb = el("div", "fl-to" + (q.acc ? " fl-acc" : ""), null, d); lb.style.top = px(mid); tl.set(lb, { opacity: 0 }, 0);
+      const nm = el("div", "nm", esc(q.t || ""), lb); nm.style.fontSize = px(Math.max(30, fsz(q.t || " ", q.acc ? 46 : 38, 590, 0.56)));
+      const share = src.v === 100 ? "" : `<small>${nvn((q.v / src.v) * 100, 1).replace(/,0$/, "")}%</small>`;
+      el("div", "val", esc(num(q.v) + unit) + share + (q.s ? `<i>${esc(q.s)}</i>` : ""), lb);
+      tl.fromTo(lb, { opacity: 0, x: -24, yPercent: -50 }, { opacity: 1, x: 0, yPercent: -50, duration: 0.4, ease: "power3.out", immediateRender: false }, at + 0.55);
+      if (q.acc) tl.fromTo(lb.querySelector(".val"), { scale: 1.5 }, { scale: 1, duration: 0.55, ease: "back.out(2.2)", immediateRender: false }, at + 0.55);
+      groups.push([g, end]); labels.push(lb);
+    });
+    if (accK >= 0) { const at = br[accK].at + 0.7;   // nhánh nhấn mạnh: các nhánh còn lại lùi xuống
+      br.forEach((q, k) => { if (q.acc) return; const t = Math.max(at, q.at + 1.1);
+        tl.to(groups[k], { opacity: 0.55, duration: 0.45 }, t); tl.to(labels[k], { opacity: 0.7, duration: 0.45 }, t); }); }
+    const foot = [s.note, W0.clamped ? "dải quá mảnh được vẽ rộng tối thiểu" : ""].filter(Boolean).join(" · ");
+    if (foot) el("div", "fl-note mono", esc(foot), d);
+    common(s, d);
+  };
+  /* ---------- hết flow ---------- */
+
+  /* ---------- lanes: hai tuyến, một đồng hồ (ghi tay) ----------
+     {title?, clock:{from, to}, a:{t, ev:[{x, text, at}]}, b:{...}, breaks?:[[from, to]], meetAt?, meet?:{x?, text?}}
+     x/from/to: "1955", "3/1955", "28/3/1955" hoặc "1955-03-28". Trục đúng tỉ lệ thời gian; đoạn trong `breaks` bị cắt và vẽ dấu ngắt.
+     Một kim đồng hồ quét trục: hai tuyến cùng mọc tới mốc đang kể, tại meetAt chụm vào điểm gặp. Mọi vị trí là hàm của t.
+     sfx: mỗi ev.at -> tick + thud; meetAt -> boom */
+  const lnYear = (v) => {
+    const m = /^\s*(?:(?:(\d{1,2})\/)?(\d{1,2})\/)?(\d{3,4})\s*$/.exec(String(v)), iso = /^\s*(\d{4})-(\d{1,2})(?:-(\d{1,2}))?\s*$/.exec(String(v));
+    const p = m ? { y: +m[3], mo: m[2] ? +m[2] : null, day: m[1] ? +m[1] : null } : iso ? { y: +iso[1], mo: +iso[2], day: iso[3] ? +iso[3] : null } : null;
+    if (!p || (p.mo != null && (p.mo < 1 || p.mo > 12)) || (p.day != null && (p.day < 1 || p.day > 31))) throw new Error("lanes: mốc thời gian không đọc được: " + v);
+    return { v: p.y + ((p.mo || 1) - 1) / 12 + ((p.day || 1) - 1) / 372, prec: p.day ? 2 : p.mo ? 1 : 0, text: p.day ? `${p.day}/${p.mo}/${p.y}` : p.mo ? `${p.mo}/${p.y}` : `${p.y}` };
+  };
+  B.lanes = (s, d) => {
+    bg(s, d, 0.86);
+    const from = lnYear(s.clock.from), to = lnYear(s.clock.to), X0 = 420, X1 = 1680, BW = 76, YA = 392, YB = 628, YM = 510, AX = 858, BEND = 230;
+    const cuts = (s.breaks || []).map(([a, b]) => [lnYear(a).v, lnYear(b).v]).sort((p, q) => p[0] - q[0]);
+    const span = to.v - from.v - cuts.reduce((n, c) => n + c[1] - c[0], 0), unit = (X1 - X0 - cuts.length * BW) / span;
+    if (!(span > 0)) throw new Error("lanes: clock.to phải sau clock.from");
+    const xOf = (v) => { let x = X0, last = from.v; for (const [a, b] of cuts) { if (v <= a) break; x += (a - last) * unit + BW * Math.min(1, (v - a) / (b - a)); last = b; if (v < b) return x; } return x + (v - last) * unit; };
+    const vOf = (x) => { let px0 = X0, last = from.v; for (const [a, b] of cuts) { const xa = px0 + (a - last) * unit; if (x <= xa) return last + (x - px0) / unit; if (x < xa + BW) return a + ((x - xa) / BW) * (b - a); px0 = xa + BW; last = b; } return last + (x - px0) / unit; };
+    const lanes = [s.a, s.b].map((L) => ({ t: L.t, ev: (L.ev || []).map((e) => ({ ...e, d: lnYear(e.x) })).sort((p, q) => p.d.v - q.d.v) }));
+    lanes.forEach((L) => { if (!L.ev.length || L.ev.length > 4) throw new Error("lanes: mỗi tuyến 1-4 sự kiện"); });
+    const meets = s.meetAt != null, mv = s.meet && s.meet.x ? lnYear(s.meet.x) : to, xm = xOf(mv.v);
+    const evs = lanes.flatMap((L) => L.ev), prec = Math.max(from.prec, to.prec, ...evs.map((e) => e.d.prec));
+    const fmt = (v) => { const y = Math.floor(v + 1e-9), f = (v - y) * 12, mo = Math.floor(f + 1e-6), day = Math.min(31, Math.floor((f - mo) * 31 + 1e-6) + 1);
+      return prec === 2 ? `${day}/${mo + 1}/${y}` : prec === 1 ? `${mo + 1}/${y}` : `${y}`; };
+    const laneY = (y0, x) => { if (!meets || x <= xm - BEND) return y0; const q = Math.min(1, (x - (xm - BEND)) / BEND); let lo = 0, hi = 1;   // x(u) của đoạn cong tăng đơn điệu
+      for (let i = 0; i < 18; i++) { const u = (lo + hi) / 2, f = 1.5 * u * (1 - u) * (1 - u) + 1.5 * u * u * (1 - u) + u * u * u; if (f < q) lo = u; else hi = u; }
+      const u = (lo + hi) / 2; return y0 + (YM - y0) * u * u * (3 - 2 * u); };
+    const linePath = (y0) => !meets ? `M360 ${y0} L${X1} ${y0}` : `M360 ${y0} L${xm - BEND} ${y0} C${xm - BEND / 2} ${y0} ${xm - BEND / 2} ${YM} ${xm} ${YM}`;
+    const svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d), defs = sv("defs", {}, svg), uid = "ln" + Math.round(s.t0 * 1000);
+    const cp = sv("clipPath", { id: uid }, defs), cr = sv("rect", { x: 0, y: 0, width: 360, height: H }, cp), grow = sv("g", { "clip-path": `url(#${uid})` }, svg);
+    if (s.title) { const t = el("div", "ln-title", esc(s.title), d); t.style.fontSize = px(fsz(s.title, 52, 1150, 0.66)); }
+    const clockEl = el("div", "ln-clock mono", esc(from.text), d);
+    // trục thời gian + vạch năm/tháng + dấu ngắt
+    let start = X0; const segs = []; cuts.forEach(([a, b]) => { const xa = xOf(a); segs.push([start, xa]); start = xOf(b); sv("path", { d: `M${xa + 14} ${AX + 20} l16 -40 M${xa + BW - 30} ${AX + 20} l16 -40`, class: "ln-brk" }, svg); }); segs.push([start, X1]);
+    segs.forEach(([a, b]) => sv("line", { x1: a, x2: b, y1: AX, y2: AX, class: "ln-axis" }, svg));
+    const monthly = span < 2.5, steps = monthly ? [1, 2, 3, 6].map((m) => m / 12) : [1, 2, 5, 10, 20, 25, 50, 100, 200, 500], step = steps.find((v) => unit * v >= 130) || steps[steps.length - 1];
+    for (let v = Math.ceil(from.v / step - 1e-6) * step; v <= to.v + 1e-6; v += step) { if (cuts.some(([a, b]) => v > a && v < b)) continue; const x = xOf(v);
+      sv("line", { x1: x, x2: x, y1: AX - 8, y2: AX + 8, class: "ln-axis" }, svg); const anchor = cuts.some(([a]) => Math.abs(v - a) < 1e-6) ? "end" : cuts.some(([, b]) => Math.abs(v - b) < 1e-6) ? "start" : "middle";   // sát dấu ngắt: chữ quay ra ngoài
+      const tx = sv("text", { x, y: AX + 40, class: "ln-tick", "text-anchor": anchor }, svg);
+      tx.textContent = monthly ? `${Math.floor((v % 1) * 12 + 1e-4) + 1}/${Math.floor(v + 1e-6)}` : String(Math.round(v)); }
+    const head = sv("line", { x1: 0, x2: 0, y1: YA - 16, y2: AX, class: "ln-head" }, svg);
+    lanes.forEach((L, i) => {
+      const y0 = i ? YB : YA, cls = i ? " ln-b" : " ln-a";
+      svg.insertBefore(sv("path", { d: linePath(y0), class: "ln-ghost" }), grow);   // tuyến mờ nằm DƯỚI tuyến đã đi
+      sv("path", { d: linePath(y0), class: "ln-line" + cls }, grow);
+      const name = el("div", "ln-name" + cls, esc(L.t), d); name.style.top = px(y0); name.style.fontSize = px(Math.max(30, fsz(L.t, 42, 260, 0.6)));
+      // nhãn không chồng: xếp theo trục x rồi đẩy ra đủ khoảng, nối về chấm bằng đường chỉ
+      const WL = 300, lo = 360 + WL / 2, hi = 1880 - WL / 2, cx = L.ev.map((e) => Math.min(hi, Math.max(lo, xOf(e.d.v))));
+      for (let k = 1; k < cx.length; k++) cx[k] = Math.max(cx[k], cx[k - 1] + WL + 14);
+      for (let k = cx.length - 1; k >= 0; k--) cx[k] = Math.min(cx[k], k === cx.length - 1 ? hi : cx[k + 1] - WL - 14);
+      L.ev.forEach((e, k) => { const x = xOf(e.d.v), y = laneY(y0, x), ly = i ? YB + 62 : YA - 62;
+        const g = sv("g", {}, svg); sv("path", { d: `M${x} ${y} L${cx[k]} ${ly}`, class: "ln-lead" }, g);
+        const dot = sv("circle", { cx: x, cy: y, r: 15, class: "ln-dot" + cls }, g);
+        const lb = el("div", "ln-ev" + cls, `<b class="mono">${esc(e.d.text)}</b><span>${esc(e.text)}</span>`, d);
+        lb.style.left = px(cx[k] - WL / 2); lb.style.width = px(WL); if (i) lb.style.top = px(ly + 4); else lb.style.bottom = px(H - ly + 4);
+        tl.set([g, lb], { opacity: 0 }, 0);
+        tl.fromTo(g, { opacity: 0 }, { opacity: 1, duration: 0.25, immediateRender: false }, e.at);
+        tl.fromTo(dot, { scale: 2.6, svgOrigin: `${x} ${y}` }, { scale: 1, svgOrigin: `${x} ${y}`, duration: 0.45, ease: "back.out(2)", immediateRender: false }, e.at);
+        tl.fromTo(lb, { opacity: 0, y: i ? 18 : -18 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out", immediateRender: false }, e.at); });
+    });
+    // một đồng hồ: kim đi tới mốc đúng lúc mốc được đọc (khoá theo thời gian đọc, có thể lùi lại nếu lời kể lùi)
+    const keys = evs.map((e) => ({ t: e.at, x: xOf(e.d.v) })); if (meets) keys.push({ t: s.meetAt, x: xm });
+    keys.sort((p, q) => p.t - q.t); keys.unshift({ t: Math.max(0, s.t0), x: X0 });
+    const io = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
+    const at = (t) => { let k = 0; while (k < keys.length - 1 && t >= keys[k + 1].t) k++; if (k === keys.length - 1) return { x: keys[k].x, far: Math.max(...keys.map((q) => q.x)) };
+      const a = keys[k], b = keys[k + 1], lead = Math.min(1.1, b.t - a.t), x = a.x + (b.x - a.x) * io((t - (b.t - lead)) / Math.max(0.01, lead));
+      return { x, far: Math.max(x, ...keys.slice(0, k + 1).map((q) => q.x)) }; };
+    const t0 = Math.max(0, s.t0), t1 = s.t1 + 0.3, clock = { t: t0 };
+    const upd = () => { const q = at(clock.t); cr.setAttribute("width", q.far.toFixed(1)); head.setAttribute("x1", q.x.toFixed(1)); head.setAttribute("x2", q.x.toFixed(1)); clockEl.textContent = fmt(vOf(q.x)); };
+    upd(); tl.fromTo(clock, { t: t0 }, { t: t1, duration: t1 - t0, ease: "none", onUpdate: upd, immediateRender: false }, t0);
+    if (meets) {   // nhịp gặp nhau: vòng nổ, điểm sáng, chữ chốt
+      const rings = [0, 1].map((i) => sv("circle", { cx: xm, cy: YM, r: 20, class: "ln-burst", opacity: 0 }, svg)), core = sv("circle", { cx: xm, cy: YM, r: 24, class: "ln-core" }, svg);
+      tl.set(core, { opacity: 0 }, 0); tl.set(core, { opacity: 1 }, s.meetAt);
+      tl.fromTo(core, { scale: 3, svgOrigin: `${xm} ${YM}` }, { scale: 1, svgOrigin: `${xm} ${YM}`, duration: 0.5, ease: "back.out(2.4)", immediateRender: false }, s.meetAt);
+      rings.forEach((r, i) => tl.fromTo(r, { attr: { r: 24 }, opacity: 1 }, { attr: { r: 190 + i * 70 }, opacity: 0, duration: 0.9, ease: "power2.out", immediateRender: false }, s.meetAt + i * 0.18));
+      flash(s.meetAt, 0.22);
+      if (s.meet && s.meet.text) { const m = el("div", "ln-meet", esc(s.meet.text), d), right = Math.max(1000, xm - BEND - 20);
+        m.style.left = px(right - 600); m.style.fontSize = px(fsz(s.meet.text, 60, 600, 0.62)); tl.set(m, { opacity: 0 }, 0);
+        tl.fromTo(m, { opacity: 0, scale: 1.4, yPercent: -50 }, { opacity: 1, scale: 1, yPercent: -50, duration: 0.4, ease: "power3.out", immediateRender: false }, s.meetAt + 0.1); }
+    }
+    common(s, d);
+  };
+  /* ---------- hết lanes ---------- */
+
   // ---------- dựng cảnh ----------
   C.scenes.forEach((s, i) => {
     const d = el("div", "scene", null, stage); show(d, s.t0, s.t1 + fxDiveOver(s), s.type === "question" ? 0.12 : s.fade ?? 0.3);
