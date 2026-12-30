@@ -559,6 +559,8 @@ def spec_preflight_errors(slug: str, spec: dict) -> list[str]:
     out_clips += cut_errors(spec)
     lines_txt = spec["lines"]
     out = scene_schema_errors(spec) + ear_errors + out_clips
+    if "caps" in spec and spec["caps"] != "cum":
+        out.append(f'caps: chỉ nhận "cum" (hoặc bỏ trường này), đang là {spec["caps"]!r}')
     if not scene_schema_errors(spec):
         out += crash_class_errors(spec)
     allowed = engine_registry()
@@ -1085,6 +1087,15 @@ HTML = """<!doctype html>
 """
 
 
+def caption_html(html: str, spec: dict) -> str:
+    """spec "caps": "cum" -> nạp bộ chia phụ đề trước casefile.js; không có trường này thì HTML giữ nguyên từng byte."""
+    if spec.get("caps") != "cum":
+        return html
+    engine = '<script src="assets/engine/casefile.js"></script>'
+    chu = "".join(f'<script src="assets/engine/chu/{name}.js"></script>\n' for name in ("tu_ghep", "chia"))
+    return html.replace(engine, chu + engine)
+
+
 def run(cmd, **kw):
     env = os.environ.copy()
     env["PATH"] = FF + os.pathsep + env["PATH"]
@@ -1407,14 +1418,15 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
     case = {"slug": slug, "dur": dur, "seed": seed, "accent": spec.get("accent", th["accent"]), "kicker": spec["kicker"],
             "sub": spec.get("sub", ""), "acc": spec.get("acc", []), "lines": lines, "imgs": imgs, "geo": geo, "scenes": scenes,
             "theme": th["js"], **({"mix": True} if spec.get("mix") else {}), **({"hold_end": hold} if hold else {}),
-            **({"ambience": spec["ambience"]} if spec.get("ambience") else {})}
+            **({"ambience": spec["ambience"]} if spec.get("ambience") else {}),
+            **({"caps": spec["caps"]} if spec.get("caps") else {})}
     if look is not None:
         case["look"] = look
     adir.mkdir(parents=True, exist_ok=True)
     (adir / "data.js").write_text("window.CASE = " + json.dumps(case, ensure_ascii=False) + ";\n", encoding="utf-8")
     comp = HF / "compositions" / "cases" / f"{slug}.html"
     comp.parent.mkdir(parents=True, exist_ok=True)
-    comp.write_text(HTML.replace("{slug}", slug).replace("{dur}", str(dur)).replace("{title}", spec["title"])
+    comp.write_text(caption_html(HTML, spec).replace("{slug}", slug).replace("{dur}", str(dur)).replace("{title}", spec["title"])
                     .replace("{cls}", th["js"].get("cls", "") + look_cls + (" " + spec["cls"] if spec.get("cls") else "")).replace("{videos}", "\n".join(vtags))
                     # CSS riêng của theme (CK: theme-ck.css); theme không khai báo -> HTML y hệt cũ
                     .replace("{css}", (f'\n<link rel="stylesheet" href="assets/engine/{th["js"]["css"]}" />' if th["js"].get("css") else "")

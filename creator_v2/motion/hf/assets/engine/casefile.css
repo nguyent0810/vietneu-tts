@@ -40,6 +40,10 @@ html, body { width:1080px; height:1920px; overflow:hidden; background:#060505; }
 .cap { position:absolute; left:0; right:0; top:0; opacity:0; font-weight:800; font-size:var(--caption-size); line-height:1.22;
        text-shadow:0 6px 28px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.9); }
 .cw { display:inline-block; margin:0 .12em; opacity:.28; }
+/* "caps": "cum": mỗi dòng không tự xuống hàng, khối phụ đề trong x 40–902 (chừa cột nút bên phải của Shorts) */
+#root #caps.cum { left:40px; right:178px; }
+#caps.cum .cl { white-space:nowrap; }
+#root.theme-gridcard #caps.cum .cap { font-size:52px; }   /* chữ hoa rộng hơn: 2 dòng 20 ký tự mới lọt 862 px */
 .cw.acc { color:var(--red); }
 .credit { position:absolute; left:70px; font-size:24px; letter-spacing:.16em; color:rgba(239,228,203,.85); opacity:0;
           padding:10px 18px; background:rgba(0,0,0,.72); border-left:6px solid var(--red); white-space:nowrap; z-index:5; }
