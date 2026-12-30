@@ -21,14 +21,14 @@
     tool.py ex-check <id>       soát spec, cảnh, nguồn, đóng gói, trùng đề; đạt thì đọc lời ở nền
     tool.py ex-snap <id> 0,1.5  chụp thử tối đa 12 mốc giây vào work/ex/<id>/snap/ (mở to.jpg bằng Read)
     tool.py ex-render <id>      render + QA ở nền, chờ tới lượt nếu máy đang render bài khác
-    tool.py ex-status           các bài explainer: trạng thái, lỗi QA, tờ khung để soát
+    tool.py ex-status           các bài explainer, mỗi bài một dòng, bài chưa nộp trước: trạng thái, lỗi QA, tờ khung để soát
     tool.py ex-submit <id>      xếp bài đã render, đã soát (soat.md) vào hàng đăng
 
   Long ngang vẽ bằng mã (file ở work/long/<id>/, id dạng long_..., mỗi chương một thư mục chNN):
     tool.py long-check <id>     soát long.json và mọi chương, ước tổng thời lượng
     tool.py long-snap <id> ch03 0,1.5   chụp thử một chương (mở chNN/snap/to.jpg)
     tool.py long-render <id> [ch03]     dựng ở nền các chương còn thiếu rồi ghép; đứt thì gọi lại, làm tiếp
-    tool.py long-status         tiến độ từng chương, cảnh báo QA, tờ khung để soát
+    tool.py long-status         mỗi phim một dòng, phim chưa nộp trước: cảnh báo QA, chương chưa dựng, tờ khung để soát
     tool.py long-submit <id>    làm phiếu chờ Lead; Lead tải lên và hẹn giờ
 """
 from __future__ import annotations

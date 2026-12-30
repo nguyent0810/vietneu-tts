@@ -613,6 +613,27 @@ def status(rid: str | None = None) -> list[dict]:
     return rows
 
 
+def brief(rows: list[dict]) -> str:
+    """Bản in cho agent: một dòng một bài, bài chưa nộp rồi mới nhất đứng trước, vì màn hình của nó chỉ hiện khoảng 2 KB đầu.
+    Bài đã nộp chỉ còn tên và giờ. Bài khác: lý do, cảnh báo, QA không đạt đứng đầu dòng; chương chỉ kể chương chưa dựng."""
+    out, nop = [], ("da_nop", "cho_lead")
+    rows = sorted(rows, key=lambda r: r.get("at") or "", reverse=True)
+    for r in sorted(rows, key=lambda r: r.get("state") in nop):
+        dau = {k: r.get(k) for k in ("id", "state", "at")}
+        if r.get("state") not in nop:
+            r = dict(r)
+            if isinstance(r.get("qa"), dict):
+                r["qa"] = {k: v for k, v in r["qa"].items() if k == "moi_noi" or not (isinstance(v, dict) and v.get("ok"))}
+            if "chuong" in r:
+                r["chua_dung"] = " ".join(k for k, v in r.pop("chuong").items() if not isinstance(v, dict))
+            if "to_soat" in r:
+                r["to_soat"] = " ".join(Path(f).name for f in r.pop("to_soat"))
+            dau |= {k: r[k] for k in ("reason", "canh_bao", "qa") if k in r} | r
+            dau = {k: v for k, v in dau.items() if v not in (None, [], {}, "")}
+        out.append(json.dumps(dau, ensure_ascii=False))
+    return "\n".join(out)
+
+
 def reviewed(rid: str, codes: list[str]) -> list[str]:
     """soat.md phải có mọi mã in trên các tờ khung, và nhận xét thật."""
     try:
@@ -676,8 +697,8 @@ def main(argv: list[str]) -> int:
         d = styles(*args)
         print(json.dumps({k: v for k, v in d.items() if k != "goi_y"}, ensure_ascii=False), *(json.dumps(s, ensure_ascii=False) for s in d["goi_y"]), sep="\n")
         return 0
-    if cmd == "status" and (not args or RID.fullmatch(args[0])):
-        print(json.dumps(status(*args[:1]), ensure_ascii=False, indent=1))
+    if cmd == "status" and (not args or len(args) == 1 and RID.fullmatch(args[0])):
+        print(json.dumps(status(*args), ensure_ascii=False, indent=1) if args else brief(status()))
         return 0
     if not args or not RID.fullmatch(args[0]):
         print(__doc__)

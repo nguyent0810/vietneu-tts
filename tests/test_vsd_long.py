@@ -688,3 +688,13 @@ def test_lang_sai_thi_check_bao_ro_khong_vang(box, capsys, lang):
     p.write_text(json.dumps({**s, "lang": [[0, 2]]}, ensure_ascii=False), encoding="utf-8")
     moi = [x["khoa"] for x in L.load(RID)[1]]
     assert moi[0] != khoa[0] and moi[1:] == khoa[1:]
+
+
+def test_lenh_status_gon(box, may, capsys):
+    assert L.render(RID) == 0
+    capsys.readouterr()
+    assert L.main(["status"]) == 0
+    d = json.loads(capsys.readouterr().out)
+    assert d["chuong_xong"] == "3/3" and "chuong" not in d and "chua_dung" not in d
+    assert L.main(["status", RID]) == 0 and set(json.loads(capsys.readouterr().out)[0]["chuong"]) == {"ch01", "ch02", "ch03"}
+    assert L.main(["status", RID, "thua"]) == 2
