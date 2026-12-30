@@ -2779,6 +2779,7 @@
     const st = s.steps || [], n = st.length, out = s.dir === "out", unit = s.unit ? " " + s.unit : "";
     if (n < 2 || n > 7) throw new Error("ruler: cần 2-7 bậc, có " + n);
     st.forEach((q, k) => { if (!(q.v > 0) || (k && (out ? q.v <= st[k - 1].v : q.v >= st[k - 1].v))) throw new Error("ruler: v phải dương và " + (out ? "lớn dần" : "nhỏ dần")); });
+    if (st.some((q) => !String(q.t || "").trim())) throw new Error("ruler: mỗi bậc cần tên (t)");
     const size = st.map((q) => (s.dim === "area" ? Math.sqrt(q.v) : q.v));
     const P = 440, FX = 1220, FY = 455, GAP = 0.24, X = [0];
     for (let k = 1; k < n; k++) X.push(X[k - 1] + size[k - 1] / 2 + GAP * Math.min(size[k - 1], size[k]) + size[k] / 2);
@@ -2965,7 +2966,8 @@
     segs.forEach(([a, b]) => sv("line", { x1: a, x2: b, y1: AX, y2: AX, class: "ln-axis" }, svg));
     const monthly = span < 2.5, steps = monthly ? [1, 2, 3, 6].map((m) => m / 12) : [1, 2, 5, 10, 20, 25, 50, 100, 200, 500], step = steps.find((v) => unit * v >= 130) || steps[steps.length - 1];
     for (let v = Math.ceil(from.v / step - 1e-6) * step; v <= to.v + 1e-6; v += step) { if (cuts.some(([a, b]) => v > a && v < b)) continue; const x = xOf(v);
-      sv("line", { x1: x, x2: x, y1: AX - 8, y2: AX + 8, class: "ln-axis" }, svg); const tx = sv("text", { x, y: AX + 40, class: "ln-tick", "text-anchor": "middle" }, svg);
+      sv("line", { x1: x, x2: x, y1: AX - 8, y2: AX + 8, class: "ln-axis" }, svg); const anchor = cuts.some(([a]) => Math.abs(v - a) < 1e-6) ? "end" : cuts.some(([, b]) => Math.abs(v - b) < 1e-6) ? "start" : "middle";   // sát dấu ngắt: chữ quay ra ngoài
+      const tx = sv("text", { x, y: AX + 40, class: "ln-tick", "text-anchor": anchor }, svg);
       tx.textContent = monthly ? `${Math.floor((v % 1) * 12 + 1e-4) + 1}/${Math.floor(v + 1e-6)}` : String(Math.round(v)); }
     const head = sv("line", { x1: 0, x2: 0, y1: YA - 16, y2: AX, class: "ln-head" }, svg);
     lanes.forEach((L, i) => {

@@ -237,7 +237,7 @@ def ruler_problems(scene: dict[str, Any]) -> list[str]:
     if scene.get("dim", "length") not in ("length", "area"):
         out.append('dim phải là "length" hoặc "area"')
     for k, q in enumerate(steps):
-        if not (isinstance(q.get("t"), str) and _is_number(q.get("v")) and q["v"] > 0 and _is_anchor(q.get("at"))):
+        if not (isinstance(q.get("t"), str) and q["t"].strip() and _is_number(q.get("v")) and q["v"] > 0 and _is_anchor(q.get("at"))):
             out.append(f"steps[{k}] cần t (chữ), v (số dương) và at")
         if "shape" in q and q["shape"] not in RULER_SHAPES:
             out.append(f"steps[{k}].shape phải là một trong {sorted(RULER_SHAPES)}")

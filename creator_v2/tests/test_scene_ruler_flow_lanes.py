@@ -195,3 +195,17 @@ def test_lanes_engine_draws_break_mark():
 
 
 # ---------------- hết lanes ----------------
+
+
+def test_ruler_names_and_note_come_from_writer():
+    """Tên bậc do người viết ghi (không rỗng); dòng ghi chú chỉ có khi khai note."""
+    assert "note" not in ruler_scene() and "if (s.note)" in block("ruler") and "minh hoạ" not in block("ruler")
+    s = ruler_scene()
+    s["steps"][0]["t"] = "  "
+    assert kit.check([s])
+
+
+def test_lanes_break_tick_labels_point_outward():
+    """Hai nhãn hai bên dấu ngắt trục canh ra ngoài, không dính nhau."""
+    src = block("lanes")
+    assert '? "end"' in src and '? "start"' in src
