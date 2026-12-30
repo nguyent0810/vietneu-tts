@@ -948,3 +948,28 @@ def test_tra_ca_bai_dang_soan(box):
     assert {r["id"]: r["trang_thai"] for r in E.kenh.find("đèo ngang")} | {r["id"]: r["trang_thai"] for r in E.kenh.find("deongang")} == {
         "ex_deongang": "đang soạn", "ex_deongang2": "đang soạn, sổ đề: failed", "ex_deongang3": "đang soạn",
         "vsd_ex_deongang4": "đã đăng 02/01/2020 04:30 UTC"}
+
+
+def test_status_gon_bai_dang_lam_truoc_va_giu_loi():
+    rows = [{"id": "ex_nop", "state": "da_nop", "at": "2026-12-30T09", "qa": {"chu": {"ok": True}}, "to_soat": ["/a/qa/to_1.jpg"]},
+            {"id": "ex_cu", "state": "hong", "at": "2026-12-28T01", "reason": "QA trượt", "to_soat": ["/a/qa/to_1.jpg", "/a/qa/to_2.jpg"],
+             "qa": {"chu": {"ok": True}, "moi_noi": {"ok": True, "lech": 1}, "am": {"ok": False}, "la": 3}},
+            {"id": "long_moi", "state": "xong", "at": "2026-12-29T01", "chuong": {"ch01": {"dai": 9}, "ch02": "chưa dựng"},
+             "canh_bao": ["ch02: khung trống"], "to_soat": []},
+            {"id": "ex_dat", "state": "xong", "at": None, "reason": None, "sua_sau_render": False, "qa": {"chu": {"ok": True}}},
+            {"id": "long_nop", "state": "cho_lead", "at": "2026-12-30T08", "canh_bao": ["cũ"]}]
+    got = [json.loads(s) for s in E.brief(rows).splitlines()]
+    assert [r["id"] for r in got] == ["long_moi", "ex_cu", "ex_dat", "ex_nop", "long_nop"]
+    assert list(got[0])[3] == "canh_bao" and got[0]["chua_dung"] == "ch02" and "chuong" not in got[0]
+    assert set(got[1]["qa"]) == {"moi_noi", "am", "la"} and got[1]["to_soat"] == "to_1.jpg to_2.jpg" and got[1]["reason"] == "QA trượt"
+    assert got[2] == {"id": "ex_dat", "state": "xong", "sua_sau_render": False}
+    assert all(set(r) == {"id", "state", "at"} for r in got[3:]) and "qa" in rows[1] and "chuong" in rows[2]
+    assert E.brief([]) == ""
+
+
+def test_lenh_status_gon_khi_khong_ten_day_du_khi_co_ten(box, capsys):
+    E.put(RID, state="da_nop")
+    capsys.readouterr()
+    assert E.main(["status"]) == 0 and set(json.loads(capsys.readouterr().out)) == {"id", "state", "at"}
+    assert E.main(["status", RID]) == 0 and "to_soat" in json.loads(capsys.readouterr().out)[0]
+    assert E.main(["status", RID, "thua"]) == 2

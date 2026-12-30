@@ -583,8 +583,8 @@ def submit(rid: str) -> int:
 
 def main(argv: list[str]) -> int:
     cmd, args = (argv[0], argv[1:]) if argv else ("", [])
-    if cmd == "status" and (not args or RID.fullmatch(args[0])):
-        print(json.dumps(status(*args[:1]), ensure_ascii=False, indent=1))
+    if cmd == "status" and (not args or len(args) == 1 and RID.fullmatch(args[0])):
+        print(json.dumps(status(*args), ensure_ascii=False, indent=1) if args else E.brief(status()))
         return 0
     if args and RID.fullmatch(args[0]):
         rid = args[0]
