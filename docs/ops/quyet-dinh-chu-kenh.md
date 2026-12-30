@@ -1,6 +1,6 @@
 # Sổ quyết định của chủ kênh (MIM, CK, CL)
 
-Cập nhật 24/12/2026. Tổng hợp từ memory của Lead, `creator_v2/CLAUDE.md`, `creator_v2/AGENTS.md` và các issue. Đây là bản đã lọc cho repo public: không tài khoản, đường dẫn máy, IP, khoá, số doanh thu.
+Cập nhật 31/12/2026. Tổng hợp từ memory của Lead, `creator_v2/CLAUDE.md`, `creator_v2/AGENTS.md` và các issue. Đây là bản đã lọc cho repo public: không tài khoản, đường dẫn máy, IP, khoá, số doanh thu.
 
 Cách đọc:
 - Mỗi dòng: ngày, quyết định, lý do ngắn. Ngày là ngày chủ kênh quyết định (dd/mm/2026).
@@ -37,6 +37,8 @@ Cách đọc:
 
 ## 2. Nội dung, ngách, kênh
 
+- 31/12, CK: được nêu tên công ty thật khi có nguồn báo chí hoặc tòa án; vẫn không logo, không mã cổ phiếu, không khuyên mua bán. Lý do: chuyện thương hiệu Việt cần tên thật.
+- 31/12, CL: án dân gian thời Thanh không tự động được làm như kỳ án châu Á khác; chủ kênh chọn từng bài. Đề cung đình nhà Thanh vẫn tạm dừng. Trùm ma túy Mỹ tính là mafia Mỹ, không làm.
 - 30/12, CL: Long quay về thế giới ngầm và kỳ án châu Á gắn phim người Việt biết, kể theo số phận nhân vật; ngừng làm thêm mafia Mỹ sau các bài đã dựng. Thu hẹp hướng 11/12.
 - 30/12, MIM: mở lại mạch chuyện lớn của AI và chip ("đầu tư lớn hơn"); hai bài kế là Siri AI tiếng Việt và phần nối của bài chip. Thay phần "bỏ người đấu máy" của 11/12.
 - 30/12: "nghiên cứu repo explainer video xem 133 cách dựng áp dụng vào 3 kênh ntn để hiệu quả, k thay workflow cũ nhưng cải thiện": mượn cách dựng thành biến thể cảnh trong engine hiện có, không đổi quy trình.
@@ -84,7 +86,7 @@ Cách đọc:
 - 11/12: đạo cụ lệch bối cảnh thoáng qua (vài tờ USD trong cảnh Việt) chấp nhận nếu phục vụ truyện; không dựng lại vì chuyện đó.
 - 21/10: mô tả công khai không chứa ghi chú nội bộ (`<`, `>`, "CẦN KIỂM", "factcheck", "data/long", "tìm kiếm", "agent").
 - 26/10 và 05/11 (MIM/CK): giữ `credit: false` cho ảnh AI Long, không nhãn "ẢNH MINH HỌA", không nhắc AI trong mô tả. Việc khai nội dung tổng hợp qua cờ khi upload (`ai_faces`) vẫn theo mục 15.
-- CK (AGENTS.md): không tên ngân hàng, công ty chứng khoán, hãng xe, mã cổ phiếu; không "nên mua/bán"; số tự giả định ghi "VÍ DỤ GIẢ ĐỊNH"; mô tả có câu "Nội dung giáo dục, không phải tư vấn đầu tư."
+- CK (AGENTS.md): tên công ty chỉ nêu khi có nguồn báo chí hoặc tòa án (31/12); không mã cổ phiếu; không "nên mua/bán"; số tự giả định ghi "VÍ DỤ GIẢ ĐỊNH"; mô tả có câu "Nội dung giáo dục, không phải tư vấn đầu tư."
 - 24/12: bốn Long CL đã hẹn lịch đọc sai tên (Ceaușescu, Frank Costello, Havana, Ned Kelly) được dựng lại và hẹn lịch lại cùng lúc, không cần chủ kênh duyệt thêm; chỉ áp cho bốn video này. Chủ kênh: "K cần a duyệt, e xong cứ render tiếp và publish schedule thôi".
 - 24/12 (tối): thêm John Gotti (30/12 20:00) vào nhóm được dựng lại và thay bản đúng giờ cũ, bản cũ giữ riêng tư, không xoá. Chủ kênh: "Ok đồng ý em". Peaky Blinders không nằm trong lời duyệt này.
 - 24/12 (tối): Long nào xong thì Lead hẹn lịch đăng rồi làm tiếp bài kế, không chờ hỏi; giữ bộ nhớ qua các lần nén ngữ cảnh; áp bản mới nhất của quy trình ở mọi giai đoạn. Chủ kênh: "Bài nào xong em cứ điều phối workflow schedule đăng lên rồi tiếp tục, k phải chờ hỏi anh, chú ý cẩn thận nếu nén context làm mất bộ nhớ e, ngoài ra thì nhớ áp dụng các latest của workflow trong mọi giai đoạn".
@@ -182,7 +184,7 @@ Cách đọc:
 - Không đổi nhánh trong checkout sản xuất khi agent/render đang đọc nó (07/11).
 - Không cho Grok viết lời kể (11/11). Codex ghi tiếng Việt qua PowerShell sẽ mất dấu (06/11): ghi bằng Python UTF-8.
 - Không dùng Fable (30/11). Không để Sonnet viết lời Long làm lựa chọn đầu (13/12); chỉ làm dự phòng đã duyệt (16/12).
-- CK: không tên ngân hàng, công ty, mã cổ phiếu; không khuyến nghị mua bán; không logo trong clip.
+- CK: không mã cổ phiếu; không nêu tên công ty khi thiếu nguồn báo chí hoặc tòa án (31/12); không khuyến nghị mua bán; không logo trong clip.
 - Không ảnh AI rõ mặt của người còn sống hay vừa mất còn người thân; không máu me, xác, nạn nhân; không giả tài liệu; không "tạo bởi <bot>" trong khung hình.
 - Không bịa lời trích thật; không bịa nội dung hay cảm xúc cho người còn sống.
 - Không nhắc AI trong mô tả Long MIM/CK, không nhãn "ẢNH MINH HỌA" ở MIM/CK (26/10, 05/11).
@@ -201,6 +203,9 @@ Cách đọc:
 5. Máy C: chưa có lệnh đứng. Chỉ giao việc khi chủ kênh báo C rảnh.
 
 ## 9. Đã thay thế (không còn hiệu lực)
+
+Nội dung CK
+- Trước 31/12: CK không nêu tên ngân hàng, công ty, hãng xe. Thay bằng 31/12 (được nêu khi có nguồn).
 
 Nhịp và kênh
 - 12/10 và 28/10: 5 Short mỗi ngày mỗi kênh (CK thử 14 ngày, MIM giữ 5). Thay bằng 15/10 (2-3 Short mỗi ngày, gắn Long), rồi 21/11 (tạm dừng Short), rồi 10/12 (3 Short mỗi ngày, xét 24 giờ).
