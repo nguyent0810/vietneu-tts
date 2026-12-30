@@ -1,5 +1,10 @@
 # CK · Tờ tiền bị cắt phần
 
+## Bản 1.1 (API giữ nguyên)
+- Trước nhát cắt đầu có ánh sáng trôi chậm qua mặt giấy.
+- Mọi chữ ngang nằm trên y 890; nhãn "VÍ DỤ GIẢ ĐỊNH" hạ thêm 22 px để xa tên chương.
+- Cảnh không tự làm tối mép trên, mép dưới: nền chỉ đổi màu theo chiều ngang.
+
 Một tờ phiếu bằng tổng tiền; từng phần bị cắt khỏi tờ ấy đúng tỉ lệ diện tích. Số trên tờ phiếu giảm theo từng nhát cắt, tới phần người xem thật sự cầm.
 
 | Tham số | Ý nghĩa |

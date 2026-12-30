@@ -1,5 +1,9 @@
 # MIM · Bản vẽ tự sáng
 
+## Bản 1.1 (API giữ nguyên)
+- Nhãn khối to hơn 20%; tên dài tự co cho vừa khối.
+- Dòng nguồn nằm trên y 890.
+
 Cả cỗ máy nằm mờ trên bản vẽ. Tín hiệu đi tới khối nào, khối đó sáng và nhô lên; một nhánh bị tắc là điểm bất ngờ.
 
 | Tham số | Ý nghĩa |
