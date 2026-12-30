@@ -66,6 +66,7 @@ import sfx_long  # noqa: E402
 import long_ambience as LAMB  # noqa: E402  (spec "ambience": lớp nền không gian dưới giọng + nhạc, trộn ở final)
 import chartdata  # noqa: E402
 import scene_params  # noqa: E402
+import canvas_scene  # noqa: E402  (cảnh `canvas`: ba cảnh canvas 2D nhận dữ liệu)
 import autosplit  # noqa: E402
 import idcards  # noqa: E402
 import cine_auto  # noqa: E402
@@ -1086,7 +1087,11 @@ def plan(ch: dict, lines: list[dict], dur: float, name: str | None = None) -> li
               + ", ".join(f"{k} {v}" for k, v in sorted(split_n.items())) + ")", flush=True)
     sc = []
     for i, s in enumerate(new_specs):
-        r = resolve({k: v for k, v in s.items() if k != "at"}, A)
+        # data của canvas đổi mốc riêng (số = giây từ đầu cảnh, không phải chỉ số câu) sau khi biết t0
+        raw = s.get("type") == "canvas" and isinstance(s.get("data"), dict)
+        r = resolve({k: v for k, v in s.items() if k != "at" and not (raw and k == "data")}, A)
+        if raw:
+            r["data"] = s["data"]
         r["t0"] = 0.0 if i == 0 else A(s["at"])
         sc.append(r)
     errs = []      # báo MỌI cảnh quá ngắn của chương trong một lần, không dừng ở cảnh đầu tiên
@@ -1104,6 +1109,8 @@ def plan(ch: dict, lines: list[dict], dur: float, name: str | None = None) -> li
         raise ValueError("; ".join(errs))
     for i, r in enumerate(sc):
         t0, t1, ty = r["t0"], r["t1"], r["type"]
+        if ty == "canvas" and isinstance(r.get("data"), dict):
+            r["data"] = {**canvas_scene.relative(r["data"], A, t0), "dai": round(t1 - t0, 3)}
         if ty == "candles":            # dữ liệu nến + chỉ báo tính ở Python (motion/long/chartdata.py), JS chỉ vẽ
             chartdata.attach(r)
         if ty == "race":
@@ -1233,6 +1240,7 @@ FRAME_TYPES = {"chapter", "brand", "endcard", "question", "quote", "ledger", "ba
                "ruler",   # đồ hoạ dựng khung và bậc đầu ngay từ đầu cảnh
                "flow",
                "lanes",
+               "canvas",   # canvas vẽ khung đầu ngay khi dựng
                *STYLE_VISUAL_TYPES}   # style: khung đầy từ build(); 3 tên trước style: lab.js (khung ≤ t0+0.2)
 _NOT_START = {"t0", "t1", "until", "voiceEnd", "endAt", "typeDur", "burnDur", "dur"}
 _DATA_LISTS = {"dots", "rects", "vals", "bars", "candles", "ohlc", "series", "cells", "keys"}     # mảng số liệu biểu đồ, không phải mốc
@@ -1529,16 +1537,21 @@ CV3_SNIP = '<script src="assets/engine/cine_v3.js"></script>\n'
 CV3_PRE = '<script src="assets/engine/cine_v3_pre.js"></script>\n'   # P7: đăng ký cảnh `desk` TRƯỚC khi casewide dựng cảnh
 
 
-def html_for(styles: bool = False, tx2: bool = False, cv3: bool = False) -> str:
+def html_for(styles: bool = False, tx2: bool = False, cv3: bool = False, canh: tuple = ()) -> str:
     """HTML của composition; beat2 bật -> thêm beat2.css (sau beat.css) + beat2.js (sau beat.js, trước casewide.js).
     styles bật -> nạp bộ style #258 ngay trước casewide.js.
+    canh: tên cảnh canvas chương có dùng -> nạp đúng scene.js đó ngay trước casewide.js.
     Cả hai tắt -> đúng HTML cũ từng byte (render_key của video cũ không đổi)."""
-    if not BEAT2["on"] and not styles and not tx2 and not cv3:
+    if not BEAT2["on"] and not styles and not tx2 and not cv3 and not canh:
         return HTML
     h = HTML
     if BEAT2["on"]:
         h = h.replace('beat.css" />\n', 'beat.css" />\n' + B2_CSS, 1).replace('beat.js"></script>\n', 'beat.js"></script>\n' + B2_JS, 1)
         assert B2_CSS in h and B2_JS in h
+    if canh:
+        snip = "".join(f'<script src="assets/engine/canh/{c}/scene.js"></script>\n' for c in canh)
+        h = h.replace('<script src="assets/engine/casewide.js"></script>', snip + '<script src="assets/engine/casewide.js"></script>', 1)
+        assert snip in h
     if styles:
         h = h.replace('<script src="assets/engine/casewide.js"></script>',
                       STYLE_SNIP + '<script src="assets/engine/casewide.js"></script>', 1)
@@ -2013,6 +2026,8 @@ def do_html(topic, only=None, allow_opening=False):
         credits_path.write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
         planned_check = scene_params.validate_topic([(name, scenes)], None, THEME["name"])
         chapter_errors = list(planned_check["errors"])
+        if not chapter_errors:
+            chapter_errors += canvas_scene.attach(name, scenes, imgs)
         for warning in planned_check["warnings"]:
             print(f"  ! WARNING tham số cảnh: {warning}", flush=True)
         layout_bad, layout_warn = photo_layout.apply(name, scenes, imgs, spec)   # #532 (chỉ gắn bố cục khi photo_layout = "auto" hoặc cảnh có layout)
@@ -2115,7 +2130,7 @@ def do_html(topic, only=None, allow_opening=False):
         comp = HF / "compositions" / "long" / f"{topic}_{name}.html"
         comp.parent.mkdir(parents=True, exist_ok=True)
         use_styles = any(str(s.get("type") or "") in STYLE_VISUAL_TYPES for s in scenes)
-        comp.write_text(html_for(use_styles, any(s.get("transition_in") in TX_NAMES for s in scenes), bool(cv3)).replace("{fonts}", variety.fonts_url(spec.get("look"))).replace("{data}", f"assets/long/{topic}/{name}/data.js").replace("{dur}", f"{d:.3f}")
+        comp.write_text(html_for(use_styles, any(s.get("transition_in") in TX_NAMES for s in scenes), bool(cv3), canvas_scene.used(scenes)).replace("{fonts}", variety.fonts_url(spec.get("look"))).replace("{data}", f"assets/long/{topic}/{name}/data.js").replace("{dur}", f"{d:.3f}")
                         .replace("{title}", spec["title"]).replace("{videos}", "\n".join(vids)) + f"\n<!-- {SRC_HASH_TAG} {chapter_src_hash(topic, name)} -->\n", encoding="utf-8")
         sfx_long.build(case, od / name / "sfx.wav")
         quiet = [(s["t0"], s["t1"]) for s in scenes if s["type"] == "question"]

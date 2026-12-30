@@ -13,7 +13,12 @@ kể cả ``at`` trong ``rows`` / ``kin`` / ``stamp`` / ``label`` / ``side.lines
 from __future__ import annotations
 
 import re
+import sys
 import unicodedata
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import canvas_scene  # noqa: E402
 
 _KEYS = {"at", "titleAt", "hitAt", "countAt", "hAt"}
 
@@ -63,6 +68,13 @@ def _one(lines, anchor, field: str) -> str | None:
 
 def _walk(lines, node, field: str, out: list[str]) -> None:
     if isinstance(node, dict):
+        if node.get("type") == "canvas":
+            # mốc trong data: số = giây từ đầu cảnh (không phải chỉ số câu), chỉ soi neo theo lời
+            for path, _, v in canvas_scene.cues(node.get("data"), f"{field}.data" if field else "data"):
+                msg = _one(lines, v, path) if isinstance(v, list) else None
+                if msg:
+                    out.append(msg)
+            node = {k: v for k, v in node.items() if k != "data"}
         for k, v in node.items():
             if k == "zoom":
                 continue

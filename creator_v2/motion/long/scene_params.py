@@ -17,6 +17,8 @@ from typing import Any, Iterable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from factory.console import utf8_console
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import canvas_scene
 
 
 MIN_SHOT_S = 2.5
@@ -107,6 +109,7 @@ SCENE_KEYS: dict[str, set[str]] = {
     "ruler": {"steps", "unit", "dir", "dim", "title", "note"},
     "flow": {"title", "unit", "note", "source", "out"},
     "lanes": {"title", "clock", "a", "b", "breaks", "meetAt", "meet"},
+    "canvas": {"canh", "data", "img"},   # canvas_scene.py
     # Bộ style #258 (hf_styles.js gọi HF_LONG.visuals.<style>). Khoá đúng spec longform_styles.js.
     "woodcut": {"text", "motif", "value", "tone", "steps", "suggested", "role", "words", "until", "sid"},
     "papercut": {"scene", "time", "text", "sub", "steps", "suggested", "role", "words", "until", "sid"},
@@ -197,6 +200,8 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
         for k, mv in enumerate(scene.get("moves") or []):
             if not (isinstance(mv, dict) and _is_number(mv.get("x")) and _is_number(mv.get("y")) and _is_anchor(mv.get("at"))):
                 errors.append(_issue(ch, index, scene, f"moves[{k}] cần x, y (0..1) và at"))
+    if scene.get("type") == "canvas":
+        errors.extend(_issue(ch, index, scene, m) for m in canvas_scene.problems(scene))
     if scene.get("type") == "lanes":
         errors.extend(_issue(ch, index, scene, m) for m in lanes_problems(scene))
     if scene.get("type") == "flow":
@@ -320,7 +325,7 @@ def _guess_unrevealed(ch: str, scenes: list) -> list[str]:
 
 RULER_SHAPES = {"circle", "square", "rod", "cell", "virus", "atom"}
 # Đồ hoạ nhiều bậc chạy theo lời (ruler): giữ lâu như pano, không autosplit (tách sẽ chạy lại hoạt cảnh).
-LONG_GRAPHIC_TYPES = frozenset({"ruler", "flow", "lanes"})
+LONG_GRAPHIC_TYPES = frozenset({"ruler", "flow", "lanes", "canvas"})
 MAX_GRAPHIC_S = 20.0
 
 
@@ -508,6 +513,8 @@ def _validate_duration(ch: str, index: int, scene: dict[str, Any], errors: list[
     minimum = MIN_SHOT_S
     if scene.get("type") == "pano":
         minimum, maximum = MIN_PANO_S, MAX_PANO_S
+    elif scene.get("type") == "canvas":
+        minimum, maximum = canvas_scene.MIN_S, canvas_scene.MAX_S
     elif scene.get("type") in LONG_GRAPHIC_TYPES:
         maximum = MAX_GRAPHIC_S
     elif scene.get("type") not in NON_CARD_TYPES or scene.get("draw") or _is_guess(scene):   # #901: nét vẽ / đoán cần giữ để đọc

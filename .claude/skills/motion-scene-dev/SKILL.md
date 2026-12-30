@@ -121,3 +121,13 @@ Mặc định không ai chèn; viết bằng `scene_kit` trong `gen_scenes.py`. 
 - `ruler(steps, unit, direction, title, note, dim)`: con số không hình dung nổi. `steps` 2-7 bậc `(tên, v, at)` hoặc `{t, v, at, s?, img?, shape?}` (circle/square/rod/cell/virus/atom); `"in"` = v nhỏ dần (lao vào), `"out"` = lớn dần (lùi ra). Bậc trước luôn đứng bên trái làm thước, đúng tỉ lệ; `dim="area"` khi vẽ số tiền thành ô. Cách nhau ít nhất ~2 s để máy kịp đi. Số phải có nguồn; hình khối là minh hoạ thì ghi ở `note`.
 - `flow(source, out, unit, title, note)`: một khoản tiền tách nhánh. `source` = `(tên, số, at)`, `out` 2-6 nhánh `(tên, số, at)` hoặc `{t, v, at, acc?, s?}`; tổng nhánh phải bằng nguồn (sai thì kit, `scene_params` và engine đều báo lỗi). Dải dưới 10 px được vẽ 10 px và có ghi chú; số luôn ghi ở đầu nhánh. `acc` cho đúng một nhánh cần nổi.
 - `lanes(clock, a, b, title, breaks, meet_at, meet_x, meet_text)`: "cùng lúc đó". `clock` = `(từ, đến)`, mỗi tuyến `(tên, [(mốc, chữ, at)])` 1-4 sự kiện; mốc `"1955"`, `"3/1955"`, `"28/3/1955"`. Trục đúng tỉ lệ thời gian, đoạn trống dài thì `breaks` (có dấu ngắt). Một kim đồng hồ kéo hai tuyến theo lời; `meet_at` là lúc chụm lại, không sự kiện nào được nằm sau điểm gặp. Chữ mỗi sự kiện ngắn (tối đa hai dòng, mỗi dòng ~16 ký tự).
+
+## Cảnh canvas nhận dữ liệu: `canvas` (casewide.js, Long, chỉ khổ ngang)
+
+`K.canvas(canh, data, at=..., img=...)`, dài 4–19,6 s. Mã và README từng cảnh ở `creator_v2/motion/hf/assets/engine/canh/<tên>/`; `data/*.json` ở đó chỉ là mẫu thử, số liệu và câu chữ phải soát nguồn lại.
+
+- `ck-to-tien-cat-phan-v1`: một tổng tiền bị cắt dần đúng tỉ lệ diện tích; tổng các phần lệch quá 0,2% là lỗi. Ví dụ tự đặt phải có `gia_dinh`. `factcheck_lint` bỏ qua cả cảnh khi có `gia_dinh`, nên tự đối chiếu thuế suất và mức đóng.
+- `cl-ho-so-duoi-den-v1`: hồ sơ một nhân vật dưới quầng đèn; bắt buộc `img` (khoá ảnh của topic), chỉnh `chi_tiet` x/y/r theo từng ảnh.
+- `mim-ban-ve-tu-sang-v1`: tín hiệu đi qua từng khối, một nhánh có thể tắc (`tac`).
+
+Mốc trong `data` khác `ruler`/`flow`: **số là giây tính từ đầu cảnh**, `[dòng, "từ"]` mới neo theo lời. Node render phải có bản mã chứa cảnh này trước khi dựng.

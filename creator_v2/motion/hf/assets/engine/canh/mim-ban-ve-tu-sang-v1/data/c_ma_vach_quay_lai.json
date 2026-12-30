@@ -1,0 +1,65 @@
+{
+ "dai": 4,
+ "da": "xanh",
+ "chi_sang": "kho",
+ "khoi": [
+  {
+   "id": "quet",
+   "ten": "Máy quét",
+   "hinh": "may_quet",
+   "x": 300,
+   "y": 420,
+   "w": 320
+  },
+  {
+   "id": "so",
+   "ten": "Dãy số",
+   "hinh": "day_so",
+   "so": "893",
+   "x": 750,
+   "y": 420,
+   "w": 320
+  },
+  {
+   "id": "kho",
+   "ten": "Kho giá",
+   "hinh": "kho_so",
+   "x": 1200,
+   "y": 420,
+   "w": 320
+  },
+  {
+   "id": "gia",
+   "ten": "Giá hiện ra",
+   "hinh": "gia",
+   "x": 1650,
+   "y": 420,
+   "w": 320
+  }
+ ],
+ "day": [
+  {
+   "tu": "quet",
+   "toi": "so",
+   "at": 0
+  },
+  {
+   "tu": "so",
+   "toi": "kho",
+   "at": 0
+  },
+  {
+   "tu": "kho",
+   "toi": "gia",
+   "at": 0
+  }
+ ],
+ "nhin": [
+  {
+   "at": 0.1,
+   "khoi": "kho",
+   "gan": 0.25,
+   "phong": 1.12
+  }
+ ]
+}

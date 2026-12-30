@@ -207,6 +207,18 @@ def evidence_numbers(text: str) -> set[str]:
     return out
 
 
+def _canvas_strings(value, skip) -> list[str]:
+    """Chữ hiện trong data của cảnh canvas (bỏ khoá kỹ thuật ở mọi tầng)."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [s for item in value for s in _canvas_strings(item, skip)]
+    if isinstance(value, dict):
+        return [s for k, item in value.items()
+                if k not in skip and not (k == "khoi" and isinstance(item, str)) for s in _canvas_strings(item, skip)]
+    return []
+
+
 def _display_strings(value, key="") -> list[str]:
     """Lấy chữ sẽ hiện trong scene, bỏ khoá kỹ thuật và tên asset."""
     skip = {"type", "img", "bg", "vid", "at", "focus", "credit", "move", "year", "geo", "class", "id", "src",
@@ -228,6 +240,15 @@ def _display_strings(value, key="") -> list[str]:
                                   for field in ("title", "unit", "range")):
             return []
         local_skip = set(skip)
+        if value.get("type") == "canvas":
+            data = value.get("data") if isinstance(value.get("data"), dict) else {}
+            if "GIẢ ĐỊNH" in str(data.get("gia_dinh", "")).upper():
+                return []
+            local_skip.add("canh")
+            tech = {"at", "ghi_at", "het", "da", "kho", "lech", "hinh", "ghi_ben", "tu", "toi", "id", "chi_sang", "src", "giu_cho"}
+            value = {**value, "data": {k: v for k, v in data.items() if k not in tech}}
+            local_skip.update(tech)
+            return [s for k, item in value.items() if k not in local_skip for s in _canvas_strings(item, tech)]
         if value.get("type") == "calendar":
             local_skip.update({"title", "from", "days", "months", "endAt"})
         return [s for k, item in value.items() if k not in local_skip for s in _display_strings(item, k)]

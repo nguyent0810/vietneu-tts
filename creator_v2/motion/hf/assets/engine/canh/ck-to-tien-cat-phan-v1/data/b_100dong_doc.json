@@ -1,0 +1,27 @@
+{
+ "kho": "doc",
+ "dai": 9,
+ "da": "dem",
+ "gia_dinh": "VÍ DỤ GIẢ ĐỊNH · LƯƠNG 40 TRIỆU",
+ "tong": {
+  "so": 100,
+  "nhan": "100 đồng",
+  "ten": "Công ty bỏ ra",
+  "don_vi": " đồng"
+ },
+ "phan": [
+  {
+   "ten": "không tới tay bạn",
+   "nhan": "29,5",
+   "so": 29.5,
+   "at": 2.6
+  }
+ ],
+ "con_lai": {
+  "so": 70.5,
+  "nhan": "70,5 đồng",
+  "ten": "bạn cầm được",
+  "at": 5
+ },
+ "nguon": "Tính theo luật thuế và bảo hiểm 2026"
+}

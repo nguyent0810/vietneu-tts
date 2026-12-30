@@ -3187,6 +3187,38 @@
   };
   /* ---------- hết lanes ---------- */
 
+  /* ---------- canvas: cảnh canvas 2D nhận dữ liệu (engine/canh/<tên>/scene.js, chỉ nạp ở chương có dùng) ---------- */
+  // Phải nạp đủ tập chữ (latin + tiếng Việt) trước khi vẽ: canvas không tự chờ phông như DOM.
+  const CV_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?%+-–—·…“”\"'()/×→=₫ĂÂĐÊÔƠƯăâđêôơưẠạẢảẤấỀềỆệỊịỌọỜờỤụỨứỲỳỸỹ";
+  let cvN = 0;
+  B.canvas = (s, d) => {
+    const kho = window.CANH;
+    if (!kho || !kho[s.canh]) throw new Error("thiếu script cảnh canvas " + s.canh);
+    // timeline gắn NGAY (đồng bộ); canvas tạo xong thì vẽ đúng giây timeline đang đứng
+    let real = null, last = 0;
+    kho.gan(tl, { dur: s.data.dai, seek(t) { last = t; if (real) real.seek(t); } }, s.t0);
+    const ready = (async () => {
+      const chars = CV_CHARS + JSON.stringify(s.data);
+      for (const w of [700, 900]) {
+        const faces = await document.fonts.load(`${w} 40px "Be Vietnam Pro"`, chars);
+        if (!faces.length) throw new Error("không nạp được phông Be Vietnam Pro " + w);
+      }
+      const c = await kho[s.canh].tao(s.data);
+      Object.assign(c.canvas.style, { position: "absolute", left: "0", top: "0", width: px(W), height: px(H) });
+      d.insertBefore(c.canvas, d.firstChild);   // nằm dưới nhãn/chip do common() thêm
+      real = c; c.seek(last);
+      (window.__canvasScenes = window.__canvasScenes || []).push({ t0: s.t0, canh: s.canh, c });
+    })();
+    // HyperFrames giữ "render ready" tới khi mọi buildReady xong. Lỗi thì KHÔNG cho xong: render dừng, không chụp khung trống.
+    const hf = (window.__hf = window.__hf || {});
+    (hf.buildReady = hf.buildReady || {})["canvas" + cvN++] = ready.catch((e) => {
+      console.error(`canvas ${s.canh}: ${(e && e.message) || e}`);
+      return new Promise(() => {});
+    });
+    common(s, d);
+  };
+  /* ---------- hết canvas ---------- */
+
   // ---------- dựng cảnh ----------
   C.scenes.forEach((s, i) => {
     const d = el("div", "scene", null, stage); show(d, s.t0, s.t1 + fxDiveOver(s), s.type === "question" ? 0.12 : s.fade ?? 0.3);

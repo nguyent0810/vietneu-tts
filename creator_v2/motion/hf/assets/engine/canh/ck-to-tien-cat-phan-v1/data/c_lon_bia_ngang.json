@@ -1,0 +1,27 @@
+{
+ "dai": 10,
+ "lech": "trai",
+ "da": "dem",
+ "gia_dinh": "VÍ DỤ GIẢ ĐỊNH",
+ "tong": {
+  "so": 20000,
+  "nhan": "20.000 đ",
+  "ten": "Một lon bia",
+  "don_vi": " đ"
+ },
+ "phan": [
+  {
+   "ten": "tiền thuế",
+   "nhan": "6.500 đ",
+   "so": 6500,
+   "at": 3
+  }
+ ],
+ "con_lai": {
+  "so": 13500,
+  "nhan": "13.500 đ",
+  "ten": "phần còn lại",
+  "at": 6
+ },
+ "nguon": ""
+}

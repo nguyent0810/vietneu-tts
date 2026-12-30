@@ -463,6 +463,16 @@ def lanes(clock, a, b, at=None, title=None, breaks=None, meet_at=None, meet_x=No
     return _checked(d, lanes_problems)
 
 
+def canvas(canh, data, at=None, img=None, **k) -> dict:
+    """Cảnh canvas 2D (engine/canh/<canh>/: README + data mẫu). Mốc trong data: số = giây từ đầu cảnh, [dòng, "từ"] = neo lời.
+    Cảnh hồ sơ CL cần img="<khoá trong spec.imgs>"; `dai` do build ghi theo thời lượng thật."""
+    from canvas_scene import problems
+    d: dict = {"type": "canvas", "canh": canh, "data": data}
+    _put(d, at=at, img=img)
+    d.update(k)
+    return _checked(d, problems)
+
+
 # ---------------------------------------------------------------- style #258 (chỉ khi spec ghi tên; ~3 cảnh mỗi Long, không liền nhau)
 def style(name: str, at=None, **k) -> dict:
     """Cảnh điểm nhấn #258 theo tên: woodcut, papercut, oneline, film16, blueprint, pencil (khoá riêng từng kiểu: xem motion-library)."""

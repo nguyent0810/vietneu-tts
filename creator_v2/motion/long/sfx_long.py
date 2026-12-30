@@ -407,6 +407,21 @@ def build(case: dict, dst: Path) -> None:
             if s.get("meetAt") is not None:
                 M.put(s["meetAt"] - 0.9, M.whoosh(0.9), 0.35)
                 M.put(s["meetAt"], M.boom(1.8, 58, 32), 0.7)
+        elif ty == "canvas":   # engine/canh/*/scene.js c.tieng: mốc trong data tính từ đầu cảnh
+            D, t0 = s["data"], s["t0"]
+            if "phan" in D:        # tờ tiền cắt phần
+                for q in D["phan"]:
+                    M.put(t0 + max(0.0, q["at"] - 0.36), M.whoosh(0.5), 0.25)
+                    M.put(t0 + q["at"] + 0.08, M.tick(2400, 0.04), 0.35)
+                M.put(t0 + D["con_lai"]["at"], M.boom(1.4, 60, 36), 0.5)
+            elif "chi_tiet" in D:  # hồ sơ dưới đèn
+                for q in [D["ten"], *D["dong"]]:
+                    M.put(t0 + q["at"], M.tick(2400, 0.04), 0.35)
+                M.put(t0 + D["chi_tiet"]["at"], M.whoosh(0.9), 0.3)
+            else:                  # bản vẽ tự sáng
+                for q in D["day"]:
+                    M.put(t0 + q["at"], M.tick(2400, 0.04), 0.35)
+                    M.put(t0 + q["at"] + q.get("keo", 0.8), M.thud(0.35), 0.45 if q.get("tac") else 0.3)
         elif ty == "org":
             for q in s["nodes"]:
                 M.put(q["at"], M.tick(2800, 0.04), 0.45)

@@ -1,0 +1,71 @@
+{
+ "dai": 13,
+ "da": "than",
+ "khoi": [
+  {
+   "id": "a",
+   "ten": "Cổng ôm ba mặt",
+   "hinh": "cong_ba_mat",
+   "x": 300,
+   "y": 480,
+   "w": 350,
+   "h": 380,
+   "at": 0.8,
+   "zten": 36
+  },
+  {
+   "id": "b",
+   "ten": "Rò ở đáy",
+   "hinh": "ro_day",
+   "x": 740,
+   "y": 480,
+   "w": 350,
+   "h": 380,
+   "zten": 36
+  },
+  {
+   "id": "c",
+   "ten": "Tách tấm",
+   "hinh": "tam_nano",
+   "x": 1180,
+   "y": 480,
+   "w": 350,
+   "h": 380,
+   "zten": 36
+  },
+  {
+   "id": "d",
+   "ten": "Cổng ôm bốn mặt",
+   "hinh": "cong_bon_mat",
+   "x": 1620,
+   "y": 480,
+   "w": 350,
+   "h": 380,
+   "ghi": "không còn mặt nào hở",
+   "ghi_at": 9.4,
+   "ghi_rong": 520,
+   "zten": 36
+  }
+ ],
+ "day": [
+  {
+   "tu": "a",
+   "toi": "b",
+   "at": 2.4,
+   "keo": 0.6
+  },
+  {
+   "tu": "b",
+   "toi": "c",
+   "at": 5,
+   "keo": 0.6
+  },
+  {
+   "tu": "c",
+   "toi": "d",
+   "at": 7.8,
+   "keo": 0.6
+  }
+ ],
+ "nguon": "Nguồn: IEEE Spectrum, IBM 2021"
+}
