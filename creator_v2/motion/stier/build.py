@@ -292,6 +292,8 @@ def scene_schema_errors(spec: dict, soft: bool = False) -> list[str]:
                 hard, errors[:] = errors[:], []
                 for key in fields:
                     missing(scene[name], key, f"{where}, {name}")
+                if name == "label" and isinstance(scene[name], str):
+                    errors[:] = [f'{where}, label: đang là chuỗi (hiện từ đầu cảnh); ghi đúng: {{"text": "...", "at": <mốc>}}']
                 optional.extend(errors); errors[:] = hard
         if ty == "split":
             for key in ("a", "b"):
@@ -937,6 +939,8 @@ def plan(spec: dict, lines: list[dict], dur: float, slug: str | None = None) -> 
         if r["t1"] <= r["t0"] + 0.25:
             raise ValueError(f"cảnh {i} ({r['type']}) quá ngắn: {r['t0']:.2f}-{r['t1']:.2f}")
         t0, t1, ty = r["t0"], r["t1"], r["type"]
+        if ty in ("photo", "crowd") and isinstance(r.get("label"), str):   # chuỗi -> {text, at}: mediafit/engine đọc dạng này
+            r["label"] = {"text": r["label"], "at": round(t0 + 0.25, 3)}
         if ty == "hero" and r.get("head") and not r.get("headTimes"):
             # tiêu đề đồng bộ với lời: từng chữ trên màn hình bật đúng lúc được đọc (nếu có trong cảnh)
             words = [w for ln in lines for w in ln["words"] if t0 - 0.05 <= w["t"] < t1]
