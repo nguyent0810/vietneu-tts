@@ -117,8 +117,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--backtest", action="store_true")
     ap.add_argument("--predictions")
     a = ap.parse_args(argv)
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from factory.console import utf8_console
+    utf8_console()
     today = date.fromisoformat(a.today) if a.today else date.today()
     since = date.fromisoformat(a.since) if a.since else None
     adir = Path(a.analytics_dir)
