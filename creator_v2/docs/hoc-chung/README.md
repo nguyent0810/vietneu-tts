@@ -110,4 +110,5 @@ Luật v2 (`motion/long/cine_auto.py`), mặc định **cắt thẳng**, hiệu 
 ## 4. Liên kết
 
 - #671 học chung 6 kênh; #672 áp dụng vào workflow (hai cổng, chấm dự đoán); #674 HyperFrames nghệ thuật (chuyển cảnh v2); #669 vòng thử nghiệm.
+- Đợt 4 (30/12/2026), học từ số của chính kênh: [bai-hoc-tu-so-kenh-minh.md](bai-hoc-tu-so-kenh-minh.md) (dự đoán, đường giữ chân, kênh nhỏ cùng ngách) và sổ luật chọn đề đã lọc số [luat-chon-de.md](luat-chon-de.md); công cụ `scripts/prediction_baseline.py`.
 - Nguồn tham khảo cục bộ của nhóm MIM/CK/CL (chứa số riêng, chưa làm sạch, đọc để lấy phương pháp, đừng chép số): `docs/pm/youtube-mastery/` (đặc biệt `20-cong-thuc-6-kenh.md`, `99-ap-dung.md`) và `docs/pm/youtube-mastery/luat-tam.md`.
