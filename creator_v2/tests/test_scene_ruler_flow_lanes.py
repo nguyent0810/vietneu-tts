@@ -98,3 +98,41 @@ def test_ruler_rejects_unknown_shape():
 
 
 # ---------------- hết ruler ----------------
+
+
+# ---------------- flow ----------------
+def flow_scene(**k):
+    return kit.flow(("Bạn trả", 100, 0.5), [("Tiền nhập hàng", 76.6, 2.0), ("Chi phí và thuế", 20.8, 4.0), {"t": "Lãi sau thuế", "v": 2.6, "at": 6.0, "acc": True}], unit="đồng", **k)
+
+
+def test_flow_contract():
+    s = flow_scene(title="100 đồng bạn trả", note="tính từ báo cáo")
+    assert s["type"] == "flow" and s["source"] == {"t": "Bạn trả", "v": 100, "at": 0.5}
+    assert s["out"][0] == {"t": "Tiền nhập hàng", "v": 76.6, "at": 2.0} and s["out"][2]["acc"]
+    common_checks("flow", s)
+
+
+@pytest.mark.parametrize("branches", [
+    [("A", 76.6, 1.0), ("B", 20.8, 2.0)],                 # tổng hụt
+    [("A", 90, 1.0), ("B", 20, 2.0)],                     # tổng lố
+    [("A", 100, 1.0)],                                    # một nhánh
+    [("A", 110, 1.0), ("B", -10, 2.0)],                   # số âm
+    [(str(i), 100 / 7, 1.0) for i in range(7)],           # quá 6 nhánh
+])
+def test_flow_rejects(branches):
+    with pytest.raises(ValueError):
+        kit.flow(("N", 100, 0.5), branches)
+    bad = {"type": "flow", "source": {"t": "N", "v": 100, "at": 0.5}, "out": [{"t": t, "v": v, "at": a} for t, v, a in branches]}
+    assert kit.check([bad])
+
+
+def test_flow_float_sum_ok():
+    assert kit.check([kit.flow(("N", 0.3, 0.5), [("A", 0.1, 1.0), ("B", 0.2, 2.0)])]) == []
+
+
+def test_flow_engine_guards_sum_and_reuses_dots():
+    src = block("flow")
+    assert "flowDots(" in src and "flow: tổng nhánh" in src
+
+
+# ---------------- hết flow ----------------

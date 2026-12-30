@@ -104,6 +104,7 @@ SCENE_KEYS: dict[str, set[str]] = {
     "list": {"title", "items", "how"},
     "doc": {"img", "moves", "marks"},
     "ruler": {"steps", "unit", "dir", "dim", "title", "note"},
+    "flow": {"title", "unit", "note", "source", "out"},
     # Bộ style #258 (hf_styles.js gọi HF_LONG.visuals.<style>). Khoá đúng spec longform_styles.js.
     "woodcut": {"text", "motif", "value", "tone", "steps", "suggested", "role", "words", "until", "sid"},
     "papercut": {"scene", "time", "text", "sub", "steps", "suggested", "role", "words", "until", "sid"},
@@ -187,6 +188,8 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
         for k, mv in enumerate(scene.get("moves") or []):
             if not (isinstance(mv, dict) and _is_number(mv.get("x")) and _is_number(mv.get("y")) and _is_anchor(mv.get("at"))):
                 errors.append(_issue(ch, index, scene, f"moves[{k}] cần x, y (0..1) và at"))
+    if scene.get("type") == "flow":
+        errors.extend(_issue(ch, index, scene, m) for m in flow_problems(scene))
     if scene.get("type") == "ruler":
         errors.extend(_issue(ch, index, scene, m) for m in ruler_problems(scene))
     if scene.get("type") == "desk":   # #674 P7
@@ -216,7 +219,7 @@ def _validate_types(ch: str, index: int, scene: dict[str, Any], errors: list[str
 
 RULER_SHAPES = {"circle", "square", "rod", "cell", "virus", "atom"}
 # Đồ hoạ nhiều bậc chạy theo lời (ruler): giữ lâu như pano, không autosplit (tách sẽ chạy lại hoạt cảnh).
-LONG_GRAPHIC_TYPES = frozenset({"ruler"})
+LONG_GRAPHIC_TYPES = frozenset({"ruler", "flow"})
 MAX_GRAPHIC_S = 20.0
 
 
@@ -240,6 +243,21 @@ def ruler_problems(scene: dict[str, Any]) -> list[str]:
         if any((b <= a) if up else (b >= a) for a, b in zip(values, values[1:])):
             out.append(f"v phải {'lớn' if up else 'nhỏ'} dần theo steps")
     return out
+
+
+def flow_problems(scene: dict[str, Any]) -> list[str]:
+    source, out_ = scene.get("source"), scene.get("out")
+    if not (isinstance(source, dict) and isinstance(source.get("t"), str) and _is_number(source.get("v")) and source["v"] > 0 and _is_anchor(source.get("at"))):
+        return ["flow cần source: {t, v (số dương), at}"]
+    if not (isinstance(out_, list) and 2 <= len(out_) <= 6 and all(isinstance(q, dict) for q in out_)):
+        return ["flow cần out: 2-6 nhánh dạng {t, v, at, acc?, s?}"]
+    bad = [f"out[{k}] cần t (chữ), v (số dương) và at" for k, q in enumerate(out_)
+           if not (isinstance(q.get("t"), str) and _is_number(q.get("v")) and q["v"] > 0 and _is_anchor(q.get("at")))]
+    if not bad:
+        total = sum(q["v"] for q in out_)
+        if abs(total - source["v"]) > source["v"] * 0.001:
+            bad.append(f"tổng nhánh {total:g} không khớp nguồn {source['v']:g}")
+    return bad
 
 
 def _validate_cine(ch: str, index: int, scene: dict[str, Any], errors: list[str]) -> None:

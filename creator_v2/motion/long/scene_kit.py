@@ -420,7 +420,7 @@ def waterfall(start, steps, end=None, at=None, **k) -> dict:
     return d
 
 
-# ---------------------------------------------------------------- đồ hoạ kể chuyện (ghi tay): ruler
+# ---------------------------------------------------------------- đồ hoạ kể chuyện (ghi tay): ruler, flow
 def _checked(d: dict, problems) -> dict:
     """Số liệu sai thì báo ngay lúc viết cảnh (cùng luật với scene_params, engine)."""
     bad = problems(d)
@@ -438,6 +438,17 @@ def ruler(steps, unit="", direction="in", at=None, title=None, note=None, dim=No
     _put(d, unit=unit or None, at=at, title=title, note=note, dim=dim)
     d.update(k)
     return _checked(d, ruler_problems)
+
+
+def flow(source, out, unit="", at=None, title=None, note=None, **k) -> dict:
+    """Dòng tiền chia nhánh: source = (tên, số, at), out = [(tên, số, at)] hoặc [{t, v, at, acc?, s?}] (2-6 nhánh, tổng phải bằng nguồn);
+    `acc=True` cho nhánh cần nổi hẳn lên. Số suy ra từ tỉ lệ thì ghi ở `note` ("tính từ báo cáo")."""
+    from scene_params import flow_problems
+    node = lambda q: dict(q) if isinstance(q, dict) else {"t": q[0], "v": q[1], "at": q[2]}  # noqa: E731
+    d: dict = {"type": "flow", "source": node(source), "out": [node(q) for q in out]}
+    _put(d, unit=unit or None, at=at, title=title, note=note)
+    d.update(k)
+    return _checked(d, flow_problems)
 
 
 # ---------------------------------------------------------------- style #258 (chỉ khi spec ghi tên; ~3 cảnh mỗi Long, không liền nhau)

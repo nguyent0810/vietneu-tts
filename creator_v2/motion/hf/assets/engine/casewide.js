@@ -2859,6 +2859,74 @@
   };
   /* ---------- hết ruler ---------- */
 
+  /* ---------- flow: dòng tiền chia nhánh, độ rộng dải = số tiền (ghi tay) ----------
+     {title?, unit?, note?, source:{t, v, at}, out:[{t, v, at, acc?, s?}]} : 2-6 nhánh, tổng nhánh phải bằng nguồn.
+     Dải mảnh được vẽ tối thiểu FL_MIN px (có ghi chú) và luôn ghi số. Tiền "chảy": vạch sáng trượt + flowDots, đều tính theo t.
+     sfx: source.at -> thud; mỗi out.at -> whoosh + tick; nhánh acc -> boom nhẹ */
+  B.flow = (s, d) => {
+    bg(s, d, 0.86);
+    const src = s.source || {}, br = s.out || [], n = br.length, unit = s.unit ? " " + s.unit : "";
+    if (n < 2 || n > 6) throw new Error("flow: cần 2-6 nhánh, có " + n);
+    const sum = br.reduce((a, q) => a + q.v, 0);
+    if (!(src.v > 0) || br.some((q) => !(q.v > 0)) || Math.abs(sum - src.v) > src.v * 0.001) throw new Error("flow: tổng nhánh " + sum + " khác nguồn " + src.v);
+    const FL_MIN = 10, num = (v) => nvn(v, Math.min(3, (String(v).split(".")[1] || "").length));
+    const widths = (T) => { const fixed = new Set(); let w;
+      for (;;) { const rest = br.reduce((a, q, k) => a + (fixed.has(k) ? 0 : q.v), 0), room = T - fixed.size * FL_MIN;
+        w = br.map((q, k) => (fixed.has(k) ? FL_MIN : (q.v / rest) * room));
+        const low = w.findIndex((x, k) => !fixed.has(k) && x < FL_MIN); if (low < 0) return { w, clamped: fixed.size > 0 }; fixed.add(low); } };
+    const slotMin = br.map((q) => (q.acc ? 144 : n > 4 ? 108 : 124)), CY = 520, AREA = 700, GAP = 12;
+    let T = 540, W0 = widths(T), slot = W0.w.map((w, k) => Math.max(w, slotMin[k]));
+    while (T > 200 && slot.reduce((a, b) => a + b, GAP * (n - 1)) > AREA) { T -= 20; W0 = widths(T); slot = W0.w.map((w, k) => Math.max(w, slotMin[k])); }
+    const x0 = 556, x1 = 1210, xm = (x0 + x1) / 2, total = slot.reduce((a, b) => a + b, GAP * (n - 1));
+    let ya = CY - T / 2, yb = CY - total / 2;
+    const svg = sv("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` }, d), defs = sv("defs", {}, svg), uid = "fl" + Math.round(s.t0 * 1000);
+    if (s.title) { const t = el("div", "fl-title", esc(s.title), d); t.style.fontSize = px(fsz(s.title, 58, 1500, 0.66));
+      tl.fromTo(t, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, immediateRender: false }, s.t0 + 0.05); }
+    const sAt = src.at ?? s.t0 + 0.2;
+    const bar = sv("rect", { x: x0 - 56, y: CY - T / 2, width: 56, height: T, rx: 6, class: "fl-src" }, svg);
+    tl.fromTo(bar, { scaleY: 0, svgOrigin: `${x0 - 28} ${CY}` }, { scaleY: 1, svgOrigin: `${x0 - 28} ${CY}`, duration: 0.5, ease: "power3.out", immediateRender: false }, sAt);
+    tl.set(bar, { opacity: 0 }, 0); tl.set(bar, { opacity: 1 }, sAt);
+    const sl = el("div", "fl-from", null, d), sn = el("div", "nm", esc(src.t || ""), sl); sn.style.fontSize = px(Math.max(30, fsz(src.t || " ", 46, 380, 0.58)));
+    const sval = num(src.v) + unit; el("div", "val", esc(sval), sl).style.fontSize = px(fsz(sval, 84, 390, 0.62));
+    sl.style.top = px(CY); tl.set(sl, { opacity: 0 }, 0);
+    tl.fromTo(sl, { opacity: 0, x: -30, yPercent: -50 }, { opacity: 1, x: 0, yPercent: -50, duration: 0.45, ease: "power3.out", immediateRender: false }, sAt);
+    const groups = [], labels = [], accK = br.findIndex((q) => q.acc);
+    br.forEach((q, k) => {
+      const w = W0.w[k], a0 = ya, a1 = ya + w, mid = yb + slot[k] / 2, b0 = mid - w / 2, b1 = mid + w / 2, at = q.at, ac = (a0 + a1) / 2;
+      ya = a1; yb += slot[k] + GAP;
+      const curve = (p, r) => `M${x0} ${p} C${xm} ${p} ${xm} ${r} ${x1} ${r}`;
+      const cp = sv("clipPath", { id: uid + "_" + k }, defs), cr = sv("rect", { x: x0, y: 0, width: 0, height: H }, cp);
+      const g = sv("g", { "clip-path": `url(#${uid}_${k})` }, svg);
+      const area = `${curve(a0, b0)} L${x1} ${b1} C${xm} ${b1} ${xm} ${a1} ${x0} ${a1} Z`;
+      if (q.acc) { const glow = sv("path", { d: area, class: "fl-glow" }, g);
+        tl.fromTo(glow, { opacity: 0 }, { opacity: 0.7, duration: 0.3, immediateRender: false }, at + 0.7); tl.to(glow, { opacity: 0.42, duration: 0.5 }, at + 1.0); tl.set(glow, { opacity: 0 }, 0); }
+      sv("path", { d: area, class: "fl-band" + (q.acc ? " fl-acc" : k % 2 ? " fl-alt" : "") }, g);
+      const dur = Math.max(1, s.t1 - at), lanes = Math.max(1, Math.min(9, Math.floor(w / 30)));   // dòng hạt vàng chảy về đích
+      for (let j = 0; j < lanes; j++) { const off = ((j + 0.5) / lanes - 0.5) * w * 0.84, ph = (j * 37) % 58;
+        const ln = sv("path", { d: curve(ac + off, mid + off), class: "fl-run" + (q.acc ? " fl-acc" : ""), "stroke-width": Math.max(5, Math.min(10, w * 0.45)), "stroke-dasharray": "1 57" }, g);
+        tl.fromTo(ln, { strokeDashoffset: ph }, { strokeDashoffset: ph - 170 * dur, duration: dur, ease: "none", immediateRender: false }, at); }
+      const spine = sv("path", { d: curve(ac, mid), fill: "none" }, g);
+      flowDots(g, spine, at + 0.7, dur - 0.7, 1.7);
+      const end = sv("rect", { x: x1, y: b0, width: 26, height: w, rx: Math.min(6, w / 2), class: "fl-band" + (q.acc ? " fl-acc" : "") }, svg);
+      tl.set(end, { opacity: 0 }, 0); tl.set(end, { opacity: 1 }, at + 0.7);
+      tl.fromTo(cr, { attr: { width: 0 } }, { attr: { width: x1 - x0 + 2 }, duration: 0.75, ease: "power2.inOut", immediateRender: false }, at);
+      const lb = el("div", "fl-to" + (q.acc ? " fl-acc" : ""), null, d); lb.style.top = px(mid); tl.set(lb, { opacity: 0 }, 0);
+      const nm = el("div", "nm", esc(q.t || ""), lb); nm.style.fontSize = px(Math.max(30, fsz(q.t || " ", q.acc ? 46 : 38, 590, 0.56)));
+      const share = src.v === 100 ? "" : `<small>${nvn((q.v / src.v) * 100, 1).replace(/,0$/, "")}%</small>`;
+      el("div", "val", esc(num(q.v) + unit) + share + (q.s ? `<i>${esc(q.s)}</i>` : ""), lb);
+      tl.fromTo(lb, { opacity: 0, x: -24, yPercent: -50 }, { opacity: 1, x: 0, yPercent: -50, duration: 0.4, ease: "power3.out", immediateRender: false }, at + 0.55);
+      if (q.acc) tl.fromTo(lb.querySelector(".val"), { scale: 1.5 }, { scale: 1, duration: 0.55, ease: "back.out(2.2)", immediateRender: false }, at + 0.55);
+      groups.push([g, end]); labels.push(lb);
+    });
+    if (accK >= 0) { const at = br[accK].at + 0.7;   // nhánh nhấn mạnh: các nhánh còn lại lùi xuống
+      br.forEach((q, k) => { if (q.acc) return; const t = Math.max(at, q.at + 1.1);
+        tl.to(groups[k], { opacity: 0.55, duration: 0.45 }, t); tl.to(labels[k], { opacity: 0.7, duration: 0.45 }, t); }); }
+    const foot = [s.note, W0.clamped ? "dải quá mảnh được vẽ rộng tối thiểu" : ""].filter(Boolean).join(" · ");
+    if (foot) el("div", "fl-note mono", esc(foot), d);
+    common(s, d);
+  };
+  /* ---------- hết flow ---------- */
+
   // ---------- dựng cảnh ----------
   C.scenes.forEach((s, i) => {
     const d = el("div", "scene", null, stage); show(d, s.t0, s.t1 + fxDiveOver(s), s.type === "question" ? 0.12 : s.fade ?? 0.3);

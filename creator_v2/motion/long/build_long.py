@@ -1229,6 +1229,7 @@ FRAME_TYPES = {"chapter", "brand", "endcard", "question", "quote", "ledger", "ba
                "escape", "glass", "zoom",   # #733: khung/kính/ảnh nền dựng ngay đầu cảnh
                "desk",   # #674 P7: mặt bàn dựng ngay từ đầu cảnh
                "ruler",   # đồ hoạ dựng khung và bậc đầu ngay từ đầu cảnh
+               "flow",
                *STYLE_VISUAL_TYPES}   # style: khung đầy từ build(); 3 tên trước style: lab.js (khung ≤ t0+0.2)
 _NOT_START = {"t0", "t1", "until", "voiceEnd", "endAt", "typeDur", "burnDur", "dur"}
 _DATA_LISTS = {"dots", "rects", "vals", "bars", "candles", "ohlc", "series", "cells", "keys"}     # mảng số liệu biểu đồ, không phải mốc

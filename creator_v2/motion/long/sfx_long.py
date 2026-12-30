@@ -392,6 +392,13 @@ def build(case: dict, dst: Path) -> None:
             for q in s["steps"][1:]:
                 M.put(q["at"] - 0.55, M.whoosh(0.9), 0.3)
                 M.put(q["at"] + 0.35, M.thud(0.35), 0.35)
+        elif ty == "flow":    # casewide.js B.flow: nguồn hiện, rồi từng nhánh tách ra
+            M.put(s["source"]["at"], M.thud(0.4), 0.45)
+            for q in s["out"]:
+                M.put(q["at"], M.whoosh(0.6), 0.22, 0.2)
+                M.put(q["at"] + 0.55, M.tick(2400, 0.04), 0.4, 0.3)
+                if q.get("acc"):
+                    M.put(q["at"] + 0.7, M.boom(1.4, 60, 36), 0.45)
         elif ty == "org":
             for q in s["nodes"]:
                 M.put(q["at"], M.tick(2800, 0.04), 0.45)
