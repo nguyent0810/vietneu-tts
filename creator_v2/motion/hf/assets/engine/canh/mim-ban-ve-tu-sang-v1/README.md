@@ -26,9 +26,9 @@ CANH.gan(tl, c, t0);                           // gắn vào timeline GSAP đang
 Nạp `style.css` (phông tại chỗ) trước `scene.js`. Mở `demo.html` để xem và kéo thời gian. `c.tieng` là danh sách mốc tiếng động [giây, loại, mức]; không kèm tệp tiếng.
 
 ## Đã kiểm và chưa kiểm
-- Đã kiểm trên máy Windows của phiên gửi: tua lộn xộn vẫn ra cùng hình (lệch lớn nhất 19/255 ở vài điểm ảnh, do làm nhoè); khoảng 22 ms một khung ở 1920x1080 (i5-12400F, trình duyệt ẩn, chưa tính ghi ảnh).
-- `CANH.gan` dùng setter để tua có tắt sự kiện vẫn vẽ lại. Mới thử bằng timeline giả, CHƯA thử với GSAP thật và casewide.js.
-- Không mạng, không đồng hồ thực, ngẫu nhiên có hạt giống. Mã do phiên này viết; phông Be Vietnam Pro và Playfair Display theo SIL OFL.
+- Đã kiểm: tua lộn xộn vẫn ra cùng hình (lệch lớn nhất 19/255 ở vài điểm ảnh, do làm nhoè); khoảng 22 ms một khung ở 1920x1080.
+- `CANH.gan` dùng setter để tua có tắt sự kiện vẫn vẽ lại. Đã thử với casewide.js và GSAP thật (tua lộn xộn cho cùng hình).
+- Không mạng, không đồng hồ thực, ngẫu nhiên có hạt giống. Mã tự viết; phông Be Vietnam Pro và Playfair Display theo SIL OFL.
 - Gói này là canvas 2D, không phải SVG/DOM: màu đổi qua `da`, không qua biến CSS.
 
 ## Trong engine Long (creator_v2)

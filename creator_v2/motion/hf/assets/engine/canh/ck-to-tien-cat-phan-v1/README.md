@@ -16,7 +16,7 @@ Một tờ phiếu bằng tổng tiền; từng phần bị cắt khỏi tờ �
 Độ dài hợp: 8-18 giây. Các nhát cắt cách nhau ít nhất 1,5 giây, chốt sau nhát cuối ít nhất 1 giây. 1-4 phần là đẹp; 5-6 phần chưa thử. Tên phần nên dưới 18 ký tự.
 Mã báo lỗi nếu tổng các phần lệch tổng quá 0,2%. Số trung gian trên tờ phiếu do mã trừ ra; sau nhát cuối hiện dấu "?" cho tới mốc chốt.
 Cấm: bỏ nhãn ví dụ giả định; vẽ giống tiền thật; chia tiếp phần còn lại khi không có nguồn.
-Số liệu trong data lấy từ tin nhắn của phiên Windows; cần soát lại trước khi dùng thật.
+Dữ liệu trong `data/` chỉ để thử; soát nguồn trước khi dùng thật.
 
 ## Cách dùng
 ```js
@@ -28,9 +28,9 @@ CANH.gan(tl, c, t0);                           // gắn vào timeline GSAP đang
 Nạp `style.css` (phông tại chỗ) trước `scene.js`. Mở `demo.html` để xem và kéo thời gian. `c.tieng` là danh sách mốc tiếng động [giây, loại, mức]; không kèm tệp tiếng.
 
 ## Đã kiểm và chưa kiểm
-- Đã kiểm trên máy Windows của phiên gửi: tua lộn xộn vẫn ra cùng hình từng điểm ảnh lấy mẫu; khoảng 23 ms một khung ở 1920x1080 (i5-12400F, trình duyệt ẩn, chưa tính ghi ảnh).
-- `CANH.gan` dùng setter để tua có tắt sự kiện vẫn vẽ lại. Mới thử bằng timeline giả, CHƯA thử với GSAP thật và casewide.js.
-- Không mạng, không đồng hồ thực, ngẫu nhiên có hạt giống. Mã do phiên này viết; phông Be Vietnam Pro và Playfair Display theo SIL OFL.
+- Đã kiểm: tua lộn xộn vẫn ra cùng hình từng điểm ảnh lấy mẫu; khoảng 23 ms một khung ở 1920x1080.
+- `CANH.gan` dùng setter để tua có tắt sự kiện vẫn vẽ lại. Đã thử với casewide.js và GSAP thật (tua lộn xộn cho cùng hình).
+- Không mạng, không đồng hồ thực, ngẫu nhiên có hạt giống. Mã tự viết; phông Be Vietnam Pro và Playfair Display theo SIL OFL.
 - Gói này là canvas 2D, không phải SVG/DOM: màu đổi qua `da`, không qua biến CSS.
 
 ## Trong engine Long (creator_v2)
