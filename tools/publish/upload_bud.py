@@ -7,7 +7,7 @@ là loạt đầu dùng ảnh/clip Pexels nên mô tả phải dẫn nguồn.
 Mặc định DRY-RUN. Đăng thật: python3 upload_bud.py --confirm
 Chạy lại an toàn: mục nào đã đăng được ghi vào uploaded.json và bỏ qua.
 """
-import argparse, glob, json, os, sys, time
+import argparse, glob, json, os, re, sys, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -74,14 +74,21 @@ BGM_OWN = "Nhạc nền: nhạc tự soạn của kênh."
 
 def music_cc(rid: str, row: dict | None = None) -> str:
     """Ghi nguồn ĐÚNG bài đã trộn (render.json): từ lịch 18/11 mỗi short một bài (hf_music.short_pick).
-    Builder tự trộn nhạc của kênh thì render.json không có `bgm`, packaging ghi `music_credit: "tự soạn · …"`."""
-    if "tự soạn" in str((row or {}).get("music_credit") or ""):
-        return BGM_OWN
+    Builder tự trộn nhạc thì render.json không có `bgm`: đọc `music_credit` của packaging, là "tự soạn · …" (nhạc của kênh)
+    hoặc tên bài CC BY trong danh mục. Khai mà không nhận ra thì dừng, không đăng ghi sai tác giả."""
     f = OUT / f"{rid}.render.json"
     bgm = (json.loads(f.read_text(encoding="utf-8")).get("bgm") if f.exists() else "") or ""
-    if not bgm:
+    said = str((row or {}).get("music_credit") or "")
+    if not bgm and not said:
         return BGM_CC
+    if not bgm and "tự soạn" in said:
+        return BGM_OWN
     import hf_music
+    if not bgm:
+        name = re.split(r"·|\bby\b|Kevin MacLeod", said)[0].strip().strip('"“”').lower()        # '"Starry" Kevin MacLeod…', 'Starry · …'
+        bgm = next((f for f, title in hf_music.TITLES.items() if title.lower() == name), "")
+        if not bgm:
+            raise KeyError(f"{rid}: không nhận ra bài nhạc trong music_credit: {said[:80]!r}")
     return hf_music.credit([bgm])  # KeyError = bài chưa có trong danh mục ghi nguồn -> dừng, không đăng thiếu
 
 
@@ -98,8 +105,12 @@ def credits_for(rid: str, row: dict | None = None) -> str:
     except (OSError, json.JSONDecodeError):
         lines = None
     if not lines:              # ảnh AI đã có câu báo riêng ở cuối mô tả (synthetic_media_description)
-        lines = [" ".join(x for x in (c.get("credit"), c.get("url")) if x) for c in (row or {}).get("media_credits") or []
-                 if isinstance(c, dict) and c.get("kind") != "ai"]
+        said = (row or {}).get("media_credits")
+        lines = []
+        for c in said if isinstance(said, list) else []:
+            if isinstance(c, dict) and c.get("credit") and c.get("kind") != "ai":
+                extra = [str(c[k]) for k in ("license", "url") if c.get(k) and str(c[k]) not in str(c["credit"])]
+                lines.append(" ".join([str(c["credit"]), *extra]))
     seen, uniq = set(), []
     for c in lines:
         if isinstance(c, dict):   # render mới ghi {credit, license, ...}; CC BY bắt buộc ghi công

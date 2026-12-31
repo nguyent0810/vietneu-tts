@@ -148,7 +148,19 @@ def test_bud_own_music_and_museum_statue_are_credited_from_packaging(monkeypatch
     assert "MacLeod" not in text and upload_bud.BGM_OWN in text
     assert "kho nội bộ" not in text
     assert "The Cleveland Museum of Art, 1967.39, CC0 https://clevelandart.org/art/1967.39" in text
-    assert upload_bud.BGM_CC in upload_bud.description({"id": "a", "title": "Tiêu đề", "insight": "Một câu."})     # bài cũ giữ nguyên
+    assert upload_bud.BGM_CC in upload_bud.description({"id": "a", "title": "Tiêu đề", "insight": "Một câu."})     # packaging không khai gì
+    assert upload_bud.credits_for("a", {"media_credits": 3}) == ""
+
+
+def test_bud_music_line_prefers_the_render_then_the_named_track(monkeypatch, tmp_path):
+    monkeypatch.setattr(upload_bud, "OUT", tmp_path)
+    (tmp_path / "r.render.json").write_text('{"bgm": "ripples.mp3"}', encoding="utf-8")
+    assert '"Ripples"' in upload_bud.music_cc("r", {"music_credit": "tự soạn · chép nhầm"})      # nhạc đã trộn thắng lời khai
+    for said in ('"Starry" Kevin MacLeod (incompetech.com), CC BY 4.0', "Starry · Kevin MacLeod (CC BY 4.0)"):
+        line = upload_bud.music_cc("x", {"music_credit": said})
+        assert '"Starry" by Kevin MacLeod' in line and "CC BY 4.0" in line
+    with pytest.raises(KeyError):
+        upload_bud.music_cc("x", {"music_credit": "Bài lạ · ai đó"})
 
 
 @pytest.mark.parametrize("module,series", [(upload_bud, "bud"), (upload_fs, "fs"),
