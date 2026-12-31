@@ -696,6 +696,15 @@
       "lanes": [
         {"ten": "tử vi theo ngày, theo tuần", "regex": "(?i)tử vi (?:hằng |hàng |mỗi )?(?:ngày|tuần)|tử vi hôm nay|\\bngày mai\\b|\\btuần (?:mới|này|tới)\\b|cát tường ngày|(?:phong thủy|tử vi) ngày", "cach_dung": "kênh không làm tử vi từng ngày; chỉ mượn dạng bảng nhiều tuổi"},
         {"ten": "một năm sinh, một tuổi", "regex": "(?i)(?<!năm )(?<!tết )(?<!xuân )(?<!thừa )(?<!ngày )(?<!tháng )\\b(?:giáp|ất|bính|đinh|mậu|kỷ|canh|tân|nhâm|quý)\\s+(?:tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|tuất|hợi)\\b|\\btuổi\\s+(?:tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|tuất|hợi)\\b(?!\\s*(?:,|-|&|và)?\\s*(?:tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|tuất|hợi)\\b)", "cach_dung": "không làm Short từng tuổi; chỉ dùng cho Long gộp hai năm sinh hoặc bảng nhiều tuổi"}
+      ],
+      "own_groups": [
+        {"ten": "xông đất, xông nhà", "regex": "(?i)xông (?:đất|nhà)"},
+        {"ten": "hạn năm: Tam Tai, Kim Lâu, Thái Tuế", "regex": "(?i)tam tai|kim lâu|thái tuế|sao hạn|hoang ốc|năm tuổi|vận hạn"},
+        {"ten": "bàn thờ, cúng", "regex": "(?i)bàn thờ|thắp hương|bát hương|cúng|khấn|ông công|ông táo|giao thừa|mâm|hoá vàng|bao sái"},
+        {"ten": "ngày tốt, giờ đẹp", "regex": "(?i)ngày (?:tốt|đẹp|nào|lành|xấu|kỵ)|giờ (?:tốt|đẹp)|hoàng đạo|xuất hành|khai trương|cưới|nhập trạch|động thổ"},
+        {"ten": "bảng tra năm sinh, mệnh", "regex": "(?i)tuổi mụ|sinh năm|mệnh (?:gì|kim|mộc|thủy|thuỷ|hỏa|hoả|thổ)|tuổi gì|con gì|thứ mấy|bao nhiêu tuổi|nạp âm"},
+        {"ten": "con giáp hợp, xung", "regex": "(?i)con giáp|\\btuổi\\b|quý nhân|tam hợp|lục hợp"},
+        {"ten": "nhà cửa, đồ vật", "regex": "(?i)\\bnhà\\b|\\bcửa\\b|\\bbếp\\b|phòng (?:ngủ|khách)|giường|gương|\\bcây\\b|\\bhướng\\b|\\bmàu\\b|\\bkét\\b|\\bví\\b|cầu thang"}
       ]
     }
   }

@@ -14,9 +14,10 @@ Khối `intel` của một kênh:
                    expand = cụm được bung thêm chữ cái cho gợi ý tìm kiếm ("tuổi 2027 a", "tuổi 2027 b"…);
                    trends = từ hạt giống hỏi "truy vấn liên quan — đang tăng" của Google Trends (<= 5/kênh);
                    scan   = truy vấn dò kênh/ngách mới mỗi tuần qua search.list (<= 4/kênh).
-    brief          (TUỲ CHỌN, kênh có bản tin sáng) {"skip": [regex], "skip_phrases": [regex], "lanes": [{"ten", "regex", "cach_dung"}]}:
+    brief          (TUỲ CHỌN, kênh có bản tin sáng) {"skip": [regex], "skip_phrases": [regex], "lanes": [{"ten", "regex", "cach_dung"}], "own_groups": [{"ten", "regex"}]}:
                    skip  = tiêu đề video hoặc cụm gõ khớp thì không phải đề của kênh (tên bài giảng…);
                    skip_phrases = chỉ áp cho cụm gõ ("remix", "lớp 12", "phim"…), vì trong tiêu đề video các chữ ấy có thể là đề thật;
+                   own_groups = nhóm chủ đề của VIDEO KÊNH MÌNH (khớp nhóm đầu tiên) để tính trung vị view;
                    lanes = nhóm đề in gộp kèm luật dùng nhóm đó; đề khớp nhóm nào trước thì vào nhóm ấy.
 """
 from __future__ import annotations
@@ -75,10 +76,17 @@ class BriefLane:
 
 
 @dataclass(frozen=True)
+class OwnGroup:
+    ten: str
+    mau: re.Pattern
+
+
+@dataclass(frozen=True)
 class BriefRules:
     skip: tuple[re.Pattern, ...] = ()
     skip_phrases: tuple[re.Pattern, ...] = ()
     lanes: tuple[BriefLane, ...] = ()
+    own_groups: tuple[OwnGroup, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -135,8 +143,8 @@ def _regex(kenh: str, key: str, text: str) -> re.Pattern:
 def _brief(kenh: str, value: object) -> BriefRules:
     if value is None:
         return BriefRules()
-    if not isinstance(value, dict) or not set(value) <= {"skip", "skip_phrases", "lanes"} or not isinstance(value.get("lanes", []), list):
-        raise ConfigError(f"{kenh}: intel.brief là object chỉ gồm skip, skip_phrases, lanes (đều là list)")
+    if not isinstance(value, dict) or not set(value) <= {"skip", "skip_phrases", "lanes", "own_groups"} or not isinstance(value.get("lanes", []), list):
+        raise ConfigError(f"{kenh}: intel.brief là object chỉ gồm skip, skip_phrases, lanes, own_groups (đều là list)")
     lanes = []
     for lane in value.get("lanes", []):
         if not isinstance(lane, dict) or set(lane) != {"ten", "regex", "cach_dung"} \
@@ -145,7 +153,11 @@ def _brief(kenh: str, value: object) -> BriefRules:
         lanes.append(BriefLane(lane["ten"], _regex(kenh, "brief.lanes", lane["regex"]), lane["cach_dung"]))
     skips = [tuple(_regex(kenh, f"brief.{key}", text) for text in _strings(kenh, f"brief.{key}", value.get(key, [])))
              for key in ("skip", "skip_phrases")]
-    return BriefRules(*skips, tuple(lanes))
+    groups = value.get("own_groups", [])
+    if not isinstance(groups, list) or not all(isinstance(g, dict) and set(g) == {"ten", "regex"}
+                                               and all(isinstance(t, str) and t.strip() for t in g.values()) for g in groups):
+        raise ConfigError(f"{kenh}: mỗi intel.brief.own_groups cần đúng ten, regex là chuỗi không rỗng")
+    return BriefRules(*skips, tuple(lanes), tuple(OwnGroup(g["ten"], _regex(kenh, "brief.own_groups", g["regex"])) for g in groups))
 
 
 def parse_block(kenh: str, block: object) -> IntelConfig:

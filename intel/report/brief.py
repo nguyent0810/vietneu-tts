@@ -29,7 +29,7 @@ from urllib.parse import urlsplit
 
 from .. import config, decisions
 from ..redact import findings, scrub
-from . import daily, picks
+from . import daily, own, picks
 from . import hot as hotmod
 from .vi_lang import foreign
 
@@ -205,7 +205,7 @@ def _stats(entry: picks.Entry) -> str:
     return f"[{_views(entry.views)} view sau {entry.age_h} giờ](https://youtu.be/{entry.video_id}), gấp {times} lần mức kênh họ"
 
 
-def digest_section(name: str, found: picks.Digest, calendar: list[dict]) -> list[str]:
+def digest_section(name: str, found: picks.Digest, calendar: list[dict], mine: object, rules: config.IntelConfig) -> list[str]:
     lines = [f"## {name}"]
     if not found.fresh:
         lines.append("**Hôm nay không có đề mới đáng đổi plan.**")
@@ -217,8 +217,11 @@ def digest_section(name: str, found: picks.Digest, calendar: list[dict]) -> list
         lines.append(f"   - {_stats(entry)}" + (f" ({_title(entry.channel, 40)})" if entry.channel else ""))
         if entry.phrase:
             lines.append(f"   - Người xem gõ: “{_title(entry.phrase, 60)}”")
-        if entry.own_links:
+        if entry.own_links and not own.same_topic(mine, entry.video_id):
             lines.append(f"   - Kênh mình đã có: {', '.join(entry.own_links)}")
+        home = own.entry_line(mine, entry.video_id, entry.title, rules)
+        if home:
+            lines.append(f"   - Kênh mình, {home}")
         lines.append(f"   - Mã: `{entry.video_id}`")
     for lane in found.lanes:
         new = sum(1 for entry in lane.entries if entry.new)
@@ -227,6 +230,7 @@ def digest_section(name: str, found: picks.Digest, calendar: list[dict]) -> list
     if found.still:
         lines += ["", "**Vẫn còn từ hôm trước:** " + "; ".join(
             f"[{_title(e.title, 50)}](https://youtu.be/{e.video_id}) {_views(e.views)} view, {e.seen_days} ngày" for e in found.still)]
+    lines += own.section(mine, _title)
     if found.phrases:
         lines += ["", "**Người xem mới gõ:** " + "; ".join(f"“{_title(p, 60)}”" for p in found.phrases)]
     if calendar:
@@ -348,8 +352,9 @@ def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], 
         if not isinstance(channels.get(kenh), dict):
             sections += ["", f"## {name}", "- Báo cáo hôm nay không có kênh này."]
         else:
-            found = picks.digest(report, config.load(kenh), day, list(history), book.hidden(kenh, day))
-            sections += [""] + digest_section(name, found, _calendar(report, kenh))
+            rules = config.load(kenh)
+            found = picks.digest(report, rules, day, list(history), book.hidden(kenh, day))
+            sections += [""] + digest_section(name, found, _calendar(report, kenh), channels[kenh].get("own"), rules)
         if hot is not None:
             sections += hot_section(kenh, name, hot, cfg, ready, opener, log, problems, used)
     sections += niche_section(report, day)

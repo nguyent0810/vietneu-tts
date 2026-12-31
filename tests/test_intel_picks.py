@@ -233,7 +233,7 @@ def test_refresh_reads_the_book_from_origin_main_without_touching_the_clone(tmp_
 
 
 def test_odd_video_ids_are_ignored():
-    data = report("vsd", breakouts=[{"video_id": ["x"], "title": "Đề lạ", "views": 10, "r": 9.0}])
+    data = report("vsd", breakouts=[{"kenh": "vsd", "video_id": ["x"], "title": "Đề lạ", "views": 10, "r": 9.0}])
     assert pick("vsd", data).fresh == []
 
 

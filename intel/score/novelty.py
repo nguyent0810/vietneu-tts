@@ -128,8 +128,9 @@ def assess(corpus: Corpus, label: str, topic_id: str | None = None) -> Verdict:
     hidden = sum(1 for e in hits if e.kind == "plan" or (e.kind == "video" and not e.public))
     if any(e.kind == "lay" for e in hits):
         return Verdict("da_lay", FACTOR["da_lay"], links, hidden)
-    # Trùng một bài đã TRÚNG (view >= ngưỡng bài trúng của kênh) và không trùng plan đang chờ: "nhân khuôn" (ADR 0017 qđ 2).
-    if any(e.win for e in hits) and not any(e.kind == "plan" for e in hits):
+    # Trùng một bài đã TRÚNG (view >= ngưỡng bài trúng của kênh) và không trùng plan hay bài hẹn giờ nào: "nhân khuôn" (ADR 0017 qđ 2).
+    # Bài chưa công khai (hẹn giờ) cũng là đang chờ: chưa nhân tiếp.
+    if any(e.win for e in hits) and not hidden:
         return Verdict("nhan_khuon", FACTOR["nhan_khuon"], links, hidden)
     return Verdict("da_co", FACTOR["da_co"], links, hidden)
 
