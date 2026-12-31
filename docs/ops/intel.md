@@ -67,5 +67,10 @@ qua đường hầm SSH. Đội nào cần thì gửi khoá công khai ssh cho L
 
 Quy ước PR báo cáo: `docs/intel/README.md`.
 
+**Kênh mình** (từ 31/12): radar chụp view công khai của video 6 kênh (dưới 14 ngày: 4 lần/ngày; cũ hơn: mỗi tuần). Bản tin in
+trung vị view các bài 2–60 ngày tuổi theo Short/Long, thêm nhóm chủ đề nếu kênh khai `intel.brief.own_groups` (hiện chỉ FS: tiêu
+đề BUD và VSD không chia nhóm được bằng chữ), và cạnh mỗi đề nóng là bài mạnh nhất cùng đề hoặc cùng nhóm của mình. "14 ngày gần
+đây xuống" có phần do bài mới chưa kịp gom view; đọc như tín hiệu. Mã: `intel/sources/own_stats.py`, `intel/report/own.py`.
+
 Analytics kênh mình (thắng/thua 7 ngày, CTR) đang làm (T3, issue #642): khi xong sẽ vào `docs/intel/agent/`
 (phần công khai) — số riêng tư không bao giờ lên repo.

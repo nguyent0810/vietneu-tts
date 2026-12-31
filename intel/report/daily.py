@@ -19,7 +19,7 @@ from ..score import topics
 from ..sources import niche_scan, yt_api
 from ..sources.base import VN
 from ..store import iso
-from . import tiers
+from . import own, tiers
 
 SCHEMA_VERSION = 1
 TOP_N = 5
@@ -145,6 +145,17 @@ def _candidate(cand: topics.Candidate) -> dict:
             "evidence": cand.evidence, "items": cand.items, "own_links": list(cand.novelty.public_links)}
 
 
+def _own(conn: sqlite3.Connection, cfg, now: datetime, fresh: list, breakouts: list[dict]) -> dict:
+    """Số nhà của một kênh, kèm bài nhà cùng đề với từng video đối thủ trong báo cáo. Hỏng thì mục này rỗng."""
+    outside = {item["video_id"]: item["title"] for item in breakouts if item["kenh"] == cfg.kenh}
+    outside |= {item["url"].rsplit("/", 1)[-1]: item["title"] for cand in fresh[:JSON_TOP_N] for item in cand.evidence
+                if item["kind"] == "V" and item.get("title")}
+    try:
+        return own.summary(conn, cfg, now, outside)
+    except sqlite3.Error:
+        return {"stats": [], "best": [], "same": {}}
+
+
 def _sources(conn: sqlite3.Connection) -> list[dict]:
     """Lượt chạy gần nhất của từng nguồn: chỉ cột công khai của job_run (job, status, note, finished_at)."""
     rows = conn.execute(
@@ -186,6 +197,7 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
     public["free_tier"] = used
     public["niche_scan"] = scan
 
+    breakouts = topics.top_breakouts(conn, configs, now, ratios=topics.breakout_ratios(conn, now))
     for kenh in [k for k in CHANNEL_ORDER if k in configs] + sorted(set(configs) - set(CHANNEL_ORDER)):
         result = scores.get(kenh) or topics.ChannelResult(kenh)
         lines = [f"## {CHANNEL_NAME.get(kenh, kenh.upper())}"]
@@ -223,8 +235,9 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
             lines.append(f"- {len(hidden)} đề trùng nội dung chưa công khai của kênh: chỉ có ở bản riêng tư")
         channel_rising = rising.get(kenh) or {"items": [], "hidden": 0}
         lines += rising_lines(channel_rising)
-        lines.append("### Thắng/thua 7 ngày qua · Đặc điểm chung nhóm thắng")
-        lines.append("Chưa có: thuộc ticket T3 (analytics kênh mình).")
+        found = _own(conn, configs[kenh], now, fresh, breakouts)
+        lines.append("### Kênh mình")
+        lines += own.section(found, lambda text, limit: _cell(_short(text, limit)))[1:] or ["Chưa có số (cần khoá Data API và một lượt corpus-sync)."]
         today = day.isoformat()
         events = conn.execute("SELECT event_date, name FROM calendar_event WHERE kenh = ? AND event_date >= ? AND event_date <= ? "
                               "ORDER BY event_date, name", (kenh, today, (day + timedelta(days=21)).isoformat())).fetchall()
@@ -243,12 +256,11 @@ def build(conn: sqlite3.Connection, configs: dict, now: datetime, *, scores: dic
             "error": bool(error),
             "rising": [{key: item[key] for key in ("phrase", "sources", "since", "new7", "new28", "tracked_days", "trend", "own")}
                        for item in channel_rising.get("items") or []],
+            "own": found,
             "rising_hidden": int(channel_rising.get("hidden") or 0),
         }
         sections[kenh] = lines
 
-    ratios = topics.breakout_ratios(conn, now)
-    breakouts = topics.top_breakouts(conn, configs, now, ratios=ratios)
     public["breakouts"] = breakouts
     ok = sum(1 for s in sources if s["status"] == "ok")
     bad = [f"{s['source']} ({s['note'] or s['status']})" for s in sources if s["status"] != "ok" or s["note"] not in ("", "not_modified")]

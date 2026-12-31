@@ -22,7 +22,7 @@ from urllib.parse import urlencode
 
 from .. import deny, noise, quota
 from ..store import iso
-from . import competitors, registry
+from . import competitors, own_stats, registry
 from .base import Ctx, Skip, SourceError
 from .yt_rss import _utc, store
 
@@ -318,6 +318,10 @@ def collect(ctx: Ctx) -> tuple[int, str]:
     note = "partial" if list_new_videos(ctx, api) else ""
     count = snapshot(ctx, api)
     try:
+        own_stats.collect(ctx, api)
+    except (SourceError, quota.QuotaExceeded):
+        note = note or "partial"        # thiếu số nhà không làm hỏng phần đối thủ
+    try:
         discover(ctx, api)
     except quota.QuotaExceeded:
         note = "quota"                  # không đủ quota cho search hôm nay: việc theo dõi đối thủ ở trên đã xong
@@ -329,7 +333,7 @@ def collect(ctx: Ctx) -> tuple[int, str]:
 RESERVE_ROW = "dành sẵn: search.list theo cầu (<= 20 lượt; #856 dò ngách tuần dùng <= 12 lượt, 1 ngày/tuần)"
 
 
-def daily_budget(competitors: int = 150, own_videos: int = 4200, own_recent: int = 150, ext_tracked: int = 2100) -> dict:
+def daily_budget(competitors: int = 150, own_videos: int = 4200, own_recent: int = 400, ext_tracked: int = 2100) -> dict:
     """Ước tính đơn vị Data API mỗi ngày (plan 2.4, cập nhật cho việc yt_rss bị robots chặn). Tổng phải <= 4.000.
 
     T2 chỉ tiêu ba dòng đầu; các dòng 'T3'/'T5' là phần dành sẵn cho ticket sau, tính vào tổng để không vượt trần chung."""
@@ -339,8 +343,8 @@ def daily_budget(competitors: int = 150, own_videos: int = 4200, own_recent: int
         "T2 videos.list snapshot đối thủ (4 lần/ngày)": pages(ext_tracked) * 4,
         "T2 search.list dò đối thủ (1 kênh/ngày, 8 lượt)": 8 * quota.UNIT_COST["search.list"],
         "T2 channels.list đổi handle (hiếm)": 6,
-        "T3 liệt kê + snapshot video 6 kênh": pages(own_videos) * 2,
-        "T3 video của mình dưới 7 ngày (4 lần/ngày)": pages(own_recent) * 4,
+        "video của mình: chụp view cả kho (đủ lượt trong tuần, tính trọn một ngày)": pages(own_videos) * 2,
+        "video của mình dưới 14 ngày (4 lần/ngày)": pages(own_recent) * 4,
         "T3 corpus-sync search.list forMine (6 kênh, 1 trang/7 ngày)": -(-6 * quota.UNIT_COST["search.list"] // 7),
         RESERVE_ROW: 20 * quota.UNIT_COST["search.list"],
         "T5 bình luận": 150,
