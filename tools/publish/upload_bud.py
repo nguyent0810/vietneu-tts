@@ -69,8 +69,14 @@ CREDS = ".youtube_channels/phat_giao.json"
 BGM_CC = ('Nhạc nền: "Meditation Impromptu 01" by Kevin MacLeod (incompetech.com), '
           "licensed under Creative Commons: By Attribution 4.0 License "
           "(http://creativecommons.org/licenses/by/4.0/)")
-def music_cc(rid: str) -> str:
-    """Ghi nguồn ĐÚNG bài đã trộn (render.json): từ lịch 18/11 mỗi short một bài (hf_music.short_pick)."""
+BGM_OWN = "Nhạc nền: nhạc tự soạn của kênh."
+
+
+def music_cc(rid: str, row: dict | None = None) -> str:
+    """Ghi nguồn ĐÚNG bài đã trộn (render.json): từ lịch 18/11 mỗi short một bài (hf_music.short_pick).
+    Builder tự trộn nhạc của kênh thì render.json không có `bgm`, packaging ghi `music_credit: "tự soạn · …"`."""
+    if "tự soạn" in str((row or {}).get("music_credit") or ""):
+        return BGM_OWN
     f = OUT / f"{rid}.render.json"
     bgm = (json.loads(f.read_text(encoding="utf-8")).get("bgm") if f.exists() else "") or ""
     if not bgm:
@@ -83,16 +89,17 @@ DISCLAIMER = ("Nội dung suy ngẫm, không thay cho việc học Phật pháp 
               "với thầy và tăng đoàn.")
 
 
-def credits_for(rid: str) -> str:
-    """Ghi công đọc từ kết quả render, không dựng lại. Pexels không bắt buộc
-    ghi công, nhưng kênh công khai thì nên."""
+def credits_for(rid: str, row: dict | None = None) -> str:
+    """Ghi công đọc từ kết quả render, không dựng lại; render không ghi thì lấy `media_credits` của packaging. Pexels không
+    bắt buộc ghi công, nhưng kênh công khai thì nên."""
     f = OUT / f"{rid}.render.json"
-    if not f.exists():
-        return ""
     try:
-        lines = json.loads(f.read_text(encoding="utf-8")).get("media_credits") or []
+        lines = json.loads(f.read_text(encoding="utf-8")).get("media_credits") if f.exists() else None
     except (OSError, json.JSONDecodeError):
-        return ""
+        lines = None
+    if not lines:              # ảnh AI đã có câu báo riêng ở cuối mô tả (synthetic_media_description)
+        lines = [" ".join(x for x in (c.get("credit"), c.get("url")) if x) for c in (row or {}).get("media_credits") or []
+                 if isinstance(c, dict) and c.get("kind") != "ai"]
     seen, uniq = set(), []
     for c in lines:
         if isinstance(c, dict):   # render mới ghi {credit, license, ...}; CC BY bắt buộc ghi công
@@ -124,9 +131,9 @@ def description(r: dict) -> str:
     if r.get("source"):
         parts.append(r["source"])
     parts.append(DISCLAIMER)
-    if (c := credits_for(r["id"])):
+    if (c := credits_for(r["id"], r)):
         parts.append(c)
-    parts.append(music_cc(r["id"]))
+    parts.append(music_cc(r["id"], r))
     if not r.get("insight"):
         parts.append("#Shorts")
     # YouTube từ chối mô tả có < > (400 invalidDescription, lô thay 26/10: "->" trong dòng nguồn làm trống khung vài phút).

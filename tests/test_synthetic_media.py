@@ -138,6 +138,19 @@ def test_description_moves_existing_notice_to_final_line(monkeypatch, module):
     assert "Nhạc thử" in description
 
 
+def test_bud_own_music_and_museum_statue_are_credited_from_packaging(monkeypatch, tmp_path):
+    monkeypatch.setattr(upload_bud, "OUT", tmp_path)
+    (tmp_path / "a.render.json").write_text('{"dur": 13}', encoding="utf-8")
+    row = {"id": "a", "title": "Tiêu đề", "insight": "Một câu.", "music_credit": "tự soạn · sáo + harp",
+           "media_credits": [{"kind": "museum", "credit": "The Cleveland Museum of Art, 1967.39, CC0", "url": "https://clevelandart.org/art/1967.39"},
+                             {"kind": "ai", "credit": "Nền cảnh tạo bằng AI (kho nội bộ)"}]}
+    text = upload_bud.description(row)
+    assert "MacLeod" not in text and upload_bud.BGM_OWN in text
+    assert "kho nội bộ" not in text
+    assert "The Cleveland Museum of Art, 1967.39, CC0 https://clevelandart.org/art/1967.39" in text
+    assert upload_bud.BGM_CC in upload_bud.description({"id": "a", "title": "Tiêu đề", "insight": "Một câu."})     # bài cũ giữ nguyên
+
+
 @pytest.mark.parametrize("module,series", [(upload_bud, "bud"), (upload_fs, "fs"),
                                           (upload_long, "bud"), (upload_long, "fs")])
 @pytest.mark.parametrize("flag", [MISSING, False, True])
