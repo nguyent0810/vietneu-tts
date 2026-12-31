@@ -310,6 +310,23 @@ def _decide(args) -> int:
     return 0
 
 
+def _dashed(argv: list[str]) -> list[str]:
+    """`decide`: mã video và lý do đều có thể bắt đầu bằng "-", mà argparse coi chữ như vậy là cờ. Gắn giá trị vào cờ của nó
+    ("--ly-do=…") và đưa mã ra sau "--"."""
+    if "--" in argv:
+        return argv
+    flags, words, code, rest = [], [], [], iter(argv)
+    for word in rest:
+        if word in ("--ly-do", "--date"):
+            value = next(rest, None)
+            flags.append(word if value is None else f"{word}={value}")
+        elif not code and word.startswith("-") and decisions.code_ok(word):
+            code = ["--", word]
+        else:
+            words.append(word)
+    return words + flags + code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m intel", description="Máy research + analytics (T1 nền, T2 radar đề nóng).")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -395,11 +412,8 @@ def main(argv: list[str] | None = None) -> int:
     feeds_cmd.add_argument("--out", type=Path, default=None, help="mặc định $INTEL_FEEDS_DIR, không có thì <home>/feeds")
     feeds_cmd.add_argument("--now", default=None, help="thời điểm ISO-8601 có múi giờ (mặc định: bây giờ)")
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv[:1] == ["decide"] and "--" not in argv:                # mã video có thể bắt đầu bằng "-": đừng để argparse coi là cờ
-        at = next((i for i, word in enumerate(argv) if word.startswith("-") and decisions.code_ok(word)
-                   and argv[i - 1] not in ("--ly-do", "--date")), None)
-        if at is not None:
-            argv = argv[:at] + argv[at + 1:] + ["--", argv[at]]
+    if argv[:1] == ["decide"]:
+        argv = _dashed(argv)
     args = parser.parse_args(argv)
 
     if args.cmd == "decide":

@@ -309,7 +309,7 @@ def test_plain_and_exact_dates_still_expire():
 
 
 @pytest.mark.parametrize("words", [["loai", "bud", "-abcdefghij", "--ly-do", "trùng"], ["--ly-do", "trùng", "loai", "bud", "-abcdefghij"],
-                                   ["loai", "bud", "--", "-abcdefghij"]])
+                                   ["loai", "bud", "--", "-abcdefghij"], ["loai", "bud", "-abcdefghij", "--ly-do", "-zzzzzzzzzz"]])
 def test_decide_accepts_a_code_that_starts_with_a_dash(tmp_path, monkeypatch, words):
     monkeypatch.setattr(decisions, "repo_path", lambda: tmp_path / "decisions.jsonl")
     assert cli.main(["decide", "--date", "2026-12-31", *words]) == 0
@@ -323,3 +323,12 @@ def test_append_survives_a_book_without_a_final_newline(tmp_path, monkeypatch):
     book.write_text(book.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8")
     decisions.append("fs", "b" * 11, "lay", "", DAY)
     assert decisions.read(book).hidden("fs", DAY) == {"a" * 11, "b" * 11} and decisions.read(book).bad == 0
+
+
+def test_decide_keeps_a_reason_that_looks_like_a_code(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(decisions, "repo_path", lambda: tmp_path / "decisions.jsonl")
+    assert cli.main(["decide", "lay", "fs", "--ly-do", "-abcdefghij", "a" * 11]) == 0
+    assert '"ly_do": "-abcdefghij"' in (tmp_path / "decisions.jsonl").read_text(encoding="utf-8")
+    for bad in (["decide", "lay", "fs", "a" * 11, "--ly-do"], ["decide", "lay", "fs", "a" * 11, "--la"]):
+        with pytest.raises(SystemExit):
+            cli.main(bad)
