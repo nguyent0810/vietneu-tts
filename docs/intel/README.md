@@ -7,14 +7,13 @@ một commit), rồi tự merge sau kiểm thuật toán.
 - `daily/YYYY/MM/YYYY-MM-DD.md`: báo cáo ngày cho Lead đọc (đề nóng, đã có trên kênh, đã chặn, sức khoẻ nguồn).
 - `daily/YYYY/MM/YYYY-MM-DD.json`: cùng dữ liệu dạng máy đọc, có `schema_version`.
 - `latest/<kênh>.md`: bản mới nhất của từng kênh, ghi đè mỗi ngày.
-- `brief/YYYY-MM-DD.md`: bản tin sáng TƯ VẤN cho FS, BUD, VSD (2–3 gợi ý/kênh: đề, góc kể, tiêu đề gợi ý, bằng chứng,
-  đã có trên kênh?). Góc kể và tiêu đề do mô hình miễn phí của Cloudflare Workers AI viết; đề, điểm, bằng chứng chép
-  nguyên từ báo cáo ngày. Không gọi được mô hình thì là bản dự phòng (top 3 theo điểm, không lời bình). Bản tin chỉ để
-  tham khảo: Lead đối chiếu plan đã duyệt của từng kênh rồi quyết thêm/đổi/bỏ; không thay plan.
+- `brief/YYYY-MM-DD.md`: bản tin sáng TƯ VẤN cho FS, BUD, VSD: đề mới (video đối thủ, view, r), nhóm đề, cụm mới gõ. Đề do
+  code chọn, nhớ 7 ngày; cách chọn và cách ghi quyết định ở `docs/ops/intel.md`. Chỉ để tham khảo, không thay plan.
+- `decisions.jsonl`: sổ "đã lấy / đã loại / để sau" của Lead (`python3 -m intel decide`), máy chỉ đọc.
 
 ## Từ khoá đang lên, kênh/ngách mới (#856, v3)
 
-Báo cáo ngày, `latest/<kênh>.md` và bản tin có thêm hai mục (code chép nguyên, không qua mô hình):
+Báo cáo ngày và `latest/<kênh>.md` có hai mục này (bản tin sáng chỉ in cụm mới và chỉ in kênh lạ một lần sau mỗi lượt dò):
 
 - **Từ khoá đang lên** (mỗi kênh): cụm gợi ý tìm kiếm YouTube (S) mới xuất hiện trong 7 ngày, ghi "28 ngày" nếu cũng
   chưa thấy 28 ngày trước đó ("mới theo dõi N ngày" khi lịch sử còn ngắn hơn); cộng truy vấn Google Trends đang tăng (T,
@@ -37,7 +36,7 @@ Báo cáo ngày, `latest/<kênh>.md` và bản tin có thêm hai mục (code ch�
 | YouTube Data API | ~3.690 đơn vị (gồm 2.000 dành sẵn search.list theo cầu; dò ngách tuần 12 lượt search ≈ 1.224 đơn vị một ngày/tuần, nằm trong phần dành sẵn) | mục tiêu ≤ 4.000 | 8.000 đơn vị/ngày PT, search.list ≤ 60 lượt (`intel/quota.py`) | ghi sổ TRƯỚC khi gọi; thiếu quota cho trọn lượt dò + 1.000 dự phòng thì bỏ qua, không gọi lượt nào |
 | Gợi ý tìm kiếm YouTube | 300 truy vấn (69 hạt giống + 276 bung chữ cái, xoay vòng ~1,2 ngày) | 300 | 300/ngày giờ VN, ≤ 150/lượt radar, ≥ 2,5 giây/truy vấn | 429/403: dừng nguồn tới hết ngày; 3 lượt hỏng liên tiếp (mạng, 5xx, đổi khuôn) cũng dừng trong ngày |
 | Google Trends (đang tăng) | 20 request (10 từ × 2) | 30 | 30/ngày giờ VN, ≥ 6 giây/request, không thử lại | 429/403 hay đổi khuôn: bỏ tín hiệu T cả ngày (Skip). Không cookie/proxy nên thường gặp 429 (thử 16/12 từ máy nhà: 429 ngay request đầu) |
-| Cloudflare Workers AI | ~3.200 neuron (6 lượt gọi bản tin, tính cả một lần thử mô hình dự phòng) | 10.000 (gói miễn phí) | — | lỗi/hết hạn mức: bản tin dự phòng tất định |
+| Cloudflare Workers AI | 0–1.600 neuron (chỉ mục "điều có thể học", khi đo ≥ 5 video hot) | 10.000 (gói miễn phí) | — | lỗi/hết hạn mức: bỏ mục ấy |
 
 Trends đang tăng vào điểm đề nóng như tín hiệu T chỉ khi kênh có trọng số `T` > 0 (CL/MIM/CK đang 0,05; FS/BUD/VSD
 đang 0: chỉ hiện ở mục "Từ khoá đang lên"). Gợi ý tìm kiếm vào điểm như tín hiệu S (trọng số S có sẵn ở mọi kênh).

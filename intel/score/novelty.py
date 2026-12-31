@@ -16,13 +16,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from .. import config
+from .. import config, decisions
 from ..store import iso
 
 GENERIC_TOP = 80                # như hf_novelty.GENERIC_TOP (cho corpus ~3.300 tiêu đề)
 GENERIC_PER_TITLES = 40         # corpus nhỏ: 1 cụm khuôn cho mỗi 40 tiêu đề
 SMALL_CORPUS_SHARE = 0.2
-REJECT_DAYS = 30
 FACTOR = {"moi": 1.0, "nhan_khuon": 0.6, "da_co": 0.0, "da_lay": 0.0, "da_loai": 0.0}
 
 
@@ -48,6 +47,7 @@ class Corpus:
     entries: list[Entry] = field(default_factory=list)
     generic: frozenset = frozenset()
     rejected: frozenset = frozenset()       # topic_id Lead đã loại trong 30 ngày
+    taken: frozenset = frozenset()          # topic_id Lead đã lấy
 
 
 @dataclass(frozen=True)
@@ -105,14 +105,17 @@ def build(conn: sqlite3.Connection, cfg: config.IntelConfig, now: datetime, env:
         "SELECT t.label FROM decision d JOIN topic t ON t.topic_id = d.topic_id WHERE d.kenh = ? AND d.quyet = 'lay'", (cfg.kenh,))]
     rejected = frozenset(row[0] for row in conn.execute(
         "SELECT topic_id FROM decision WHERE kenh = ? AND quyet = 'loai' AND ngay >= ?",
-        (cfg.kenh, iso(now - timedelta(days=REJECT_DAYS))[:10])))
-    return Corpus(cfg.kenh, entries, generic_bigrams([e.title for e in entries]), rejected)
+        (cfg.kenh, iso(now - timedelta(days=decisions.REJECT_DAYS))[:10])))
+    taken = frozenset(row[0] for row in conn.execute("SELECT topic_id FROM decision WHERE kenh = ? AND quyet = 'lay'", (cfg.kenh,)))
+    return Corpus(cfg.kenh, entries, generic_bigrams([e.title for e in entries]), rejected, taken)
 
 
 def assess(corpus: Corpus, label: str, topic_id: str | None = None) -> Verdict:
     """Hệ số "Mới" của một đề so với corpus của kênh."""
     if topic_id and topic_id in corpus.rejected:
         return Verdict("da_loai", FACTOR["da_loai"])
+    if topic_id and topic_id in corpus.taken:       # nhãn cũ có thể không khớp chữ với phim đã làm (gộp hai can chi): theo mã
+        return Verdict("da_lay", FACTOR["da_lay"])
     from . import topics                      # nạp trễ: topics nạp novelty ở đầu module
     # Cùng phép so với lúc gom cụm: chuẩn hoá tên chi theo kênh rồi qua rào thực thể (can chi, năm mục tiêu, mùng/rằm).
     # Thiếu rào, "tử vi tuổi tý 2027" bị coi là trùng "Tử vi tuổi Sửu 2027" (Jaccard 0,67) và một bài đăng chặn oan 11 tuổi.

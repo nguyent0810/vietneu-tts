@@ -26,7 +26,7 @@ BIG, SMALL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-
 def cand(label, score, url, r, views, status="moi", links=()):
     return {"label": label, "score": score, "confidence": "vừa", "format_hint": "Long", "flags": [],
             "novelty_status": status, "own_links": list(links),
-            "evidence": [{"kind": "V", "url": url, "r": r, "age_h": 72, "views": views}]}
+            "evidence": [{"kind": "V", "title": label, "url": url, "r": r, "age_h": 72, "views": views}]}
 
 
 REPORT = {
@@ -108,79 +108,36 @@ def env_for(home, ai=None, **extra) -> dict:
 
 
 def good_answer(prompt: str) -> str:
-    if "Kênh: FS" in prompt:
-        return ("Đây là gợi ý:\n" + json.dumps({"goi_y": [
-            {"so": 1, "goc_ke": "Kể theo từng tuổi hợp xông nhà, dẫn r = 12.5 của video đối thủ", "tieu_de": "Tuổi nào xông nhà Tết 2027 cho bạn?"},
-            {"so": 3, "goc_ke": "Bảng ngày tốt có 500.000 người xem", "tieu_de": "Ngày cưới đẹp tháng Chạp"},
-            {"so": 9, "goc_ke": "đề không có trong danh sách", "tieu_de": "x"},
-            {"so": 2, "goc_ke": "Mời quý vị xem lại", "tieu_de": "Xem thêm https://evil.example/x"}]}, ensure_ascii=False))
-    return json.dumps({"goi_y": [{"so": 1, "goc_ke": "Kể chuyện Vía Phật A Di Đà cho người mới", "tieu_de": "Vía Phật A Di Đà: bạn nên làm gì?"}]},
-                      ensure_ascii=False)
+    """Mô hình chỉ còn được hỏi "điều có thể học"; đề do code chọn nên không có câu hỏi nào khác."""
+    return json.dumps({"hoc": []})
 
 
 def read(home) -> str:
     return (home / "outbox" / "public" / "brief" / "2026-12-14.md").read_text(encoding="utf-8")
 
 
-def test_brief_with_model_validates_lines_and_copies_evidence(home, ai):
-    ai.answers[BIG] = good_answer
-    path = brief.run(DAY, env_for(home, ai), log=lambda text: None)
+def test_brief_topics_come_from_code_not_from_a_model(home, ai):
+    brief.run(DAY, env_for(home, ai), log=lambda text: None)
     text = read(home)
-    assert path and text.startswith(brief.BANNER + "\n")
-    assert "quý vị" not in text.lower() and "evil.example" not in text and "500.000" not in text
-    assert "Góc kể: Kể theo từng tuổi hợp xông nhà, dẫn r = 12.5 của video đối thủ" in text
-    assert "Tiêu đề gợi ý: Tuổi nào xông nhà Tết 2027 cho bạn?" in text
-    assert "Tiêu đề gợi ý: Ngày cưới đẹp tháng Chạp" in text                 # dòng góc kể bịa số bị bỏ, tiêu đề giữ
-    assert "[video đối thủ](https://youtu.be/AAAAAAAAAAA) r = 12.5 lúc 72 giờ (169.409 view)" in text   # chép từ dữ liệu
-    assert "Đã có trên kênh? có bài cùng đề đã trúng (nhân khuôn): https://youtu.be/OWNOWNOWN01" in text
-    assert "Đã có trên kênh? chưa" in text and "Máy bỏ" in text
-    assert "## FS" in text and "## BUD" in text and "## VSD" in text and "## CL" not in text
-    assert "Không phải kênh của bản tin" not in text
-    path_seen, headers, body = ai.requests[0]
-    assert path_seen.endswith(f"/accounts/{ACCOUNT}/ai/run/{BIG}") and headers["authorization"] == f"Bearer {TOKEN}"
-    assert "quý vị" in body["messages"][0]["content"] and "Tuổi xông nhà Tết 2027" in body["messages"][1]["content"]
-    assert len(ai.requests) == 2                                             # FS, BUD (VSD không có đề: không gọi)
-    assert TOKEN not in text and ACCOUNT not in text
-
-
-def test_brief_falls_back_to_smaller_model(home, ai):
-    ai.answers[BIG] = (503, {"success": False, "errors": [{"message": "busy"}]})
-    ai.answers[SMALL] = good_answer
-    logs = []
-    brief.run(DAY, env_for(home, ai), log=logs.append)
-    text = read(home)
-    assert f"Mô hình: {SMALL}" in text and "HTTP 503" in text
-    assert [p.rsplit("/run/", 1)[1] for p, _, _ in ai.requests] == [BIG, SMALL, BIG, SMALL]
-    assert not any(TOKEN in line for line in logs)
-
-
-def test_brief_without_keys_writes_deterministic_fallback(home):
-    logs = []
-    assert brief.run(DAY, env_for(home), log=logs.append)
-    text = read(home)
-    assert text.startswith(brief.BANNER) and "Bản dự phòng tất định" in text and "thiếu CF_ACCOUNT_ID/CF_AI_TOKEN" in text
+    assert ai.requests == []                                                 # không có video hot: không gọi mô hình lần nào
+    assert text.startswith(brief.BANNER + "\n") and "Đề chọn bằng code" in text
     fs = text.split("## FS", 1)[1].split("## BUD", 1)[0]
-    assert fs.count("**Đề:**") == 3 and "Hướng bàn thờ" not in fs                # top 3 theo điểm
-    assert "Góc kể" not in text and "Tiêu đề gợi ý" not in text
-    assert "Chưa có đề nào đủ tín hiệu hôm nay." in text.split("## VSD", 1)[1]
+    assert "**3 đề mới**" not in fs and "Góc kể" not in text and "Đã có trên kênh?" not in text
+    assert "1. **Tuổi xông nhà Tết 2027**" in fs
+    assert "[169.409 view sau 72 giờ](https://youtu.be/AAAAAAAAAAA), gấp 12,5 lần mức kênh họ" in fs
+    assert "**Lịch 21 ngày:** 23/12 Rằm tháng Mười Một âm lịch" in fs
+    assert "Hôm nay không có đề mới đáng đổi plan." in text.split("## VSD", 1)[1]
+    assert "Không phải kênh của bản tin" not in text and "## CL" not in text
 
 
-def test_brief_garbage_from_every_model_falls_back(home, ai):
-    ai.answers[BIG] = lambda prompt: "xin lỗi, tôi không trả JSON được"
-    ai.answers[SMALL] = lambda prompt: json.dumps({"goi_y": [{"so": 42}]})
-    brief.run(DAY, env_for(home, ai), log=lambda text: None)
-    text = read(home)
-    assert "Bản dự phòng tất định" in text and "mô hình không trả JSON" in text
-
-
-def test_brief_keeps_existing_file_unless_forced(home, ai):
-    ai.answers[BIG] = good_answer
-    brief.run(DAY, env_for(home, ai), log=lambda text: None)
-    before = len(ai.requests)
-    brief.run(DAY, env_for(home, ai), log=lambda text: None)
-    assert len(ai.requests) == before
-    brief.run(DAY, env_for(home, ai), force=True, log=lambda text: None)
-    assert len(ai.requests) == before * 2
+def test_brief_keeps_existing_file_unless_forced(home):
+    brief.run(DAY, env_for(home), log=lambda text: None)
+    path = home / "outbox" / "public" / "brief" / "2026-12-14.md"
+    path.write_text("bản cũ", encoding="utf-8")
+    brief.run(DAY, env_for(home), log=lambda text: None)
+    assert read(home) == "bản cũ"
+    brief.run(DAY, env_for(home), force=True, log=lambda text: None)
+    assert read(home).startswith(brief.BANNER)
 
 
 def test_brief_never_crashes(home, tmp_path):
@@ -189,12 +146,6 @@ def test_brief_never_crashes(home, tmp_path):
     logs = []
     assert brief.run_safe(DAY, env_for(home, CF_AI_TOKEN=TOKEN), log=logs.append) is None
     assert any("brief hỏng" in line for line in logs) and not any(TOKEN in line for line in logs)
-
-
-def test_brief_refuses_plain_http_to_remote_host(home):
-    env = env_for(home, CF_ACCOUNT_ID=ACCOUNT, CF_AI_TOKEN=TOKEN, CF_AI_API_BASE="http://api.example.invalid/client/v4")
-    brief.run(DAY, env, log=lambda text: None)
-    assert "phải là https" in read(home)
 
 
 def test_line_validation():
@@ -211,16 +162,6 @@ def test_line_validation():
     assert not brief.line_ok("12 bước", source)                           # "12" nằm trong "12.5"
     assert not brief.line_ok("Xem https://youtu.be/AAA", source)          # link cắt cụt
     assert brief.line_ok("r = 12.5 năm 2027", source)
-
-
-def test_prompt_scaffolding_numbers_are_not_allowed(home):
-    data = brief.channel_input(REPORT, "fs")
-    source = brief.facts(data, data["candidates"][0])
-    assert "Lịch 21 ngày" in brief.prompt(data) and "#1" in brief.prompt(data)
-    assert not brief.line_ok("Lịch 21 ngày tới", source)                 # "21" chỉ có trong khung prompt
-    assert not brief.line_ok("Đề số 8 hay nhất", source)                 # số thứ tự #8 cũng vậy
-    assert brief.line_ok("Rằm ngày 23 tháng Mười Một", source)           # 23 có trong lịch (2026-12-23)
-    assert brief.line_ok("r = 12.5 với 169.409 view", source)
 
 
 def test_pr_dry_run_brief_calls_nothing_and_writes_nothing(home, ai, monkeypatch):
@@ -256,34 +197,6 @@ def test_bare_domains_and_links_must_be_verbatim_in_source():
         assert not brief.line_ok(line, source), line
     assert brief.line_ok("Xem youtu.be/AAAAAAAAAAA.", source)       # đúng link trong dữ liệu (bỏ scheme) vẫn được
     assert brief.line_ok("Người ở TP.HCM, v.v. hỏi năm 2027", source)   # chữ thường có dấu chấm không bị coi là link
-
-
-def test_numbers_and_links_cannot_cross_between_candidates():
-    data = brief.channel_input(REPORT, "fs")
-    picks = [{"so": 1, "goc_ke": "Video đối thủ 169.409 view", "tieu_de": "Xem https://youtu.be/AAAAAAAAAAA"},
-             {"so": 3, "goc_ke": "Video đối thủ 169.409 view", "tieu_de": "Xem https://youtu.be/AAAAAAAAAAA"},
-             {"so": 4, "goc_ke": "Như đề Lịch Rằm, xem youtu.be/OWNOWNOWN01", "tieu_de": "Hướng bàn thờ 2027"}]
-    text = "\n".join(brief.model_section(data, picks, BIG))
-    first, third = text.split("1. **Đề:**", 1)[1].split("3. **Đề:**", 1)
-    third, fourth = third.split("4. **Đề:**", 1)
-    assert "Góc kể: Video đối thủ 169.409 view" in first and "Tiêu đề gợi ý: Xem https://youtu.be/AAAAAAAAAAA" in first
-    assert "Góc kể" not in third and "Tiêu đề gợi ý" not in third        # số/link của đề #1 không gán sang đề #3
-    assert "Góc kể" not in fourth and "Tiêu đề gợi ý: Hướng bàn thờ 2027" in fourth   # link của đề #2 cũng vậy
-    assert "Máy bỏ 3 dòng" in text
-
-
-@pytest.mark.parametrize("raw", [True, False, 1.9, "1.9", None, [1]])
-def test_parse_suggestions_rejects_bool_and_non_integer_numbers(raw):
-    with pytest.raises(brief.BriefError):
-        brief.parse_suggestions(json.dumps({"goi_y": [{"so": raw, "goc_ke": "a", "tieu_de": "b"}]}), 4)
-
-
-def test_parse_suggestions_reads_first_object_and_ignores_trailing_braces():
-    text = ('Ghi chú {nháp}: ' + json.dumps({"goi_y": [{"so": 2.0, "goc_ke": "a", "tieu_de": "b"}, {"so": 3}]})
-            + "\nLưu ý: dạng {\"so\": 1} chỉ là ví dụ {}.")
-    assert [p["so"] for p in brief.parse_suggestions(text, 4)] == [2, 3]
-    with pytest.raises(brief.BriefError):
-        brief.parse_suggestions("[1, 2] {hỏng", 4)
 
 
 class RedirectServer:
@@ -328,7 +241,7 @@ def test_call_model_does_not_follow_redirects():
     try:
         cfg = {"api": server.base, "account": ACCOUNT, "token": TOKEN, "models": (BIG,)}
         with pytest.raises(brief.BriefError) as err:
-            brief.call_model(cfg, BIG, "xin chào")
+            brief.call_model(cfg, BIG, "xin chào", system="s")
         assert "HTTP 302" in str(err.value) and TOKEN not in str(err.value)
         assert server.leaked == []                                       # header khoá không đi theo redirect
     finally:

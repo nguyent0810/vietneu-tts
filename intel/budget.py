@@ -22,7 +22,7 @@ CF_FREE_NEURONS = 10_000
 # Neuron trên một triệu token của mô hình mặc định @cf/meta/llama-3.3-70b-instruct-fp8-fast (bảng giá Workers AI, đọc
 # 16/12/2026; mô hình dự phòng 8B rẻ hơn). Ước lượng thận trọng: mỗi lượt gọi tối đa ~3.000 token vào + MAX_TOKENS ra.
 CF_NEURONS_PER_M_IN, CF_NEURONS_PER_M_OUT = 26_668, 204_805
-BRIEF_CALLS = 6                         # 3 kênh × (chọn đề + "điều có thể học" từ video hot)
+BRIEF_CALLS = 3                                # mỗi kênh một lượt "điều có thể học"; đề do code chọn (31/12)
 BRIEF_IN_TOKENS, BRIEF_OUT_TOKENS = 3_000, 900
 
 

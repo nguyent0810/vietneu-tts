@@ -687,6 +687,16 @@
     "feeds": ["wikipedia_pageviews_vi", "google_trends_vn"],
     "weights": {"V": 0.3, "A": 0.1, "S": 0.25, "W": 0.1, "T": 0.0, "N": 0.0, "C": 0.25},
     "floors": {"ext_min_views": 2000, "hit_views": 10000, "stop_floor": 1000},
-    "discovery": {"expand": ["tuổi 2027", "tử vi 2027", "phong thủy", "ngày tốt", "sao hạn"], "trends": ["tử vi 2027", "phong thủy", "ngày tốt", "sao hạn"], "scan": ["tử vi 2027", "phong thủy", "sao hạn 2027"]}
+    "discovery": {"expand": ["tuổi 2027", "tử vi 2027", "phong thủy", "ngày tốt", "sao hạn"], "trends": ["tử vi 2027", "phong thủy", "ngày tốt", "sao hạn"], "scan": ["tử vi 2027", "phong thủy", "sao hạn 2027"]},
+    "brief": {
+      "skip": [
+        "(?i)^luận giải tử vi, bát trạch",
+        "(?i)\\bfull\\b|\\bapp\\b|phần mềm"
+      ],
+      "lanes": [
+        {"ten": "tử vi theo ngày, theo tuần", "regex": "(?i)tử vi (?:hằng |hàng |mỗi )?(?:ngày|tuần)|tử vi hôm nay|\\bngày mai\\b|\\btuần (?:mới|này|tới)\\b|cát tường ngày|(?:phong thủy|tử vi) ngày", "cach_dung": "kênh không làm tử vi từng ngày; chỉ mượn dạng bảng nhiều tuổi"},
+        {"ten": "một năm sinh, một tuổi", "regex": "(?i)(?<!năm )(?<!tết )(?<!xuân )(?<!thừa )(?<!ngày )(?<!tháng )\\b(?:giáp|ất|bính|đinh|mậu|kỷ|canh|tân|nhâm|quý)\\s+(?:tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|tuất|hợi)\\b|\\btuổi\\s+(?:tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|tuất|hợi)\\b(?!\\s*(?:,|-|&|và)?\\s*(?:tý|sửu|dần|mão|thìn|tỵ|ngọ|mùi|thân|dậu|tuất|hợi)\\b)", "cach_dung": "không làm Short từng tuổi; chỉ dùng cho Long gộp hai năm sinh hoặc bảng nhiều tuổi"}
+      ]
+    }
   }
 }

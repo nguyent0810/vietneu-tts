@@ -523,7 +523,9 @@ def test_daily_report_and_brief_carry_rising_and_niche_sections(tmp_path):
     assert report["public"]["free_tier"]["search_calls"] == 2
     tiers.assert_public(report["public"])
     text = brief.build(report["public"], date(2026, 12, 4), brief.settings_from_env({}), log=lambda _: None)
-    assert "### Từ khoá đang lên" in text and "## Kênh/ngách mới (dò tuần 04/12" in text and UNKNOWN in text
+    assert "**Người xem mới gõ:** “tuổi 2027 con gì”" in text and "## Kênh/ngách mới (dò tuần 04/12" in text and UNKNOWN in text
+    later = brief.build(report["public"], date(2026, 12, 5), brief.settings_from_env({}), log=lambda _: None)
+    assert "## Kênh/ngách mới" not in later                     # dò mỗi tuần, in một lần: không lặp cả tuần
     junk = dict(report["public"], niche_scan={"scan_date": "2026-12-04", "channels": {"fs": [{"channel_id": 1}]}})
     assert "## Kênh/ngách mới" in brief.build(junk, date(2026, 12, 4), brief.settings_from_env({}), log=lambda _: None)
 
@@ -629,11 +631,9 @@ def test_brief_and_daily_reject_badly_typed_rising_and_niche_rows():
     report = {"channels": {"fs": {"rising": [good] + bad, "rising_hidden": True}},
               "niche_scan": {"scan_date": "2026-12-04", "channels": {"fs": "không phải list", "bud": [{"channel_id": 1}],
                                                                        "vsd": [None]}}}
-    text = "\n".join(brief.rising_section(report, "fs"))
-    assert text.count("| tuổi 2027 con gì |") == 1 and "| S | 04/12 | 28 ngày |" in text and "cụm trùng" not in text
-    assert brief.rising_section({"channels": {"fs": {"rising": "x"}}}, "fs") == []
-    assert brief.rising_section({"channels": []}, "fs") == []
-    assert "không có kênh lạ nào" in "\n".join(brief.niche_section(report))
+    assert daily.rising_lines({"items": [good], "hidden": True})[3] == "| tuổi 2027 con gì | S | 04/12 | 28 ngày | chưa |"
+    brief.build(report, date(2026, 12, 4), brief.settings_from_env({}), log=lambda _: None)      # mục sai kiểu không làm hỏng bản tin
+    assert "không có kênh lạ nào" in "\n".join(brief.niche_section(report, date(2026, 12, 4)))
     assert daily.rising_window({"new28": 1, "new7": 1, "tracked_days": False}) == "—"
     assert daily.rising_source({"sources": "ST", "trend": 3}) == ""
     assert daily.rising_lines({"items": "x", "hidden": True}) == [daily.rising_lines({})[0], "- chưa có cụm mới so với 7 ngày qua"]

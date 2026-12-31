@@ -49,50 +49,6 @@ def test_vietnamese_text_passes(text):
     assert not foreign(text)
 
 
-def test_mixed_language_lines_are_rewritten_once_then_dropped(home, ai):
-    def answer(prompt: str) -> str:
-        if prompt.startswith("Viết lại chỉ bằng tiếng Việt"):
-            if "庆祝" in prompt:                                     # lần viết lại sạch: dùng
-                return json.dumps({"goc_ke": "Kể theo từng tuổi hợp xông nhà cho bạn",
-                                   "tieu_de": "Tuổi nào xông nhà Tết cho bạn?"}, ensure_ascii=False)
-            return json.dumps({"goc_ke": "Bảng ngày cưới đẹp", "tieu_de": "Ngày Cưới Và Cách Célébration"},
-                              ensure_ascii=False)                     # vẫn lẫn tiếng: bỏ cả hai dòng của đề
-        if "Kênh: FS" in prompt:
-            return json.dumps({"goi_y": [
-                {"so": 1, "goc_ke": "Bạn có thể tìm hiểu cách庆祝 xông nhà", "tieu_de": "Tuổi xông nhà Tết"},
-                {"so": 3, "goc_ke": "Bảng ngày cưới đẹp", "tieu_de": "Ngày Cưới Tháng Chạp: Ý Nghĩa Và Cách Célébration"},
-                {"so": 2, "goc_ke": "Kể tử vi Kỷ Mùi cho bạn", "tieu_de": "Tử vi Kỷ Mùi cho bạn"}]}, ensure_ascii=False)
-        return good_answer(prompt)
-
-    ai.answers[BIG] = answer
-    brief.run(DAY, env_for(home, ai), log=lambda text: None)
-    fs = section(read(home), "FS", "BUD")
-    assert "庆祝" not in fs and "Célébration" not in fs
-    assert "Góc kể: Kể theo từng tuổi hợp xông nhà cho bạn" in fs and "Tiêu đề gợi ý: Tuổi nào xông nhà Tết cho bạn?" in fs
-    block = fs.split("**Đề:** Ngày tốt cưới hỏi tháng Chạp", 1)[1].split("**Đề:**", 1)[0]
-    assert "Góc kể" not in block and "Tiêu đề gợi ý" not in block          # cả hai dòng của đề hỏng đều bỏ
-    assert "Bằng chứng: [video đối thủ](https://youtu.be/CCCCCCCCCCC)" in block   # đề + bằng chứng vẫn giữ
-    assert "Góc kể: Kể tử vi Kỷ Mùi cho bạn" in fs                           # đề sạch không bị hỏi lại
-    assert "_Máy bỏ góc kể và tiêu đề của 1 đề vì mô hình viết lẫn tiếng nước ngoài" in fs
-    rewrites = [b for _, _, b in ai.requests if b["messages"][1]["content"].startswith("Viết lại chỉ bằng tiếng Việt")]
-    assert len(rewrites) == 2 and rewrites[0]["messages"][0]["content"] == brief.REWRITE_SYSTEM
-
-
-def test_rewrite_failure_drops_lines_without_crashing(home, ai):
-    def answer(prompt: str) -> str:
-        if prompt.startswith("Viết lại"):
-            return "không có JSON"
-        if "Kênh: FS" in prompt:
-            return json.dumps({"goi_y": [{"so": 1, "goc_ke": "cách庆祝 Tết", "tieu_de": "Tuổi xông nhà Tết"}]},
-                              ensure_ascii=False)
-        return good_answer(prompt)
-
-    ai.answers[BIG] = answer
-    brief.run(DAY, env_for(home, ai), log=lambda text: None)
-    fs = section(read(home), "FS", "BUD")
-    assert "**Đề:** Tuổi xông nhà Tết 2027" in fs and "- Góc kể:" not in fs and "- Tiêu đề gợi ý:" not in fs
-
-
 # ---------------- (2) truyện / phim nối tiếp ----------------
 REAL = ("Phong Thủy Chi Vương - Tôi Là Tái Sinh Của Nàng Tiên Cáo | Ca Tang Đòi Mạng Lưu Hạo | Tập 668")
 
@@ -153,9 +109,8 @@ def test_learn_needs_five_measured_videos(home, ai):
     brief.run(DAY, env_for(home, ai), log=lambda text: None)
     text = read(home)
     fs, bud = section(text, "FS", "BUD"), section(text, "BUD", "VSD")
-    assert "Điều có thể học: chưa đủ mẫu (đo 3 video, cần ít nhất 5)." in fs
-    assert "Điều có thể học: chưa đủ mẫu (đo 1 video, cần ít nhất 5)." in bud
-    assert "| Chữ / phút |" in fs                                               # bảng số vẫn chép
+    assert "_Đo video đối thủ hot: mới 3 video ngày 2026-12-13, chưa đủ 5 để rút điều gì._" in fs
+    assert "mới 1 video" in bud and "| Chữ / phút |" not in text                # mẫu nhỏ: không in bảng cho người đọc suy diễn
     assert not any("Số đo video đối thủ" in b["messages"][1]["content"] for _, _, b in ai.requests)
 
 

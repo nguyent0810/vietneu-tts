@@ -636,6 +636,14 @@
     "feeds": ["wikipedia_pageviews_vi", "google_trends_vn"],
     "weights": {"V": 0.3, "A": 0.1, "S": 0.25, "W": 0.1, "T": 0.0, "N": 0.0, "C": 0.25},
     "floors": {"ext_min_views": 2000, "hit_views": 10000},
-    "discovery": {"expand": ["lời phật dạy", "phật dạy", "kinh phật", "vì sao đức phật"], "trends": ["phật dạy", "kinh phật", "phật pháp"], "scan": ["lời phật dạy", "kinh phật", "vì sao đức phật"]}
+    "discovery": {"expand": ["lời phật dạy", "phật dạy", "kinh phật", "vì sao đức phật"], "trends": ["phật dạy", "kinh phật", "phật pháp"], "scan": ["lời phật dạy", "kinh phật", "vì sao đức phật"]},
+    "brief": {
+      "skip": [
+        "(?i)giảng kinh|thích pháp hòa|cô lưu tố vân|lễ lạc thành|hành trình của thiền viện"
+      ],
+      "skip_phrases": [
+        "(?i)giọng (?:nữ|nam|đọc)|remix|có nhạc|không quảng cáo|mới nhất|\\bphim\\b|em bé|\\bmp3\\b|lời phật dạy rằng$"
+      ]
+    }
   }
 }

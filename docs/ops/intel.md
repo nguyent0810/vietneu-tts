@@ -14,7 +14,7 @@ Bộ quét `scripts/secret_scan.py` soát dữ liệu máy (đường dẫn, IP 
 | `docs/intel/latest/<kênh>.md` | Đề nóng (điểm, tín hiệu, bằng chứng, cột #), đã có trên kênh, lịch 21 ngày |
 | `docs/intel/daily/<YYYY>/<MM>/<YYYY-MM-DD>.md` | Báo cáo ngày đủ 6 kênh + "Đối thủ: 10 video bứt phá nhất 72 giờ" |
 | `docs/intel/agent/<kênh>.{md,json}` | Gói thống kê gọn cho agent (≤ 3 KB): cụm đề, mẫu tiêu đề, giờ đăng có ý nghĩa thống kê |
-| `docs/intel/brief/<YYYY-MM-DD>.md` | Bản tin sáng TƯ VẤN FS/BUD/VSD: 2–3 gợi ý/kênh (đề, góc kể, tiêu đề gợi ý, bằng chứng, đã có trên kênh?). Lead đối chiếu plan đã duyệt rồi quyết thêm/đổi/bỏ; không thay plan |
+| `docs/intel/brief/<YYYY-MM-DD>.md` | Bản tin sáng TƯ VẤN FS/BUD/VSD: tối đa 3 đề MỚI/kênh (video đối thủ thật, view, r), nhóm đề theo luật kênh, cụm người xem mới gõ. Lead đối chiếu plan đã duyệt rồi quyết thêm/đổi/bỏ; không thay plan |
 
 Kênh: `fs`, `bud`, `vsd`, `cl`, `mim`, `ck`. Khi dẫn nguồn trong plan/brief: `intel <YYYY-MM-DD> <kênh> đề#<n>` hoặc
 video đối thủ `<video_id> ×r` (r = số lần vượt trung vị view của chính kênh đối thủ đó).
@@ -36,9 +36,17 @@ fs|bud|vsd|all` chạy mỗi sáng 05:30 VN bằng token OAuth chỉ-đọc củ
 video chưa công khai chỉ dùng để chống trùng trên máy, không bao giờ lên repo (báo cáo chỉ đếm "đề trùng nội dung chưa
 công khai").
 
-Bản tin sáng (`intel pr --brief`, ngay trước khi chép outbox lên PR): mô hình miễn phí của Cloudflare Workers AI chỉ được
-chọn đề trong danh sách đã chấm và viết góc kể + tiêu đề gợi ý; số, link, bằng chứng do code chép từ báo cáo, dòng nào
-của mô hình có số/link không có trong dữ liệu thì bị bỏ. Không có khoá hoặc API hỏng: bản dự phòng top 3 theo điểm.
+Bản tin sáng (`intel pr --brief`, ngay trước khi chép outbox lên PR) do code chọn, không qua mô hình (`intel/report/picks.py`,
+PO duyệt 31/12/2026). Đề mới = video đối thủ gấp ≥ 3 lần mức kênh họ mà 7 ngày trước chưa có trong báo cáo; đã nêu thì chỉ
+còn một dòng "vẫn còn", trừ khi view gấp đôi. Không có gì mới thì bản tin nói thẳng là không có. Luật từng kênh nằm ở
+`library/channels/<kênh>.yaml`, khối `intel.brief`: `skip` (không phải đề của kênh), `skip_phrases` (chỉ áp cho cụm gõ), `lanes` (nhóm in gộp kèm luật dùng).
+
+**Lead ghi quyết định** để đề không quay lại: `python3 -m intel decide lay|loai|de_sau <kênh> <mã>` (mã video in dưới mỗi đề,
+hoặc mã đề 12 ký tự trong báo cáo ngày), rồi commit `docs/intel/decisions.jsonl` qua PR. `lay` ẩn vĩnh viễn, `loai` ẩn 30 ngày,
+`de_sau` không ẩn; mã video chỉ ẩn đúng video ấy trong bản tin, muốn bộ chấm điểm bỏ cả đề thì ghi mã đề; đổi ý thì ghi thêm dòng mới, dòng sau cùng của mỗi mã có hiệu lực. Máy Oracle tự lấy sổ từ `main` trước mỗi
+lượt radar và bản tin (`intel/decisions.py`); đầu bản tin ghi ngày của dòng mới nhất. Riêng mã `intel/` thì vẫn phải có người
+kéo bản clone trên máy. Sổ nằm trong git công khai: đừng ghi tên bài chưa đăng.
+
 Mỗi kênh còn có mục "Đối thủ hot làm gì": bảng trung vị (vào tiếng, chữ/phút, cắt 15 s đầu, chữ trên hình, LUFS, nhạc dưới
 lời, độ dài tiêu đề, chữ thumbnail, kiểu móc mở đầu, mình vs đối thủ) chép từ kết quả máy nhà đẩy vào hộp thư
 `$INTEL_HOME/inbox/hot/<ngày>/summary.json` (docs/ops/hot_analyze.md mục 9); không có/cũ quá 3 ngày/bị chặn bot thì

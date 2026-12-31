@@ -14,6 +14,10 @@ Khối `intel` của một kênh:
                    expand = cụm được bung thêm chữ cái cho gợi ý tìm kiếm ("tuổi 2027 a", "tuổi 2027 b"…);
                    trends = từ hạt giống hỏi "truy vấn liên quan — đang tăng" của Google Trends (<= 5/kênh);
                    scan   = truy vấn dò kênh/ngách mới mỗi tuần qua search.list (<= 4/kênh).
+    brief          (TUỲ CHỌN, kênh có bản tin sáng) {"skip": [regex], "skip_phrases": [regex], "lanes": [{"ten", "regex", "cach_dung"}]}:
+                   skip  = tiêu đề video hoặc cụm gõ khớp thì không phải đề của kênh (tên bài giảng…);
+                   skip_phrases = chỉ áp cho cụm gõ ("remix", "lớp 12", "phim"…), vì trong tiêu đề video các chữ ấy có thể là đề thật;
+                   lanes = nhóm đề in gộp kèm luật dùng nhóm đó; đề khớp nhóm nào trước thì vào nhóm ấy.
 """
 from __future__ import annotations
 
@@ -29,7 +33,7 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 SIGNALS = ("V", "A", "S", "W", "T", "N", "C")
 FLOOR_KEYS = frozenset({"ext_min_views", "hit_views", "stop_floor"})
 _BLOCK_KEYS = frozenset({"seeds", "niche_regex", "deny_groups", "competitors", "feeds", "weights", "floors"})
-_OPTIONAL_KEYS = frozenset({"discovery"})
+_OPTIONAL_KEYS = frozenset({"discovery", "brief"})
 _COMPETITOR_KEYS = frozenset({"fixed", "auto_discover", "discover_queries"})
 _DISCOVERY_KEYS = frozenset({"expand", "trends", "scan"})
 DISCOVERY_LIMITS = {"expand": 8, "trends": 5, "scan": 4}       # trần mỗi kênh: giữ cả 6 kênh trong free tier (intel/budget.py)
@@ -64,6 +68,20 @@ class Discovery:
 
 
 @dataclass(frozen=True)
+class BriefLane:
+    ten: str
+    mau: re.Pattern
+    cach_dung: str
+
+
+@dataclass(frozen=True)
+class BriefRules:
+    skip: tuple[re.Pattern, ...] = ()
+    skip_phrases: tuple[re.Pattern, ...] = ()
+    lanes: tuple[BriefLane, ...] = ()
+
+
+@dataclass(frozen=True)
 class IntelConfig:
     kenh: str
     seeds: tuple[str, ...]
@@ -74,6 +92,7 @@ class IntelConfig:
     weights: dict
     floors: dict
     discovery: Discovery = Discovery()
+    brief: BriefRules = BriefRules()
 
     def niche_match(self, text: str) -> bool:
         return any(pattern.search(text or "") for pattern in self.niche)
@@ -104,6 +123,29 @@ def _discovery(kenh: str, value: object) -> Discovery:
             raise ConfigError(f"{kenh}: intel.discovery.{key} tối đa {DISCOVERY_LIMITS[key]} mục (giữ trong free tier)")
         out[key] = items
     return Discovery(**out)
+
+
+def _regex(kenh: str, key: str, text: str) -> re.Pattern:
+    try:
+        return re.compile(text)
+    except re.error as exc:
+        raise ConfigError(f"{kenh}: intel.{key} không biên dịch được: {exc}") from exc
+
+
+def _brief(kenh: str, value: object) -> BriefRules:
+    if value is None:
+        return BriefRules()
+    if not isinstance(value, dict) or not set(value) <= {"skip", "skip_phrases", "lanes"} or not isinstance(value.get("lanes", []), list):
+        raise ConfigError(f"{kenh}: intel.brief là object chỉ gồm skip, skip_phrases, lanes (đều là list)")
+    lanes = []
+    for lane in value.get("lanes", []):
+        if not isinstance(lane, dict) or set(lane) != {"ten", "regex", "cach_dung"} \
+                or not all(isinstance(text, str) and text.strip() for text in lane.values()):
+            raise ConfigError(f"{kenh}: mỗi intel.brief.lanes cần đúng ten, regex, cach_dung là chuỗi không rỗng")
+        lanes.append(BriefLane(lane["ten"], _regex(kenh, "brief.lanes", lane["regex"]), lane["cach_dung"]))
+    skips = [tuple(_regex(kenh, f"brief.{key}", text) for text in _strings(kenh, f"brief.{key}", value.get(key, [])))
+             for key in ("skip", "skip_phrases")]
+    return BriefRules(*skips, tuple(lanes))
 
 
 def parse_block(kenh: str, block: object) -> IntelConfig:
@@ -169,6 +211,7 @@ def parse_block(kenh: str, block: object) -> IntelConfig:
 
     return IntelConfig(
         kenh=kenh, seeds=seeds, niche=tuple(patterns), discovery=_discovery(kenh, block.get("discovery")),
+        brief=_brief(kenh, block.get("brief")),
         deny_groups=_strings(kenh, "deny_groups", block["deny_groups"], pattern=_NAME),
         competitors=Competitors(tuple(fixed), comp["auto_discover"], queries),
         feeds=_strings(kenh, "feeds", block["feeds"], pattern=_NAME),
