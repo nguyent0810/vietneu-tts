@@ -9,6 +9,7 @@ bỏ trống, khi đó chỉ so Short với Long và bài cùng đề.
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import datetime, timedelta
 from statistics import median
@@ -18,20 +19,24 @@ from ..score import novelty, topics
 from ..store import iso
 
 MIN_AGE, MAX_AGE, RECENT = timedelta(days=2), timedelta(days=60), timedelta(days=14)
+FRESH_NEW, FRESH_OLD = timedelta(days=1), timedelta(days=8)
 MIN_N = 3
 TOP = 3
 SAME_MAX = 2
 MOVE = 1.5                      # trung vị 14 ngày gần đây hơn/kém phần còn lại từ ngần này lần mới nói lên/xuống
+_VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 FORMAT_NAME = {"short": "Short", "long": "Long"}
 
 
-def _rows(conn: sqlite3.Connection, kenh: str) -> list[sqlite3.Row]:
+def _rows(conn: sqlite3.Connection, kenh: str, now: datetime) -> list[sqlite3.Row]:
+    """Chỉ bài vừa được xác nhận còn công khai: lượt chụp cuối trong `FRESH_NEW` (bài dưới 14 ngày) hoặc `FRESH_OLD`."""
     return conn.execute(
         "SELECT v.video_id, v.title, v.published_at, v.format, s.views FROM video v JOIN channel c ON c.channel_id = v.channel_id "
         "JOIN own_video_snapshot s ON s.video_id = v.video_id AND s.captured_at = "
         "(SELECT MAX(x.captured_at) FROM own_video_snapshot x WHERE x.video_id = v.video_id) "
         "WHERE c.kenh = ? AND v.privacy_status = 'public' AND s.privacy_status = 'public' AND v.published_at IS NOT NULL "
-        "ORDER BY v.published_at DESC, v.video_id", (kenh,)).fetchall()
+        "AND s.captured_at >= CASE WHEN v.published_at >= ? THEN ? ELSE ? END ORDER BY v.published_at DESC, v.video_id",
+        (kenh, iso(now - RECENT), iso(now - FRESH_NEW), iso(now - FRESH_OLD))).fetchall()
 
 
 def group_of(title: str, cfg: config.IntelConfig) -> str:
@@ -48,7 +53,7 @@ def _stat(name: str, fmt: str, rows: list, recent_from: str) -> dict:
 
 def summary(conn: sqlite3.Connection, cfg: config.IntelConfig, now: datetime, outside: dict[str, str]) -> dict:
     """`outside` = {video_id đối thủ: tiêu đề} của các đề trong báo cáo hôm nay."""
-    rows = _rows(conn, cfg.kenh)
+    rows = _rows(conn, cfg.kenh, now)
     recent_from = iso(now - RECENT)
     window = [row for row in rows if iso(now - MAX_AGE) <= row["published_at"] <= iso(now - MIN_AGE) and row["format"] in FORMAT_NAME]
     buckets: dict[tuple[str, str], list] = {}
@@ -86,15 +91,26 @@ def _num(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
+def _whole(item: dict, *keys: str) -> bool:
+    return all(isinstance(item.get(key), int) and not isinstance(item[key], bool) for key in keys)
+
+
 def _stats_of(data: object) -> list[dict]:
     stats = data.get("stats") if isinstance(data, dict) else None
-    return [s for s in stats if isinstance(s, dict) and isinstance(s.get("median"), int) and isinstance(s.get("ten"), str)
-            and s.get("format") in FORMAT_NAME] if isinstance(stats, list) else []
+    return [s for s in stats if isinstance(s, dict) and _whole(s, "n", "median", "new_n", "old_n") and isinstance(s.get("ten"), str)
+            and isinstance(s.get("format"), str) and s["format"] in FORMAT_NAME] if isinstance(stats, list) else []
 
 
 def _videos_of(items: object) -> list[dict]:
-    return [v for v in items if isinstance(v, dict) and isinstance(v.get("video_id"), str) and isinstance(v.get("views"), int)
-            and isinstance(v.get("age_days"), int) and isinstance(v.get("title"), str)] if isinstance(items, list) else []
+    return [v for v in items if isinstance(v, dict) and _whole(v, "views", "age_days") and isinstance(v.get("title"), str)
+            and isinstance(v.get("video_id"), str) and _VIDEO_ID.fullmatch(v["video_id"])] if isinstance(items, list) else []
+
+
+def same_topic(data: object, video_id: str) -> bool:
+    """Có bài nhà trùng ĐỀ (không chỉ cùng nhóm) với video này."""
+    same = data.get("same") if isinstance(data, dict) else None
+    hit = same.get(video_id) if isinstance(same, dict) else None
+    return isinstance(hit, dict) and hit.get("by") == "đề" and bool(_videos_of(hit.get("top")))
 
 
 def entry_line(data: object, video_id: str, title: str, cfg: config.IntelConfig) -> str:
@@ -109,14 +125,14 @@ def entry_line(data: object, video_id: str, title: str, cfg: config.IntelConfig)
     top = _videos_of(hit.get("top")) if isinstance(hit, dict) else []
     if top:
         what = "cùng nhóm" if hit.get("by") == "nhóm" else "cùng đề"
-        parts.append(f"{what} {hit.get('n', len(top))} bài, cao nhất [{_num(top[0]['views'])} view](https://youtu.be/{top[0]['video_id']}) "
+        parts.append(f"{what} {hit['n'] if _whole(hit, 'n') else len(top)} bài, cao nhất [{_num(top[0]['views'])} view](https://youtu.be/{top[0]['video_id']}) "
                      f"({top[0]['age_days']} ngày tuổi)")
     return "; ".join(parts)
 
 
 def _move(stat: dict) -> str:
     new, old = stat.get("new_median"), stat.get("old_median")
-    if not isinstance(new, int) or not isinstance(old, int) or min(stat.get("new_n") or 0, stat.get("old_n") or 0) < MIN_N:
+    if not _whole(stat, "new_median", "old_median") or min(stat["new_n"], stat["old_n"]) < MIN_N:
         return ""
     if new >= MOVE * max(old, 1):
         return f", 14 ngày gần đây lên {_num(new)}"

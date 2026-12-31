@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 from intel import config, store  # noqa: E402
 from intel.report import own, tiers  # noqa: E402
+from intel.score import novelty  # noqa: E402
 from intel.sources import own_stats  # noqa: E402
 from intel.sources.base import Ctx  # noqa: E402
 from intel.store import iso  # noqa: E402
@@ -68,17 +69,48 @@ def test_only_public_videos_are_asked_and_a_hidden_one_loses_its_public_mark(con
     for n, privacy in enumerate(["public", "public", "public", "private", None]):
         add(conn, vid(n), privacy)
     api = Api({vid(0): ("Bàn thờ hai lọ hoa", 900, 5, 14, "public"), vid(1): ("Đã đổi thành không công khai", 10, 5, 14, "unlisted")})
-    assert own_stats.collect(ctx(conn), api) == 1 and sorted(api.asked) == [vid(0), vid(1), vid(2)]
+    assert own_stats.collect(ctx(conn), api) == 1 and set(api.asked) == {vid(0), vid(1), vid(2)}
     state = {row[0]: tuple(row)[1:] for row in conn.execute("SELECT video_id, title, format, published_at, privacy_status FROM video")}
     assert state[vid(0)] == ("Bàn thờ hai lọ hoa", "short", iso(NOW - timedelta(days=5)), "public")
     assert [state[vid(n)][3] for n in (1, 2, 3)] == [None, None, "private"]
     assert conn.execute("SELECT video_id, views, privacy_status FROM own_video_snapshot").fetchall()[0][:] == (vid(0), 900, "public")
 
 
-def test_an_empty_answer_does_not_hide_the_whole_channel(conn):
-    add(conn, vid(0))
-    assert own_stats.collect(ctx(conn), Api({})) == 0
-    assert conn.execute("SELECT privacy_status FROM video").fetchone()[0] == "public"
+def test_missing_videos_are_asked_again_with_an_anchor_before_losing_the_public_mark(conn):
+    fill(conn, {vid(0): ("Mốc", 10, 40, 14, "public"), vid(1): ("Bị ẩn", 10, 3, 14, "public")})
+    later = ctx(conn, NOW + timedelta(hours=6))
+    status = lambda: conn.execute("SELECT privacy_status FROM video WHERE video_id = ?", (vid(1),)).fetchone()[0]
+    assert own_stats.collect(later, Api({})) == 0 and status() == "public"                      # API trả rỗng cả mốc: không kết luận
+    api = Api({vid(0): ("Mốc", 10, 40, 14, "public")})
+    assert own_stats.collect(later, api) == 0 and api.asked == [vid(1), vid(1), vid(0)] and status() is None
+
+
+def test_a_short_answer_does_not_hide_the_rest(conn):
+    live = {vid(n): (f"Bài {n}", 10, 3, 14, "public") for n in range(4)}
+
+    class Flaky(Api):
+        def call(self, method, params):
+            data = super().call(method, params)
+            return data if self.asked[4:] else {"items": data["items"][:1]}                     # lượt đầu trả thiếu
+
+    for video_id in live:
+        add(conn, video_id)
+    assert own_stats.collect(ctx(conn), Flaky(live)) == 1
+    assert conn.execute("SELECT COUNT(*) FROM video WHERE privacy_status = 'public'").fetchone()[0] == 4
+
+
+def test_numbers_not_confirmed_lately_leave_the_public_report(conn):
+    fill(conn, {vid(0): ("Bài mới", 10, 3, 14, "public"), vid(1): ("Bài cũ", 10, 40, 14, "public")})
+    left = lambda days: [row["video_id"] for row in own._rows(conn, "fs", NOW + timedelta(days=days))]
+    assert left(0.5) == [vid(0), vid(1)] and left(2) == [vid(1)] and left(9) == []
+
+
+def test_a_winning_video_is_not_suggested_again_while_a_sequel_is_scheduled(conn):
+    fill(conn, {vid(0): ("Bàn thờ Tết đặt lọ hoa bên nào", 20_000, 9, 14, "public")})
+    status = lambda: novelty.assess(novelty.build(conn, config.load("fs"), NOW, {"INTEL_HOME": "/khong/co"}), "bàn thờ tết đặt lọ hoa bên nào").status
+    assert status() == "nhan_khuon"
+    add(conn, vid(1), "private", "Bàn thờ Tết đặt lọ hoa bên nào mới đúng")
+    assert status() == "da_co"
 
 
 def test_recent_videos_every_few_hours_old_ones_weekly(conn):
@@ -106,6 +138,7 @@ def test_summary_and_lines_beside_a_topic(conn):
     assert [v["views"] for v in data["best"]] == [3000, 2000, 1000] and list(data["same"]) == ["x" * 11, "z" * 11]
     line = own.entry_line(data, "x" * 11, "Bàn thờ Tết đặt lọ hoa bên nào", cfg)
     assert line.startswith("nhóm bàn thờ, cúng: Short 3 bài, trung vị 2.000 view; cùng đề ") and f"https://youtu.be/{vid(2)}" in line
+    assert own.same_topic(data, "x" * 11) and not own.same_topic(data, "z" * 11)
     assert "cùng nhóm 3 bài, cao nhất [3.000 view]" in own.entry_line(data, "z" * 11, "Bao sái trước Tết", cfg)
     assert own.entry_line(data, "y" * 11, "Chuyện không liên quan", cfg) == ""
     text = "\n".join(own.section(data, lambda t, limit: t[:limit]))
@@ -113,7 +146,10 @@ def test_summary_and_lines_beside_a_topic(conn):
 
 
 @pytest.mark.parametrize("junk", [None, [], {"stats": 3, "best": "x", "same": []}, {"stats": [{"ten": 1}], "best": [{"views": "9"}],
-                                                                                   "same": {"x" * 11: {"top": [None]}}}])
+                                                                                   "same": {"x" * 11: {"top": [None]}}},
+                                  {"stats": [{"ten": "", "format": "short", "median": 5}, {"ten": "", "format": ["short"], "median": 5, "n": 3},
+                                             {"ten": "", "format": "short", "median": 5, "n": 3, "new_n": "3", "old_n": 3}],
+                                   "best": [{"video_id": "a) [x](http://e", "title": "t", "views": 1, "age_days": 1}]}])
 def test_reports_without_own_numbers_print_nothing(junk):
     assert own.section(junk, lambda t, limit: t) == [] and own.entry_line(junk, "x" * 11, "Bàn thờ", config.load("fs")) == ""
 

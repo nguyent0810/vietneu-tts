@@ -217,7 +217,7 @@ def digest_section(name: str, found: picks.Digest, calendar: list[dict], mine: o
         lines.append(f"   - {_stats(entry)}" + (f" ({_title(entry.channel, 40)})" if entry.channel else ""))
         if entry.phrase:
             lines.append(f"   - Người xem gõ: “{_title(entry.phrase, 60)}”")
-        if entry.own_links and not own.entry_line(mine, entry.video_id, "", rules):
+        if entry.own_links and not own.same_topic(mine, entry.video_id):
             lines.append(f"   - Kênh mình đã có: {', '.join(entry.own_links)}")
         home = own.entry_line(mine, entry.video_id, entry.title, rules)
         if home:
