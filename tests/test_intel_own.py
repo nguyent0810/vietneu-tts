@@ -160,22 +160,30 @@ def test_bad_own_groups_are_config_errors(groups):
         config._brief("fs", {"own_groups": groups})
 
 
-@pytest.mark.parametrize("status,dies", [(404, False), (500, True)])
-def test_deleted_competitors_do_not_look_like_a_dead_api(conn, status, dies):
+@pytest.mark.parametrize("statuses,dies", [((404,), False), ((500,), True), ((404, 500), False)])
+def test_deleted_competitors_do_not_look_like_a_dead_api(conn, statuses, dies):
     """Lượt chỉ còn toàn kênh đối thủ đã xoá để hỏi: vẫn phải chụp view, và không hỏi lại chúng ngay lượt sau."""
-    conn.execute("INSERT INTO competitor (kenh, channel_id, name, origin, status, first_seen_at) VALUES ('fs', ?, 'Đã xoá', 'auto', 'active', ?)",
-                 ("UC" + "d" * 22, iso(NOW)))
+    for n in range(len(statuses)):
+        conn.execute("INSERT INTO competitor (kenh, channel_id, name, origin, status, first_seen_at) VALUES ('fs', ?, 'Đã xoá', 'auto', 'active', ?)",
+                     (f"UC{n:022d}", iso(NOW)))
 
     class Broken:
-        calls = 0
+        asked = []
 
         def call(self, method, params):
-            self.calls += 1
-            raise SourceError("playlistItems.list", "http_error", status)
+            n = int(params["playlistId"][2:])
+            self.asked = [*self.asked, n]
+            raise SourceError("playlistItems.list", "http_error", statuses[n])
 
     api, here = Broken(), ctx(conn)
     if dies:
         with pytest.raises(SourceError):
             yt_api.list_new_videos(here, api)
     else:
-        assert yt_api.list_new_videos(here, api) == 0 and yt_api.list_new_videos(here, api) == 0 and api.calls == 1
+        assert yt_api.list_new_videos(here, api) == statuses.count(500) and api.asked == list(range(len(statuses)))
+        assert _not_asked(conn) == [n for n, status in enumerate(statuses) if status != 404]
+
+
+def _not_asked(conn) -> list[int]:
+    """Số thứ tự các kênh chưa được ghi là đã hỏi."""
+    return [int(row[0][2:]) for row in conn.execute("SELECT channel_id FROM competitor WHERE last_checked_at IS NULL ORDER BY channel_id")]
