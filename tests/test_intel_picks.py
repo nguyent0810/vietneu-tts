@@ -332,3 +332,10 @@ def test_decide_keeps_a_reason_that_looks_like_a_code(tmp_path, monkeypatch, cap
     for bad in (["decide", "lay", "fs", "a" * 11, "--ly-do"], ["decide", "lay", "fs", "a" * 11, "--la"]):
         with pytest.raises(SystemExit):
             cli.main(bad)
+
+
+@pytest.mark.parametrize("link", ["https://youtu.be/", "https://www.youtube.com/watch?v=", "https://youtube.com/shorts/"])
+def test_any_youtube_link_in_a_brief_counts_as_told(link):
+    data = report("bud", cand("đề", video("a", "Câu chuyện nhân quả ở ngôi làng nhỏ", 9_000)))
+    found = picks.digest(data, config.load("bud"), DAY, [dated(data)], frozenset(), {YESTERDAY: f"[x]({link}{'a' * 11})"})
+    assert found.fresh == [] and len(found.still) == 1

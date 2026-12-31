@@ -40,7 +40,7 @@ _VN_DATE = re.compile(r"(?i)(?<!mùng )(?<!mồng )\b(\d{1,2})\s+tháng\s+(\d{1,
 # Đề theo lịch âm: "ngày 23 tháng 12" cúng ông Táo không phải 23/12 dương
 _LUNAR = re.compile(r"(?i)\bông (?:táo|công)\b|\btáo quân\b|\bgiao thừa\b|\btất niên\b|\brằm\b|\b(?:âm|nông) lịch\b|\bchạp\b")
 _VIDEO_URL = re.compile(r"https://youtu\.be/([\w-]{11})")
-_VIDEO_LINK = re.compile(r"https://youtu\.be/([\w-]{11})(?![\w-])")
+_VIDEO_LINK = re.compile(r"https://(?:youtu\.be/|(?:www\.|m\.)?youtube\.com/(?:shorts/|watch\?v=))([\w-]{11})(?![\w-])")
 _VIDEO_ID = re.compile(r"[\w-]{11}")
 
 
