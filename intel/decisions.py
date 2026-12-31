@@ -122,6 +122,7 @@ def sync(conn: sqlite3.Connection, book: Book, now: datetime) -> int:
 def append(kenh: str, code: str, quyet: str, reason: str, day: date) -> Path:
     target = repo_path()
     row = {"ngay": day.isoformat(), "kenh": kenh, "topic_id": code, "quyet": quyet, "ly_do": reason}
+    glue = "" if not target.is_file() or target.read_bytes()[-1:] in (b"", b"\n") else "\n"     # sổ sửa tay thiếu xuống dòng ở cuối
     with target.open("a", encoding="utf-8") as out:
-        out.write(json.dumps(row, ensure_ascii=False) + "\n")
+        out.write(glue + json.dumps(row, ensure_ascii=False) + "\n")
     return target

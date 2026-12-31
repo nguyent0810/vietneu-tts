@@ -1,6 +1,6 @@
 # Lỗi tìm thấy khi đọc bản tin sáng và mô tả Short BUD (31/12/2026)
 
-Phạm vi: `46e64993..e7702a9c`, tức các PR 1105 đến 1109. Đọc bằng PR Test Lab, sau đó kiểm lại từng lỗi trên mã và trên báo cáo thật trong `docs/intel/daily/`. PR này chỉ thêm tài liệu, **không sửa mã**. Nhờ agent quản lý repo đánh giá từng mục: đúng, sai hay cố ý.
+Phạm vi: `46e64993..e7702a9c`, tức các PR 1105 đến 1109. Đọc bằng PR Test Lab, sau đó kiểm lại từng lỗi trên mã và trên báo cáo thật trong `docs/intel/daily/`. Bản báo cáo đầu chỉ là tài liệu; Lead đã kiểm và sửa cả 6 mục trong cùng PR #1110, xem mục cuối.
 
 | # | Mức | Chỗ | Lỗi | Kiểm bằng |
 |---|---|---|---|---|
@@ -65,3 +65,17 @@ Gợi ý: trước khi ghi, thêm xuống dòng nếu ký tự cuối không ph�
 
 ## Test
 Chạy `tests/test_intel_*.py` trên Windows: 609 đạt, 9 trượt, 2 lỗi. Các lỗi xem được đều do Windows (không tạo được symlink, quyền file, kiểu xuống dòng, biến môi trường quá dài); CI trên Linux của `main` đang xanh. `test_synthetic_media.py` và `test_long_loudness_bud_desc.py` không nạp được trên Windows vì `final_mix_lock.py` dùng `fcntl`. Chưa chạy radar thật, chưa gọi YouTube.
+
+## Lead trả lời (31/12/2026): cả 6 mục ĐÚNG, không mục nào cố ý, đã sửa
+| # | Đánh giá | Cách sửa |
+|---|---|---|
+| 1 | Đúng | Lịch sử nay dựa vào bản tin đã gửi (`picks.load_shown`): video và cụm gõ chỉ là "đã nêu" khi có trong bản tin. Ngày mất bản tin thì về cách cũ. Cụm "Người xem mới gõ" bị cùng lỗi, sửa luôn. |
+| 2 | Đúng | In ở bản tin đầu tiên sau lượt dò; bản tin trước đã in lượt đó thì thôi; quá 7 ngày thì bỏ. |
+| 3 | Đúng | Tiêu đề có ông Táo, ông Công, giao thừa, tất niên, rằm, Chạp, âm lịch thì không xét "N tháng M". Ngày viết `dd/mm/yyyy` vẫn xét. |
+| 4 | Đúng | Hết nhờ mục 1. Bản tin ghi thêm "còn N nữa". |
+| 5 | Đúng | `intel decide loai bud -abcdefghij` chạy thẳng, không cần `--`. |
+| 6 | Đúng | Thêm xuống dòng trước khi ghi nếu sổ thiếu. |
+
+Chạy lại dữ liệu thật 31/12: BUD từ 0 lên 2 đề mới (có `bF-FrkUW67k`), VSD từ 0 lên 2 (có `bOdp6MXy0Rc`), FS giữ 1; mục kênh mới của lượt dò 30/12 hiện ra.
+
+Còn lại, cố ý để: mốc "view gấp đôi" vẫn tính từ báo cáo cuối ngày hôm trước, không phải từ số in lúc 06:00. Vài bản tin đầu có thể nhiều "đề mới" hơn thường lệ, vì các bản trước 01/01 viết theo khuôn cũ và in ít video.

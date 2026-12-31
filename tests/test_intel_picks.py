@@ -247,3 +247,77 @@ def test_titles_cannot_plant_links_or_markup():
 def test_brief_rules_are_validated(block):
     with pytest.raises(config.ConfigError):
         config._brief("fs", block)
+
+
+# ---------------- PR #1110: báo cáo 6 lỗi 31/12/2026 ----------------
+YESTERDAY = "2026-12-30"
+
+
+def dated(data: dict) -> dict:
+    return dict(data, date=YESTERDAY)
+
+
+def test_only_what_a_brief_printed_counts_as_told():
+    data = report("bud", cand("đề", video("a", "Câu chuyện nhân quả ở ngôi làng nhỏ", 9_000), video("b", "Vì sao người hiền hay khổ", 8_000)),
+                  rising=["nghe pháp trước khi ngủ", "kinh sám hối buổi tối"])
+    shown = {YESTERDAY: f"… https://youtu.be/{'a' * 11}) … “nghe pháp trước khi ngủ”"}
+    found = picks.digest(data, config.load("bud"), DAY, [dated(data)], frozenset(), shown)
+    assert titles(found.fresh) == ["Vì sao người hiền hay khổ"]                      # chỉ có ở báo cáo tối qua, chưa tới tay Lead
+    assert titles(found.still) == ["Câu chuyện nhân quả ở ngôi làng nhỏ"]
+    assert found.phrases == ["kinh sám hối buổi tối"]
+    lost = picks.digest(data, config.load("bud"), DAY, [dated(data)], frozenset(), {})      # mất bản tin hôm qua: như cũ
+    assert lost.fresh == [] and lost.phrases == []
+
+
+def test_videos_cut_for_space_come_back_in_the_next_brief():
+    ids = "abcdefg"
+    data = report("fs", *[cand(f"đề {v}", video(v, f"Tử Vi Tuổi Quý Sửu 1973 Năm 2027 Phần {n}", 9_000 - n), topic_id=v * 12) for n, v in enumerate(ids)])
+    rules = config.load("fs")
+    first = picks.digest(data, rules, DAY, [])
+    text = "\n".join(brief.digest_section("FS", first, [], None, rules))
+    assert len(first.lanes[0].entries) == 5 and "5 video mới, còn 2 nữa" in text
+    second = picks.digest(data, rules, DAY, [dated(data)], frozenset(), {YESTERDAY: text})
+    assert {e.video_id[0] for e in second.lanes[0].entries if e.new} == {"f", "g"}
+
+
+def test_load_shown_reads_the_first_root_that_has_the_brief(tmp_path):
+    for name, text in (("a", "một"), ("b", "hai")):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / f"{YESTERDAY}.md").write_text(text, encoding="utf-8")
+    (tmp_path / "b" / "2026-12-24.md").write_text("cũ nhất", encoding="utf-8")
+    (tmp_path / "b" / "2026-12-23.md").write_text("quá hạn", encoding="utf-8")
+    assert picks.load_shown(DAY, [tmp_path / "a", tmp_path / "b"]) == {YESTERDAY: "một", "2026-12-24": "cũ nhất"}
+
+
+def test_weekly_niche_scan_is_printed_once_after_the_scan():
+    entry = {"channel_id": "UC" + "x" * 22, "channel": "Kênh lạ", "video_id": "v" * 11, "title": "Tiêu đề", "views": 5_000, "r": 9.0, "query": "phật"}
+    data = {"niche_scan": {"scan_date": YESTERDAY, "channels": {"bud": [entry]}}}               # dò tối 30/12, sau bản tin sáng 30/12
+    lines = brief.niche_section(data, DAY, {YESTERDAY: "bản tin không có mục này"})
+    assert any("Kênh lạ" in line for line in lines)
+    assert brief.niche_section(data, date(2027, 1, 1), {DAY.isoformat(): "\n".join(lines)}) == []
+    assert brief.niche_section(data, date(2027, 1, 6), {}) == []                               # quá 7 ngày thì đã nguội
+
+
+@pytest.mark.parametrize("text", ["Văn khấn cúng ông Công ông Táo ngày 23 tháng 12", "Cúng Giao Thừa đêm 30 tháng 12 đúng giờ",
+                                  "Cúng rằm ngày 15 tháng 7 cần gì", "Tất niên ngày 28 tháng 12"])
+def test_lunar_feasts_are_not_past_dates(text):
+    assert picks.past_date(text, DAY) is False
+
+
+def test_plain_and_exact_dates_still_expire():
+    assert picks.past_date("Tử vi ngày 23 tháng 12", DAY) and picks.past_date("Giao thừa 31/12/2025", DAY)
+
+
+def test_decide_accepts_a_code_that_starts_with_a_dash(tmp_path, monkeypatch):
+    monkeypatch.setattr(decisions, "repo_path", lambda: tmp_path / "decisions.jsonl")
+    assert cli.main(["decide", "loai", "bud", "-abcdefghij", "--ly-do", "trùng", "--date", "2026-12-31"]) == 0
+    assert decisions.read(tmp_path / "decisions.jsonl").hidden("bud", DAY) == {"-abcdefghij"}
+
+
+def test_append_survives_a_book_without_a_final_newline(tmp_path, monkeypatch):
+    book = tmp_path / "decisions.jsonl"
+    monkeypatch.setattr(decisions, "repo_path", lambda: book)
+    decisions.append("fs", "a" * 11, "lay", "", DAY)
+    book.write_text(book.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8")
+    decisions.append("fs", "b" * 11, "lay", "", DAY)
+    assert decisions.read(book).hidden("fs", DAY) == {"a" * 11, "b" * 11} and decisions.read(book).bad == 0

@@ -6,7 +6,8 @@ Vì sao có file này: 25–31/12 bản tin nêu 61 gợi ý mà chỉ 6 đề d
 1. Đơn vị là VIDEO đối thủ (tiêu đề thật + view + r) lấy từ bằng chứng của đề và từ danh sách bứt phá; không phải nhãn cụm.
 2. Bỏ cái không phải đề: ngày đã qua, tên kênh đối thủ, cụm chung chung, mẫu `intel.brief.skip` của kênh, đề Lead đã lấy/loại.
 3. Gộp theo nhóm `intel.brief.lanes` của kênh (vd "một năm sinh"), kèm luật dùng nhóm đó.
-4. Nhớ 7 ngày: video/cụm đã có trong báo cáo các ngày trước thì chỉ còn một dòng "vẫn còn", trừ khi view đã gấp đôi.
+4. Nhớ 7 ngày: video/cụm đã IN trong bản tin các ngày trước thì chỉ còn một dòng "vẫn còn", trừ khi view đã gấp đôi. Báo cáo
+   ngày còn được ghi đè tới tối, nên có mặt trong báo cáo chưa phải là đã tới tay Lead (PR #1110).
 
 Hàm thuần: vào là báo cáo ngày (JSON công khai) + luật kênh, ra là `Digest`. Báo cáo là đầu vào không tin cậy: mục sai kiểu
 thì bỏ mục đó, không ném lỗi.
@@ -29,13 +30,17 @@ LANE_ROWS = 5                 # video mới mỗi nhóm
 LANE_OLD = 2                  # video đã nêu mỗi nhóm, để thấy mức của nhóm
 PHRASES_MAX = 8               # cụm tìm kiếm mới mỗi kênh
 STILL_MAX = 5
+PHRASE_CHARS = 50             # bản tin cắt cụm dài ở 60 ký tự: so đoạn đầu
 R_MIN = 3.0                   # dưới 3 lần mức kênh thì chưa phải tin đáng dừng lại đọc
 GROWTH = 2.0                  # đã nêu mà view gấp đôi thì coi là tin mới
 R_CAP = 10.0                  # r quá lớn thường do kênh nhỏ: không cho lấn hết view tuyệt đối
 
 _DMY = re.compile(r"(?<!\d)(\d{1,2})/(\d{1,2})/(20\d\d)(?!\d)")
 _VN_DATE = re.compile(r"(?i)(?<!mùng )(?<!mồng )\b(\d{1,2})\s+tháng\s+(\d{1,2})\b(?!\s+âm)(?:\s+năm\s+(20\d\d)\b)?")
+# Đề theo lịch âm: "ngày 23 tháng 12" cúng ông Táo không phải 23/12 dương
+_LUNAR = re.compile(r"(?i)\bông (?:táo|công)\b|\btáo quân\b|\bgiao thừa\b|\btất niên\b|\brằm\b|\b(?:âm|nông) lịch\b|\bchạp\b")
 _VIDEO_URL = re.compile(r"https://youtu\.be/([\w-]{11})")
+_VIDEO_LINK = re.compile(r"https://youtu\.be/([\w-]{11})(?![\w-])")
 _VIDEO_ID = re.compile(r"[\w-]{11}")
 
 
@@ -49,7 +54,7 @@ class Entry:
     channel: str = ""
     phrase: str = ""                    # cụm tìm kiếm cùng đề
     own_links: tuple[str, ...] = ()
-    seen_days: int = 0                  # số ngày trong 7 ngày trước video đã đủ mạnh để nêu (r >= R_MIN)
+    seen_days: int = 0                  # số ngày trong 7 ngày trước video đủ mạnh, tính từ lần đầu được in trong bản tin
     grew: bool = False
 
     @property
@@ -62,6 +67,7 @@ class Lane:
     ten: str
     cach_dung: str
     entries: list[Entry] = field(default_factory=list)
+    more: int = 0                       # video mới bị cắt vì quá chỗ; bản tin sau in tiếp
 
 
 @dataclass
@@ -79,7 +85,7 @@ class Digest:
 
 @dataclass(frozen=True)
 class Memory:
-    videos: dict                        # video_id -> (số ngày đã đủ mạnh để nêu, view ở lần nêu là "mới" gần nhất)
+    videos: dict                        # video_id -> (số ngày đủ mạnh kể từ lần đầu được in, view ở lần nêu là "mới" gần nhất)
     phrases: frozenset
     topics: dict                        # video_id -> các mã đề từng dẫn video này
 
@@ -137,6 +143,20 @@ def load_history(day: date, roots: list[Path]) -> list[dict]:
     return out
 
 
+def load_shown(day: date, roots: list[Path]) -> dict[str, str]:
+    """Bản tin đã gửi của `MEMORY_DAYS` ngày trước: ngày ISO -> nguyên văn. Mỗi ngày lấy ở thư mục `brief` đầu tiên có file."""
+    out = {}
+    for back in range(1, MEMORY_DAYS + 1):
+        name = (day - timedelta(days=back)).isoformat()
+        for root in roots:
+            try:
+                out[name] = (root / f"{name}.md").read_text(encoding="utf-8")
+                break
+            except (OSError, ValueError):
+                continue
+    return out
+
+
 def _videos(report: object, kenh: str) -> list[Entry]:
     """Mọi video của kênh trong một báo cáo (bằng chứng đề nóng rồi tới danh sách bứt phá), mỗi video một lần."""
     out: dict[str, Entry] = {}
@@ -158,28 +178,35 @@ def _topics_of(report: object, kenh: str, into: dict[str, set]) -> None:
                 into.setdefault(match.group(1), set()).add(cand["topic_id"])
 
 
-def remember(history: list[dict], kenh: str) -> Memory:
-    """`history` xếp từ hôm qua lùi về trước. Chỉ tính ngày video đủ mạnh để nêu: hôm trước r 2,9 (không in), hôm nay 3,1 thì
-    vẫn là đề mới. Mốc view đặt lại mỗi lần tăng gấp đôi, nên 10k -> 21k -> 45k là hai lần báo tăng."""
+def remember(history: list[dict], kenh: str, shown: dict[str, str] | None = None) -> Memory:
+    """`history` xếp từ hôm qua lùi về trước. `shown` = bản tin đã gửi (`load_shown`): video/cụm chỉ tính là đã nêu khi có
+    trong bản tin; ngày nào không còn bản tin thì coi cả báo cáo ngày đó là đã nêu. Chỉ tính ngày video đủ mạnh để nêu: hôm
+    trước r 2,9 (không in), hôm nay 3,1 thì vẫn là đề mới. Mốc view đặt lại mỗi lần tăng gấp đôi, nên 10k -> 21k -> 45k là
+    hai lần báo tăng."""
     videos: dict[str, tuple[int, int]] = {}
     phrases: set[str] = set()
     known: dict[str, set] = {}
     for report in reversed(history):
+        text = (shown or {}).get(str(report.get("date"))) if isinstance(report, dict) else None
+        printed = None if text is None else set(_VIDEO_LINK.findall(text))
         for entry in _videos(report, kenh):
-            if entry.r >= R_MIN:
+            if entry.r >= R_MIN and (printed is None or entry.video_id in printed or entry.video_id in videos):
                 days, mark = videos.get(entry.video_id, (0, entry.views))
                 videos[entry.video_id] = (days + 1, entry.views if entry.views >= GROWTH * max(mark, 1) else mark)
         _topics_of(report, kenh, known)
-        phrases |= {phrase.lower() for phrase in _search_phrases(report, kenh)}
+        plain = None if text is None else text.replace("\\", "").lower()
+        phrases |= {low for low in map(str.lower, _search_phrases(report, kenh)) if plain is None or low[:PHRASE_CHARS] in plain}
     return Memory(videos, frozenset(phrases), known)
 
 
 # ---------------- luật bỏ ----------------
 def past_date(text: str, day: date) -> bool:
     """Chữ nhắc một ngày dương lịch cụ thể và ngày MUỘN NHẤT trong đó đã qua ("từ 28 tháng 12 đến 3 tháng 1" còn hạn tới
-    3/1). Không ghi năm thì lấy năm gần `day` nhất. "mùng N tháng M" là âm lịch nên không xét."""
+    3/1). Không ghi năm thì lấy năm gần `day` nhất. "mùng N tháng M" là âm lịch nên không xét;
+    chữ nói về lễ theo lịch âm (ông Táo, giao thừa, rằm…) thì mọi "N tháng M" cũng vậy."""
     found = [(int(d), int(m), int(y)) for d, m, y in _DMY.findall(text)]
-    found += [(int(d), int(m), int(y or 0)) for d, m, y in _VN_DATE.findall(text)]
+    if not _LUNAR.search(text):
+        found += [(int(d), int(m), int(y or 0)) for d, m, y in _VN_DATE.findall(text)]
     dates = []
     for d, m, y in found:
         for year in ([y] if y else [day.year - 1, day.year, day.year + 1]):
@@ -242,8 +269,9 @@ def _search_phrases(report: object, kenh: str) -> list[str]:
     return list(seen.values())
 
 
-def digest(report: object, cfg: config.IntelConfig, day: date, history: list[dict], decided: frozenset = frozenset()) -> Digest:
-    out, memory = Digest(), remember(history, cfg.kenh)
+def digest(report: object, cfg: config.IntelConfig, day: date, history: list[dict], decided: frozenset = frozenset(),
+           shown: dict[str, str] | None = None) -> Digest:
+    out, memory = Digest(), remember(history, cfg.kenh, shown)
     _topics_of(report, cfg.kenh, memory.topics)
     lanes = [Lane(lane.ten, lane.cach_dung) for lane in cfg.brief.lanes]
     rest: list[Entry] = []
@@ -277,6 +305,7 @@ def digest(report: object, cfg: config.IntelConfig, day: date, history: list[dic
     out.still = [entry for entry in rest if not entry.new][:STILL_MAX]
     out.phrases = out.phrases[:PHRASES_MAX]
     for lane in lanes:
+        lane.more = max(0, sum(e.new for e in lane.entries) - LANE_ROWS)
         lane.entries = [e for e in lane.entries if e.new][:LANE_ROWS] + [e for e in lane.entries if not e.new][:LANE_OLD]
     out.lanes = [lane for lane in lanes if lane.entries]
     return out

@@ -394,6 +394,10 @@ def main(argv: list[str] | None = None) -> int:
     feeds_cmd.add_argument("--db", type=Path, default=None, help="mặc định <home>/db/intel.sqlite")
     feeds_cmd.add_argument("--out", type=Path, default=None, help="mặc định $INTEL_FEEDS_DIR, không có thì <home>/feeds")
     feeds_cmd.add_argument("--now", default=None, help="thời điểm ISO-8601 có múi giờ (mặc định: bây giờ)")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    code = argv[3] if argv[:1] == ["decide"] and len(argv) > 3 else ""
+    if code.startswith("-") and decisions.code_ok(code):          # mã video có thể bắt đầu bằng "-": đừng để argparse coi là cờ
+        argv = argv[:3] + argv[4:] + ["--", code]
     args = parser.parse_args(argv)
 
     if args.cmd == "decide":

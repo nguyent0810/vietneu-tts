@@ -210,7 +210,7 @@ def digest_section(name: str, found: picks.Digest, calendar: list[dict], mine: o
     if not found.fresh:
         lines.append("**Hôm nay không có đề mới đáng đổi plan.**")
     else:
-        more = f" (còn {found.more_fresh} đề nữa trong báo cáo ngày)" if found.more_fresh else ""
+        more = f" (còn {found.more_fresh} đề nữa, bản tin sau in tiếp)" if found.more_fresh else ""
         lines.append(f"**{len(found.fresh)} đề mới**{more}")
     for rank, entry in enumerate(found.fresh, start=1):
         lines.append(f"{rank}. **{_title(entry.title)}**" + (" (đã nêu, view vừa tăng gấp đôi)" if entry.grew else ""))
@@ -225,7 +225,7 @@ def digest_section(name: str, found: picks.Digest, calendar: list[dict], mine: o
         lines.append(f"   - Mã: `{entry.video_id}`")
     for lane in found.lanes:
         new = sum(1 for entry in lane.entries if entry.new)
-        lines += ["", f"**Nhóm {lane.ten}** ({f'{new} video mới' if new else 'không có video mới'}): {lane.cach_dung}"]
+        lines += ["", f"**Nhóm {lane.ten}** ({f'{new} video mới' + (f', còn {lane.more} nữa' if lane.more else '') if new else 'không có video mới'}): {lane.cach_dung}"]
         lines += [f"- {_title(entry.title, 70)}: {_stats(entry)}{'' if entry.new else ' · đã nêu'}" for entry in lane.entries]
     if found.still:
         lines += ["", "**Vẫn còn từ hôm trước:** " + "; ".join(
@@ -321,9 +321,9 @@ def _typed(item: object, keys: dict) -> bool:
     return True
 
 
-def niche_section(report: dict, day: date) -> list[str]:
-    """Mục "Kênh/ngách mới" (dò mỗi tuần) chỉ cho FS/BUD/VSD, chép nguyên từ báo cáo ngày. Chỉ in ở bản tin của chính ngày
-    dò; các ngày sau trong tuần không lặp lại."""
+def niche_section(report: dict, day: date, shown: dict[str, str] | None = None) -> list[str]:
+    """Mục "Kênh/ngách mới" (dò mỗi tuần) chỉ cho FS/BUD/VSD, chép nguyên từ báo cáo ngày. Lượt dò chạy SAU giờ bản tin nên
+    in ở bản tin đầu tiên sau lượt dò; bản tin trước (`shown`) đã in lượt đó thì thôi."""
     scan = report.get("niche_scan")
     if not isinstance(scan, dict) or "scan_date" not in scan:
         return []
@@ -332,16 +332,20 @@ def niche_section(report: dict, day: date) -> list[str]:
              if isinstance(channels.get(kenh), list)}
     date_text = scan["scan_date"] if isinstance(scan["scan_date"], str) else None
     try:
-        if date_text and (day - date.fromisoformat(date_text)).days > 0:
+        if date_text and (day - date.fromisoformat(date_text)).days >= picks.MEMORY_DAYS:
             return []
     except ValueError:
         return []
-    return [""] + daily.niche_lines({"scan_date": date_text, "channels": {k: v for k, v in clean.items() if v}})
+    lines = daily.niche_lines({"scan_date": date_text, "channels": {k: v for k, v in clean.items() if v}})
+    if any(lines[0] in text for text in (shown or {}).values()):
+        return []
+    return [""] + lines
 
 
 def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], None] = print, hot: dict | None = None,
-          history: list[dict] = (), book: decisions.Book = decisions.Book()) -> str:
-    """`hot` = kết quả `hot.load` (None: không thêm mục video hot). `history` = báo cáo các ngày trước (`picks.load_history`)."""
+          history: list[dict] = (), book: decisions.Book = decisions.Book(), shown: dict[str, str] | None = None) -> str:
+    """`hot` = kết quả `hot.load` (None: không thêm mục video hot). `history` = báo cáo các ngày trước (`picks.load_history`),
+    `shown` = các bản tin đã gửi (`picks.load_shown`)."""
     sections: list[str] = []
     used: set[str] = set()
     problems: list[str] = []
@@ -353,11 +357,11 @@ def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], 
             sections += ["", f"## {name}", "- Báo cáo hôm nay không có kênh này."]
         else:
             rules = config.load(kenh)
-            found = picks.digest(report, rules, day, list(history), book.hidden(kenh, day))
+            found = picks.digest(report, rules, day, list(history), book.hidden(kenh, day), shown)
             sections += [""] + digest_section(name, found, _calendar(report, kenh), channels[kenh].get("own"), rules)
         if hot is not None:
             sections += hot_section(kenh, name, hot, cfg, ready, opener, log, problems, used)
-    sections += niche_section(report, day)
+    sections += niche_section(report, day, shown)
     head = [BANNER, "", f"# Bản tin sáng {day:%d/%m/%Y} (FS, BUD, VSD)",
             f"Nguồn: `docs/intel/daily/{day:%Y}/{day:%m}/{day.isoformat()}.json`"
             + (f" + phân tích video hot đêm {hot['date']}" if hot and hot.get("ok") else "")
@@ -391,8 +395,9 @@ def run(day: date, env: dict | None = None, *, force: bool = False, opener=None,
         log(f"brief: video hot: {hot.get('reason')}")
     decisions.refresh(env, log)
     history = picks.load_history(day, [home / "outbox" / "public" / "daily", config.REPO / "docs" / "intel" / "daily"])
+    shown = picks.load_shown(day, [home / "outbox" / "public" / "brief", config.REPO / "docs" / "intel" / "brief"])
     text = build(report, day, settings_from_env(env), opener=opener, log=log, hot=hot, history=history,
-                 book=decisions.read(decisions.path(env)))
+                 book=decisions.read(decisions.path(env)), shown=shown)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(".md.tmp")
     tmp.write_text(text, encoding="utf-8")

@@ -37,7 +37,7 @@ video chưa công khai chỉ dùng để chống trùng trên máy, không bao g
 công khai").
 
 Bản tin sáng (`intel pr --brief`, ngay trước khi chép outbox lên PR) do code chọn, không qua mô hình (`intel/report/picks.py`,
-PO duyệt 31/12/2026). Đề mới = video đối thủ gấp ≥ 3 lần mức kênh họ mà 7 ngày trước chưa có trong báo cáo; đã nêu thì chỉ
+PO duyệt 31/12/2026). Đề mới = video đối thủ gấp ≥ 3 lần mức kênh họ mà 7 ngày trước chưa được in trong bản tin nào; đã nêu thì chỉ
 còn một dòng "vẫn còn", trừ khi view gấp đôi. Không có gì mới thì bản tin nói thẳng là không có. Luật từng kênh nằm ở
 `library/channels/<kênh>.yaml`, khối `intel.brief`: `skip` (không phải đề của kênh), `skip_phrases` (chỉ áp cho cụm gõ), `lanes` (nhóm in gộp kèm luật dùng).
 

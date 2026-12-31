@@ -524,8 +524,10 @@ def test_daily_report_and_brief_carry_rising_and_niche_sections(tmp_path):
     tiers.assert_public(report["public"])
     text = brief.build(report["public"], date(2026, 12, 4), brief.settings_from_env({}), log=lambda _: None)
     assert "**Người xem mới gõ:** “tuổi 2027 con gì”" in text and "## Kênh/ngách mới (dò tuần 04/12" in text and UNKNOWN in text
-    later = brief.build(report["public"], date(2026, 12, 5), brief.settings_from_env({}), log=lambda _: None)
+    later = brief.build(report["public"], date(2026, 12, 5), brief.settings_from_env({}), log=lambda _: None, shown={"2026-12-04": text})
     assert "## Kênh/ngách mới" not in later                     # dò mỗi tuần, in một lần: không lặp cả tuần
+    missed = brief.build(report["public"], date(2026, 12, 5), brief.settings_from_env({}), log=lambda _: None, shown={"2026-12-04": "bản sáng, trước lượt dò"})
+    assert "## Kênh/ngách mới (dò tuần 04/12" in missed         # lượt dò chạy sau 06:00: bản tin hôm sau phải in
     junk = dict(report["public"], niche_scan={"scan_date": "2026-12-04", "channels": {"fs": [{"channel_id": 1}]}})
     assert "## Kênh/ngách mới" in brief.build(junk, date(2026, 12, 4), brief.settings_from_env({}), log=lambda _: None)
 
