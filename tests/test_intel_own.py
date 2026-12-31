@@ -12,8 +12,8 @@ sys.path.insert(0, str(ROOT))
 from intel import config, store  # noqa: E402
 from intel.report import own, tiers  # noqa: E402
 from intel.score import novelty  # noqa: E402
-from intel.sources import own_stats  # noqa: E402
-from intel.sources.base import Ctx  # noqa: E402
+from intel.sources import own_stats, yt_api  # noqa: E402
+from intel.sources.base import Ctx, SourceError  # noqa: E402
 from intel.store import iso  # noqa: E402
 
 NOW = datetime(2027, 1, 1, tzinfo=timezone.utc)
@@ -158,3 +158,24 @@ def test_reports_without_own_numbers_print_nothing(junk):
 def test_bad_own_groups_are_config_errors(groups):
     with pytest.raises(config.ConfigError):
         config._brief("fs", {"own_groups": groups})
+
+
+@pytest.mark.parametrize("status,dies", [(404, False), (500, True)])
+def test_deleted_competitors_do_not_look_like_a_dead_api(conn, status, dies):
+    """Lượt chỉ còn toàn kênh đối thủ đã xoá để hỏi: vẫn phải chụp view, và không hỏi lại chúng ngay lượt sau."""
+    conn.execute("INSERT INTO competitor (kenh, channel_id, name, origin, status, first_seen_at) VALUES ('fs', ?, 'Đã xoá', 'auto', 'active', ?)",
+                 ("UC" + "d" * 22, iso(NOW)))
+
+    class Broken:
+        calls = 0
+
+        def call(self, method, params):
+            self.calls += 1
+            raise SourceError("playlistItems.list", "http_error", status)
+
+    api, here = Broken(), ctx(conn)
+    if dies:
+        with pytest.raises(SourceError):
+            yt_api.list_new_videos(here, api)
+    else:
+        assert yt_api.list_new_videos(here, api) == 0 and yt_api.list_new_videos(here, api) == 0 and api.calls == 1
