@@ -271,8 +271,12 @@ def list_new_videos(ctx: Ctx, api: Api) -> int:
         asked += 1
         try:
             data = api.call("playlistItems.list", {"part": "contentDetails", "playlistId": uploads_playlist(channel_id), "maxResults": 15})
-        except SourceError:             # một kênh hỏng (xoá, ẩn, 404) không chặn các kênh còn lại
-            failed += 1
+        except SourceError as exc:
+            if exc.status == 404:       # kênh đã xoá hoặc ẩn: API vẫn khoẻ, vòng sau hỏi lại như kênh khác
+                print(f"  yt_api: kênh đối thủ {channel_id} trả 404 (đã xoá hoặc ẩn)")
+                ctx.conn.execute("UPDATE competitor SET last_checked_at = ? WHERE channel_id = ?", (ctx.stamp, channel_id))
+            else:
+                failed += 1
             continue
         for item in parse_playlist_items(data):
             known = ctx.conn.execute("SELECT 1 FROM ext_video WHERE video_id = ?", (item["video_id"],)).fetchone()
