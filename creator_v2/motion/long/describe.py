@@ -148,7 +148,7 @@ def mim_lines(spec, meta, chapters, used, vids, music, od, compact=False):
     if used:
         L += ["", "🖼 ẢNH (Wikimedia Commons" + "".join(", " + n for p, n in EXT_STOCK.items()
                                               if any(str(spec["imgs"][k]).startswith(p) for k in used)) + ")"]
-    pd = 0
+    pd = own = 0
     by_lic: dict[str, list[str]] = {}
     stock_n: dict[str, int] = {}   # nhà cung cấp -> số ảnh stock (gộp một dòng, tránh mô tả > 5.000 byte)
     for k in sorted(used):
@@ -156,6 +156,9 @@ def mim_lines(spec, meta, chapters, used, vids, music, od, compact=False):
         if str(f).startswith("EXT:ai:"):   # 29/10: ảnh AI (Grok Bot) không ghi công, không đếm vào "phạm vi công cộng"
             continue
         m = json.loads((od / "img" / f"{k}.json").read_text(encoding="utf-8"))
+        if m["license"].lower() == "own":   # đồ hoạ kênh tự vẽ (EXT:own:*): không có trang Commons để dẫn, gộp một dòng
+            own += 1
+            continue
         if m["license"].lower().startswith(("public", "pd", "cc0", "no restr")):
             pd += 1
             continue
@@ -180,6 +183,8 @@ def mim_lines(spec, meta, chapters, used, vids, music, od, compact=False):
         L.append(f"• {c} ảnh stock từ {n} (giấy phép {lic}, dùng tự do): {n.lower()}.com")
     if pd:
         L.append(f"• Và {pd} ảnh thuộc phạm vi công cộng (Public domain / CC0).")
+    if own:
+        L.append(f"• {own} hình vẽ và sơ đồ do kênh tự dựng.")
     idx_p = od / "broll" / "index.json"
     idx = json.loads(idx_p.read_text(encoding="utf-8")) if idx_p.exists() else {}
     L += broll_credit(vids, idx)
