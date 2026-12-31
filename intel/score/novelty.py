@@ -10,10 +10,11 @@ from __future__ import annotations
 import collections
 import json
 import math
+import re
 import sqlite3
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from .. import config
@@ -48,6 +49,7 @@ class Corpus:
     entries: list[Entry] = field(default_factory=list)
     generic: frozenset = frozenset()
     rejected: frozenset = frozenset()       # topic_id Lead đã loại trong 30 ngày
+    taken: frozenset = frozenset()          # topic_id Lead đã lấy
 
 
 @dataclass(frozen=True)
@@ -106,13 +108,53 @@ def build(conn: sqlite3.Connection, cfg: config.IntelConfig, now: datetime, env:
     rejected = frozenset(row[0] for row in conn.execute(
         "SELECT topic_id FROM decision WHERE kenh = ? AND quyet = 'loai' AND ngay >= ?",
         (cfg.kenh, iso(now - timedelta(days=REJECT_DAYS))[:10])))
-    return Corpus(cfg.kenh, entries, generic_bigrams([e.title for e in entries]), rejected)
+    taken = frozenset(row[0] for row in conn.execute("SELECT topic_id FROM decision WHERE kenh = ? AND quyet = 'lay'", (cfg.kenh,)))
+    return Corpus(cfg.kenh, entries, generic_bigrams([e.title for e in entries]), rejected, taken)
+
+
+DECISIONS = ("lay", "loai", "de_sau")
+_CODE = re.compile(r"[0-9a-f]{12}|[\w-]{11}")       # mã đề hoặc mã video YouTube
+
+
+def code_ok(code: object) -> bool:
+    return isinstance(code, str) and bool(_CODE.fullmatch(code))
+
+
+def sync_decisions(conn: sqlite3.Connection, path: Path, now: datetime) -> tuple[int, int]:
+    """Bảng `decision` = đúng nội dung sổ `docs/intel/decisions.jsonl` (sửa/xoá dòng trong sổ thì bảng theo). Trả (số dòng
+    nạp, số dòng hỏng bị bỏ). Chưa có sổ thì giữ nguyên bảng."""
+    if not path.is_file():
+        return 0, 0
+    rows, bad = {}, 0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+            ngay = date.fromisoformat(row["ngay"]).isoformat()
+            if row["quyet"] not in DECISIONS or not code_ok(row["topic_id"]) or not isinstance(row["kenh"], str):
+                raise ValueError("sai giá trị")
+            rows[(ngay, row["kenh"], row["topic_id"])] = (row["quyet"], str(row.get("ly_do") or ""))
+        except (ValueError, KeyError, TypeError):
+            bad += 1
+    conn.execute("BEGIN IMMEDIATE")             # kết nối tự commit: xoá và nạp phải trọn trong một giao dịch
+    try:
+        conn.execute("DELETE FROM decision")
+        conn.executemany("INSERT INTO decision (ngay, kenh, topic_id, quyet, ly_do, imported_at) VALUES (?, ?, ?, ?, ?, ?)",
+                         [(*key, *value, iso(now)) for key, value in rows.items()])
+        conn.execute("COMMIT")
+    except sqlite3.Error:
+        conn.execute("ROLLBACK")
+        raise
+    return len(rows), bad
 
 
 def assess(corpus: Corpus, label: str, topic_id: str | None = None) -> Verdict:
     """Hệ số "Mới" của một đề so với corpus của kênh."""
     if topic_id and topic_id in corpus.rejected:
         return Verdict("da_loai", FACTOR["da_loai"])
+    if topic_id and topic_id in corpus.taken:       # nhãn cũ có thể không khớp chữ với phim đã làm (gộp hai can chi): theo mã
+        return Verdict("da_lay", FACTOR["da_lay"])
     from . import topics                      # nạp trễ: topics nạp novelty ở đầu module
     # Cùng phép so với lúc gom cụm: chuẩn hoá tên chi theo kênh rồi qua rào thực thể (can chi, năm mục tiêu, mùng/rằm).
     # Thiếu rào, "tử vi tuổi tý 2027" bị coi là trùng "Tử vi tuổi Sửu 2027" (Jaccard 0,67) và một bài đăng chặn oan 11 tuổi.

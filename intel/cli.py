@@ -9,7 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from . import __version__, config, quota, selftest, store
 
@@ -71,7 +71,14 @@ def _radar(args) -> int:
         out = args.out or config.home() / "outbox"
         conn = store.open_db(args.db or config.db_path())
         try:
-            report = radar.run(radar.live_context(conn, now), out, only=only)
+            ctx = radar.live_context(conn, now)
+            try:                                # sổ quyết định của Lead hỏng thì báo cáo ngày vẫn phải ra
+                from .score import novelty
+                loaded, bad = novelty.sync_decisions(conn, config.decisions_path(), ctx.now)
+                print(f"sổ quyết định: {loaded} dòng" + (f", bỏ {bad} dòng hỏng" if bad else ""))
+            except Exception as exc:  # noqa: BLE001
+                print(f"cảnh báo: không nạp được sổ quyết định ({type(exc).__name__})", file=sys.stderr)
+            report = radar.run(ctx, out, only=only)
         except ContactMissing as exc:
             print(f"không chạy: {exc}", file=sys.stderr)
             return 2
@@ -290,6 +297,24 @@ def _brief(args) -> int:
     return 0 if path else 1
 
 
+def _decide(args) -> int:
+    """Lead ghi "đã lấy / đã loại / để sau" vào `docs/intel/decisions.jsonl` của bản clone này (rồi commit qua PR)."""
+    from .report import picks
+    from .score import novelty
+    from .sources.base import VN
+    if args.kenh not in config.channel_ids() or not novelty.code_ok(args.ma):
+        print("kênh lạ, hoặc mã không phải mã đề (12 ký tự) hay mã video YouTube", file=sys.stderr)
+        return 2
+    day = args.date or datetime.now(VN).date()
+    path = config.decisions_path()
+    row = {"ngay": day.isoformat(), "kenh": args.kenh, "topic_id": args.ma, "quyet": args.quyet, "ly_do": args.ly_do}
+    with path.open("a", encoding="utf-8") as out:
+        out.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print(f"đã ghi {path.relative_to(config.REPO)}: {args.kenh} {args.ma} {args.quyet} "
+          f"({len(picks.load_decisions(path, args.kenh, day))} mã đang ẩn khỏi bản tin {args.kenh})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m intel", description="Máy research + analytics (T1 nền, T2 radar đề nóng).")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -341,6 +366,12 @@ def main(argv: list[str] | None = None) -> int:
     pr_cmd.add_argument("--dry-run", action="store_true", help="dựng commit, kiểm cổng, không push, không sửa PR")
     pr_cmd.add_argument("--merge", action="store_true", help="sau khi mở/sửa PR: kiểm thuật toán rồi tự merge (không LLM)")
     pr_cmd.add_argument("--brief", action="store_true", help="viết bản tin sáng của hôm nay trước khi chép outbox")
+    decide_cmd = sub.add_parser("decide", help="Lead ghi quyết định cho một đề trong bản tin: lay | loai | de_sau")
+    decide_cmd.add_argument("quyet", choices=("lay", "loai", "de_sau"))
+    decide_cmd.add_argument("kenh")
+    decide_cmd.add_argument("ma", help="mã in ở cuối mỗi đề trong bản tin (mã đề hoặc mã video)")
+    decide_cmd.add_argument("--ly-do", default="", help="ngắn; sổ nằm trong git công khai nên đừng ghi tên bài chưa đăng")
+    decide_cmd.add_argument("--date", type=date.fromisoformat)
     comp_cmd = sub.add_parser("competitor", help="Lead quản lý đối thủ: list | mute | unmute | add | cleanup",
                               description="Đối thủ của từng kênh. mute = status 'muted' (giữ dữ liệu, feeds/radar bỏ qua); "
                                           "add = đối thủ cố định origin 'fixed' (@handle chờ vòng radar sau đổi ra channel_id); "
@@ -370,6 +401,8 @@ def main(argv: list[str] | None = None) -> int:
     feeds_cmd.add_argument("--now", default=None, help="thời điểm ISO-8601 có múi giờ (mặc định: bây giờ)")
     args = parser.parse_args(argv)
 
+    if args.cmd == "decide":
+        return _decide(args)
     if args.cmd == "competitor":
         return _competitor(args)
 

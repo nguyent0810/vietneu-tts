@@ -72,7 +72,8 @@ def section(text: str, name: str, nxt: str | None) -> str:
     return part.split(f"## {nxt}", 1)[0] if nxt else part
 
 
-def test_table_is_deterministic_and_copied_by_code(home):
+def test_table_is_deterministic_and_copied_by_code(home, monkeypatch):
+    monkeypatch.setattr(brief, "LEARN_MIN_N", 1)
     put(home, summary())
     brief.run(DAY, env_for(home), log=lambda t: None)
     text = read(home)
@@ -120,7 +121,7 @@ def test_model_learn_lines_validated_against_channel_table(home, ai, monkeypatch
     assert "- Thử để chữ trên hình như 50% khung của đối thủ." in fs
     assert "250" not in text and "evil.example" not in text and "Máy bỏ 1 dòng" in fs
     paths = [p for p, _, b in ai.requests]
-    assert len(paths) == 4                                     # FS đề + FS hot + BUD đề + BUD hot (VSD không có video)
+    assert len(paths) == 2                                     # FS hot + BUD hot (VSD không có video; đề không hỏi mô hình)
     learn_bodies = [b for _, _, b in ai.requests if "Số đo video đối thủ" in b["messages"][1]["content"]]
     assert len(learn_bodies) == 2 and "hoc" in learn_bodies[0]["messages"][0]["content"]
     # Số của FS không cho BUD mượn: bảng BUD không có 1,10 (mình vs đối thủ chỉ có ở FS) nên dòng đó bị bỏ ở BUD

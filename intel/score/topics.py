@@ -38,6 +38,7 @@ MAX_BRACKET_H = 36.0                    # không nội suy qua khoảng trống 
 X0 = {"V": 3.0, "A": 0.5, "S": 2.0, "W": 1.0}
 VIDEO_WINDOW = timedelta(days=30)
 SATURATION_MIN_VIDEOS = 8
+CLUSTER_TRUST = 60                      # cụm đông hơn thế (vd 981 mục "Phật giáo") là gom chuỗi: nhãn và mã đề không còn nói về video
 MONTHLY_EVENT_FACTOR = 0.5              # mùng 1/rằm tháng nào cũng có: nửa điểm so với lễ mỗi năm một lần
 PAST_PEAK_SLOPE = -0.35                 # log(view/giờ) giảm nhanh hơn ~nửa sau 2 ngày mới gắn nhãn "qua đỉnh"
 NEWS_WINDOW = timedelta(hours=48)
