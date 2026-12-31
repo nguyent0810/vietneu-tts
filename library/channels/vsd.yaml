@@ -33,9 +33,11 @@
     "discovery": {"expand": ["lịch sử việt nam", "vì sao người việt", "địa lý việt nam"], "trends": ["lịch sử việt nam", "địa lý việt nam", "sử việt"], "scan": ["lịch sử việt nam", "vì sao người việt", "địa lý việt nam"]},
     "brief": {
       "skip": [
-        "(?i)\\blớp \\d+|remix|dễ ngủ|không quảng cáo|\\bvtv\\b|\\b3d\\b|podcast|giai đoạn",
-        "(?i)bóng đá|\\bcuba\\b|nền kinh tế|bất động sản",
+        "(?i)bóng đá|\\bcuba\\b|nền kinh tế",
         "(?i)chống (?:mỹ|pháp)|điện biên|bác hồ|\\bb52\\b|\\b(?:18[6-9]\\d|19\\d\\d|20[01]\\d)\\b"
+      ],
+      "skip_phrases": [
+        "(?i)\\blớp \\d+|remix|dễ ngủ|không quảng cáo|\\bvtv\\b|\\b3d\\b|podcast|giai đoạn"
       ]
     }
   }

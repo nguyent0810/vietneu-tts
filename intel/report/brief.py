@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import urlsplit
 
-from .. import config
+from .. import config, decisions
 from ..redact import findings, scrub
 from . import daily, picks
 from . import hot as hotmod
@@ -195,6 +195,7 @@ def _views(count: int) -> str:
 
 def _title(text: str, limit: int = 110) -> str:
     """Tiêu đề của người khác in trong markdown: gọn một dòng, không để ký tự định dạng làm gãy link hay thành thẻ."""
+    text = re.sub(r"(?i)https?://|\bwww\.", "", text)             # GitHub tự biến URL trần thành link bấm được
     text = text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
     return re.sub(r"([\\\[\]*_`<>|])", r"\\\1", text)
 
@@ -209,7 +210,7 @@ def digest_section(name: str, found: picks.Digest, calendar: list[dict]) -> list
     if not found.fresh:
         lines.append("**Hôm nay không có đề mới đáng đổi plan.**")
     else:
-        more = f" (còn {found.more_fresh} đề yếu hơn trong báo cáo ngày)" if found.more_fresh else ""
+        more = f" (còn {found.more_fresh} đề nữa trong báo cáo ngày)" if found.more_fresh else ""
         lines.append(f"**{len(found.fresh)} đề mới**{more}")
     for rank, entry in enumerate(found.fresh, start=1):
         lines.append(f"{rank}. **{_title(entry.title)}**" + (" (đã nêu, view vừa tăng gấp đôi)" if entry.grew else ""))
@@ -218,7 +219,7 @@ def digest_section(name: str, found: picks.Digest, calendar: list[dict]) -> list
             lines.append(f"   - Người xem gõ: “{_title(entry.phrase, 60)}”")
         if entry.own_links:
             lines.append(f"   - Kênh mình đã có: {', '.join(entry.own_links)}")
-        lines.append(f"   - Mã: `{entry.code}`")
+        lines.append(f"   - Mã: `{entry.video_id}`")
     for lane in found.lanes:
         new = sum(1 for entry in lane.entries if entry.new)
         lines += ["", f"**Nhóm {lane.ten}** ({f'{new} video mới' if new else 'không có video mới'}): {lane.cach_dung}"]
@@ -231,7 +232,7 @@ def digest_section(name: str, found: picks.Digest, calendar: list[dict]) -> list
     if calendar:
         lines += ["", "**Lịch 21 ngày:** " + "; ".join(
             f"{e['event_date'][8:10]}/{e['event_date'][5:7]} {_title(e['name'], 50)}" for e in calendar[:6])]
-    notes = [f"{count} {what}" for count, what in ((found.stale, "mục ngày đã qua"), (found.skipped, "mục không phải đề của kênh"),
+    notes = [f"{count} {what}" for count, what in ((found.weak, f"video chưa gấp {picks.R_MIN:g} lần mức kênh họ"), (found.stale, "mục ngày đã qua"), (found.skipped, "mục không phải đề của kênh"),
                                                    (found.decided, "đề Lead đã quyết")) if count]
     if notes:
         lines += ["", f"_Máy đã bỏ {', '.join(notes)}._"]
@@ -317,8 +318,8 @@ def _typed(item: object, keys: dict) -> bool:
 
 
 def niche_section(report: dict, day: date) -> list[str]:
-    """Mục "Kênh/ngách mới" (dò mỗi tuần) chỉ cho FS/BUD/VSD, chép nguyên từ báo cáo ngày. In một lần, ở bản tin đầu tiên sau
-    lượt dò; các ngày sau trong tuần không lặp lại."""
+    """Mục "Kênh/ngách mới" (dò mỗi tuần) chỉ cho FS/BUD/VSD, chép nguyên từ báo cáo ngày. Chỉ in ở bản tin của chính ngày
+    dò; các ngày sau trong tuần không lặp lại."""
     scan = report.get("niche_scan")
     if not isinstance(scan, dict) or "scan_date" not in scan:
         return []
@@ -327,7 +328,7 @@ def niche_section(report: dict, day: date) -> list[str]:
              if isinstance(channels.get(kenh), list)}
     date_text = scan["scan_date"] if isinstance(scan["scan_date"], str) else None
     try:
-        if date_text and (day - date.fromisoformat(date_text)).days > 1:
+        if date_text and (day - date.fromisoformat(date_text)).days > 0:
             return []
     except ValueError:
         return []
@@ -335,7 +336,7 @@ def niche_section(report: dict, day: date) -> list[str]:
 
 
 def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], None] = print, hot: dict | None = None,
-          history: list[dict] = (), decisions: Path | None = None) -> str:
+          history: list[dict] = (), book: decisions.Book = decisions.Book()) -> str:
     """`hot` = kết quả `hot.load` (None: không thêm mục video hot). `history` = báo cáo các ngày trước (`picks.load_history`)."""
     sections: list[str] = []
     used: set[str] = set()
@@ -347,8 +348,7 @@ def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], 
         if not isinstance(channels.get(kenh), dict):
             sections += ["", f"## {name}", "- Báo cáo hôm nay không có kênh này."]
         else:
-            decided = picks.load_decisions(decisions, kenh, day) if decisions else frozenset()
-            found = picks.digest(report, config.load(kenh), day, list(history), decided)
+            found = picks.digest(report, config.load(kenh), day, list(history), book.hidden(kenh, day))
             sections += [""] + digest_section(name, found, _calendar(report, kenh))
         if hot is not None:
             sections += hot_section(kenh, name, hot, cfg, ready, opener, log, problems, used)
@@ -358,7 +358,8 @@ def build(report: dict, day: date, cfg: dict, opener=None, log: Callable[[str], 
             + (f" + phân tích video hot đêm {hot['date']}" if hot and hot.get("ok") else "")
             + f". Đề chọn bằng code, nhớ {picks.MEMORY_DAYS} ngày."
             + (f" Mô hình viết mục điều có thể học: {', '.join(sorted(used))}." if used else ""),
-            "Lấy hoặc loại một đề: `python3 -m intel decide lay|loai <kênh> <mã>` rồi commit `docs/intel/decisions.jsonl`."]
+            "Lấy hoặc loại một đề: `python3 -m intel decide lay|loai <kênh> <mã>` rồi commit `docs/intel/decisions.jsonl`"
+            + (f" (sổ đang dùng: dòng mới nhất {book.newest})." if book.newest else ".")]
     if problems:
         head.append("Ghi chú máy: " + "; ".join(sorted(set(problems)))[:400])
     return "\n".join(head + sections) + "\n"
@@ -383,9 +384,10 @@ def run(day: date, env: dict | None = None, *, force: bool = False, opener=None,
         hot = {"ok": False, "reason": f"không đọc được hộp thư ({type(exc).__name__})"}
     if not hot.get("ok"):
         log(f"brief: video hot: {hot.get('reason')}")
+    decisions.refresh(env, log)
     history = picks.load_history(day, [home / "outbox" / "public" / "daily", config.REPO / "docs" / "intel" / "daily"])
     text = build(report, day, settings_from_env(env), opener=opener, log=log, hot=hot, history=history,
-                 decisions=config.decisions_path())
+                 book=decisions.read(decisions.path(env)))
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix(".md.tmp")
     tmp.write_text(text, encoding="utf-8")

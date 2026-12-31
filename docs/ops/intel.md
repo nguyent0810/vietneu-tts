@@ -39,11 +39,13 @@ công khai").
 Bản tin sáng (`intel pr --brief`, ngay trước khi chép outbox lên PR) do code chọn, không qua mô hình (`intel/report/picks.py`,
 PO duyệt 31/12/2026). Đề mới = video đối thủ gấp ≥ 3 lần mức kênh họ mà 7 ngày trước chưa có trong báo cáo; đã nêu thì chỉ
 còn một dòng "vẫn còn", trừ khi view gấp đôi. Không có gì mới thì bản tin nói thẳng là không có. Luật từng kênh nằm ở
-`library/channels/<kênh>.yaml`, khối `intel.brief`: `skip` (không phải đề của kênh), `lanes` (nhóm in gộp kèm luật dùng).
+`library/channels/<kênh>.yaml`, khối `intel.brief`: `skip` (không phải đề của kênh), `skip_phrases` (chỉ áp cho cụm gõ), `lanes` (nhóm in gộp kèm luật dùng).
 
-**Lead ghi quyết định** để đề không quay lại: `python3 -m intel decide lay|loai|de_sau <kênh> <mã>` (mã in dưới mỗi đề), rồi
-commit `docs/intel/decisions.jsonl` qua PR. `lay` ẩn vĩnh viễn, `loai` ẩn 30 ngày, `de_sau` chỉ ghi sổ. Bản tin sáng hôm sau
-đã theo sổ mới; máy Oracle phải kéo `main` trước đó. Sổ nằm trong git công khai: đừng ghi tên bài chưa đăng.
+**Lead ghi quyết định** để đề không quay lại: `python3 -m intel decide lay|loai|de_sau <kênh> <mã>` (mã video in dưới mỗi đề,
+hoặc mã đề 12 ký tự trong báo cáo ngày), rồi commit `docs/intel/decisions.jsonl` qua PR. `lay` ẩn vĩnh viễn, `loai` ẩn 30 ngày,
+`de_sau` không ẩn; đổi ý thì ghi thêm dòng mới, dòng sau cùng của mỗi mã có hiệu lực. Máy Oracle tự lấy sổ từ `main` trước mỗi
+lượt radar và bản tin (`intel/decisions.py`); đầu bản tin ghi ngày của dòng mới nhất. Riêng mã `intel/` thì vẫn phải có người
+kéo bản clone trên máy. Sổ nằm trong git công khai: đừng ghi tên bài chưa đăng.
 
 Mỗi kênh còn có mục "Đối thủ hot làm gì": bảng trung vị (vào tiếng, chữ/phút, cắt 15 s đầu, chữ trên hình, LUFS, nhạc dưới
 lời, độ dài tiêu đề, chữ thumbnail, kiểu móc mở đầu, mình vs đối thủ) chép từ kết quả máy nhà đẩy vào hộp thư

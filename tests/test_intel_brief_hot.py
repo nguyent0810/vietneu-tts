@@ -14,6 +14,7 @@ for p in (ROOT, Path(__file__).resolve().parent):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+from intel import decisions  # noqa: E402
 from intel.report import brief, hot, pr  # noqa: E402
 from test_intel_brief import BIG, DAY, SMALL, FakeWorkersAI, env_for, good_answer, home, read  # noqa: E402,F401
 
@@ -94,7 +95,7 @@ def test_table_is_deterministic_and_copied_by_code(home, monkeypatch):
     assert "Điều có thể học" not in text                                     # không khoá: không gọi mô hình
     again = brief.build(json.loads((home / "outbox/public/daily/2026/12/2026-12-14.json").read_text()), DAY,
                         brief.settings_from_env(env_for(home)), log=lambda t: None,
-                        hot=hot.load(home / "inbox" / "hot", DAY))
+                        hot=hot.load(home / "inbox" / "hot", DAY), book=decisions.read(decisions.path(env_for(home))))
     assert again == text
 
 

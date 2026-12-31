@@ -10,20 +10,18 @@ from __future__ import annotations
 import collections
 import json
 import math
-import re
 import sqlite3
 import sys
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
-from .. import config
+from .. import config, decisions
 from ..store import iso
 
 GENERIC_TOP = 80                # như hf_novelty.GENERIC_TOP (cho corpus ~3.300 tiêu đề)
 GENERIC_PER_TITLES = 40         # corpus nhỏ: 1 cụm khuôn cho mỗi 40 tiêu đề
 SMALL_CORPUS_SHARE = 0.2
-REJECT_DAYS = 30
 FACTOR = {"moi": 1.0, "nhan_khuon": 0.6, "da_co": 0.0, "da_lay": 0.0, "da_loai": 0.0}
 
 
@@ -107,46 +105,9 @@ def build(conn: sqlite3.Connection, cfg: config.IntelConfig, now: datetime, env:
         "SELECT t.label FROM decision d JOIN topic t ON t.topic_id = d.topic_id WHERE d.kenh = ? AND d.quyet = 'lay'", (cfg.kenh,))]
     rejected = frozenset(row[0] for row in conn.execute(
         "SELECT topic_id FROM decision WHERE kenh = ? AND quyet = 'loai' AND ngay >= ?",
-        (cfg.kenh, iso(now - timedelta(days=REJECT_DAYS))[:10])))
+        (cfg.kenh, iso(now - timedelta(days=decisions.REJECT_DAYS))[:10])))
     taken = frozenset(row[0] for row in conn.execute("SELECT topic_id FROM decision WHERE kenh = ? AND quyet = 'lay'", (cfg.kenh,)))
     return Corpus(cfg.kenh, entries, generic_bigrams([e.title for e in entries]), rejected, taken)
-
-
-DECISIONS = ("lay", "loai", "de_sau")
-_CODE = re.compile(r"[0-9a-f]{12}|[\w-]{11}")       # mã đề hoặc mã video YouTube
-
-
-def code_ok(code: object) -> bool:
-    return isinstance(code, str) and bool(_CODE.fullmatch(code))
-
-
-def sync_decisions(conn: sqlite3.Connection, path: Path, now: datetime) -> tuple[int, int]:
-    """Bảng `decision` = đúng nội dung sổ `docs/intel/decisions.jsonl` (sửa/xoá dòng trong sổ thì bảng theo). Trả (số dòng
-    nạp, số dòng hỏng bị bỏ). Chưa có sổ thì giữ nguyên bảng."""
-    if not path.is_file():
-        return 0, 0
-    rows, bad = {}, 0
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        try:
-            row = json.loads(line)
-            ngay = date.fromisoformat(row["ngay"]).isoformat()
-            if row["quyet"] not in DECISIONS or not code_ok(row["topic_id"]) or not isinstance(row["kenh"], str):
-                raise ValueError("sai giá trị")
-            rows[(ngay, row["kenh"], row["topic_id"])] = (row["quyet"], str(row.get("ly_do") or ""))
-        except (ValueError, KeyError, TypeError):
-            bad += 1
-    conn.execute("BEGIN IMMEDIATE")             # kết nối tự commit: xoá và nạp phải trọn trong một giao dịch
-    try:
-        conn.execute("DELETE FROM decision")
-        conn.executemany("INSERT INTO decision (ngay, kenh, topic_id, quyet, ly_do, imported_at) VALUES (?, ?, ?, ?, ?, ?)",
-                         [(*key, *value, iso(now)) for key, value in rows.items()])
-        conn.execute("COMMIT")
-    except sqlite3.Error:
-        conn.execute("ROLLBACK")
-        raise
-    return len(rows), bad
 
 
 def assess(corpus: Corpus, label: str, topic_id: str | None = None) -> Verdict:

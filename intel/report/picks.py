@@ -32,7 +32,6 @@ STILL_MAX = 5
 R_MIN = 3.0                   # dưới 3 lần mức kênh thì chưa phải tin đáng dừng lại đọc
 GROWTH = 2.0                  # đã nêu mà view gấp đôi thì coi là tin mới
 R_CAP = 10.0                  # r quá lớn thường do kênh nhỏ: không cho lấn hết view tuyệt đối
-REJECT_DAYS = 30              # như novelty.REJECT_DAYS
 
 _DMY = re.compile(r"(?<!\d)(\d{1,2})/(\d{1,2})/(20\d\d)(?!\d)")
 _VN_DATE = re.compile(r"(?i)(?<!mùng )(?<!mồng )\b(\d{1,2})\s+tháng\s+(\d{1,2})\b(?!\s+âm)(?:\s+năm\s+(20\d\d)\b)?")
@@ -48,20 +47,14 @@ class Entry:
     r: float
     age_h: int
     channel: str = ""
-    topic_id: str = ""
     phrase: str = ""                    # cụm tìm kiếm cùng đề
     own_links: tuple[str, ...] = ()
-    seen_days: int = 0                  # số ngày trong 7 ngày trước đã có video này
+    seen_days: int = 0                  # số ngày trong 7 ngày trước video đã đủ mạnh để nêu (r >= R_MIN)
     grew: bool = False
 
     @property
     def new(self) -> bool:
         return not self.seen_days or self.grew
-
-    @property
-    def code(self) -> str:
-        """Mã Lead dùng để ghi quyết định: mã đề, không có thì mã video."""
-        return self.topic_id or self.video_id
 
 
 @dataclass
@@ -69,7 +62,6 @@ class Lane:
     ten: str
     cach_dung: str
     entries: list[Entry] = field(default_factory=list)
-    phrases: int = 0
 
 
 @dataclass
@@ -79,6 +71,7 @@ class Digest:
     still: list[Entry] = field(default_factory=list)
     phrases: list[str] = field(default_factory=list)
     more_fresh: int = 0
+    weak: int = 0                       # video chưa gấp R_MIN lần mức kênh họ
     stale: int = 0
     skipped: int = 0
     decided: int = 0
@@ -86,8 +79,9 @@ class Digest:
 
 @dataclass(frozen=True)
 class Memory:
-    videos: dict                        # video_id -> (số ngày đã thấy, view lớn nhất đã thấy)
+    videos: dict                        # video_id -> (số ngày đã đủ mạnh để nêu, view ở lần nêu là "mới" gần nhất)
     phrases: frozenset
+    topics: dict                        # video_id -> các mã đề từng dẫn video này
 
 
 # ---------------- đọc dữ liệu ----------------
@@ -143,45 +137,41 @@ def load_history(day: date, roots: list[Path]) -> list[dict]:
     return out
 
 
+def _videos(report: object, kenh: str) -> list[Entry]:
+    """Mọi video của kênh trong một báo cáo (bằng chứng đề nóng rồi tới danh sách bứt phá), mỗi video một lần."""
+    out: dict[str, Entry] = {}
+    pairs = [(item, item.get("url")) for cand in _candidates(report, kenh) for item in _dicts(cand.get("evidence")) if item.get("kind") == "V"]
+    for item, ref in pairs + [(item, item.get("video_id")) for item in _breakouts(report, kenh)]:
+        entry = _entry(item.get("title"), ref, item)
+        if entry and (entry.video_id not in out or entry.views > out[entry.video_id].views):
+            out[entry.video_id] = entry
+    return list(out.values())
+
+
+def _topics_of(report: object, kenh: str, into: dict[str, set]) -> None:
+    """Đề Lead đã quyết rời khỏi `candidates` ở báo cáo sau, còn video của nó vẫn nằm trong `breakouts`: nhớ video thuộc đề nào."""
+    data = _channel(report, kenh)
+    for cand in _dicts(data.get("candidates")) + _dicts(data.get("already_on_channel")):
+        for item in _dicts(cand.get("evidence")):
+            match = _VIDEO_URL.fullmatch(item["url"]) if isinstance(item.get("url"), str) else None
+            if match and isinstance(cand.get("topic_id"), str):
+                into.setdefault(match.group(1), set()).add(cand["topic_id"])
+
+
 def remember(history: list[dict], kenh: str) -> Memory:
+    """`history` xếp từ hôm qua lùi về trước. Chỉ tính ngày video đủ mạnh để nêu: hôm trước r 2,9 (không in), hôm nay 3,1 thì
+    vẫn là đề mới. Mốc view đặt lại mỗi lần tăng gấp đôi, nên 10k -> 21k -> 45k là hai lần báo tăng."""
     videos: dict[str, tuple[int, int]] = {}
     phrases: set[str] = set()
-    for report in history:
-        today: dict[str, int] = {}
-        for cand in _candidates(report, kenh):
-            for item in _dicts(cand.get("evidence")):
-                if item.get("kind") == "S":
-                    phrases.add(_clean(item.get("phrase")).lower())
-                entry = _entry(item.get("title"), item.get("url"), item) if item.get("kind") == "V" else None
-                if entry:
-                    today[entry.video_id] = max(entry.views, today.get(entry.video_id, 0))
-        for item in _breakouts(report, kenh):
-            entry = _entry(item.get("title"), item.get("video_id"), item)
-            if entry:
-                today[entry.video_id] = max(entry.views, today.get(entry.video_id, 0))
-        phrases |= {_clean(i.get("phrase")).lower() for i in _dicts(_channel(report, kenh).get("rising"))}
-        for video_id, views in today.items():
-            days, most = videos.get(video_id, (0, 0))
-            videos[video_id] = (days + 1, max(most, views))
-    return Memory(videos, frozenset(phrases - {""}))
-
-
-def load_decisions(path: Path, kenh: str, day: date) -> frozenset:
-    """Mã đề/mã video Lead đã lấy (mãi mãi) hoặc đã loại (30 ngày) trong `docs/intel/decisions.jsonl`."""
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return frozenset()
-    out = set()
-    for line in lines:
-        try:
-            row = json.loads(line)
-            age = (day - date.fromisoformat(row["ngay"])).days
-            if row["kenh"] == kenh and (row["quyet"] == "lay" or (row["quyet"] == "loai" and age <= REJECT_DAYS)):
-                out.add(str(row["topic_id"]))
-        except (ValueError, KeyError, TypeError):
-            continue
-    return frozenset(out)
+    known: dict[str, set] = {}
+    for report in reversed(history):
+        for entry in _videos(report, kenh):
+            if entry.r >= R_MIN:
+                days, mark = videos.get(entry.video_id, (0, entry.views))
+                videos[entry.video_id] = (days + 1, entry.views if entry.views >= GROWTH * max(mark, 1) else mark)
+        _topics_of(report, kenh, known)
+        phrases |= {phrase.lower() for phrase in _search_phrases(report, kenh)}
+    return Memory(videos, frozenset(phrases), known)
 
 
 # ---------------- luật bỏ ----------------
@@ -216,40 +206,32 @@ def _vague(phrase: str, cfg: config.IntelConfig) -> bool:
         or len(words) < 3
 
 
-def _skip(text: str, cfg: config.IntelConfig) -> bool:
-    return any(pattern.search(text) for pattern in cfg.brief.skip)
+def _skip(text: str, patterns: tuple[re.Pattern, ...]) -> bool:
+    return any(pattern.search(text) for pattern in patterns)
 
 
 # ---------------- dựng ----------------
-def _collect(report: dict, kenh: str) -> list[Entry]:
-    """Mọi video trong bằng chứng đề nóng và danh sách bứt phá, không trùng video. Video không cùng can chi với nhãn đề
-    (gom cụm nhầm) thì vẫn lấy, nhưng không gắn cụm tìm kiếm và mã đề của nhãn đó."""
-    out: dict[str, Entry] = {}
+def _collect(report: object, kenh: str) -> list[Entry]:
+    """Video của hôm nay, kèm cụm người xem gõ và bài nhà của đề dẫn nó, nhưng chỉ khi tiêu đề đúng là nói về đề đó: cụm gom
+    nhầm ("Vía A Di Đà" dẫn một chuyện nhân quả) thì video đứng một mình."""
+    out = {entry.video_id: entry for entry in _videos(report, kenh)}
     for cand in _candidates(report, kenh):
-        items = _dicts(cand.get("evidence"))
-        phrase = next((_clean(i.get("phrase")) for i in items if i.get("kind") == "S"), "")
-        label = _clean(cand.get("label"))
-        links = tuple(link for link in cand.get("own_links") or [] if isinstance(link, str)) if isinstance(cand.get("own_links"), list) else ()
+        items, label = _dicts(cand.get("evidence")), _clean(cand.get("label"))
+        links = cand.get("own_links") if isinstance(cand.get("own_links"), list) else []
         for item in items:
-            entry = _entry(item.get("title"), item.get("url"), item) if item.get("kind") == "V" else None
-            if not entry or entry.video_id in out:
-                continue
-            named = topics.entities(topics.normalize(label, kenh))
-            same = topics.normalize(entry.title, kenh) == label or not named or named & topics.entities(entry.title)
-            crowd = _number(cand.get("items")) or 0
-            if same and crowd <= topics.CLUSTER_TRUST:
-                entry.topic_id, entry.phrase, entry.own_links = _clean(cand.get("topic_id")), phrase, links
-            out[entry.video_id] = entry
+            match = _VIDEO_URL.fullmatch(item["url"]) if isinstance(item.get("url"), str) else None
+            entry = out.get(match.group(1)) if match else None
+            if entry and not entry.phrase and label and topics.same_topic(
+                    topics.normalize(entry.title, kenh), topics.normalize(label, kenh), frozenset()):
+                entry.phrase = next((_clean(i.get("phrase")) for i in items if i.get("kind") == "S"), "")
+                entry.own_links = tuple(link for link in links if isinstance(link, str) and _VIDEO_URL.fullmatch(link))
     for item in _breakouts(report, kenh):
-        entry = _entry(item.get("title"), item.get("video_id"), item, channel=_clean(item.get("channel")))
-        if entry and entry.video_id in out:
-            out[entry.video_id].channel = entry.channel
-        elif entry:
-            out[entry.video_id] = entry
+        if item.get("video_id") in out:
+            out[item["video_id"]].channel = _clean(item.get("channel"))
     return list(out.values())
 
 
-def _search_phrases(report: dict, kenh: str) -> list[str]:
+def _search_phrases(report: object, kenh: str) -> list[str]:
     data = _channel(report, kenh)
     raw = [_clean(i.get("phrase")) for i in _dicts(data.get("rising"))]
     raw += [_clean(i.get("phrase")) for c in _candidates(report, kenh) for i in _dicts(c.get("evidence")) if i.get("kind") == "S"]
@@ -260,39 +242,39 @@ def _search_phrases(report: dict, kenh: str) -> list[str]:
     return list(seen.values())
 
 
-def digest(report: dict, cfg: config.IntelConfig, day: date, history: list[dict], decided: frozenset = frozenset()) -> Digest:
+def digest(report: object, cfg: config.IntelConfig, day: date, history: list[dict], decided: frozenset = frozenset()) -> Digest:
     out, memory = Digest(), remember(history, cfg.kenh)
+    _topics_of(report, cfg.kenh, memory.topics)
     lanes = [Lane(lane.ten, lane.cach_dung) for lane in cfg.brief.lanes]
     rest: list[Entry] = []
     titles: set[str] = set()
     entries = sorted(_collect(report, cfg.kenh), key=lambda e: (-e.views * min(e.r, R_CAP), e.video_id))
     for entry in entries:
-        if {entry.topic_id, entry.video_id} & decided:
+        if ({entry.video_id} | memory.topics.get(entry.video_id, set())) & decided:
             out.decided += 1
         elif past_date(entry.title, day):
             out.stale += 1
-        elif _skip(entry.title, cfg) or entry.title.lower() in titles:
+        elif _skip(entry.title, cfg.brief.skip) or entry.title.lower() in titles:
             out.skipped += 1
         else:
             titles.add(entry.title.lower())
-            entry.seen_days, most = memory.videos.get(entry.video_id, (0, 0))
-            entry.grew = bool(entry.seen_days) and entry.views >= GROWTH * max(most, 1)
+            entry.seen_days, mark = memory.videos.get(entry.video_id, (0, 0))
+            entry.grew = bool(entry.seen_days) and entry.views >= GROWTH * max(mark, 1)
             home = next((lane for lane, rule in zip(lanes, cfg.brief.lanes) if rule.mau.search(entry.title)), None)
-            (home.entries if home else rest).append(entry)
+            if entry.r >= R_MIN:
+                (home.entries if home else rest).append(entry)
+            else:
+                out.weak += 1
     for phrase in _search_phrases(report, cfg.kenh):
-        home = next((lane for lane, rule in zip(lanes, cfg.brief.lanes) if rule.mau.search(phrase)), None)
         if past_date(phrase, day):
             out.stale += 1
-        elif _skip(phrase, cfg) or _names_rival(phrase, cfg) or _vague(phrase, cfg):
+        elif _skip(phrase, cfg.brief.skip + cfg.brief.skip_phrases) or _names_rival(phrase, cfg) or _vague(phrase, cfg):
             out.skipped += 1
-        elif home:
-            home.phrases += 1
-        elif phrase.lower() not in memory.phrases:
-            out.phrases.append(phrase)
+        elif phrase.lower() not in memory.phrases and not any(rule.mau.search(phrase) for rule in cfg.brief.lanes):
+            out.phrases.append(phrase)          # cụm thuộc nhóm ("tử vi tuổi … 2027") đã có dòng nhóm nói thay
     fresh = [entry for entry in rest if entry.new]
-    out.fresh = [entry for entry in fresh if entry.r >= R_MIN][:DETAIL_MAX]
-    out.more_fresh = len(fresh) - len(out.fresh)
-    out.still = [entry for entry in rest if not entry.new and entry.r >= R_MIN][:STILL_MAX]
+    out.fresh, out.more_fresh = fresh[:DETAIL_MAX], max(0, len(fresh) - DETAIL_MAX)
+    out.still = [entry for entry in rest if not entry.new][:STILL_MAX]
     out.phrases = out.phrases[:PHRASES_MAX]
     for lane in lanes:
         lane.entries = [e for e in lane.entries if e.new][:LANE_ROWS] + [e for e in lane.entries if not e.new][:LANE_OLD]

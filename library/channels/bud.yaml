@@ -639,7 +639,9 @@
     "discovery": {"expand": ["lời phật dạy", "phật dạy", "kinh phật", "vì sao đức phật"], "trends": ["phật dạy", "kinh phật", "phật pháp"], "scan": ["lời phật dạy", "kinh phật", "vì sao đức phật"]},
     "brief": {
       "skip": [
-        "(?i)giảng kinh|thích pháp hòa|cô lưu tố vân|lễ lạc thành|hành trình của thiền viện",
+        "(?i)giảng kinh|thích pháp hòa|cô lưu tố vân|lễ lạc thành|hành trình của thiền viện"
+      ],
+      "skip_phrases": [
         "(?i)giọng (?:nữ|nam|đọc)|remix|có nhạc|không quảng cáo|mới nhất|\\bphim\\b|em bé|\\bmp3\\b|lời phật dạy rằng$"
       ]
     }

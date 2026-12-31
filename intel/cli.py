@@ -11,7 +11,7 @@ from pathlib import Path
 
 from datetime import date, datetime, timezone
 
-from . import __version__, config, quota, selftest, store
+from . import __version__, config, decisions, quota, selftest, store
 
 
 def _status(db: Path) -> dict:
@@ -73,9 +73,9 @@ def _radar(args) -> int:
         try:
             ctx = radar.live_context(conn, now)
             try:                                # sổ quyết định của Lead hỏng thì báo cáo ngày vẫn phải ra
-                from .score import novelty
-                loaded, bad = novelty.sync_decisions(conn, config.decisions_path(), ctx.now)
-                print(f"sổ quyết định: {loaded} dòng" + (f", bỏ {bad} dòng hỏng" if bad else ""))
+                decisions.refresh()
+                book = decisions.read(decisions.path())
+                print(f"sổ quyết định: {decisions.sync(conn, book, ctx.now)} mã" + (f", bỏ {book.bad} dòng hỏng" if book.bad else ""))
             except Exception as exc:  # noqa: BLE001
                 print(f"cảnh báo: không nạp được sổ quyết định ({type(exc).__name__})", file=sys.stderr)
             report = radar.run(ctx, out, only=only)
@@ -299,19 +299,14 @@ def _brief(args) -> int:
 
 def _decide(args) -> int:
     """Lead ghi "đã lấy / đã loại / để sau" vào `docs/intel/decisions.jsonl` của bản clone này (rồi commit qua PR)."""
-    from .report import picks
-    from .score import novelty
     from .sources.base import VN
-    if args.kenh not in config.channel_ids() or not novelty.code_ok(args.ma):
-        print("kênh lạ, hoặc mã không phải mã đề (12 ký tự) hay mã video YouTube", file=sys.stderr)
+    if args.kenh not in config.channel_ids() or not decisions.code_ok(args.ma):
+        print("kênh lạ, hoặc mã không phải mã video YouTube (11 ký tự) hay mã đề (12 ký tự)", file=sys.stderr)
         return 2
     day = args.date or datetime.now(VN).date()
-    path = config.decisions_path()
-    row = {"ngay": day.isoformat(), "kenh": args.kenh, "topic_id": args.ma, "quyet": args.quyet, "ly_do": args.ly_do}
-    with path.open("a", encoding="utf-8") as out:
-        out.write(json.dumps(row, ensure_ascii=False) + "\n")
-    print(f"đã ghi {path.relative_to(config.REPO)}: {args.kenh} {args.ma} {args.quyet} "
-          f"({len(picks.load_decisions(path, args.kenh, day))} mã đang ẩn khỏi bản tin {args.kenh})")
+    target = decisions.append(args.kenh, args.ma, args.quyet, args.ly_do, day)
+    print(f"đã ghi {decisions.REL_PATH}: {args.kenh} {args.ma} {args.quyet} "
+          f"({len(decisions.read(target).hidden(args.kenh, day))} mã đang ẩn khỏi bản tin {args.kenh})")
     return 0
 
 
@@ -369,7 +364,7 @@ def main(argv: list[str] | None = None) -> int:
     decide_cmd = sub.add_parser("decide", help="Lead ghi quyết định cho một đề trong bản tin: lay | loai | de_sau")
     decide_cmd.add_argument("quyet", choices=("lay", "loai", "de_sau"))
     decide_cmd.add_argument("kenh")
-    decide_cmd.add_argument("ma", help="mã in ở cuối mỗi đề trong bản tin (mã đề hoặc mã video)")
+    decide_cmd.add_argument("ma", help="mã video in dưới mỗi đề trong bản tin, hoặc mã đề 12 ký tự trong báo cáo ngày")
     decide_cmd.add_argument("--ly-do", default="", help="ngắn; sổ nằm trong git công khai nên đừng ghi tên bài chưa đăng")
     decide_cmd.add_argument("--date", type=date.fromisoformat)
     comp_cmd = sub.add_parser("competitor", help="Lead quản lý đối thủ: list | mute | unmute | add | cleanup",

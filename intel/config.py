@@ -14,8 +14,9 @@ Khối `intel` của một kênh:
                    expand = cụm được bung thêm chữ cái cho gợi ý tìm kiếm ("tuổi 2027 a", "tuổi 2027 b"…);
                    trends = từ hạt giống hỏi "truy vấn liên quan — đang tăng" của Google Trends (<= 5/kênh);
                    scan   = truy vấn dò kênh/ngách mới mỗi tuần qua search.list (<= 4/kênh).
-    brief          (TUỲ CHỌN, kênh có bản tin sáng) {"skip": [regex], "lanes": [{"ten", "regex", "cach_dung"}]}:
-                   skip  = tiêu đề/cụm khớp thì không phải đề của kênh (tên bài giảng, "remix", "lớp 12"…);
+    brief          (TUỲ CHỌN, kênh có bản tin sáng) {"skip": [regex], "skip_phrases": [regex], "lanes": [{"ten", "regex", "cach_dung"}]}:
+                   skip  = tiêu đề video hoặc cụm gõ khớp thì không phải đề của kênh (tên bài giảng…);
+                   skip_phrases = chỉ áp cho cụm gõ ("remix", "lớp 12", "phim"…), vì trong tiêu đề video các chữ ấy có thể là đề thật;
                    lanes = nhóm đề in gộp kèm luật dùng nhóm đó; đề khớp nhóm nào trước thì vào nhóm ấy.
 """
 from __future__ import annotations
@@ -76,6 +77,7 @@ class BriefLane:
 @dataclass(frozen=True)
 class BriefRules:
     skip: tuple[re.Pattern, ...] = ()
+    skip_phrases: tuple[re.Pattern, ...] = ()
     lanes: tuple[BriefLane, ...] = ()
 
 
@@ -133,16 +135,17 @@ def _regex(kenh: str, key: str, text: str) -> re.Pattern:
 def _brief(kenh: str, value: object) -> BriefRules:
     if value is None:
         return BriefRules()
-    if not isinstance(value, dict) or not set(value) <= {"skip", "lanes"} or not isinstance(value.get("lanes", []), list):
-        raise ConfigError(f"{kenh}: intel.brief là object chỉ gồm skip (list), lanes (list)")
+    if not isinstance(value, dict) or not set(value) <= {"skip", "skip_phrases", "lanes"} or not isinstance(value.get("lanes", []), list):
+        raise ConfigError(f"{kenh}: intel.brief là object chỉ gồm skip, skip_phrases, lanes (đều là list)")
     lanes = []
     for lane in value.get("lanes", []):
         if not isinstance(lane, dict) or set(lane) != {"ten", "regex", "cach_dung"} \
                 or not all(isinstance(text, str) and text.strip() for text in lane.values()):
             raise ConfigError(f"{kenh}: mỗi intel.brief.lanes cần đúng ten, regex, cach_dung là chuỗi không rỗng")
         lanes.append(BriefLane(lane["ten"], _regex(kenh, "brief.lanes", lane["regex"]), lane["cach_dung"]))
-    return BriefRules(tuple(_regex(kenh, "brief.skip", text) for text in _strings(kenh, "brief.skip", value.get("skip", []))),
-                      tuple(lanes))
+    skips = [tuple(_regex(kenh, f"brief.{key}", text) for text in _strings(kenh, f"brief.{key}", value.get(key, [])))
+             for key in ("skip", "skip_phrases")]
+    return BriefRules(*skips, tuple(lanes))
 
 
 def parse_block(kenh: str, block: object) -> IntelConfig:
@@ -263,11 +266,6 @@ def home(env: dict | None = None) -> Path:
 
 def db_path(env: dict | None = None) -> Path:
     return home(env) / "db" / "intel.sqlite"
-
-
-def decisions_path() -> Path:
-    """Sổ quyết định của Lead, nằm trong git công khai: mỗi dòng {"ngay", "kenh", "topic_id", "quyet", "ly_do"}."""
-    return REPO / "docs" / "intel" / "decisions.jsonl"
 
 
 def raw_dir(env: dict | None = None) -> Path:
