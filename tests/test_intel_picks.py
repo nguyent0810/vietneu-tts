@@ -308,9 +308,11 @@ def test_plain_and_exact_dates_still_expire():
     assert picks.past_date("Tử vi ngày 23 tháng 12", DAY) and picks.past_date("Giao thừa 31/12/2025", DAY)
 
 
-def test_decide_accepts_a_code_that_starts_with_a_dash(tmp_path, monkeypatch):
+@pytest.mark.parametrize("words", [["loai", "bud", "-abcdefghij", "--ly-do", "trùng"], ["--ly-do", "trùng", "loai", "bud", "-abcdefghij"],
+                                   ["loai", "bud", "--", "-abcdefghij"]])
+def test_decide_accepts_a_code_that_starts_with_a_dash(tmp_path, monkeypatch, words):
     monkeypatch.setattr(decisions, "repo_path", lambda: tmp_path / "decisions.jsonl")
-    assert cli.main(["decide", "loai", "bud", "-abcdefghij", "--ly-do", "trùng", "--date", "2026-12-31"]) == 0
+    assert cli.main(["decide", "--date", "2026-12-31", *words]) == 0
     assert decisions.read(tmp_path / "decisions.jsonl").hidden("bud", DAY) == {"-abcdefghij"}
 
 

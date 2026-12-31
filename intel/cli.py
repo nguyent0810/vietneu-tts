@@ -395,9 +395,11 @@ def main(argv: list[str] | None = None) -> int:
     feeds_cmd.add_argument("--out", type=Path, default=None, help="mặc định $INTEL_FEEDS_DIR, không có thì <home>/feeds")
     feeds_cmd.add_argument("--now", default=None, help="thời điểm ISO-8601 có múi giờ (mặc định: bây giờ)")
     argv = list(sys.argv[1:] if argv is None else argv)
-    code = argv[3] if argv[:1] == ["decide"] and len(argv) > 3 else ""
-    if code.startswith("-") and decisions.code_ok(code):          # mã video có thể bắt đầu bằng "-": đừng để argparse coi là cờ
-        argv = argv[:3] + argv[4:] + ["--", code]
+    if argv[:1] == ["decide"] and "--" not in argv:                # mã video có thể bắt đầu bằng "-": đừng để argparse coi là cờ
+        at = next((i for i, word in enumerate(argv) if word.startswith("-") and decisions.code_ok(word)
+                   and argv[i - 1] not in ("--ly-do", "--date")), None)
+        if at is not None:
+            argv = argv[:at] + argv[at + 1:] + ["--", argv[at]]
     args = parser.parse_args(argv)
 
     if args.cmd == "decide":
