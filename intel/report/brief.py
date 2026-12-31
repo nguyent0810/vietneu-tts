@@ -195,7 +195,7 @@ def _views(count: int) -> str:
 
 def _title(text: str, limit: int = 110) -> str:
     """Tiêu đề của người khác in trong markdown: gọn một dòng, không để ký tự định dạng làm gãy link hay thành thẻ."""
-    text = re.sub(r"(?i)https?://|\bwww\.", "", text)             # GitHub tự biến URL trần thành link bấm được
+    text = re.sub(r"(?i)\bwww\.", "www ", text.replace("://", " "))             # GitHub tự biến URL trần thành link bấm được
     text = text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
     return re.sub(r"([\\\[\]*_`<>|])", r"\\\1", text)
 

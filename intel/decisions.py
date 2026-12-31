@@ -10,6 +10,7 @@ trước mỗi lượt radar và bản tin; không đụng working tree của cl
 from __future__ import annotations
 
 import json
+import os
 import re
 import sqlite3
 import subprocess
@@ -62,16 +63,16 @@ def refresh(env: dict | None = None, log: Callable[[str], None] = print) -> bool
     if config.home(env).resolve() not in config.REPO.resolve().parents:
         return False
     git = ["git", "-C", str(config.REPO)]
+    target = cache_path(env)
+    tmp = target.with_name(f"{target.name}.{os.getpid()}.tmp")         # radar và bản tin có thể chạy chồng nhau
     try:
         subprocess.run([*git, "fetch", "--quiet", "origin", "main"], check=True, capture_output=True, timeout=FETCH_TIMEOUT)
         text = subprocess.run([*git, "show", f"FETCH_HEAD:{REL_PATH}"], check=True, capture_output=True, timeout=FETCH_TIMEOUT).stdout
+        tmp.write_bytes(text)
+        tmp.replace(target)
     except (OSError, subprocess.SubprocessError) as exc:
         log(f"sổ quyết định: không lấy được bản mới ({type(exc).__name__}), dùng bản đang có")
         return False
-    target = cache_path(env)
-    tmp = target.with_suffix(".tmp")
-    tmp.write_bytes(text)
-    tmp.replace(target)
     return True
 
 

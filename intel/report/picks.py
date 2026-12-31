@@ -226,7 +226,7 @@ def _collect(report: object, kenh: str) -> list[Entry]:
                 entry.phrase = next((_clean(i.get("phrase")) for i in items if i.get("kind") == "S"), "")
                 entry.own_links = tuple(link for link in links if isinstance(link, str) and _VIDEO_URL.fullmatch(link))
     for item in _breakouts(report, kenh):
-        if item.get("video_id") in out:
+        if isinstance(item.get("video_id"), str) and item["video_id"] in out:
             out[item["video_id"]].channel = _clean(item.get("channel"))
     return list(out.values())
 

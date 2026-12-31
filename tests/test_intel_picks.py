@@ -232,8 +232,13 @@ def test_refresh_reads_the_book_from_origin_main_without_touching_the_clone(tmp_
     assert decisions.read(decisions.path(env)).hidden("fs", DAY) == {"b" * 11}
 
 
+def test_odd_video_ids_are_ignored():
+    data = report("vsd", breakouts=[{"video_id": ["x"], "title": "Đề lạ", "views": 10, "r": 9.0}])
+    assert pick("vsd", data).fresh == []
+
+
 def test_titles_cannot_plant_links_or_markup():
-    text = brief._title("xem https://evil.example/x WWW.evil.com [bấm](http://a.b) <img> `x`")
+    text = brief._title("xem hthttps://tps://evil.example/x WWW.evil.com [bấm](http://a.b) <img> `x`")
     assert "://" not in text and "www." not in text.lower() and "[bấm]" not in text.replace("\\[", "").replace("\\]", "") and "\\<img\\>" in text
 
 
