@@ -112,6 +112,9 @@ Cùng chủ đề ngày tốt/xấu, khuôn mới đạt trung vị gấp khoả
 | 19/10–02/11 | FS `nhao` ("Vì sao…" nhà cửa) chiếm khung 22:00 | 1.429 view (khoảng 9% trung vị kênh) | Khung tốt nhất phải dành cho dạng thắng | HOLD. PO 02/11 thay 13 bài đã hẹn |
 | 19/10–02/11 | BUD Tiền Thân hoạt hình, bảng tra `bud_lk`, `phap_game` | 146 / 245 / 858 view; stay 23%, AVP 55 | Lặp lại bài học 21/10: không bê bề mặt FS, không hoạt hình | RETIRE (PO 02/11) trong `library/channels/bud.yaml` |
 | 19/10–02/11 | BUD short dưới 20 giây | stay 22,8%, trung vị 456 view, so với 947 view ở khung 20–25 giây | Short BUD quá ngắn không đủ để câu hỏi lật | Short BUD dài 20–27 giây (ticket 002, #92) |
+| 02/12–29/12 | BUD Short 35–49 giây | trung vị 91 view (18 bài), so với 328–356 ở bài dưới 25 giây | Kể dài không giữ được người lướt | Đóng; Short BUD dưới 25 giây (`docs/research/2027-01-01-tong-ket-4-tuan.md`) |
+| 02/12–29/12 | VSD Short trên 50 giây | trung vị 66 view (41 bài), so với 213 ở bài 17–24 giây | Như trên | Đóng |
+| 02/12–29/12 | FS chấm Long theo hai tuần đầu | Ba phim tuổi 2027 đăng tháng 10 có 26–430 view/tuần suốt sáu tuần, rồi lên 6.700–28.700 view/tuần | Long theo năm bùng theo mùa | Chỉ kết luận Long tuổi năm mới sau 8 tuần |
 
 ## Hệ quả
 
