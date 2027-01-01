@@ -87,8 +87,9 @@ def spec_shape(spec, rid: str) -> list[str]:
         e.append("lang có dạng [[14, 2]]: nghỉ thêm 2 giây sau câu 14")
     audio = spec.get("audio")
     if not isinstance(audio, dict) or set(audio) - AUDIO_KEYS or not isinstance(audio.get("cues", []), list) \
-            or not all(isinstance(c, dict) and set(c) <= {"at", "sfx", "gain"} and isinstance(c.get("gain", 1), (int, float)) for c in audio.get("cues", [])):
-        e.append("audio chỉ gồm bgm, cues [{at, sfx, gain}], hush")
+            or not all(isinstance(c, dict) and set(c) <= {"at", "sfx", "gain", "tre"} and isinstance(c.get("gain", 1), (int, float))
+                       and type(c.get("tre", 0)) in (int, float) and 0 <= c.get("tre", 0) <= 5 for c in audio.get("cues", [])):
+        e.append("audio chỉ gồm bgm, cues [{at, sfx, gain, tre (trễ thêm 0–5 giây)}], hush")
     if isinstance(audio, dict) and not (isinstance(audio.get("hush", []), list) and all(isinstance(x, list) and len(x) == 2 for x in audio.get("hush", []))):
         e.append('audio.hush có dạng [[[2, "từ đầu"], [3, "từ cuối"]]]')
     so = spec.get("sfx_open", [])

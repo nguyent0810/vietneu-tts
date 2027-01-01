@@ -23,6 +23,11 @@ def test_cues_and_hush_resolve_anchors_to_seconds():
     assert a["hush"] == [(1.0, 3.0)]
 
 
+def test_cue_delay_lands_inside_a_silence():
+    a = studio.audio_opts({"audio": {"cues": [{"at": [0, 1], "sfx": "woodblock", "tre": 1.5}, {"at": [0, 1], "sfx": "drum"}]}}, L)
+    assert [c[0] for c in a["cues"]] == [3.5, 2.0]
+
+
 @pytest.mark.parametrize("audio", [
     {"pool": "rock"},
     {"bgm": "bgm/asian_drums.mp3"},

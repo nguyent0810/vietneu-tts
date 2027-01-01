@@ -224,3 +224,9 @@ def test_loi_doi_sau_render_hoac_chua_render_thi_dung(tmp_path):
     assert not list((tmp_path / "bud").glob("plan_*.json"))
     with pytest.raises(SystemExit, match="không đăng qua đường này"):
         XR.add(copy.deepcopy(spec("vsd_ex_coloa")), "2027-01-15", "14:00", staging=tmp_path)
+
+
+@pytest.mark.parametrize("tre, dat", [(0, True), (2.5, True), (5, True), (-1, False), (5.1, False), ("2", False), (True, False), (None, False)])
+def test_tre_cua_tieng_dong_chi_nhan_0_toi_5_giay(tre, dat):
+    e = B.near("ngoai").spec_shape({"id": "x", "audio": {"cues": [{"at": [0, 1], "sfx": "bell", "tre": tre}]}}, "x")
+    assert any("cues [{at" in x for x in e) is not dat
