@@ -53,12 +53,14 @@ export class Stage {
       this.boxes.push([s, Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y), z * Math.hypot(T.c, T.d), g.globalAlpha].map(v => typeof v === "number" ? Math.round(v * 100) / 100 : v)); }   // sổ chữ để QA đo vùng an toàn (đúng cả khi xoay, lật); chữ viết vào ảnh vẽ sẵn (g khác) thì không ghi
     g.restore(); return w;
   }
+  // chữ hiện của một từ: timing.chu_hien {"Ca-tê": "Katê"} đổi chữ trên phụ đề, giữ dấu câu; giọng và cue() vẫn theo từ trong lời
+  hien(w) { const M = this.tm.chu_hien, m = M && w.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u); return m && m[2] && Object.hasOwn(M, m[2]) ? m[1] + M[m[2]] + m[3] : w; }
   // cụm phụ đề: cắt câu theo dấu phẩy/độ dài, mỗi cụm tối đa ~26 ký tự một dòng, hai dòng
   _caps() {
     if (this.caps) return this.caps; const out = [];
     for (const L of this.tm.lines) {
       let cur = []; const flush = () => { if (cur.length) out.push(cur); cur = []; };
-      L.words.forEach((w, i) => { cur.push(w); const n = cur.reduce((s, x) => s + x.w.length + 1, 0), left = L.words.length - i - 1; if ((/[.?!]$/.test(w.w)) || (/,$/.test(w.w) && cur.length > 2) || (n > CAP.dai && left > 2)) flush(); }); flush();
+      L.words.forEach((w, i) => { cur.push(w); const n = cur.reduce((s, x) => s + this.hien(x.w).length + 1, 0), left = L.words.length - i - 1; if ((/[.?!]$/.test(w.w)) || (/,$/.test(w.w) && cur.length > 2) || (n > CAP.dai && left > 2)) flush(); }); flush();
     }
     this.caps = out.map((c, i) => ({ c, a: c[0].t - .06, b: i + 1 < out.length ? Math.min(out[i + 1][0].t - .06, c.at(-1).t + c.at(-1).d + .5) : c.at(-1).t + c.at(-1).d + .6 }));
     if (this.tm.loai === "lap_vong" && this.caps.length) this.caps.at(-1).b = Math.min(this.caps.at(-1).b, this.dur - .1);   // khung cuối không còn phụ đề
@@ -66,11 +68,11 @@ export class Stage {
   }
   captions(t, { y = CAP.y, x = CAP.x, size = CAP.size, font = "Be Vietnam Pro", weight = 700, color = "#fff", hot = "#FFD36B", max = CAP.max, halo = "rgba(0,0,0,.8)", stroke = 9, strokeColor = "rgba(10,8,5,.85)" } = {}) {
     const cap = this._caps().find(c => t >= c.a && t < c.b); if (!cap) return; const g = this.g; g.save(); g.font = `${weight} ${size}px "${font}"`;
-    const sp = g.measureText(" ").width, ws = cap.c.map(w => ({ ...w, m: g.measureText(w.w).width })), tot = ws.reduce((s, w) => s + w.m + sp, -sp), rows = [[]];
+    const sp = g.measureText(" ").width, ws = cap.c.map(w => { const h = this.hien(w.w); return { ...w, h, m: g.measureText(h).width }; }), tot = ws.reduce((s, w) => s + w.m + sp, -sp), rows = [[]];
     const lim = tot > max ? Math.max(tot / Math.ceil(tot / max) + 70, 0) : max; let acc = 0;
     for (let m = Math.min(lim, max), n = 0; n < 6; n++, m = Math.min(max * 1.08, m * 1.12)) { rows.length = 1; rows[0] = []; acc = 0; for (const w of ws) { if (acc + w.m > m && rows.at(-1).length) { rows.push([]); acc = 0; } rows.at(-1).push(w); acc += w.m + sp; } if (rows.length <= 2) break; }
     const pop = outBack(cap.a, cap.a + .22, t, 1.1), y0 = y - (rows.length - 1) * size * .66;
-    rows.forEach((r, i) => { const rw = r.reduce((s, w) => s + w.m + sp, -sp); let px = x - rw / 2; const py = y0 + i * size * 1.32 + (1 - pop) * 18; for (const w of r) { const nx = ws[ws.indexOf(w) + 1], on = t >= w.t - .03 && t < (nx ? nx.t - .03 : w.t + w.d + .1); this.type(w.w, px, py, { size, font, weight, color: on ? hot : color, halo, blur: 16, stroke, strokeColor, align: "left", a: clamp(pop) }); px += w.m + sp; } });
+    rows.forEach((r, i) => { const rw = r.reduce((s, w) => s + w.m + sp, -sp); let px = x - rw / 2; const py = y0 + i * size * 1.32 + (1 - pop) * 18; for (const w of r) { const nx = ws[ws.indexOf(w) + 1], on = t >= w.t - .03 && t < (nx ? nx.t - .03 : w.t + w.d + .1); this.type(w.h, px, py, { size, font, weight, color: on ? hot : color, halo, blur: 16, stroke, strokeColor, align: "left", a: clamp(pop) }); px += w.m + sp; } });
     g.restore();
   }
   // nhãn có đường dẫn tới điểm (px) trên hình; dot chạy trước, chữ hiện sau

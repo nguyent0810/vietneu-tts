@@ -186,6 +186,7 @@ def insert_rests(raw: Path, man: dict, want: dict[int, float], out: Path) -> dic
 def marks(spec: dict) -> dict:
     """Khoá thêm của timing.json cho stage.js."""
     return {**({"ngoai": True} if HOME else {}), **({"loai": "lap_vong"} if is_loop(spec) else {}), **({"kho": "ngang"} if is_part(spec) else {}),
+            **({"chu_hien": spec["chu_hien"]} if spec.get("chu_hien") else {}),
             **({"bang": {k: BANG[k](**v) for k, v in spec["bang"].items()}} if spec.get("bang") else {})}
 
 
@@ -200,6 +201,7 @@ def spec_errors(spec: dict) -> list[str]:
     if e:
         return e
     lines, js_p = spec["lines"], scene_file(spec)
+    e += near("ngoai").chu_hien_errors(spec.get("chu_hien", {}))
     if not lines or not all(isinstance(x, str) and x.strip() for x in lines):
         return ["lines rỗng hoặc có câu trống"]
     n, (lo, hi) = sum(len(x.split()) for x in lines), limits(spec)[0]

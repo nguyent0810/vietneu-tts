@@ -22,7 +22,7 @@ from tts_core import key as tts_key      # build.py đã đặt gốc repo vào 
 MAX_SCENE, MAX_SPEC = 120_000, 40_000
 MAX_BANDO_SO, MAX_BANDO, MAX_BANDO_ALL = 400_000, 2_000_000, 25_000_000   # gói bản đồ của Long: bando.json, một ảnh, cả gói
 IMPORTS = {f"../lib/{x}.js" for x in ("stage", "three3d", "viet3d", "viet2d", "bando")}
-SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging", "loai", "tts_engine", "lang"}
+SPEC_KEYS = {"id", "lane", "style", "webgl", "lines", "tail", "sfx_open", "audio", "packaging", "loai", "tts_engine", "lang", "chu_hien"}
 AUDIO_KEYS = {"bgm", "cues", "hush"}
 BANNED = ("fetch XMLHttpRequest WebSocket EventSource Worker SharedWorker importScripts eval Function constructor prototype __proto__ "
           "globalThis window location history opener self frames document navigator localStorage sessionStorage indexedDB caches cookie crypto WebAssembly "
@@ -61,6 +61,12 @@ def scene_errors(js: str) -> list[str]:
     return e
 
 
+def chu_hien_errors(d) -> list[str]:
+    """Bảng đổi chữ trên phụ đề: mỗi bên đúng một từ, không dấu câu ở hai đầu (dấu câu lấy theo lời)."""
+    tu = lambda x: isinstance(x, str) and 0 < len(x) <= 24 and not re.search(r"\s", x) and x[0].isalnum() and x[-1].isalnum()  # noqa: E731
+    return [] if isinstance(d, dict) and all(tu(k) and tu(v) for k, v in d.items()) else ['chu_hien có dạng {"Ca-tê": "Katê"}: mỗi bên đúng một từ, không kèm dấu câu']
+
+
 def spec_shape(spec, rid: str) -> list[str]:
     if not isinstance(spec, dict):
         return ["spec.json phải là một đối tượng"]
@@ -85,6 +91,7 @@ def spec_shape(spec, rid: str) -> list[str]:
     lang = spec.get("lang", [])
     if not isinstance(lang, list) or not all(isinstance(x, list) and len(x) == 2 and type(x[0]) is int and type(x[1]) in (int, float) for x in lang):
         e.append("lang có dạng [[14, 2]]: nghỉ thêm 2 giây sau câu 14")
+    e += chu_hien_errors(spec.get("chu_hien", {}))
     audio = spec.get("audio")
     if not isinstance(audio, dict) or set(audio) - AUDIO_KEYS or not isinstance(audio.get("cues", []), list) \
             or not all(isinstance(c, dict) and set(c) <= {"at", "sfx", "gain", "tre"} and isinstance(c.get("gain", 1), (int, float))
