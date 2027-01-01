@@ -809,6 +809,7 @@ const ten = { text: "“Ca-tê”, Ca-tê.", start: 0, end: 2, words: [{ w: "“
 const v = Object.create(Stage.prototype); v.dur = 18; v.tm = { lines: [ten], chu_hien: { "Ca-tê": "Katê" } };
 const ve = []; v.g = { save() {}, restore() {}, measureText: s => ({ width: s.length * 10 }) }; v.type = s => ve.push(s); v.captions(1);
 if (ve.join(" ") !== "“Katê”, constructor Katê.") throw new Error(ve.join(" ")); near(v.cue(0, "Ca-tê", 2), 1);
+if (v.hien("“**Ca-tê**”,") !== "“**Katê**”," || v.hien("—") !== "—") throw new Error("bóc dấu hai đầu sai");
 v.tm = { lines: [ten] }; ve.length = 0; v.captions(1); if (ve.join(" ") !== "“Ca-tê”, constructor Ca-tê.") throw new Error(ve.join(" "));
 console.log("ok");
 ''', encoding="utf-8")
