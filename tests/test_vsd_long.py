@@ -76,6 +76,28 @@ def test_doi_bang_doc_thi_chuong_co_chu_do_dung_lai(box, monkeypatch):
     assert khoa() == cu
 
 
+def test_chu_hien_chi_lam_chuong_co_ten_do_dung_lai(box):
+    sua(box / "ch02" / "spec.json", lambda s: s["lines"].__setitem__(0, "Hôm ấy là lễ Ca-tê, kể chuyện cũ ở kinh thành ngày trước."))
+    khoa = lambda: [p["khoa"] for p in L.load(RID)[1]]  # noqa: E731
+    cu = khoa()
+    sua(box / "long.json", lambda b: b.__setitem__("chu_hien", {"Ca-tê": "Katê", "Ra-glai": "Raglai"}))
+    _, parts, errs = L.load(RID)
+    assert not errs and [p["spec"].get("chu_hien") for p in parts] == [None, {"Ca-tê": "Katê"}, None]
+    assert [a == b for a, b in zip(cu, khoa())] == [True, False, True]
+    assert B.marks(parts[1]["spec"])["chu_hien"] == {"Ca-tê": "Katê"}
+
+
+@pytest.mark.parametrize("bang", [[], {"Ca-tê.": "Katê"}, {"Mi la nô": "Milano"}, {"Ca-tê": ""}, {"Ca-tê": 3}, {"Ca-tê": "x" * 25}])
+def test_chu_hien_sai_dang_thi_bao(box, bang):
+    sua(box / "long.json", lambda b: b.__setitem__("chu_hien", bang))
+    assert any("chu_hien có dạng" in e for e in L.load(RID)[2])
+
+
+def test_chu_hien_khai_trong_chuong_thi_bao(box):
+    sua(box / "ch01" / "spec.json", lambda s: s.__setitem__("chu_hien", {"Ca-tê": "Katê"}))
+    assert any("chu_hien khai ở long.json" in e for e in L.load(RID)[2])
+
+
 @pytest.fixture
 def may(box, monkeypatch):
     """Máy giả: ghi lại việc đọc lời, chụp đoạn và lúc nào khoá render đang bị giữ."""

@@ -186,6 +186,7 @@ def insert_rests(raw: Path, man: dict, want: dict[int, float], out: Path) -> dic
 def marks(spec: dict) -> dict:
     """Khoá thêm của timing.json cho stage.js."""
     return {**({"ngoai": True} if HOME else {}), **({"loai": "lap_vong"} if is_loop(spec) else {}), **({"kho": "ngang"} if is_part(spec) else {}),
+            **({"chu_hien": spec["chu_hien"]} if spec.get("chu_hien") else {}),
             **({"bang": {k: BANG[k](**v) for k, v in spec["bang"].items()}} if spec.get("bang") else {})}
 
 

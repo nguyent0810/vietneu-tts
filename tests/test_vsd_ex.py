@@ -805,6 +805,11 @@ near(st.ve(17.5), 0); near(st.ve(18), 1); near(st.khep(7, 2, 5), 7); near(st.khe
 const a = st.khep([1, 2], [5, 6], 17.8); st.khep([9, 9], [0, 0], 3); const b = st.khep([1, 2], [5, 6], 17.8); near(a[0], b[0]); near(a[1], b[1]); near(a[0], 3);
 const L = { text: "a b.", words: [{ w: "a", t: 17, d: .3 }, { w: "b.", t: 17.4, d: .3 }] };
 for (const [loai, end] of [["lap_vong", 17.9], [undefined, 18.3]]) { const s = Object.create(Stage.prototype); s.dur = 18; s.tm = { lines: [L], loai }; near(s._caps().at(-1).b, end); }
+const ten = { text: "“Ca-tê”, Ca-tê.", start: 0, end: 2, words: [{ w: "“Ca-tê”,", t: .1, d: .3 }, { w: "constructor", t: .5, d: .3 }, { w: "Ca-tê.", t: 1, d: .3 }] };
+const v = Object.create(Stage.prototype); v.dur = 18; v.tm = { lines: [ten], chu_hien: { "Ca-tê": "Katê" } };
+const ve = []; v.g = { save() {}, restore() {}, measureText: s => ({ width: s.length * 10 }) }; v.type = s => ve.push(s); v.captions(1);
+if (ve.join(" ") !== "“Katê”, constructor Katê.") throw new Error(ve.join(" ")); near(v.cue(0, "Ca-tê", 2), 1);
+v.tm = { lines: [ten] }; ve.length = 0; v.captions(1); if (ve.join(" ") !== "“Ca-tê”, constructor Ca-tê.") throw new Error(ve.join(" "));
 console.log("ok");
 ''', encoding="utf-8")
     r = subprocess.run(["node", str(tmp_path / "t.mjs")], capture_output=True, text=True)
