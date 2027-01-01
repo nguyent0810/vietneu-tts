@@ -340,7 +340,7 @@ def audio_opts(spec: dict, L: list[dict]) -> dict:
     pool: bộ nhạc hf_music.SHORT_POOL ("bud"|"fs"|"vsd"); mặc định kênh vsd -> "vsd", còn lại theo theme.
     bgm: tên file trong bgm/ để ghim một bài (vẫn qua short_bed cho cùng độ to); bgm_gain: hệ số tuyệt đối.
     loop_bed: true -> bài phát lặp: nhạc khép vòng, không tắt dần ở cuối (mix_audio).
-    cues: [{"at": mốc, "sfx": tên, "gain": .8}] tiếng động thêm; hush: [[mốc đầu, mốc cuối]] tắt nhạc nền (khoảng lặng);
+    cues: [{"at": mốc, "sfx": tên, "gain": .8, "tre": 0}] tiếng động thêm, "tre" = trễ thêm bấy nhiêu giây (đặt vào giữa khoảng lặng); hush: [[mốc đầu, mốc cuối]] tắt nhạc nền (khoảng lặng);
     mốc cuối "het" = tới hết bài, trả về vô cực: chỗ trộn phải tự cắt theo thời lượng."""
     import hf_music  # noqa: PLC0415
     a = copy.deepcopy(spec.get("audio") or {})
@@ -362,7 +362,10 @@ def audio_opts(spec: dict, L: list[dict]) -> dict:
     for i, c in enumerate(a.get("cues") or []):
         if c.get("sfx") not in SFX_NAMES:
             raise SystemExit(f"[spec] audio.cues[{i}].sfx phải là một trong {SFX_NAMES}")
-        cues.append((resolve(c["at"], L, f"audio.cues[{i}].at"), c["sfx"], float(c.get("gain", .8))))
+        tre = c.get("tre", 0)
+        if type(tre) not in (int, float) or not 0 <= tre <= 5:
+            raise SystemExit(f"[spec] audio.cues[{i}].tre phải là số từ 0 tới 5 giây")
+        cues.append((resolve(c["at"], L, f"audio.cues[{i}].at") + tre, c["sfx"], float(c.get("gain", .8))))
     a["cues"] = cues
     a["hush"] = [(resolve(x, L, f"audio.hush[{i}][0]"), float("inf") if y == "het" else resolve(y, L, f"audio.hush[{i}][1]")) for i, (x, y) in enumerate(a.get("hush") or [])]
     for i, (x, y) in enumerate(a["hush"]):
@@ -404,6 +407,9 @@ def sfx_track(fx: Path, events, audio: dict, dur: float) -> None:
     loop = bool(audio.get("loop_bed"))
     mix = hf_sfx.Mix(dur + LOOP_RING if loop else dur, 11)
     make = {n: getattr(mix.p, n) for n in SFX_NAMES}
+    for t, name, _ in audio.get("cues", []):
+        if not 0 <= t < dur:
+            print(f"[tiếng động] bỏ '{name}' ở giây {t:.2f}: ngoài độ dài {dur:.2f} giây", file=sys.stderr)
     for t, name, g in sorted(list(events) + [e for e in audio.get("cues", []) if 0 <= e[0] < dur]):
         mix.put(t, make[name](), g)
     if loop:

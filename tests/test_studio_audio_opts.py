@@ -23,6 +23,17 @@ def test_cues_and_hush_resolve_anchors_to_seconds():
     assert a["hush"] == [(1.0, 3.0)]
 
 
+def test_cue_delay_lands_inside_a_silence():
+    a = studio.audio_opts({"audio": {"cues": [{"at": [0, 1], "sfx": "woodblock", "tre": 1.5}, {"at": [0, 1], "sfx": "drum"}]}}, L)
+    assert [c[0] for c in a["cues"]] == [3.5, 2.0]
+
+
+@pytest.mark.parametrize("tre", [-1, 5.1, "2", True, None, float("nan")])
+def test_bad_cue_delay_fails_before_render(tre):
+    with pytest.raises(SystemExit):
+        studio.audio_opts({"audio": {"cues": [{"at": [0, 1], "sfx": "bell", "tre": tre}]}}, L)
+
+
 @pytest.mark.parametrize("audio", [
     {"pool": "rock"},
     {"bgm": "bgm/asian_drums.mp3"},
@@ -79,6 +90,12 @@ def test_drum_sounds_are_finite_and_audible():
     assert len(p.drum_roll()) > len(p.drum())
     a, b = hf_sfx.Mix(3.0, 7).p, hf_sfx.Mix(3.0, 7).p      # cùng seed -> cùng mẫu (render tất định)
     assert np.array_equal(a.drum(), b.drum()) and np.array_equal(a.drum_roll(), b.drum_roll())
+
+
+def test_cue_past_the_end_is_dropped_with_a_warning(tmp_path, capsys):
+    studio.sfx_track(tmp_path / "s.wav", [], {"cues": [(1.0, "tick", .5), (2.5, "drum", .5)]}, 2.0)
+    err = capsys.readouterr().err
+    assert "'drum' ở giây 2.50" in err and "tick" not in err
 
 
 def test_mix_audio_pins_bgm_applies_cues_and_hush(monkeypatch, tmp_path):
