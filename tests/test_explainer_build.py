@@ -74,6 +74,8 @@ def test_font_canh_dung_co_trong_repo(rid):
     (lambda s: s.update(scene="chua_co"), "chưa có cảnh"),
     (lambda s: s.update(webgl=not s["webgl"]), "webgl"),
     (lambda s: s["audio"]["cues"].append({"at": [0], "sfx": "bell"}), "mốc tiếng động"),
+    (lambda s: s.update(chu_hien={"Ca-tê.": "Katê"}), "chu_hien có dạng"),
+    (lambda s: s.update(chu_hien=["x"]), "chu_hien có dạng"),
     (lambda s: s.update(lines=[]), "lines rỗng"),
     (lambda s: s["lines"].__setitem__(-1, "Hết chuyện."), "câu hỏi"),
     (lambda s: s["lines"].__setitem__(1, "Ngắn."), "cảnh gắn vào từ"),
@@ -82,6 +84,11 @@ def test_bat_spec_sai(sua, loi):
     s = copy.deepcopy(SPEC)
     sua(s)
     assert any(loi in e for e in B.spec_errors(s)), B.spec_errors(s)
+
+
+def test_chu_hien_dung_dang_thi_vao_timing():
+    s = {**copy.deepcopy(SPEC), "chu_hien": {"Ca-tê": "Katê"}}
+    assert B.spec_errors(s) == B.spec_errors(SPEC) and B.marks(s)["chu_hien"] == {"Ca-tê": "Katê"} and "chu_hien" not in B.marks(SPEC)
 
 
 def test_chu_tren_hinh_co_tran(tmp_path, monkeypatch):

@@ -201,6 +201,7 @@ def spec_errors(spec: dict) -> list[str]:
     if e:
         return e
     lines, js_p = spec["lines"], scene_file(spec)
+    e += near("ngoai").chu_hien_errors(spec.get("chu_hien", {}))
     if not lines or not all(isinstance(x, str) and x.strip() for x in lines):
         return ["lines rỗng hoặc có câu trống"]
     n, (lo, hi) = sum(len(x.split()) for x in lines), limits(spec)[0]

@@ -60,7 +60,7 @@ export class Stage {
     if (this.caps) return this.caps; const out = [];
     for (const L of this.tm.lines) {
       let cur = []; const flush = () => { if (cur.length) out.push(cur); cur = []; };
-      L.words.forEach((w, i) => { cur.push(w); const n = cur.reduce((s, x) => s + x.w.length + 1, 0), left = L.words.length - i - 1; if ((/[.?!]$/.test(w.w)) || (/,$/.test(w.w) && cur.length > 2) || (n > CAP.dai && left > 2)) flush(); }); flush();
+      L.words.forEach((w, i) => { cur.push(w); const n = cur.reduce((s, x) => s + this.hien(x.w).length + 1, 0), left = L.words.length - i - 1; if ((/[.?!]$/.test(w.w)) || (/,$/.test(w.w) && cur.length > 2) || (n > CAP.dai && left > 2)) flush(); }); flush();
     }
     this.caps = out.map((c, i) => ({ c, a: c[0].t - .06, b: i + 1 < out.length ? Math.min(out[i + 1][0].t - .06, c.at(-1).t + c.at(-1).d + .5) : c.at(-1).t + c.at(-1).d + .6 }));
     if (this.tm.loai === "lap_vong" && this.caps.length) this.caps.at(-1).b = Math.min(this.caps.at(-1).b, this.dur - .1);   // khung cuối không còn phụ đề
