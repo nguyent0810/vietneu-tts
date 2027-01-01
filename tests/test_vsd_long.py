@@ -77,7 +77,7 @@ def test_doi_bang_doc_thi_chuong_co_chu_do_dung_lai(box, monkeypatch):
 
 
 def test_chu_hien_chi_lam_chuong_co_ten_do_dung_lai(box):
-    sua(box / "ch02" / "spec.json", lambda s: s["lines"].__setitem__(0, "Hôm ấy là lễ Ca-tê, kể chuyện cũ ở kinh thành ngày trước."))
+    sua(box / "ch02" / "spec.json", lambda s: s["lines"].__setitem__(0, "Hôm ấy là lễ “**Ca-tê**”, kể chuyện cũ ở kinh thành ngày trước."))
     khoa = lambda: [p["khoa"] for p in L.load(RID)[1]]  # noqa: E731
     cu = khoa()
     sua(box / "long.json", lambda b: b.__setitem__("chu_hien", {"Ca-tê": "Katê", "Ra-glai": "Raglai"}))

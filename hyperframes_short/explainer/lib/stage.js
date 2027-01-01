@@ -54,7 +54,7 @@ export class Stage {
     g.restore(); return w;
   }
   // chữ hiện của một từ: timing.chu_hien {"Ca-tê": "Katê"} đổi chữ trên phụ đề, giữ dấu câu; giọng và cue() vẫn theo từ trong lời
-  hien(w) { const M = this.tm.chu_hien, m = M && w.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u); return m && Object.hasOwn(M, m[2]) ? m[1] + M[m[2]] + m[3] : w; }
+  hien(w) { const M = this.tm.chu_hien, m = M && w.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u); return m && m[2] && Object.hasOwn(M, m[2]) ? m[1] + M[m[2]] + m[3] : w; }
   // cụm phụ đề: cắt câu theo dấu phẩy/độ dài, mỗi cụm tối đa ~26 ký tự một dòng, hai dòng
   _caps() {
     if (this.caps) return this.caps; const out = [];

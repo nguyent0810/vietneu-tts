@@ -121,7 +121,7 @@ def load(rid: str) -> tuple[dict, list[dict], list[str]]:
         if "chu_hien" in spec:
             errs.append(f"{c['id']}: chu_hien khai ở long.json, không khai trong chương: cả phim một cách viết")
             continue
-        co = set(re.findall(r"[^\W_]+(?:[-'’.][^\W_]+)*", " ".join(x for x in spec.get("lines") or [] if isinstance(x, str)))) if isinstance(spec.get("lines"), list) else set()
+        co = {re.sub(r"^[\W_]+|[\W_]+$", "", w) for x in (spec.get("lines") if isinstance(spec.get("lines"), list) else []) if isinstance(x, str) for w in x.replace("**", "").split()}   # bóc dấu câu hai đầu như stage.js
         hien = {k: v for k, v in sorted(book.get("chu_hien", {}).items()) if k in co}      # chỉ từ có trong chương: thêm một tên thì chương khác không phải dựng lại
         rieng = "tts_engine khai ở long.json, không khai trong chương: cả phim một bản đọc" if "tts_engine" in spec else ""
         spec = {**spec, "id": me, "lane": book["lane"], "loai": "chuong", **({"tts_engine": engine} if engine else {}), **({"chu_hien": hien} if hien else {})}
