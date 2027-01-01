@@ -362,7 +362,10 @@ def audio_opts(spec: dict, L: list[dict]) -> dict:
     for i, c in enumerate(a.get("cues") or []):
         if c.get("sfx") not in SFX_NAMES:
             raise SystemExit(f"[spec] audio.cues[{i}].sfx phải là một trong {SFX_NAMES}")
-        cues.append((resolve(c["at"], L, f"audio.cues[{i}].at") + float(c.get("tre", 0)), c["sfx"], float(c.get("gain", .8))))
+        tre = c.get("tre", 0)
+        if type(tre) not in (int, float) or not 0 <= tre <= 5:
+            raise SystemExit(f"[spec] audio.cues[{i}].tre phải là số từ 0 tới 5 giây")
+        cues.append((resolve(c["at"], L, f"audio.cues[{i}].at") + tre, c["sfx"], float(c.get("gain", .8))))
     a["cues"] = cues
     a["hush"] = [(resolve(x, L, f"audio.hush[{i}][0]"), float("inf") if y == "het" else resolve(y, L, f"audio.hush[{i}][1]")) for i, (x, y) in enumerate(a.get("hush") or [])]
     for i, (x, y) in enumerate(a["hush"]):
@@ -404,6 +407,9 @@ def sfx_track(fx: Path, events, audio: dict, dur: float) -> None:
     loop = bool(audio.get("loop_bed"))
     mix = hf_sfx.Mix(dur + LOOP_RING if loop else dur, 11)
     make = {n: getattr(mix.p, n) for n in SFX_NAMES}
+    for t, name, _ in audio.get("cues", []):
+        if not 0 <= t < dur:
+            print(f"[tiếng động] bỏ '{name}' ở giây {t:.2f}: ngoài độ dài {dur:.2f} giây", file=sys.stderr)
     for t, name, g in sorted(list(events) + [e for e in audio.get("cues", []) if 0 <= e[0] < dur]):
         mix.put(t, make[name](), g)
     if loop:
