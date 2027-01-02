@@ -1470,7 +1470,7 @@ def build(slug: str, render: bool = True, draft: bool = False) -> Path:
     if th.get("voice_fx"):   # 23/10/2026: chỉ theme "case" (CL): lọc giọng trước khi trộn (chống "sẹt sẹt"); theme khác giữ giọng thô như cũ
         fc = fc.replace("[1:a]aresample=48000,", f"[1:a]aresample=48000,{th['voice_fx']},", 1)
     r = run([FF + r"\ffmpeg.exe", "-v", "error", "-y", "-i", str(silent), "-i", str(od / "voice.wav"), "-i", str(od / "sfx.wav"),
-             *music, "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+             *music, "-filter_complex", fc, "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-aac_tns", "0", "-b:a", "192k", "-ar", "48000",
              "-shortest", "-movflags", "+faststart", str(final)])
     if r.returncode != 0:
         raise SystemExit(f"{slug}: mux hỏng {r.stderr[-2000:]}")

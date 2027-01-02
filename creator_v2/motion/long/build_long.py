@@ -2730,7 +2730,7 @@ def _do_final_locked(topic, spec, chs, od, run_m, check_variety=False, allow_rep
     try:
         r = _run_final("concat", [FFMPEG, "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-f", "concat", "-safe", "0", "-i", str(alst),
                  "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=192000,alimiter=limit=0.78:level=0,aresample=48000",   # 26/10/2026: chặn đỉnh thật ở 4x (5/25 Long từng vọt > −1 dBTP sau AAC; KAL đã thử limit 0.78 -> −1,7 dBTP, −14,2 LUFS)
-                 "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+                 "-c:a", "aac", "-aac_tns", "0", "-b:a", "192k", "-ar", "48000",   # 02/01/2027: TNS của bộ mã hoá ffmpeg tự sinh tiếng tách (chỗ -8 dB vọt +1,3 dBTP)
                  "-shortest", "-movflags", "+faststart", str(tfinal)], total_dur)
         if r.returncode != 0 or not tfinal.is_file() or tfinal.stat().st_size == 0:
             raise SystemExit(_disk_full_tag(r.stderr) + "ghép final lỗi\n" + (r.stderr or "")[-2000:])
