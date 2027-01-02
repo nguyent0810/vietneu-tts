@@ -32,6 +32,14 @@ def test_final_mix_has_true_peak_limiter():
         assert t.count("loudnorm=I=-14") == t.count("alimiter=limit=0.78:level=0"), f
 
 
+def test_final_aac_encoder_has_tns_off():
+    """02/01/2027: TNS của bộ mã hoá aac trong ffmpeg tự sinh tiếng tách (chỗ đang ở -8 dB vọt thành +1,3 dBTP)."""
+    for f in ("motion/long/build_long.py", "motion/stier/build.py"):
+        t = (ROOT / f).read_text(encoding="utf-8")
+        assert t.count('"-c:a", "aac", "-aac_tns", "0", "-b:a", "192k"') == 1, f
+        assert '"-c:a", "aac", "-b:a", "192k"' not in t, f
+
+
 def test_render_key_changes_when_image_replaced(tmp_path, monkeypatch):
     hf = tmp_path / "hf"
     (hf / "compositions" / "long").mkdir(parents=True)
